@@ -1,5 +1,4 @@
-"""A fermOS fit feeds a scenario's titre, yield and batch time (OF-BLD-019
-§5.1, D10), with no simulator.
+"""A fermOS fit feeds a scenario's titre, yield and batch time, with no simulator.
 
 Every series here is SYNTHETIC, built in the test from parameters chosen here
 (test_fermos's generating batch), and every record and assumption is a
@@ -109,10 +108,10 @@ def test_a_forecast_run_until_the_sugar_is_spent_feeds_all_three_from_its_own_nu
     f = feeds_of(info)
     assert info.refused is None and all(x.refused is None for x in info.feeds)
     # The batch time is the hour the median sugar runs out, found between the
-    # last of the forecast's points with sugar left and the first without
-    # (§5.R), and every number is the forecast's own, drawn again to that
-    # hour with its fit and seed: titre its final product, yield its Yp/s,
-    # productivity the titre over that hour.
+    # last of the forecast's points with sugar left and the first without, and
+    # every number is the forecast's own, drawn again to that hour with its fit
+    # and seed: titre its final product, yield its Yp/s, productivity the titre
+    # over that hour.
     assert fc.times[-2] < info.batchTimeH <= fc.substrateRunsOutH
     again = fermos.forecast(fermos.fit_of(artifacts.get(fc.artifactId)), None, info.batchTimeH, fc.seed)
     final = next(x for x in again["finals"] if x["role"] == "product")
@@ -127,12 +126,10 @@ def test_a_forecast_run_until_the_sugar_is_spent_feeds_all_three_from_its_own_nu
 
 
 def test_what_a_fit_feeds_does_not_move_with_the_length_its_forecast_was_asked_to_run(store):
-    """OF-BLD-019 §5.R, finding 0: a forecast lays its points over the whole
-    length asked, so the first point where its median sugar is spent can lie
-    far past the hour it runs out. The hour is found between grid points and
-    the forecast drawn again to it, so a forecast of one fit asked for 200 h
-    and one asked for 3000 h feed the same titre, yield, productivity and
-    batch time, within 1 %."""
+    """A forecast lays its points over the whole length asked, so the first point where its median
+    sugar is spent can lie far past the hour it runs out. The hour is found between grid points and
+    the forecast drawn again to it, so a forecast of one fit asked for 200 h and one asked for 3000
+    h feed the same titre, yield, productivity and batch time, within 1 %."""
     fit = kept_fit()
     infos = []
     for hours in (LONG_H, 3000.0):
@@ -196,9 +193,9 @@ def test_a_chosen_fit_binds_titre_yield_and_productivity_and_the_run_names_it(st
     assert named["fit batch time"].value == pytest.approx(batch) and named["fit batch time"].unit == "h"
     assert not any(i.name.startswith("titre record") for i in art.inputs)
     assert {s.key: s.sourceKind for s in run.sensitivity}.get("titre") == "artifact"
-    # The fit's provenance enters through basis_provenance: alone, the fit's
-    # inputs make the value computed (the fit rests on a deposition's
-    # measured readings); the assumptions make the whole run standins.
+    # The fit's provenance enters through basis_provenance: alone, the fit's inputs make the value
+    # computed (the fit depends on a deposition's measured readings); the assumptions make the whole
+    # run standins.
     fit_inputs = [i for i in art.inputs if i.source.kind == "artifact"]
     alone = ComputedBasis(tool="t", toolVersion="v", inputs=fit_inputs, artifactId="x", at="now")
     assert basis.basis_provenance(alone, {}, {fc.artifactId: artifacts.get(fc.artifactId)}) == "computed"
@@ -210,12 +207,10 @@ def test_a_chosen_fit_binds_titre_yield_and_productivity_and_the_run_names_it(st
 
 
 def test_a_fits_productivity_feeds_the_fermenter_only_beside_its_own_titre(standin):
-    """OF-BLD-019 §5.R, finding 1: productivity from a fit is its titre over
-    the hour its sugar runs out, and the fermenter's batch time is the bound
-    titre over the bound productivity. Beside a titre from records, a
-    person's assumption or another fit, that batch time is not the fit's,
-    and the basis would name one the run did not use; so it is refused in
-    words naming titre, and nothing is kept."""
+    """Productivity from a fit is its titre over the hour its sugar runs out, and the fermenter's batch
+    time is the bound titre over the bound productivity. Alongside a titre from records, a person's
+    assumption or another fit, that batch time is not the fit's, and the basis would name one the
+    run did not use; so it is refused with a message naming titre, and nothing is saved."""
     fit = kept_fit()
     fc = fermos.forecast_run(fit_artifact=fit.kineticArtifactId, duration_h=LONG_H)
     before = len(artifacts.all_artifacts())
@@ -227,24 +222,24 @@ def test_a_fits_productivity_feeds_the_fermenter_only_beside_its_own_titre(stand
         words = str(refused.value)
         assert f"productivity from growth_forecast {fc.artifactId}" in words and said in words, words
         assert f"choose {fc.artifactId} for titre as well, or stop using it for productivity" in words, words
-        with pytest.raises(proforma.ScenarioRefused, match="only beside titre from"):
+        with pytest.raises(proforma.ScenarioRefused, match="only be used together with a titre from"):
             proforma.run(ProformaRunRequest(scenarioId=MADE_HERE, flowsheet=ETHANOL, inputs=assumed_inputs(ASSUMED), fits=fits), pool=standin)
     # No stand-in record is of S288C, so there titre takes a person's assumption.
     with pytest.raises(proforma.ScenarioRefused, match="titre is a named person's assumption"):
         proforma.bind_flowsheet(ETHANOL, pool=standin, host="s-cerevisiae-s288c", fits={"productivity": fc.artifactId},
                                 assumptions=[assume("titre", 60.0, 50.0, 70.0)])
     assert len(artifacts.all_artifacts()) == before
-    # Beside its own titre the run goes, and its basis names the fit's batch time.
+    # Alongside its own titre the run goes, and its basis names the fit's batch time.
     ok = proforma.bind_flowsheet(ETHANOL, pool=standin, fits={"titre": fc.artifactId, "productivity": fc.artifactId})
     assert {i.key: i.binding for i in ok.inputs}["productivity"] == "artifact"
 
 
-# ── refusals, in words naming the parameter ────────────────────────────
+# ── refusals with a message naming the parameter ────────────────────────────
 
 
 def _unidentify(aid: str, name: str) -> None:
-    """A STAND-IN: the kept fit as a run that did not identify `name` would
-    leave it, its interval reaching zero (as test_fermos does to a fit)."""
+    """A STAND-IN: the saved fit as a run that did not identify `name` would leave it, its interval
+    reaching zero (as test_fermos does to a fit)."""
     art = artifacts.get(aid)
     params = [dict(p, low=-1.0, identified=False) if p["name"] == name else p for p in art.output["params"]]
     from standins import plant_artifact
@@ -286,9 +281,8 @@ def test_a_fit_with_no_sugar_series_refuses_the_batch_time_and_the_yield(standin
 
 
 def test_one_unit_spelled_two_ways_is_one_unit_and_gives_the_yield(store):
-    """OF-BLD-019 §5.R, finding 3: product in 'g L-1' and sugar in 'g/L' are
-    one mass concentration (units.normalize), so the fit gives the same Yp/s
-    as one whose series spell it alike; a refusal says what is true."""
+    """Product in 'g L-1' and sugar in 'g/L' are one mass concentration (units.normalize), so the fit
+    gives the same Yp/s as one whose series spell it alike; a refusal says what is true."""
     alike = feeds_of(proforma.fit_info(artifacts.get(kept_fit(dep="dep-alike").kineticArtifactId), ETHANOL))
     spelled = batch()
     spelled[2] = spelled[2].model_copy(update={"unit": "g/L"})
@@ -297,8 +291,8 @@ def test_one_unit_spelled_two_ways_is_one_unit_and_gives_the_yield(store):
     assert mixed["yield"].refused is None, mixed["yield"].refused
     assert (mixed["yield"].low, mixed["yield"].value, mixed["yield"].high) == pytest.approx(
         (alike["yield"].low, alike["yield"].value, alike["yield"].high))
-    # A forecast kept before the two spellings were read as one, with no Yp/s
-    # (a STAND-IN: its file rewritten so), says so, never that they differ.
+    # A forecast saved before the two spellings were read as one, with no Yp/s (a STAND-IN: its file
+    # rewritten so), says so, never that they differ.
     kept = fermos.forecast_run(fit_artifact=fit.kineticArtifactId, duration_h=30.0)
     art = artifacts.get(kept.artifactId)
     from standins import plant_artifact
@@ -314,7 +308,7 @@ def test_one_unit_spelled_two_ways_is_one_unit_and_gives_the_yield(store):
 
 
 def test_a_fit_of_another_products_series_is_refused_whole(standin, monkeypatch):
-    # A STAND-IN product the words know, beside ethanol, the one the shelf makes.
+    # A STAND-IN product the words know, alongside ethanol, the one the shelf makes.
     monkeypatch.setattr(proforma, "PRODUCT_WORDS", {**proforma.PRODUCT_WORDS, "testone": ("testone",)})
     fit = kept_fit(product="Testone")
     info = proforma.fit_info(artifacts.get(fit.kineticArtifactId), ETHANOL)
@@ -328,9 +322,8 @@ def test_a_fit_of_another_products_series_is_refused_whole(standin, monkeypatch)
 
 
 def test_a_damaged_fit_file_refuses_what_rests_on_it_and_the_rest_still_lists(client):
-    """OF-BLD-019 §5.R, finding 2: a forecast whose kinetic fit's file is
-    damaged in its row is refused in words naming the damage; every other fit
-    still lists, and the endpoint answers."""
+    """A forecast whose kinetic fit's file is damaged in its row is refused with a message naming the
+    damage; every other fit still lists, and the endpoint answers."""
     fit = kept_fit()
     fc = fermos.forecast_run(fit_artifact=fit.kineticArtifactId, duration_h=LONG_H)
     other = kept_fit(dep="dep-other", seed=5)
@@ -352,7 +345,7 @@ def test_the_rest_is_refused_in_words(standin):
     fit = kept_fit()
     with pytest.raises(proforma.ScenarioRefused, match="feeds titre, yield, productivity alone; plant_scale"):
         proforma.bind_flowsheet(ETHANOL, pool=standin, fits={"plant_scale": fit.kineticArtifactId})
-    with pytest.raises(proforma.ScenarioRefused, match="no kept artifact 0123456789abcdef"):
+    with pytest.raises(proforma.ScenarioRefused, match="no saved artifact 0123456789abcdef"):
         proforma.bind_flowsheet(ETHANOL, pool=standin, fits={"titre": "0123456789abcdef"})
     with pytest.raises(proforma.ScenarioRefused, match="growth_fit, not a kinetic fit or a forecast"):
         proforma.bind_flowsheet(ETHANOL, pool=standin, fits={"titre": fermos.fit("dep-g", batch()).growthArtifactId})

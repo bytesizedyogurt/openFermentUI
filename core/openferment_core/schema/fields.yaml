@@ -3,12 +3,12 @@
 # Each field has an id, a family, a name, a definition, the canonical unit
 # units.py converts into, whether it is categorical, whether a record of it
 # needs a stated method, and the conversions it refuses with why. Ranges and
-# example values are deliberately absent: a field definition carries no
-# number about any organism, process or product (alpha 2.0, ADR-010).
-# Carried over from the ontology of alpha 1.0 (src/data/ontology.ts at tag
-# alpha-1.0), minus the casein and PHA programs' families. src/data/ontology.ts
-# mirrors this file until stage 7 serves the fields from the API;
-# test_schema.py holds the two equal.
+# example values are deliberately absent: a field definition has no number
+# about any organism, process or product (alpha 2.0, ADR-010). Carried over
+# from the ontology of alpha 1.0 (src/data/ontology.ts at tag alpha-1.0), minus
+# the casein and PHA programs' families. src/data/ontology.ts mirrors this file
+# until stage 7 serves the fields from the API; test_schema.py holds the two
+# equal.
 families:
   expression: Expression performance
   cultivation: Cultivation

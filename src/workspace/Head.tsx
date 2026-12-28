@@ -1,4 +1,4 @@
-// The head of every panel that stands on one thing: its tag, what kind of thing it is, and the mark that pins it.
+// The head of every panel that is on one thing: its tag, what kind of thing it is, and the mark that pins it.
 import type { ReactNode } from 'react';
 import { Pin } from 'lucide-react';
 import { useStore } from '@/store';
@@ -10,7 +10,7 @@ import { useSheet } from './state';
 /** A panel's title. */
 export const TITLE = 'text-[21px] leading-[27px] font-semibold tracking-[-0.01em] text-balance break-words';
 
-/** What stands in the chip at a panel's head for the object a ref is on, and the kind of thing it is. */
+/** What is in the chip at a panel's head for the object a ref is on, and the kind of thing it is. */
 export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null; kind: string } {
   const p = parseRef(targetOf(ref) ?? ref);
   if (p?.kind === 'unit') return { tag: p.id, kind: sheet.units.find((u) => u.id === p.id)?.type ?? 'Unit' };
@@ -23,11 +23,11 @@ export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null
   return { tag: null, kind: 'What this run gave' };
 }
 
-/** Holds the open value, or else the selection, in sight, where a card offers to keep it; a filled mark says it is kept with the project from here already. */
+/** Holds the open value, or else the selection, in sight, where a card offers to keep it; a filled mark says it is saved with the project from here already. */
 export function PinMark({ what }: { what: string }) {
   const result = useSheet(openResult);
   const kept = useStore((x) => keptAs(x.pins, result) !== null);
-  const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is kept under Pins. Hold it in sight.` : `Pin ${what}`;
+  const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is saved under Pins. Keep it in view.` : `Pin ${what}`;
   return (
     <button type="button" className={cx('shrink-0 w-8 h-8 -my-1.5 -mr-1.5 grid place-items-center rounded-md hover:bg-ink/[0.07]', kept ? 'text-violet' : 'text-ink-soft hover:text-ink')} aria-label={says} title={says} onClick={() => void keepNow('pin')} data-testid="pin-this">
       <Pin size={17} className={cx(kept && 'fill-current')} aria-hidden />

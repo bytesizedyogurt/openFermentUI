@@ -1,12 +1,12 @@
-// Agent Workspace (OF-DES-001 §8.2). The platform's front door, and the screen
-// that must earn trust: answers with visible retrieval, auditable citations,
-// and honest uncertainty.
+// Agent Workspace. The platform's front interface, and the screen that must earn
+// trust: answers with visible retrieval, auditable citations, and honest
+// uncertainty.
 //
-// ONE PATH (OF-BLD-016 §3.1). Every answer on this screen comes from the
-// service: Postdoc's bounded loop in openferment-core, its steps drawn as they
-// arrive. There is no scripted player behind it and no mode to switch. With
-// the service down the screen says so and how to start it, the conversations
-// stay where they were, and a question typed meanwhile stays in the box.
+// ONE PATH. Every answer on this screen comes from the service: Postdoc's
+// bounded loop in openferment-core, its steps drawn as they arrive. There is no
+// scripted player behind it and no mode to switch. With the service down the
+// screen says so and how to start it, the conversations stay where they were,
+// and a question typed meanwhile stays in the box.
 import { useEffect, useRef, useState } from 'react';
 import { MessageSquarePlus, PanelLeft, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
 import { useStore } from '@/store';
@@ -26,25 +26,25 @@ import { PlanTrace } from '@/components/PlanTrace';
 import { stamp } from '@/lib/proforma';
 
 /**
- * A conversation of questions, each answered by Postdoc's bounded loop
- * (OF-BLD-014 §5.4), its steps drawn as the service completes them: what was
- * searched, what came back, how long it took.
+ * A conversation of questions, each answered by Postdoc's bounded loop, its steps
+ * drawn as the service completes them: what was searched, what came back, how
+ * long it took.
  *
- * A turn is a question and the AnswerPlan the service returned (LiveTurn), in
- * its own list (`liveConversations`), kept in the open project's rows
+ * A turn is a question and the AnswerPlan the service returned (LiveTurn), in its
+ * own list (`liveConversations`), saved in the open project's rows
  * (lib/projectState.ts): a citation followed and returned from, or a reload,
- * finds the conversation where it was. Each question names its conversation
- * and its turn, and the service keeps it as that turn (postdoc/conversations.py):
- * a follow-up's history is what the service keeps of the conversation, and a
- * turn the service is still answering after a reload is followed there until
- * it ends (`fetchConversation`).
+ * finds the conversation where it was. Each question names its conversation and
+ * its turn, and the service keeps it as that turn (postdoc/conversations.py): a
+ * follow-up's history is what the service stores of the conversation, and a turn
+ * the service is still answering after a reload is followed there until it ends
+ * (`fetchConversation`).
  */
 
 /** How often a turn the service is answering for another page, or from before a reload, is looked at. */
 const FOLLOW_MS = 2000;
 
 const TURN_NOTE: Record<Exclude<LiveTurn['status'], 'running' | 'answered' | 'failed'>, string> = {
-  stopped: 'Stopped before an answer came back. The turn keeps the steps it took until then.',
+  stopped: 'Stopped before an answer came back. The steps so far are saved.',
   interrupted: 'Cut short before an answer came back: the service stopped while answering it, or the page closed before asking it. Ask it again.',
 };
 
@@ -76,7 +76,7 @@ function LiveTurnView({
               <>
                 Working on{' '}
                 <span className="font-num normal-case">
-                  {/* After a restart the second model in the chain answers (§5.R), the first fallbackModel names. */}
+                  {/* After a restart the second model in the chain answers, the first fallbackModel names. */}
                   {(steps.some((s) => s.kind === 'restart')
                     ? health?.fallbackModel.split(',')[0].trim() || health?.model
                     : health?.model) ?? 'the model'}
@@ -197,8 +197,8 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   const bottomRef = useRef<HTMLDivElement>(null);
   const handledQuery = useRef<string | null>(null);
 
-  // The live turns are in the store (`liveConversations`), so this component
-  // holds only what it is showing and whether the service answers.
+  // The live turns are in the store (`liveConversations`), so this component has
+  // only what it is showing and whether the service answers.
   const [health, setHealth] = useState<Health | null>(null);
   const [healthChecked, setHealthChecked] = useState(false);
   // An answer streamed since the page loaded: the service is there, whatever
@@ -283,9 +283,9 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   }, [conversation?.turns.length, steps]);
 
   /**
-   * One question, asked through `startAsk` (lib/askPostdoc.ts), which keeps it
-   * as a turn in the store and writes its answer there, whichever screen is
-   * open by then. This screen shows the conversation it stands in.
+   * One question, asked through `startAsk` (lib/askPostdoc.ts), which keeps it as
+   * a turn in the store and writes its answer there, whichever screen is open by
+   * then. This screen shows the conversation it is in.
    *
    * When nothing answers at all, the question never reached a service:
    * `startAsk` takes its turn back, and here the page goes back to where it
@@ -328,7 +328,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
 
   return (
     <div className="flex gap-4 items-start" style={{ height: 'calc(100vh - 132px)' }}>
-      {/* Conversations, newest first, kept with the project. */}
+      {/* Conversations, newest first, saved with the project. */}
       {sessionsOpen && (
         <aside className="w-[240px] shrink-0 hidden lg:flex flex-col h-full">
           <Button

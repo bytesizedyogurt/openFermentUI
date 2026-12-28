@@ -1,4 +1,4 @@
-"""Sessions: one transaction per top-level store call (execution prompt §8.1).
+"""Sessions: one transaction per top-level store call.
 
 `session()` opens a session and its transaction on the database loop. A store
 function that runs inside another's transaction joins it, so a review decision

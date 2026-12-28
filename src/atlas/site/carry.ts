@@ -1,5 +1,5 @@
-// The units of the model on their way between its two pictures: from the flowsheet to the ground they stand on, area by
-// area, and back. Each is drawn as a plain shape between where one picture has it and where the other does.
+// The units of the model on their way between its two pictures: from the flowsheet to the ground they are based on,
+// area by area, and back. Each is drawn as a plain shape between where one picture has it and where the other does.
 export interface Carried {
   /** 0 on the flowsheet, 1 on the layout, or the other way about: as the two views were given. */
   draw: (q: number) => void;
@@ -7,7 +7,7 @@ export interface Carried {
 }
 type R = { x: number; y: number; w: number; h: number };
 
-/** Where each unit stands in a view. A flowsheet with its areas closed gives a unit the place of its area. */
+/** Where each unit is in a view. A flowsheet with its areas closed gives a unit the place of its area. */
 function seats(view: HTMLElement, o: DOMRect): { units: Map<string, R & { round: boolean; area: string }>; areas: Map<string, R> } {
   const read = (e: Element): R => {
     const r = e.getBoundingClientRect();

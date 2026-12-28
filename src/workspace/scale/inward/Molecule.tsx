@@ -60,7 +60,7 @@ export function MoleculeWorld(p: Metric) {
   );
 }
 
-/** The formula with no size to stand at: a schematic, said to be one. */
+/** The formula with no size to be at: a schematic, said to be one. */
 export function MoleculeSketch(p: Schematic) {
   const c = constituentOf(p.stop);
   if (!c) return <g />;

@@ -69,7 +69,7 @@ async function drawn(page: Page): Promise<string> {
   need(kept.ok(), `the drawing was refused: ${await kept.text()}`);
   return id;
 }
-/** Where every unit's tag stands on the glass, what is chosen, and what holds the keyboard. */
+/** Where every unit's tag is on the glass, what is chosen, and what holds the keyboard. */
 const stands = (page: Page) =>
   page.evaluate(() => ({
     at: Object.fromEntries(
@@ -99,7 +99,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'ask-name').waitFor({ state: 'detached' });
     need((await t(page, 'study-name').inputValue()) === 'A study with no keeper' && (await t(page, 'study-notes').inputValue()) === 'Typed before any name', 'what was typed is gone');
     await page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.testid === 'study-make');
-    // Escape answers the question alone; the form under it stays.
+    // Escape answers the question only; the form under it stays.
     await page.keyboard.press('Enter');
     await t(page, 'ask-name').waitFor();
     await page.keyboard.press('Escape');
@@ -225,7 +225,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'Escape gives back the point, then the map, and the words typed stand';
   },
 
-  /** One place a study: a second window learns of the first one's, and moving it keeps the one record. */
+  /** One place a study: a second window learns of the first one's, and moving it keeps the only record. */
   async 'place-moves'(page) {
     const made = await page.request.post('/api/projects', { data: { name: `Two windows ${short()}`, by: ADA } });
     const { id } = (await made.json()) as Project;
@@ -249,7 +249,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     // The name was given in this browser a moment ago, and this window may have read it already.
     await t(other, 'ask-name').or(t(other, 'study-problem')).first().waitFor();
     if (await t(other, 'ask-name').isVisible()) await sign(other);
-    await t(other, 'study-problem').getByText(/has a place already: First place/).waitFor();
+    await t(other, 'study-problem').getByText(/already has a place: First place/).waitFor();
     const first = await siteOf(page, id);
     need(first.name === 'First place', `the second window wrote over it: ${first.name}`);
     await other.close();
@@ -267,7 +267,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'a second window is told of the place kept in the first, and the place moves within its one record';
   },
 
-  /** A study kept under an earlier edition of the sites, whose point has been read again since. */
+  /** A study saved under an earlier edition of the sites, whose point has been read again since. */
   async 'older-edition'(page) {
     const site = SITES[0];
     const made = await page.request.post('/api/projects', { data: { name: `Earlier edition ${short()}`, by: ADA } });
@@ -457,7 +457,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const [lat, lon] = [...point.matchAll(/(\d+\.\d+)° ([NSEW])/g)].map(([, n, way]) => Number(n) * (/[SW]/.test(way) ? -1 : 1));
     need(Math.abs(kept.latitude! - lat) < 1e-4 && Math.abs(kept.longitude! - lon) < 1e-4, `said ${point}, kept ${kept.latitude}, ${kept.longitude}`);
     need(kept.standing === 'assumed' && !kept.reference && kept.name === 'Trial field' && kept.source === `Chosen on the map by ${ADA}`, `it keeps ${JSON.stringify(kept)}`);
-    // On the map of every place it is a point of its own, which opens it.
+    // On the map of every place it is its own point, which opens it.
     await t(page, 'mark').click();
     await t(page, 'show-all').click();
     await t(page, 'atlas-map').getByRole('button', { name: new RegExp(`^${called}`) }).click();

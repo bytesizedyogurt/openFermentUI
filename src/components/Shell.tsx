@@ -65,8 +65,8 @@ const PLACES: { id: Drawer; label: string; icon: LucideIcon; does: string }[] = 
   { id: null, label: 'Sheet', icon: SheetIcon, does: 'The plant as a drawing' },
   { id: 'streams', label: 'Streams', icon: Table2, does: 'Every stream in a table under the drawing (S)' },
   { id: 'runs', label: 'Runs', icon: Play, does: 'This project’s runs and records' },
-  { id: 'sources', label: 'Sources', icon: BookOpenText, does: 'What this record and its inputs rest on, and the project’s papers' },
-  { id: 'pins', label: 'Pins', icon: Pin, does: 'Places, questions and views kept with the project' },
+  { id: 'sources', label: 'Sources', icon: BookOpenText, does: 'Sources of this record and its inputs, and the project’s papers' },
+  { id: 'pins', label: 'Pins', icon: Pin, does: 'Places, questions and views saved in the project' },
 ];
 
 export function WorkspaceRail() {
@@ -176,7 +176,7 @@ interface Step {
   menu?: React.ReactNode;
 }
 
-/** Where a person stands on the sheet: the plant, its area or loop, and the thing in hand. */
+/** Where a person is on the sheet: the plant, its area or loop, and the thing in hand. */
 function stepsOf(s: SheetState): Step[] {
   const { sheet, scope, sel } = s;
   if (!sheet) return [];
@@ -302,10 +302,10 @@ function Crumbs() {
 const NEXT: Record<Stage, { label: string; title: string; icon: LucideIcon }> = {
   none: { label: 'New scenario', title: 'Propose changes to the run on the sheet, then run them', icon: Plus },
   fixed: { label: 'New scenario', title: 'This record has no model behind it: see where a scenario can start', icon: Plus },
-  draft: { label: 'Review draft', title: 'Every proposed value beside the baseline, then the run', icon: ListChecks },
-  running: { label: 'See the run', title: 'The draft waits for its run: see where it stands', icon: Loader2 },
-  refused: { label: 'Review draft', title: 'The run did not go through. The draft is kept, with what stopped it.', icon: TriangleAlert },
-  done: { label: 'Compare result', title: 'The draft ran: set its result beside the baseline', icon: GitCompareArrows },
+  draft: { label: 'Review draft', title: 'Every proposed value next to the baseline, then the run', icon: ListChecks },
+  running: { label: 'See the run', title: 'The draft is running. Open it to see its progress', icon: Loader2 },
+  refused: { label: 'Review draft', title: 'The run did not finish. The draft is saved, with the reason.', icon: TriangleAlert },
+  done: { label: 'Compare result', title: 'The draft ran. Compare its result with the baseline', icon: GitCompareArrows },
   compare: { label: 'Back', title: 'Put the comparison away and return to where it started, as you left it', icon: Undo2 },
 };
 
@@ -360,7 +360,7 @@ export function WorkspaceHeader() {
         empty ? (
           // The empty sheet has the plant and its run on it, and Studies has every plant.
           !onSheet && !choosing && (
-            <a className="of-frame-btn of-lime" href={sheetAddress(projectId)} title={asked ? 'Where the plant’s run stands' : 'The model plant, ready to run'} data-testid="run-a-plant">
+            <a className="of-frame-btn of-lime" href={sheetAddress(projectId)} title={asked ? 'Progress of the plant’s run' : 'The model plant, ready to run'} data-testid="run-a-plant">
               {asked ? <Loader2 size={15} className="motion-safe:animate-spin" aria-hidden /> : <Play size={15} aria-hidden />} {asked ? 'See the run' : 'Run a plant'}
             </a>
           )
@@ -398,7 +398,7 @@ export function WorkspaceHeader() {
       >
         <div className="text-[13px] space-y-1 -m-1">
           {reviewer ? (
-            <a className="block rounded-md px-2 py-1.5 hover:bg-ink/5" href={href('/settings/corpus')} onClick={closePopover} title={`What you keep is kept as ${reviewer}`}>
+            <a className="block rounded-md px-2 py-1.5 hover:bg-ink/5" href={href('/settings/corpus')} onClick={closePopover} title={`You are saving as ${reviewer}`}>
               Change your name
             </a>
           ) : (

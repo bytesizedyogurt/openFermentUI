@@ -1,30 +1,25 @@
-"""OF-BLD-020 §6.R (part a): the composite, as the night-two review found it
-(main-4/22, main-25, main-28, main-29, main-30; the browser's main-11/23 and
-main-15/26 are held by check:store).
+"""The composite, as the night-two review found it (main-4/22, main-25, main-28, main-29, main-30; the
+browser's main-11/23 and main-15/26 are held by check:store).
 
 Offline (stand-in workers, as test_custom_train's):
 
-- main-4/22: a vessel designed for one vessel's batch volume sizes no plant,
-  so a composite built on it is refused in words naming the batch volume,
-  by the binding, the panel and the run alike, before any worker runs.
-- main-25: a train run whose unit is fed a side inlet (a solvent, kg h⁻¹ as
-  that run held it) is refused as a composite's train in words: the
-  composite sets its beer from the plant scale, and the side flow is not
+- main-4/22: a vessel designed for one vessel's batch volume sizes no plant, so a composite built on it is
+  refused with a message naming the batch volume, by the binding, the panel and the run alike, before any
+  worker runs.
+- main-25: a train run whose unit is fed a side inlet (a solvent, kg h⁻¹ as that run had it) is refused as a
+  composite's train in words: the composite sets its beer from the plant scale, and the side flow is not
   scaled with it.
-- main-28: a finance override of another scenario's scope was refused in the
-  run's words, as an input's was. From alpha 2.2 (D2) a run's values are
-  typed inputs, which name no scope: each is laid on the scope of the
-  scenario the request names, a Finance value as an input's, and a value that
-  carries a scope of its own is refused as a field the input does not name.
-- main-29: a depreciation schedule longer than the plant's life (BioSTEAM's
-  own table, read from its file) is refused by the panel's resolve and the
-  run in words naming the life, before the worker runs.
+- main-28: a finance override of another scenario's scope was refused in the run's words, as an input's was.
+  From alpha 2.2 a run's values are typed inputs, which name no scope: each is laid on the scope of the
+  scenario the request names, a Finance value as an input's, and a value that has its own scope is refused
+  as a field the input does not name.
+- main-29: a depreciation schedule longer than the plant's life (BioSTEAM's own table, read from its file)
+  is refused by the panel's resolve and the run with a message naming the life, before the worker runs.
 - main-30: `GET /api/proforma/bind` on a flowsheet with no Finance group
   refuses a finance key it does not take, as the run does.
 
-Marked `sim` (the real Proforma worker): an aerated vessel designed by batch
-volume and a three-unit train on its harvest, priced at a typed plant scale,
-is refused in words naming the batch volume.
+Marked `sim` (the real Proforma worker): an aerated vessel designed by batch volume and a three-unit train
+on its harvest, priced at a typed plant scale, is refused with a message naming the batch volume.
 
 Every STAND-IN here is an `assumption` of this test, typed under the
 fixture's name and noted STAND-IN; none is a measurement, a published value
@@ -148,7 +143,7 @@ def test_a_finance_value_is_laid_on_the_scope_of_the_scenario_the_run_names(part
 
     from openferment_core.models import ProformaRunRequest
 
-    # A run's value names no scope of its own to stray to: one that carries a scope is refused, nothing run.
+    # A run's value names no scope of its own to stray to: one that has a scope is refused, nothing run.
     body = request(parts).model_dump(mode="json", exclude_none=True)
     (finance,) = [i.model_dump(mode="json", exclude_none=True) for i in request(
         parts, overrides=[over("IRR", 0.1)]).inputs]

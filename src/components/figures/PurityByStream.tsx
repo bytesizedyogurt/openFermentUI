@@ -1,15 +1,15 @@
-// How pure is the product in each stream of the train? (OF-BLD-020 §5.3, D14.)
+// How pure is the product in each stream of the train? (D14.)
 //
-// One row per stream of a train run, in the order the run's stream table
-// lists them (inlet first, then each unit's outlets in run order): a bar is
-// the product's share of the stream's mass, a computed value read from the
-// run's table by the service (`TrainPurity`, pureos.purity_of), drawn with
-// the run's provenance, so a train resting on a person's assumption reads as
-// modeled. The stream the train delivers its product in is the one the
-// service names (`productStream`), outlined and said in words; the figure
-// never picks it. A stream that carries nothing has no share: it draws no bar
-// and says so, and nothing is divided here. The largest other components are
-// the service's too, named beside each row.
+// One row per stream of a train run, in the order the run's stream table lists
+// them (inlet first, then each unit's outlets in run order): a bar is the
+// product's share of the stream's mass, a computed value read from the run's
+// table by the service (`TrainPurity`, pureos.purity_of), drawn with the run's
+// provenance, so a train depending on a person's assumption reads as modeled.
+// The stream the train delivers its product in is the one the service names
+// (`productStream`), outlined and said; the figure never picks it. A stream
+// that carries nothing has no share: it draws no bar and says so, and nothing
+// is divided here. The largest other components are the service's too, named
+// alongside each row.
 import type { StreamPurity } from '@/lib/pureos';
 import type { ComputedBasis, Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';
@@ -40,7 +40,7 @@ const mass = (v: number | null | undefined) => (v == null || !Number.isFinite(v)
 
 /** Why a stream draws no bar, or null when it draws one. */
 export function noBar(s: StreamPurity): string | null {
-  return s.productFraction == null || !Number.isFinite(s.productFraction) ? 'carries nothing, so it has no share' : null;
+  return s.productFraction == null || !Number.isFinite(s.productFraction) ? 'has no flow, so it has no share' : null;
 }
 
 /** A stream's route in words, from the run's table. */
@@ -72,7 +72,7 @@ export function toTable(props: PurityByStreamProps): FigureTable {
 /** What the figure says instead of drawing, or null when it draws. */
 export function emptyOf(props: PurityByStreamProps): { what: string; where: string } | null {
   if (props.streams.length === 0)
-    return { what: 'this run kept no stream table.', where: 'Run the train in pureOS → Builder; its run keeps every stream and its share.' };
+    return { what: 'this run has no stream table.', where: 'Run the train in pureOS → Builder. Its run saves every stream and its share.' };
   return null;
 }
 

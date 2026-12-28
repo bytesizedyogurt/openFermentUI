@@ -1,29 +1,26 @@
-"""Every dependency's licence, read, listed and checked (OF-BLD-014 §1.2, E.9).
+"""Every dependency's licence, read, listed and checked.
 
     pnpm check:licences           check every licence, and regenerate THIRD_PARTY.md
     pnpm check:licences --list    print each distinct licence string and the packages carrying it
 
-Two sides are read. Python: every distribution installed in core/.venv that
-core/uv.lock names, through its own metadata: the `License` field, the
-`License-Expression` field and the `License ::` classifiers. A package that
-states an expression is decided by it alone, as PEP 639 makes the expression
-the licence; for any other package, any of the License field and the
-classifiers can decide. JavaScript: every production dependency, as
-`pnpm licenses list --json --prod` reports it. Beside the lock: every
-distribution installed in core/.venv that registers an entry point in the
-group `openferment.engines` and that core/uv.lock does not name, and each
-dependency of one that the lock does not name (`engine_side`). An engine
-installed from under examples/ is the project's own and declares no licence
-(ADR-012: a declared one fails the stage in words); any other engine, and
-every such dependency, is held to the ledger as any dependency is. They are
-reported here and left out of THIRD_PARTY.md, which lists what the lock
-installs, so the listing reads the same with an engine installed or not.
+Two sides are read. Python: every distribution installed in core/.venv that core/uv.lock
+names, through its own metadata: the `License` field, the `License-Expression` field and
+the `License ::` classifiers. A package that states an expression is decided by it only,
+as PEP 639 makes the expression the licence; for any other package, any of the License
+field and the classifiers can decide. JavaScript: every production dependency, as `pnpm
+licenses list --json --prod` reports it. Alongside the lock: every distribution
+installed in core/.venv that registers an entry point in the group `openferment.engines`
+and that core/uv.lock does not name, and each dependency of one that the lock does not
+name (`engine_side`). An engine installed from under examples/ is the project's own and
+declares no licence (ADR-012: a declared one fails the stage in words); any other
+engine, and every such dependency, is held to the ledger as any dependency is. They are
+reported here and left out of THIRD_PARTY.md, which lists what the lock installs, so the
+listing reads the same with an engine installed or not.
 
-A string passes when core/licences.toml allows it, in the spelling the
-metadata uses, or when a named person accepted that package under that same
-string in [accepted]. Anything else fails the stage, by name. The project's
-own package carries no licence metadata, because the repository declares no
-licence yet, and is skipped by name.
+A string passes when core/licences.toml allows it, in the spelling the metadata uses, or
+when a named person accepted that package under that same string in [accepted]. Anything
+else fails the stage, by name. The project's own package has no licence metadata,
+because the repository declares no licence yet, and is skipped by name.
 
 THIRD_PARTY.md is regenerated on every run. When the file on disk differs
 from what is installed, the new one is written and the stage fails, so a
@@ -55,7 +52,7 @@ EXAMPLES = REPO / "examples"
 # The entry-point group an engine registers under (docs/api/engines.md).
 ENGINE_GROUP = "openferment.engines"
 # The project's own distribution, skipped by name: it is what the listing is
-# about, and it carries no licence metadata.
+# about, and it has no licence metadata.
 SELF = "openferment-core"
 # Which part of openFerment an extra serves. An extra missing here is named
 # as itself.
@@ -78,8 +75,8 @@ class Acceptance:
 
 @dataclass(frozen=True)
 class DataFile:
-    """A model file read as data (E.9): where it comes from, the revision and
-    hash it is pinned to, its licence, and who accepted it."""
+    """A model file read as data: where it comes from, the revision and hash it is pinned
+    to, its licence, and who accepted it."""
 
     id: str
     licence: str
@@ -251,8 +248,8 @@ def python_strings(metadata) -> tuple[str, ...]:
 
 
 def deciding_strings(metadata) -> tuple[str, ...]:
-    """The strings that decide a package: its License-Expression alone when it
-    states one (PEP 639), else its License field and licence classifiers."""
+    """The strings that decide a package: only its License-Expression when it states one
+    (PEP 639), else its License field and licence classifiers."""
     expression = (metadata.get("License-Expression") or "").strip()
     if expression:
         return (expression,)
@@ -333,7 +330,7 @@ def python_side(policy: Policy, lock_path: Path = LOCK) -> list[Package]:
     return sorted(found.values(), key=lambda p: canonical(p.name))
 
 
-# ── Python: an engine installed beside the lock (alpha 2.2 D0.10) ───────
+# ── Python: an engine installed alongside the lock ───────
 
 
 def _source_dir(dist) -> Path | None:
@@ -371,14 +368,13 @@ def _requirement_names(dist) -> list[str]:
 
 
 def engine_side(policy: Policy, lock_path: Path = LOCK, distributions=None, examples: Path = EXAMPLES) -> list[Package]:
-    """Every distribution installed in core/.venv that registers an entry
-    point in the group `openferment.engines` and that core/uv.lock does not
-    name, then each distribution one of them requires that the lock does not
-    name. An engine installed from a directory under examples/ is the
-    project's own and declares no licence: a declared one fails in words,
-    since a licence for the project is the owner's choice (ADR-012). Any
-    other engine, and every such dependency, is held to the ledger as any
-    dependency is. None of them enters THIRD_PARTY.md, which lists what
+    """Every distribution installed in core/.venv that registers an entry point in the
+    group `openferment.engines` and that core/uv.lock does not name, then each
+    distribution one of them requires that the lock does not name. An engine installed
+    from a directory under examples/ is the project's own and declares no licence: a
+    declared one fails with a message, since a licence for the project is the owner's
+    choice (ADR-012). Any other engine, and every such dependency, is held to the ledger
+    as any dependency is. None of them enters THIRD_PARTY.md, which lists what
     core/uv.lock installs."""
     lock = tomllib.loads(lock_path.read_text(encoding="utf-8"))
     locked = {canonical(e["name"]) for e in lock["package"]}
@@ -595,11 +591,10 @@ def distinct(packages: list[Package]) -> dict[str, list[str]]:
 
 def check(python: list[Package], javascript: list[Package], policy: Policy,
           listing: Path = LISTING, engines: list[Package] | None = None) -> tuple[int, list[str]]:
-    """The verdict on both sides, the engines installed beside the lock
-    (`engines`, from `engine_side`) and the listing, which leaves the engines
-    out. Returns the exit code and the report's lines. Rewrites `listing`
-    when it is stale and every package passes; a failing tree leaves it as it
-    was."""
+    """The verdict on both sides, the engines installed alongside the lock (`engines`, from
+    `engine_side`) and the listing, which leaves the engines out. Returns the exit code
+    and the report's lines. Rewrites `listing` when it is stale and every package
+    passes; a failing tree leaves it as it was."""
     engines = list(engines or [])
     failed = [p for p in python + javascript + engines if not p.verdict.ok]
     accepted = [p for p in python + javascript if p.verdict.ok and p.verdict.how != "allowed"]

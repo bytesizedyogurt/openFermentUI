@@ -58,15 +58,15 @@ export function differenceOf({ a, b, net }: Pick<Pair, 'a' | 'b' | 'net'>, units
   };
 }
 
-/** A number of the run on the sheet as the run beside it holds it, signed the way it stands here: a sum may take a duty
- *  with its sign turned. Null where the two cannot be set beside each other. */
+/** A number of the run on the sheet as the run alongside it holds it, signed the way it stands here: a sum may take a duty
+ *  with its sign turned. Null where the two cannot be set alongside each other. */
 export function inOther(here: unknown, mine: SheetValue | undefined, theirs: SheetValue | undefined): { value: number; differs: boolean } | null {
   const [a, b] = [mine?.value, theirs?.value];
   if (typeof here !== 'number' || typeof a !== 'number' || typeof b !== 'number' || mine!.unit !== theirs!.unit || changed(Math.abs(a), Math.abs(here))) return null;
   return { value: a * here < 0 ? -b : b, differs: changed(a, b) };
 }
 
-/** Every reading either list holds, matched by ref. */
+/** Every reading either list has, matched by ref. */
 export function pairsOf(base: SheetValue[], other: SheetValue[]): Pair[] {
   const theirs = new Map(other.map((v) => [v.ref, v]));
   const ours = new Set(base.map((v) => v.ref));
@@ -92,10 +92,10 @@ export const netOf = (u: SheetUnit): boolean => new Set(heats(u).map((v) => Math
 
 function readingsAt(sheet: FlowsheetSheet, ref: string): SheetValue[] {
   const u = ref.startsWith('unit:') ? sheet.units.find((x) => unitRef(x.id) === ref) : undefined;
-  // An exchanger's design states the heat duty again, in units of its own.
+  // An exchanger's design states the heat duty again, in its own units.
   const again = [u?.duty?.ref, u?.duty && `${ref}:result.Duty`];
   if (u) {
-    // Beside a net duty stand the heating and the cooling it is made of.
+    // Alongside a net duty stand the heating and the cooling it is made of.
     const parts = netOf(u) ? heats(u) : [];
     return [u.duty, ...parts, u.costs.installed, ...u.values.filter((v) => !again.includes(v.ref) && !parts.includes(v))].filter((v): v is SheetValue => !!v);
   }
@@ -143,7 +143,7 @@ function heatMovedAt(base: FlowsheetSheet, other: FlowsheetSheet): Moved[] {
 /** What one of a heat's unit is worth in kJ/hr. */
 const inKJ = (unit: string) => ({ k: 1, M: 1e3, G: 1e6 })[unit.charAt(0)] ?? 1;
 
-/** The streams that carry another amount or stand at another temperature. One change that a unit hands on whole, as a tank
+/** The streams that carry another amount or are at another temperature. One change that a unit hands on whole, as a tank
  *  does its feed's, is one line, at the stream that is met first. */
 function streamsMoved(base: FlowsheetSheet, other: FlowsheetSheet, field: string): Moved[] {
   const theirs = new Map(other.streams.map((x) => [x.key, x]));
@@ -207,7 +207,7 @@ export function unmatchedIn({ base, other }: TwoRuns): Unmatched[] {
 }
 
 /** A side whose run was given an input at a value no unit can have, by name: a simulator answered it, and no plant
- *  stands behind the answer, so the comparison shows no effect of anything. */
+ *  is behind the answer, so the comparison shows no effect of anything. */
 export function noEvidence(c: TwoRuns): string[] {
   return ([['alternative', c.otherReport], ['baseline', c.baseReport]] as const).flatMap(([which, r]) => {
     const why = Object.values(r?.parameters?.impossible ?? {}).map((w) => w.replace(/\.$/, ''));
@@ -215,13 +215,13 @@ export function noEvidence(c: TwoRuns): string[] {
   });
 }
 
-/** What stands between the numbers and a conclusion, and the plain reading when nothing does. */
+/** What is between the numbers and a conclusion, and the plain reading when nothing does. */
 export function limitsOf(c: TwoRuns, set: ReturnType<typeof changedInputs>, unmatched: Unmatched[], units: Units = 'plant'): { list: string[]; clear: string | null } {
   const { base, other, baseReport: a, otherReport: b } = c;
   const list: string[] = [];
-  const plant = (s: FlowsheetSheet) => (s.plant ? plantName(s.title) : `${s.title}, which names no plant`);
+  const plant = (s: FlowsheetSheet) => (s.plant ? plantName(s.title) : `${s.title}, which does not say its plant`);
   if (!samePlant(c)) {
-    list.push(`They are different plants: ${plant(base)} and ${plant(other)}. A tag they share is different equipment in each, so only plant results of the same name and unit stand side by side.`);
+    list.push(`They are different plants: ${plant(base)} and ${plant(other)}. A tag they share is different equipment in each, so only plant results with the same name and unit are compared.`);
     if (a && b && a.run.engine !== b.run.engine) list.push(`Different engines worked them out: ${a.run.engine} and ${b.run.engine}.`);
     return { list, clear: null };
   }
@@ -233,7 +233,7 @@ export function limitsOf(c: TwoRuns, set: ReturnType<typeof changedInputs>, unma
   if (a.run.engine !== b.run.engine) list.push(`Different engines worked them out: ${a.run.engine} and ${b.run.engine}.`);
   for (const k of new Set([...Object.keys(a.run.versions), ...Object.keys(b.run.versions)]))
     if (a.run.versions[k] !== b.run.versions[k]) list.push(`${k} is ${a.run.versions[k] ?? 'not recorded'} in the baseline and ${b.run.versions[k] ?? 'not recorded'} in the alternative.`);
-  if (set.length > 1) list.push(`${set.length} inputs differ, and the results moved for all of them together. A run for each alone would tell their effects apart.`);
+  if (set.length > 1) list.push(`${set.length} inputs differ, and the results moved for all of them together. Run each change separately to tell their effects apart.`);
   const own = (r: RunReport) => setValues(r).length === 0;
   if (own(a) !== own(b)) {
     const [asBuilt, solved] = own(a) ? ['baseline', 'alternative'] : ['alternative', 'baseline'];
@@ -241,7 +241,7 @@ export function limitsOf(c: TwoRuns, set: ReturnType<typeof changedInputs>, unma
     const back = one && ` To leave that out, open the ${solved}, set ${inputName(one.key, one.spec.label, base)} back to ${inputWords(own(a) ? one.a : one.b, one.spec, units)}, run it, and compare with that run.`;
     list.push(`The ${asBuilt} is the package’s own run, read as the package built the plant, and the ${solved} was solved again with its inputs. Solving again moves many readings by itself, so part or all of a difference here can come from that.${back ?? ''}`);
   }
-  if (unmatched.length) list.push(`${plural(unmatched.length, 'unit or stream', 'units and streams')} on one drawing alone. They are listed below.`);
+  if (unmatched.length) list.push(`${plural(unmatched.length, 'unit or stream', 'units and streams')} on only one drawing. They are listed below.`);
   const failing = (s: FlowsheetSheet) => new Set(s.findings.filter((f) => f.status === 'fail' && !isImpossible(f)).map((f) => f.checkId));
   const [was, now] = [failing(base), failing(other)];
   const fresh = [...now].filter((m) => !was.has(m)).length;

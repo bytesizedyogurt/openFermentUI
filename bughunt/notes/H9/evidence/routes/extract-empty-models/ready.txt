@@ -1,3 +1,0 @@
-## ready --offline
-timeout: failed to run command 'bh_env': No such file or directory
-exit 127

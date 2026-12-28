@@ -1,10 +1,10 @@
-// The browser's side of pureOS's trains (OF-BLD-019 §4.1, D1).
+// The browser's side of pureOS's trains.
 //
-// The service reads a train from one `proforma.run` artifact's stream and
-// unit tables (`core/openferment_core/pureos/__init__.py`); the browser shows it and
-// computes nothing of its own: every mass, recovery and cumulative share on
-// the page is a field the service sent. With the service down this says so,
-// and nothing stands in for a train (E.2). Shares lib/http.ts's call.
+// The service reads a train from one `proforma.run` artifact's stream and unit
+// tables (`core/openferment_core/pureos/__init__.py`); the browser shows it and
+// computes nothing of its own: every mass, recovery and cumulative share on the page
+// is a field the service sent. With the service down this says so, and nothing
+// stands in for a train. Shares lib/http.ts's call.
 //
 // Every shape the service answers or takes here is generated from its models
 // into src/api/types.gen.ts (ADR-007) and named below: a run's train and its
@@ -60,10 +60,10 @@ export type TrainRunRequest = S['TrainRunRequest'];
 /** `POST /api/pureos/train/run`: the one `pureos.train_run` artifact, read; a stream's purity within it. */
 export type TrainRun = S['TrainRun'];
 export type StreamPurity = S['StreamPurity'];
-/** `POST /api/pureos/train/from-run`: a kept run's units read into a train, and what it leaves out. */
+/** `POST /api/pureos/train/from-run`: a saved run's units read into a train, and what it leaves out. */
 export type TrainFromRunRequest = S['TrainFromRunRequest'];
 export type TrainFromRun = S['TrainFromRun'];
-/** `GET /api/pureos/trains-kept`: a train a model built, kept on the service. */
+/** `GET /api/pureos/trains-kept`: a train a model built, saved on the service. */
 export type KeptTrain = S['KeptTrain'];
 
 /** A train's units in order: each one it holds, and none when the train as sent left them out. */
@@ -97,10 +97,9 @@ export function share(v: number | null, digits = 1): string {
 }
 
 /**
- * OF-BLD-020 §7.2 — a train proposed by the service's written rules
- * (`core/openferment_core/pureos/proposer.py`): ids and words go out, and the
- * proposal comes back with every unit's reason, the property it read and the
- * artifact that holds it, or what is missing. The browser decides nothing.
+ * A train proposed by the service's written rules (`core/openferment_core/pureos/proposer.py`): ids and words go
+ * out, and the proposal comes back with every unit's reason, the property it read and the artifact that holds it, or
+ * what is missing. The browser decides nothing.
  */
 export const proposeTrain = (ask: ProposeRequest, signal?: AbortSignal) =>
   call<TrainProposal>('/api/pureos/propose', {
@@ -110,26 +109,24 @@ export const proposeTrain = (ask: ProposeRequest, signal?: AbortSignal) =>
     signal,
   });
 
-/** What a train's run was made from, in words the page shows beside its numbers. */
+/** What a train's run was made from, in words the page shows alongside its numbers. */
 export const RUN_WORDS =
-  'Read from the run Proforma priced: one artifact holds its stream and unit tables, and every number here is ' +
-  'arithmetic over that stream table, done by the service. Nothing is typed and nothing is simulated again.';
+  'Read from the run Proforma priced: one artifact has its stream and unit tables, and every number here is ' +
+  'arithmetic on that stream table, done by the service. Nothing is typed or simulated again.';
 
-// ── pureOS → Builder (OF-BLD-020 §5.3, D9, D10) ───────────────────────
+// ── pureOS → Builder ───────────────────────
 //
-// A train is data the browser holds and sends whole: its structure (the
-// inlet's kind and source, the units in order, each with its catalogue type,
-// its outlets' routes and what it reads from a flowsheet), and every value a
-// person typed into its panels, which live in the store's
-// `parameterOverrides` under the train's scopes
-// (`pureos:unit:<train id>:<unit id | inlet>`) and are laid into the train's
-// params as it is sent (`trainSpecOf`). A run or a check also sends each of
-// those changes as a typed input named by its place (`trainInputs`, through
-// lib/params.ts `inputsOf`, alpha 2.2 D2), which the service converts back
-// into the Override of the place's scope at its door. The service validates
-// the train, says what a run would refuse, runs it and keeps one
-// `pureos.train_run` artifact and its run of the engine `train`; the browser
-// shows the answer and computes nothing.
+// A train is data the browser has and sends whole: its structure (the inlet's kind
+// and source, the units in order, each with its catalogue type, its outlets' routes
+// and what it reads from a flowsheet), and every value a person typed into its
+// panels, which live in the store's `parameterOverrides` under the train's scopes
+// (`pureos:unit:<train id>:<unit id | inlet>`) and are laid into the train's params
+// as it is sent (`trainSpecOf`). A run or a check also sends each of those changes
+// as a typed input named by its place (`trainInputs`, through lib/params.ts
+// `inputsOf`), which the service converts back into the Override of the place's
+// scope at its interface. The service validates the train, says what a run would
+// refuse, runs it and keeps one `pureos.train_run` artifact and its run of the
+// engine `train`; the browser shows the answer and computes nothing.
 
 const post = <T>(path: string, body: unknown, signal?: AbortSignal) =>
   call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
@@ -150,20 +147,19 @@ export const checkTrain = (req: TrainRunRequest, signal?: AbortSignal) => post<T
 /** Run the train (`POST /api/pureos/train/run`): one `pureos.train_run` artifact, read. */
 export const runTrain = (req: TrainRunRequest, signal?: AbortSignal) => post<TrainRun>('/api/pureos/train/run', req, signal);
 
-/** Every kept train run, newest first. */
+/** Every saved train run, newest first. */
 export const pureosTrainRuns = (signal?: AbortSignal) => call<TrainSummary[]>('/api/pureos/train-runs', { signal });
 
 /**
- * OF-BLD-020 §5.R — the trains a model built with `pureos_build` or
- * `pureos_write`, kept on the service (`GET /api/pureos/trains-kept`), the
- * most recently changed first.
+ * The trains a model built with `pureos_build` or `pureos_write`, saved on the service (`GET
+ * /api/pureos/trains-kept`), the most recently changed first.
  */
 export const pureosTrainsKept = (signal?: AbortSignal) => call<KeptTrain[]>('/api/pureos/trains-kept', { signal });
 
-/** A kept run's units read into a train by the service (`POST /api/pureos/train/from-run`). */
+/** A saved run's units read into a train by the service (`POST /api/pureos/train/from-run`). */
 export const trainFromRun = (req: TrainFromRunRequest, signal?: AbortSignal) => post<TrainFromRun>('/api/pureos/train/from-run', req, signal);
 
-/** The train's own inlet, a pseudo-unit with a scope of its own. */
+/** The train's own inlet, a pseudo-unit with its own scope. */
 export const INLET = 'inlet';
 /** The Builder's id for a train not yet made: `/pureos/build/new`. */
 export const NEW_TRAIN = 'new';
@@ -172,15 +168,15 @@ export const unitScope = (trainId: string, place: string) => `pureos:unit:${trai
 /** Where the Builder opens a train. */
 export const builderPath = (trainId: string) => `/pureos/build/${encodeURIComponent(trainId)}`;
 /**
- * OF-BLD-020 §5.R — where the Builder opens a copy of a train a model built:
- * a new train of this browser, the kept one left the model's.
+ * Where the Builder opens a copy of a train a model built: a new train of this browser, the saved one left the
+ * model's.
  */
 export const builderCopyPath = (keptTrainId: string) => `/pureos/build/${NEW_TRAIN}?copy=${encodeURIComponent(keptTrainId)}`;
-/** Where the Builder opens a fresh train read from a kept run's units. */
+/** Where the Builder opens a fresh train read from a saved run's units. */
 export const builderFromRunPath = (artifactId: string) => `/pureos/build/${NEW_TRAIN}?from=${encodeURIComponent(artifactId)}`;
 
 /**
- * The train a run of the engine `train` ran, as its basis holds it (its `train` input, the train as data the request
+ * The train a run of the engine `train` ran, as its basis has it (its `train` input, the train as data the request
  * sent, docs/api/runs.md, A train run): its id, its name and how many units it holds; null for any other run, or a
  * basis whose train does not read.
  */
@@ -198,10 +194,10 @@ export function trainOfRun(run: { engine: string; inputs: { name: string; quanti
 }
 
 /**
- * What a run ran, as a person reads it, from its runs row: a train run names its train's name beside its id
- * (`trainOfRun`), any other its thing and the configuration it ran in, read by the engine's title for it beside its
- * name where the reader holds the thing's titles (`titles`, `titledConfiguration`: Studies' run card holds them from
- * GET /api/engines).
+ * What a run ran, as a person reads it, from its runs row: a train run names its train's name alongside its id
+ * (`trainOfRun`), any other its thing and the configuration it ran in, read by the engine's title for it alongside
+ * its name where the reader holds the thing's titles (`titles`, `titledConfiguration`: Studies' run card has them
+ * from GET /api/engines).
  */
 export function ranWhat(
   run: { engine: string; plant: string; configuration?: string | null; inputs: { name: string; quantity: { value: unknown } }[] },
@@ -212,15 +208,14 @@ export function ranWhat(
 }
 
 /**
- * OF-BLD-020 §6.2 — where the Builder opens a fresh train with its inlet set:
- * a kept simulation's harvest (`simulation:<artifact id>`, fermOS → Simulate's
- * **Use as a train's inlet**) or a scenario's newest run, whose broth its
- * flowsheet names (`scenario:<scenario id>`).
+ * Where the Builder opens a fresh train with its inlet set: a saved simulation's harvest (`simulation:<artifact
+ * id>`, fermOS → Simulate's **Use as a train's inlet**) or a scenario's newest run, whose broth its flowsheet names
+ * (`scenario:<scenario id>`).
  */
 type InletFrom = { kind: 'simulation' | 'scenario'; id: string };
 export const builderInletPath = (from: InletFrom) => `/pureos/build/${NEW_TRAIN}?inlet=${from.kind}:${encodeURIComponent(from.id)}`;
 
-/** The inlet a `?inlet=` names, as a train holds it; null for anything else. */
+/** The inlet a `?inlet=` names, as a train has it; null for anything else. */
 export function inletOfQuery(q: string | null): TrainSpec['inlet'] | null {
   const m = /^(simulation|scenario):([A-Za-z0-9][A-Za-z0-9._-]{0,127})$/.exec(q ?? '');
   if (!m) return null;
@@ -251,10 +246,10 @@ export const trainOverrides = (train: TrainSpec, overrides: Record<string, Overr
   [INLET, ...unitsOf(train).map((u) => u.id)].flatMap((place) => overrides[unitScope(train.id, place)] ?? []);
 
 /**
- * A train's overrides as the inputs a run or a check sends (alpha 2.2 D2): each turned by `inputsOf` in the unit its
- * parameter is in, as its place's scope serves its specs (`specs`, by scope), and named `<place>.<key>`, the place its
- * scope names. A place whose specs the page has not read yet sends no input: its values travel in the train's own
- * params (`trainSpecOf`), each a person's as typed, and its inputs follow once its panel has read the units.
+ * A train's overrides as the inputs a run or a check sends: each turned by `inputsOf` in the unit its parameter is in,
+ * as its place's scope serves its specs (`specs`, by scope), and named `<place>.<key>`, the place its scope names. A
+ * place whose specs the page has not read yet sends no input: its values travel in the train's own params
+ * (`trainSpecOf`), each a person's as typed, and its inputs follow once its panel has read the units.
  */
 export function trainInputs(train: TrainSpec, overrides: Override[], specs: Record<string, ParameterSpec[]>): EngineInput[] {
   return [INLET, ...unitsOf(train).map((u) => u.id)].flatMap((place) => {
@@ -288,10 +283,10 @@ const trainText = (t: TrainSpec): string =>
     }),
   );
 
-/** Whether two copies of a train hold the same thing. */
+/** Whether two copies of a train have the same thing. */
 export const sameTrain = (a: TrainSpec, b: TrainSpec) => trainText(a) === trainText(b);
 
-/** The id the next unit added takes: U and one more than the highest U-number the train holds (a name, not a quantity). */
+/** The id the next unit added takes: U and one more than the highest U-number the train has (a name, not a quantity). */
 export function nextUnitId(units: TrainUnitSpec[]): string {
   const taken = units.map((u) => /^U(\d+)$/.exec(u.id)?.[1]).filter((n): n is string => !!n).map(Number);
   return `U${(taken.length ? Math.max(...taken) : 0) + 1}`;
@@ -309,7 +304,7 @@ export function unitOf(type: UnitType, id: string): TrainUnitSpec {
   };
 }
 
-/** What an outlet of the unit at `index` may be routed to (D9): on, to waste, or back to an earlier unit; a later unit is never offered. */
+/** What an outlet of the unit at `index` may be routed to: on, to waste, or back to an earlier unit; a later unit is never offered. */
 export const routeChoices = (units: TrainUnitSpec[], index: number): string[] => [
   'onward',
   'waste',
@@ -320,19 +315,18 @@ export const routeChoices = (units: TrainUnitSpec[], index: number): string[] =>
 export const routeWords = (route: string) =>
   route === 'onward' ? 'on to the next unit' : route === 'waste' ? 'to waste' : route.startsWith('recycle:') ? `back to ${route.slice('recycle:'.length)}` : route;
 
-/** The streams a kept run's table holds, as its artifact keeps them (a Proforma run's, a reference's): read, never made. */
+/** The streams a saved run's table has, as its artifact stores them (a Proforma run's, a reference's): read, never made. */
 function streamsOfArtifact(a: Artifact | null | undefined): StreamRow[] {
   const s = (a?.output as Record<string, unknown> | undefined)?.streams;
   return Array.isArray(s) ? (s as StreamRow[]) : [];
 }
 
-/** A kept run a train can take a stream of, or be read from. */
+/** A saved run a train can take a stream of, or be read from. */
 export interface RunChoice {
   artifactId: string;
   /**
-   * What a train's inlet names for it (OF-BLD-020 §6.2): the run's artifact
-   * id, or, for a scenario's newest run, the scenario's id, so the service
-   * reads whichever run is newest when the train runs.
+   * What a train's inlet names for it: the run's artifact id, or, for a scenario's newest run, the scenario's id, so
+   * the service reads whichever run is newest when the train runs.
    */
   ref: string;
   /** The scenario whose newest run this is; null for any other run. */
@@ -345,7 +339,7 @@ export interface RunChoice {
   streams: StreamRow[];
 }
 
-/** The flowsheet a kept run names: its output's, else its basis's. */
+/** The flowsheet a saved run names: its output's, else its basis's. */
 function flowsheetOfRun(a: Artifact): string | null {
   const o = (a.output as Record<string, unknown> | undefined)?.flowsheet;
   if (typeof o === 'string' && o) return o;
@@ -354,16 +348,12 @@ function flowsheetOfRun(a: Artifact): string | null {
 }
 
 /**
- * The kept runs a train can take a stream of, or be read from: pureOS's own
- * train runs, the newest run of every BioSTEAM scenario of the project, each
- * listed once (the service's, then those this browser holds that the service
- * does not list yet, ADR-014; alpha 2.2 D9), every library plant's run the
- * project keeps (alpha 2.2 D8: `GET /api/runs?engine=biosteam`, its tool
- * `library.run`), the reference plants' among them, and every reference run a
- * person kept from the shelf's retired reference entries (`proforma.reference`,
- * read as kept), each with its streams as its artifact or its train holds them.
- * Read, never made; a source the service cannot answer is said in words and
- * the rest still come back.
+ * The saved runs a train can take a stream of, or be read from: pureOS's own train runs, the newest run of every
+ * BioSTEAM scenario of the project, each listed once (the service's, then those this browser holds that the service
+ * does not list yet, ADR-014), every library plant's run the project keeps (`GET /api/runs?engine=biosteam`, its
+ * tool `library.run`), the reference plants' among them, and every reference run a person saved from the shelf's
+ * retired reference entries (`proforma.reference`, read as kept), each with its streams as its artifact or its train
+ * has them. Read, never made; a source the service cannot answer is said and the rest still come back.
  */
 export async function runChoices(
   held: { id: string; name: string }[],
@@ -382,7 +372,7 @@ export async function runChoices(
     if (t)
       choices.push({ artifactId: r.artifactId, ref: r.artifactId, scenarioId: null, broth: null, tool: r.tool, label: `train run of ${r.trainName ?? r.trainId ?? r.artifactId}`, createdAt: r.createdAt, streams: t.streams });
   }
-  // The shelf names each scenario flowsheet's broth (OF-BLD-020 §6.2).
+  // The shelf names each scenario flowsheet's broth.
   const shelf = (await proformaShelf(signal).catch(said('Proforma’s shelf'))) ?? [];
   const brothOf = new Map(shelf.map((f) => [f.id, f.brothStream ?? null]));
   const served = (await proformaScenarios({ host: null }, signal).catch(said('Proforma’s scenarios'))) ?? [];
@@ -411,11 +401,11 @@ export async function runChoices(
     if (a)
       choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `library run of ${r.plant}${r.configuration ? ` (${r.configuration})` : ''}`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
   }
-  const kept = (await keptReferenceRuns(signal).catch(said('the runs kept from the retired reference entries'))) ?? [];
+  const kept = (await keptReferenceRuns(signal).catch(said('the runs saved from the retired reference entries'))) ?? [];
   for (const a of kept) {
     const entry = retiredEntryOf(a);
     if (a.tool !== 'proforma.reference' || !entry) continue;
-    choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `reference run of ${entry}, kept from the retired entry`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
+    choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `reference run of ${entry}, saved from the retired entry`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
   }
   return { choices, problems };
 }

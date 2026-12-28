@@ -1,11 +1,12 @@
 /**
  * The continuous view, walked (ADR-020): a unit found by its tag, its duty traced and pinned; the glass taken outward to
  * the general reference, where the service says whether that view mattered to the duty, then inward to what the unit
- * holds, and home to the same trace each way; its utility loop drawn; and a change to an input the duty rests on,
- * refused in words while it is no number, reviewed, run once on the engine, compared on the drawing and left again.
+ * holds, and home to the same trace each way; its utility loop drawn; and a change to an input the duty depends on,
+ * refused with a message while it is no number, reviewed, run once on the engine, compared on the drawing and left
+ * again.
  *
  * The unit and its input are read from the record, so the walk names no tag of a plant: the first user of a cooling loop
- * whose duty rests on a temperature a person can set. The number on the screen is worked out again here from the two
+ * whose duty depends on a temperature a person can set. The number on the screen is worked out again here from the two
  * records the service serves, and the first record is read before and after to show that nothing in it moved.
  */
 import type { Page } from 'playwright';

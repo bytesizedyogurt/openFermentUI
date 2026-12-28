@@ -1,5 +1,5 @@
-// The layout seen from above and to one side: where a thing on the ground stands on the glass, and the outline it has there.
-// All in metres. Heights and widths across the glass are true to one scale bar, and depth is drawn at half.
+// The layout seen from above and to one side: where a thing on the ground is on the glass, and the outline it has
+// there. All in metres. Heights and widths across the glass are true to one scale bar, and depth is drawn at half.
 export interface Pt {
   x: number;
   y: number;
@@ -20,7 +20,7 @@ export const see = (x: number, y: number, z = 0, o: Pt = HERE): Pt => ({ x: x * 
 export const near = (x: number, y: number) => x * S + y * C;
 
 export interface Body {
-  /** `up` stands on its round end, `lying` runs along the ground, `box` is a block. */
+  /** `up` is on its round end, `lying` runs along the ground, `box` is a block. */
   as: 'up' | 'lying' | 'box';
   /** The middle of its ground. */
   x: number;
@@ -32,7 +32,7 @@ export interface Body {
 }
 export interface Outline {
   body: string;
-  /** The face that carries the hatching of a size nobody recorded. */
+  /** The face that has the hatching of a size nobody recorded. */
   top: string;
   shadow: string;
   box: Box;

@@ -1,4 +1,4 @@
-"""BioRepo keeps what was computed, and can replay it (OF-BLD-014 §3.2, E.5).
+"""BioRepo keeps what was computed, and can replay it.
 
 The store is the `artifacts` table, one row per artifact and project
 (ADR-001); each test's rows are rolled back when it ends.
@@ -37,7 +37,7 @@ def _in(name: str, kind: str = "convention", id: str | None = None) -> BasisInpu
 
 
 def _kept() -> list[str]:
-    """The ids the current project's store holds."""
+    """The ids the current project's store has."""
     return sorted(a.id for a in artifacts.all_artifacts())
 
 
@@ -111,8 +111,8 @@ def test_replay_names_a_changed_version():
 
 
 def test_replay_names_a_changed_version_when_the_output_is_the_same():
-    """A run kept at an earlier version replays with the tool installed now,
-    and says so: its first difference names both versions."""
+    """A run saved at an earlier version replays with the tool installed now, and says so:
+    its first difference names both versions."""
     a = artifacts.compute("t_count", [_in("x")])
     artifacts.register("t_count", "v2", _count)
     r = artifacts.replay(a.id)
@@ -186,7 +186,7 @@ def test_an_artifact_is_kept_in_its_project_and_read_in_no_other():
     assert _kept() == []
     with pytest.raises(artifacts.ArtifactNotFound):
         artifacts.get(theirs.id)
-    # The same computation here is the same id, kept again in this project.
+    # The same computation here is the same id, saved again in this project.
     mine = artifacts.compute("t_count", [_in("x")])
     assert mine.id == theirs.id and _kept() == [mine.id] and artifacts.count() == 2
 

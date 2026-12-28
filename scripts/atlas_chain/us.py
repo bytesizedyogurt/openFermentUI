@@ -24,8 +24,8 @@ ERS = "USDA Economic Research Service"
 QUICK = "https://www.nass.usda.gov/datasets/qs.crops_20261226.txt.gz"
 ESMIS = "https://esmis.nal.usda.gov/sites/default/release-files/"
 CENSUS = "https://www2.census.gov/geo/"
-#: The middle of the box of closer ground this country's plant stands in (scripts/atlas-land.py, region-a), and how far
-#: from it a county is still read.
+#: The middle of the box of closer ground this country's plant is in (scripts/atlas-land.py, region-a), and how far :
+#from it a county is still read.
 ROUND = (-93.7, 42.3)
 FAR = 270
 
@@ -62,7 +62,7 @@ def census(source: object, what: str, changes: str) -> dict:
 # ── corn ──────────────────────────────────────────────────────────────────
 
 def corn_rows(cache: Cache) -> list[dict]:
-    """The corn rows of the whole crops file, kept beside it once they are found: the file holds 1.1 GB."""
+    """The corn rows of the whole crops file, kept alongside it once they are found: the file has 1.1 GB."""
     kept = cache.folder / "us" / "corn.csv"
     if not kept.exists():
         with gzip.open(cache.get("us/qs.crops.txt.gz", QUICK), "rt", encoding="latin-1", newline="") as f, kept.open("w", encoding="utf-8", newline="") as out:

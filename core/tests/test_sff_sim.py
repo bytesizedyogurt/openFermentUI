@@ -1,13 +1,12 @@
 """SFF with the real toolkit in the real worker (ADR-003; the stage 4 gate).
 
-Marked `sim`: the Proforma worker loads BioSTEAM and the vendored toolkit.
-A library run of the corn stover plant (the plant the shelf's retired
-reference entry ran, alpha 2.2 D8) and a shelf run are each exported as SFF,
-validated and scored by the toolkit, and describe the plant their run read;
-the toolkit checks a file on its own as it checked the export; and reference
-flowsheets fetched from the pinned commit (once, from GitHub, into a
-directory of this test session's own) import and draw, the one that fails
-validation under the schema the toolkit ships kept with its findings.
+Marked `sim`: the Proforma worker loads BioSTEAM and the vendored toolkit. A library run
+of the corn stover plant (the plant the shelf's retired reference entry ran) and a shelf
+run are each exported as SFF, validated and scored by the toolkit, and describe the
+plant their run read; the toolkit checks a file on its own as it checked the export; and
+reference flowsheets fetched from the pinned commit (once, from GitHub, into a directory
+of this test session's own) import and draw, the one that fails validation under the
+schema the toolkit ships saved with its findings.
 """
 from __future__ import annotations
 

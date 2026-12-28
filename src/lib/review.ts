@@ -1,55 +1,53 @@
-// The review boundary, browser side (OF-BLD-012 §7.3).
+// The review boundary, browser side.
 //
-// Pure functions over a record and its paper: how a quote is looked for in
-// the document's text, and why the service would refuse a decision before the
-// reviewer presses the key. `biorepo.write` on the service is the authority
-// (§2.3); these exist so the screen says the same thing the service would, one
-// keystroke earlier.
+// Pure functions over a record and its paper: how a quote is looked for in the document's
+// text, and why the service would refuse a decision before the reviewer presses the key.
+// `biorepo.write` on the service is the authority; these exist so the screen says the same
+// thing the service would, one keystroke earlier.
 //
-// The review family is named here, each a generated schema of the service's
-// answers (ADR-007): a candidate, a reviewer's decision on it, the service's
-// verdict on a decision before it is sent, an extractor run as witness.py
-// scores it, and the overlay that carries them with the documents the project
-// holds. The record and the paper are the store's own shapes of them.
+// The review family is named here, each a generated schema of the service's answers
+// (ADR-007): a candidate, a reviewer's decision on it, the service's verdict on a decision
+// before it is sent, an extractor run as witness.py scores it, and the overlay that carries
+// them with the documents the project has. The record and the paper are the store's own
+// shapes of them.
 import type { components } from '@/api/types.gen';
 import { isFieldId, type FieldId } from '@/data/ontology';
 
 type S = components['schemas'];
 
-/** An extraction the anchoring rules kept (OF-BLD-012 §2.4), before a reviewer has looked at it. */
+/** An extraction the anchoring rules kept, before a reviewer has looked at it. */
 export type Candidate = S['Candidate'];
-/** What a reviewer decided about one record (§7.1), as the service keeps it and the Durable tier holds it. */
+/** What a reviewer decided about one record, as the service stores it and the Durable tier holds it. */
 export type ReviewDecision = S['ReviewDecision'];
 /** POST /api/biorepo/check: whether the service would keep a decision, and the rule it would refuse it under. */
 export type DecisionCheck = S['DecisionCheck'];
 export type RecordStatus = Candidate['status'];
-/** The extractor run a candidate came from: 'claude-1', the run that runs (§6). */
+/** The extractor run a candidate came from: 'claude-1', the run that runs. */
 export type ExtractorRun = Candidate['extractorRun'];
 /**
  * One line of a record's audit trail, as the page writes it: who did what and
  * when, with the value before and after when a value changed.
  */
 type AuditLine = Omit<S['AuditEvent'], 'from' | 'to'> & Partial<Pick<S['AuditEvent'], 'from' | 'to'>>;
-/** One extractor run as witness.py scores it against the values reviewers typed (§6.2). */
+/** One extractor run as witness.py scores it against the values reviewers typed. */
 export type RunOutput = S['ExtractRun'];
-/** GET /api/biorepo/overlay: the documents the project holds, its decisions, its candidates and its runs. */
+/** GET /api/biorepo/overlay: the documents the project has, its decisions, its candidates and its runs. */
 export type Overlay = S['Overlay'];
-/** One document the project holds, as the overlay carries it (ADR-002). */
+/** One document the project has, as the overlay carries it (ADR-002). */
 export type OverlayPaper = S['OverlayPaper'];
 
 /**
- * A document the project holds, as the store keeps it: the overlay's entry
- * under its id, its title the kit's citation or, when the kit holds none, the
- * id itself.
+ * A document the project has, as the store stores it: the overlay's entry
+ * under its id, its title the kit's citation or, when the kit has none, the id
+ * itself.
  */
 export type Paper = OverlayPaper & { id: string; title: string };
 
 /**
- * A record: a candidate with the review layer over it (§7.3). The decision's
- * gold, correction and reviewer; the audit trail; what it was published as,
- * stamped once as it enters the store (OF-BLD-012.1 F7); and whether the
- * extractor's current run still reads it (F3). Its field is one the ontology
- * names, checked as it enters the store (`recordOf`).
+ * A record: a candidate with the review layer over it. The decision's gold, correction and
+ * reviewer; the audit trail; what it was published as, stamped once as it enters the
+ * store; and whether the extractor's current run still reads it. Its field is one the
+ * ontology names, checked as it enters the store (`recordOf`).
  */
 export type ExtractionRecord = Omit<Candidate, 'field'> & {
   field: FieldId;
@@ -62,11 +60,11 @@ export type ExtractionRecord = Omit<Candidate, 'field'> & {
 };
 
 /**
- * What the paper published for a record: the value, the unit and their SI
- * twin stamped as the record entered the store, which no correction moves.
- * The card and the column labelled "as published" read this, and the
- * correction stands beside it. A record with no stamp carries the paper's own
- * value, since every decision lands on a stamped record.
+ * What the paper published for a record: the value, the unit and their SI twin
+ * stamped as the record entered the store, which no correction moves. The card
+ * and the column labelled "as published" read this, and the correction is
+ * alongside it. A record with no stamp has the paper's own value, since every
+ * decision lands on a stamped record.
  */
 export function publishedOf(r: ExtractionRecord): { value: number | string; unit: string; si: Candidate['si'] } {
   return r.original
@@ -221,9 +219,9 @@ function paperFetched(paper: Paper | undefined): paper is Paper {
 }
 
 /**
- * Whether the project holds the paper, the service's rule for a decision
- * (`biorepo._held`): a decision stands on a document a reader can look up.
- * Every paper the store keeps is one the overlay names as held (ADR-002).
+ * Whether the project has the paper, the service's rule for a decision (`biorepo._held`): a
+ * decision is based on a document a reader can look up. Every paper the store keeps is one
+ * the overlay names as held (ADR-002).
  */
 export function paperHeld(paper: Paper | undefined): boolean {
   return paper !== undefined;
@@ -232,13 +230,13 @@ export function paperHeld(paper: Paper | undefined): boolean {
 export type ReviewAction = 'accept' | 'reject' | 'gold';
 
 /**
- * Why `biorepo.write` would refuse a decision, by the rule it would name
- * (§2.3). `browserOnly` marks the one refusal that does not stop the review:
- * a paper with no identifier can still be decided here — the Durable tier
- * keeps the decision, the service is simply never asked — where the other
- * two mean the action cannot be taken at all until something changes.
+ * Why `biorepo.write` would refuse a decision, by the rule it would name.
+ * `browserOnly` marks the one refusal that does not stop the review: a paper
+ * with no identifier can still be decided here — the Durable tier keeps the
+ * decision, the service is simply never asked — where the other two mean the
+ * action cannot be taken at all until something changes.
  */
-/** The rules `biorepo.write` refuses under (§2.3; models.DecisionRule). The service names one; the fallback below can only see three of them. */
+/** The rules `biorepo.write` refuses under (models.DecisionRule). The service names one; the fallback below can only see three of them. */
 type RefusalRule = NonNullable<DecisionCheck['rule']>;
 
 export interface Refusal {
@@ -248,30 +246,29 @@ export interface Refusal {
 }
 
 /**
- * The refusal of a decision nobody signed (OF-BLD-012.1 F2), null when a
- * reviewer name is set. A correction asks it whether the service answers or
- * not, so no unsigned correction is kept and none is later sent under a name
- * set after it; an accept, a reject and gold ask it through `writeRefusal`.
+ * The refusal of a decision nobody signed, null when a reviewer name is set. A correction
+ * asks it whether the service answers or not, so no unsigned correction is saved and none
+ * is later sent under a name set after it; an accept, a reject and gold ask it through
+ * `writeRefusal`.
  */
 export function unsignedRefusal(reviewer: string | null): Refusal | null {
   if (reviewer && reviewer.trim()) return null;
   return {
     rule: 'reviewer',
     browserOnly: false,
-    why: 'A decision is kept in a person’s name: give yours to decide.',
+    why: 'Enter your name before you decide.',
   };
 }
 
 /**
- * THE OFFLINE FALLBACK (OF-BLD-012.1 F1.5). While the service is up, Guild
- * asks `POST /api/biorepo/check` and gates on THAT answer: the rules live in
- * `biorepo.write` and are not mirrored here, because a mirror of a rule is a
- * second rule that drifts. This function is what the screen falls back to
- * when the check has not answered yet, and what `syncDecisions` asks before
- * posting a decision made while the service was away. It can only see the
- * four conditions the browser has the facts for:
+ * THE OFFLINE FALLBACK. While the service is up, Guild asks `POST /api/biorepo/check` and
+ * gates on THAT answer: the rules live in `biorepo.write` and are not mirrored here,
+ * because a mirror of a rule is a second rule that drifts. This function is what the
+ * screen falls back to when the check has not answered yet, and what `syncDecisions` asks
+ * before posting a decision made while the service was away. It can only see the four
+ * conditions the browser has the facts for:
  *
- *   reviewer  nobody has given a name (F2)
+ *   reviewer  nobody has given a name
  *   paper     a document the project does not hold; decided in this
  *             browser only
  *   fulltext  a promotion (accept, gold) needs the document's text
@@ -290,16 +287,15 @@ export function writeRefusal(
   reviewer: string | null,
 ): Refusal | null {
   if (!serviceUp) return null;
-  // A decision nobody signed is not a decision the project can keep
-  // (OF-BLD-012.1 F2). Asked first, because it is the one refusal the
-  // reviewer can clear in five seconds.
+  // A decision nobody signed is not a decision the project can keep. Asked first, because it
+  // is the one refusal the reviewer can clear in five seconds.
   const unsigned = unsignedRefusal(reviewer);
   if (unsigned) return unsigned;
   if (!paperHeld(paper)) {
     return {
       rule: 'paper',
       browserOnly: true,
-      why: `${record.paperId} is not a document this project holds, so the service keeps no decision about it. It is reviewed in this browser only.`,
+      why: `${record.paperId} is not a document in this project, so your decision stays in this browser only.`,
     };
   }
   if (action === 'reject') return null;
@@ -307,7 +303,7 @@ export function writeRefusal(
     return {
       rule: 'fulltext',
       browserOnly: false,
-      why: `${action === 'gold' ? 'Gold' : 'Accept'} needs the document's text, and the project holds none for ${record.paperId}. Collect it again from Intake first.`,
+      why: `${action === 'gold' ? 'Gold' : 'Accept'} needs the document's text, and the project has none for ${record.paperId}. Collect it again from Intake first.`,
     };
   }
   return null;

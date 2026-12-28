@@ -1,4 +1,4 @@
-// The day a person looks at a case from. It stands in every page of the map until they come back to today, it survives a
+// The day a person looks at a case from. It is in every page of the map until they come back to today, it survives a
 // reload, and an address can carry it: `?asof=2025-06-30`.
 import { create } from 'zustand';
 
@@ -17,7 +17,7 @@ const kept = (): string | null => {
     return null;
   }
 };
-/** `open` while the control stands at the head of the page. */
+/** `open` while the control is at the head of the page. */
 export const useDay = create<{ day: string | null; open: boolean }>(() => ({ day: named() ?? kept(), open: false }));
 const keep = (day: string | null) => {
   useDay.setState({ day });
@@ -38,7 +38,7 @@ export function setDay(day: string | null) {
   if (day) rest.push(`asof=${day}`);
   window.history.replaceState(window.history.state, '', `${pathname}${search}${path}${rest.length ? `?${rest.join('&')}` : ''}`);
 }
-/** The address of this page as it stands on the day. */
+/** The address of this page as it is on the day. */
 export function addressOn(day: string): string {
   const { href } = window.location;
   const [base, hash = '/'] = href.split('#');

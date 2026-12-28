@@ -24,12 +24,13 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
   const stop = stopOf(s);
   if (!s.ladder || !stop) return null;
   const record = contextOf(stop);
-  // What stands on this project's own record is read here in the units of the sheet; a cited reference stands as its source writes it.
+  // What is on this project's own record is read here in the units of the sheet; a cited reference stands as
+  // its source writes it.
   const ours = stop.standing === 'record' || !!stop.ref?.startsWith('component:');
   const read = (text: string) => (ours ? inUnits(text, units) : text);
-  // A kept record's readings, its standing and its note have places of their own in this panel.
+  // A saved record's readings, its standing and its note have their own places in this panel.
   const told = record && ['Standing', 'Note', ...(record.readings ?? []).map((r) => r.label)];
-  // A chemical's properties are the same for every project, so they stand apart from what the file states of it.
+  // A chemical's properties are the same for every project, so they are apart from what the file states of it.
   const general = new Set(stop.view === 'constituent' ? (stop.data as { constituent: Constituent }).constituent.properties.map((p) => p.label) : []);
   const facts = told ? stop.facts.filter((f) => !told.includes(f.label)) : stop.facts;
   // The fence is nobody's name: a question there is about what crosses it.
@@ -209,16 +210,16 @@ function Fact({ f, title, show }: { f: ScaleFact; /** The figure as the record w
   );
 }
 
-/** More letters than fit beside a label. */
+/** More letters than fit alongside a label. */
 const LONG = 26;
 const sentences = (words: string) => words.split(/(?<=\.)\s/);
-/** What the source says of every size alike, such as how their unit was proved: said once, under them all. */
+/** What the source says about every size alike, such as how their unit was proved: said once, under them all. */
 function shared(features: ScaleFeature[]): string | null {
   const tails = features.map((f) => sentences(f.words).slice(1).join(' '));
   return tails.length > 1 && tails[0] && tails.every((t) => t === tails[0]) ? tails[0] : null;
 }
 
-/** A size in this view, to mark on the glass and the ruler. What the source says of it goes under it where it is a sentence. */
+/** A size in this view, to mark on the glass and the ruler. What the source says about it goes under it where it is a sentence. */
 function Size({ f, proof, on, pick }: { f: ScaleFeature; proof: string | null; on: boolean; pick: () => void }) {
   const own = proof ? f.words.slice(0, -proof.length) : f.words;
   const long = own.trim().length > LONG;
@@ -272,7 +273,7 @@ function asked(stop: ScaleStop, sheet: FlowsheetSheet): string {
   if (of && ref.startsWith('unit:')) return of;
   return !of || named(sheet, ref) === stop.label ? 'this' : of;
 }
-/** The unit whose view stands beside a value of its own: its material and its shape are on the glass, and the question is of
+/** The unit whose view is alongside its own value: its material and its shape are on the glass, and the question is of
  *  its inputs. */
 const ownUnit = (ref: string, on: string, sheet: FlowsheetSheet): string | null => (ref.startsWith('unit:') && on.startsWith(`${ref}:`) ? named(sheet, ref) : null);
 
@@ -299,7 +300,7 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   const own = ownUnit(stop.ref, on, sheet);
   return (
     <Section title={own ? `Did an input of ${own} move ${at.words}?` : `Did ${asked(stop, sheet)} matter to ${at.words}?`} folded={owed ? null : <InfluenceTold of={stop.ref} on={on} recordId={sheet.recordId} />}>
-      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">This is on its way to the service. The answer comes once it is kept.</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
+      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">Saving to the service…</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
       {own && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft" data-testid="influence-scope">The answer is about the inputs that runs have tried. It leaves the material and the shape drawn here open.</p>}
       {isGeneral(stop.standing) && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft">Reference facts describe the world. They cannot establish what caused a result of this run.</p>}
     </Section>
@@ -330,9 +331,9 @@ function Missing({ ladder, stop, write }: { ladder: ScaleLadder; stop: ScaleStop
       {stop.direction === 'out' && (
         <div className="border-t border-line pt-3">
           <button type="button" className="btn btn-sm" onClick={write} data-testid="context-add">
-            <Plus size={13} aria-hidden /> Add what stands round the plant
+            <Plus size={13} aria-hidden /> Add something near the plant
           </button>
-          <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">A site, a city, a watershed, the weather or a region, from a source you name. It is kept with this project, and no run reads it.</p>
+          <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">A site, a city, a watershed, the weather or a region, from a source you give. It is saved in this project, and no run reads it.</p>
         </div>
       )}
     </>

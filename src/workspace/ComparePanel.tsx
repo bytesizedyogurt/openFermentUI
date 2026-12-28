@@ -1,5 +1,5 @@
-// Two runs beside each other: which they are, what was set apart, what limits a conclusion, how the results moved and
-// where on the sheet. The way back to the run the comparison started from stands at its head. Keeping the comparison
+// Two runs alongside each other: which they are, what was set apart, what limits a conclusion, how the results moved
+// and where on the sheet. The way back to the run the comparison started from is at its head. Keeping the comparison
 // has the service work the differences out again and hold them.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowLeftRight, ArrowRight, ChevronLeft, ChevronRight, Info, TriangleAlert } from 'lucide-react';
@@ -17,7 +17,7 @@ import { loopChange } from './loopCompare';
 import { samePlant } from './marks';
 import { changedInputs, runName, useSheet } from './state';
 
-/** A run's name; beside a run of another plant it says its plant too. */
+/** A run's name; alongside a run of another plant it says its plant too. */
 const nameOf = (sheet: FlowsheetSheet, alone = true) => (alone ? nameIn(sheet) : `${plantName(sheet.title)}: ${lower(nameIn(sheet))}`);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -214,7 +214,7 @@ export function ComparePanel() {
     if (!m) return;
     s.set({ compare: { ...c, step: m.ref } });
     if (loop) {
-      // A loop's drawing holds every branch at once: what is stepped to is brought into sight, and nothing else moves.
+      // A loop's drawing has every branch at once: what is stepped to is brought into sight, and nothing else moves.
       if (m.ref.startsWith('loop:')) void s.investigate(m.ref);
       else s.goTo(m.ref);
       return;
@@ -358,7 +358,7 @@ export function ComparePanel() {
           <Section title={s.lens === 'evidence' ? 'Where readings moved' : `Where ${lensWords.replace(' or ', ' and ')} moved`} count={s.lens === 'evidence' ? undefined : moved.length}>
             {moved.length === 0 ? (
               <div className="text-[13px] leading-[19px] text-ink-soft">
-                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows what each value rests on. The readings that differ are under:' : 'No reading on the drawing differs.') : `No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and no other lens holds a difference.'}`}</p>
+                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows where each value comes from. The readings that differ are under:' : 'No reading on the drawing differs.') : `No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and neither does anything in the other lenses.'}`}</p>
                 {elsewhere.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {elsewhere.map((l) => (

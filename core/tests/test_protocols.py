@@ -1,12 +1,10 @@
-"""A project's protocols (alpha 2.2 E.12a; ADR-017; protocols.py).
+"""A project's protocols (ADR-017; protocols.py).
 
-A protocol is a row of the project's `protocols` table, served whole: made
-once under its id, a version added under a version of its own and made the
-current one, every version kept as it was kept, each keep audited in the
-keeper's name. A step names the skills a person needs, held at the keep to
-the project's skill catalogue, and Guild's step skills, Practice's sources and
-the runbooks module read the steps from the store. Every protocol, number and
-unit here is a placeholder.
+A protocol is a row of the project's `protocols` table, served whole: made once under its id, a
+version added under its own version and made the current one, every version saved as it was kept,
+each keep audited in the keeper's name. A step names the skills a person needs, held at the keep
+to the project's skill catalogue, and Guild's step skills, Practice's sources and the runbooks
+module read the steps from the store. Every protocol, number and unit here is a placeholder.
 """
 from __future__ import annotations
 
@@ -67,7 +65,7 @@ def test_a_protocol_is_made_listed_and_read_back_whole():
     assert [p["id"] for p in client().get("/api/protocols").json()] == ["PR-PLACEHOLDER"]
     assert client().get("/api/protocols/PR-PLACEHOLDER").json() == body
     missing = client().get("/api/protocols/PR-NONE")
-    assert missing.status_code == 404 and missing.json()["detail"] == "the project keeps no protocol PR-NONE"
+    assert missing.status_code == 404 and missing.json()["detail"] == "this project has no protocol PR-NONE"
     assert ("runbooks", "person", "Ada", "keep_protocol", "PR-PLACEHOLDER") in [
         (a.module, a.agent, a.who, a.action, a.target) for a in audit.read()]
 
@@ -76,7 +74,7 @@ def test_a_step_names_the_skills_the_skill_catalogue_holds():
     refused = client().post("/api/protocols", json={"protocol": protocol(), "by": "Ada"})
     assert refused.status_code == 422
     assert refused.json()["detail"].startswith(
-        "step s1 of version 1.0 needs SK-PH-A, which the project's skill catalogue does not hold")
+        "step s1 of version 1.0 needs SK-PH-A, which is not in the project's skill catalogue")
     assert client().get("/api/protocols").json() == [], "nothing kept"
     skill("SK-PH-A")
     assert client().post("/api/protocols", json={"protocol": protocol(), "by": "Ada"}).status_code == 200
@@ -90,8 +88,8 @@ def test_a_protocol_is_made_once_and_a_kept_version_stays_as_it_was_kept():
     first = client().post("/api/protocols", json={"protocol": protocol(), "by": "Ada"}).json()
     again = client().post("/api/protocols", json={"protocol": protocol(title="Another placeholder title"), "by": "Ada"})
     assert again.status_code == 422 and again.json()["detail"] == (
-        "the project keeps a protocol PR-PLACEHOLDER already; a protocol is made once, and a new version of it is "
-        "kept at /api/protocols/PR-PLACEHOLDER/versions")
+        "this project already has a protocol PR-PLACEHOLDER. Save a new version at "
+        "/api/protocols/PR-PLACEHOLDER/versions")
     newer = client().post("/api/protocols/PR-PLACEHOLDER/versions",
                           json={"version": version("1.1", changelog="A placeholder change."), "by": "Grace"})
     assert newer.status_code == 200, newer.text
@@ -102,11 +100,11 @@ def test_a_protocol_is_made_once_and_a_kept_version_stays_as_it_was_kept():
     kept = client().post("/api/protocols/PR-PLACEHOLDER/versions", json={"version": version("1.0", steps=[]),
                                                                          "by": "Grace"})
     assert kept.status_code == 422 and kept.json()["detail"] == (
-        "version 1.0 of PR-PLACEHOLDER is kept as it was kept; a change is a new version, under a version of its own")
+        "version 1.0 of PR-PLACEHOLDER can't change once saved. Save your change as a new version with its own number")
     assert client().get("/api/protocols/PR-PLACEHOLDER").json() == body, "nothing changed"
     assert client().post("/api/protocols/PR-NONE/versions", json={"version": version("2.0"), "by": "Grace"}
                          ).status_code == 404
-    for nobody, said in ((" ", "names nobody"), ("me", "is a placeholder")):
+    for nobody, said in ((" ", "enter your name"), ("me", "is a placeholder")):
         asked = client().post("/api/protocols/PR-PLACEHOLDER/versions", json={"version": version("1.2"), "by": nobody})
         assert asked.status_code == 422 and said in asked.json()["detail"], nobody
     assert ("runbooks", "Grace", "keep_protocol_version", "PR-PLACEHOLDER/1.1") in [
@@ -138,7 +136,7 @@ def test_a_version_binds_its_own_materials(change, said):
 def test_a_protocol_names_its_current_version_once_and_holds_finite_numbers():
     with pytest.raises(ValueError, match="current version '9.9' is none of its versions"):
         Protocol.model_validate(protocol(currentVersion="9.9"))
-    with pytest.raises(ValueError, match="holds version 1.0 twice"):
+    with pytest.raises(ValueError, match="has version 1.0 twice"):
         Protocol.model_validate(protocol(versions=[version(), version()]))
     with pytest.raises(ValueError, match="String should match pattern"):
         Protocol.model_validate(protocol(pid="PR:PLACEHOLDER"))
@@ -227,7 +225,7 @@ def test_no_project_open_reads_no_protocol():
 
 
 def _kept_in_an_older_shape(protocol_id: str, body: dict) -> None:
-    """A protocol row kept in a shape the model no longer reads, written straight into its table."""
+    """A protocol row saved in a shape the model no longer reads, written straight into its table."""
     from openferment_core import db, projects
     from openferment_core.db import models as t
     from openferment_core.db import rows

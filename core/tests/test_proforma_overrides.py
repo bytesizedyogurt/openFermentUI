@@ -1,18 +1,13 @@
-"""A run follows the parameter panel's overrides (OF-BLD-020 §2.2, D3), with
-no simulator.
+"""A run follows the parameter panel's overrides, with no simulator.
 
-A person's change on Proforma's scenario page is an Override of scope
-`proforma:<scenario id>`, kept in the browser that typed it and carried by
-the run, the binding and the ceiling check, each as a typed input in its
-parameter's unit, converted back into the Override at Proforma's door
-(alpha 2.2 D2). Each is laid on as the named assumption it is: it wins over
-the records and over a fermOS fit for its input, the basis names the person,
-and the run is `assumed`. A run that sets a value writes the line the
-panel's overrides wrote (`assumptions read from`), word for word, so a run a
-person makes through the panel keeps the artifact id its overrides gave it
-before the run took typed inputs (alpha 2.2 D6, the amendment at C.4). The
-older `assumptions` field retired at C.4: a request that sends it is refused
-as any unknown field is.
+A person's change on Proforma's scenario page is an Override of scope `proforma:<scenario id>`, saved in the
+browser that typed it and carried by the run, the binding and the ceiling check, each as a typed input in its
+parameter's unit, converted back into the Override at Proforma's interface. Each is laid on as the named
+assumption it is: it wins over the records and over a fermOS fit for its input, the basis names the person, and
+the run is `assumed`. A run that sets a value writes the line the panel's overrides wrote (`assumptions read
+from`), word for word, so a run a person makes through the panel stores the artifact id its overrides gave it
+before the run took typed inputs. The older `assumptions` field retired at C.4: a request that sends it is
+refused as any unknown field is.
 
 Every record, override and assumption here is a FIXTURE written in the
 test, on the STAND-IN records of standins.py; none is a measurement and no
@@ -43,7 +38,7 @@ SCOPE = f"proforma:{HELD}"
 
 @pytest.fixture(autouse=True)
 def held(monkeypatch):
-    """One scenario the service holds by its id, on the ethanol flowsheet."""
+    """One scenario the service has by its id, on the ethanol flowsheet."""
     row = {"id": HELD, "name": "A held test scenario", "kind": "biosteam", "modelId": ETHANOL}
     monkeypatch.setattr(proforma, "held_scenarios", lambda: [row])
     return row
@@ -143,10 +138,9 @@ def test_an_override_wins_over_a_fermos_fit_for_its_input(standin, monkeypatch):
 
 @pytest.mark.parametrize("field", ["assumptions", "overrides"])
 def test_the_older_fields_are_refused_as_any_unknown_field_is(standin, client, field):
-    """The older `assumptions` field retired after its one release, as the
-    panel's `overrides` did when a run took typed inputs (alpha 2.2 D2): a
-    request that sends either is refused as a request with any field it does
-    not name is, and nothing runs."""
+    """The older `assumptions` field retired after its one release, as the panel's `overrides` did when a run took
+    typed inputs: a request that sends either is refused as a request with any field it does not name is, and
+    nothing runs."""
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         ProformaRunRequest(scenarioId=HELD, **{field: []})
     r = client.post("/api/proforma/run", json={"scenarioId": HELD, "samples": 4, field: []})
@@ -168,21 +162,19 @@ def panel_line():
                                 "overrides for one release; a basis without this input read the older field alone"))
 
 
-# Each run's artifact id through the panel's overrides at b6a85d0, measured
-# there on these stand-ins, eight samples, no host drawing the diagram. Moved
-# by the bug hunt's fix of H1-04, whose run version 'shelf run 3' a run's id
-# hashes, from 52e1bc2d2c215e81, b1931d595489ef2e and 66845418720c7794: the
-# plant's recycles now run to convergence, so a run kept before computes afresh.
+# Each run's artifact id through the panel's overrides at b6a85d0, measured there on these
+# stand-ins, eight samples, no host drawing the diagram. Moved by the bug hunt's fix of H1-04, whose
+# run version 'shelf run 3' a run's id hashes, from 52e1bc2d2c215e81, b1931d595489ef2e and
+# 66845418720c7794: the plant's recycles now run to convergence, so a run saved before computes
+# afresh.
 PANEL_IDS = {"held": "100a68527245099d", "held with titre": "c2b8c177968a68dd", "made here": "530e54ce0f6b1a00"}
 
 
 def test_a_panel_run_sent_as_inputs_keeps_the_artifact_id_its_overrides_gave(standin, monkeypatch):
-    """Alpha 2.2 D6, the amendment at C.4: a run a person makes through the
-    panel keeps the artifact id it had. The values sent as inputs convert to
-    the very basis the panel's overrides wrote, each source's kind, person,
-    note and day as before, and the line saying overrides were read; the
-    Override form of each request, laid on and based as the run lays it on,
-    gives the same id, the one b6a85d0 kept."""
+    """Alpha 2.2 D6, the amendment at C.4: a run a person makes through the panel stores the artifact id it had.
+    The values sent as inputs convert to the very basis the panel's overrides wrote, each source's kind, person,
+    note and day as before, and the line saying overrides were read; the Override form of each request, laid on
+    and based as the run lays it on, gives the same id, the one b6a85d0 kept."""
     monkeypatch.setattr(proforma, "drawn_here", lambda: False)
     mh = f"proforma:{MADE_HERE}"
     cases = {
@@ -202,19 +194,16 @@ def test_a_panel_run_sent_as_inputs_keeps_the_artifact_id_its_overrides_gave(sta
         assert r.artifactId == PANEL_IDS[name], name
         # Each value's source as the panel's overrides wrote it: the person, the day and the note.
         assert named(art)["glucose_price"].source == basis.assumption_source(BY, "2026-10-21", "a STAND-IN for a test")
-    # A run that sets no value writes no line: its basis is the binding's alone.
+    # A run that sets no value writes no line: its basis is the binding's only.
     assert proforma.values_read(False) == [] and proforma.values_read(True) == [panel_line()]
 
 
 def test_a_models_estimate_bases_as_an_estimate_naming_the_model(standin, client):
-    """ADR-006, recorded at C.4 (alpha 2.2 D6's amendment): a value a model
-    sets is its estimate, and the basis names it so: its source is
-    `model-estimate` with the model's id as `by`, its note the day it was
-    estimated, and the run's sensitivity reads it as an estimate. Until C.4
-    the binding based it as a person's assumption naming the model. The run
-    is `assumed`. A model's id that runs over two lines is refused at
-    Proforma's door in words, a blank one by the request's own origin, and
-    nothing runs."""
+    """ADR-006, recorded at C.4 (alpha 2.2 D6's amendment): a value a model sets is its estimate, and the basis
+    names it so: its source is `model-estimate` with the model's id as `by`, its note the day it was estimated,
+    and the run's sensitivity reads it as an estimate. Until C.4 the binding based it as a person's assumption
+    naming the model. The run is `assumed`. A model's id that runs over two lines is refused at Proforma's
+    interface in words, a blank one by the request's own origin, and nothing runs."""
     model = "placeholder-model-id"
     estimate = over("glucose_price", 0.4, 0.3, 0.5, by=model).model_copy(update={"origin": "model-estimate"})
     r = proforma.run(asked([ECONOMICS[0], estimate], samples=8), pool=standin)
@@ -256,7 +245,7 @@ def test_overrides_that_cannot_stand_are_refused_in_words(standin, client):
             proforma.run(asked([*ECONOMICS, *extra], samples=4), pool=standin)
         r = client.post("/api/proforma/run", json={"scenarioId": HELD, "samples": 4, "inputs": sent([*ECONOMICS, *extra])})
         assert r.status_code == 422 and words in r.json()["detail"], (extra, r.json())
-    # A value typed in another unit than its input's is refused at the door, in the converter's words.
+    # A value typed in another unit than its input's is refused at the interface, in the converter's words.
     wrong = proforma_inputs([over("titre", 50.0)])[0]
     wrong = wrong.model_copy(update={"quantity": wrong.quantity.model_copy(update={"unit": "placeholder-unit"})})
     with pytest.raises(proforma.ScenarioRefused, match="titre is set in 'placeholder-unit', and the parameter's unit is"):
@@ -266,10 +255,9 @@ def test_overrides_that_cannot_stand_are_refused_in_words(standin, client):
 
 
 def test_the_endpoints_carry_inputs(standin, client):
-    """Every door of Proforma takes a person's values as typed inputs (the
-    plan's D6 amendment at C.4): the run's body, and `?inputs=` on the
-    binding and the ceiling check, each converted at Proforma's door; the
-    two reads refuse their retired fields in words naming `?inputs=`."""
+    """Every interface of Proforma takes a person's values as typed inputs (the plan's D6 amendment at C.4): the
+    run's body, and `?inputs=` on the binding and the ceiling check, each converted at Proforma's interface; the
+    two reads refuse their retired fields with a message naming `?inputs=`."""
     import json
 
     body = {"scenarioId": HELD, "samples": 4, "inputs": sent(ECONOMICS)}
@@ -294,7 +282,7 @@ def test_the_endpoints_carry_inputs(standin, client):
     y = json.dumps(sent([over("yield", 0.42)]))
     c = client.get("/api/proforma/ceiling-check", params={"scenarioId": HELD, "inputs": y})
     assert c.status_code == 200 and c.json()["yieldBinding"] == "assumption" and c.json()["yieldValue"] == 0.42
-    # The retired fields are refused in words naming the field each read takes, and nothing is read.
+    # The retired fields are refused with a message naming the field each read takes, and nothing is read.
     retired = json.dumps([over("yield", 0.42).model_dump()])
     for path, query in (("/api/proforma/ceiling-check", {"scenarioId": HELD, "overrides": retired}),
                         ("/api/proforma/ceiling-check", {"scenarioId": HELD, "assumptions": retired}),
@@ -319,7 +307,7 @@ def test_resolve_warns_outside_the_bounds_and_keeps_the_value(standin, client):
     assert {i.key: i for i in run.inputs}["yield"].value == 0.45
 
 
-# ── OF-BLD-020 §2.R: the panel binds as the run binds ──────────────────
+# ── The panel binds as the run binds ──────────────────
 
 
 def test_the_panel_binds_as_the_run_binds_and_both_refuse_in_the_same_words(standin, client):
@@ -386,8 +374,7 @@ def test_an_override_of_a_convention_is_refused_by_the_resolve_as_by_the_run(sta
 
 
 def test_a_persons_value_wins_over_the_records_and_moves_the_artifact_id(standin):
-    """§2.R finding 4: a person's value of an input that binds records wins
-    over them (D3), so the binding, the basis and the id change."""
+    """A person's value of an input that binds records wins over them, so the binding, the basis and the id change."""
     old = [assume("plant_scale", 100000.0), assume("glucose_price", 0.4, 0.3, 0.5)]
     plain = proforma.run(ProformaRunRequest(scenarioId=HELD, inputs=assumed_inputs(old), samples=8), pool=standin)
     typed = proforma.run(ProformaRunRequest(scenarioId=HELD, inputs=assumed_inputs([*old, assume("titre", 50.0)]),
@@ -400,10 +387,8 @@ def test_a_persons_value_wins_over_the_records_and_moves_the_artifact_id(standin
 
 
 def test_a_run_refuses_an_override_that_does_not_say_when_it_was_typed(standin, client):
-    """§2.R finding 5: the resolve refused an override with no `at`, the run
-    kept one, and its basis named no day. Since alpha 2.2 (D2) the run and
-    the resolve take each value as a typed input, which is refused as it is
-    read when it says no day."""
+    """The resolve refused an override with no `at`, the run kept one, and its basis named no day. The run and the
+    resolve take each value as a typed input, which is refused as it is read when it says no day."""
     unit = scope_units(SCOPE)["glucose_price"]
     for at in ("", "   "):
         blank = over("glucose_price", 0.4).model_copy(update={"at": at})

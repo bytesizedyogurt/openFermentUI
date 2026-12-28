@@ -30,7 +30,7 @@ export function capacityOf(site: ReferenceSite): Quoted | null {
   const product = site.pathway.find((s) => s.role === 'product');
   return product ? figureOf(site, product) : null;
 }
-/** How many documents stand behind a step. */
+/** How many documents are behind a step. */
 export const sourcesOf = (site: ReferenceSite, step: PathwayStep): number => new Set(step.facts.map((k) => factOf(site, k)?.source).filter(Boolean)).size;
 /** The questions about the plant as a whole: those no step names. */
 export const wholeAsks = (site: ReferenceSite): number[] => {

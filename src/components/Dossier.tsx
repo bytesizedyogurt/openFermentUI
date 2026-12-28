@@ -1,12 +1,11 @@
-// The chain behind a runbook's predictions (OF-BLD-014 §9.4). For a runbook
-// whose predictions point at artifacts, the band lays them out in the order
-// the product runs: the geneOS ceiling (stoichiometry), the fermOS forecast
-// (dynamics), the Proforma price: a scenario's sampled distribution, or an
-// engine run's one case drawn as what its price is made of. Each is drawn
-// from its artifact as the service keeps it, shows its basis, and names the
-// prediction it stands behind. The two seam sentences the product already
-// uses sit between the figures. With the service down the band says the
-// artifacts need it.
+// The chain behind a runbook's predictions. For a runbook whose predictions
+// point at artifacts, the band lays them out in the order the product runs:
+// the geneOS ceiling (stoichiometry), the fermOS forecast (dynamics), the
+// Proforma price: a scenario's sampled distribution, or an engine run's one
+// case drawn as what its price is made of. Each is drawn from its artifact as
+// the service stores it, shows its basis, and names the prediction it is
+// behind. The two seam sentences the product already uses sit between the
+// figures. With the service down the band says the artifacts need it.
 import { useEffect, useState } from 'react';
 import { useStore } from '@/store';
 import { ArtifactsDown, getArtifact } from '@/lib/artifacts';
@@ -28,7 +27,7 @@ const SEAMS = {
   afterCeiling:
     'Upstream, geneOS is stoichiometry: a genome-scale model gives a yield ceiling with no time axis. fermOS is dynamics: the curve in a specific vessel.',
   afterForecast:
-    'The seam to pureOS is the harvest step, and it carries a decision made back in geneOS: secreted or intracellular.',
+    'The link to pureOS is the harvest step. It carries a decision made in geneOS: secreted or intracellular.',
 };
 
 const basisOf = (a: Artifact): ComputedBasis => ({
@@ -55,9 +54,9 @@ export interface Gathered {
 
 /**
  * Fetch every prediction's artifact and keep what came back, in the chain's
- * order (§9.R: one missing artifact no longer blanks the band). A prediction
- * whose artifact failed is named with the reason; the service being down is
- * said once.
+ * order (one missing artifact no longer blanks the band). A prediction whose
+ * artifact failed is named with the reason; the service being down is said
+ * once.
  */
 export async function gatherLinks(
   pointed: { label: string; artifactId: string }[],
@@ -70,7 +69,7 @@ export async function gatherLinks(
   settled.forEach((r, i) => {
     if (r.status === 'fulfilled') links.push({ predictionLabel: pointed[i].label, artifact: r.value });
     else if (r.reason instanceof ArtifactsDown)
-      down = `These predictions rest on artifacts the service keeps. ${r.reason.message} ${r.reason.remedy}`;
+      down = `These predictions use artifacts saved on the service. ${r.reason.message} ${r.reason.remedy}`;
     else failed.push({ predictionLabel: pointed[i].label, why: r.reason instanceof Error ? r.reason.message : String(r.reason) });
   });
   links.sort((x, y) => DOSSIER_ORDER.indexOf(x.artifact.tool as never) - DOSSIER_ORDER.indexOf(y.artifact.tool as never));
@@ -84,7 +83,7 @@ function Figure({ link }: { link: Link }) {
   if (a.tool === 'geneos.ceiling') {
     const sugar = String(a.inputs.find((i) => i.name === 'substrate')?.value ?? 'glucose');
     const model = String(a.inputs.find((i) => i.name === 'model')?.value ?? 'a reaction network');
-    // Beside the reported yields of the product the ceiling is for.
+    // Alongside the reported yields of the product the ceiling is for.
     const product = productOfBasis(a.inputs);
     const reported = productWords(product).reported;
     return (
@@ -127,7 +126,7 @@ function Figure({ link }: { link: Link }) {
         annualUnit={view?.tables.tableUnits.annual ?? 'USD/yr'}
         provenance={a.provenance}
         basis={[basisOf(a)]}
-        empty={{ what: 'this run kept no TEA breakdown.', where: 'Its report, with every table the run kept, is on the run’s page.' }}
+        empty={{ what: 'this run has no TEA breakdown.', where: 'Its report, with all its tables, is on the run’s page.' }}
         csvName={`dossier-price-${a.id}`}
       />
     );

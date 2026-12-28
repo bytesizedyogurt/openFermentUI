@@ -1,11 +1,9 @@
-// A reference plant's page (alpha 2.2 D8; OF-BLD-019 §3.3): /proforma/reference/:plant.
+// A reference plant's page: /proforma/reference/:plant.
 //
-// One page for each plant of the library shelf a reference run reads: the
-// corn stover plant (the NREL 2011 design, the benchmark) and the dry-grind
-// corn plant, each run whole by BioSTEAM on its package's own values through
-// the library's door, and any other plant of the shelf by its id (called a
-// plant of the library shelf, and held to a package test only when its
-// entry names one). It reads, and never types:
+// One page for each plant of the library shelf a reference run reads: the corn stover plant (the NREL 2011
+// design, the benchmark) and the dry-grind corn plant, each run whole by BioSTEAM on its package's own
+// values through the library's interface, and any other plant of the shelf by its id (called a plant of the
+// library shelf, and held to a package test only when its entry names one). It reads, and never types:
 //
 //   GET  /api/library                     the plant's entry: its title, its module,
 //                                         its package test, its default
@@ -18,27 +16,22 @@
 //   GET  /api/runs/{id}                   that run's report: its artifact, its SFF
 //                                         record, its parameters
 //   GET  /api/biorepo/artifacts?tool=     the runs a person kept from the shelf's
-//                                         retired reference entry for this plant
-//                                         (alpha 2.2 D8), each listed with its
+//                                         retired reference entry for this plant, each listed with its
 //                                         checks and a link to BioRepo's page
 //   GET  /api/library/{plant}/regression  the package test's values, before a run
 //   POST /api/library/{plant}/run         Run or Rerun, in the person's name (a
 //                                         basis already run answers from its row)
 //
-// The header names the plant's package and version, the provenance as the
-// run's artifact computes it, and the package test the run is held to. The
-// price is the one the run's TEA solves at the package's rate of return.
-// Below it, "Held to its package's own test" sets each value of the
-// package's test beside what this run measured, the relative difference and
-// whether it is within the package's tolerance, every number from the
-// artifact's `checks` (or, before a run, the service's `regression`), none
-// typed here (the table is lib/proforma's `regressionTable`, the run's page
-// shows the same). Then the sections the run's page shows, over the library
-// run read as one case (`runViewOfRun`): the result, the cost breakdown, the
-// streams, the equipment, the utilities and what the package set, read back;
-// the plant's drawing is its SFF file's graph, on the run's page. A change
-// this installation makes so the package builds at all (the plant's
-// `compat`) is said in words.
+// The header names the plant's package and version, the provenance as the run's artifact computes it, and
+// the package test the run is held to. The price is the one the run's TEA solves at the package's rate of
+// return. Below it, "Held to its package's own test" sets each value of the package's test alongside what
+// this run measured, the relative difference and whether it is within the package's tolerance, every number
+// from the artifact's `checks` (or, before a run, the service's `regression`), none typed here (the table is
+// lib/proforma's `regressionTable`, the run's page shows the same). Then the sections the run's page shows,
+// over the library run read as one case (`runViewOfRun`): the result, the cost breakdown, the streams, the
+// equipment, the utilities and what the package set, read back; the plant's drawing is its SFF file's graph,
+// on the run's page. A change this installation makes so the package builds at all (the plant's `compat`) is
+// said.
 import { useEffect, useState } from 'react';
 import { BookOpen, Play } from 'lucide-react';
 import type { PackageRegression, RegressionCheck } from '@/lib/proforma';
@@ -165,13 +158,13 @@ function RegressionCard({
   );
 }
 
-// ── Runs kept from the retired reference entry (alpha 2.2 D8) ───────────
+// ── Runs saved from the retired reference entry ───────────
 
 function KeptRunsCard({ kept }: { kept: Artifact[] }) {
   const entries = [...new Set(kept.map((a) => retiredEntryOf(a)).filter((e): e is string => !!e))];
   return (
     <Card className="p-4" data-testid="kept-reference-runs">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Runs kept from the retired reference entry</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Runs saved from the retired reference entry</h2>
       <p className="text-caption text-ink-soft mb-2">
         Proforma&rsquo;s shelf held a hand-written entry for this plant (<span className="font-num">{entries.join(', ')}</span>) until alpha 2.2. The
         runs a person kept from it stay theirs: each replays as kept and is held to this plant&rsquo;s package test, and BioRepo&rsquo;s page for it
@@ -243,7 +236,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
   const [report, setReport] = useState<EngineRunReport | null>(null);
   // The project's runs: undefined until they answer, null when they could not be read.
   const [runs, setRuns] = useState<EngineRun[] | null | undefined>(undefined);
-  // The runs kept from the retired entry for this plant: undefined until they answer, null when unread.
+  // The runs saved from the retired entry for this plant: undefined until they answer, null when unread.
   const [kept, setKept] = useState<Artifact[] | null | undefined>(undefined);
   const [regression, setRegression] = useState<PackageRegression | null>(null);
   const [status, setStatus] = useState<SimulatorStatus | null>(null);
@@ -287,7 +280,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
   }, [plantId]);
 
   const plant: LibraryPlant | null = shelf?.plants?.find((p) => p.id === plantId) ?? null;
-  // The configuration a run of the plant takes when it names none: its default, as the library door runs it.
+  // The configuration a run of the plant takes when it names none: its default, as the library interface runs it.
   const configuration = plant ? (runnable(plant).configurations[0] ?? null) : null;
   const chosen = runs && shelfAsked ? referenceRunOf(plantId, runs, configuration) : null;
   useEffect(() => {
@@ -319,7 +312,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
       .then((r) => {
         setReport(r);
       })
-      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plantId} refused: ${e.message}` : problemOf(e)))
+      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plantId} was rejected: ${e.message}` : problemOf(e)))
       .finally(() => {
         setBusy(false);
         proformaStatus().then(setStatus, () => setStatus(null));
@@ -349,7 +342,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
         subtitle={
           missing
             ? undefined
-            : `A published plant from the BioSTEAM project’s own biorefineries package, on the library shelf, run whole on its package’s own values${packageTest ? ' and held to its package’s own test' : ''}.`
+            : `A published plant from BioSTEAM’s biorefineries package, run with the package’s own values${packageTest ? ' and compared with the package’s own test' : ''}.`
         }
         actions={
           <LinkButton to="/proforma">
@@ -361,7 +354,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
       {(problem || missing) && (
         <div className="mb-4">
           <Callout kind="warn">
-            <span data-testid="reference-problem">{missing ? `The library shelf holds no plant ${plantId}.` : problem}</span>
+            <span data-testid="reference-problem">{missing ? `The library has no plant ${plantId}.` : problem}</span>
             {missing && (
               <span className="block mt-1">
                 <a className="text-accent hover:underline" href={href('/proforma')}>
@@ -432,7 +425,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
               {asked && !art && !busy && (
                 <p className="text-body mt-3" data-testid="reference-not-run">
                   {keptHere.length > 0
-                    ? 'The library plant has not run in this project yet; the runs kept from its retired entry are listed below. '
+                    ? 'The library plant has not run in this project yet. Runs from its retired entry are listed below. '
                     : 'Not run in this project yet. '}
                   A run is BioSTEAM building the package&rsquo;s plant on its own values and solving it once; the service keeps it as one run with
                   its artifact and its SFF file, and the same run asked again answers from it.
@@ -457,7 +450,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
                       </div>
                     </Tick>
                   ) : (
-                    <p className="text-body text-ink-soft">The run holds no price: the plant carries no TEA here, or its TEA solved none.</p>
+                    <p className="text-body text-ink-soft">This run has no price. The plant has no cost model (TEA), or the cost model did not solve.</p>
                   )}
                   <p className="text-caption text-ink-soft mt-2">
                     Run{' '}

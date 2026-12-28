@@ -1,6 +1,5 @@
-// Bench check (OF-BLD-013 §5.4). A witnessed check run at the bench: one
-// mastery criterion at a time, Meets or Needs work, the assessor's own words,
-// and a final step that signs it in the assessor's name. Full-screen
+// Bench check. A witnessed check run at the bench: one mastery criterion at a time, Meets or Needs
+// work, the assessor's own words, and a final step that signs it in the assessor's name. Full-screen
 // takeover; App renders this without the shell.
 //
 // It lives under Deposition's constraints, which are load-bearing here for
@@ -43,7 +42,7 @@ export default function BenchCheck({ checkId }: { checkId: string }) {
   useEffect(() => {
     void loadChecks().finally(() => setAsked(true));
   }, [loadChecks, serviceUp]);
-  // Kept once found, so the done screen survives the check closing.
+  // Saved once found, so the done screen survives the check closing.
   const [held, setHeld] = useState<Check | null>(null);
   const found = shownTo(all, ctx.actingId).find((c) => c.id === checkId) ?? null;
   useEffect(() => {
@@ -116,7 +115,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
   const [signed, setSigned] = useState<{ by: string; day: string } | null>(null);
-  // Whose calls these are: set at Begin, and a different assessor beginning starts afresh (§5.5).
+  // Whose calls these are: set at Begin, and a different assessor beginning starts afresh.
   const [startedBy, setStartedBy] = useState<string | null>(null);
 
   const key = (k: string, i: number) => `${k}#${i}`;
@@ -144,7 +143,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
       </div>
       {leaving && (
         <div role="alertdialog" aria-label="Leave without signing" className="card p-4 mb-5 border-signal-warn/50">
-          <p className="text-ink text-reading">Leave without signing? The calls made so far are not kept, and the check stays in the queue.</p>
+          <p className="text-ink text-reading">Leave without signing? The calls made so far will not be saved, and the check stays in the queue.</p>
           <div className="flex flex-wrap gap-2 mt-3">
             <Button style={TAP} onClick={() => navigate('/guild/checks')}>
               Leave without signing
@@ -300,7 +299,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
               <p className="text-body text-ink mt-1">
                 {met
                   ? 'Writes a witnessed pass to the ledger.'
-                  : 'Writes a witnessed check not met. Someone who holds the skill is suspended on it until a passed re-check.'}
+                  : 'Records a witnessed check as not met. Anyone with the skill is suspended on it until they pass a new check.'}
               </p>
               <p className="text-body text-ink mt-1">&ldquo;{words[k]?.trim()}&rdquo;</p>
             </div>
@@ -400,7 +399,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
             </button>
           </div>
           <label className="block mt-5">
-            <span className="text-caption text-ink">What you saw on this criterion, if anything to add (kept as written)</span>
+            <span className="text-caption text-ink">What you saw on this criterion, if anything to add (saved as written)</span>
             <textarea
               id={`bench-note-${at}`}
               className="input font-sans resize-y min-h-[88px] w-full mt-1 text-reading"

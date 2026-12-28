@@ -73,7 +73,7 @@ def test_every_store_lands_in_the_new_project_and_reads_back_through_it(alpha1):
         assert proposals.read().proposals == [PROPOSAL]
         assert extract.cached("T7").candidates == [CANDIDATE]
         assert [a.action for a in audit.read()] == ["create_project", "lock", "import_alpha1"]
-    # The test project holds none of it, and the files are where they were.
+    # The test project has none of it, and the files are where they were.
     assert biorepo.read().decisions == {}
     assert sorted(p.name for p in alpha1.rglob("*")) == before
 
@@ -107,9 +107,9 @@ def test_a_file_that_cannot_be_read_refuses_the_whole_directory_and_writes_nothi
 
 
 def test_a_decision_holding_a_models_estimate_refuses_the_whole_import_and_writes_nothing(alpha1):
-    """Bug hunt H6-02: BioRepo keeps records, and an estimate never enters
-    one; the import refuses it in words naming the file and the record, as
-    biorepo.write refuses it, before anything is written."""
+    """Bug hunt H6-02: BioRepo keeps records, and an estimate never enters one; the import
+    refuses it with a message naming the file and the record, as biorepo.write refuses
+    it, before anything is written."""
     estimated = LABELLED.model_copy(update={"gold": Quantity(value=3.0, unit="mg L-1",
                                                              origin={"kind": "model-estimate", "by": "a-placeholder-model"})})
     (alpha1 / "biorepo.json").write_text(BioRepo(decisions={CANDIDATE.id: DECISION, PROMOTED.id: estimated},

@@ -1,11 +1,10 @@
-// Does the vessel transfer the oxygen the culture takes up? (OF-BLD-020
-// §4.2, D7, D14.) The simulated uptake over the batch (OUR) is a computed
-// curve, drawn as a line; what the vessel BioSTEAM designed transfers while it
-// reacts (OTR = kLa · ΔC) is a computed limit, drawn as a rule; the hours the
-// uptake rises above the rule are shaded. Both are read from one
-// `fermos.vessel` artifact, so both take its provenance, and the figure
-// computes nothing: the hours that fall short are the service's (`short`),
-// never found here.
+// Does the vessel transfer the oxygen the culture takes up? (D7, D14.) The
+// simulated uptake over the batch (OUR) is a computed curve, drawn as a line;
+// what the vessel BioSTEAM designed transfers while it reacts (OTR = kLa · ΔC)
+// is a computed limit, drawn as a rule; the hours the uptake rises above the
+// rule are shaded. Both are read from one `fermos.vessel` artifact, so both
+// take its provenance, and the figure computes nothing: the hours that fall
+// short are the service's (`short`), never found here.
 import type { ComputedBasis, Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';
 import { ENCODING } from './encoding';
@@ -45,8 +44,8 @@ export function toTable(props: OxygenBalanceProps): FigureTable {
 export function emptyOf(props: OxygenBalanceProps): { what: string; where: string } | null {
   if (props.t.length < 2 || props.our.length !== props.t.length)
     return {
-      what: 'the simulation kept no oxygen uptake over its hours.',
-      where: 'An aerobic simulation (Yx/o set) keeps one; fermOS → Simulate makes it, and Design reads it here.',
+      what: 'the simulation has no oxygen uptake over time.',
+      where: 'An aerobic simulation (Yx/o set) has one. Make it in fermOS → Simulate, and Design reads it here.',
     };
   return null;
 }

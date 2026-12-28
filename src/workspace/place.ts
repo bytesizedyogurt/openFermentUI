@@ -1,5 +1,5 @@
-// Where words stand on the drawing. Every tag, name, reading and callout takes a place that covers no other word, no
-// equipment and no pipe's end; what cannot find one is left to the pointer and the panel.
+// Where words are on the drawing. Every tag, name, reading and callout takes a place that covers no other word,
+// no equipment and no pipe's end; what cannot find one is left to the pointer and the panel.
 import type { SheetStream, ValueTrace } from '@/lib/sheet';
 import { cardAt, cardSize, differences, givenHere, inWords, reading, type Card, type Placed } from './cards';
 import { showValue, words, type Units } from './format';
@@ -18,7 +18,7 @@ export interface Label {
   anchor: 'middle' | 'start';
   /** The words in two lines, a figure over its unit or a name broken at its underscore, where one line has no room. */
   lines?: string[];
-  /** The text scale it stands at. */
+  /** The text scale it is at. */
   s: number;
 }
 
@@ -28,7 +28,7 @@ export interface Label {
 export interface Hand {
   s: number;
   refs: string[];
-  /** The unit whose traced value stands over it. */
+  /** The unit whose traced value is over it. */
   traced: string | null;
 }
 /** The full size on the glass, up to twice what the drawing leaves its words. */
@@ -54,11 +54,11 @@ function headBox(p: PlanPipe, arrow: number, tall: number): Box {
 
 export const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** The widest a unit's name is set while names show: past this scale the tag alone stands. */
+/** The widest a unit's name is set while names show: past this scale only the tag stands. */
 const NAMES_TO = 1.35;
 /** Whether units' names show at text scale s, on a drawing seen in full detail. */
 export const namesShow = (s: number, full: boolean) => full && s < NAMES_TO;
-/** A unit's tag as it stands at text scale s, and its name where names show; in a loop they always do. */
+/** A unit's tag as it is at text scale s, and its name where names show; in a loop they always do. */
 export function unitWords(n: PlanNode, s: number, names: boolean): { tag: Box; name: { x: number; y: number; lines: string[]; box: Box } | null } {
   const mid = n.body.x + n.body.w / 2;
   const top = n.body.y + n.body.h + TAG_GAP;
@@ -72,8 +72,8 @@ export function unitWords(n: PlanNode, s: number, names: boolean): { tag: Box; n
   return { tag, name: { x: mid, y, lines, box: { x: mid - wide / 2, y: top + tag.h, w: wide, h: (all.length * LEADING + 5) * s } } };
 }
 
-/** What stands over a unit: the value traced alone, how its reading differs between two runs, or its reading. Far off a
- *  difference is its change alone, and with no room for that, the change in the fewest words. */
+/** What is over a unit: the value traced only, how its reading differs between two runs, or its reading. Far off a
+ *  difference is its change only, and with no room for that, the change in the fewest words. */
 export function overUnit(n: PlanNode, view: LensView, mark: Marks, lead: string | null, s: number, short = false): Placed | null {
   const badge = view.unit(n.unit!);
   const diff = mark.diff.get(n.ref);
@@ -120,7 +120,7 @@ export interface Held {
 const LED = '−00.00 MW';
 const box = (a: Pt, b: Pt, pad: number): Box => ({ x: Math.min(a.x, b.x) - pad, y: Math.min(a.y, b.y) - pad, w: Math.abs(a.x - b.x) + 2 * pad, h: Math.abs(a.y - b.y) + 2 * pad });
 
-/** Which tags, readings and names a crowded drawing leaves to the pointer: a tag takes its place before a reading does and a reading before a stream's name, what is in hand and the main route first. A unit or an end left out is here by its id, a reading alone as `over:<id>`, and a difference that stands in its fewest words as `short:<id>`. */
+/** Which tags, readings and names a crowded drawing leaves to the pointer: a tag takes its place before a reading does and a reading before a stream's name, what is in hand and the main route first. A unit or an end left out is here by its id, a reading alone as `over:<id>`, and a difference that is in its fewest words as `short:<id>`. */
 export function crowded(plan: Plan, view: LensView, s: number, far: boolean, mark: Marks, full: boolean, hand?: Hand): Seats {
   const [quiet, size] = [new Set<string>(), new Map<string, number>()];
   const seats = { quiet, size };
@@ -133,7 +133,7 @@ export function crowded(plan: Plan, view: LensView, s: number, far: boolean, mar
   if (large) for (const n of inHand('area')) size.set(n.id, Math.min(large, 1.1 * s));
   const names = namesShow(s, full);
   const taken: { of: string; box: Box }[] = [];
-  // Words may touch; what counts is one standing on another.
+  // Words may touch; what counts is one based on another.
   const fits = (of: string, z: number, ...boxes: Box[]) => boxes.every((b) => {
     const inner = { x: b.x + 2 * z, y: b.y + 2 * z, w: b.w - 4 * z, h: b.h - 4 * z };
     return !taken.some((t) => t.of !== of && overlap(inner, t.box) > 0);
@@ -265,7 +265,7 @@ const pipeSegments = (plan: Plan, view: LensView, s: number) =>
     return p.points.slice(1).map((q, i) => ({ id: p.id, box: box(p.points[i], q, half), last: i === p.points.length - 2, a: p.points[i], b: q }));
   });
 
-/** Words beside their pipes where they cover nothing: the ones that matter most first, those in hand at `large` where that has room, and the rest left to a pointer. */
+/** Words alongside their pipes where they cover nothing: the ones that matter most first, those in hand at `large` where that has room, and the rest left to a pointer. */
 export function placeLabels(plan: Plan, view: LensView, scale: number, far: boolean, held: Held[], first: Set<string>, large = scale, keep = new Map<string, Label>()): Map<string, Label> {
   const taken: Box[] = [...held.map((h) => h.box), ...[...keep.values()].map(labelBox)];
   const segs = pipeSegments(plan, view, scale);
@@ -299,7 +299,7 @@ export function placeLabels(plan: Plan, view: LensView, scale: number, far: bool
           const x = r.a.x + (r.b.x - r.a.x) * f;
           spots.push({ x, y: r.a.y - off, text: look.label, anchor: 'middle' }, { x, y: r.a.y + off + h * 0.78, text: look.label, anchor: 'middle' });
         }
-        // On a run with no room at the side of its arrow, the words stand over the arrow.
+        // On a run with no room at the side of its arrow, the words are over the arrow.
         spots.push({ x: (r.a.x + r.b.x) / 2, y: r.a.y - Math.max(off, tall + 0.2 * h), text: look.label, anchor: 'middle' });
       } else {
         for (const f of [0.5, 0.25, 0.75]) {
@@ -308,7 +308,8 @@ export function placeLabels(plan: Plan, view: LensView, scale: number, far: bool
         }
       }
     }
-    // The main route's own name or figure stands at either end of its pipe, else in two lines, where the usual places have no room.
+    // The main route's own name or figure is at either end of its pipe, else in two lines, where the usual places
+    // have no room.
     const lines = look.label.includes(' ') ? look.label.split(' ') : wrap(look.label, 12);
     if (p.main)
       for (const r of runs)
@@ -339,17 +340,17 @@ export function placeLabels(plan: Plan, view: LensView, scale: number, far: bool
 export interface Callout {
   box: Box;
   rows: { n: number; text: string; label: string }[];
-  /** Numbers alone, in a line: the values stand in the panel. */
+  /** Numbers only, in a line: the values are in the panel. */
   bare: boolean;
   /** The colour of the line it speaks of, on a loop. */
   colour?: string;
   /** The unit on whose own words it stands. */
   on?: string;
-  /** From the exact point it speaks of to the box, when the box stands apart from it. */
+  /** From the exact point it speaks of to the box, when the box is apart from it. */
   leader: [Pt, Pt] | null;
 }
 
-/** A trace's numbered inputs beside what they belong to: what comes in at the left of the traced unit, what goes out at its right, each in the nearest free place with a leader to its exact point. */
+/** A trace's numbered inputs alongside what they belong to: what comes in at the left of the traced unit, what goes out at its right, each in the nearest free place with a leader to its exact point. */
 export function placeCallouts(plan: Plan, view: LensView, trace: ValueTrace, areas: Map<string, string>, units: Units, s: number, heldNow: Held[], said: Map<string, Label>, onLoop?: Map<string, UnitSaid>): Callout[] {
   const traced = plan.nodes.find((n) => n.ref === trace.target) ?? tracedUser(plan, trace.ref);
   const groups = new Map<string, { node?: PlanNode; pipe?: PlanPipe; own: boolean; said: boolean; rows: Callout['rows'] }>();
@@ -362,8 +363,8 @@ export function placeCallouts(plan: Plan, view: LensView, trace: ValueTrace, are
     if (!key) continue;
     const g = groups.get(key) ?? { node, pipe, own: true, said: true, rows: [] };
     g.own = g.own && !!node && node === traced;
-    // A unit on a loop that shows its duty already needs its number alone, and so does the supplier while what it gives
-    // stands on the drawing as the loop's load.
+    // A unit on a loop that shows its duty already needs its number only, and so does the supplier while what it gives
+    // is on the drawing as the loop's load.
     const load = view.loop?.load?.value;
     const duty = ['process', 'duty', 'temperature'].includes(view.lens) && !!view.loop?.users.some((u) => u.duty.ref === c.ref);
     const whole = node?.user?.role === 'supplier' && typeof load === 'number' && typeof c.value === 'number' && Math.abs(Math.abs(c.value) - Math.abs(load)) <= 1e-9 * Math.abs(load);
@@ -392,8 +393,8 @@ export function placeCallouts(plan: Plan, view: LensView, trace: ValueTrace, are
       }
     }
     if (at && !g.own) {
-      // Its number stands at the end of its tag, so the numbers of a sum are found at one place on every unit. Where the
-      // drawing has no room for the amount, the panel beside it writes that.
+      // Its number is at the end of its tag, so the numbers of a sum are found at one place on every unit. Where the
+      // drawing has no room for the amount, the panel alongside it writes that.
       out.push({ box: { x: at.tag.x + at.tag.w - 2 * s, y: at.tag.y + at.tag.h / 2 - alone.h / 2, ...alone }, rows: g.rows, bare: true, leader: null, on: g.node!.id });
       continue;
     }
@@ -429,7 +430,7 @@ export function placeChips(plan: Plan, view: LensView, mark: Marks, s: number, h
   return out;
 }
 
-/** Whether a pipe's own words stand along it: an end carries its stream's name and reading, and a link its stream's name. */
+/** Whether a pipe's own words stand along it: an end has its stream's name and reading, and a link its stream's name. */
 export const speaks = (p: PlanPipe, view: LensView): string | null =>
   p.line || p.from.startsWith('end:') || p.to.startsWith('end:') || (view.lens === 'process' && (p.from.startsWith('link:') || p.to.startsWith('link:'))) ? null : view.look(p).label;
 
@@ -437,7 +438,7 @@ export const speaks = (p: PlanPipe, view: LensView): string | null =>
 const MOST_APART = 1.1;
 
 /** The words of the main route, and of what is in hand, that found no place along their pipes: each in the nearest free place, with a leader to its pipe. One that would need a leader through
- *  the rest is left out, since beside another pipe it would pass for that one's. */
+ *  the rest is left out, since alongside another pipe it would pass for that one's. */
 export function placeApart(plan: Plan, view: LensView, s: number, heldNow: Held[], over: Box[], said: Map<string, Label>, first: Set<string>, large: number): PipeChip[] {
   const taken: Held[] = [...heldNow, ...over.map((box) => ({ box, w: 14 })), ...[...said.values()].map((l) => ({ box: labelBox(l), w: 14 })), ...pipesHeld(plan, view, s)];
   const out: PipeChip[] = [];
@@ -504,7 +505,7 @@ const nearestIn = (b: Box, p: Pt): Pt => ({ x: Math.min(b.x + b.w, Math.max(b.x,
 
 type Consider = (at: Pt, x: number, y: number, extra: number) => void;
 
-/** Places round a unit: beside it first, then over it and under its words. */
+/** Places round a unit: alongside it first, then over it and under its words. */
 function around(n: PlanNode, w: number, h: number, s: number, put: Consider) {
   const b = n.kind === 'unit' ? n.body : n.box;
   const [cx, cy] = [b.x + b.w / 2, b.y + b.h / 2];
@@ -593,7 +594,7 @@ export function nearestPipe(plan: Plan, p: Pt, reach: number): PlanPipe | null {
 /** What pointing at a pipe names: its stream, the value a loop's line stands for, or the pipe itself where it carries several. */
 export const pickOf = (p: PlanPipe) => (p.line ? p.line.ref : p.streams.length === 1 ? `stream:${p.streams[0].key}` : p.id);
 
-/** The line of a loop a value stands on. While one unit is traced, the loop's supply and return are read at that unit's own branches. */
+/** The line of a loop a value is based on. While one unit is traced, the loop's supply and return are read at that unit's own branches. */
 export function lineFor(plan: Plan, ref: string, traced?: PlanNode): PlanPipe | undefined {
   if (!plan.loop || !ref.startsWith('loop:')) return undefined;
   const side = ref.endsWith(':supply') ? 'supply' : ref.endsWith(':return') ? 'return' : null;

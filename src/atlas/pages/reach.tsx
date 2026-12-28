@@ -1,4 +1,4 @@
-// What the directory says of where things come from and go to, as the map draws it and as a person reads it.
+// What the directory says about where things come from and go to, as the map draws it and as a person reads it.
 import type { MapReach } from '../contract';
 import { SITES, siteOf, type Reach, type ReferenceSite } from '../sites';
 import { Evidence } from './Evidence';
@@ -57,10 +57,10 @@ export function sideSaid(site: ReferenceSite, way: Reach['way']): string | null 
   const none = way === 'out' ? /name no destination/ : /no place of origin/;
   const open = site.open.some((o) => none.test(o));
   if (!mine.length && !open) return null;
-  return [mine[0] && `${mine[0].short}.`, open && (way === 'out' ? 'Its documents name no destination.' : 'Its documents name no place of origin.')].filter(Boolean).join(' ');
+  return [mine[0] && `${mine[0].short}.`, open && (way === 'out' ? 'Its documents do not say where it goes.' : 'Its documents do not say where it comes from.')].filter(Boolean).join(' ');
 }
 
-/** What stands beside a far end: the statement, its words, its source, and where the dot stands. */
+/** What is alongside a far end: the statement, its words, its source, and where the dot stands. */
 export function ReachWords({ id }: { id: string }) {
   const [siteId, reachId] = id.split('/');
   const site = siteOf(siteId);

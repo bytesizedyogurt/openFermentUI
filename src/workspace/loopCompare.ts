@@ -1,6 +1,6 @@
 // One utility loop in two runs: what each branch adds to its load in either, how that moved, and what the moves come to.
 // A loop's load is the sum of its branches, so the change of the load is the sum of theirs. Both are worked out from the
-// two records at full precision, and rounded only where they are written. A load that stands the same can rest on
+// two records at full precision, and rounded only where they are written. A load that stands the same can depend on
 // branches that moved against each other, so the moves are told whatever they come to.
 import { loopOf, type FlowsheetSheet, type UtilityLoop } from '@/lib/sheet';
 

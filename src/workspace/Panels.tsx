@@ -1,4 +1,4 @@
-// The drawers beside and below the drawing: streams, runs, sources and pins. The drawing stays in view with each.
+// The drawers alongside and below the drawing: streams, runs, sources and pins. The drawing stays in view with each.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, Download, Loader2, Search, X } from 'lucide-react';
 import { useStore } from '@/store';
@@ -50,7 +50,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   const twin = set ? holding(givenTo(run), s.runs, { but: run.id }) : null;
   const plant = plantOf(run, s);
   const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Set: ${set}`, twin && twin.at < run.at && `The same values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
-  // The pair this run was last set beside, when that baseline is still here to go back to.
+  // The pair this run was last set alongside, when that baseline is still here to go back to.
   const against = id ? s.compared[id] : undefined;
   const base = against && s.runs?.find((r) => r.sff?.recordId === against);
   const again = !s.choosing && !s.compare && base;
@@ -76,11 +76,11 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
         {on && !s.choosing && <span className="text-ink-soft">On the sheet</span>}
         {!s.choosing && draft && draft.changes.length > 0 && (
           <button type="button" className="min-h-6 text-violet hover:underline" onClick={() => void s.open(id!).then(() => s.set({ reviewing: true, sideOpen: true, side: 'inspector' }))}>
-            {draft.status === 'running' ? 'Its draft waits for its run' : `Draft with ${plural(draft.changes.length, 'change')}`}
+            {draft.status === 'running' ? 'Its draft is waiting for its run' : `Draft with ${plural(draft.changes.length, 'change')}`}
           </button>
         )}
         {again && (
-          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Beside ${titleOfRun(base, s)}`} data-testid="compare-again">
+          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Next to ${titleOfRun(base, s)}`} data-testid="compare-again">
             <ArrowLeftRight size={11} aria-hidden /> Compare with {base.id.slice(0, 6)} again
           </button>
         )}
@@ -106,7 +106,7 @@ export function RunsDrawer() {
   const runs = (s.runs ?? []).filter((r) => !q || `${titleOfRun(r, s)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
   const others = (s.records ?? []).filter((r) => r.origin !== 'run' && (!q || `${r.title} ${r.source}`.toLowerCase().includes(q)));
   const here = s.compare ? [s.compare.base.recordId, s.compare.other.recordId] : [s.recordId];
-  // A comparison reads best inside one plant, so its runs come first; a run with no drawing has nothing to lay beside.
+  // A comparison reads best inside one plant, so its runs come first; a run with no drawing has nothing to lay alongside.
   const drawn = runs.filter((r) => r.sff?.recordId && !here.includes(r.sff.recordId));
   const groups: { title: string | null; list: EngineRun[] }[] = s.choosing
     ? [
@@ -468,7 +468,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
               <button type="button" className="text-[12.5px] underline text-ink-soft mb-1" onClick={() => setFound(null)}>
                 All papers
               </button>
-              {!found.hits.length && <p className="text-[12.5px]">No passage holds these words.</p>}
+              {!found.hits.length && <p className="text-[12.5px]">No passage contains these words.</p>}
               {found.hits.map((h) => (
                 <div key={h.passageId} className="py-2 border-b border-line last:border-0 text-[12.5px] leading-[18px]">
                   <p className="line-clamp-4">{h.text}</p>
@@ -477,7 +477,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
                       {h.title || h.documentId}
                     </a>
                     {s.sel && (
-                      <button type="button" className="btn btn-sm ml-auto" onClick={() => void keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage beside ${refWords(sheet, s.value ?? s.sel!)}` })}>
+                      <button type="button" className="btn btn-sm ml-auto" onClick={() => void keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage for ${refWords(sheet, s.value ?? s.sel!)}` })}>
                         Keep beside {refWords(sheet, s.sel).slice(0, 18)}
                       </button>
                     )}
@@ -505,7 +505,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
 
 // ── Pins ─────────────────────────────────────────────────────────────
 
-/** The result pinned in sight and still to be kept: it stands at the head of the pins, where a person looks for it. */
+/** The result pinned in sight and still to be kept: it is at the head of the pins, where a person looks for it. */
 function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
   const held = useHeld((h) => h.held);
   const kept = useStore((x) => !!held?.pinId && x.pins.some((p) => p.id === held.pinId));

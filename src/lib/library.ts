@@ -1,7 +1,6 @@
-// The installed package's plants, as the browser reads them (alpha 2.1 stage
-// B; GET /api/library, engine/library.py's discovery). Types generated from
-// the service's models; nothing here asks the service, so `pnpm check:state`
-// holds it offline.
+// The installed package's plants, as the browser reads them (GET /api/library,
+// engine/library.py's discovery). Types generated from the service's models;
+// nothing here asks the service, so `pnpm check:state` holds it offline.
 import type { components } from '@/api/types.gen';
 
 /** The installed package's plants as discovery read them (GET /api/library). */

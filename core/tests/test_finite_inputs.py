@@ -1,15 +1,13 @@
-"""A number that is NaN or infinite in a run's values, refused in words at
-every door before anything computes (alpha 2.2 D0.6; docs/api/engines.md,
-EngineInput).
+"""A number that is NaN or infinite in a run's values, refused with a message at every
+interface before anything computes (docs/api/engines.md, EngineInput).
 
-Python reads `NaN`, `Infinity`, `-Infinity` and a number past a float's
-range (`1e999`) from a JSON body. Every door that takes a run's values reads
-them as `EngineInput`s or a scenario's `ScenarioValue`s, which refuse such a
-number as they are read: a 422 in FastAPI's list of field errors, the input
-it echoes written in words, where a refusal echoing one answered 500 and a
-run on one answered 500 at its id. A caller that builds its values in code
-meets the same words at the one checker (`runs.check_inputs`) and the one
-converter (`basis.override_of`); the tool door says so in its own words, and
+Python reads `NaN`, `Infinity`, `-Infinity` and a number past a float's range (`1e999`)
+from a JSON body. Every interface that takes a run's values reads them as `EngineInput`s
+or a scenario's `ScenarioValue`s, which refuse such a number as they are read: a 422 in
+FastAPI's list of field errors, the input it echoes written in words, where a refusal
+echoing one answered 500 and a run on one answered 500 at its id. A caller that builds
+its values in code meets the same words at the one checker (`runs.check_inputs`) and the
+one converter (`basis.override_of`); the tool interface says so in its own words, and
 `conform --inputs` refuses such a file. Every value here is a placeholder.
 """
 from __future__ import annotations
@@ -32,7 +30,7 @@ ORIGIN = f'{{"kind": "person-assumption", "by": "Ada Moreno", "at": "{DAY}"}}'
 
 
 def value(number: str, field: str = "value") -> str:
-    """One value a run sets, as JSON text, `number` written as it stands (NaN, Infinity, 1e999)."""
+    """One value a run sets, as JSON text, `number` written as it is (NaN, Infinity, 1e999)."""
     held = {"value": "1.0", "low": None, "high": None}
     held[field] = number
     ends = "".join(f', "{k}": {v}' for k, v in (("low", held["low"]), ("high", held["high"])) if v is not None)
@@ -48,7 +46,7 @@ def strict(text: str):
     return json.loads(text, parse_constant=refuse)
 
 
-# The doors a run's values come in by, each a body with one value set, `{v}`.
+# The interfaces a run's values come in by, each a body with one value set, `{v}`.
 DOORS = [
     ("/api/engines/sample/run", '{{"thing": "placeholder", "inputs": [{v}], "by": "Ada Moreno"}}'),
     ("/api/engines/kinetics/run", '{{"thing": "batch_v1", "inputs": [{v}], "by": "Ada Moreno"}}'),

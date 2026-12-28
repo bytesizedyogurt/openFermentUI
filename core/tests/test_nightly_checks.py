@@ -1,4 +1,4 @@
-"""What the nightly job checks after intake (OF-BLD-014 §10.2)."""
+"""What the nightly job checks after intake."""
 from __future__ import annotations
 
 from pathlib import Path

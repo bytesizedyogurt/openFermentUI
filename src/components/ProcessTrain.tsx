@@ -1,5 +1,5 @@
-// Process train (OF-BLD-005 §6) — the downstream chain from fermenter to
-// finished vial, annotated per step.
+// Process train — the downstream chain from fermenter to finished vial,
+// annotated per step.
 //
 // This is the one genuinely new visual in this build, and it earns its place
 // because it answers the question a facility asks before it buys anything:
@@ -15,11 +15,10 @@
 // Every node is a Sheet away from its full vocabulary record — that is how
 // unit operations get detail pages without earning a rail destination.
 //
-// The train starts at the fermenter, named by the host the store holds (its
-// species and name as the project's strain catalogue keeps them), and ends at
-// its last operation. The scale and storage-format vocabularies left
-// with the seed (alpha 2.0, ADR-010), so no volume, format or cold chain is
-// drawn.
+// The train starts at the fermenter, named by the host the store has (its
+// species and name as the project's strain catalogue stores them), and ends at
+// its last operation. The scale and storage-format vocabularies left with the
+// seed (alpha 2.0, ADR-010), so no volume, format or cold chain is drawn.
 import { Fragment, useState } from 'react';
 import { ArrowRight, FlaskConical, Package } from 'lucide-react';
 import { UNIT_OPERATIONS_BY_ID, type UnitOperation } from '@/data/vocabulary';
@@ -156,7 +155,7 @@ export function ProcessTrain({
 
             {open.note && <p className="font-serif text-reading">{open.note}</p>}
 
-            {/* §10 — a shallow facet is a labelled black box, not a failure. */}
+            {/* A shallow facet is a labelled black box, not a failure. */}
             <Callout kind="info" title="No process model yet">
               This unit operation is defined but not simulated. openFerment knows where the step
               sits in the train and what it is for; it does not model its yield, its buffer

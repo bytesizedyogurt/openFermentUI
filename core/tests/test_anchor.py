@@ -1,4 +1,4 @@
-"""Anchoring — the mirror of Rule 1 (OF-BLD-012 §2.4, §10.5).
+"""Anchoring — the mirror of Rule 1.
 
 Written and passing BEFORE the first extraction call, for the same reason the
 claim validator was: this is the rail that keeps a number the model invented
@@ -80,9 +80,9 @@ SECTIONS = [
 
 ONTOLOGY = tables()["ontology"]
 
-# A categorical field that requires a method, for the rules a categorical
-# value keeps. The record fields hold none at present (alpha 2.0 removed the
-# families that had them, ADR-010), so a test hands the engine one of its own.
+# A categorical field that requires a method, for the rules a categorical value
+# keeps. The record fields have none at present (alpha 2.0 removed the families
+# that had them, ADR-010), so a test hands the engine one of its own.
 TEST_CATEGORICAL = {
     "id": "test_enzyme_identity",
     "family": "expression",
@@ -637,7 +637,7 @@ def test_a_value_read_from_a_comparison_still_refuses():
     assert rule == "value", detail
 
 
-# ── §6.9 — what a review of rule 3 found ────────────────────────────────
+# ── What a review of rule 3 found ────────────────────────────────
 #
 # Two ways a sentence that states no number was read as stating one.
 
@@ -670,16 +670,15 @@ def test_a_negation_marker_is_a_word_not_a_substring():
     assert value_basis(0.0, "the sites were absent from the mature protein", "", negative_result=True) == "negation"
 
 
-# ── a quote whose unit does not convert into the candidate's (H3-01) ───
+# ── a quote whose unit does not convert into the candidate's ───
 #
-# Rule 3 reads the number in the unit the sentence wrote and converts it into
-# the candidate's. Where the unit engine refuses the conversion (a price per
-# gallon into one per kilogram, a percentage by volume into a mass
-# concentration), the sentence states no number in the candidate's unit, and
-# the candidate is refused on the value. biorepo.write re-anchors every value
-# a decision places through the same rule, so a candidate kept before rule 3
-# read the unit cannot become a gold or a corrected record either. Test
-# sentences, stated as such.
+# Rule 3 reads the number in the unit the sentence wrote and converts it into the
+# candidate's. Where the unit engine refuses the conversion (a price per gallon
+# into one per kilogram, a percentage by volume into a mass concentration), the
+# sentence states no number in the candidate's unit, and the candidate is refused
+# on the value. biorepo.write re-anchors every value a decision places through the
+# same rule, so a candidate saved before rule 3 read the unit cannot become a gold
+# or a corrected record either. Test sentences, stated as such.
 
 PER_GALLON = "The minimum ethanol selling price was $2.15/gal in the base case."
 BY_VOLUME = "The final ethanol concentration was 45% (v/v) after fermentation."
@@ -763,8 +762,8 @@ def test_biorepo_write_refuses_to_promote_a_value_whose_quote_unit_does_not_conv
         return ReviewDecision(status="verified", provenance="curated", reviewer="A test reviewer",
                               recordId=record_id, at="2026-11-10T12:00:00Z", **kw)
 
-    # A decision that places a number re-anchors it on the record's quote: a
-    # gold value or a correction (an accept with neither places none, §7.3).
+    # A decision that places a number re-anchors it on the record's quote: a gold
+    # value or a correction (an accept with neither places none).
     with pytest.raises(biorepo.WriteRefused) as price:
         biorepo.write(decided("cl1-U1-00000001", gold=Quantity(value=2.15, unit="USD/kg")))
     assert price.value.rule == "quote"
@@ -781,12 +780,11 @@ def test_biorepo_write_refuses_to_promote_a_value_whose_quote_unit_does_not_conv
 
 # ── a unit the sentence writes past what the unit table reads ──────────
 #
-# The quantity parser reads the longest run of tokens the unit table knows,
-# and for 'g ethanol per litre' that is 'g' alone: the label word and what
-# follows it are the rest of the unit. Such a number compares bare, as rule 3
-# compared every number before F1.2, and anchors as 'exact'; the refusals
-# above, whose units the parser reads whole, stay refused. Test sentences,
-# stated as such.
+# The quantity parser reads the longest run of tokens the unit table knows, and
+# for 'g ethanol per litre' that is 'g' only: the label word and what follows it
+# are the rest of the unit. Such a number compares bare, as rule 3 compared every
+# number before F1.2, and anchors as 'exact'; the refusals above, whose units the
+# parser reads whole, stay refused. Test sentences, stated as such.
 
 LABELLED = [
     ("ethanol_titre", 45, "g/L", "Ethanol reached 45 g ethanol per litre in the broth."),
@@ -826,8 +824,8 @@ def test_the_parser_says_when_the_sentences_unit_runs_on_past_what_it_read():
 
 
 def test_a_share_named_in_words_states_nothing_in_a_unit_that_is_no_percentage():
-    # A percentage read in part compares bare into a percentage alone: the
-    # sentence states 12% of something, and no 12 g/L.
+    # A percentage read in part compares bare into a percentage only: the sentence
+    # states 12% of something, and no 12 g/L.
     for sentence in ("The reporter made up 12% total soluble protein in the leaves.",
                      "The reporter made up 12% of total soluble protein."):
         c, rule, detail = _on_its_sentence("ethanol_titre", 12, "g/L", sentence)
@@ -844,10 +842,10 @@ def test_a_number_whose_unit_runs_on_is_never_converted():
 
 
 def test_biorepo_write_reanchors_a_plain_accept_on_a_candidate_kept_as_converted(held_documents):
-    # A candidate kept while rule 3 compared a number in another unit bare
-    # carries valueBasis 'converted'. A plain accept places the record's own
-    # number, so its value is anchored on its quote again, and one that no
-    # longer anchors is refused; one that still does is kept as sent.
+    # A candidate kept while rule 3 compared a number in another unit bare carries
+    # valueBasis 'converted'. A plain accept places the record's own number, so
+    # its value is anchored on its quote again, and one that no longer anchors is
+    # refused; one that still does is saved as sent.
     from openferment_core import biorepo, db, extract, projects
     from openferment_core.literature import kit
     from openferment_core.models import Candidate, ExtractResponse, Quantity, ReviewDecision, Usage
@@ -892,10 +890,10 @@ def test_biorepo_write_reanchors_a_plain_accept_on_a_candidate_kept_as_converted
 
 
 def test_biorepo_write_reanchors_a_plain_accept_on_a_candidate_kept_as_exact(held_documents):
-    # '$2.15/gal' parsed with no unit before round 1, so 2.15 USD kg⁻¹ was
-    # kept as 'exact' on it (bughunt/repro/H3-01/README.md). A plain accept
-    # anchors every record with a quote on it again, whatever its basis, and
-    # this one is refused; a record that still anchors is kept as sent.
+    # '$2.15/gal' parsed with no unit before round 1, so 2.15 USD kg⁻¹ was saved
+    # as 'exact' on it. A plain accept anchors every record with a quote on it
+    # again, whatever its basis, and this one is refused; a record that still
+    # anchors is saved as sent.
     from openferment_core import biorepo, db, extract, projects
     from openferment_core.literature import kit
     from openferment_core.models import Candidate, ExtractResponse, Quantity, ReviewDecision, Usage
@@ -934,8 +932,8 @@ def test_biorepo_write_reanchors_a_plain_accept_on_a_candidate_kept_as_exact(hel
 
 
 def test_a_gram_per_gallon_is_refused_on_the_unit():
-    # H3-08: 0.45 g/gal anchored as a verified yield of 0.45 g g⁻¹; it does not
-    # normalise now, and anchoring refuses it on rule 'unit' as it refuses g/furlong.
+    # 0.45 g/gal anchored as a verified yield of 0.45 g g⁻¹; it does not normalise
+    # now, and anchoring refuses it on rule 'unit' as it refuses g/furlong.
     c, rule, detail = _on_its_sentence("ethanol_yield_substrate", 0.45, "g/gal",
                                        "The broth held 0.45 g/gal of residual ethanol at harvest.")
     assert c is None and rule == "unit", detail

@@ -8,7 +8,7 @@ import { GROUND, CUSTOM, HI, INK, LINE, LO, MID, OUTSIDE, SOFT, wide, Words, wra
 import { vesselOf, type Nozzle, type Vessel } from './read';
 import { Plate, plateHeight, useReadings } from './Plate';
 
-/** The least height that holds a unit with the names of its streams. */
+/** The least height that has a unit with the names of its streams. */
 const LEAST = 80;
 
 export function VesselSketch(p: Schematic) {
@@ -21,7 +21,7 @@ export function VesselSketch(p: Schematic) {
   const open = p.ladder.skipped.filter((s) => s.path === p.stop.path).map((s) => inUnits(s.why, units));
   const all = open.flatMap((o) => wrap(o, 13, Math.min(w, 660), 2));
   const top = readings.length ? plateHeight(readings, w) + 26 : 10;
-  // Where the words would take the drawing's own room, they stand in the panel alone, under the same name.
+  // Where the words would take the drawing's own room, they are in the panel only, under the same name.
   const lines = h - all.length * 19 - 26 - top < LEAST ? wrap('The inspector lists what is not in this record.', 13, w, 2) : all;
   const foot = h - lines.length * 19 - 26;
   // The names of its streams stand whole at both sides.
@@ -81,7 +81,7 @@ function Exchanger({ v, box, steel }: { v: Vessel; box: Box; steel: string }) {
   const n = Math.min(4, v.shells);
   const pitch = Math.min(150, box.h / n);
   const d = Math.min(94, pitch * 0.66);
-  // Nozzles and flanges keep to the shell's own share of the height, so two shells stand apart.
+  // Nozzles and flanges keep to the shell's own share of the height, so two shells are apart.
   const k = Math.min(1, (pitch - d) / 32);
   const [l, r] = [box.x - box.w / 2, box.x + box.w / 2];
   const [sheet, end] = [l + box.w * 0.15, r - box.w * 0.1];

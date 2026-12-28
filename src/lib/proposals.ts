@@ -1,6 +1,6 @@
-// Proposals a model made at a gate (OF-BLD-015 §7.4), read and answered
-// through the service. Nothing here decides anything: a person presses the
-// button, and their reviewer name goes on the proposal and the audit log.
+// Proposals a model made at a gate, read and answered through the service.
+// Nothing here decides anything: a person presses the button, and their
+// reviewer name goes on the proposal and the audit log.
 //
 // A proposal and a person's act on it are the service's shapes, generated
 // from its models into src/api/types.gen.ts (ADR-007), and so is the person
@@ -26,14 +26,13 @@ export async function listProposals(signal?: AbortSignal): Promise<Proposal[]> {
 }
 
 /**
- * The open proposals Home shows to whoever is acting (OF-BLD-016 §1.R
- * finding 9). A Guild proposal is about a person, so the check rules in
- * src/engine/checks.ts decide who sees it: the queue is for the lead and
- * assessors (`mayQueue`), and a check never shows to the person it names
- * until it is run (`shownTo`, held here on the proposal's `personId`; a
- * listed proposal has not run). Every other proposal shows to everyone.
- * (The in-browser sample team this once also excluded left the screens in
- * OF-BLD-016 §3.2.)
+ * The open proposals Home shows to whoever is acting. A Guild proposal is
+ * about a person, so the check rules in src/engine/checks.ts decide who sees
+ * it: the queue is for the lead and assessors (`mayQueue`), and a check never
+ * shows to the person it names until it is run (`shownTo`, held here on the
+ * proposal's `personId`; a listed proposal has not run). Every other proposal
+ * shows to everyone. (The in-browser sample team this once also excluded left
+ * the screens in OF-BLD-016 §3.2.)
  */
 export function shownProposals(
   items: Proposal[],
@@ -68,8 +67,8 @@ async function act(id: string, verb: 'carry-out' | 'dismiss', body: ProposalActi
 
 /**
  * Carry a proposal out as `person`. `actingId` is the Guild person the browser
- * is acting as: Guild knows people by id, so a check is asked for by them
- * (OF-BLD-016 §1.R finding 11), and the reviewer name goes on the proposal.
+ * is acting as: Guild knows people by id, so a check is asked for by them, and
+ * the reviewer name goes on the proposal.
  */
 export const carryOut = (id: string, person: string, actingId: string | null = null) =>
   act(id, 'carry-out', { person, reason: '', actingId });

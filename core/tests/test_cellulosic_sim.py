@@ -1,5 +1,5 @@
-"""openFerment's cellulosic ethanol flowsheet in the real worker (ADR-004;
-execution prompt §8.4; the stage 4 gate).
+"""openFerment's cellulosic ethanol flowsheet in the real worker (ADR-004; the stage 4
+gate).
 
 Marked `sim`. The package's own composition (dilute acid, IB) is the
 package's plant, to the ten digits a run keeps; every configuration on the

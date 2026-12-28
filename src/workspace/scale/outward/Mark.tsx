@@ -5,7 +5,7 @@ export function Mark({ x, y, to, first, second, asked, r = 11, w }: { x: number;
   const c = asked ? VIOLET : INK;
   const [tx, ty] = to;
   const long = Math.max(wide(first, 13, false, 600), second ? wide(second, 12) : 0);
-  // The words stand on the side of their leader that has room.
+  // The words are on the side of their leader that has room.
   const left = tx + long + 14 > w - 12;
   const n = Math.hypot(tx - x, ty - y) || 1;
   const box = { x: Math.max(4, Math.min(left ? tx - long - 12 : tx, w - long - 18)), y: ty - (second ? 17 : 10), w: long + 14, h: second ? 37 : 22 };

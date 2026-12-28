@@ -1,13 +1,11 @@
-"""`pureos_build`, `pureos_write`'s train actions, the store of the trains a
-model built, and `pureos_read`'s kinds `train` and `train-run` (OF-BLD-020
-§5.4; D9, D13, E.4‴).
+"""`pureos_build`, `pureos_write`'s train actions, the store of the trains a model built, and `pureos_read`'s kinds
+`train` and `train-run` (D9, D13, E.4‴).
 
-Offline, the Proforma worker is test_train's stand-in (`TrainWorker`: STAND-IN
-tables, every unit sends all on but a share of the product); the evidence pool
-is a STAND-IN of records written here on a placeholder paper id, none a
-paper's value. A model's train takes its inlet from a stream of a train run a STAND-IN
-person kept with typed values (test_train's `spec_of`), since a model types no
-value. Marked `sim`: the same build runs through the real worker.
+Offline, the Proforma worker is test_train's stand-in (`TrainWorker`: STAND-IN tables, every unit sends
+all on but a share of the product); the evidence pool is a STAND-IN of records written here on a
+placeholder paper id, none a paper's value. A model's train takes its inlet from a stream of a train run a
+STAND-IN person saved with typed values (test_train's `spec_of`), since a model types no value. Marked
+`sim`: the same build runs through the real worker.
 
 Every STAND-IN here is an assumption of this test; only what the code does with
 it is asserted.
@@ -143,7 +141,7 @@ def test_new_keeps_a_train_for_the_product_from_a_runs_stream_marked_as_the_mode
     assert s["state"] == "open" and s["trainId"].startswith(build.ID_PREFIX) and s["product"] == "ethanol"
     assert s["program"] == "yeast" and s["inlet"] == {"kind": "run-stream", "ref": aid, "streamId": "F1_liquid",
                                                       "vessel": None}
-    assert s["units"] == [] and s["toRun"] == ["a train holds at least one unit"]
+    assert s["units"] == [] and s["toRun"] == ["a train needs at least one unit"]
     assert any("the program is yeast: the one chemical set pureOS holds" in w for w in s["read"])
     [k] = kept.read().trains
     assert (k.spec.id, k.agent, k.madeBy, k.effort, k.askId) == (s["trainId"], "model", MODEL, "medium", "ask-54")
@@ -157,12 +155,11 @@ def test_new_keeps_a_train_for_the_product_from_a_runs_stream_marked_as_the_mode
 
 
 def test_a_person_named_at_the_http_door_is_refused_a_kept_train_in_the_stores_words(store, inlet):
-    """A kept train holds a model's work alone; a person's trains are the
-    project's rows from the Builder. A call naming a person (the HTTP door's
-    ?by=) keeps nothing and audits nothing."""
+    """A saved train has a model's work alone; a person's trains are the project's rows from the Builder. A call
+    naming a person (the HTTP interface's ?by=) saves nothing and audits nothing."""
     c = tools.ToolContext(pool_factory=lambda: stand_in_pool(), person="Ada Lovelace")
     r = tools.run("pureos_build", {"action": "new", "product": "ethanol", "inletRef": inlet}, c)
-    assert r.error.startswith("pureos_build refused: a kept train is a model's")
+    assert r.error.startswith("pureos_build refused: a saved train belongs to the model that made it")
     assert kept.read().trains == [] and audit.read() == []
 
 
@@ -187,17 +184,17 @@ def test_units_are_added_in_order_named_by_type_and_taken_out(store, inlet):
     ({"action": "new", "product": "ethanol", "inletRef": ""}, "name the inlet by the artifact it is read from"),
     ({"action": "new", "product": "ethanol", "inletRef": "beer"}, "'beer' is not an artifact id"),
     ({"action": "new", "product": "ethanol", "inletRef": "0123456789abcdef"},
-     "there is no kept artifact 0123456789abcdef here"),
+     "there is no saved artifact 0123456789abcdef here"),
     ({"action": "new", "product": "nothing", "inletRef": "@run/F1_liquid"}, "nothing is none of them"),
     ({"action": "new", "product": "", "inletRef": "@run/F1_liquid"}, "name the product the train recovers"),
     ({"action": "new", "product": "ethanol", "inletRef": "@run"}, "name its stream as"),
-    ({"action": "new", "product": "ethanol", "inletRef": "@run/beer"}, "holds no stream 'beer'"),
-    ({"action": "add_unit", "trainId": "tr-nowhere", "unitType": "tank"}, "there is no kept train tr-nowhere here"),
+    ({"action": "new", "product": "ethanol", "inletRef": "@run/beer"}, "has no stream 'beer'"),
+    ({"action": "add_unit", "trainId": "tr-nowhere", "unitType": "tank"}, "there is no saved train tr-nowhere here"),
     ({"action": "add_unit", "trainId": "", "unitType": "tank"}, "name the train by its id"),
     ({"action": "add_unit", "trainId": "@train", "unitType": "centrifuge"}, "there is no unit type 'centrifuge'"),
     ({"action": "add_unit", "trainId": "@train", "unitType": "tank", "afterUnitId": "Z9"}, "has no unit 'Z9'"),
     ({"action": "remove_unit", "trainId": "@train", "unitId": "Z9"}, "has no unit 'Z9'"),
-    ({"action": "run", "trainId": "@train"}, "a train holds at least one unit"),
+    ({"action": "run", "trainId": "@train"}, "a train needs at least one unit"),
 ])
 def test_a_step_that_cannot_be_taken_is_refused_in_words_and_changes_nothing(store, inlet, fields, words):
     tid = built(inlet)
@@ -224,7 +221,7 @@ def test_an_inlet_of_another_kind_is_refused(store, inlet, monkeypatch):
     ceiling = real_get(sim.artifactId).model_copy(update={"id": "f" * 16, "tool": "geneos.ceiling"})
     monkeypatch.setattr(artifacts, "get", lambda aid: ceiling if aid == "f" * 16 else real_get(aid))
     other = b(action="new", product="ethanol", inletRef="f" * 16).error
-    assert "is a geneos.ceiling artifact; a train's inlet is a kept simulation's harvest" in other
+    assert "is a geneos.ceiling artifact; a train's inlet is a saved simulation's harvest" in other
 
 
 # ── records named for a parameter ──────────────────────────────────────
@@ -305,7 +302,7 @@ def test_run_keeps_one_train_run_cited_by_its_artifact_id_with_the_whole_run_in_
     assert audit.read()[-1].detail["tool"] == "pureos_write" and audit.read()[-1].detail["note"] == "again"
     mine = [c for c in worker.calls if c[0] == "train_run" and c[1]["system"] == f"pureos_{tid.replace('-', '_')}"]
     assert len(mine) == 1, "the same train is the same artifact, and the worker is not asked twice"
-    # alpha 2.2 D3: the run is one row of the train engine, created by the caller the tool names, at either tool.
+    # The run is one row of the train engine, created by the caller the tool names, at either tool.
     row = engine_runs.get(art.id)
     assert (row.engine, row.plant, row.configuration, row.tool, row.status, row.by) == (
         "train", tid, None, "pureos.train_run", "done", MODEL)
@@ -342,13 +339,12 @@ def test_a_worker_that_cannot_answer_is_said_in_words(store, inlet, monkeypatch)
     assert r.error == "pureos_build could not run the train: the simulator is starting"
 
 
-# ── what a kept train says (OF-BLD-020 §5.R) ───────────────────────────
+# ── what a saved train says ───────────────────────────
 
 
 def test_to_run_names_what_a_run_would_refuse_not_only_what_stops_the_train_being_built(store, inlet):
-    """Finding 20: `toRun` held the validation alone, which is empty for a
-    train that builds but whose values wait, and the meaning said it named
-    what still stops the train running. It is the run's own check now
+    """Finding 20: `toRun` held the validation only, which is empty for a train that builds but whose values wait,
+    and the meaning said it named what still stops the train running. It is the run's own check now
     (`train_spec.check_train`): every refusal the run gives is in it."""
     tid = built(inlet)
     r = b(action="add_unit", trainId=tid, unitType="flash")
@@ -362,7 +358,7 @@ def test_to_run_names_what_a_run_would_refuse_not_only_what_stops_the_train_bein
     assert "toRunNote" not in r.summary
     # A train with no unit says the validation's words, as before.
     empty = b(action="remove_unit", trainId=tid, unitId="F1")
-    assert empty.summary["toRun"] == ["a train holds at least one unit"]
+    assert empty.summary["toRun"] == ["a train needs at least one unit"]
 
 
 def test_to_run_falls_back_on_the_validation_and_says_so_when_the_simulator_cannot_answer(store, inlet, monkeypatch):
@@ -470,8 +466,8 @@ def test_propose_passes_the_host_and_refuses_in_the_proposers_words(store, monke
 
 
 def test_propose_keeps_the_proposers_train_under_an_id_of_its_own(store, inlet, monkeypatch):
-    """A STAND-IN proposer (§7.2's shape: `pureos.propose(product, host,
-    inlet_ref)` returns a `TrainProposal`); its train is kept as the model's."""
+    """A STAND-IN proposer (§7.2's shape: `pureos.propose(product, host, inlet_ref)` returns a
+    `TrainProposal`); its train is saved as the model's."""
     from openferment_core import pureos
 
     asked = []
@@ -516,12 +512,12 @@ def test_the_store_is_written_by_one_function_under_its_locks_and_keeps_every_ch
     assert not errors
     units = kept.kept_train(tid).spec.units
     assert len(units) == 20 and len({u.id for u in units}) == 20
-    # A person's train is never kept here, and a change keeps its train's id.
+    # A person's train is never saved here, and a change keeps its train's id.
     with pytest.raises(kept.KeptTrainRefused, match="a person's trains are the project's rows"):
         kept.keep_train(tid, lambda cur: cur, "Stand-In Person", agent="person")
-    with pytest.raises(kept.KeptTrainRefused, match="a change keeps the train's id"):
+    with pytest.raises(kept.KeptTrainRefused, match="a change can't alter the train's id"):
         kept.keep_train(tid, lambda cur: cur.model_copy(update={"id": "tr-other"}), MODEL)
-    with pytest.raises(kept.KeptTrainRefused, match="names the model that made it"):
+    with pytest.raises(kept.KeptTrainRefused, match="needs the name of the model that made it"):
         kept.keep_train(None, lambda _: spec_of(), " ")
     # The store is the project's rows of the trains table, of kind kept: the
     # one train, and no other row.
@@ -588,7 +584,7 @@ def test_pureos_read_lists_a_models_train_and_its_runs_with_no_number_in_their_d
     assert rr.label == "Run of train ethanol train, built by a model (ethanol)"
     assert rr.detail["trainId"] == tid and rr.detail["productStream"] and rr.detail["units"] == ["P1"]
     assert _numbers_in(t.detail) == [] and _numbers_in(rr.detail) == [], "a train run's numbers stay in its artifact"
-    # The mark is worked out from the inputs as they stand, never copied from the file.
+    # The mark is worked out from the inputs as they are, never copied from the file.
     doctored = artifacts.get(aid).model_copy(update={"provenance": "measured"})
     other = [a for a in artifacts.all_artifacts() if a.id != aid]
     c2 = ctx_for(pool, artifacts=lambda: [*other, doctored], kept_trains=lambda: kept.read().trains)
@@ -675,11 +671,10 @@ def real(monkeypatch, tmp_path):
 
 @pytest.mark.sim
 def test_a_model_builds_three_units_on_a_kept_stream_and_runs_them_through_the_real_worker(real):
-    """new → three units → run, through BioSTEAM, on the liquid of a STAND-IN
-    person's centrifuged broth: a kept run whose units are the three a model
-    named, each at its class's own defaults; a centrifuge whose split the
-    records named bind runs too; a flash waits for a person's two settings,
-    and the run refuses in words, keeping nothing."""
+    """new → three units → run, through BioSTEAM, on the liquid of a STAND-IN person's centrifuged broth: a saved
+    run whose units are the three a model named, each at its class's own defaults; a centrifuge whose split the
+    records named bind runs too; a flash waits for a person's two settings, and the run refuses with a message,
+    keeping nothing."""
     person = pureos.run_train(spec_of(inlet={"kind": "typed", "params": {
         "broth_flow": typed(1.0), "conc.Yeast": typed(10.0), "conc.Ethanol": typed(50.0),
         "conc.Glucose": typed(5.0)}}, units=[{"id": "C1", "type": "centrifugation",

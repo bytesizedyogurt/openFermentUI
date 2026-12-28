@@ -1,12 +1,10 @@
-"""A second request while the simulator starts waits for that start
-(OF-BLD-019 §7.R, finding 6).
+"""A second request while the simulator starts waits for that start.
 
 `proforma.call` (engine/simulator.py's `call`) starts a cold worker and waits; a request arriving while
-another is starting it used to see `starting`, wait for nothing, and fail
-with "the Proforma simulator could not start: None". It now waits for the
-start in progress, bounded by the start's own timeout, and says in words
-when that start failed or has not finished. Offline: a stand-in worker
-whose ping sleeps.
+another is starting it used to see `starting`, wait for nothing, and fail with "the Proforma simulator
+could not start: None". It now waits for the start in progress, bounded by the start's own timeout, and
+says with a message when that start failed or has not finished. Offline: a stand-in worker whose ping
+sleeps.
 """
 from __future__ import annotations
 

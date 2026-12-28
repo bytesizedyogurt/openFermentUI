@@ -1,5 +1,5 @@
-// What stands closer than the map at a site: its published process with a general model beside it, one step of it with
-// everything it rests on, and the model itself. The map keeps its place underneath.
+// What stands closer than the map at a site: its published process with a general model alongside it, one step of it
+// with everything it depends on, and the model itself. The map keeps its place underneath.
 import { ArrowLeft, ArrowRight, ChevronRight, Map as MapIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { begins, inHand, listen, type Turn } from '@/lib/gesture';
@@ -29,9 +29,9 @@ let keyed = false;
 export interface Hands {
   /** The closer view under a place on the glass, or under nothing in particular. */
   closer: (at: { x: number; y: number } | null) => Way | null;
-  /** The wider view, where this one holds more than one of its own. */
+  /** The wider view, where this one has more than one of its own. */
   wider?: () => Way | null;
-  /** A view with a camera of its own takes the zoom first, and answers what it had no use for, as a natural logarithm. */
+  /** A view with its own camera takes the zoom first, and answers what it had no use for, as a natural logarithm. */
   zoom?: (at: { x: number; y: number }, by: number, turn: Turn) => { left: number; on?: Way | null };
   pan?: (dx: number, dy: number) => void;
   /** Escape puts something away here first. */
@@ -46,7 +46,7 @@ export interface FrameProps {
   /** What stands here, and its place on the ladder. */
   view: string;
   place: Place;
-  /** Whether it is the view of the address. Beside it may stand the one a hand is opening or leaving, to be looked at. */
+  /** Whether it is the view of the address. Alongside it may stand the one a hand is opening or leaving, to be looked at. */
   live: boolean;
   crumbs: { label: string; go?: () => void }[];
   wider: Way;
@@ -66,7 +66,7 @@ export function scrolls(e: Event, dy: number, within: HTMLElement): boolean {
   return false;
 }
 
-/** The frame every closer view stands in: the way back, the two chips, and the one hand that goes in and out. */
+/** The frame every closer view is in: the way back, the two chips, and the one hand that goes in and out. */
 export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, tools, label, children }: FrameProps) {
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -162,7 +162,7 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
         takes: (e) => {
           if (live.current.busy) return false;
           const w = e as WheelEvent;
-          // A hand that holds a change turns that change, whatever could scroll beneath it.
+          // A hand that has a change turns that change, whatever could scroll beneath it.
           if (passage.held || w.ctrlKey || e.type !== 'wheel') return true;
           // What scrolls keeps the push that moved it to its end, and a hand that goes on past that goes on through.
           const on = scrolls(e, w.deltaY, el);
@@ -311,7 +311,7 @@ interface LayersProps extends Omit<SiteStageProps, 'site' | 'deep' | 'live'> {
   now: { site: ReferenceSite; deep: SiteStageProps['deep'] } | null;
   mark: (site: string) => HTMLElement | null;
 }
-/** The view of the address, and beside it the one a hand is opening or that is on its way out. */
+/** The view of the address, and alongside it the one a hand is opening or that is on its way out. */
 export function Layers({ now, mark, ...rest }: LayersProps) {
   const at = now ? placeOf(now.site.id, now.deep) : MAP;
   const pair = usePair((s) => s.pair);
@@ -394,7 +394,7 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
     };
   }, []);
 
-  // An address of a model at a plant that has none, as a kept link may be, lands on the board.
+  // An address of a model at a plant that has none, as a saved link may be, lands on the board.
   const lost = live && deep.at === 'model' && !model;
   useEffect(() => {
     if (lost) window.location.replace(board);

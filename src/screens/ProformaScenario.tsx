@@ -1,12 +1,9 @@
-// Scenario workspace (OF-DES-001 §8.13). Read it like an instrument: every
-// assumption ticked, the waterfall always summing to the headline, and
-// simulation treated as work rather than magic.
+// Scenario workspace. Read it like an instrument: every assumption ticked, the waterfall always summing to
+// the headline, and simulation treated as work rather than magic.
 //
-// OF-BLD-019 §3.2 (D1, D5, D6): the BioSTEAM page is THE scenario page. Every
-// BioSTEAM scenario of the project opens it (BiosteamScenario, below; alpha
-// 2.2 D9): header, inputs with their sources, Run with the worker's status
-// line, and every section of the newest run read from its one artifact
-// (ProformaBiosteam.tsx).
+// The BioSTEAM page is THE scenario page. Every BioSTEAM scenario of the project opens it (BiosteamScenario,
+// below): header, inputs with their sources, Run with the worker's status line, and every section of the
+// newest run read from its one artifact (ProformaBiosteam.tsx).
 import { useEffect, useMemo, useState } from 'react';
 import { Download, GitCompare, Pin, PinOff, Play, Route } from 'lucide-react';
 import { overridesFor, proformaScope, useStore } from '@/store';
@@ -59,32 +56,25 @@ import { CEILING_NOTES } from '@/components/figures';
 import { RunReport, inputLabels } from './ProformaBiosteam';
 
 
-// ── The BioSTEAM scenario page (OF-BLD-014 §8.4; OF-BLD-019 §3.2) ───────
+// ── The BioSTEAM scenario page ───────
 //
-// ONE page for every BioSTEAM scenario of the project (D6; alpha 2.2 D9),
-// each made with New scenario. It reads, and never types:
+// ONE page for every BioSTEAM scenario of the project, each made with New scenario. It reads, and never
+// types:
 //
 //   the shelf       the flowsheet's title, source and each input's
 //                   dimension (GET /api/proforma/shelf);
 //   the binding     GET /api/proforma/bind?flowsheet= with the scenario's
-//                   fits and parts (the scenario run contract,
-//                   src/lib/proforma.ts), its flowsheet named, so a
-//                   scenario this browser has not yet saved binds as a kept
-//                   one does (ADR-014); each input
-//                   bound to records, an artifact, a named person's
-//                   assumption, or waiting: its host list, what it leaves
-//                   out, and the questions for a modeller read it;
+//                   fits and parts (the scenario run contract, src/lib/proforma.ts), its flowsheet named, so
+//                   a scenario this browser has not yet saved binds as a saved one does (ADR-014); each
+//                   input bound to records, an artifact, a named person's assumption, or waiting: its host
+//                   list, what it leaves out, and the questions for a modeller read it;
 //   the inputs      OF-BLD-020 §2.2: the parameter panel over scope
-//                   `proforma:<scenario id>` (GET /api/params/{scope}, a
-//                   scenario naming its flowsheet), every input with its
-//                   value and source, a slider inside its bounds, Reset to
-//                   source and Why. A person's change, or a reading
-//                   deposited at the bench that a person chose on its row
-//                   (alpha 2.2 E.17), is an Override the project keeps under
-//                   the reviewer name, the one thing a run carries of a
-//                   person (`overrides`), and it wins over the records and
-//                   any fermOS fit for its input, here and in the service
-//                   alike;
+//                   `proforma:<scenario id>` (GET /api/params/{scope}, a scenario naming its flowsheet),
+//                   every input with its value and source, a slider inside its bounds, Reset to source and
+//                   Why. A person's change, or a reading deposited at the bench that a person chose on its
+//                   row, is an Override the project keeps under the reviewer name, the one thing a run
+//                   carries of a person (`overrides`), and it wins over the records and any fermOS fit for
+//                   its input, here and in the service alike;
 //   the parts       OF-BLD-020 §6.1: a scenario on `custom_train_v1` names
 //                   the vessel design and the train run it is built from
 //                   (`partsOf`), sent with every binding, panel read and run,
@@ -93,11 +83,9 @@ import { RunReport, inputLabels } from './ProformaBiosteam';
 //                   the TEA's parameters, each the package's own default
 //                   until a person sets one;
 //   the run         POST /api/proforma/run, one `proforma.run` artifact
-//                   (D1); after a run the store keeps its id
-//                   (recordScenarioRun), and on load the page reads the newest
-//                   run back from GET /api/biorepo/artifacts/{id}. Every
-//                   section under the Run (ProformaBiosteam.tsx) reads that
-//                   one run.
+//                   ; after a run the store stores its id (recordScenarioRun), and on load the page reads
+//                   the newest run back from GET /api/biorepo/artifacts/{id}. Every section under the Run
+//                   (ProformaBiosteam.tsx) reads that one run.
 //
 // A binding the service refuses is said in its words, and the inputs the
 // flowsheet takes are still listed from the shelf.
@@ -105,12 +93,10 @@ import { RunReport, inputLabels } from './ProformaBiosteam';
 const problemOf = (e: unknown) => (e instanceof ProformaDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
 /**
- * The records an input binds, as the binding lists them: each a citation
- * chip on its paper, with the organism, the carbon source and its value in
- * the input's unit. The parameter panel opens it from the input's
- * `record ×N` chip (OF-BLD-020 §2.2: the records chooser this page had
- * became the panel's record link). Rendered inside the panel, its chips are
- * the panel's 44 px touch targets (§2.R, finding 11).
+ * The records an input binds, as the binding lists them: each a citation chip on its paper, with the
+ * organism, the carbon source and its value in the input's unit. The parameter panel opens it from the
+ * input's `record ×N` chip (the records chooser this page had became the panel's record link). Rendered
+ * inside the panel, its chips are the panel's 44 px touch targets.
  */
 function RecordsChooser({ input }: { input: ScenarioInput | undefined }) {
   if (!input || input.records.length === 0) return null;
@@ -131,9 +117,8 @@ function RecordsChooser({ input }: { input: ScenarioInput | undefined }) {
 }
 
 /**
- * Who a run's basis names for each assumption it rests on, read from the
- * run (OF-BLD-020 §2.2): the panel's chip says who typed a value here, and
- * this line says whose values the run that is shown was made with.
+ * Who a run's basis names for each assumption it depends on, read from the run: the panel's chip says who
+ * typed a value here, and this line says whose values the run that is shown was made with.
  */
 function BasisAssumptions({ inputs, labels }: { inputs: BasisInput[]; labels: Record<string, string> }) {
   const named = inputs.filter((i) => i.source.kind === 'assumption' && !/ (low|high)$/.test(i.name));
@@ -153,8 +138,8 @@ function BasisAssumptions({ inputs, labels }: { inputs: BasisInput[]; labels: Re
 }
 
 /**
- * The readings deposited at the bench that the run shown rests on, read from the run (alpha 2.2 E.17): each input its
- * basis names a reading as, with the reading and its depositor, linked to its deposition.
+ * The readings deposited at the bench that the run shown depends on, read from the run: each input its basis names a
+ * reading as, with the reading and its depositor, linked to its deposition.
  */
 function BasisReadings({ inputs, labels }: { inputs: BasisInput[]; labels: Record<string, string> }) {
   const read = inputs.filter((i) => isReading(i.source) && !/ (low|high)$/.test(i.name));
@@ -175,18 +160,14 @@ function BasisReadings({ inputs, labels }: { inputs: BasisInput[]; labels: Recor
 }
 
 /**
- * Use a fermOS fit (OF-BLD-019 §5.1, D10). A source, not a copy: the fits
- * fermOS keeps (GET /api/fermos/fits) are listed with their provenance, the
- * run each was fitted to and what each can feed this flowsheet's titre,
- * yield and productivity, each value as the service computed it from the
- * artifact, or why not, in its words. Choosing one keeps which artifact
- * feeds which input (`proformaFits`, the project's rows), and the
- * binding then names it as the inputs' source. A fit sent from fermOS →
- * Forecast arrives as `?fit=` and is attached here, once, for the inputs it
- * can feed. With no fit on file it says how one gets made. A value a person
- * typed for an input wins over a fit chosen for it (OF-BLD-020 D3), so a
- * card never says it is in use for that input: it says whose value wins
- * there (§2.R, findings 8 and 12).
+ * Use a fermOS fit. A source, not a copy: the fits fermOS keeps (GET /api/fermos/fits) are listed with their
+ * provenance, the run each was fitted to and what each can feed this flowsheet's titre, yield and
+ * productivity, each value as the service computed it from the artifact, or why not, in its words. Choosing
+ * one keeps which artifact feeds which input (`proformaFits`, the project's rows), and the binding then
+ * names it as the inputs' source. A fit sent from fermOS → Forecast arrives as `?fit=` and is attached here,
+ * once, for the inputs it can feed. With no fit on file it says how one gets made. A value a person typed
+ * for an input wins over a fit chosen for it, so a card never says it is in use for that input: it says
+ * whose value wins there.
  */
 function FermosFitSlot({
   flowsheetId,
@@ -200,7 +181,7 @@ function FermosFitSlot({
   /** The inputs a person's value or a reading a person chose overrides, each with whose value it is, in words: no fit feeds them. */
   overridden: Record<string, string>;
   onChoose: (fits: Record<string, string>) => void;
-  /** Stop using these artifacts: only the inputs each feeds are cleared (§5.R). */
+  /** Stop using these artifacts: only the inputs each feeds are cleared. */
   onStop: (artifactIds: string[]) => void;
 }) {
   const route = useRoute();
@@ -231,7 +212,7 @@ function FermosFitSlot({
         ? `${sent} was sent from fermOS, but it is not a kinetic fit or forecast on file here.`
         : Object.keys(feeds).length > 0
           ? `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent}, sent from fermOS, now feeds ${Object.keys(feeds).join(', ')}.`
-          : `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent} was sent from fermOS, but it feeds nothing here: ${found.refused ?? found.feeds.map((f) => `${f.key}: ${f.refused}`).join('; ')}`,
+          : `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent} was sent from fermOS, but nothing here uses it: ${found.refused ?? found.feeds.map((f) => `${f.key}: ${f.refused}`).join('; ')}`,
     );
     navigate(route.path, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -258,7 +239,7 @@ function FermosFitSlot({
         </p>
       )}
       {problem && <p className="text-caption text-signal-warn">The fits fermOS keeps could not be read: {problem}</p>}
-      {!problem && fits === null && <p className="text-caption text-ink-soft">Reading the fits fermOS keeps…</p>}
+      {!problem && fits === null && <p className="text-caption text-ink-soft">Loading fermOS fits…</p>}
       {fits !== null && fits.length === 0 && (
         <p className="text-caption" data-testid="fermos-fit-none">
           No fermOS fit is on file yet. One is made from a run: deposit its readings in{' '}
@@ -328,7 +309,7 @@ function FermosFitSlot({
                 </ul>
                 {f.batchTimeH != null && (
                   <div className="text-caption text-ink-soft">
-                    {/* §8.R: the words of the tool that kept it (a forecast's grid, a simulation's harvest), never one tool's for all. */}
+                    {/* The words of the tool that kept it (a forecast's grid, a simulation's harvest), never one tool's for all. */}
                     Batch time <span className="font-num">{fmt(f.batchTimeH, 4)}</span> h: {f.batchTimeNote ?? 'the hour its sugar runs out'}.
                   </div>
                 )}
@@ -385,7 +366,7 @@ function CeilingYieldSource({ check }: { check: CeilingCheck }) {
         {check.yieldRecords} record{check.yieldRecords === 1 ? '' : 's'}
       </span>
     );
-  // A yield set to a reading deposited at the bench: the reading, linked to its deposition (alpha 2.2 E.17).
+  // A yield set to a reading deposited at the bench: the reading, linked to its deposition.
   const reading = check.yieldBinding === 'assumption' && isReading(src) ? readingOf(src?.id) : null;
   if (reading)
     return (
@@ -419,12 +400,10 @@ function CeilingYieldSource({ check }: { check: CeilingCheck }) {
 }
 
 /**
- * The ceiling check (OF-BLD-019 §5.2, D11): the fermenter's yield, as this
- * scenario binds it, beside the newest stored geneOS ceiling of each shelf
- * model of its organism, on its flowsheet's sugar, both on the ceiling's own
- * footing (g per g, and mol per mol at its conventions), as the service
- * computes it on read. A yield above a ceiling is flagged in words for a
- * reviewer; nothing is clamped and the run keeps the yield as bound. With no
+ * The ceiling check: the fermenter's yield, as this scenario binds it, alongside the newest stored geneOS
+ * ceiling of each shelf model of its organism, on its flowsheet's sugar, both on the ceiling's own footing
+ * (g per g, and mol per mol at its conventions), as the service computes it on read. A yield above a ceiling
+ * is flagged in words for a reviewer; nothing is clamped and the run stores the yield as bound. With no
  * ceiling on file it says so and links to where one is computed.
  */
 function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; problem: string | null }) {
@@ -591,8 +570,8 @@ function StatusLine({ status, problem, running, elapsed }: { status: SimulatorSt
 }
 
 function BiosteamScenario({ scenario }: { scenario: Scenario }) {
-  // OF-BLD-020 §2.2 (D3): a person's changes to this scenario's inputs, kept
-  // with the project under the scenario's scope and sent with the run.
+  // A person's changes to this scenario's inputs, saved with the project under the scenario's scope and sent
+  // with the run.
   const scope = proformaScope(scenario.id);
   const overrides = useStore(overridesFor(scope));
   const chosenFits = useStore((s) => s.proformaFits[scenario.id]) ?? EMPTY_FITS;
@@ -600,9 +579,9 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   const clearFit = useStore((s) => s.clearProformaFit);
   const togglePin = useStore((s) => s.togglePin);
   const recordScenarioRun = useStore((s) => s.recordScenarioRun);
-  // The person asking for a run: its row is created by them (alpha 2.2 D3).
+  // The person asking for a run: its row is created by them.
   const flowsheetId = scenario.flowsheetId ?? scenario.modelId;
-  // OF-BLD-020 §6.1: what a scenario on custom_train_v1 is built from.
+  // What a scenario on custom_train_v1 is built from.
   const parts = partsOf(scenario);
   const vesselId = parts?.vessel ?? null;
   const trainRunId = parts?.trainRun ?? null;
@@ -622,14 +601,12 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   const [ceiling, setCeiling] = useState<CeilingCheck | null>(null);
   const [ceilingProblem, setCeilingProblem] = useState<string | null>(null);
   const [panel, setPanel] = useState<ParamScope | null>(null);
-  // §8.R: a fermOS source is named as what the service bound it as (the
-  // scope is read with no override, so an overridden key keeps its source's
-  // origin): a kept simulation is a simulation, never a fit.
+  // A fermOS source is named as what the service bound it as (the scope is read with no override, so an
+  // overridden key keeps its source's origin): a saved simulation is a simulation, never a fit.
   const fitWord = (key: string) => (panel?.values.find((v) => v.key === key)?.origin === 'simulation' ? 'simulation' : 'fit');
   const [panelProblem, setPanelProblem] = useState<string | null>(null);
-  // The service's refusal of the scope's overrides as they stand: the panel
-  // binds them as a run binds them, so a run of them would be refused in
-  // the same words, and Run waits until they stand (OF-BLD-020 §2.R).
+  // The service's refusal of the scope's overrides as they are: the panel binds them as a run binds them, so
+  // a run of them would be refused in the same words, and Run waits until they stand.
   const [refused, setRefused] = useState<string | null>(null);
 
   useEffect(() => {
@@ -643,10 +620,9 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     return () => ctrl.abort();
   }, []);
 
-  // The binding (c): the scenario's flowsheet with the fermOS fits a person
-  // chose (OF-BLD-019 §5.1) and, on custom_train_v1, its parts; every
-  // scenario of the project binds so (alpha 2.2 D9), one this browser has
-  // not yet saved among them (ADR-014).
+  // The binding (c): the scenario's flowsheet with the fermOS fits a person chose and, on custom_train_v1,
+  // its parts; every scenario of the project binds so, one this browser has not yet saved among them
+  // (ADR-014).
   const fitsKey = JSON.stringify(Object.entries(chosenFits).sort());
   useEffect(() => {
     const ctrl = new AbortController();
@@ -659,15 +635,14 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     return () => ctrl.abort();
   }, [flowsheetId, host, fitsKey, vesselId, trainRunId]);
 
-  // The inputs as the parameter panel shows them (OF-BLD-020 §2.2): the
-  // scenario's scope, bound by the service as a run binds it, the scenario
-  // naming its flowsheet, with the host and the fits chosen.
+  // The inputs as the parameter panel shows them: the scenario's scope, bound by the service as a run binds
+  // it, the scenario naming its flowsheet, with the host and the fits chosen.
   const ask = useMemo(
     () => ({
       flowsheet: flowsheetId,
       host,
       fits: Object.fromEntries(JSON.parse(fitsKey) as [string, string][]),
-      // A composite's parts, as the run names them (OF-BLD-020 §6.1).
+      // A composite's parts, as the run names them.
       ...(vesselId || trainRunId ? { vessel: vesselId, trainRun: trainRunId } : {}),
     }),
     [flowsheetId, host, fitsKey, vesselId, trainRunId],
@@ -682,10 +657,9 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     return () => ctrl.abort();
   }, [scope, ask]);
 
-  // The ceiling check (OF-BLD-019 §5.2, D11): the yield as this page binds
-  // it (host, fits, and the yield's override when a person typed one),
-  // read by the service against the newest stored geneOS ceilings.
-  // The yield's change goes as a typed input in the yield's unit, as a run sends it (alpha 2.2 D2).
+  // The ceiling check: the yield as this page binds it (host, fits, and the yield's override when a person
+  // typed one), read by the service against the newest stored geneOS ceilings. The yield's change goes as a
+  // typed input in the yield's unit, as a run sends it.
   const yieldTyped = JSON.stringify(overrides.filter((o) => o.key === 'yield'));
   const yieldUnit =
     panel?.specs.find((sp) => sp.key === 'yield')?.unit ??
@@ -717,10 +691,9 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   }, [flowsheetId, scenario.id, host, fitsKey, yieldTyped, yieldUnit]);
 
 
-  // The newest run: the service's, which holds every run any browser, the
-  // API or Postdoc made of this scenario (§3.R, findings 8 and 21), else the
-  // one this browser kept (D6), read back from its artifact. `served` is
-  // undefined until the service answers.
+  // The newest run: the service's, which holds every run any browser, the API or Postdoc made of this
+  // scenario, else the one this browser kept, read back from its artifact. `served` is undefined until the
+  // service answers.
   const [served, setServed] = useState<Artifact | null | undefined>(undefined);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -736,7 +709,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     if (served && served.id === runId) {
       const v = runViewOfArtifact(served);
       if (v) setView(v);
-      else setLoadProblem(`${runId} is not a scenario run: it was kept by ${served.tool}.`);
+      else setLoadProblem(`${runId} is not a scenario run. It was made by ${served.tool}.`);
       return;
     }
     const ctrl = new AbortController();
@@ -744,7 +717,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
       .then((art) => {
         const v = runViewOfArtifact(art);
         if (v) setView(v);
-        else setLoadProblem(`${runId} is not a scenario run: it was kept by ${art.tool}.`);
+        else setLoadProblem(`${runId} is not a scenario run. It was made by ${art.tool}.`);
       })
       .catch((e: unknown) => !ctrl.signal.aborted && setLoadProblem(problemOf(e)));
     return () => ctrl.abort();
@@ -760,9 +733,8 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     return () => window.clearInterval(tick);
   }, [running]);
 
-  // While a run is in hand, or the simulator is starting, the worker's
-  // status every few seconds: Run waits while it starts (§3.R, finding 7),
-  // and comes back when it is ready.
+  // While a run is in hand, or the simulator is starting, the worker's status every few seconds: Run waits
+  // while it starts, and comes back when it is ready.
   const starting = status?.status === 'starting';
   useEffect(() => {
     if (!running && !starting) return;
@@ -778,9 +750,8 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
 
   const flowsheet = shelf?.find((f) => f.id === flowsheetId) ?? null;
 
-  // What the service bound, with this browser's overrides laid over every
-  // input they name, records and fits included (OF-BLD-020 D3); the service
-  // applies the same rule on the run, and the panel shows its own answer.
+  // What the service bound, with this browser's overrides laid over every input they name, records and fits
+  // included; the service applies the same rule on the run, and the panel shows its own answer.
   const bound = useMemo<ProformaScenarioInfo | null>(() => {
     if (!info) return null;
     const inputs = laidOn(info.inputs, overrides);
@@ -788,7 +759,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   }, [info, overrides, scenario.id, scenario.name]);
 
   // The inputs a person's value or a reading a person chose overrides, with whose value it is in words: a fit chosen
-  // for one does not feed it (D3).
+  // for one does not feed it.
   const overridden = useMemo(
     () =>
       Object.fromEntries(
@@ -799,8 +770,8 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     [overrides],
   );
 
-  // A composite's Finance values go in the units its panel names (OF-BLD-020 §6.1): its run waits for the panel
-  // while one of its scope's changes names no input, and a panel that failed leaves the service to refuse them.
+  // A composite's Finance values go in the units its panel names: its run waits for the panel while one of its
+  // scope's changes names no input, and a panel that failed leaves the service to refuse them.
   const financeWaits =
     !!parts && panel === null && panelProblem === null && overrides.some((o) => !(info?.inputs ?? []).some((i) => i.key === o.key));
   const priceBasis = bound?.priceBasis || flowsheet?.priceBasis || 'on the basis its flowsheet states';
@@ -813,17 +784,13 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     if (!by) return;
     setRunning(true);
     setRunProblem(null);
-    // The run carries the scope's overrides of the inputs its flowsheet
-    // takes, and the fits of the inputs no override names (OF-BLD-020 D3).
-    // A composite's Finance group is the scope's too (OF-BLD-020 §6.1): its
-    // run carries every override of its scope, whether or not the panel has
-    // answered, so a Finance value is never dropped while the scope loads or
-    // after it failed (§6.R, main-15/26); the service splits and checks them.
-    // Each goes as a typed input in its parameter's unit (alpha 2.2 D2): the
-    // panel's specs name the unit, or the inputs as bound and the shelf's
-    // while it has not answered; a composite's run waits for its panel, which
-    // names its Finance group's units, and the service refuses in words a
-    // change it cannot place.
+    // The run has the scope's overrides of the inputs its flowsheet takes, and the fits of the inputs no
+    // override names. A composite's Finance group is the scope's too: its run carries every override of its
+    // scope, whether or not the panel has answered, so a Finance value is never dropped while the scope
+    // loads or after it failed (main-15/26); the service splits and checks them. Each goes as a typed input
+    // in its parameter's unit: the panel's specs name the unit, or the inputs as bound and the shelf's while
+    // it has not answered; a composite's run waits for its panel, which names its Finance group's units, and
+    // the service refuses with a message a change it cannot place.
     const finance = (panel?.specs ?? []).filter((sp) => sp.group === 'Finance').map((sp) => sp.key);
     const sent = scenarioRunOverrides(overrides, { inputs: bound.inputs.map((i) => i.key), finance, composite: !!parts });
     const fits = Object.fromEntries(Object.entries(chosenFits).filter(([k]) => bound.inputs.find((i) => i.key === k)?.binding === 'artifact'));
@@ -839,7 +806,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     })
       .then((r) => {
         setView(runViewOfResult(r));
-        // The index and this page read the newest run from its artifact (D6).
+        // The index and this page read the newest run from its artifact.
         recordScenarioRun(scenario.id, r.artifactId);
       })
       .catch((e: unknown) => setRunProblem(problemOf(e)))
@@ -1129,7 +1096,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
 }
 
 /** The order the panel shows a scenario's inputs in: the shelf's kinds (params._GROUPS). */
-// OF-BLD-020 §6.1: a composite's TEA parameters follow, as the group Finance.
+// A composite's TEA parameters follow, as the group Finance.
 const PROFORMA_GROUPS = ['Process', 'Economics', 'Conventions', 'Finance'];
 const EMPTY_FITS: Record<string, string> = {};
 /** The inputs a fermOS fit can feed (proforma.FIT_KEYS). */
@@ -1146,7 +1113,7 @@ export default function ProformaScenario({ scenarioId }: { scenarioId: string })
     return (
       <EmptyState
         title="Scenario not found"
-        body={`The project keeps no BioSTEAM scenario ${scenarioId}. The link may be from another project.`}
+        body={`This project has no BioSTEAM scenario ${scenarioId}. The link may be from another project.`}
         action={<Button onClick={() => navigate('/proforma')}>Back to Proforma</Button>}
       />
     );

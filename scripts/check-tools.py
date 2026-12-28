@@ -1,4 +1,4 @@
-"""`pnpm check:tools` (OF-BLD-015 §7.6), a stage of `pnpm verify`.
+"""`pnpm check:tools`, a stage of `pnpm verify`.
 
 Fails when:
 
@@ -13,37 +13,31 @@ Fails when:
    import may not;
 2b. a tool file other than `tools/writes.py` reaches what keeps a Proforma
    run, a simulation, a vessel, a train, an engine run, a study scenario or a
-   comparison, or writes an audit line itself (OF-BLD-019 §6.1, §6.R;
-   OF-BLD-020 §3.4, §5.4; alpha 2.0 stage 6): `engine_run`, `study_scenario`
-   and `study_compare` keep through `writes.run_engine`, `make_scenario` and
-   `make_comparison`, as `run_flowsheet`,
-   `fermos_simulate` and `pureos_build` are free, audited writes, and run
-   through `writes.run_scenario`, `writes.run_simulation` and writes.py's
-   train functions, so rule 2 reads their calls to `proforma.run`,
-   `fermos.simulate`, `pureos.kept.keep_train` and
-   `pureos.train_spec.run_train`; `growth_forecast`, whose kept forecast is a
-   run of the kinetics engine (alpha 2.2 D3), forecasts through
-   `writes.run_forecast` and its call to `fermos.forecast_run`. What keeps a
-   run is found by reading the service's code: every function of the service
-   that calls `artifacts.compute` for a
-   `proforma.run`, `proforma.reference`, `proforma_benchmark`,
-   `fermos.simulation`, `fermos.vessel` or `pureos.train_run` artifact (or for
-   a tool it cannot name) or `audit.append`, or that writes a row (`db.rows`'
-   `put` or `drop`, or SQLAlchemy's insert, update or delete) in a module
-   naming a store a model's write keeps (`KEPT_STORES`: the table of the
-   trains a model built, `trains`, OF-BLD-020 §5.4; ADR-001), and every
-   function that reaches one of those, to a fixed point, each name followed
-   through its import as rule 2 follows it. A tool file may reach none of them
-   but through writes.py, may not call `artifacts.compute` for a run, and, as
-   in rule 2, may not hand a store module around bare or import by name at run
-   time. OF-BLD-020 §5.R (finding 18): a function that writes a row and names
-   a kept store's table, through `db.models` or a constant of the module that
-   names it (`kept.TABLE`), is a writer wherever it lives; and a tool file
-   writes no row and no file itself: it may not reach `db.rows`' writes,
-   SQLAlchemy's insert, update or delete, `atomic.write_text` or
-   `write_bytes`, nor hold SQL that writes, nor call a path's or a handle's
-   write, a dump, a file made, moved or taken away, or `open` with a mode that
-   writes;
+   comparison, or writes an audit line itself (alpha 2.0 stage 6): `engine_run`,
+   `study_scenario` and `study_compare` keep through `writes.run_engine`,
+   `make_scenario` and `make_comparison`, as `run_flowsheet`, `fermos_simulate` and
+   `pureos_build` are free, audited writes, and run through `writes.run_scenario`,
+   `writes.run_simulation` and writes.py's train functions, so rule 2 reads their calls
+   to `proforma.run`, `fermos.simulate`, `pureos.kept.keep_train` and
+   `pureos.train_spec.run_train`; `growth_forecast`, whose saved forecast is a run of
+   the kinetics engine, forecasts through `writes.run_forecast` and its call to
+   `fermos.forecast_run`. What keeps a run is found by reading the service's code: every
+   function of the service that calls `artifacts.compute` for a `proforma.run`,
+   `proforma.reference`, `proforma_benchmark`, `fermos.simulation`, `fermos.vessel` or
+   `pureos.train_run` artifact (or for a tool it cannot name) or `audit.append`, or that
+   writes a row (`db.rows`' `put` or `drop`, or SQLAlchemy's insert, update or delete)
+   in a module naming a store a model's write keeps (`KEPT_STORES`: the table of the
+   trains a model built, `trains`, ADR-001), and every function that reaches one of
+   those, to a fixed point, each name followed through its import as rule 2 follows it.
+   A tool file may reach none of them but through writes.py, may not call
+   `artifacts.compute` for a run, and, as in rule 2, may not hand a store module around
+   bare or import by name at run time. OF-BLD-020 §5.R: a function that writes a row and
+   names a saved store's table, through `db.models` or a constant of the module that
+   names it (`kept.TABLE`), is a writer wherever it lives; and a tool file writes no row
+   and no file itself: it may not reach `db.rows`' writes, SQLAlchemy's insert, update
+   or delete, `atomic.write_text` or `write_bytes`, nor hold SQL that writes, nor call a
+   path's or a handle's write, a dump, a file made, moved or taken away, or `open` with
+   a mode that writes;
 3. a gated action can complete without a person's id on it: every (module,
    action) in `gates.GATES` comes back `proposed` with nothing written but
    the proposal, and carrying it out with no name, a placeholder or one
@@ -62,28 +56,24 @@ Fails when:
    quantity (an object of `value` and a string `unit`); and a fermOS or
    pureOS tool (E.4‴: a model's parameter is a source, never a value) takes
    no quantity either;
-7. a tool carries no project scope (ADR-005, A5): every tool acts in one
-   project.
+7. a tool has no project scope (ADR-005, A5): every tool acts in one project.
 
-Runs on a throwaway data directory with no key and no network, in a few
-seconds. Negative-tested on 2026-10-20: a module added with no tools,
-`atomic.write_text` planted in writes.py, and a gate row deleted from one
-table each made it fail (STATE.md). Rule 2 read text until the review of
-OF-BLD-016 §1.R found that a write reached through an aliased import passed
-it. It parses now, and was negative-tested the same day on a copy of the
-package: `from ..biorepo import write as keep_decision`, `from .. import
-guild as g; g.write_evidence(d)`, a plain `from ..guild import
-write_evidence`, `import openferment_core.checks as c`, a store module handed
-to `getattr`, and `importlib`, each planted in the copy's writes.py, each
-passed the text rule and each was named by this one; an exception and a
-constant of a store passed, as did writes.py restored. Rule 2b caught two
-names until the review of OF-BLD-019 §6.R found that
+Runs on a throwaway data directory with no key and no network, in a few seconds.
+Negative-tested on 2026-10-20: a module added with no tools, `atomic.write_text` planted
+in writes.py, and a gate row deleted from one table each made it fail (STATE.md). Rule 2
+read text until the review of OF-BLD-016 §1.R found that a write reached through an
+aliased import passed it. It parses now, and was negative-tested the same day on a copy
+of the package: `from ..biorepo import write as keep_decision`, `from .. import guild as
+g; g.write_evidence(d)`, a plain `from ..guild import write_evidence`, `import
+openferment_core.checks as c`, a store module handed to `getattr`, and `importlib`, each
+planted in the copy's writes.py, each passed the text rule and each was named by this
+one; an exception and a constant of a store passed, as did writes.py restored. Rule 2b
+caught two names until the review of OF-BLD-019 §6.R found that
 `proforma.run_flowsheet(...)`, `artifacts.compute(proforma.RUN, …)` and
-`getattr(proforma, "run")` each kept a run past it; `test_check_tools` plants
-those and four more (an aliased `compute` with the tool spelled out,
-`importlib`, an aliased `audit.append`, and a function outside tools/ that
-calls `proforma.run`) in a copy's tools/, and holds that each is named and
-nothing else is.
+`getattr(proforma, "run")` each saved a run past it; `test_check_tools` plants those and
+four more (an aliased `compute` with the tool spelled out, `importlib`, an aliased
+`audit.append`, and a function outside tools/ that calls `proforma.run`) in a copy's
+tools/, and holds that each is named and nothing else is.
 """
 from __future__ import annotations
 
@@ -106,9 +96,9 @@ os.environ.setdefault("OPENFERMENT_MODEL", "claude-haiku-5-5")
 os.environ.setdefault("OPENFERMENT_FIXTURES", "1")
 
 # The audit log lives in PostgreSQL (alpha 2.0, ADR-001): the gated writes
-# below run against a database of this check's own, made on the tests'
-# server (OPENFERMENT_TEST_DATABASE_URL) and dropped on the way out, in a
-# project of its own.
+# below run against a database of this check's own, made on the tests' server
+# (OPENFERMENT_TEST_DATABASE_URL) and dropped on the way out, in its own
+# project.
 from openferment_core import migrations  # noqa: E402
 from openferment_core.db import migrate  # noqa: E402
 
@@ -142,17 +132,17 @@ ALLOWED_WRITES = (
     "geneos.ceiling", "geneos.frontier", "geneos.mix",
     "fermos.forecast_run",
     # fermos_write's simulate and the registry's fermos_simulate alike, both
-    # through writes.run_simulation (OF-BLD-020 §3.4; rule 2b).
+    # through writes.run_simulation (rule 2b).
     "fermos.simulate",
     # fermos_write's design_vessel and the registry's fermos_vessel alike, both
-    # through writes.design_vessel (OF-BLD-020 §4.2).
+    # through writes.design_vessel.
     "vessel.design",
     # proforma_write's run and the registry's run_flowsheet alike, both through
-    # writes.run_scenario (OF-BLD-019 §6.1; rule 2b).
+    # writes.run_scenario (rule 2b).
     "proforma.run",
     # pureos_write's train actions and the registry's pureos_build alike, both
-    # through writes.py's train functions (OF-BLD-020 §5.4; rule 2b): the one
-    # write to the store of the trains a model built, and a train's run.
+    # through writes.py's train functions (rule 2b): the one write to the store
+    # of the trains a model built, and a train's run.
     "pureos.kept.keep_train",
     "pureos.train_spec.run_train",
     "extract.add_candidate",
@@ -163,19 +153,18 @@ ALLOWED_WRITES = (
     # engine_run, study_scenario and study_compare (alpha 2.0 stage 6), each
     # through its one function in writes.py: an engine run of a thing or of a
     # scenario, a scenario kept, a comparison kept. engine_run on any
-    # registered engine goes through run_with (alpha 2.2 stage B;
-    # docs/api/engines.md): BioSTEAM's things through the biosteam engine's
-    # own run, the library's one path (alpha 2.2 stage C), and an engine built
-    # on WorkerEngine through run_with's run_engine.
+    # registered engine goes through run_with (docs/api/engines.md): BioSTEAM's
+    # things through the biosteam engine's own run, the library's one path, and
+    # an engine built on WorkerEngine through run_with's run_engine.
     "engine.runs.run_with",
     "studies.scenarios.run",
     "studies.scenarios.make",
     "studies.comparisons.make",
-    # flowsheet_import (alpha 2.1 stage B), through writes.import_flowsheet: a
-    # reference SFF file kept as a project's record, audited as its caller's.
+    # flowsheet_import, through writes.import_flowsheet: a reference SFF file
+    # saved as a project's record, audited as its caller's.
     "engine.sff.import_library",
-    # catalogue_write (alpha 2.1, debt 1), through writes.keep_catalogue: an
-    # entry of the project's catalogues, kept and audited as its caller's.
+    # catalogue_write, through writes.keep_catalogue: an entry of the project's
+    # catalogues, kept and audited as its caller's.
     "catalogues.keep_fields",
 )
 # The modules that keep a store: anything of theirs a write tool names is a
@@ -341,13 +330,13 @@ for fn in ALLOWED_WRITES:
         fail(f"tools/writes.py no longer calls {fn}(): the action it served has lost its write function, or the table is stale")
 
 # 2b. what keeps a Proforma run or writes an audit line, a tool file reaches
-#     only through writes.py (OF-BLD-019 §6.1, §6.R). The writers are found,
-#     not listed: every function of the service that calls `artifacts.compute`
-#     for a Proforma run (or for a tool it cannot name) or `audit.append`,
-#     then every function that reaches one of those, to a fixed point, each
-#     name followed through its import as rule 2 follows it. writes.py is the
-#     way through and passes nothing on. The worker side (workers/,
-#     flowsheets/) runs in the worker's own process and holds no store.
+#     only through writes.py. The writers are found, not listed: every function
+#     of the service that calls `artifacts.compute` for a Proforma run (or for
+#     a tool it cannot name) or `audit.append`, then every function that
+#     reaches one of those, to a fixed point, each name followed through its
+#     import as rule 2 follows it. writes.py is the way through and passes
+#     nothing on. The worker side (workers/, flowsheets/) runs in the worker's
+#     own process and has no store.
 from openferment_core import fermos as _fermos_mod  # noqa: E402
 from openferment_core import proforma as _proforma_mod  # noqa: E402
 from openferment_core import vessel as _vessel_mod  # noqa: E402
@@ -357,19 +346,17 @@ from openferment_core.studies import comparisons as _comparisons_mod  # noqa: E4
 PACKAGE_DIR = Path(writes.__file__).resolve().parent.parent
 TOOLS_DIR = Path(writes.__file__).resolve().parent
 WORKER_SIDE = ("workers", "flowsheets")
-# What a kept run is (OF-BLD-020 §3.4; alpha 2.2 D3, every run a `runs` row):
-# a Proforma run, a simulation, a kept growth forecast and a vessel design (the
-# kinetics engine's), and pureOS's train run (the train engine's;
-# `pureos.train_run`).
+# What a saved run is (every run a `runs` row): a Proforma run, a simulation, a
+# saved growth forecast and a vessel design (the kinetics engine's), and
+# pureOS's train run (the train engine's; `pureos.train_run`).
 TRAIN_RUN = "pureos.train_run"
 # Alpha 2.0 stage 6: an engine run of a library plant or a flowsheet, and a
 # study's comparison of runs, which a model keeps through engine_run and
-# study_compare.
-# The two kinds kept from the retired reference entries (alpha 2.2 D8) stay
-# listed, so a function that computes one is read as one that keeps a run.
-# A contract engine's run (`engine.<name>`, one tool for each engine
-# registered) is computed by `engine/runs.compute_kept` and `run_engine` on a
-# tool they take as a value, which the rule reads as a tool it cannot name.
+# study_compare. The two kinds saved from the retired reference entries stay
+# listed, so a function that computes one is read as one that keeps a run. A
+# contract engine's run (`engine.<name>`, one tool for each engine registered)
+# is computed by `engine/runs.compute_kept` and `run_engine` on a tool they
+# take as a value, which the rule reads as a tool it cannot name.
 RUN_KINDS = frozenset({_proforma_mod.RUN, _proforma_mod.REFERENCE, _proforma_mod.BENCHMARK, _fermos_mod.SIMULATION,
                        _fermos_mod.FORECAST, _vessel_mod.TOOL, TRAIN_RUN, _library_mod.LIBRARY_RUN,
                        _comparisons_mod.COMPARISON})
@@ -378,9 +365,9 @@ APPEND = "openferment_core.audit.append"
 # The same row inside a store's own transaction (ADR-001): a write and its
 # audit row commit together.
 ADD = "openferment_core.audit.add"
-# The stores a model's free write keeps beside the artifacts, by table
-# (OF-BLD-020 §5.4: the trains a model built; ADR-001). A function of a
-# module that names one and writes a row keeps it.
+# The stores a model's free write keeps alongside the artifacts, by table (the
+# trains a model built; ADR-001). A function of a module that names one and
+# writes a row stores it.
 KEPT_STORES = frozenset({"trains", "runs", "scenarios", "comparisons"})
 ATOMIC_WRITES = frozenset({"openferment_core.atomic.write_text", "openferment_core.atomic.write_bytes"})
 # A row written: the row helpers every store shares, and SQLAlchemy's own
@@ -571,11 +558,10 @@ class _Module:
 
 service = [_Module(p) for p in sorted(PACKAGE_DIR.rglob("*.py"))
            if p.relative_to(PACKAGE_DIR).parts[0] not in WORKER_SIDE]
-# OF-BLD-020 §5.R (finding 18): the modules that name a kept store's table.
-# A function anywhere that writes a row and names that table (the table
-# itself, through `db.models`, or the name), or reaches a function or reads
-# a constant of such a module (its `TABLE`), keeps the store as surely as one
-# whose own module names it.
+# The modules that name a saved store's table. A function anywhere that writes
+# a row and names that table (the table itself, through `db.models`, or the
+# name), or reaches a function or reads a constant of such a module (its
+# `TABLE`), keeps the store as surely as one whose own module names it.
 STORE_MODULES = {mod.name for mod in service
                  if any(isinstance(v, str) and v in KEPT_STORES for v in mod.consts.values())}
 
@@ -616,10 +602,9 @@ def _sql_text(mod: _Module) -> list[tuple[int, str]]:
             if isinstance(n, ast.Constant) and isinstance(n.value, str) and SQL_TEXT.match(n.value)]
 
 
-# A tool file's own file writes past atomic (OF-BLD-020 §5.R, finding 18): a
-# path's or a handle's write, a dump into a handle, a file made, moved or
-# taken away, and a file opened to write. A tool file reads; it writes nothing,
-# file or row.
+# A tool file's own file writes past atomic: a path's or a handle's write, a
+# dump into a handle, a file made, moved or taken away, and a file opened to
+# write. A tool file reads; it writes nothing, file or row.
 FILE_WRITES = frozenset({"write_text", "write_bytes", "write", "writelines", "dump", "touch", "mkdir", "unlink",
                          "rename", "rmdir"})
 WRITE_MODES = frozenset("wax+")
@@ -686,9 +671,9 @@ for mod in service:
             fail(f"{where} line {line} imports by name at run time ({root}): every module a tool file reaches is "
                  "named by an import")
             continue
-        # OF-BLD-020 §3.R (finding 21): a module looked up by name in the
-        # interpreter's table, or a module's names read as a dictionary,
-        # reaches what it names past every import this rule follows.
+        # A module looked up by name in the interpreter's table, or a module's
+        # names read as a dictionary, reaches what it names past every import
+        # this rule follows.
         by_table = (any(t == "sys.modules" or (t == "sys" and attrs[:1] == ["modules"]) for t in targets)
                     or (not local and not targets and root in ("vars", "globals", "locals"))
                     or "__dict__" in attrs)
@@ -702,11 +687,11 @@ for mod in service:
             fail(f"{where} line {line} hands the store module {_STORE_NAMES[obj.__name__]} around bare ({spelled}): "
                  "a tool file names what it reads of a store")
         elif key in ATOMIC_WRITES:
-            # OF-BLD-020 §5.R (finding 18): a tool file never writes a file
-            # through atomic itself, whatever path it names: the store a
-            # model's write keeps (its own copy of the file's name, the
-            # store's path function, the data directory and the name) is
-            # written by its module's write function, through writes.py.
+            # A tool file never writes a file through atomic itself, whatever
+            # path it names: the store a model's write keeps (its own copy of
+            # the file's name, the store's path function, the data directory
+            # and the name) is written by its module's write function, through
+            # writes.py.
             fail(f"{where} line {line} writes a file through {key} itself (as {spelled}): a tool file keeps "
                  "nothing; a write goes through tools/writes.py to its module's write function, where rule 2 "
                  "reads it")
@@ -775,10 +760,10 @@ for name in tools.WHITELIST:
         fail(f"{name} is in WHITELIST and no tool is registered under it")
 if doc != reference.render():
     fail("docs/TOOLS.md differs from what the registry writes: run `pnpm gen:tools` (the file is never edited by hand)")
-# 6. ADR-006: a number stands in a tool's input only inside a quantity, and
-#    E.4‴: a fermOS or pureOS tool takes ids and words, a model's parameter
-#    being a source, never a value. A schema admits a number at the top-level
-#    count fields, and at a quantity's value and range, and nowhere else.
+# 6. ADR-006: a number is in a tool's input only inside a quantity, and E.4‴: a
+#    fermOS or pureOS tool takes ids and words, a model's parameter being a
+#    source, never a value. A schema admits a number at the top-level count
+#    fields, and at a quantity's value and range, and nowhere else.
 NUMERIC = frozenset({"number", "integer"})
 
 

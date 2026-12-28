@@ -1,4 +1,4 @@
-// Deposition capture, at the bench (OF-BLD-006 §4.3, §4.4).
+// Deposition capture, at the bench.
 //
 // Rendered inside RunMode, under the current step. It inherits that screen's
 // constraints and does not get to relax them: 810px tablet portrait at arm's
@@ -117,7 +117,7 @@ export function DepositionPanel({
           ))}
       </div>
 
-      {/* §4.4 — read back numbers, not narrative. */}
+      {/* Read back numbers, not narrative. */}
       {unconfirmed.length > 0 && (
         <div className="mt-4 rounded-card border border-signal-warn/50 bg-signal-warn/[0.10] p-3">
           <div className="flex items-center gap-2 mb-1.5">

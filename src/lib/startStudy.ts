@@ -1,5 +1,5 @@
-// Making a study at a place: a private project, then the site it stands at, as one record in it (ADR-021). The two go to
-// the service one after the other. Both ids are chosen before the first press, so a press again after a lost answer goes on
+// Making a study at a place: a private project, then the site it is at, as one record in it (ADR-021). The two go to the
+// service one after the other. Both ids are chosen before the first press, so a press again after a lost answer goes on
 // with the same project.
 import { useStore } from '@/store';
 import type { components } from '@/api/types.gen';
@@ -22,7 +22,7 @@ export interface StudyPlan {
   ground: Ground;
   /** Notes for a project that stands already; a new one carries them as its description. */
   note: string;
-  /** The record of the place the study has now, when it is moved: the same record is kept at the new one. */
+  /** The record of the place the study has now, when it is moved: the same record is saved at the new one. */
   moves?: ContextRecord;
 }
 
@@ -72,7 +72,7 @@ export async function makeStudy(plan: StudyPlan, by: string, made: (p: Project) 
     const place = placeOf((await call<components['schemas']['ProjectState']>('/api/state', { headers: own })).contexts ?? []);
     if (place && place.id !== plan.recordId) {
       await seen(project.id);
-      throw new ServiceRefused(409, `This study has a place already: ${placeName(place)}, kept by ${place.by}. Close this to see it, and move it from there.`);
+      throw new ServiceRefused(409, `This study already has a place: ${placeName(place)}, saved by ${place.by}. Close this to see it, and move it from there.`);
     }
   }
   const at = nowStamp();

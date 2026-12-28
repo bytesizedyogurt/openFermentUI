@@ -17,11 +17,10 @@ the supplier's own streams:
             that drain; given only when it gives back the flow the file states
             on the supplier to one part in a thousand
 
-A user the supplier's total leaves out stays in the list, said so. What a heat
-exchanger network saves stands in the list too, its duty taken off the load and
-with no share, for the units' own duties are written as they were before it. Each number
-has a ref (`loop:<agent>:load`, `flow`, `supply`, `return`, `flow.<unit>`) and
-a trace like any other value of the sheet.
+A user the supplier's total leaves out stays in the list, said so. What a heat exchanger network saves is in the list
+too, its duty taken off the load and with no share, for the units' own duties are written as they were before it. Each
+number has a ref (`loop:<agent>:load`, `flow`, `supply`, `return`, `flow.<unit>`) and a trace like any other value of
+the sheet.
 
 A supplier may take up the heat of its own loop and give all of it to another,
 as a chilled water package gives its loop's heat to the cooling water. A unit
@@ -73,7 +72,7 @@ class Water:
 
 @dataclass
 class Loop:
-    """One loop as read, beside the words and values the sheet shows of it."""
+    """One loop as read, alongside the words and values the sheet shows of it."""
 
     agent: str
     name: str
@@ -161,7 +160,8 @@ def _back(loop: Loop) -> str:
 
 
 def less(loop: Loop) -> str:
-    """What is taken off the units' duties to give the load, as the rest of a sentence; nothing where they give it as they stand."""
+    """What is taken off the units' duties to give the load, as the rest of a sentence; nothing where they give it as
+    they are."""
     parts = [*([f"what heat integration in {_savers(loop)} saves"] if loop.saving else []),
              *([f"what {_back(loop)} {'from it' if loop.cooling else 'back'}"] if loop.returning else [])]
     return f", less {' and '.join(parts)}" if parts else ""
@@ -170,13 +170,14 @@ def less(loop: Loop) -> str:
 # ── who is on a loop ────────────────────────────────────────────────────
 
 
-# One step from a loop to the next: the loop a unit stands on, the supplier that gives all its heat on, and the loop it gives it to.
+# One step from a loop to the next: the loop a unit is based on, the supplier that gives all its heat on, and the loop
+# it gives it to.
 Step = tuple["Loop", Unit, "Loop"]
 
 
 def loops_reached(read: Read, unit: str) -> dict[str, list[Step]]:
-    """Every loop the heat of a unit is part of, with the steps that lead there: none for a loop it stands on, and one for
-    each supplier that gives its own loop's heat on to another."""
+    """Every loop the heat of a unit is part of, with the steps that lead there: none for a loop it is based on, and one
+    for each supplier that gives its own loop's heat on to another."""
     out: dict[str, list[Step]] = {x.agent: [] for x in read.loops.values() if unit in x.members - x.left_out}
     todo = deque(x for x in read.loops.values() if unit in {u.id for u, _ in x.drawing})
     while todo:
@@ -192,7 +193,7 @@ def loops_reached(read: Read, unit: str) -> dict[str, list[Step]]:
 
 
 def handed_words(unit: str, steps: list[Step]) -> str:
-    """How a unit's heat reaches a loop it does not stand on, step by step."""
+    """How a unit's heat reaches a loop it does not are based on, step by step."""
     out = f"{role_of(steps[0][0], unit)}."
     for first, maker, second in steps:
         q = abs(maker.heat[second.agent])
@@ -204,7 +205,7 @@ def handed_words(unit: str, steps: list[Step]) -> str:
 
 def takes_in(read: Read, agent: str, u: Unit) -> str | None:
     """The stream by which a unit puts the agent itself into the process: the steam port of BioSTEAM's SteamMixer
-    (units/mixing.py), the one inlet the file writes as the agent alone, in its phase, from no unit."""
+    (units/mixing.py), the one inlet the file writes as the agent only, in its phase, from no unit."""
     if not read.biosteam or u.cls != "SteamMixer":
         return None
     found = [k for k in u.ins if read.streams[k].source is None and _of_agent(read, agent, read.streams[k])]
@@ -265,7 +266,7 @@ def supply_of(read: Read, agent: str) -> tuple[float, str] | None:
 
 
 def _of_agent(read: Read, agent: str, s: Stream) -> bool:
-    """Whether a stream is the agent itself: its phase alone, and no component the agent lacks."""
+    """Whether a stream is the agent itself: its phase only, and no component the agent lacks."""
     made = [c for c in _list(_dict(read.agents.get(agent)).get("composition")) if isinstance(c, dict)]
     names, phases = {c.get("component_name") for c in made}, {c.get("phase") for c in made}
     return bool(names and s.holds) and s.holds <= names and set(s.phases) <= phases
@@ -317,7 +318,7 @@ def _water(read: Read, loop: Loop) -> Water | None:
 
 
 def loops_of(read: Read, put: Callable[..., SheetValue]) -> list[UtilityLoop]:
-    """Every loop of the file, each of its values kept under its ref by `put`."""
+    """Every loop of the file, each of its values saved under its ref by `put`."""
     out = []
     for agent in read.agents:
         loop = _read_loop(read, agent)
@@ -658,9 +659,8 @@ def _loop_beyond(read: Read, a: str, b: str) -> ProbeLoop | None:
 
 
 def common_loop(read: Read, a: str, b: str) -> ProbeLoop | None:
-    """The loop two units both stand on; when they share two, one whose total
-    counts both, and then the one that carries most of their heat. Where they
-    share none, the one their heat meets in."""
+    """The loop two units both are based on; when they share two, one whose total counts both, and then the one that
+    carries most of their heat. Where they share none, the one their heat meets in."""
     both = [x for x in read.loops.values() if a in x.members and b in x.members]
     if not both:
         return _loop_beyond(read, a, b)

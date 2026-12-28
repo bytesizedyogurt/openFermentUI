@@ -5,8 +5,8 @@
 //   Natural Earth 1:50 million for the world, 1:10 million round each region: public domain, naturalearthdata.com.
 //   US Census Bureau TIGER/Line for a county: public domain (17 U.S.C. 105).
 //
-// A line is kept as text: longitude and latitude in whole steps of a degree, each as its difference from the one before,
-// folded so that a sign needs no character, in base 64 digits of five bits with one bit for "more follows".
+// A line is saved as text: longitude and latitude in whole steps of a degree, each as its difference from the one
+// before, folded so that a sign needs no character, in base 64 digits of five bits with one bit for "more follows".
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
@@ -355,7 +355,7 @@ for (const { file, state, county, name } of COUNTIES) {
   const all = roads.flatMap((x) => x.parts.flat());
   const box = [Math.min(...all.map((p) => p[0])), Math.min(...all.map((p) => p[1])), Math.max(...all.map((p) => p[0])), Math.max(...all.map((p) => p[1]))].map((v) => r(v, 4));
   const KIND = { S1100: 'main', S1200: 'main', S1400: 'other', S1500: 'other', S1630: 'other' };
-  // Roads carry their name, so a word can stand along them.
+  // Roads have their name, so a word can stand along them.
   const named = (list, tolerance) => byKind(list, (x) => x.row.FULLNAME).flatMap(([label, fs]) => joined(fs.flatMap((x) => x.parts)).map((l) => [pack(straighten(l, tolerance)), label]).filter(([l]) => l));
   const rail = shapes(`tl_${TIGER}_us_rails`, 'RAILS', box).flatMap((x) => x.parts).flatMap((l) => cutLine(l, box));
   const water = shapes(`tl_${TIGER}_${id}_areawater`, 'AREAWATER').map((x) => x.parts);
@@ -386,7 +386,7 @@ export interface Held {
   box: Box;
   /** 'region' is drawn at 1:10 million, 'county' from a survey of streets. */
   kind: 'region' | 'county';
-  /** The file it stands in, and its relief beside it. */
+  /** The file it is in, and its relief alongside it. */
   name: string;
   load: () => Promise<{ default: unknown }>;
 }

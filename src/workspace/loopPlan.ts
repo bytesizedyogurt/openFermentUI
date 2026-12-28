@@ -1,12 +1,12 @@
 // One utility loop as a drawing: its supplier at the left, a supply header along the foot, a riser at the left of every
 // column of users, a riser at their right that takes the agent back, and a return header over the top. Set out so, no
-// line crosses another. The file writes a duty on each unit and holds no pipe, so every line here stands for a value:
-// the headers for the loop's supply and return, a branch for what one unit draws. A unit that puts the agent into the
+// line crosses another. The file writes a duty on each unit and has no pipe, so every line here stands for a value: the
+// headers for the loop's supply and return, a branch for what one unit draws. A unit that puts the agent into the
 // process, as a steam mixer does, has a branch in and none back.
 //
 // A seat comes from what a unit is: the units the lines run to first, then the ones outside the total, each group in
 // the order of area and tag. No load enters it, and a comparison seats the units of both its runs. So a unit and both
-// ends of its branch stand at one place whichever run is on the sheet, and the ranking by load is the panel's to tell.
+// ends of its branch are at one place whichever run is on the sheet, and the ranking by load is the panel's to tell.
 import { loopOf, type FlowsheetSheet, type LoopUser, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { EQUIPMENT, type EquipmentSymbol } from './Equipment';
 import type { Box, Pt } from './layout';
@@ -16,7 +16,7 @@ import { LEADING, TAG_GAP, TAG_H, wrap } from './text';
 /** The free canvas of a small window with its side panel open: words keep their size on the glass, and the drawing
  *  leaves them the room they take when it is read whole there. */
 const SMALL = { w: 776, h: 456 };
-/** The room a user's equipment stands in, and the widest a supplier is drawn. */
+/** The room a user's equipment is in, and the widest a supplier is drawn. */
 const SEAT = { w: 150, h: 112 };
 const MAKER = 200;
 /** From a supply riser to the seat, from the seat to its return riser, and from there to the next supply riser. */
@@ -47,10 +47,10 @@ function partsOf(u: SheetUnit): string[] {
 }
 
 /** Whether a unit takes the agent from the supplier's headers. One the total leaves out, and one whose heat integration
- *  lowers the load, stand on the drawing in a frame of their own with no line to them. */
+ *  lowers the load, are on the drawing in their own frame with no line to them. */
 export const piped = (u: LoopUser) => u.counted && !u.saves;
 
-/** The loop a sheet draws, or, where its run has none and the run beside it does, that loop with nothing on it. */
+/** The loop a sheet draws, or, where its run has none and the run alongside it does, that loop with nothing on it. */
 export function loopHere(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: string | null | undefined): { loop: UtilityLoop; gone: boolean } | null {
   const mine = loopOf(sheet, id);
   if (mine) return { loop: mine, gone: false };
@@ -138,7 +138,7 @@ function setOut(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: string
   const rowsAt = (cols: number) => Array.from({ length: Math.ceil(seats.length / cols) }, (_, r) => seats.slice(r * cols, (r + 1) * cols));
   const heads = (cols: number) => rowsAt(cols).reduce((h, row) => h + max(row, above) + max(row, below) + GAP, 0);
   const wide = (cols: number) => (seats.length ? FIRST + cols * COLUMN - APART + 14 : FIRST + 160);
-  // The load stands between the return header and the supplier, on the agent's way back.
+  // The load is between the return header and the supplier, on the agent's way back.
   const roof = top + 16 + 96 * t + 12;
   const least = roof + 118 + foots(most) + 12;
   const tall = (cols: number) => Math.max(least, top + heads(cols)) + top;
@@ -151,7 +151,7 @@ function setOut(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: string
   const rows = rowsAt(cols);
   const w = wide(cols);
 
-  // ── heights: a stage taller than the drawing gives its rows room, and a lone row stands in the middle of its supplier ──
+  // ── heights: a stage taller than the drawing gives its rows room, and a lone row is in the middle of its supplier ──
   const gap = Math.min(44, Math.max(0, (0.92 * w) / aspect - tall(cols)) / (rows.length + 1));
   const span = top + heads(cols) + gap * (rows.length + 1);
   const foot = Math.max(span, least);
@@ -193,12 +193,12 @@ function setOut(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: string
 
   // ── the lines ──
   // A header is cut where a branch leaves or joins it, and a branch bends out of it there. So a branch runs between two
-  // points of its own seat, and nothing another unit does moves either.
+  // its own points seat, and nothing another unit does moves either.
   const pipes: PlanPipe[] = [];
   const on = seats.filter((s) => !s.here.apart);
   const back = (users: Seat[]) => users.filter((s) => s.here.returns);
   const lay = (name: string, side: LoopLine['side'], users: Seat[], points: Pt[], to: { from?: string; to?: string } = {}, branch?: LoopLine['branch']) => {
-    // A run that carries one unit's agent is that unit's own; one that carries more is the header's.
+    // A run that has one unit's agent is that unit's own; one that carries more is the header's.
     const one = users.length === 1 && (branch || on.length > 1) ? users[0].user : null;
     const ref = one ? (one.flow?.ref ?? one.duty.ref) : ((side === 'supply' ? loop.supply : loop.return)?.ref ?? `loop:${id}`);
     const line: LoopLine = { ref, side, users: users.map((s) => s.id), ...(branch ? { branch } : {}) };

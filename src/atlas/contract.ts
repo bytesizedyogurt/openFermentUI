@@ -21,7 +21,7 @@ export interface MapPoint extends LatLon {
   tag: string;
   family: Family;
   precision: Precision;
-  /** The circle the thing may stand in, where its source allows one. */
+  /** The circle the thing may be in, where its source allows one. */
   uncertaintyKm: number | null;
   /** Left out by a search or a filter: it keeps its place, drawn faint, and takes no press. */
   dim?: boolean;
@@ -67,9 +67,9 @@ export interface MapThing {
   at: LatLon;
   /** Of the largest of its layer, 0 to 1. Null where nobody publishes it. */
   share: number | null;
-  /** Its number as a person reads it beside the name. */
+  /** Its number as a person reads it alongside the name. */
   short: string;
-  /** Said under a pointer that rests on it. */
+  /** Said under a pointer that depends on it. */
   says: string;
 }
 export type MapLayer = {
@@ -87,8 +87,8 @@ export type MapLayer = {
   | { as: 'rings'; about: LatLon; rings: { id: string | null; km: number; short: string; says: string }[] }
   /** Dots and circles whose area is the number. */
   | { as: 'dots' | 'rounds'; things: MapThing[] }
-  /** Stretches from one place to others, or each from a place of its own, as wide as the number. One that ends where it
-   *  starts has its words alone. */
+  /** Stretches from one place to others, or each from its own place, as wide as the number. One that ends where it
+   *  starts has its words only. */
   | { as: 'bands'; from: LatLon; things: (MapThing & { home?: boolean; from?: LatLon })[] }
   /** Named places. One where something grows is in the ink of growing land. */
   | { as: 'places'; ink?: 'grown'; things: MapThing[] }
@@ -115,7 +115,7 @@ export interface AtlasMapHandle {
   /** Bring one point into the free map at the scale its precision allows, or at a width of ground in km; at once with
    *  `glide: false`. */
   frame: (id: string, opts?: { glide?: boolean; km?: number }) => void;
-  /** Whether a point stands in the free map. */
+  /** Whether a point is in the free map. */
   holds: (id: string) => boolean;
   /** Move there; at once with `glide: false`. */
   go: (cam: MapCam, opts?: { glide?: boolean }) => void;
@@ -131,7 +131,7 @@ export interface AtlasMapHandle {
 export interface AtlasMapProps {
   points: MapPoint[];
   regions?: MapRegion[];
-  /** Where things come from and go to. Those of the point in hand stand at full ink. */
+  /** Where things come from and go to. Those of the point in hand are at full ink. */
   reach?: MapReach[];
   /** The land each crop grows on, laid under the roads and the words. */
   grows?: Land | null;
@@ -144,7 +144,7 @@ export interface AtlasMapProps {
   /** What the ground is coloured by, said at the foot of the map: the crop whose land lies there, whether trade is drawn, and
    *  which of the page's own layers are in sight. */
   legend?: (grows: string | null, trades: boolean, layers: string[]) => ReactNode;
-  /** What a far end rests on, opened beside it. */
+  /** What a far end depends on, opened alongside it. */
   reachWords?: (id: string) => ReactNode;
   selected: string | null;
   /** A second point in hand, while two places are compared. */
@@ -181,7 +181,7 @@ export interface Door {
   unfolds: [number, number];
   /** Opens it at once: a key, a button. */
   onOpen: (id: string) => void;
-  /** A hand's way through the door from inside its band, as a natural logarithm of zoom. */
+  /** A hand's way through the interface from inside its band, as a natural logarithm of zoom. */
   travel: () => number;
   /** The site a hand is on its way into, if one. */
   going: () => string | null;

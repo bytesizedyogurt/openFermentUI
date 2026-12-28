@@ -1,4 +1,4 @@
-"""checks.py — proposals, the queue, and a run at the bench (OF-BLD-013 §5.2).
+"""checks.py — proposals, the queue, and a run at the bench.
 
 The ranking first: every pair and every proposal the TypeScript reference
 made on the fixture's ledgers has to come out the same here. Then each rule
@@ -37,7 +37,7 @@ from openferment_core.models import (
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "competence.json"
-# A skill kept in the project's skill catalogue with no policy (alpha 2.2 E.12), which both sides rank nobody on.
+# A skill saved in the project's skill catalogue with no policy, which both sides rank nobody on.
 UNRATED = Path(__file__).parent / "fixtures" / "competence-unrated.json"
 TODAY = date.today().isoformat()
 # Guild's own projection, before conftest hands every test alpha 1.0's frozen export in its place.
@@ -203,12 +203,10 @@ def test_a_run_calls_every_criterion_and_says_what_was_seen(team):
 
 
 def test_the_ranking_and_a_run_read_guilds_own_projection_before_their_transaction(monkeypatch):
-    """Guild's own projection reads the project's skill catalogue and its
-    protocols through `db.run`, which refuses a read on the database's own
-    thread, where a transaction's coroutine runs. The ranking and a run read
-    the skills before their transaction begins (alpha 2.2 E.12a), and each
-    runs on a skill kept in the catalogue. Every name and criterion here is a
-    placeholder."""
+    """Guild's own projection reads the project's skill catalogue and its protocols through `db.run`, which refuses
+    a read on the database's own thread, where a transaction's coroutine runs. The ranking and a run read the
+    skills before their transaction begins, and each runs on a skill saved in the catalogue. Every name and
+    criterion here is a placeholder."""
     from openferment_core import catalogues
 
     monkeypatch.setattr(guild, "projection", GUILD_PROJECTION)
@@ -240,8 +238,8 @@ def test_one_criterion_needing_work_fails_the_skill(team):
 
 
 def test_an_entry_from_a_check_comes_only_from_running_it(team):
-    """§5.5: a witnessed entry naming a check is refused at the ledger's front
-    door, so it cannot skip the criteria and leave the check open but stuck."""
+    """A witnessed entry naming a check is refused at the ledger's front interface, so it cannot skip the criteria
+    and leave the check open but stuck."""
     (c,) = checks.propose(None)
     src = EvidenceSource(kind="check", ref=c.id)
     direct = entry("e-direct-1", "p-patrick", "witnessed", TODAY, source=src)
@@ -355,11 +353,10 @@ def committed(test_database):
 
 
 def test_the_queue_is_held_against_another_process(committed, monkeypatch):
-    """Eight asks for the same person and skill, each on a connection of its
-    own, as from the service and the nightly job at once. Each one, having
-    read the queue, waits until all eight have read it (or a moment has
-    passed): with no lock all eight would find the pair uncovered. Under the
-    lock one check is made and the other seven are refused as duplicates."""
+    """Eight asks for the same person and skill, each on its own connection, as from the service and the nightly job
+    at once. Each one, having read the queue, waits until all eight have read it (or a moment has passed): with
+    no lock all eight would find the pair uncovered. Under the lock one check is made and the other seven are
+    refused as duplicates."""
     guild.write_person(person("p-sean", "Sean Creighton", "lead", None))
     guild.write_person(person("p-patrick", "Patrick Mugisha"))
     real = checks.read_in
@@ -409,7 +406,7 @@ def test_the_endpoints(team):
     assert [c["state"] for c in client.get("/api/guild/checks").json()["checks"]] == ["done"]
 
 
-# ── briefs (§5.3) ──────────────────────────────────────────────────────
+# ── briefs ──────────────────────────────────────────────────────
 
 import copy  # noqa: E402
 from typing import Any  # noqa: E402
@@ -434,7 +431,7 @@ def stand_in(data, calls=None):
 
 
 def test_a_brief_is_kept_on_the_check_and_names_nobody(team):
-    # Notes are people's own words, and name people (§5.5).
+    # Notes are people's own words, and name people.
     guild.write_evidence(
         entry("e-named", "p-patrick", "supervised", TODAY).model_copy(update={"raw": "Patrick talked me through it; Mugisha's blank was right, Eric watched"})
     )
@@ -492,7 +489,7 @@ def test_no_model_is_unavailable_and_the_nightly_job_waits_without_a_key(team, m
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert checks.main(["brief", "--missing"]) == 0
     assert "wait" in capsys.readouterr().out
-    # The nightly job's environment has no key of its own; main reads core/.env (§5.5).
+    # The nightly job's environment has no key of its own; main reads core/.env.
     checks.ENV_FILE.write_text("ANTHROPIC_API_KEY=sk-test-from-the-file\n")
     drafted: list[str] = []
     real_brief = checks.brief

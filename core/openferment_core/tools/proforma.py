@@ -3,57 +3,48 @@
 
 `selling_price`: the price a person's run produced.
 
-Ids in: a scenario id, any BioSTEAM scenario the project keeps
-(`proforma.held_scenarios`, the ones made with New scenario). The most recent
-run artifact of that
-scenario (`proforma.latest_run`) comes back as one `Evidence` with the hint
-`distribution`: the median price and its 5th to 95th percentile, with the
-run's provenance, which is `assumed` while any input rests on an assumption;
-what the flowsheet leaves out is read from the run's flowsheet on the shelf.
-With no run on file, the tool refuses, names the inputs still waiting for a
-source as the service binds them (`proforma.bound`), and says how a run is
-made. It never runs a scenario and never makes an assumption: both are a
-person's, in Proforma.
+Ids in: a scenario id, any BioSTEAM scenario the project keeps (`proforma.held_scenarios`,
+the ones made with New scenario). The most recent run artifact of that scenario
+(`proforma.latest_run`) comes back as one `Evidence` with the hint `distribution`: the
+median price and its 5th to 95th percentile, with the run's provenance, which is `assumed`
+while any input depends on an assumption; what the flowsheet leaves out is read from the
+run's flowsheet on the shelf. With no run on file, the tool refuses, names the inputs still
+waiting for a source as the service binds them (`proforma.bound`), and says how a run is
+made. It never runs a scenario and never makes an assumption: both are a person's, in
+Proforma.
 
-A plant of the library shelf, by its id, names its newest run on its
-package's own values the project keeps (alpha 2.2 D8): the reference plants
-`cornstover` (the NREL 2011 corn stover design, the benchmark the shelf's
-retired entry ran) and `corn` (the dry-grind corn plant), or any plant
-`engine_plants` lists. The product's selling price solved at the TEA's rate
-of return comes back as one `Evidence`, the id `engine_report` gives the same
-number (`<artifact id>:price.solvedPrice`), with how many of the package
-test's values the run holds; with no such run kept the tool refuses, says
-how one is made and names any run the project kept from a retired entry of
-that plant. An id of a retired reference entry (`proforma_benchmark`,
-`cornstover_benchmark`, `corn_drygrind`) answers as its library plant, and
-the summary says so; when the project keeps no run of that plant on its
-package's own values, it answers from the newest run the project kept from
-the entry (the benchmark, or a reference run), its price as the entry named
-it (`proforma.retired_evidence`), and the summary says the run was kept from
-a retired entry. It runs nothing here either.
+A plant of the library shelf, by its id, names its newest run on its package's own values the
+project keeps: the reference plants `cornstover` (the NREL 2011 corn stover design, the
+benchmark the shelf's retired entry ran) and `corn` (the dry-grind corn plant), or any plant
+`engine_plants` lists. The product's selling price solved at the TEA's rate of return comes
+back as one `Evidence`, the id `engine_report` gives the same number (`<artifact
+id>:price.solvedPrice`), with how many of the package test's values the run has; with no such
+run kept the tool refuses, says how one is made and names any run the project saved from a
+retired entry of that plant. An id of a retired reference entry (`proforma_benchmark`,
+`cornstover_benchmark`, `corn_drygrind`) answers as its library plant, and the summary says so;
+when the project stores no run of that plant on its package's own values, it answers from the
+newest run the project saved from the entry (the benchmark, or a reference run), its price as
+the entry named it (`proforma.retired_evidence`), and the summary says the run was saved from a
+retired entry. It runs nothing here either.
 
-`run_flowsheet` takes a scenario id and nothing else, and runs the scenario
-as its page runs it (`project_state.run_request`: the overrides a person set on
-the page and the fermOS fits chosen for its inputs, read from the project's
-rows): a free write through `proforma.run` (compute, no model money), kept as
-one `proforma.run` artifact in the open lane and audited with the model as
-its agent. It is at no gate. An input that neither a record nor a person's
-override binds waits, and the refusal is `proforma.run`'s own words, the ones
-`POST /api/proforma/run` answers with a 422. The run itself is `tools/writes.py`'s `run_scenario`, which
-`proforma_write`'s `run` action calls too, so `check:tools` reads the one
-call to `proforma.run` there.
+`run_flowsheet` takes a scenario id and nothing else, and runs the scenario as its page runs it
+(`project_state.run_request`: the overrides a person set on the page and the fermOS fits chosen for its
+inputs, read from the project's rows): a free write through `proforma.run` (compute, no model money),
+saved as one `proforma.run` artifact in the open lane and audited with the model as its agent. It is at
+no gate. An input that neither a record nor a person's override binds waits, and the refusal is
+`proforma.run`'s own words, the ones `POST /api/proforma/run` answers with a 422. The run itself is
+`tools/writes.py`'s `run_scenario`, which `proforma_write`'s `run` action calls too, so `check:tools`
+reads the one call to `proforma.run` there.
 
-`stream_table` reads a kept run's stream table: a `proforma.run` artifact
-(a scenario's run), a `library.run` artifact (a library plant's run, alpha
-2.2 D8) or a `proforma.reference` artifact kept from a retired reference
-entry, through `proforma.tables_of`. The summary is the table
-cut to the cap (the plant's feeds and products first), saying how many
-streams it left out; the whole table rides in `ToolResult.data`, for the
-endpoint and the MCP server. A scenario's run comes back as one `Evidence`
-whose id is the artifact's, the median price, so a claim cites the run by it
-as it cites a ceiling, and a reference run kept from a retired entry the same
-way, the price its package gives on its own defaults; a library run's numbers
-are cited by the ids `engine_report` names.
+`stream_table` reads a saved run's stream table: a `proforma.run` artifact (a scenario's run),
+a `library.run` artifact (a library plant's run) or a `proforma.reference` artifact saved from
+a retired reference entry, through `proforma.tables_of`. The summary is the table cut to the
+cap (the plant's feeds and products first), saying how many streams it left out; the whole
+table rides in `ToolResult.data`, for the endpoint and the MCP server. A scenario's run comes
+back as one `Evidence` whose id is the artifact's, the median price, so a claim cites the run
+by it as it cites a ceiling, and a reference run saved from a retired entry the same way, the
+price its package gives on its own defaults; a library run's numbers are cited by the ids
+`engine_report` names.
 """
 from __future__ import annotations
 
@@ -71,11 +62,11 @@ NAME = "selling_price"
 RUN_NAME = "run_flowsheet"
 TABLE_NAME = "stream_table"
 # The runs whose stream table stream_table reads: a library plant's run among
-# them (alpha 2.2 D8), whose tables the Proforma worker reads as a run's, and
-# a run kept from a retired reference entry, read as kept.
+# them, whose tables the Proforma worker reads as a run's, and a run saved from
+# a retired reference entry, read as kept.
 TABLE_TOOLS = proforma.TABLE_TOOLS
 LIBRARY_RUN = "library.run"
-# The library plant an id of a retired reference entry names (alpha 2.2 D8).
+# The library plant an id of a retired reference entry names.
 RETIRED_IDS = {proforma.BENCHMARK: "cornstover", **proforma.RETIRED_PLANTS}
 
 
@@ -89,15 +80,15 @@ class SellingPriceInput(BaseModel):
 
 
 def _sets_values(run) -> bool:
-    """Whether a kept engine run set a value of its own: a person's
-    assumption, a model's estimate or a deposition's reading."""
+    """Whether a saved engine run set its own value: a person's assumption, a model's estimate
+    or a deposition's reading."""
     return any(i.quantity.origin is not None and i.quantity.origin.kind in SET_ORIGINS for i in run.inputs)
 
 
 def _library_price(plant: str, asked: str) -> ToolResult:
-    """The newest run of a library plant on its package's own values the
-    project keeps, its solved price as one Evidence (the id engine_report
-    gives it); a refusal in words when none is kept or it holds no price."""
+    """The newest run of a library plant on its package's own values the project keeps, its solved
+    price as one Evidence (the id engine_report gives it); a refusal with a message when none
+    is kept or it has no price."""
     from ..engine import library, runs
     from .engine import run_evidence as engine_evidence
 
@@ -151,9 +142,8 @@ def _library_price(plant: str, asked: str) -> ToolResult:
 
 
 def _retired_price(art, plant: str, asked: str) -> ToolResult:
-    """The price of the newest run the project kept from a retired reference
-    entry of `plant`, as one Evidence whose id is the artifact's; a refusal
-    in words when it holds none."""
+    """The price of the newest run the project saved from a retired reference entry of `plant`, as
+    one Evidence whose id is the artifact's; a refusal with a message when it has none."""
     ev = proforma.retired_evidence(art)
     entry = proforma.retired_entry_of(art)
     if ev is None:
@@ -187,8 +177,8 @@ def _retired_price(art, plant: str, asked: str) -> ToolResult:
 
 
 def _not_held(sid: str, ctx: ToolContext) -> str:
-    """An id that is no BioSTEAM scenario the project keeps and no plant of
-    the library shelf, refused in words naming the ids it takes."""
+    """An id that is no BioSTEAM scenario the project keeps and no plant of the library shelf,
+    refused with a message naming the ids it takes."""
     shown = [s["id"] for s in proforma.held_scenarios()]
     return (f"{NAME} refused: {sid} is no BioSTEAM scenario this project keeps and no plant of the library shelf; "
             f"the scenarios it takes are {', '.join(shown) or 'none yet'}, and a library plant by its id "
@@ -242,8 +232,8 @@ def _run(inp: SellingPriceInput, ctx: ToolContext) -> ToolResult:
         ev = proforma.evidence_of(art)
     except proforma.ScenarioRefused as e:
         return ToolResult(error=f"{NAME} refused: {e}")
-    # What the run ran, read from the run; the scenario's flowsheet when the
-    # run names none the shelf holds (a run is kept on its scenario's own).
+    # What the run ran, read from the run; the scenario's flowsheet when the run names none
+    # the shelf holds (a run is saved on its scenario's own).
     flowsheet = proforma.tables_of(art).flowsheet or row["modelId"]
     try:
         info = shelf.info(flowsheet)
@@ -251,7 +241,7 @@ def _run(inp: SellingPriceInput, ctx: ToolContext) -> ToolResult:
         flowsheet, info = row["modelId"], shelf.info(row["modelId"])
     o = art.output
     assumed = sorted({i.name.split(" ")[0] for i in art.inputs if i.source.kind in ASSUMED_KINDS})
-    # The inputs a deposition's reading set (basis.is_measurement, beside the assumed ones).
+    # The inputs a deposition's reading set (basis.is_measurement, alongside the assumed ones).
     measured = sorted({i.name.split(" ")[0] for i in art.inputs if is_measurement(i.source)})
     return ToolResult(
         summary={
@@ -296,7 +286,7 @@ TOOL = register(
 )
 
 
-# ── run_flowsheet (OF-BLD-019 §6.1) ───────────────────────────────────────
+# ── run_flowsheet ───────────────────────────────────────
 
 
 class RunFlowsheetInput(BaseModel):
@@ -335,7 +325,7 @@ RUN_TOOL = register(
 )
 
 
-# ── stream_table (OF-BLD-019 §6.1) ────────────────────────────────────────
+# ── stream_table ────────────────────────────────────────
 
 # How many components a summary row names, largest first; the rest are counted.
 TOP_COMPONENTS = 5
@@ -355,18 +345,17 @@ class StreamTableInput(BaseModel):
 
 
 def _sig(v: Any) -> Any:
-    """A flow, a temperature or a price to four significant digits, for the
-    summary alone; `data` holds every number whole."""
+    """A flow, a temperature or a price to four significant digits, for the summary only; `data`
+    has every number whole."""
     return float(f"{v:.4g}") if isinstance(v, float) else v
 
 
 def run_evidence(art) -> Evidence | None:
-    """A kept run as the one `Evidence` a claim cites it by, its id the
-    artifact's: a scenario's run its median price (`proforma.evidence_of`),
-    a reference run kept from a retired entry the price its package gives on
-    its own defaults, as the entry named it (`proforma.retired_evidence`).
-    None for a run that holds no price to cite, and for a library run, whose
-    numbers are cited by the ids engine_report names."""
+    """A saved run as the one `Evidence` a claim cites it by, its id the artifact's: a scenario's
+    run its median price (`proforma.evidence_of`), a reference run saved from a retired entry
+    the price its package gives on its own defaults, as the entry named it
+    (`proforma.retired_evidence`). None for a run that has no price to cite, and for a library
+    run, whose numbers are cited by the ids engine_report names."""
     if art.tool == proforma.REFERENCE:
         return proforma.retired_evidence(art)
     if art.tool != proforma.RUN:

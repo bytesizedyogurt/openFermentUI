@@ -10,7 +10,7 @@ import { readable } from '@/lib/sheet';
 export type Preview = components['schemas']['LibraryPreview'];
 export interface Held {
   status: 'asking' | 'building' | 'ready' | 'unavailable' | 'silent';
-  /** Why it is not here, in words. */
+  /** Why it is not here, with the reason. */
   words: string;
   /** When the build began, by this page's clock, and how long one may take, in ms. */
   since: number;
@@ -57,7 +57,7 @@ export function ask(plant: string): Promise<void> {
   }
   return on;
 }
-/** A plant as it stands here now, where it has come. */
+/** A plant as it is here now, where it has come. */
 export const previewHeld = (plant: string): Preview | null => usePreviews.getState().held[plant]?.preview ?? null;
 export function usePreview(plant: string | null): Held | null {
   const held = usePreviews((s) => (plant ? (s.held[plant] ?? null) : null));

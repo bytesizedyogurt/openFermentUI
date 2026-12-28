@@ -1,4 +1,4 @@
-// The browser's side of Guild's checks (OF-BLD-013 §5.4).
+// The browser's side of Guild's checks.
 //
 // The rules live in `core/openferment_core/checks.py`; a refusal comes back
 // as the rule and the reason, and nothing here repeats them. The ranking is

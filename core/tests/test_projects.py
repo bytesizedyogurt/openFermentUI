@@ -1,6 +1,5 @@
-"""Projects (ADR-005): what a request acts in, how one is made, and how the
-service answers a request that names none, an unknown one, or a database
-that is down."""
+"""Projects (ADR-005): what a request acts in, how one is made, and how the service returns
+a request that names none, an unknown one, or a database that is down."""
 from __future__ import annotations
 
 import pytest

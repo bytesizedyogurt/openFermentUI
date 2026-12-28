@@ -34,7 +34,7 @@ export function useWorld(map: RefObject<AtlasMapHandle>, route: AtlasRoute, fold
     // The panel takes its room first.
     const room = requestAnimationFrame(() => goes(glide));
     return () => cancelAnimationFrame(room);
-    // The list of goods leaves the map as it stands.
+    // The list of goods leaves the map as it is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
   useEffect(() => {

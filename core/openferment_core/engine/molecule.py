@@ -20,7 +20,7 @@ _VALENCES = {"B": (3,), "C": (4,), "N": (3, 5), "O": (2,), "P": (3, 5), "S": (2,
 _ORDERS = {"-": 1.0, "=": 2.0, "#": 3.0, ":": 1.5, "/": 1.0, "\\": 1.0}
 # Between two double bonds these hold a pair of electrons as well, which bends the angle: sulfur dioxide.
 _BENT = ("O", "S", "Se", "Te")
-# Two atoms with no bond between them, drawn nearer than this, stand on each other.
+# Two atoms with no bond between them, drawn nearer than this, are on each other.
 CLEAR = 0.75
 # Two atoms as near as this read as one. A flat drawing that has such a pair is drawn as a cage is, its angles given up.
 AS_ONE = 0.35
@@ -29,7 +29,7 @@ Point = tuple[float, float]
 
 
 class SmilesRefused(ValueError):
-    """The string is no SMILES this reads, in words."""
+    """The string is no SMILES this reads, with the reason."""
 
 
 @dataclass
@@ -54,8 +54,8 @@ class Molecule:
 
     def hydrogens(self, i: int) -> int:
         """The hydrogens an atom carries: those its brackets state, else what its lowest fitting valence leaves open. An
-        atom of an aromatic ring gives one electron to the ring beside its bonds, and takes its lowest valence alone: the
-        sulfur of a thiophene and the nitrogen a chain hangs on carry none."""
+        atom of an aromatic ring gives one electron to the ring alongside its bonds, and takes its lowest valence only:
+        the sulfur of a thiophene and the nitrogen a chain hangs on carry none."""
         atom = self.atoms[i]
         if atom.stated is not None:
             return atom.stated
@@ -149,7 +149,7 @@ def read(smiles: str) -> Molecule:
             continue
         if c in _ORDERS:
             if bond is not None or last is None:
-                raise SmilesRefused("a bond stands with no atom before it")
+                raise SmilesRefused("a bond has no atom before it")
             bond = _ORDERS[c]
         elif c == "(":
             branches.append(last)
@@ -190,7 +190,7 @@ _NONMETALS = _NOBLE | frozenset("H D T B C N O F Si P S Cl Ge As Se Br Te I At".
 
 
 def lattice(mol: Molecule) -> str | None:
-    """`ions` for a salt or a metal's oxide and `network` for silica: a solid of these holds no separate molecule, and
+    """`ions` for a salt or a metal's oxide and `network` for silica: a solid of these has no separate molecule, and
     their structure is one formula unit. `element` for one written as a lone atom. None for a molecule."""
     near = mol.near()
     if len(mol.atoms) == 1 and not mol.hydrogens(0) and not mol.atoms[0].charge and mol.atoms[0].element not in _NOBLE:
@@ -198,7 +198,7 @@ def lattice(mol: Molecule) -> str | None:
     if len(_pieces(mol)) > 1 and any(a.charge for a in mol.atoms):
         return "ions"
     for atom, by in zip(mol.atoms, near):
-        # A metal held by carbon alone, as in a metal alkyl, is part of a molecule.
+        # A metal held by carbon only, as in a metal alkyl, is part of a molecule.
         if atom.element not in _NONMETALS and any(mol.atoms[y].element != "C" for y in by):
             return "ions"
         if atom.element == "Si" and any(order == 2 and mol.atoms[y].element == "O" for y, order in by.items()):
@@ -207,7 +207,7 @@ def lattice(mol: Molecule) -> str | None:
 
 
 def open_sugar(mol: Molecule) -> bool:
-    """Whether a structure shows a sugar's open chain: an aldehyde or a ketone on a chain whose carbons each carry an
+    """Whether a structure shows a sugar's open chain: an aldehyde or a ketone on a chain whose carbons each have an
     oxygen, three of them a hydroxyl. Such a chain closes into a ring."""
     near = mol.near()
     ringed = {x for r in rings_of(mol) for x in r}
@@ -398,10 +398,10 @@ class _Page:
         """Whether a bond came out longer than one length: the side of a ring that its neighbours' polygons left open."""
         return any(math.dist(self.at[a], self.at[b]) > 1.01 for a in self.at for b in self.near[a])
 
-    # ── putting right what stands on something else ─────────────────────
+    # ── putting right what is on something else ─────────────────────
 
     def crowding(self) -> float:
-        """How much of the drawing stands on itself: nothing when every pair with no bond is clear."""
+        """How much of the drawing is based on itself: nothing when every pair with no bond is clear."""
         ids = list(self.at)
         out = 0.0
         for i, a in enumerate(ids):
@@ -468,7 +468,7 @@ class _Page:
 
     def relax(self) -> None:
         """For a cage no polygons lie flat in: pull every pair towards the distance of its shortest way, from a circle,
-        then push apart what still stands on something else."""
+        then push apart what still is on something else."""
         ids = self.piece
         steps = {a: self._steps(a) for a in ids}
         self.at = {x: (len(ids) / 5 * math.cos(math.tau * i / len(ids)), len(ids) / 5 * math.sin(math.tau * i / len(ids))) for i, x in enumerate(ids)}
@@ -582,7 +582,7 @@ def draw(smiles: str) -> tuple[list[MoleculeAtom], list[MoleculeBond]]:
     """The atoms and bonds of a structural formula, laid out."""
     mol = with_hydrogens(read(smiles))
     if len(mol.atoms) > MOST_ATOMS:
-        raise SmilesRefused(f"the molecule has {len(mol.atoms)} atoms beside its hydrogens, and a drawing takes {MOST_ATOMS}")
+        raise SmilesRefused(f"the molecule has {len(mol.atoms)} atoms besides hydrogen, and a drawing can show {MOST_ATOMS}")
     at = places(mol)
     return ([MoleculeAtom(element=a.element, x=round(p[0], 3) + 0.0, y=round(p[1], 3) + 0.0, hydrogens=mol.hydrogens(i), charge=a.charge)
              for i, (a, p) in enumerate(zip(mol.atoms, at))],

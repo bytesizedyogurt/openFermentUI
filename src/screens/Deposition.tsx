@@ -1,5 +1,5 @@
-// Deposition (OF-DES-001 §8.12, named per OF-BLD-006 §2). Bench execution:
-// one step at a time, glove-tolerant, timed, and logged. Full-screen takeover
+// Deposition (named per). Bench execution: one step at a time, glove-tolerant, timed, and logged.
+// Full-screen takeover
 // — App renders this without the shell.
 //
 // This screen was called Run Mode. The name changed; NONE OF THE CONSTRAINTS
@@ -15,12 +15,11 @@
 // A Deposition is the inbound account of what actually happened, against a
 // Runbook's outbound claim. Extend this screen; do not rewrite it.
 //
-// The readings alone (alpha 2.2 C.5): a deposition started from a locked
-// runbook with no protocol has no steps to walk, and DepositionBench, below,
-// records the runbook's measures under every constraint above, with the
-// capture box, the read-back beat and the corrections a protocol's steps
-// carry. A reading a person confirms there is one a scenario's value may
-// name as a measurement (GET /api/depositions/readings).
+// Only the readings: a deposition started from a locked runbook with no protocol has no steps to
+// walk, and DepositionBench, below, records the runbook's measures under every constraint above,
+// with the capture box, the read-back beat and the corrections a protocol's steps carry. A reading
+// a person confirms there is one a scenario's value may name as a measurement (GET
+// /api/depositions/readings).
 //
 // A run lives in this page's memory, so a reload or a closed tab ends it. The
 // deposition it wrote into stays on the service, and the deposition's record
@@ -135,13 +134,13 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
   const runbook = useStore((s) =>
     deposition ? (s.runbooks.find((r) => r.id === deposition.runbookId) ?? null) : null,
   );
-  // The project's depositions as the service keeps them, the ones a reload leaves open among them.
+  // The project's depositions as the service stores them, the ones a reload leaves open among them.
   const depositions = useStore((s) => s.depositions);
   const beginDeposition = useStore((s) => s.beginDeposition);
   const closeDeposition = useStore((s) => s.closeDeposition);
   const startRun = useStore((s) => s.startRun);
   const toast = useStore((s) => s.toast);
-  // OF-BLD-013 §2 — completing a step writes what happened to Guild's ledger.
+  // Completing a step writes what happened to Guild's ledger.
   const recordStepForGuild = useStore((s) => s.recordStepForGuild);
   const recordHeldSkipForGuild = useStore((s) => s.recordHeldSkipForGuild);
 
@@ -165,7 +164,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
     return () => window.clearInterval(t);
   }, []);
 
-  // Announce timer completion for screen readers (§6.6).
+  // Announce timer completion for screen readers.
   const timers = run?.timers ?? [];
   const doneTimerIds = timers.filter((t) => t.remainingSec <= 0).map((t) => t.id).join(',');
   useEffect(() => {
@@ -187,8 +186,8 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
     setRunStep(runId, Math.max(0, Math.min(steps.length - 1, run.currentStep + delta)));
   };
 
-  // OF-BLD-013 §5.1 — on a skill the lead set to enforce, the gate holds the
-  // step; the button says why and the space bar is refused the same way.
+  // On a skill the lead set to enforce, the gate holds the step; the button says why and the space
+  // bar is refused the same way.
   const hold = useGateHold(runId, step);
 
   const markComplete = () => {
@@ -290,7 +289,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
               ? (protocolProblem ?? '')
               : protocolState === 'reading'
                 ? 'The protocols are read from the service as the page opens.'
-                : `The project keeps no protocol ${protocolId}.`
+                : `This project has no protocol ${protocolId}.`
           }
           action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>}
         />
@@ -308,7 +307,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           body={
             open.length > 0
               ? `A run at the bench lives in this page's memory, so a reload ends it, and a deposition it wrote into stays on the service with every reading and observation. ${open.length === 1 ? 'This protocol has one deposition still open: its record takes it' : `This protocol has ${open.length} depositions still open: each one's record takes it`} up again at this protocol's run, or closes it.`
-              : "A run at the bench lives in this page's memory, so a reload ends it; every run offers its text log to export before you leave it. The protocol stands as the project keeps it, and a fresh run starts from its current version."
+              : "A bench run exists only on this page, so a reload ends it. Export its text log before you leave. The protocol is saved in the project, and a new run starts from its current version."
           }
           action={
             <div className="flex flex-col items-center gap-3">
@@ -355,15 +354,15 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
     return (
       <div className="p-8">
         <EmptyState
-          title="This run's version is not one the protocol keeps"
-          body={`Run ${runId} follows version ${run.version} of ${protocol.title}, and the protocol keeps ${protocol.versions.map((v) => v.version).join(', ')}.`}
+          title="This run's version is not in the protocol"
+          body={`Run ${runId} follows version ${run.version} of ${protocol.title}. The protocol has versions ${protocol.versions.map((v) => v.version).join(', ')}.`}
           action={<Button onClick={() => navigate(`/runbooks/protocols/${protocolId}`)}>Open the protocol</Button>}
         />
       </div>
     );
   }
 
-  // ── Staged (OF-BLD-006 §4.5) ─────────────────────────────────────────
+  // ── Staged ─────────────────────────────────────────
   //
   // Quantities scaled to the volume actually being run, and the measurement
   // schema shown BEFORE starting — this is the last moment it can change.
@@ -411,7 +410,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
                             tests {p.value} {p.unit}
                           </span>
                         ) : (
-                          <span className="text-body text-ink-soft">context, nothing predicted</span>
+                          <span className="text-body text-ink-soft">context only, no prediction</span>
                         )}
                       </li>
                     );
@@ -476,7 +475,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
       `Started ${new Date(run.startedAt).toLocaleString()} · duration ${elapsedLabel(Date.now() - run.startedAt)}`,
       '',
       '# openFerment export',
-      "# The protocol is the lab's own, as this version of it stands.",
+      "# This version of the protocol was written by the lab.",
       '# Amounts are computed by scaling the base batch, not measured at this scale.',
       '# Timings below are wall-clock from a walkthrough in the app, not a record of bench work.',
       '',
@@ -786,7 +785,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
               {stepText}
             </p>
 
-            {/* OF-BLD-013 §2 — who may perform this step, from Guild's ledger. */}
+            {/* Who may perform this step, from Guild's ledger. */}
             <GuildGate runId={runId} step={step} />
 
             {step?.note && (
@@ -973,7 +972,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
             ? hold.kind === 'cosigner'
               ? 'Waits for a cosigner'
               : hold.kind === 'qualified'
-                ? 'Waits for a qualified operator'
+                ? 'Needs a qualified operator'
                 : 'Waits for an operator'
             : run.currentStep === steps.length - 1 && !allResolved
               ? 'Complete final step'
@@ -1038,7 +1037,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
         <p className="text-body text-ink-soft mb-3">
           A skipped step appears in the run summary with its reason. Nothing is silently omitted.
         </p>
-        {/* OF-BLD-013 §5.5 — a held step can still be skipped, and the skip is on the record. */}
+        {/* A held step can still be skipped, and the skip is on the record. */}
         {hold && (
           <p className="text-body text-ink mb-3">
             {holdText(hold)} Skipping it is kept with the run, and goes on the operator&rsquo;s ledger as a deviation on each skill it
@@ -1054,10 +1053,10 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
               onClick={() => {
                 if (!step) return;
                 if (hold) {
-                  const why = hold.kind === 'cosigner' ? 'held for a cosigner' : hold.kind === 'qualified' ? 'held for a qualified operator' : 'held for an operator';
+                  const why = hold.kind === 'cosigner' ? 'held for a cosigner' : hold.kind === 'qualified' ? 'needs a qualified operator' : 'held for an operator';
                   skipStep(runId, step.id, `${reason} (${why})`);
                   void recordHeldSkipForGuild(runId, step.id, reason, why).then((n) => {
-                    if (n > 0) toast({ text: `Held step skipped: ${n} deviation${n === 1 ? '' : 's'} written to Guild's ledger`, kind: 'warn' });
+                    if (n > 0) toast({ text: `Blocked step skipped: ${n} deviation${n === 1 ? '' : 's'} written to Guild's ledger`, kind: 'warn' });
                   });
                 } else skipStep(runId, step.id, reason);
                 setSkipOpen(false);
@@ -1087,7 +1086,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
             onClick={() => {
               setExitOpen(false);
               toast({
-                text: 'Run kept active — find it in the Jobs tray',
+                text: 'Run is still active. Find it in the Jobs tray',
                 kind: 'info',
                 href: `#/runbooks/protocols/${protocolId}/run/${runId}`,
                 hrefLabel: 'Resume',
@@ -1112,17 +1111,16 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
   );
 }
 
-/** The step id the readings alone are recorded at: they stand against the runbook's measures, with no protocol's step. */
+/** The step id only the readings are recorded at: they stand against the runbook's measures, with no protocol's step. */
 const BENCH_STEP = 'readings';
 
 /**
- * The bench for the readings alone (alpha 2.2 C.5): a deposition opened from a
- * locked runbook with no protocol (store `openDeposition(runbookId, null, …)`),
- * at `/runbooks/depositions/:id/bench`. Staged, it shows what will be recorded
- * and waits for Begin; running, each measure with the reading that stands for
- * it, the capture box (DepositionPanel) and Close. The deposition is the
- * record, kept on the service as it changes, so the bench resumes after a
- * reload; a closed one, or one a protocol's steps record, opens its record.
+ * The bench for the readings only: a deposition opened from a locked runbook with no protocol
+ * (store `openDeposition(runbookId, null, …)`), at `/runbooks/depositions/:id/bench`. Staged, it
+ * shows what will be recorded and waits for Begin; running, each measure with the reading that
+ * stands for it, the capture box (DepositionPanel) and Close. The deposition is the record, saved
+ * on the service as it changes, so the bench resumes after a reload; a closed one, or one a
+ * protocol's steps record, opens its record.
  */
 export function DepositionBench({ depositionId }: { depositionId: string }) {
   const deposition = useStore((s) => s.depositions.find((d) => d.id === depositionId) ?? null);
@@ -1130,8 +1128,8 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
   const beginDeposition = useStore((s) => s.beginDeposition);
   const closeDeposition = useStore((s) => s.closeDeposition);
   const toast = useStore((s) => s.toast);
-  // A reading names the person who took it (measurements.py refuses one kept with no name).
-  // The project's rows still on their way from the service: nothing to say yet, and nothing to tap.
+  // A reading names the person who took it (measurements.py refuses one saved with no name). The
+  // project's rows still on their way from the service: nothing to say yet, and nothing to tap.
   const loading = useStore((s) => s.projectId !== null && s.stateSeen === null && s.stateProblem === null);
   const [closing, setClosing] = useState(false);
 
@@ -1149,7 +1147,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
   }
   if (!deposition || !runbook || deposition.protocolId !== null || deposition.state === 'closed') {
     const [title, body] = !deposition
-      ? ['Deposition not found', `This project holds no deposition ${depositionId}, or its rows have not loaded from the service yet.`]
+      ? ['Deposition not found', `This project has no deposition ${depositionId}, or it has not loaded from the service yet.`]
       : !runbook
         ? ['Its runbook is not here', `Deposition ${deposition.id} tests runbook ${deposition.runbookId}, which this project does not hold, so there is no measure to record against.`]
         : deposition.state === 'closed'
@@ -1173,7 +1171,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
   }
 
   const schema = measuresOf(runbook);
-  // The latest entry on each measure, which a correction is appended after (§4.4).
+  // The latest entry on each measure, which a correction is appended after.
   const standing = (measureId: string) => [...deposition.entries].reverse().find((e) => e.measureId === measureId) ?? null;
   const unconfirmed = awaitingReadBack(deposition).length;
 
@@ -1181,7 +1179,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
     return (
       <div className="h-full overflow-y-auto bg-surface-0" data-testid="deposition-bench" data-deposition={deposition.id} data-state="staged">
         <div className="max-w-[860px] mx-auto p-6">
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Deposition · staged · the readings alone</div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft">Deposition · staged · readings only</div>
           <h1 className="font-serif text-page-title font-semibold mt-0.5">{runbook.title}</h1>
           <div className="text-body text-ink mt-1">
             Deposition <span className="font-num">{deposition.id}</span>, against{' '}

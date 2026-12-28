@@ -1,7 +1,6 @@
-"""The Phase 3 review's binding, forecast and tool findings, each held
-(OF-BLD-020 §3.R, part B: findings 4, 7, 9, 11, 13, 15, 16 and 20; 21 is
-test_check_tools' planted files). Findings 6, 10, 12, 14, 18 and 19 held the
-program switch and the storage family, which alpha 2.0 removed (ADR-010).
+"""The Phase 3 review's binding, forecast and tool findings, each held (part B: findings 4, 7, 9, 11,
+13, 15, 16 and 20; 21 is test_check_tools' planted files). Findings 6, 10, 12, 14, 18 and 19 held
+the program switch and the storage family, which alpha 2.0 removed (ADR-010).
 
 A forecast's length a person typed is that person's assumption; a forecast
 chosen as a fit gives what it holds; a fit of a family gives the terms it
@@ -39,7 +38,7 @@ def typed(family=BATCH, by=BY, **values):
 
 
 def typed_in(family=BATCH, by=BY, **values):
-    """`typed`'s values as the typed inputs a request takes, each in its parameter's unit (alpha 2.2 D2)."""
+    """`typed`'s values as the typed inputs a request takes, each in its parameter's unit."""
     return as_inputs(typed(family, by, **values), family_units(family))
 
 
@@ -78,7 +77,7 @@ def _ctx(pool=EMPTY):
     return c
 
 
-# ── a damaged kept simulation is a refusal in words (finding 9) ────────
+# ── a damaged saved simulation is a refusal with a message ────────
 
 
 def test_a_damaged_kept_simulation_is_refused_in_words_on_bind_and_simulate_never_a_500(store):
@@ -97,7 +96,7 @@ def test_a_damaged_kept_simulation_is_refused_in_words_on_bind_and_simulate_neve
     assert r.status_code in (409, 422) and sid in r.json()["detail"]
 
 
-# ── a forecast's length is a person's, named (findings 7, 11) ───────────
+# ── a forecast's length is a person's, named ───────────
 
 TRUE = {"X0": 0.1, "mu": 0.35, "Xmax": 8.0, "P0": 0.05, "alpha": 0.4, "beta": 0.02, "S0": 60.0, "gamma": 4.5, "delta": 0.05}
 T = np.linspace(0, 30, 16)
@@ -139,10 +138,10 @@ def test_a_forecast_length_a_person_typed_is_their_assumption_and_makes_the_fore
     body = [i.model_dump(mode="json", exclude_none=True) for i in length]
     r = _api().post("/api/fermos/forecast", json={"fitArtifactId": fit_id, "inputs": body, "by": BY})
     assert r.status_code == 200 and r.json()["evidence"]["provenance"] == "assumed"
-    # The length and the start values a forecast took before alpha 2.2 are refused in words.
+    # The length and the start values a forecast took before alpha 2.2 are refused with a message.
     stale = _api().post("/api/fermos/forecast", json={"fitArtifactId": fit_id, "durationH": 12.0, "durationBy": BY})
     assert stale.status_code == 422 and "durationH" in str(stale.json()["detail"])
-    # A length set twice, typed and as the calling code's own, is refused in words.
+    # A length set twice, typed and as the calling code's own, is refused with a message.
     with pytest.raises(fermos.FitRefused, match="a forecast's length is set in one place"):
         fermos.forecast_run(fit_artifact=fit_id, inputs=length, duration_h=12.0)
     info = proforma.fit_info(artifacts.get(r.json()["artifactId"]), ETHANOL)
@@ -153,7 +152,7 @@ def test_a_forecast_length_a_person_typed_is_their_assumption_and_makes_the_fore
     assert named["duration"].source.kind == "convention" and fc.evidence.provenance != "assumed"
 
 
-# ── a forecast chosen as the fit gives what it holds (finding 13) ───────
+# ── a forecast chosen as the fit gives what it holds ───────
 
 
 def test_a_forecast_chosen_as_the_fit_binds_its_own_start_values_and_length_with_the_person_named(store):
@@ -173,7 +172,7 @@ def test_a_forecast_chosen_as_the_fit_binds_its_own_start_values_and_length_with
     assert v["yps"].source.id == fc.artifactId
 
 
-# ── a fit of the family is the model that was fitted (findings 4, 15) ──
+# ── a fit of the family is the model that was fitted ──
 
 
 def test_a_simulation_from_a_batch_fit_with_nothing_else_named_runs_the_fitted_model(store, monkeypatch):
@@ -203,7 +202,7 @@ def test_a_simulation_from_a_batch_fit_with_nothing_else_named_runs_the_fitted_m
         assert np.allclose(got, want, rtol=0.02, atol=0.05), (state, got, want)
 
 
-# ── a batch simulation feeds a flowsheet's titre (finding 14) ──────────
+# ── a batch simulation feeds a flowsheet's titre ──────────
 
 
 def test_a_batch_simulation_of_ethanol_feeds_the_flowsheets_titre(store):
@@ -211,7 +210,7 @@ def test_a_batch_simulation_of_ethanol_feeds_the_flowsheets_titre(store):
     assert ok.refused is None and all(f.value is not None for f in ok.feeds)
 
 
-# ── what a choice leaves unread waits for nothing (finding 16) ─────────
+# ── what a choice leaves unread waits for nothing ─────────
 
 
 @pytest.mark.parametrize("profile, unread, read", [("constant", "mu_set", "feed_rate"), ("exponential", "feed_rate", "mu_set")])
@@ -227,7 +226,7 @@ def test_a_fed_batch_parameter_its_profile_does_not_read_is_not_waiting_in_the_p
     assert unread not in b.waiting and read in b.waiting
 
 
-# ── the tool's summary says no parameter's value (finding 20) ──────────
+# ── the tool's summary says no parameter's value ──────────
 
 
 def test_fermos_simulates_flags_say_a_value_out_of_bounds_by_its_key_and_end_at_a_full_stop(store):
@@ -246,6 +245,6 @@ def test_fermos_simulates_flags_say_a_value_out_of_bounds_by_its_key_and_end_at_
     flags = r.summary["flags"]
     assert any(f.startswith("yxs lies outside its bounds") for f in flags), flags
     assert all("3.75" not in f for f in flags) and all(f.endswith(".") for f in flags), flags
-    # The artifact keeps the whole words, the value with them.
+    # The artifact stores the whole words, the value with them.
     assert any("3.75" in f for f in artifacts.get(r.summary["artifactId"]).output["flags"])
     assert "3.75" not in json.dumps(r.summary["flags"])

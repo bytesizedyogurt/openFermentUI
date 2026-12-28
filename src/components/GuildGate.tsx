@@ -1,16 +1,16 @@
-// The gate in run mode (OF-BLD-013 §2). Mounted inside Deposition under the
-// step text, so it inherits that screen's constraints and keeps them: touch
-// targets of 44 px and more, every word on `ink` for 7:1 at arm's length,
-// nothing that appears only on hover.
+// The gate in run mode. Mounted inside Deposition under the step text, so it
+// inherits that screen's constraints and keeps them: touch targets of 44 px
+// and more, every word on `ink` for 7:1 at arm's length, nothing that appears
+// only on hover.
 //
-// ADVISE AND ENFORCE (OF-BLD-013 §2, §5.1). The gate says what the step asks
-// of the person performing it. On a skill the lead set to advise, the step
-// can always be completed, and a step done without the level it needs is
-// written as a deviation. On a skill set to enforce (critical skills, by
-// default) the step is held: until someone is named as performing it, until
-// a cosigner who holds the skill is recorded beside a Supervised, lapsed or
-// suspended operator, or until someone qualified takes over from an operator
-// below Supervised. `useGateHold` is what Deposition asks before completing.
+// ADVISE AND ENFORCE. The gate says what the step asks of the person
+// performing it. On a skill the lead set to advise, the step can always be
+// completed, and a step done without the level it needs is written as a
+// deviation. On a skill set to enforce (critical skills, by default) the step
+// is held: until someone is named as performing it, until a cosigner who holds
+// the skill is recorded alongside a Supervised, lapsed or suspended operator,
+// or until someone qualified takes over from an operator below Supervised.
+// `useGateHold` is what Deposition asks before completing.
 import { useMemo, useState } from 'react';
 import { ShieldAlert, ShieldCheck, UserCheck } from 'lucide-react';
 import type { Skill } from '@/lib/catalogues';
@@ -30,7 +30,7 @@ import {
 } from '@/engine/competence';
 import { Button, cx } from '@/components/ui';
 
-/** Skill ids in words, by the map given, else by the store's skills as they stand. */
+/** Skill ids in words, by the map given, else by the store's skills as they are. */
 const names = (ids: string[], byId: Record<string, Skill> = skillById(useStore.getState().skills)) =>
   ids.map((s) => byId[s]?.name ?? s).join(', ');
 
@@ -64,9 +64,9 @@ export function useGateHold(runId: string, step: Step | undefined): Hold | null 
 /** The hold in words, for the button and for a screen reader. */
 export function holdText(hold: Hold, byId?: Record<string, Skill>): string {
   const which = names(hold.skills, byId);
-  if (hold.kind === 'operator') return `Held: name who is performing this step first (${which} is enforced).`;
-  if (hold.kind === 'qualified') return `Held: ${which} needs someone qualified. Hand over to complete it.`;
-  return `Held: ${which} needs a cosigner beside the operator. Record one to complete it.`;
+  if (hold.kind === 'operator') return `Blocked: say who is performing this step first (${which} is enforced).`;
+  if (hold.kind === 'qualified') return `Blocked: ${which} needs someone qualified. Hand over to complete it.`;
+  return `Blocked: ${which} needs a cosigner next to the operator. Record one to complete it.`;
 }
 
 export function GuildGate({ runId, step }: { runId: string; step: Step | undefined }) {
@@ -165,7 +165,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
             </div>
           ) : pickingCosigner ? (
             <div className="grid sm:grid-cols-2 gap-2">
-              {candidates.length === 0 && <p className="text-body text-ink">Nobody else holds these skills today.</p>}
+              {candidates.length === 0 && <p className="text-body text-ink">Nobody else has these skills today.</p>}
               {candidates.map((p) => (
                 <button
                   key={p.id}
@@ -190,7 +190,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
           {!cosigner && (
             <p className="text-body text-ink">
               {hold?.kind === 'cosigner'
-                ? `The lead set ${names(hold.skills, SKILL_BY_ID)} to enforce, so this step waits for a cosigner.`
+                ? `The lead requires ${names(hold.skills, SKILL_BY_ID)}, so this step needs a cosigner.`
                 : `Completing it without one records a deviation on ${operator.name}\u2019s ledger.`}
             </p>
           )}
@@ -225,7 +225,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
           )}
           <p className="text-body text-ink">
             {hold?.kind === 'qualified'
-              ? `The lead set ${names(hold.skills, SKILL_BY_ID)} to enforce, so this step waits for someone qualified to take over.`
+              ? `The lead requires ${names(hold.skills, SKILL_BY_ID)}, so someone qualified must take over this step.`
               : `Completing it anyway records a deviation on ${operator.name}\u2019s ledger.`}
           </p>
         </div>

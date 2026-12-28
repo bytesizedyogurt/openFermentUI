@@ -4,7 +4,7 @@
     wait SECONDS   wait until it takes a connection; exit 1 and say why when it does not
     head           exit 0 when both schemas are at this version's newest migration
 
-No answer holds the address's password.
+No answer has the address's password.
 """
 from __future__ import annotations
 

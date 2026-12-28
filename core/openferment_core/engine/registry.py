@@ -1,26 +1,23 @@
 """The engines this service found (docs/api/engines.md, What the service does
 with an engine; ADR-015).
 
-Every object registered under the entry-point group `openferment.engines` is
-loaded once, when the service starts (api.py) or at the first ask, and checked
-for what the contract has it declare. One that fails to load (whatever it
-raises, SystemExit included; a KeyboardInterrupt alone goes on), lacks a
-declaration, raises while it is checked, brings into the service's process
-its worker module, a heavy module it declares or a library of
-`workers.WORKER_LIBRARIES`, or shares its name with another package's is kept
-with its error in words, and the service runs on without it: two packages
-naming one engine are both set aside, except that the core's own engine (the
-distribution `openferment-core`) keeps its name and the other is set aside.
-The heavy modules counted are those an entry module's import brings in that
-the service had not imported already; an engine set aside for them has them
-taken out of `sys.modules`, so the next entry point's import is measured
-afresh. Conformance check 6, in a process of its own, holds every declared
-module out. An entry module that asks the registry while it is being
-imported, from its own thread or one it starts, is answered as though no
-engine were found yet. Discovery runs during startup with no time limit of
-its own, so an entry module's import returns promptly. The core imports no
-engine by name: its own register through core/pyproject.toml like any other
-package's.
+Every object registered under the entry-point group `openferment.engines` is loaded
+once, when the service starts (api.py) or at the first ask, and checked for what the
+contract has it declare. One that fails to load (whatever it raises, SystemExit
+included; a KeyboardInterrupt alone goes on), lacks a declaration, raises while it is
+checked, brings into the service's process its worker module, a heavy module it declares
+or a library of `workers.WORKER_LIBRARIES`, or shares its name with another package's is
+saved with its error in words, and the service runs on without it: two packages naming
+one engine are both set aside, except that the core's own engine (the distribution
+`openferment-core`) keeps its name and the other is set aside. The heavy modules counted
+are those an entry module's import brings in that the service had not imported already;
+an engine set aside for them has them taken out of `sys.modules`, so the next entry
+point's import is measured afresh. Conformance check 6, in its own process, has every
+declared module out. An entry module that asks the registry while it is being imported,
+from its own thread or one it starts, is answered as though no engine were found yet.
+Discovery runs during startup with no time limit of its own, so an entry module's import
+returns promptly. The core imports no engine by name: its own register through
+core/pyproject.toml like any other package's.
 """
 from __future__ import annotations
 
@@ -79,7 +76,7 @@ def _distribution(ep: Any) -> str | None:
 
 
 def entry_points() -> list[importlib.metadata.EntryPoint]:
-    """The group's entry points, in name order (tests stand in here)."""
+    """The group's entry points, in name order (tests are in here)."""
     return sorted(importlib.metadata.entry_points(group=GROUP), key=lambda e: (e.name, e.value))
 
 
@@ -113,9 +110,9 @@ def _words(e: BaseException) -> str:
 
 
 def kept_out(obj: Any) -> tuple[str, set[str]]:
-    """What the service's process keeps out for an engine: its worker module
-    (and every module below it), and the heavy modules, each with every module
-    below it, that it declares beside `workers.WORKER_LIBRARIES`."""
+    """What the service's process keeps out for an engine: its worker module (and every
+    module below it), and the heavy modules, each with every module below it, that it
+    declares alongside `workers.WORKER_LIBRARIES`."""
     return obj.worker or "", set(obj.heavy) | set(WORKER_LIBRARIES)
 
 
@@ -132,11 +129,10 @@ def _imported_in_service(obj: Any, new: set[str]) -> list[str]:
 
 
 def _load(ep: Any) -> Found:
-    """One entry point loaded and checked. Whatever it raises is kept as its
-    words (a KeyboardInterrupt alone goes on), so no engine stops the service.
-    An engine set aside for the heavy modules its import brought in has them
-    taken out of `sys.modules`, so another engine importing them is measured
-    afresh."""
+    """One entry point loaded and checked. Whatever it raises is saved as its words (a
+    KeyboardInterrupt alone goes on), so no engine stops the service. An engine set
+    aside for the heavy modules its import brought in has them taken out of
+    `sys.modules`, so another engine importing them is measured afresh."""
     from . import runs
 
     before = set(sys.modules)

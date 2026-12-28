@@ -1,10 +1,9 @@
 """Shared test setup.
 
-Every model call is charged to the day's spend (OF-BLD-014 §3.3). An offline
-test's stand-in calls are charged inside the test's own rolled-back database
-transaction, so no test ever moves this machine's real total, and no real
-total can make an offline test refuse. A `live` test spends real money and is
-charged to the machine's real database, the one core/.env names.
+Every model call is charged to the day's spend. An offline test's stand-in calls are charged
+inside the test's own rolled-back database transaction, so no test ever moves this machine's
+real total, and no real total can make an offline test refuse. A `live` test spends real money
+and is charged to the machine's real database, the one core/.env names.
 """
 from __future__ import annotations
 
@@ -63,7 +62,7 @@ def _guild_projection(monkeypatch):
     monkeypatch.setattr(guild, "projection", lambda: GUILD_PROJECTION)
 
 
-# ── PostgreSQL (alpha 2.0, ADR-001; execution prompt §8.1) ─────────────────
+# ── PostgreSQL (alpha 2.0, ADR-001) ─────────────────
 #
 # One disposable database per test session, made on the server that
 # OPENFERMENT_TEST_DATABASE_URL names (its database part is the prefix of the
@@ -113,8 +112,8 @@ class TestDatabase:
             return self.engine
 
     async def engine_now(self):
-        """`open`, from the database loop: the work runs on a thread of its
-        own, because alembic runs its own event loop."""
+        """`open`, from the database loop: the work runs on its own thread, because alembic runs
+        its own event loop."""
         return await asyncio.to_thread(self.open)
 
     def close(self) -> None:
@@ -131,11 +130,10 @@ class TestDatabase:
 
 @pytest.fixture(autouse=True)
 def _kit_embedder(request):
-    """Sci RAG Kit embeds with FastEmbed in a test marked `lit`, as the
-    service does. Every other test embeds with the kit's deterministic local
-    embedder, which needs no model file, so test:core stays offline; the two
-    kinds of test store texts of their own, so neither reads the other's
-    vectors."""
+    """Sci RAG Kit embeds with FastEmbed in a test marked `lit`, as the service does. Every other
+    test embeds with the kit's deterministic local embedder, which needs no model file, so
+    test:core stays offline; the two kinds of test store their own texts, so neither reads the
+    other's vectors."""
     from openferment_core.literature import kit
 
     kit.use_embedder(None if request.node.get_closest_marker("lit") else _local_embedder())
@@ -171,10 +169,10 @@ def held_documents(monkeypatch):
     def passages(document_id: str) -> list[dict]:
         if document_id not in held:
             raise extract.NothingToAnchor(
-                f"this project holds no document {document_id}. Collect it first — there is nothing to anchor to."
+                f"this project has no document {document_id}. Collect it first — there is nothing to anchor to."
             )
         if not held[document_id]:
-            raise extract.NothingToAnchor(f"{document_id} holds no text — there is nothing to anchor to.")
+            raise extract.NothingToAnchor(f"{document_id} has no text, so no value can be linked to it.")
         return held[document_id]
 
     monkeypatch.setattr(extract, "passages", passages)

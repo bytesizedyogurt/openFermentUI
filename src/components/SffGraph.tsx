@@ -1,10 +1,10 @@
-// The SFF graph (execution prompt §8.5; docs/api/sff.md "The graph"): a
-// flowsheet's units as nodes and its streams as edges, read from the file by
-// the service. Each unit stands in the column the service gave it (`rank`,
-// one right of the furthest unit feeding it); a stream that closes a recycle
-// runs back, dashed. Feeds enter from the left edge and products leave by the
-// right, each named as the file's metadata names it. Nothing is laid out from
-// a number this page computes beyond the drawing itself.
+// The SFF graph (docs/api/sff.md "The graph"): a flowsheet's units as nodes and
+// its streams as edges, read from the file by the service. Each unit is in the
+// column the service gave it (`rank`, one right of the furthest unit feeding
+// it); a stream that closes a recycle runs back, dashed. Feeds enter from the
+// left edge and products leave by the right, each named as the file's metadata
+// names it. Nothing is laid out from a number this page computes beyond the
+// drawing itself.
 import type { SFFGraph } from '@/lib/studies';
 
 const BOX_W = 132;
@@ -12,8 +12,8 @@ const BOX_H = 34;
 const COL = 196;
 const ROW = 52;
 const PAD = 72;
-// Room beside the outer columns for a feed's or a product's name, so the
-// boundary's names stand inside the drawing.
+// Room alongside the outer columns for a feed's or a product's name, so the
+// boundary's names are inside the drawing.
 const EDGE = 128;
 // How many characters of a name fit: at the boundary, and in the gap
 // between two columns, where a longer name would run under the next box.

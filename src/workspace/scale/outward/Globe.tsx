@@ -13,7 +13,7 @@ import { Mark } from './Mark';
 /** Over the Atlantic, between the Americas, Europe and Africa: the globe's view when nothing says where to look. */
 const OPEN: LatLon = { latitude: 18, longitude: -35 };
 
-/** The site the globe may stand over: one a person has verified. A site assumed for a study leaves it general. */
+/** The site the globe may be over: one a person has verified. A site assumed for a study leaves it general. */
 export const globeSite = (stop: ScaleStop) => {
   const p = (stop.data as ReferenceData).place;
   return p?.standing === 'verified' ? p : null;
@@ -100,7 +100,7 @@ export function Globe(p: Metric) {
         g={g}
         lines={[
           ...(gone ? ['The outline of the land could not be loaded.'] : !polygons ? ['Drawing the land'] : []),
-          ...(site ? [] : kept ? [`${kept.name} is assumed for a study, so the globe keeps a general view.`] : [`${project ? 'This project' : 'The project'} names no site, so the globe keeps a general view.`]),
+          ...(site ? [] : kept ? [`${kept.name} is assumed for a study, so the globe shows a general view.`] : [`${project ? 'This project' : 'The project'} has no site, so the globe shows a general view.`]),
           ...(cam.span < 1.2e6 && polygons ? ['The outline is drawn for a map of the whole world and is coarse at this magnification.'] : []),
         ]}
       />

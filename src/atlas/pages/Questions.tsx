@@ -1,5 +1,5 @@
-// What people ask beside a figure: the questions standing there, a place to raise one, and the ways one leaves. Nothing goes
-// out by itself: a message is copied, or GitHub opens with it filled in, and its writer sends it.
+// What people ask alongside a figure: the questions standing there, a place to raise one, and the ways one leaves. Nothing
+// goes out by itself: a message is copied, or GitHub opens with it filled in, and its writer sends it.
 import { MessageCircleQuestion } from 'lucide-react';
 import { createContext, useContext, useId, useState, type FormEvent } from 'react';
 import { askName } from '@/lib/askName';
@@ -8,7 +8,7 @@ import { useStudyPlaces } from '@/lib/studyPlaces';
 import { plural } from '@/workspace/format';
 import { dateWord } from '../sites';
 
-/** The questions of the page in hand, by the figure each stands beside. */
+/** The questions of the page in hand, by the figure each is alongside. */
 export const Asked = createContext<Map<string, Raised[]>>(new Map());
 export const byFigure = (all: Raised[]): Map<string, Raised[]> => {
   const out = new Map<string, Raised[]>();
@@ -23,7 +23,7 @@ export interface About {
   figure: string;
   /** The figure as it reads now. */
   about: string;
-  /** The documents it rests on. */
+  /** The documents it depends on. */
   evidence: string[];
 }
 export function Questions({ of }: { of: About }) {
@@ -96,7 +96,7 @@ function One({ of, q }: { of: About; q: Raised }) {
       <p className="whitespace-pre-wrap break-words">{q.words}</p>
       <p className="ch-soft">
         {q.by === 'unnamed' ? '' : `${q.by}, `}
-        {dateWord(q.at.slice(0, 10))}. {q.study ? <>Kept in the study {q.study.name}.</> : 'Kept in this browser until you move it to a study.'}
+        {dateWord(q.at.slice(0, 10))}. {q.study ? <>Kept in the study {q.study.name}.</> : 'Saved in this browser until you move it to a study.'}
         {q.about !== of.about && <> It was asked of an earlier reading: {q.about}.</>}
       </p>
       <p className="ch-question-ways">

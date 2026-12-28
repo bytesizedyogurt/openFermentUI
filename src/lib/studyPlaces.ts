@@ -8,7 +8,7 @@ import { EDITION, siteOf } from '@/atlas/sites';
 import { readNumber } from './numbers';
 import type { ContextRecord } from './contexts';
 
-/** "reference sites of 26 December 2026": an edition of the directory in words, its number beside it when the day had several. */
+/** "reference sites of 26 December 2026": an edition of the directory in words, its number alongside it when the day had several. */
 export function editionWords(edition: string): string {
   const [day, nth] = edition.split('.');
   const on = new Date(`${day}T00:00:00Z`);
@@ -26,7 +26,7 @@ export interface StudyPlace {
   longitude: number;
   name: string;
   standing: Served['standing'];
-  /** What was asked beside figures of the map and kept in this study. */
+  /** What was asked alongside figures of the map and saved in this study. */
   questions: Served['questions'];
 }
 
@@ -65,7 +65,7 @@ const METRES: Record<string, number> = { m: 1, km: 1000, ft: 0.3048, mi: 1609.34
 /** How far across a record's place is, in metres; null where it states none. */
 export const acrossOf = (r: Pick<ContextRecord, 'span'>): number | null => (r.span && METRES[r.span.unit] ? r.span.value * METRES[r.span.unit] : null);
 
-/** The site a project's study stands at: the last one kept with a position. */
+/** The site a project's study is at: the last one saved with a position. */
 export const placeOf = (records: ContextRecord[]): ContextRecord | null =>
   records.reduce<ContextRecord | null>((at, r) => (r.kind === 'site' && r.latitude != null && r.longitude != null && (!at || r.at >= at.at) ? r : at), null);
 
@@ -86,11 +86,11 @@ export function siteWords(r: Pick<ContextRecord, 'name' | 'reference' | 'standin
 // ── a position a person writes ───────────────────────────────────────
 
 export const degrees = (n: number, digits = 4) => n.toFixed(digits).replace('-', '−');
-/** "42.36° N, 93.63° W": what a point says of itself. */
+/** "42.36° N, 93.63° W": what a point says about itself. */
 export const positionWords = (at: { latitude: number; longitude: number }, digits = 4) =>
   `${Math.abs(at.latitude).toFixed(digits)}° ${at.latitude < 0 ? 'S' : 'N'}, ${Math.abs(at.longitude).toFixed(digits)}° ${at.longitude < 0 ? 'W' : 'E'}`;
 
-/** A latitude and a longitude typed as two numbers, or with their letters; null where the words hold no position. */
+/** A latitude and a longitude typed as two numbers, or with their letters; null where the words have no position. */
 export function positionIn(words: string): { latitude: number; longitude: number } | null {
   const parts = words.trim().replace(/°/g, ' ').match(/^\s*([−+-]?[\d.]+)\s*([NS])?\s*[,;\s]\s*([−+-]?[\d.]+)\s*([EW])?\s*$/i);
   if (!parts) return null;

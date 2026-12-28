@@ -1,31 +1,27 @@
 """Cellulosic ethanol, version 0: openFerment's flowsheet, composed from the
-`biorefineries.cellulosic` factories (ADR-003, ADR-004; execution prompt §8.4).
+`biorefineries.cellulosic` factories (ADR-003, ADR-004).
 
-This file is the flowsheet's recipe in the SFF toolkit's model-directory
-shape (beside `environment.yaml` and `extended_metadata.yaml`): the toolkit's
-harness (`pisces_sff.export_model`) runs `load()` in the pinned environment
-where conda exists, and openFerment's flowsheet module
-(`flowsheets/cellulosic_ethanol_v0.py`) builds every case through
-`create_system`. It imports nothing of openFerment, so the harness needs
-BioSTEAM and biorefineries alone.
+This file is the flowsheet's recipe in the SFF toolkit's model-directory shape
+(alongside `environment.yaml` and `extended_metadata.yaml`): the toolkit's harness
+(`pisces_sff.export_model`) runs `load()` in the pinned environment where conda exists,
+and openFerment's flowsheet module (`flowsheets/cellulosic_ethanol_v0.py`) builds every
+case through `create_system`. It imports nothing of openFerment, so the harness needs
+BioSTEAM and biorefineries only.
 
-THE COMPOSITION IS THE PACKAGE'S. `create_system` runs the body of the
-package's own `create_cellulosic_ethanol_system` (the function its
-`SystemFactory` wraps) inside a `bst.System`, with the pretreatment factory
-and the fermentation kind chosen: the package's body calls
-`create_dilute_acid_pretreatment_system` and `create_cellulosic_fermentation_system`,
-and while it runs here those two names stand for the chosen factory (given
-the inlets it declares) and for the fermentation factory with the chosen
-kind. Every number the plant holds is the package's: its streams' defaults,
-the settings its body writes, its factories' defaults, its TEA
-(`create_cellulosic_ethanol_tea`, over the units its own `Biorefinery` counts
-outside the battery limits) and the tolerance its `Biorefinery` sets on a
-subsystem's recycle (the wastewater loop), both read from that class's code
-by `ast`. The
-package's own system declares the acid and ammonia inlets of dilute-acid
-pretreatment, and checks that each is used; another pretreatment leaves
-them unused, so the system is made here from the units the body builds,
-without that check.
+THE COMPOSITION IS THE PACKAGE'S. `create_system` runs the body of the package's own
+`create_cellulosic_ethanol_system` (the function its `SystemFactory` wraps) inside a
+`bst.System`, with the pretreatment factory and the fermentation kind chosen: the
+package's body calls `create_dilute_acid_pretreatment_system` and
+`create_cellulosic_fermentation_system`, and while it runs here those two names stand
+for the chosen factory (given the inlets it declares) and for the fermentation factory
+with the chosen kind. Every number the plant has is the package's: its streams'
+defaults, the settings its body writes, its factories' defaults, its TEA
+(`create_cellulosic_ethanol_tea`, over the units its own `Biorefinery` counts outside
+the battery limits) and the tolerance its `Biorefinery` sets on a subsystem's recycle
+(the wastewater loop), both read from that class's code by `ast`. The package's own
+system declares the acid and ammonia inlets of dilute-acid pretreatment, and checks that
+each is used; another pretreatment leaves them unused, so the system is made here from
+the units the body builds, without that check.
 
     pretreatment   dilute acid (the package's), hot water, AFEX, alkaline
     fermentation   IB (integrated bioprocess, the package's default) or SCF
@@ -131,9 +127,9 @@ def _chosen(pretreatment: str, fermentation: str):
 
 
 def create_system(pretreatment: str = PACKAGE_DEFAULT[0], fermentation: str = PACKAGE_DEFAULT[1]):
-    """The plant, unsimulated, and its TEA: the package's chemicals and
-    process settings, a flowsheet of its own, and the package's composition
-    with the chosen pretreatment and fermentation kind."""
+    """The plant, unsimulated, and its TEA: the package's chemicals and process settings,
+    its own flowsheet, and the package's composition with the chosen pretreatment and
+    fermentation kind."""
     import biosteam as bst
     from biorefineries import cellulosic
     from biorefineries.cellulosic import streams

@@ -1,6 +1,5 @@
-// App shell (OF-DES-001 §7.1): left rail + top utility bar + content region,
-// with the reviewer line, jobs tray, palette, and global shortcuts. The bare
-// address is the map (ADR-021), a whole screen of its own over the shell.
+// App shell: left rail + top utility bar + content region, with the reviewer line, jobs tray, palette, and global
+// shortcuts. The bare address is the map (ADR-021), its own whole screen over the shell.
 import { ProjectHome } from '@/screens/ProjectHome';
 import { FlowsheetPage } from '@/screens/FlowsheetPage';
 import Flowsheets from '@/screens/Flowsheets';
@@ -66,10 +65,9 @@ import RunbookLedger from '@/screens/RunbookLedger';
 // ── Route dispatch ─────────────────────────────────────────────────────
 
 /**
- * A screen that throws while rendering says so in words, and the rail, the
- * palette and every other screen keep working. Without it one bad render
- * blanks the whole app. Keyed by the screen at the call site, so moving to
- * another screen clears it, and moving within one remounts nothing.
+ * A screen that throws while rendering says so, and the rail, the palette and every other screen keep working.
+ * Without it one bad render blanks the whole app. Keyed by the screen at the call site, so moving to another screen
+ * clears it, and moving within one remounts nothing.
  */
 
 class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -97,7 +95,7 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error |
   }
 }
 
-/** Opens the project an address names. `elsewhere` while another is open; `unheld` once the service is known to hold no such project. */
+/** Opens the project an address names. `elsewhere` while another is open; `unheld` once the service is known to have no such project. */
 function useAddressedProject(route: Route) {
   const projectId = useStore((s) => s.projectId);
   const openProject = useStore((s) => s.openProject);
@@ -110,10 +108,10 @@ function useAddressedProject(route: Route) {
   const listed = elsewhere && !!projects?.some((p) => p.id === route.project);
   const unheld = elsewhere && projects !== null && !listed && readFor === route.project;
 
-  // A project's address opens the project (§8.5): the page reloads in it once the service's list holds it. A
-  // project the page's list leaves out may have been made since in another tab, so the list is read again, once;
-  // a project the service does not hold (gone, or mistyped) opens nothing, and the page stays in its own. A list
-  // the service still does not answer leaves the address to say, as a load of the address does: the page opens it.
+  // A project's address opens the project: the page reloads in it once the service's list has it. A project the
+  // page's list leaves out may have been made since in another tab, so the list is read again, once; a project the
+  // service does not hold (gone, or mistyped) opens nothing, and the page stays in its own. A list the service still
+  // does not answer leaves the address to say, as a load of the address does: the page opens it.
   useEffect(() => {
     if (!elsewhere || !route.project) return;
     if (listed) {
@@ -147,9 +145,8 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   const [a, b, c, d, e] = route.segments;
   const { projectId, projectsProblem, elsewhere, unheld } = opening;
 
-  // §8 — an old path lands on the new screen rather than the not-found page.
-  // Replace rather than push, so Back does not bounce the reader between the
-  // dead path and the live one.
+  // An old path lands on the new screen rather than the not-found page. Replace rather than push, so Back does not
+  // bounce the reader between the dead path and the live one.
   const redirect = redirectFor(route.path);
   useEffect(() => {
     if (!redirect) return;
@@ -165,7 +162,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
     );
   }
 
-  // ── the destinations, and what each one owns (OF-BLD-008 §3) ────────
+  // ── the destinations, and what each one owns ────────
   // Sub-views are paths UNDER their owner, so a URL says where a thing lives:
   // /geneos/hosts/cw15 rather than /organisms/cw15. Nothing was deleted —
   // every screen below is the same file it was, mounted somewhere else.
@@ -212,13 +209,13 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
     );
   }
   // ADR-019 — a project opens on its sheet; /sheet/<record>?ref= is a link to one place on one record. The
-  // conversation-first home stands at /overview.
+  // conversation-first home is at /overview.
   if (route.project && (!a || a === 'sheet')) return <SheetScreen project={route.project} recordId={a ? b : undefined} at={route.query.get('ref') ?? undefined} />;
   if (a === 'overview') return route.project ? <ProjectHome project={route.project} /> : <Home />;
   if (!a || a === 'projects') return <Home />;
   if (a === 'flowsheets') return b ? <FlowsheetPage recordId={b} /> : <Flowsheets />;
-  // alpha 2.2 E.8 — the project's catalogues, a tab a kind: /catalogues (the strains), /catalogues/products,
-  // /catalogues/skills, /catalogues/lessons.
+  // The project's catalogues, a tab a kind: /catalogues (the strains), /catalogues/products, /catalogues/skills,
+  // /catalogues/lessons.
   if (a === 'catalogues') return <Catalogues view={b} />;
   switch (a) {
     case 'intake':
@@ -236,7 +233,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
         );
       if (b === 'compare') return <Compare />;
       if (b === 'witness') return <Witness />;
-      // 'search' and 'artifacts' are reserved second segments (OF-BLD-014 E.3).
+      // 'search' and 'artifacts' are reserved second segments.
       if (b === 'search') return <BioRepoSearch />;
       if (b === 'artifacts') return <BioRepoArtifacts artifactId={c} />;
       return <BioRepo />;
@@ -248,29 +245,22 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       if (b === 'hosts' && c) return <StrainPage strainId={c} />;
       return <GeneOS />;
     case 'fermos':
-      // OF-BLD-011 §3 moved the strain catalogue to geneOS. 'simulate',
-      // 'vessel' and 'forecast' are reserved second segments (OF-BLD-020
-      // §3.3): FermOS reads the path and shows the view; nothing under it
-      // takes an id.
+      // OF-BLD-011 §3 moved the strain catalogue to geneOS. 'simulate', 'vessel' and 'forecast' are reserved second
+      // segments: FermOS reads the path and shows the view; nothing under it takes an id.
       return <FermOS />;
     case 'pureos':
-      // OF-BLD-019 §4.1 — 'train' is a reserved second segment: the units of
-      // the run Proforma priced, by scenario id or the run's artifact id. With
-      // no id it is the front page, which lists the trains on file.
+      // 'train' is a reserved second segment: the units of the run Proforma priced, by scenario id or the run's
+      // artifact id. With no id it is the front page, which lists the trains on file.
       if (b === 'train') return c ? <PureOSTrain scenarioId={c} /> : <PureOS />;
-      // OF-BLD-020 §5.3 — 'build' is reserved too: the Builder, a saved
-      // train by its id, `new` (or nothing) for a fresh one. Keyed by id, so
-      // a train opened over another starts from its own state.
+      // 'build' is reserved too: the Builder, a saved train by its id, `new` (or nothing) for a fresh one. Keyed by
+      // id, so a train opened over another starts from its own state.
       if (b === 'build') return <PureOSBuilder key={c ?? 'new'} trainId={c ?? 'new'} />;
       return <PureOS />;
     case 'proforma':
       if (b === 'scenario' && c) return <ProformaScenario scenarioId={c} />;
-      // OF-BLD-019 §3.3 — 'reference' is a reserved second segment: a
-      // reference plant's page by its id on the library shelf (alpha 2.2 D8);
-      // with no id, the index, whose Reference runs row lists them.
-      // Keyed by id (OF-BLD-019 §3.R, findings 13, 24): a run still in flight
-      // when the reader moves to the other reference lands on the page that
-      // asked, never on this one.
+      // 'reference' is a reserved second segment: a reference plant's page by its id on the library shelf; with no
+      // id, the index, whose Reference runs row lists them. Keyed by id: a run still in flight when the reader moves
+      // to the other reference lands on the page that asked, never on this one.
       if (b === 'reference') return c ? <ProformaReference key={c} plantId={c} /> : <Proforma />;
       // Execution prompt §9.1 step 5 — 'studies', 'runs' and 'comparisons' are
       // reserved too: the project's studies, an engine run by its id, a
@@ -288,30 +278,27 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
         if (c && d === 'edit') return <ProtocolEditor protocolId={c} />;
         return c ? <ProtocolDetail protocolId={c} /> : <Protocols />;
       }
-      // A deposition's /bench records the readings alone, a full-screen takeover like a protocol's run (alpha 2.2 C.5).
+      // A deposition's /bench records the readings only, a full-screen takeover like a protocol's run.
       if (b === 'depositions') {
         if (c && d === 'bench') return <DepositionBench key={c} depositionId={c} />;
         return c ? <DepositionDetail depositionId={c} /> : <Depositions />;
       }
-      // OF-BLD-014 §9.3 — 'ledger' is reserved too: a runbook with that id would be unreachable.
+      // 'ledger' is reserved too: a runbook with that id would be unreachable.
       if (b === 'ledger') return <RunbookLedger />;
       return b ? <RunbookDetail runbookId={b} /> : <Runbooks />;
     case 'primer':
-      // A lesson is an entry of the project's lesson catalogue (alpha 2.2 E.12),
-      // addressed by its id alone: /primer/<lesson>. An address of the module
-      // era, /primer/<module>/<lesson>, still reaches the lesson its last part
-      // names. 'path' and 'practice' are reserved before the lesson lookup
-      // (OF-BLD-013 §3.3, §4.3), so a lesson that took either as an id would be
+      // A lesson is an entry of the project's lesson catalogue, addressed by its id only: /primer/<lesson>. An
+      // address of the module era, /primer/<module>/<lesson>, still reaches the lesson its last part names. 'path'
+      // and 'practice' are reserved before the lesson lookup, so a lesson that took either as an id would be
       // unreachable.
       if (b === 'path') return <PrimerPath />;
       if (b === 'practice') return <PrimerPractice id={c} />;
       if (b) return <PrimerLesson key={c ?? b} lessonId={c ?? b} />;
       return <Primer />;
     case 'guild':
-      // OF-BLD-013 §1.4. 'matrix', 'people', 'skills' and 'checks' are
-      // reserved second segments; the review queue keeps /guild itself, so
-      // every link into it that exists today still lands on it. A check's
-      // /run is the bench, a full-screen takeover like Deposition (§5.4).
+      // 'matrix', 'people', 'skills' and 'checks' are reserved second segments; the review queue keeps /guild itself,
+      // so every link into it that exists today still lands on it. A check's /run is the bench, a full-screen
+      // takeover like Deposition.
       if (b === 'matrix') return <GuildMatrix />;
       if (b === 'people') return <GuildPeople personId={c} />;
       if (b === 'skills') return <GuildSkills skillId={c} />;
@@ -342,7 +329,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   }
 }
 
-// ── Help sheet (§9.6, Appendix A) ──────────────────────────────────────
+// ── Help sheet (Appendix A) ──────────────────────────────────────
 
 function HelpSheet() {
   const open = useStore((s) => s.ui.helpOpen);
@@ -430,24 +417,21 @@ export default function App() {
     route.segments[0] === 'runbooks' &&
     ((route.segments[1] === 'protocols' && route.segments[3] === 'run') ||
       (route.segments[1] === 'depositions' && route.segments[3] === 'bench'));
-  // A witnessed check at the bench (OF-BLD-013 §5.4) takes the screen the same way.
+  // A witnessed check at the bench takes the screen the same way.
   const inBenchCheck = !!route && route.segments[0] === 'guild' && route.segments[1] === 'checks' && route.segments[3] === 'run';
 
-  // Restore the Durable tier before anything reads it (OF-BLD-006 §4.6).
-  // Asynchronous and best-effort: if IndexedDB is unavailable the app runs on
-  // memory and Settings says so, rather than blocking the screen on storage.
+  // Restore the Durable tier before anything reads it. Asynchronous and best-effort: if IndexedDB is unavailable the
+  // app runs on memory and Settings says so, rather than blocking the screen on storage.
   useEffect(() => {
-    // alpha 2.0 (ADR-005) — the projects first, so every later call to the
-    // service names the open one; then the service's overlay, applied when
-    // the service answers and silent when it does not, the project's strains,
-    // products, skills and lessons from its catalogues (alpha 2.2 E.9, E.12)
-    // and its protocols (ADR-017); then, with what this browser still owes the
-    // service read, the open project's rows.
+    // alpha 2.0 (ADR-005) — the projects first, so every later call to the service names the open one; then the
+    // service's overlay, applied when the service returns and silent when it does not, the project's strains,
+    // products, skills and lessons from its catalogues and its protocols (ADR-017); then, with what this browser
+    // still owes the service read, the open project's rows.
     const projects = loadProjects();
     void projects.then(() => hydrateOverlay());
     void projects.then(() => hydrateCatalogues());
     void projects.then(() => hydrateProtocols());
-    // The snapshot is read once the project list has settled, so the page takes the owed writes of the project it
+    // The snapshot is read once the project list has settled, so the page takes the unsent writes of the project it
     // has open (durable.ts, owedGuild).
     void projects.then(() => hydrateDurable()).then(() => hydrateProjectState());
   }, [hydrateDurable, hydrateOverlay, loadProjects, hydrateProjectState, hydrateCatalogues, hydrateProtocols]);
@@ -528,7 +512,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      // The map has keys of its own, and these places are the shell's.
+      // The map has its own keys, and these places are the shell's.
       if (covered) return;
       const typing =
         el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.tagName === 'SELECT' || el?.isContentEditable;
@@ -567,7 +551,7 @@ export default function App() {
         setUI({ helpOpen: true });
       } else if (e.key.toLowerCase() === 'g' && !e.shiftKey) {
         setGPressed(true);
-        // The sheet has keys of its own, and leaves the second key of a chord alone.
+        // The sheet has its own keys, and leaves the second key of a chord only.
         document.documentElement.dataset.chord = 'g';
         window.setTimeout(() => {
           setGPressed(false);
@@ -584,8 +568,8 @@ export default function App() {
   }, [covered, gPressed, setUI, ui.density, ui.theme]);
 
 
-  // Deposition is a full-screen takeover (§8.12) — a tablet at the bench has
-  // no room for a rail, and nothing on it should compete with the step.
+  // Deposition is a full-screen takeover — a tablet at the bench has no room for a rail, and nothing on it should
+  // compete with the step.
   if (!atlas && (inDeposition || inBenchCheck)) {
     return (
       <>

@@ -1,12 +1,11 @@
-"""A drawn diagram replays (OF-BLD-019 §7.R, finding 5).
+"""A drawn diagram replays.
 
-BioSTEAM names every node of its digraph `str(hash(obj))`, an object's
-address, so two builds of the same plant hand Graphviz different names and
-Graphviz writes each into the SVG (a node's `<title>` and comment, an edge's
-`a->b`). A kept run's output hash took that SVG whole, so a drawn reference
-run never replayed identically. The worker now renames the nodes by their
-order in the digraph before Graphviz draws it: the drawing is a function of
-the plant alone.
+BioSTEAM names every node of its digraph `str(hash(obj))`, an object's address, so two
+builds of the same plant hand Graphviz different names and Graphviz writes each into the
+SVG (a node's `<title>` and comment, an edge's `a->b`). A saved run's output hash took
+that SVG whole, so a drawn reference run never replayed identically. The worker now
+renames the nodes by their order in the digraph before Graphviz draws it: the drawing is
+a function of the plant only.
 """
 from __future__ import annotations
 

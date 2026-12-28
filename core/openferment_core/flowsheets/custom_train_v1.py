@@ -5,11 +5,11 @@
     process water ┘          │ (air, when it is aerated)            └─ every other outlet
                              └─ vent
 
-Not built once and kept by its name, as the other scenario flowsheets are:
-its structure is data, the Proforma worker hands it in (`build(structure,
-unit_class)`, through the `run` op's `structure`), and the worker keeps a
-built plant per structure. The structure is the service's
-(core/openferment_core/composite.py), read from two kept artifacts:
+Not built once and saved by its name, as the other scenario flowsheets are: its
+structure is data, the Proforma worker hands it in (`build(structure, unit_class)`,
+through the `run` op's `structure`), and the worker keeps a built plant per structure.
+The structure is the service's (core/openferment_core/composite.py), read from two saved
+artifacts:
 
     fermenter   a `fermos.vessel` design: its BioSTEAM class
                 (`AeratedBioreactor` or `NRELAnaerobicBatchBioreactor`), its
@@ -20,33 +20,30 @@ built plant per structure. The structure is the service's
                 rebuilt by `flowsheets/vessel.make_unit`, the function the
                 design itself is built with
     train       a `pureos.train_run`: each unit's catalogue type, values,
-                outlets and side flows as that run held them, built by
-                `flowsheets/train.Built` on the fermenter's beer (the train's
-                own inlet is not an input here: the beer is its inlet)
+                outlets and side flows as that run had them, built by
+                `flowsheets/train.Built` on the fermenter's beer (the train's own inlet
+                is not an input here: the beer is its inlet)
     finance     the values a person set in the panel's Finance group, by key;
                 every other parameter of the dry-grind corn plant's TEA is the
                 package's own `default_tea_parameters`, read here from the
                 package and handed to `biorefineries.corn.create_tea`
 
-THE REACTION IS THE VESSEL'S, AT THE BOUND YIELD. A case sets the
-conversion so the ethanol made per gram of glucose fed is the scenario's
-bound yield: an aerated vessel's one reaction (glucose and oxygen to cells,
-ethanol, carbon dioxide and water, per glucose used, its oxygen scaled as the
-design scaled it) at the yield over the ethanol it makes of a gram of glucose
-used; the NREL vessel's two in parallel, glucose to two ethanol and two
-carbon dioxide at the yield over that reaction's theoretical yield (thermosteam's
-molecular weights), beside the cells' reaction at the share of the glucose the
-design gave it. A yield the reaction cannot reach is a case the flowsheet
-cannot hold, said so. The batch time is the titre over the productivity, as
-the ethanol flowsheet's is; the reacting time the vessel was designed for is
-read back beside it.
+THE REACTION IS THE VESSEL'S, AT THE BOUND YIELD. A case sets the conversion so the
+ethanol made per gram of glucose fed is the scenario's bound yield: an aerated vessel's
+one reaction (glucose and oxygen to cells, ethanol, carbon dioxide and water, per
+glucose used, its oxygen scaled as the design scaled it) at the yield over the ethanol
+it makes of a gram of glucose used; the NREL vessel's two in parallel, glucose to two
+ethanol and two carbon dioxide at the yield over that reaction's theoretical yield
+(thermosteam's molecular weights), alongside the cells' reaction at the share of the
+glucose the design gave it. A yield the reaction cannot reach is a case the flowsheet
+cannot hold, said so. The batch time is the titre over the productivity, as the ethanol
+flowsheet's is; the reacting time the vessel was designed for is read back alongside it.
 
-Every case sets BioSTEAM's default utility prices and plant cost index, as
-the other scenario flowsheets do, empties the train's recycles and the NREL
-vessel's vent (which that class never empties of itself), and starts the
-TEA's price solve from nothing, so a case gives one answer whatever ran
-before. BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE: it runs in the worker
-alone (test_workers holds flowsheets/ to that).
+Every case sets BioSTEAM's default utility prices and plant cost index, as the other
+scenario flowsheets do, empties the train's recycles and the NREL vessel's vent (which
+that class never empties of itself), and starts the TEA's price solve from nothing, so a
+case gives one answer whatever ran before. BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE:
+it runs in only the worker (test_workers holds flowsheets/ to that).
 
 Rule 1: no number in this file but zero and one (an AST test holds it).
 Every value is the service's, named in the run's basis, or the package's or
@@ -151,8 +148,8 @@ def tea_parameters(finance: dict[str, Any]) -> dict[str, Any]:
 
 
 def tea_values(tea: Any, keys: list[str]) -> dict[str, float]:
-    """Each panel key's value as the TEA object holds it after a case, a
-    number (a word, the depreciation schedule, is in the basis alone)."""
+    """Each panel key's value as the TEA object holds it after a case, a number (a word,
+    the depreciation schedule, is in the basis only)."""
     out: dict[str, float] = {}
     for key in keys:
         base, _, part = key.partition(SEP)
@@ -216,7 +213,7 @@ class _Reaction:
             if x + self.growth_share > 1:
                 raise Infeasible("yield", f"the theoretical yield is {self.per_glucose:.6g} g g⁻¹, and the vessel's "
                                           f"cells take {self.growth_share:.6g} of the glucose")
-            # A parallel reaction holds its own copy of each conversion: the
+            # A parallel reaction has its own copy of each conversion: the
             # fermentation is its first.
             self.rxn.X[0] = x
         return x
@@ -350,16 +347,14 @@ def _per_contained(stream_price: float, stream: Any, chemical: str) -> float:
 
 
 class _PricedPerContained:
-    """The train's product stream as `parts` hands it to the worker, priced
-    per kg of the product it contains, the flow the run's price is per.
-    `price` reads the stream's own price (BioSTEAM's, per kg of the whole
-    stream) on that basis, and setting it sets the stream's own price to the
-    same money a year; every other attribute is the stream's. So the price
-    the worker sets on the product while it reads the run's tables, the TEA's
-    sales at that price, and the cost card's lines, each divided by the
-    product contained, stand on one basis: the lines sum to the card's
-    product price, and that price is the run's base-case price (bug hunt
-    H4-02)."""
+    """The train's product stream as `parts` hands it to the worker, priced per kg of the
+    product it contains, the flow the run's price is per. `price` reads the stream's own
+    price (BioSTEAM's, per kg of the whole stream) on that basis, and setting it sets
+    the stream's own price to the same money a year; every other attribute is the
+    stream's. So the price the worker sets on the product while it reads the run's
+    tables, the TEA's sales at that price, and the cost card's lines, each divided by
+    the product contained, are based on one basis: the lines sum to the card's product
+    price, and that price is the run's base-case price (bug hunt H4-02)."""
 
     def __init__(self, stream: Any, chemical: str) -> None:
         self._stream, self._chemical = stream, chemical

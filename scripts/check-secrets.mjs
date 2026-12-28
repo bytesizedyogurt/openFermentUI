@@ -1,5 +1,5 @@
 /**
- * Secret containment (OF-BLD-007 §11).
+ * Secret containment.
  *
  * The first stage of `pnpm verify`, because everything after it is worthless if
  * a key has already leaked. Three separate things can go wrong and this checks
@@ -14,10 +14,10 @@
  *   3. A key is committed anywhere. Scans every tracked file for the key
  *      prefix — a leaked key in a test fixture is as leaked as one in main.
  *
- * The database address (alpha 2.0, ADR-001) carries a password: the browser
- * never names it or holds one, and no tracked file holds a password for a
- * database anywhere but loopback. The development role in compose.yaml
- * answers on 127.0.0.1 alone, so its password guards nothing worth hiding.
+ * The database address (alpha 2.0, ADR-001) has a password: the browser never
+ * names it or has one, and no tracked file has a password for a database
+ * anywhere but loopback. The development role in compose.yaml answers on
+ * 127.0.0.1 only, so its password guards nothing worth hiding.
  *
  * Runs offline, needs no key, and passes whether or not core/.env exists.
  */

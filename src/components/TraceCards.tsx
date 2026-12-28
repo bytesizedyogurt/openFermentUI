@@ -1,10 +1,9 @@
-// The live trace (execution prompt §8.5): every event on the project's stream
-// (lib/events.ts) becomes a card at once. A worker job shows its state and how
-// long it has run, the way a lab shows an incubator's clock; a Postdoc turn
-// shows its question, each tool it called and how many hits came back; an
-// artifact kept shows its tool and its provenance. Each card links to the
-// record the tables keep. Nothing here computes a number: the counts and the
-// marks are the service's.
+// The live trace: every event on the project's stream (lib/events.ts) becomes
+// a card at once. A worker job shows its state and how long it has run, the
+// way a lab shows an incubator's clock; a Postdoc turn shows its question,
+// each tool it called and how many hits came back; an artifact kept shows its
+// tool and its provenance. Each card links to the record the tables keep.
+// Nothing here computes a number: the counts and the marks are the service's.
 import { useEffect, useMemo, useState } from 'react';
 import { Box, Cpu, MessageSquare } from 'lucide-react';
 import { watchEvents, type ServiceEvent } from '@/lib/events';
@@ -205,7 +204,7 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
           ? `${card.steps} step${card.steps === 1 ? '' : 's'} so far`
           : card.state === 'declined'
             ? 'Declined, in words'
-            : `${card.claims ?? 0} claim${card.claims === 1 ? '' : 's'} kept`}
+            : `${card.claims ?? 0} claim${card.claims === 1 ? '' : 's'} in the answer`}
       </div>
     </Card>
   );

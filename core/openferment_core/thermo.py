@@ -8,27 +8,24 @@ it, and talks to it only through the worker's JSON contract.
 
 A QUESTION NAMES A MIXTURE ON FILE, NEVER A NUMBER. Two kinds:
 
-- a stream of a kept run: the run's artifact id and the stream's id, the run
-  a Proforma run or any run a train's inlet reads a stream of (`STREAM_RUNS`:
-  a reference run, a pureOS train run, a library plant's run). Its
-  composition, temperature, pressure and phase are the stream table's row
-  (`proforma.tables_of`), and the run is the answer's source, so the run's
-  provenance enters the answer's.
-- a preset the service fills:
-  `ethanol-water-azeotrope` — the composition at which the library's own
-  vapour-liquid equilibrium gives a vapour of the liquid's composition, at the
-  library's default pressure, found in the worker;
-  `beer-at-titre-of` an ethanol titre record — the record's own value through
-  units.py into kg m⁻³, and in the worker the water–ethanol mass fraction at
-  which that much ethanol stands in a cubic metre of the mixture at the
-  mixture's own density. The record is a source, so its provenance enters.
-  The beer's cells, residual sugar and dissolved CO2 are not in it, and the
+- a stream of a saved run: the run's artifact id and the stream's id, the run a Proforma
+  run or any run a train's inlet reads a stream of (`STREAM_RUNS`: a reference run, a
+  pureOS train run, a library plant's run). Its composition, temperature, pressure and
+  phase are the stream table's row (`proforma.tables_of`), and the run is the answer's
+  source, so the run's provenance enters the answer's.
+- a preset the service fills: `ethanol-water-azeotrope` — the composition at which the
+  library's own vapour-liquid equilibrium gives a vapour of the liquid's composition, at
+  the library's default pressure, found in the worker; `beer-at-titre-of` an ethanol
+  titre record — the record's own value through units.py into kg m⁻³, and in the worker
+  the water–ethanol mass fraction at which that much ethanol is in a cubic metre of the
+  mixture at the mixture's own density. The record is a source, so its provenance
+  enters. The beer's cells, residual sugar and dissolved CO2 are not in it, and the
   answer says so.
 
-A temperature or pressure the question does not carry is the library's own
-Stream default, said so in the basis and the answer. Every number the answer
-holds is the library's, in the library's units; a chemical the library lacks
-refuses the whole question in words naming it (`ThermoRefused`).
+A temperature or pressure the question does not carry is the library's own Stream
+default, said so in the basis and the answer. Every number the answer has is the
+library's, in the library's units; a chemical the library lacks refuses the whole
+question with a message naming it (`ThermoRefused`).
 
 The answer is one `thermo_props` artifact (`artifacts.compute`): its basis
 names the library and its version, every input with its source, and its
@@ -36,23 +33,22 @@ provenance is `basis_provenance`'s: `computed` for a preset of conventions,
 the weakest of that and the record or the run otherwise.
 
     POST /api/thermo/props   computes (or returns the stored answer): the
-                             artifact beside what it holds (ThermoPropsAnswer)
+                             artifact alongside what it holds (ThermoPropsAnswer)
     GET  /api/thermo/props   the stored answer for the same question, as the
                              same pair, or none; it starts no simulator
 
-A PRODUCT'S VOLATILITY is its own question and its
-own artifact tool, `volatility`, beside `thermo_props`, so the contract above
-is unchanged. `volatility(product)` names a product by id; `CHEMICALS` maps
-it to the library's own name for it (ethanol → Ethanol), and a product with no
-name there is missing, never guessed (`VolatilityMissing`, a 404). The worker
-(op `volatility`) reads the library's normal boiling point (`Tb`) of the
-chemical and of water, and searches the pair for a minimum-boiling azeotrope
-at the library's default pressure with the search the
-`ethanol-water-azeotrope` preset runs, generalised to the named chemical and
-water: one found is the composition and temperature the library gives; none
-found is said with the grid searched (`AZEOTROPE_SEARCH`, a convention named
-in the basis). A chemical the library lacks is refused in words naming it
-(`ThermoRefused`, a 422). pureOS's proposer (§7.2) reads it.
+A PRODUCT'S VOLATILITY is its own question and its own artifact tool, `volatility`,
+alongside `thermo_props`, so the contract above is unchanged. `volatility(product)`
+names a product by id; `CHEMICALS` maps it to the library's own name for it (ethanol →
+Ethanol), and a product with no name there is missing, never guessed
+(`VolatilityMissing`, a 404). The worker (op `volatility`) reads the library's normal
+boiling point (`Tb`) of the chemical and of water, and searches the pair for a
+minimum-boiling azeotrope at the library's default pressure with the search the
+`ethanol-water-azeotrope` preset runs, generalised to the named chemical and water: one
+found is the composition and temperature the library gives; none found is said with the
+grid searched (`AZEOTROPE_SEARCH`, a convention named in the basis). A chemical the
+library lacks is refused with a message naming it (`ThermoRefused`, a 422). pureOS's
+proposer reads it.
 
     POST /api/thermo/volatility   {product}: computes (or returns the stored answer)
     GET  /api/thermo/volatility   ?product=: the stored answer, or none; it
@@ -91,15 +87,15 @@ PROPERTIES = (
 )
 BEER_LEAVES_OUT = ("the beer here is water and ethanol at the record's titre: its cells, residual sugar and dissolved "
                    "CO2 are not in it")
-# The version that ends the library's words in an answer (`thermosteam
-# 0.54.2`, as the worker writes them): a label leaves it out, since the basis's
-# `library` input carries it and a label is what a claim may copy word for word,
-# which holds no number (OF-BLD-020 §7.R, finding 33).
+# The version that ends the library's words in an answer (`thermosteam 0.54.2`,
+# as the worker writes them): a label leaves it out, since the basis's `library`
+# input carries it and a label is what a claim may copy word for word, which has
+# no number.
 _TRAILING_VERSION = re.compile(r"\s+v?\d[\w.+!-]*$")
 
 
 class ThermoRefused(ValueError):
-    """The question cannot be answered as asked, in words."""
+    """The question cannot be answered as asked, with the reason."""
 
 
 class ThermoNotFound(LookupError):
@@ -133,8 +129,8 @@ def _library_input() -> BasisInput:
 
 
 def question(req: ThermoPropsRequest) -> tuple[str, dict[str, str]]:
-    """(kind, its ids), or `ThermoRefused` saying what a question names.
-    `beer-at-titre-of <record id>` in the preset alone is read as the two."""
+    """(kind, its ids), or `ThermoRefused` saying what a question names. `beer-at-titre-of
+    <record id>` in only the preset is read as the two."""
     aid, sid = (req.artifactId or "").strip(), (req.streamId or "").strip()
     preset, rid = (req.preset or "").strip(), (req.recordId or "").strip()
     if preset.startswith(BEER + " ") and not rid:
@@ -183,12 +179,12 @@ def _row(art: Artifact, sid: str):
     if row is None:
         have = ", ".join(s.id for s in t.streams[:12]) + (" and more" if len(t.streams) > 12 else "")
         raise ThermoNotFound(f"run {art.id} has no stream {sid!r}" + (f"; its streams are {have}" if have else
-                                                                       "; it kept no stream table"))
+                                                                       "; it has no stream table"))
     if not any(v > 0 for v in row.massFlows.values()):
         raise ThermoRefused(f"stream {sid} of run {art.id} carries nothing in the run's base case")
     if row.phase not in ("l", "g", "s"):
-        raise ThermoRefused(f"stream {sid} of run {art.id} is in phases {row.phase!r}, and the stream table keeps no "
-                            "split by phase; thermosteam is asked about one phase and not asked to guess the split")
+        raise ThermoRefused(f"stream {sid} of run {art.id} is in phases {row.phase!r}, and the stream table "
+                            "has no split by phase; thermosteam is asked about one phase and not asked to guess the split")
     return row, t.tableUnits
 
 
@@ -197,13 +193,13 @@ def _record(rid: str, pool: Any) -> dict[str, Any]:
 
     r = pool.record(rid) if pool is not None else None
     if r is None:
-        raise ThermoNotFound(f"no record {rid!r} is in the evidence pool this reads: an ethanol titre extracted from a "
-                             "paper the project holds and anchored to its sentence fills this")
+        raise ThermoNotFound(f"no record {rid!r} is in the evidence pool this reads: an ethanol titre extracted from "
+                             "a paper in this project and anchored to its sentence fills this")
     if r.get("field") != TITRE_FIELD:
         raise ThermoRefused(f"record {rid} is a {r.get('field')}, not an ethanol titre ({TITRE_FIELD}); "
                             f"{BEER} reads a titre")
     if not isinstance(r.get("value"), (int, float)) or isinstance(r.get("value"), bool):
-        raise ThermoRefused(f"record {rid} holds no number to read")
+        raise ThermoRefused(f"record {rid} has no number to read")
     unit = r.get("unit") or units.field(TITRE_FIELD)["canonicalUnit"]
     try:
         units.convert(float(r["value"]), unit, KG_M3)
@@ -273,8 +269,8 @@ def _number(i: BasisInput | None) -> float | None:
 
 
 def _compute(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
-    """The answer, from the basis alone: the worker's `thermo_props` on the
-    mixture the basis names. Pure, so a replay recomputes it."""
+    """The answer, from the basis only: the worker's `thermo_props` on the mixture the
+    basis names. Pure, so a replay recomputes it."""
     from . import proforma, units
     from .workers import WorkerError
 
@@ -341,9 +337,8 @@ def props(req: ThermoPropsRequest, pool: Any = None) -> Artifact:
 
 
 def stored(req: ThermoPropsRequest, pool: Any = None) -> Artifact | None:
-    """The answer stored for this question, or None: a read, which starts no
-    simulator. Its provenance is worked out from its inputs as they stand
-    now, as an artifact row's is."""
+    """The answer stored for this question, or None: a read, which starts no simulator. Its
+    provenance is worked out from its inputs as they are now, as an artifact row's is."""
     from . import artifacts
     from .basis import basis_provenance
 
@@ -364,10 +359,10 @@ def output_of(art: Artifact) -> ThermoProps:
 
 
 def evidence_of(art: Artifact) -> list[Evidence]:
-    """One Evidence a property the library answered, each citable by its own
-    id (`<artifact id>:<property>`) and each carrying the artifact's basis, so
-    a claim cites the one value it rests on. Its label names the library and
-    not its version, which the basis holds."""
+    """One Evidence a property the library answered, each citable by its own id (`<artifact
+    id>:<property>`) and each carrying the artifact's basis, so a claim cites the one
+    value it depends on. Its label names the library and not its version, which the
+    basis has."""
     from . import artifacts
 
     o = output_of(art)
@@ -385,7 +380,7 @@ def evidence_of(art: Artifact) -> list[Evidence]:
     return out
 
 
-# ── a product's volatility (OF-BLD-020 §7.1, D12) ───────────────────────
+# ── a product's volatility ───────────────────────
 
 VOLATILITY = "volatility"
 VOLATILITY_WORDS = "thermo volatility 1"
@@ -458,8 +453,8 @@ def volatility_inputs(product: str) -> list[BasisInput]:
 
 
 def _compute_volatility(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
-    """The answer, from the basis alone: the worker's `volatility` on the
-    chemical and the partner the basis names. Pure, so a replay recomputes it."""
+    """The answer, from the basis only: the worker's `volatility` on the chemical and the
+    partner the basis names. Pure, so a replay recomputes it."""
     from . import proforma
     from .workers import WorkerError
 
@@ -523,11 +518,11 @@ def volatility_of(art: Artifact) -> Volatility:
 
 
 def volatility_evidence(art: Artifact) -> list[Evidence]:
-    """One Evidence a property the library answered (`<artifact id>:<key>`),
-    each carrying the artifact's basis. Whether an azeotrope was found is its
-    own evidence, its value the words `found` or `none found`; a property the
-    library could not give is no evidence. A label names the library and not
-    its version, which the basis holds, so a claim may copy it word for word."""
+    """One Evidence a property the library answered (`<artifact id>:<key>`), each carrying
+    the artifact's basis. Whether an azeotrope was found is its own evidence, its value
+    the words `found` or `none found`; a property the library could not give is no
+    evidence. A label names the library and not its version, which the basis has, so a
+    claim may copy it word for word."""
     from . import artifacts
 
     o = volatility_of(art)

@@ -1,14 +1,11 @@
-"""Postdoc's evaluation set (postdoc/evaluate.py; execution prompt §10 stage
-6.4), offline.
+"""Postdoc's evaluation set (postdoc/evaluate.py), offline.
 
-The worker is test_tools_study's priced STAND-IN and the model the
-evaluation's own (`evaluate.StandIn`). The default questions are kept in the
-project once; a run asks each through the loop as a turn of a conversation,
-the follow-up in the conversation of the question it follows, reading its
-history from the service; each is scored on the tools it reached, what its
-claims cite, its labelled estimate and the claims dropped for a number, and
-kept. The stand-in is named wherever a model is: the estimate it types, the
-scenario it keeps.
+The worker is test_tools_study's priced STAND-IN and the model the evaluation's own (`evaluate.StandIn`).
+The default questions are saved in the project once; a run asks each through the loop as a turn of a
+conversation, the follow-up in the conversation of the question it follows, reading its history from the
+service; each is scored on the tools it reached, what its claims cite, its labelled estimate and the
+claims dropped for a number, and kept. The stand-in is named wherever a model is: the estimate it types,
+the scenario it keeps.
 """
 from __future__ import annotations
 
@@ -78,7 +75,7 @@ def test_the_scores_are_computed_from_the_plan():
                                                           "bareNumbers": 1.0}
 
 
-# ── alpha 2.1 stage C: the owner's twelve, tags and the judge ──────────
+# ── The owner's twelve, tags and the judge ──────────
 
 
 def test_the_owners_twelve_and_the_bases_two_are_a_suite_of_their_own():
@@ -96,7 +93,7 @@ def test_the_owners_twelve_and_the_bases_two_are_a_suite_of_their_own():
         evaluate.seed(suite="nonesuch")
 
 
-# ── alpha 2.2 stage C: the base's two (the prompt's §5, questions 13 and 14) ──
+# ── The base's two (the prompt's questions 13 and 14) ──
 
 
 def _core_engines() -> set[str]:
@@ -119,9 +116,8 @@ def test_question_13_expects_the_engine_reads_and_every_engine_the_core_register
 
 
 def test_question_13_seeded_expects_every_engine_the_registry_holds_the_cores_three_among_them(monkeypatch):
-    """alpha 2.2 D0.12: an engine installed beside the core is expected
-    beside the core's three when the suite is seeded; the code names the
-    core's three alone."""
+    """An engine installed alongside the core is expected alongside the core's three when the suite is
+    seeded; the code names the core's three only."""
     from importlib.metadata import EntryPoint
 
     from openferment_core.engine import registry
@@ -277,7 +273,7 @@ def test_a_run_is_tagged_timed_judged_and_judged_again(worker):
     assert s["judges"]["judge-one"]["coverage"] == 0.5 and s["judges"]["judge-two"]["answers"] == 0.5
 
 
-# ── alpha 2.2 F.2a: what the model comparison reads ─────────────────────
+# ── What the model comparison reads ─────────────────────
 
 OPUS, SONNET = "claude-opus-5-5", "claude-sonnet-5-5"
 
@@ -300,8 +296,8 @@ def test_a_run_keeps_its_first_steps_its_stop_its_restarts_and_its_drop_reasons(
 
 
 def test_a_run_keeps_the_restarts_and_the_stop_its_answer_gave():
-    """The answer path hands the run each step as it completes; a restart
-    step's words and the plan's stop are kept on the run."""
+    """The answer path hands the run each step as it completes; a restart step's words and the plan's stop
+    are saved on the run."""
     from openferment_core.models import Usage
 
     evaluate.seed()
@@ -364,7 +360,7 @@ def test_the_drop_kinds_read_the_validators_own_words():
 
 
 def _keep(question_id, tag="t", **fields):
-    """A run kept with known values (placeholders) through the store a run is kept in."""
+    """A run saved with known values (placeholders) through the store a run is saved in."""
     import uuid
 
     from openferment_core import db, projects
@@ -579,9 +575,9 @@ def test_only_asks_the_questions_named_and_a_follow_up_in_its_questions_conversa
     with pytest.raises(evaluate.Refused, match="holds eq-price and eq-dearer: name eq-price too, so they are asked "
                                                "again together in a new conversation"):
         evaluate.run(api._answer, tag="t", only=["eq-dearer"])  # asked there again, it would read its own asking
-    with pytest.raises(evaluate.Refused, match="the tag 'other' holds no run of eq-price"):
+    with pytest.raises(evaluate.Refused, match="the tag 'other' has no run of eq-price"):
         evaluate.run(api._answer, tag="other", only=["eq-dearer"])
-    with pytest.raises(evaluate.Refused, match="holds no question nonesuch; it holds eq-price, eq-dearer"):
+    with pytest.raises(evaluate.Refused, match="has no question nonesuch; it has eq-price, eq-dearer"):
         evaluate.run(api._answer, tag="t", only=["nonesuch"])
     with pytest.raises(evaluate.Refused, match="no question is named"):
         evaluate.run(api._answer, tag="t", only=[])
@@ -679,8 +675,8 @@ class _Account:
         return evaluate.judge(q, plan, record=lambda _: None, paper=lambda _: None, call=self.call)
 
     def answer(self, *, limit_at=None, judge_limit_at=None):
-        """The answer path, the account's limit reached for both routes when
-        the question `limit_at` is asked, for the judge alone at `judge_limit_at`."""
+        """The answer path, the account's limit reached for both routes when the question `limit_at` is
+        asked, for only the judge at `judge_limit_at`."""
         def ask(request, *, converse=None, on_step=None):
             if request.question == limit_at:
                 self.plan_limited = self.judge_limited = True
@@ -835,7 +831,7 @@ def test_the_command_asks_only_the_questions_named_and_adds_the_rows(worker, cap
     assert evaluation.main(["run", "--tag", "t", "--only", "eq-dearer"]) == 2
     assert "name eq-price too" in capsys.readouterr().err
     assert evaluation.main(["run", "--only", "nonesuch"]) == 2
-    assert "holds no question nonesuch" in capsys.readouterr().err
+    assert "has no question nonesuch" in capsys.readouterr().err
     assert evaluation.main(["summary", "--rows"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert set(out) == {"suite", "tags", "judgesDisagree", "rows"}
@@ -871,14 +867,11 @@ def test_the_judge_command_stops_in_words_and_exits_one(worker, capsys, monkeypa
 
 @pytest.mark.parametrize("command", [["judge"], ["run", "--live", "--judge"]])
 def test_each_command_that_calls_a_judge_reads_core_env_through_the_services_loader(command):
-    """The judge and the run branch each import the service module before
-    they judge or ask, and that import loads core/.env through dotenv's
-    loader with override=False (api.py): the key, the routes and the budgets
-    a model call reads, a setting the environment holds standing over the
-    file's. Seen through the loader itself, replaced before anything imports
-    it, in a process of its own: the loader is called once, on core/.env,
-    with override=False, before the judge is made. No file is read and no
-    model is called."""
+    """The judge and the run branch each import the service module before they judge or ask, and that import
+    loads core/.env through dotenv's loader with override=False (api.py): the key, the routes and the
+    budgets a model call reads, a setting the environment holds standing over the file's. Seen through the
+    loader itself, replaced before anything imports it, in its own process: the loader is called once, on
+    core/.env, with override=False, before the judge is made. No file is read and no model is called."""
     import os
     import subprocess
     import sys

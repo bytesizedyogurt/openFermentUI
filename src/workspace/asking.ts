@@ -1,5 +1,5 @@
 // What a question to Postdoc goes with. The composer shows every thing as a label a person can take off, and what is
-// sent is those labels and nothing more: refs of one kept record, which the service reads for itself.
+// sent is those labels and nothing more: refs of one saved record, which the service reads for itself.
 import { create } from 'zustand';
 import type { AskContext, TurnContext } from '@/lib/postdoc';
 import { loopRef, parseRef, streamName, targetOf, type FlowsheetSheet } from '@/lib/sheet';
@@ -23,7 +23,7 @@ const MOST_IN_WORDS = 'twelve';
 interface AskingState {
   /** Refs a person took off, while they stay pointed at. */
   off: string[];
-  /** On another record's sheet, the question is about the held result alone. */
+  /** On another record's sheet, the question is about the held result only. */
   heldAlone: boolean;
   /** Where the answer was being read when a tag took the person to the sheet. */
   answer: { place: Place; turnId: string; ref: string } | null;
@@ -65,7 +65,7 @@ function viewOnStage(): Attached[] {
   if (!stop) return [];
   const f = stop.features.find((x) => x.key === picked);
   const thing = crossingOf(stop, picked) ?? (f?.ref ? { ref: f.ref, words: f.label } : null);
-  // A calculation's view stands on a value, which goes by the name it has everywhere else on the sheet.
+  // A calculation's view is on a value, which goes by the name it has everywhere else on the sheet.
   const { sheet } = useSheet.getState();
   const words = stop.ref && sheet && valueAt(sheet, stop.ref) ? named(sheet, stop.ref) : stop.label;
   return [
@@ -90,7 +90,7 @@ export function pointedAt(s: SheetState, held: Held | null, heldAlone: boolean):
     ...s.region.map((r) => at(r, 'thing')),
     ...viewOnStage(),
   ];
-  // A value brings the unit or the stream it stands on, which then needs no label of its own.
+  // A value brings the unit or the stream it is based on, which then needs no label of its own.
   return list.filter((x, i) => list.findIndex((y) => y.ref === x.ref) === i && !list.some((y) => y.ref !== x.ref && (x.role === 'thing' || x.role === 'view') && targetOf(y.ref) === x.ref));
 }
 
@@ -103,7 +103,7 @@ export function attachedNow(s: SheetState, held: Held | null, asking: Pick<Askin
 export const limitWords = (over: Attached[]) =>
   `A question takes up to ${MOST_IN_WORDS} things, so ${over.length > 3 ? `${over.length} of these are` : `${over.map((x) => x.words).join(' and ')} ${over.length > 1 ? 'are' : 'is'}`} left out. Take one off to make room.`;
 
-/** What is sent: refs alone, of the record they stand in. */
+/** What is sent: refs only, of the record they are in. */
 export function contextOf(s: SheetState, held: Held | null, on: Attached[]): AskContext | null {
   if (!s.sheet) return null;
   const has = (ref: string | null | undefined) => !!ref && on.some((x) => x.ref === ref);
@@ -139,7 +139,7 @@ export function provisional(s: SheetState, held: Held | null, on: Attached[]): T
   };
 }
 
-/** A label as it stands inside a sentence. Earth, the Sun and a place a person named keep their capitals. */
+/** A label as it is inside a sentence. Earth, the Sun and a place a person named keep their capitals. */
 export const inWords = (x: Pick<Attached, 'ref' | 'words'>): string => (/^(context:|reference:(earth|sun))/.test(x.ref) ? x.words : inSentence(x.words).replace(/^A /, 'a '));
 
 /** Questions that name what is attached, offered for a person to change and send. */
@@ -155,7 +155,7 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
       r?.join && 'Where do they rejoin?',
       r?.relation === 'parallel' && `Which branch carries more, ${a} or ${b}?`,
       r?.loop && `What does the ${r.loop.label.toLowerCase()} do to each of them?`,
-      !!r?.shared.length && 'What do both rest on?',
+      !!r?.shared.length && 'What do both depend on?',
       r?.relation === 'none' && 'What would have to be recorded to connect them?',
       r?.relation === 'recycle' && 'What does the recycle return between them?',
       r?.relation === 'series' && `What of ${a} reaches ${b}?`,
@@ -178,7 +178,7 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
   const k = parseRef(one.ref);
   const v = valueAt(sheet, one.ref);
   if (k?.kind === 'loop' && !k.rest) return [`Which units load the ${one.words.toLowerCase()} most?`, 'What sets the temperature this loop is supplied at?'];
-  if (v?.settable) return ['Which results rest on this input?', 'What do the project’s papers report for it?'];
+  if (v?.settable) return ['Which results depend on this input?', 'What do the project’s papers report for it?'];
   if (v) return [`Which inputs set ${/duty/.test(one.words) ? 'this duty' : owned(sheet, one.ref)}?`, 'Do the project’s papers support this value?'];
   if (k?.kind === 'unit') {
     const u = sheet.units.find((x) => x.id === k.id);
@@ -192,7 +192,7 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
   return [sheet.runId ? `Did ${inWords(one)} affect this run?` : `Did ${inWords(one)} affect any result in this file?`];
 }
 
-/** Turn to Postdoc with the box ready to type in, its question about the held result alone when another run is on the sheet. */
+/** Turn to Postdoc with the box ready to type in, its question about only the held result when another run is on the sheet. */
 export function askHere(heldAlone = false) {
   useAsking.setState({ off: [], heldAlone });
   useSheet.getState().set({ side: 'postdoc', sideOpen: true, reviewing: false });

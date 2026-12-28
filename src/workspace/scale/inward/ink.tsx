@@ -14,7 +14,7 @@ export const FILL = 'var(--eq-fill,#e4eaeb)';
 export const INK = 'rgb(var(--ink))';
 export const SOFT = 'rgb(var(--ink-soft))';
 export const PAPER = 'rgb(var(--sheet))';
-/** What stands under words: the theme's own card, light by day and dark by night. */
+/** What is under words: the theme's own card, light by day and dark by night. */
 export const GROUND = 'rgb(var(--surface-1))';
 export const VIOLET = 'rgb(var(--violet))';
 export const ON_VIOLET = 'rgb(var(--surface-1))';
@@ -191,7 +191,7 @@ export function SizeLabel({ x, y, first, second, name, on, pick, anchor = 'middl
 }
 
 const arrow = (x: number, y: number, dx: number, dy: number) => {
-  // A slim filled head whose point stands on x, y, looking along dx, dy.
+  // A slim filled head whose point is based on x, y, looking along dx, dy.
   const [px, py] = [-dy, dx];
   return `M${x} ${y}L${x - dx * 9 + px * 2.7} ${y - dy * 9 + py * 2.7}L${x - dx * 9 - px * 2.7} ${y - dy * 9 - py * 2.7}z`;
 };
@@ -215,7 +215,7 @@ interface DimProps {
   aside?: -1 | 1;
   /** Drawn by custom, or worked out by a rule: a lighter line. */
   quiet?: boolean;
-  /** The label stands in a column beside an upright line, its left edge at x and its middle at y. */
+  /** The label is in a column alongside an upright line, its left edge at x and its middle at y. */
   column?: { x: number; y: number };
   /** Where the label stands along the line, as a share of it from its lower or left end; the middle when left out. */
   along?: number;
@@ -247,7 +247,7 @@ export function Dim({ g, dir, a, b, at, edge, first, second, name, on, pick, asi
     const tie = Math.abs(column.y - own) > 5 ? `M${at} ${own}L${column.x - 9} ${column.y}H${column.x - 2}` : `M${at} ${own}H${column.x - 2}`;
     lines.push(`M${P(c[0], at)}L${P(c[1], at)}`, way, tie);
   } else if (inside) {
-    // The line gives way to the size standing on it.
+    // The line gives way to the size based on it.
     lines.push(`M${P(c[0], at)}L${P(mid - labelLong / 2, at)}`, `M${P(mid + labelLong / 2, at)}L${P(c[1], at)}`);
   } else lines.push(`M${P(lo - 22, at)}L${P(lo, at)}`, `M${P(hi, at)}L${P(hi + 22, at)}`, `M${P(lo, at)}L${P(hi, at)}`);
   const heads = (seen(lo) ? head(lo, inside ? -1 : 1) : '') + (seen(hi) ? head(hi, inside ? 1 : -1) : '');
@@ -286,7 +286,7 @@ export function Words({ x, y, children, size = 12.5, strong, soft, anchor = 'sta
   );
 }
 
-/** How a drawing is made, in the strip under it beside the stage's scale bar: as many whole sentences as two lines hold.
+/** How a drawing is made, in the strip under it alongside the stage's scale bar: as many whole sentences as two lines hold.
  *  The rest is in the panel, and in the note's own title. */
 export function FootNote({ g, lines: said, dash }: { g: Glass; lines: string[]; dash?: boolean }) {
   const size = 12.5;
@@ -311,7 +311,7 @@ export function FootNote({ g, lines: said, dash }: { g: Glass; lines: string[]; 
 /** Where a thing stands once the glass is too wide to draw it. */
 export function Tiny({ g, x, y, words }: { g: Glass; x: number; y: number; words: string }) {
   if (x < 0 || x > g.w || y < 0 || y > g.h) return null;
-  // Beside the mark where there is room for the words, else in lines beneath it.
+  // Alongside the mark where there is room for the words, else in lines beneath it.
   const beside = x + 17 + wide(words, 13) <= g.r;
   return (
     <g data-testid="too-small">

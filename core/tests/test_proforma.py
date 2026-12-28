@@ -1,4 +1,4 @@
-"""Proforma on the service's side (OF-BLD-014 §8.2–§8.3), with no simulator."""
+"""Proforma on the service's side, with no simulator."""
 from __future__ import annotations
 
 import pytest
@@ -14,9 +14,9 @@ def store(monkeypatch, tmp_path):
 
 
 def test_the_retired_reference_entries_leave_no_route_and_no_shelf_entry(store):
-    # alpha 2.2 D8: the shelf's hand-written entries cornstover_benchmark and
-    # corn_drygrind retired; the library shelf's cornstover and corn run the
-    # same packages' plants, and the reference screen reads them.
+    # The shelf's hand-written entries cornstover_benchmark and corn_drygrind retired; the
+    # library shelf's cornstover and corn run the same packages' plants, and the reference
+    # screen reads them.
     from openferment_core import api
     from openferment_core.engine import library
     from openferment_core.flowsheets import KNOWN, shelf
@@ -35,7 +35,7 @@ def test_the_retired_reference_entries_leave_no_route_and_no_shelf_entry(store):
     assert all(plants[p].kind == "plant" and f"test_{p}" in plants[p].tests for p in proforma.RETIRED_PLANTS.values())
 
 
-# ── binding (§8.3) ─────────────────────────────────────────────────────
+# ── binding ─────────────────────────────────────────────────────
 # Every record here is a FIXTURE written in the test; none is a measurement.
 
 from types import SimpleNamespace  # noqa: E402
@@ -122,7 +122,7 @@ def test_r3_a_run_with_no_feasible_sample_makes_no_evidence():
         proforma.evidence_of(art)
 
 
-# ── the package's own test, read from its file (OF-BLD-019 §2.2; ADR-013) ──
+# ── the package's own test, read from its file (ADR-013) ──
 
 from openferment_core.flowsheets import shelf as _shelf  # noqa: E402
 
@@ -180,7 +180,7 @@ def test_a_check_holds_as_numpy_allclose_holds_it():
     assert not d.within
 
 
-# ── runs kept from the retired reference entries replay (alpha 2.2 D8) ──
+# ── runs saved from the retired reference entries replay ──
 # proforma.reference and proforma_benchmark stay registered, so an artifact a
 # person kept replays from its stored basis through the code that computed
 # it (workers/kept_references.py); no route or tool makes a new one.
@@ -248,10 +248,10 @@ def test_a_kept_reference_run_replays_through_its_registered_tool(store, monkeyp
     t = proforma.tables_of(art)  # a kept reference run reads as any run's tables
     assert t.flowsheet == "corn_drygrind" and t.tablesSource == standins.PROFORMA_STANDIN and t.units and t.streams
     assert artifacts.replay(art.id).identical
-    # The library plant's test holds a kept corn stover run as it held it.
+    # The library plant's test holds a saved corn stover run as it held it.
     stover = artifacts.compute(proforma.REFERENCE, kept_reference_basis("cornstover_benchmark"))
     assert stover.output["regression"]["test"] == "test_cornstover"
-    # A kept run's SFF file is the library plant's run to write, said in words.
+    # A saved run's SFF file is the library plant's run to write, said.
     with pytest.raises(proforma.ScenarioRefused, match="the library plant corn's to write"):
         proforma.plant_of(art)
 
@@ -331,7 +331,7 @@ def test_a_kept_corn_stover_reference_run_and_a_kept_benchmark_replay_in_the_wor
     replays_to_the_last_digits(bench.id)
 
 
-# ── glucose to ethanol through the real worker (OF-BLD-019 §2.3; `sim`) ──
+# ── glucose to ethanol through the real worker (`sim`) ──
 # Every input is a STAND-IN typed here as a fixture's assumption, so the run
 # is `assumed`; none is a measurement and no price here is a result.
 
@@ -390,8 +390,8 @@ def test_the_ethanol_flowsheet_converges_on_stand_in_assumptions(warm, store):
     # The feed's glucose is the bound concentration, by thermosteam's volume of the solution.
     glucose = next(s for s in t.streams if s.id == "glucose_solution")
     assert glucose.massFlows["Glucose"] == pytest.approx(rb["glucoseFedKgPerH"], rel=1e-12)
-    # §2.R, review 6: the product's row carries the price the run solved, the
-    # price every TEA line is read at, never the package's list price.
+    # §2.R, review 6: the product's row has the price the run solved, the price every TEA
+    # line is read at, never the package's list price.
     [product] = [s for s in t.streams if s.id == t.tea.product]
     assert product.price == pytest.approx(t.tea.productPrice, rel=1e-12) and product.price == pytest.approx(o["basePrice"], rel=1e-12)
     assert artifacts.get(art.id).id == art.id
@@ -408,17 +408,15 @@ def test_a_yield_above_the_theoretical_cannot_run_and_says_why(warm):
     assert [s["infeasible"]["reason"] for s in r["montecarlo"]["samples"]] == ["yield"] * 3
 
 
-# ── the warm worker keeps no plant's settings (OF-BLD-019 §2.R) ────────
-# Review findings 0, 9 and 10: a plant one op built or ran changed what the
-# next op in the same worker priced (the corn stover plant left its utility
-# prices and cost index behind; the corn plant's chemicals lock ammonia to
-# liquid in objects the corn stover plant shares; BioSTEAM's stream tickets
-# ran on from whatever was built first). The two plants run here as the
-# library shelf runs them (alpha 2.2 D8), on their package's own values.
-# Each op is held to what a worker started for it alone gives: the ethanol
-# flowsheet within the replay tolerance the tests use
-# (`replays_to_the_last_digits`), a library run within the precision its
-# basis states (engine/library.py `tolerance`).
+# ── the warm worker has no plant's settings ────────
+# Review findings 0, 9 and 10: a plant one op built or ran changed what the next op in the
+# same worker priced (the corn stover plant left its utility prices and cost index behind;
+# the corn plant's chemicals lock ammonia to liquid in objects the corn stover plant shares;
+# BioSTEAM's stream tickets ran on from whatever was built first). The two plants run here as
+# the library shelf runs them, on their package's own values. Each op is held to what a
+# worker started for it alone gives: the ethanol flowsheet within the replay tolerance the
+# tests use (`replays_to_the_last_digits`), a library run within the precision its basis
+# states (engine/library.py `tolerance`).
 
 ETHANOL_RUN = ("run", {"flowsheet": "ethanol_glucose_v0", "base": ETHANOL_STANDIN, "specs": {}, "samples": 0, "seed": 0})
 STOVER_RUN = ("library_run", {"plant": "cornstover", "configuration": None, "overrides": {}, "digits": 10})
@@ -426,8 +424,8 @@ CORN_RUN = ("library_run", {"plant": "corn", "configuration": None, "overrides":
 
 
 def in_a_worker_of_its_own(calls):
-    """Each call in turn in a worker started for these calls alone, so the
-    first answer is what a fresh worker gives."""
+    """Each call in turn in a worker started for these calls only, so the first answer is what a fresh worker
+    gives."""
     from openferment_core.workers import SimWorker
 
     w = SimWorker("openferment_core.workers.proforma_worker", timeout_s=proforma.CALL_TIMEOUT_S)
@@ -458,10 +456,9 @@ def test_the_warm_worker_keeps_no_plants_settings():
             "corn stover after the corn plant first": solved(stover_after_corn),
             "ethanol first": price(ethanol), "ethanol after corn stover and corn": price(ethanol_again),
             "ethanol built after corn stover": price(ethanol_built_last)}
-    # The corn stover plant, after the ethanol flowsheet built corn's
-    # chemicals, and again after the corn plant ran, gives what a worker that
-    # ran nothing before gives (finding 10; the corn plant's run reached it
-    # through the chemicals its package shares with the corn stover plant's).
+    # The corn stover plant, after the ethanol flowsheet built corn's chemicals, and again after the corn
+    # plant ran, gives what a worker that ran nothing before gives (the corn plant's run reached it through
+    # the chemicals its package shares with the corn stover plant's).
     for later in (stover, stover_again, stover_after_corn):
         assert solved(later) == pytest.approx(solved(fresh_stover), **held), seen
         for expression, value in fresh_stover["measured"].items():
@@ -471,9 +468,8 @@ def test_the_warm_worker_keeps_no_plants_settings():
         assert corn["price"][key] == pytest.approx(fresh_corn["price"][key], **held), key
     for expression, value in fresh_corn["measured"].items():
         assert corn["measured"][expression] == pytest.approx(value, **held), expression
-    # The ethanol flowsheet prices as it did first, once the two plants ran
-    # (finding 0), and when built after the corn stover plant alone; its
-    # utility and capital lines with it.
+    # The ethanol flowsheet prices as it did first, once the two plants ran, and when built after the corn
+    # stover plant only; its utility and capital lines with it.
     assert price(ethanol_again) == pytest.approx(price(ethanol), **tol), seen
     assert price(ethanol_built_last) == pytest.approx(price(ethanol), **tol), seen
     assert price(ethanol_after_corn) == pytest.approx(price(ethanol), **tol), seen
@@ -481,8 +477,7 @@ def test_the_warm_worker_keeps_no_plants_settings():
         for line, v in ethanol["base"]["costLines"].items():
             assert later["base"]["costLines"][line] == pytest.approx(v, **tol), line
         assert later["base"]["readBack"] == pytest.approx(ethanol["base"]["readBack"], **tol)
-    # The streams a package leaves unnamed take the same ids whichever plant
-    # the worker built first (finding 9).
+    # The streams a package leaves unnamed take the same ids whichever plant the worker built first.
     ids = lambda r: [s["id"] for s in r["tables"]["streams"]]  # noqa: E731
     wiring = lambda r: [(u["id"], u["ins"], u["outs"]) for u in r["tables"]["units"]]  # noqa: E731
     for later in (ethanol_built_last, ethanol_after_corn):

@@ -5,26 +5,25 @@ over MCP, builds and runs a train from unit type names and record ids. One
 action a call:
 
     new              a train for a product (its id), from the inlet a kept
-                     artifact gives (`inletRef`: a kept simulation's artifact
-                     id, its harvest; a kept vessel design's, the harvest of its
-                     simulation with the broth flow read from the design; or a
-                     kept run's stream as `<artifact id>/<stream id>`)
+                     artifact gives (`inletRef`: a saved simulation's artifact id, its
+                     harvest; a saved vessel design's, the harvest of its simulation
+                     with the broth flow read from the design; or a saved run's stream
+                     as `<artifact id>/<stream id>`)
     add_unit         a unit of a catalogue type (`unitType`, an id of GET
                      /api/pureos/catalogue), after `afterUnitId` (`inlet` for the
                      first place; empty for the end)
     remove_unit      the unit `unitId` taken out
     set_from_record  a parameter of the unit `unitId` bound to exactly the
-                     records named for it (`recordsByParam`: {key: [record ids]}),
-                     each existing in the evidence pool, of a field the
-                     parameter's source rule names, kept by the aggregate gate
-                     and in a unit the parameter reads; else refused in words
-                     naming the record and why
+                     records named for it (`recordsByParam`: {key: [record ids]}), each
+                     existing in the evidence pool, of a field the parameter's source
+                     rule names, passed by the aggregate gate and in a unit the parameter
+                     reads; else refused with a message naming the record and why
     run              the train run in the Proforma worker as the service binds
                      it: one `pureos.train_run` artifact, returned as one
                      Evidence whose id is the artifact's
     propose          a train proposed by OF-BLD-020 §7.2's rules
-                     (`pureos.propose`, for the product made in `host`, a
-                     geneOS host id), kept as the model's
+                     (`pureos.propose`, for the product made in `host`, a geneOS host
+                     id), saved as the model's
 
 Ids and words only: every field is a string, a list of strings or a word, and
 a number anywhere refuses the call, as the registry does for every tool (E.4‴
@@ -33,13 +32,12 @@ inputs; the tree adds `unitId`, the unit `remove_unit` and `set_from_record`
 act on, because `afterUnitId` names where a unit goes and not which one, and
 `host`, which §7.2's proposer needs (the cells the product is made in).
 
-Every action is a free write through `tools/writes.py` (the same function as
-`pureos_write`'s `new_train`, `add_unit`, `remove_unit`, `set_from_record` and
-`run_train`), at no gate, audited with the model as agent. The train itself is
-kept on the service (`pureos.kept`, rows of the `trains` table), marked as
-the model's; a person's trains are the project's rows the Builder keeps. The service holds no
-person's value, so a value nothing binds waits at the run, and the call returns
-the refusal's words: a person types it in pureOS → Builder.
+Every action is a free write through `tools/writes.py` (the same function as `pureos_write`'s
+`new_train`, `add_unit`, `remove_unit`, `set_from_record` and `run_train`), at no gate,
+audited with the model as agent. The train itself is saved on the service (`pureos.kept`,
+rows of the `trains` table), marked as the model's; a person's trains are the project's rows
+the Builder keeps. The service has no person's value, so a value nothing binds waits at the
+run, and the call returns the refusal's words: a person types it in pureOS → Builder.
 
 `pureos_propose`: a train proposed by written rules, a read. Ids and words in
 (a product's id, a host strain's id, an inlet's artifact id or
@@ -54,13 +52,12 @@ library default or waiting for a person, each unit with one reason naming the
 rule, the property it read and the artifact that holds it; or none, naming
 each missing property.
 
-It keeps nothing but the property artifacts §7.1's functions keep, and it is
-no write: the proposal goes to a person (pureOS → Builder), and no run starts
-from it. The summary names each unit's rule and property and the artifact
-ids, in words and ids alone; each property read comes back as its own
-`Evidence` (`<artifact id>:<property>`), so a claim cites the property and its
-value is read from the artifact, never stated; the whole proposal is in
-`data`, which no model reads. Offered loose, the module tools' way.
+It saves nothing but the property artifacts §7.1's functions keep, and it is no write:
+the proposal goes to a person (pureOS → Builder), and no run starts from it. The summary
+names each unit's rule and property and the artifact ids, in words and ids only; each
+property read comes back as its own `Evidence` (`<artifact id>:<property>`), so a claim
+cites the property and its value is read from the artifact, never stated; the whole
+proposal is in `data`, which no model reads. Offered loose, the module tools' way.
 """
 from __future__ import annotations
 
@@ -75,8 +72,8 @@ from . import Tool, ToolContext, register
 
 BUILD = "pureos_build"
 
-# The fields each action takes; another one given is refused in words, never
-# passed on and never guessed at.
+# The fields each action takes; another one given is refused with a message,
+# never passed on and never guessed at.
 TAKES = {
     "new": ("product", "inletRef"),
     "add_unit": ("trainId", "unitType", "afterUnitId"),
@@ -171,7 +168,7 @@ BUILD_TOOL = register(
 )
 
 
-# ── pureos_propose (OF-BLD-020 §7.2) ──────────────────────────────────────
+# ── pureos_propose ──────────────────────────────────────
 
 NAME = "pureos_propose"
 

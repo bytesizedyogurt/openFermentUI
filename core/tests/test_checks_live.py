@@ -1,4 +1,4 @@
-"""A check brief from the real model (OF-BLD-013 §5.3).
+"""A check brief from the real model.
 
 Marked `live`: needs a key and spends one call. Run with `pnpm test:live`.
 Prints the brief and what it cost. The ledger and the queue are the test's

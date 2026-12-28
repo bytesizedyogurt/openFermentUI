@@ -1,4 +1,4 @@
-// Runbook board (OF-BLD-005 §6) — every runbook grouped by status.
+// Runbook board — every runbook grouped by status.
 //
 // The board is ordered by what needs a person, not by what is newest. Running
 // work first, then the three states waiting on a decision — a halted input, a
@@ -27,7 +27,7 @@ function RunbookCard({ r, status }: { r: Runbook; status: RunbookStatus }) {
   const stages = stagesOf(r);
   const done = stages.filter((s) => s.status === 'done').length;
   const halted = stages.find((s) => s.status === 'blocked' || s.status === 'review');
-  // A row served as kept may leave out its progress, which then stands at none.
+  // A row served as kept may leave out its progress, which then is at none.
   const progress = r.progressPct ?? 0;
 
   return (
@@ -205,7 +205,7 @@ export default function Runbooks() {
         <Card data-testid="runbooks-empty">
           <EmptyState
             icon={<GitBranch size={22} aria-hidden />}
-            title="The project keeps no runbook yet"
+            title="This project has no runbooks yet"
             body="A runbook starts two ways: as a draft in Postdoc, which you ask to draft one from the evidence and then press Turn into a runbook; or from a run's numbers, on the run's page under A runbook from this run (Studies lists the runs). Either way it lands here."
             action={
               <div className="flex flex-wrap gap-2 justify-center">

@@ -1,8 +1,8 @@
-// Guild · Skills (OF-BLD-013 §1.4). What each skill is, what an assessor
-// watches for, which protocol steps need it, and who holds it at each level.
-// The skills are the project's skill catalogue (alpha 2.2 E.12): none ship
-// with the app (ADR-010), so until the lab keeps its own the index says so.
-// A skill kept with no policy is listed, and Guild rates nobody on it.
+// Guild · Skills. What each skill is, what an assessor watches for, which
+// protocol steps need it, and who holds it at each level. The skills are the
+// project's skill catalogue: none ship with the app (ADR-010), so until the
+// lab keeps its own the index says so. A skill saved with no policy is listed,
+// and Guild rates nobody on it.
 import type { ReactNode } from 'react';
 import { Card, EmptyState, LinkButton, SectionTitle, cx } from '@/components/ui';
 import { GuildHeader, useGuild } from '@/components/GuildBits';
@@ -85,7 +85,7 @@ function SkillPage({ skillId }: { skillId: string }) {
       <>
         <GuildHeader title="Skills" subtitle="The trunk skills that protocol steps need." />
         <Card className="max-w-2xl">
-          <EmptyState title="No such skill" body={`The project's skill catalogue holds no skill ${skillId}.`} action={<LinkButton to="/guild/skills">All skills</LinkButton>} />
+          <EmptyState title="No such skill" body={`The project's skill catalogue has no skill ${skillId}.`} action={<LinkButton to="/guild/skills">All skills</LinkButton>} />
         </Card>
       </>
     );
@@ -193,7 +193,7 @@ function SkillPage({ skillId }: { skillId: string }) {
             </Card>
           </div>
           <div>
-            <SectionTitle>How it is held</SectionTitle>
+            <SectionTitle>How to qualify</SectionTitle>
             <Card className="p-4 space-y-2 text-body">
               {rated(skill) ? (
                 <>

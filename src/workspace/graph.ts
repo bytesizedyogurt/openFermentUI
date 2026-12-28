@@ -22,7 +22,7 @@ export const streamByKey = (sheet: FlowsheetSheet, key: string) => sheet.streams
 export const inletsOf = (sheet: FlowsheetSheet, unitId: string) => sheet.streams.filter((s) => s.to === unitId);
 export const outletsOf = (sheet: FlowsheetSheet, unitId: string) => sheet.streams.filter((s) => s.from === unitId);
 
-/** The areas an object stands in: a unit's own, and those at a stream's two ends. */
+/** The areas an object is in: a unit's own, and those at a stream's two ends. */
 export function areasAt(sheet: FlowsheetSheet, ref: string | null): string[] {
   const [kind, id] = ref ? ref.split(':') : [];
   if (kind === 'area') return [id];
@@ -31,7 +31,7 @@ export function areasAt(sheet: FlowsheetSheet, ref: string | null): string[] {
   return [...new Set(units.map((u) => sheet.units.find((x) => x.id === u)?.area).filter((a): a is string => !!a))];
 }
 
-/** Whether a loop's drawing holds an object: the loop itself, its supplier and its users. */
+/** Whether a loop's drawing has an object: the loop itself, its supplier and its users. */
 export function onLoop(sheet: FlowsheetSheet, loop: string | null | undefined, ref: string): boolean {
   const l = loopOf(sheet, loop);
   return !!l && (ref === loopRef(l.id) || ref === unitRef(l.supplier ?? '') || l.users.some((u) => ref === unitRef(u.unitId)));

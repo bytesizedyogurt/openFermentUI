@@ -1,11 +1,11 @@
 """The per-request key override (owner question 10, 2 November 2026; ADR-008).
 
-A request may name its own Anthropic key in `X-OpenFerment-Key`: its model
-calls, openFerment's and the kit's, run on it in place of core/.env's, and a
-request that names none runs on core/.env's. The key is never stored, logged
-or echoed: the audit row says an override was used, and nothing else of it is
-kept. The negative test: a request on an override, then the key looked for in
-every log line, every response and every row of every table of both schemas.
+A request may name its own Anthropic key in `X-OpenFerment-Key`: its model calls,
+openFerment's and the kit's, run on it in place of core/.env's, and a request that names
+none runs on core/.env's. The key is never stored, logged or echoed: the audit row says
+an override was used, and nothing else of it is saved. The negative test: a request on
+an override, then the key looked for in every log line, every response and every row of
+every table of both schemas.
 
 The Anthropic client is a stand-in that keeps the key it was built with and
 answers each message with an empty plan, so the real call path runs to it.
@@ -96,7 +96,7 @@ def test_a_named_key_serves_the_requests_calls_and_appears_nowhere(client, caplo
     plain = client.post("/api/ask", json={"question": "And on core/.env's key?"})
     assert plain.status_code == 200 and set(Made.keys) == {ENV_KEY}, "a request that names none runs on core/.env's"
 
-    # The audit row says an override was used, and holds nothing of the key.
+    # The audit row says an override was used, and has nothing of the key.
     lines = [a for a in audit.read() if a.action == "key_override"]
     assert len(lines) == 1 and lines[0].detail == {"override": True} and lines[0].target == "POST /api/ask"
 

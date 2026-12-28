@@ -3,41 +3,34 @@ Conformance; ADR-015).
 
     python -m openferment_core.engine.conform <name>     the eight checks, one row each
         [--thing <id>]...      narrow the checks to these things, in the order named
-                               (the first named is run); an id the engine runs none of
-                               is refused in words
+                               (the first named is run); an id the engine runs none of is refused with a
+                               message
         [--inputs <file>]      a JSON list of EngineInputs the run is made with, for an
                                engine whose thing waits for values no default gives
                                (the kinetics engine's families: fermos_engine's
                                write_placeholder_inputs writes such a file)
         [--project <id>]       check the things this project of the configured
-                               database holds, in a copy of it, for an engine whose
-                               things are a project's own (the train engine's trains)
+                               database has, in a copy of it, for an engine whose things are a project's own
+                               (the train engine's trains)
 
-The checks run on a database of their own, made on the server that
-OPENFERMENT_DATABASE_URL names (core/.env) and dropped when they end, however
-they end: a check that raises, Ctrl-C, SIGTERM or SIGHUP (`_scratch`). They
-run in a project made for them, so nothing a person keeps is touched. An
-engine whose things are all a project's own (it declares `things_are`, saying
-what they are: the train engine's are a project's trains) lists nothing in a
-fresh project, so it is checked with `--project <id>` (`in_project`) in a copy
-of that project (`copy_of`): the rows its things rest on, as the engine names
-them (`rests_on`), are read from the configured database and written under
-the same ids into a project of the same id on the checks' own database. There
-the checks run on each thing the copy holds that can run; each thing the
-engine says cannot run as it stands (`unready`: a saved draft, a train whose
-values wait for a source, a train whose run is refused before it computes) is
-listed with its words in check 3's and left out. A run of the engine being
-checked keeps no row in the copy, so every runs row the checks read is one
-they made there. The command reads the production database (`openferment`) as
-it reads any other. Without `--project` such an engine is refused in words
-saying what its things are, and one that names nothing its things rest on is
-refused either way (`unrested`). The verdict is kept in the `engine_checks`
-table of the configured database (`keep`), where `GET /api/engines` and `pnpm
-ready` read it: the checks' one write there, and the row is the machine's, so
-the verdict of a project's things keeps counts in its words (`_counted`) and
-the command's own table gives each thing's words. Exits 1 when any check
-fails, and 2, in words naming OPENFERMENT_DATABASE_URL, when no address is
-set or its server does not answer (`_configured`, `_unanswered`).
+The checks run on their own database, made on the server that OPENFERMENT_DATABASE_URL names (core/.env) and
+dropped when they end, however they end: a check that raises, Ctrl-C, SIGTERM or SIGHUP (`_scratch`). They run
+in a project made for them, so nothing a person keeps is touched. An engine whose things are all a project's
+own (it declares `things_are`, saying what they are: the train engine's are a project's trains) lists nothing
+in a fresh project, so it is checked with `--project <id>` (`in_project`) in a copy of that project
+(`copy_of`): the rows its things depend on, as the engine names them (`rests_on`), are read from the configured
+database and written under the same ids into a project of the same id on the checks' own database. There the
+checks run on each thing the copy holds that can run; each thing the engine says cannot run as it is
+(`unready`: a saved draft, a train whose values wait for a source, a train whose run is refused before it
+computes) is listed with its words in check 3's and left out. A run of the engine being checked has no row in
+the copy, so every runs row the checks read is one they made there. The command reads the production database
+(`openferment`) as it reads any other. Without `--project` such an engine is refused with a message saying what
+its things are, and one that names nothing its things depend on is refused either way (`unrested`). The verdict
+is saved in the `engine_checks` table of the configured database (`keep`), where `GET /api/engines` and `pnpm
+ready` read it: the checks' one write there, and the row is the machine's, so the verdict of a project's things
+keeps counts in its words (`_counted`) and the command's own table gives each thing's words. Exits 1 when any
+check fails, and 2, with a message naming OPENFERMENT_DATABASE_URL, when no address is set or its server does
+not answer (`_configured`, `_unanswered`).
 
 `checks(engine, ...)` runs the eight in whatever database and project are
 current: a test's, or the copy's of a project.
@@ -80,9 +73,8 @@ CORE = Path(__file__).resolve().parent.parent.parent
 NO_SUCH_THING = "conform-no-such-thing"
 # Who the model path of check 8 is asked by.
 MODEL = "conformance-model"
-# The name of every database the checks make begins with this, and as much of
-# the engine's name joins it as a PostgreSQL name of 63 characters holds
-# beside eight hex digits of its own.
+# The name of every database the checks make begins with this, and as much of the engine's name joins it as a
+# PostgreSQL name of 63 characters holds alongside eight hex its own digits.
 SCRATCH = "openferment_conform"
 SCRATCH_NAME_MAX = 32
 # The signals a person or a supervisor ends a command with (a terminal that closes, `kill`, a process manager's
@@ -96,7 +88,7 @@ ON_EACH = (3, 4, 5, 8)
 
 
 class ConformRefused(RuntimeError):
-    """The checks could not be made at all, in words."""
+    """The checks could not be made at all, with the reason."""
 
 
 def _words(e: BaseException) -> str:
@@ -145,11 +137,9 @@ def _spied(engine: Any, wrappers: dict[str, Callable[[Callable[..., Any]], Calla
 
 
 def as_served() -> None:
-    """The engine as the service's process holds it: the service's app,
-    which check 1 sends its numbers to, imported before anything is read, so
-    every module that gives an engine things of its own as it is imported
-    has given them (Proforma's scenario flowsheets, engine/biosteam.py
-    `provide`). The checks call it first."""
+    """The engine as the service's process holds it: the service's app, which check 1 sends its numbers to,
+    imported before anything is read, so every module that gives its own engine things as it is imported has
+    given them (Proforma's scenario flowsheets, engine/biosteam.py `provide`). The checks call it first."""
     from .. import api  # noqa: F401
 
 
@@ -177,8 +167,8 @@ def _bare_number(engine: Any, thing: str, by: str) -> tuple[bool, str]:
     try:
         with _spied(engine, {"run": spy("run"), "compute": spy("compute")}):
             headers = {projects.HEADER: projects.current()}
-            # A number in place of a quantity, then a stray number beside the
-            # request's own fields: both refused at the route.
+            # A number in place of a quantity, then a stray number alongside
+            # the request's own fields: both refused at the route.
             http = [client.post(f"/api/engines/{engine.name}/run", headers=headers, json=body) for body in (
                 {"thing": thing, "inputs": [{"name": "a-parameter", "quantity": 1.5}], "by": by},
                 {"thing": thing, "inputs": [], "by": by, "n": 3})]
@@ -198,12 +188,10 @@ def _bare_number(engine: Any, thing: str, by: str) -> tuple[bool, str]:
 
 
 def _names_its_ground(o: Any) -> bool:
-    """Whether a default's origin names what it rests on, as one of the five
-    a default may rest on (models.DEFAULT_ORIGINS): a library-default its
-    package and version, a record the records, an artifact the artifact
-    (each `ref`); a convention what it is (`note`); a person's assumption the
-    person who typed it (`by`). A model's estimate and a deposition's
-    reading are values a run sets, and no default's ground."""
+    """Whether a default's origin names what it depends on, as one of the five a default may depend on
+    (models.DEFAULT_ORIGINS): a library-default its package and version, a record the records, an artifact the
+    artifact (each `ref`); a convention what it is (`note`); a person's assumption the person who typed it
+    (`by`). A model's estimate and a deposition's reading are values a run sets, and no default's ground."""
     if o is None:
         return False
     if o.kind in ("library-default", "record", "artifact"):
@@ -214,13 +202,11 @@ def _names_its_ground(o: Any) -> bool:
 
 
 def _origins(engine: Any, things: list[Any]) -> tuple[bool, str]:
-    """Check 2. Every default carries an origin naming what it rests on
-    (`_names_its_ground`): a library-default its package and version, a
-    convention what it is, and for a thing the project holds, the records,
-    the artifact or the person its default was read from. A parameter with no
-    default (value and origin null) takes a run's value: `assumption` stands
-    in its source rule. A run sets it, the engine binds it, or the thing
-    fills it itself when a run leaves it unset (its `note` says so)."""
+    """Check 2. Every default has an origin naming what it depends on (`_names_its_ground`): a library-default its
+    package and version, a convention what it is, and for a thing the project has, the records, the artifact or
+    the person its default was read from. A parameter with no default (value and origin null) takes a run's
+    value: `assumption` is in its source rule. A run sets it, the engine binds it, or the thing fills it itself
+    when a run leaves it unset (its `note` says so)."""
     count, unset, wrong = 0, 0, []
     for th in things:
         for p in engine.parameters(th.id, _configuration_of(th)):
@@ -273,14 +259,12 @@ def _today() -> str:
 
 
 def _model_inputs(engine: Any, thing: Any, inputs: list[EngineInput]) -> list[EngineInput] | None:
-    """Check 8's model path on a basis of its own: the checked run's values set
-    as the model's estimates, or, with none, one of the thing's parameters set
-    to its own default as the model's estimate: the first whose source rule
-    takes a run's value (`assumption`), else the first with a default (a
-    parameter the train engine reads from its inlet's run takes no run's
-    value, and BioSTEAM's rules name the package alone); None when the thing
-    takes none. Each estimate is dated the day the check runs (its origin's
-    `at`), so the model's run is a basis of that day."""
+    """Check 8's model path on its own basis: the checked run's values set as the model's estimates, or, with
+    none, one of the thing's parameters set to its own default as the model's estimate: the first whose source
+    rule takes a run's value (`assumption`), else the first with a default (a parameter the train engine reads
+    from its inlet's run takes no run's value, and BioSTEAM's rules name the package only); None when the thing
+    takes none. Each estimate is dated the day the check runs (its origin's `at`), so the model's run is a
+    basis of that day."""
     at = _today()
     if inputs:
         return [EngineInput(name=i.name, quantity=i.quantity.model_copy(update={"origin": Origin(
@@ -295,9 +279,8 @@ def _model_inputs(engine: Any, thing: Any, inputs: list[EngineInput]) -> list[En
 
 
 def _second_basis(chosen: list[Any], first: Any) -> tuple[str, str | None] | None:
-    """A basis the checked run did not make, for check 8's model to ask through
-    the tool door: another thing checked, in its configuration, else another
-    configuration of the first; None when there is neither."""
+    """A basis the checked run did not make, for check 8's model to ask through the tool interface: another thing
+    checked, in its configuration, else another configuration of the first; None when there is neither."""
     for th in chosen:
         if th.id != first.id:
             return th.id, _configuration_of(th)
@@ -307,16 +290,13 @@ def _second_basis(chosen: list[Any], first: Any) -> tuple[str, str | None] | Non
 
 
 def _refused_unknown(engine: Any, by: str) -> tuple[bool, str]:
-    """Check 7. An engine built on WorkerEngine is offered the thing
-    NO_SUCH_THING as though it were one of its own, taking no parameters: the
-    first ask reaches its worker's `run` op once, the worker's `Refused` is
-    kept as a receipt in the worker's words, and the same request asked again
-    is answered from the receipt with the worker's `run` op never asked. Any
-    other engine computes in code of its own (it has no `compute`), where the
-    check can offer no thing, so the check holds the refusal it reaches: the
-    unknown thing refused in words before any run, keeping nothing. A refusal
-    inside such an engine's own computation is the receipt its own run keeps,
-    which the engine's own tests hold (the core's three: test_engines.py and
+    """Check 7. An engine built on WorkerEngine is offered the thing NO_SUCH_THING as though it were one of its
+    own, taking no parameters: the first ask reaches its worker's `run` op once, the worker's `Refused` is
+    saved as a receipt in the worker's words, and the same request asked again is answered from the receipt
+    with the worker's `run` op never asked. Any other engine computes in code of its own (it has no `compute`),
+    where the check can offer no thing, so the check holds the refusal it reaches: the unknown thing refused
+    with a message before any run, keeping nothing. A refusal inside such an engine's own computation is the
+    receipt its own run keeps, which the engine's own tests hold (the core's three: test_engines.py and
     test_runs.py); the words say so."""
     from ..engine import runs
 
@@ -378,12 +358,10 @@ def _refused_unknown(engine: Any, by: str) -> tuple[bool, str]:
 
 def _model_path(engine: Any, chosen: list[Any], first: Any, inputs: list[EngineInput], run: EngineRun, *,
                 door: bool = True) -> tuple[bool, str]:
-    """Check 8's second run, in a model's name, on a basis the checked run did
-    not make. With no values set and `door` open, through the tool door
-    (`engine_run`, the model in the tool's context) on another thing or
-    configuration; with values, with no second basis, or with `door` shut
-    (every thing checked, each one's own run made by check 3: `checks`'
-    `each`), through `runs.run_with` with the values as the model's estimates.
+    """Check 8's second run, in a model's name, on a basis the checked run did not make. With no values set and
+    `door` open, through the tool interface (`engine_run`, the model in the tool's context) on another thing or
+    configuration; with values, with no second basis, or with `door` shut (every thing checked, each one's own
+    run made by check 3: `checks`' `each`), through `runs.run_with` with the values as the model's estimates.
     Either way its created_by column is read."""
     from .. import tools
     from ..engine import runs
@@ -411,11 +389,9 @@ def _model_path(engine: Any, chosen: list[Any], first: Any, inputs: list[EngineI
 
 
 def _diagnosed(a: EngineRun, b: EngineRun, art: Any) -> tuple[bool, str]:
-    """Check 3 on a run that answers diagnostics: each a name, a finite
-    number or words and a unit, every name its own, at most MAX_DIAGNOSTICS
-    of them, kept on the row and nowhere in its artifact, and the same
-    request again answering the first computation's. Its words, empty for a
-    run that answers none."""
+    """Check 3 on a run that answers diagnostics: each a name, a finite number or words and a unit, every name its
+    own, at most MAX_DIAGNOSTICS of them, saved on the row and nowhere in its artifact, and the same request
+    again answering the first computation's. Its words, empty for a run that answers none."""
     if not a.diagnostics and not b.diagnostics:
         return True, ""
     names = [d.name for d in a.diagnostics]
@@ -512,19 +488,15 @@ def _asked_by(engine: Any, chosen: list[Any], thing: Any, inputs: list[EngineInp
 
 def checks(engine: Any, *, by: str, things: list[str] | None = None, entry: str | None = None,
            inputs: list[EngineInput] | None = None, each: bool = False) -> list[EngineCheck]:
-    """The eight checks of docs/api/engines.md on `engine`, in the current
-    database and project. `things` narrows the checks to those things, in the
-    order named, an id the engine runs none of refused in words: check 2
-    reads the parameters of each, checks 3, 4, 5 and 8 run the first named,
-    and check 8's model asks for the next. With `each`, checks 3, 4, 5 and 8
-    run on every thing named, in order, each holding when it holds on every
-    one, its words each thing's in turn, and check 8's model asks for each on
-    a basis of its own on that thing (a project's things, checked in a copy
-    of the project: `in_project`). `entry` is the entry point's `module:attr`
-    for check 6; `inputs` are the values the checked run sets, for a thing
-    that waits for values its parameters give no default. A thing runs in its
-    default configuration, or in the first it names. The engine is read as
-    the service's process holds it (`as_served`)."""
+    """The eight checks of docs/api/engines.md on `engine`, in the current database and project. `things` narrows
+    the checks to those things, in the order named, an id the engine runs none of refused with a message: check
+    2 reads the parameters of each, checks 3, 4, 5 and 8 run the first named, and check 8's model asks for the
+    next. With `each`, checks 3, 4, 5 and 8 run on every thing named, in order, each holding when it holds on
+    every one, its words each thing's in turn, and check 8's model asks for each on its own basis on that thing
+    (a project's things, checked in a copy of the project: `in_project`). `entry` is the entry point's
+    `module:attr` for check 6; `inputs` are the values the checked run sets, for a thing that waits for values
+    its parameters give no default. A thing runs in its default configuration, or in the first it names. The
+    engine is read as the service's process holds it (`as_served`)."""
     as_served()
     inputs = list(inputs or [])
 
@@ -586,9 +558,8 @@ def checks(engine: Any, *, by: str, things: list[str] | None = None, entry: str 
 
 
 def _imports_alone(module: str, engine: Any) -> tuple[bool, str]:
-    """Check 6, in a process of its own: what importing the entry point's
-    module brings in of what the service keeps out for the engine
-    (`registry.kept_out`: the worker module, the heavy modules it declares and
+    """Check 6, in its own process: what importing the entry point's module brings in of what the service keeps
+    out for the engine (`registry.kept_out`: the worker module, the heavy modules it declares and
     `workers.WORKER_LIBRARIES`, each with every module below it)."""
     from .registry import kept_out
 
@@ -613,7 +584,7 @@ def _imports_alone(module: str, engine: Any) -> tuple[bool, str]:
     return True, f"importing {module} imported none of {what}"
 
 
-# ── the verdict, kept for GET /api/engines ──────────────────────────────
+# ── the verdict, saved for GET /api/engines ──────────────────────────────
 
 
 def verdict(engine: Any, found: list[EngineCheck], by: str) -> EngineConformance:
@@ -670,7 +641,7 @@ def _read_inputs(path: str) -> list[EngineInput]:
     """The values a checked run sets, from a JSON list of EngineInputs."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(raw, list):
-        raise ConformRefused(f"{path} holds no JSON list of inputs")
+        raise ConformRefused(f"{path} has no JSON list of inputs")
     return [EngineInput.model_validate(i) for i in raw]
 
 
@@ -702,12 +673,10 @@ def _options(argv: list[str]) -> tuple[list[str], str | None, str | None]:
 
 @contextlib.contextmanager
 def _signals_end_the_block() -> Iterator[None]:
-    """SIGTERM and SIGHUP raise SystemExit for the block (ENDING), its code
-    128 and the signal's number as a shell reports it, so every finally
-    clause runs and the checks' own database is dropped; each signal's
-    handler is put back after. Python installs a handler on its main thread
-    alone, so on any other thread the block runs with the handlers as they
-    are."""
+    """SIGTERM and SIGHUP raise SystemExit for the block (ENDING), its code 128 and the signal's number as a shell
+    reports it, so every finally clause runs and the checks' own database is dropped; each signal's handler is
+    put back after. Python installs a handler on its main thread only, so on any other thread the block runs
+    with the handlers as they are."""
     if threading.current_thread() is not threading.main_thread():
         yield
         return
@@ -735,16 +704,15 @@ def _drop_or_say(migrate: Any, scratch: str, server: Any) -> None:
 
 
 def _no_address(e: BaseException) -> ConformRefused:
-    """No database address, or one naming no PostgreSQL server, in words
-    naming the setting (the store's own words, `db.DatabaseUnavailable`)."""
+    """No database address, or one naming no PostgreSQL server, with a message naming the setting (the store's own
+    words, `db.DatabaseUnavailable`)."""
     return ConformRefused(f"the checks run on a database of their own, made on the PostgreSQL server the setting "
                           f"names: {_words(e)}")
 
 
 def _configured() -> Any:
-    """The configured database's address (OPENFERMENT_DATABASE_URL, the
-    environment first, then core/.env), or ConformRefused in words naming
-    the setting when none is set or it names no PostgreSQL server."""
+    """The configured database's address (OPENFERMENT_DATABASE_URL, the environment first, then core/.env), or
+    ConformRefused with a message naming the setting when none is set or it names no PostgreSQL server."""
     from ..db.engine import DatabaseUnavailable, database_url
 
     try:
@@ -754,10 +722,9 @@ def _configured() -> Any:
 
 
 def _unanswered(server: Any, e: BaseException, what: str) -> ConformRefused:
-    """What the server the setting names could not do for the checks
-    (`what`), in words naming the setting and the address it holds, its
-    password hidden, and the server's own words: a server that does not
-    answer among them."""
+    """What the server the setting names could not do for the checks (`what`), with a message naming the setting
+    and the address it holds, its password hidden, and the server's own words: a server that does not answer
+    among them."""
     from ..db.engine import URL_SETTING
 
     return ConformRefused(f"the PostgreSQL server {URL_SETTING} names ({server.render_as_string(hide_password=True)}) "
@@ -769,18 +736,14 @@ def _unanswered(server: Any, e: BaseException, what: str) -> ConformRefused:
 
 @contextlib.contextmanager
 def _scratch(name: str) -> Iterator[Any]:
-    """A database of the checks' own on the server the configured address
-    names, migrated to the newest schema: its address, and the database
-    dropped when the block ends, however it ends: a check that raises, Ctrl-C,
-    SIGTERM or SIGHUP (`_signals_end_the_block`). A process killed outright
-    (SIGKILL, a machine that stops) leaves it on the server, its name
-    beginning SCRATCH and holding the migrated schema and no row, since every
-    row the checks write stays in a transaction they never commit; `python -m
-    openferment_core.migrations drop <name>` drops it. A database the server
-    refuses to make is never dropped, since nothing of the checks' stands. No
-    address set, and a server that does not answer as the database is made,
-    are refused in words naming OPENFERMENT_DATABASE_URL (ConformRefused),
-    before the block runs."""
+    """A database of the checks' own on the server the configured address names, migrated to the newest schema:
+    its address, and the database dropped when the block ends, however it ends: a check that raises, Ctrl-C,
+    SIGTERM or SIGHUP (`_signals_end_the_block`). A process killed outright (SIGKILL, a machine that stops)
+    leaves it on the server, its name beginning SCRATCH and holding the migrated schema and no row, since every
+    row the checks write stays in a transaction they never commit; `python -m openferment_core.migrations drop
+    <name>` drops it. A database the server refuses to make is never dropped, since nothing of the checks'
+    stands. No address set, and a server that does not answer as the database is made, are refused with a
+    message naming OPENFERMENT_DATABASE_URL (ConformRefused), before the block runs."""
     from ..db import migrate
 
     server = _configured()
@@ -805,8 +768,8 @@ def _scratch(name: str) -> Iterator[Any]:
 
 
 def _table(name: str) -> Any:
-    """The table of a project's rows that an engine's things rest on, by its
-    name in the openferment schema; refused in words for any other name."""
+    """The table of a project's rows that an engine's things depend on, by its name in the openferment schema;
+    refused with a message for any other name."""
     table = t.metadata.tables.get(f"{db.SCHEMA}.{name}")
     if table is None or "project_id" not in table.c:
         raise ConformRefused(f"the name {name!r} is no table of a project's rows in the {db.SCHEMA} schema")
@@ -814,9 +777,8 @@ def _table(name: str) -> Any:
 
 
 def unrested(engine: Any) -> str | None:
-    """Why no command checks an engine whose things are a project's own (it
-    declares `things_are`) and that names nothing they rest on (`rests_on`),
-    which the checks copy, in words; None for every other engine. Such an
+    """Why no command checks an engine whose things are a project's own (it declares `things_are`) and that names
+    nothing they depend on (`rests_on`), which the checks copy, in words; None for every other engine. Such an
     engine loads and runs, and `pnpm ready` says these words in its row."""
     if getattr(engine, "things_are", None) and not callable(getattr(engine, "rests_on", None)):
         return (f"the {engine.name} engine's things are {engine.things_are}, and it declares no rests_on() naming the "
@@ -826,16 +788,13 @@ def unrested(engine: Any) -> str | None:
 
 
 def _resting(engine: Any, project_id: str) -> dict[str, list[dict[str, Any]]]:
-    """What the engine's things rest on in project `project_id`, read from the
-    database the session binds, with nothing written there: the project's own
-    row, then each table's rows that `engine.rests_on()` names, by table, each
-    row whole (its every column, as the table keeps it). A table it names with
-    None gives every row of the project; with columns, the rows whose columns
-    hold one of the values named. A runs row of the engine being checked is
-    left out, so every runs row of its things the copy holds is one the
-    checks made there. An artifact is copied as its id is named: a train run
-    another train's inlet reads is copied as its artifact, so the checks' run
-    of the first train at that run's values is answered from it (its row the
+    """What the engine's things depend on in project `project_id`, read from the database the session binds, with
+    nothing written there: the project's own row, then each table's rows that `engine.rests_on()` names, by
+    table, each row whole (its every column, as the table stores it). A table it names with None gives every
+    row of the project; with columns, the rows whose columns hold one of the values named. A runs row of the
+    engine being checked is left out, so every runs row of its things the copy holds is one the checks made
+    there. An artifact is copied as its id is named: a train run another train's inlet reads is copied as its
+    artifact, so the checks' run of the first train at that run's values is answered from it (its row the
     checks' own), and check 4's replay computes it again."""
     from sqlalchemy import select
 
@@ -843,7 +802,7 @@ def _resting(engine: Any, project_id: str) -> dict[str, list[dict[str, Any]]]:
     if not callable(asked):
         raise ConformRefused(unrested(engine) or (
             f"the {engine.name} engine declares no things_are, so its things are checked in a project made for the "
-            f"checks on a database of their own: python -m openferment_core.engine.conform {engine.name}, with no "
+            f"checks on a separate database: python -m openferment_core.engine.conform {engine.name}, with no "
             "--project"))
     with projects.using(project_id):
         named = asked()
@@ -871,10 +830,9 @@ def _resting(engine: Any, project_id: str) -> dict[str, list[dict[str, Any]]]:
 
 
 async def _plant(connection: Any, held: dict[str, list[dict[str, Any]]]) -> None:
-    """The rows `_resting` read, written into the checks' own database as they
-    were read, under the same keys, the project's own row first; each
-    identity column's sequence then stands at the largest value copied, so a
-    row the checks add there takes the next."""
+    """The rows `_resting` read, written into the checks' own database as they were read, under the same keys, the
+    project's own row first; each identity column's sequence then is at the largest value copied, so a row the
+    checks add there takes the next."""
     from sqlalchemy import insert, text
 
     for name in ("projects", *(n for n in held if n != "projects")):
@@ -892,18 +850,14 @@ async def _plant(connection: Any, held: dict[str, list[dict[str, Any]]]) -> None
 
 @contextlib.contextmanager
 def copy_of(engine: Any, project_id: str) -> Iterator[dict[str, int]]:
-    """Project `project_id` as the engine's things see it, copied into a
-    database of the checks' own: the rows they rest on read from the
-    configured database (`_resting`), with nothing written there, and written
-    under the same ids into a project of the same id on the checks' own.
-    Inside the block every session is a savepoint of one transaction on that
-    database, in that project; when the block ends the sessions bind as they
-    did before it, the transaction is rolled back and its connection given
-    up, and the database is dropped with all the block made there (`_scratch`).
-    A rollback or a pool that cannot close (a connection still busy with a
-    query an interrupt cut short) gives way to the drop, which ends that
-    connection, so what ended the block is what the caller meets. Yields how
-    many rows of each table were copied."""
+    """Project `project_id` as the engine's things see it, copied into a database of the checks' own: the rows
+    they depend on read from the configured database (`_resting`), with nothing written there, and written
+    under the same ids into a project of the same id on the checks' own. Inside the block every session is a
+    savepoint of one transaction on that database, in that project; when the block ends the sessions bind as
+    they did before it, the transaction is rolled back and its connection given up, and the database is dropped
+    with all the block made there (`_scratch`). A rollback or a pool that cannot close (a connection still busy
+    with a query an interrupt cut short) gives way to the drop, which ends that connection, so what ended the
+    block is what the caller meets. Yields how many rows of each table were copied."""
     held = _resting(engine, project_id)
     with _scratch(engine.name) as url:
         made = db.make_engine(url, pool_size=1, max_overflow=0)
@@ -920,25 +874,21 @@ def copy_of(engine: Any, project_id: str) -> Iterator[dict[str, int]]:
 
 
 def _listed(left: list[tuple[str, str]]) -> str:
-    """The things the checks leave out, in words: each numbered, with its id
-    and its words, so each stands apart from the next."""
+    """The things the checks leave out, in words: each numbered, with its id and its words, so each is apart from
+    the next."""
     return (f"left out, {len(left)} thing{'s' if len(left) != 1 else ''}, each with its words: "
             + "; ".join(f"({n}) {thing}, {said}" for n, (thing, said) in enumerate(left, 1)))
 
 
 def _checkable(engine: Any, things: list[str] | None, inputs: list[EngineInput]) -> tuple[list[str],
                                                                                          list[tuple[str, str]]]:
-    """The things the checks run in a copy of a project, and each one left
-    out with its words. Things named are checked as named. Otherwise every
-    thing the copy holds that can run with `inputs`, the values set on every
-    thing checked: one the engine says cannot run as it stands
-    (`unready(thing, inputs)`: the train engine's saved draft, its train
-    whose values wait for a source, and its train whose run is refused before
-    it computes, a value naming a place the train lacks among them) is left
-    out, with its words. One whose readiness cannot be read is checked, and
-    check 3 says what its run met. A copy that holds no thing that can run is
-    refused in words: one that holds no thing at all says what the engine's
-    things are."""
+    """The things the checks run in a copy of a project, and each one left out with its words. Things named are
+    checked as named. Otherwise every thing the copy holds that can run with `inputs`, the values set on every
+    thing checked: one the engine says cannot run as it is (`unready(thing, inputs)`: the train engine's saved
+    draft, its train whose values wait for a source, and its train whose run is refused before it computes, a
+    value naming a place the train lacks among them) is left out, with its words. One whose readiness cannot be
+    read is checked, and check 3 says what its run met. A copy that has no thing that can run is refused with a
+    message: one that has no thing at all says what the engine's things are."""
     if things:
         return list(things), []
     ask = getattr(engine, "unready", None)
@@ -954,13 +904,13 @@ def _checkable(engine: Any, things: list[str] | None, inputs: list[EngineInput])
         else:
             chosen.append(th.id)
     if not chosen and not left:
-        raise ConformRefused(f"the project holds none of the {engine.name} engine's things, which are "
+        raise ConformRefused(f"this project has none of the {engine.name} engine's things, which are "
                              f"{getattr(engine, 'things_are', None) or 'what it lists in a project'}: make one there, "
                              "then run the checks again")
     if not chosen:
-        raise ConformRefused(f"the project holds no thing of the {engine.name} engine that can run as it stands; "
-                             f"{_listed(left)}. Make one that runs; set the values a waiting thing needs with --inputs "
-                             "<file>; or name one with --thing <id> to check it as it stands")
+        raise ConformRefused(f"this project has nothing for the {engine.name} engine that can run as it is; "
+                             f"{_listed(left)}. Make one that runs; set the missing values with --inputs "
+                             "<file>; or name one with --thing <id> to check it as it is")
     return chosen, left
 
 
@@ -986,22 +936,17 @@ def _counted(v: EngineConformance, checked: int, left: int) -> EngineConformance
 
 def in_project(name: str, project_id: str, *, by: str, things: list[str] | None = None,
                inputs: list[EngineInput] | None = None) -> EngineConformance:
-    """The eight checks on engine `name`, whose things are a project's own,
-    over project `project_id` of the configured database (`--project`), the
-    verdict kept for `GET /api/engines`. The project is checked in a copy of
-    it (`copy_of`): what its things rest on is read from the configured
-    database, where the checks write their verdict alone, and the checks run
-    on the copy in a database of their own, dropped after. They run on each
-    thing `things` names, else on each thing the copy holds that can run
-    (`_checkable`), checks 3, 4, 5 and 8 on every one (`checks`' `each`),
-    with the values `inputs` sets on every one. Check 3's words end with
-    where the checks ran and how many rows were copied, then each thing left
-    out, numbered, with its words. The verdict returned carries every
-    thing's words; the one kept in the configured database's `engine_checks`
-    (`keep`) gives counts in their place (`_counted`). A project the database
-    does not hold, and one that holds no thing that can run, are refused in
-    words (ConformRefused), with nothing kept, the engine's last verdict
-    standing. The production database is read as any other."""
+    """The eight checks on engine `name`, whose things are a project's own, over project `project_id` of the
+    configured database (`--project`), the verdict saved for `GET /api/engines`. The project is checked in a
+    copy of it (`copy_of`): what its things depend on is read from the configured database, where the checks
+    write their verdict only, and the checks run on the copy in their own database, dropped after. They run on
+    each thing `things` names, else on each thing the copy holds that can run (`_checkable`), checks 3, 4, 5
+    and 8 on every one (`checks`' `each`), with the values `inputs` sets on every one. Check 3's words end with
+    where the checks ran and how many rows were copied, then each thing left out, numbered, with its words. The
+    verdict returned carries every thing's words; the one saved in the configured database's `engine_checks`
+    (`keep`) gives counts in their place (`_counted`). A project the database does not hold, and one that has
+    no thing that can run, are refused with a message (ConformRefused), with nothing kept, the engine's last
+    verdict standing. The production database is read as any other."""
     from . import registry
 
     from ..db.engine import DatabaseUnavailable
@@ -1013,8 +958,8 @@ def in_project(name: str, project_id: str, *, by: str, things: list[str] | None 
     except Exception as e:  # a server that does not answer, said with the setting that names it
         raise _unanswered(_configured(), e, f"read project {project_id!r} from its database") from None
     if held is None:
-        raise ConformRefused(f"database {_configured().database or ''!r} holds no project {project_id!r}: name a "
-                             "project it holds")
+        raise ConformRefused(f"database {_configured().database or ''!r} has no project {project_id!r}: name "
+                             "a project that exists")
     engine = registry.get(name)
     entry = registry.found()[name].entry
     values = list(inputs or [])
@@ -1032,17 +977,17 @@ def in_project(name: str, project_id: str, *, by: str, things: list[str] | None 
 
 
 def _inside(name: str, by: str, argv: list[str]) -> int:
-    """In the scratch database: a project of its own, the checks, the verdict on stdout."""
+    """In the scratch database: its own project, the checks, the verdict on stdout."""
     from . import registry
     from ..models import ProjectCreate
 
     things, inputs, _ = _options(argv)
     engine = registry.get(name)
     entry = registry.found()[name].entry
-    # A thing the checks would run that cannot run as it stands (the engine's
+    # A thing the checks would run that cannot run as it is (the engine's
     # `unready`: biosteam's scenario flowsheet with its values unset) is
-    # refused in words before anything is made, so no failing verdict stands
-    # in for the engine's.
+    # refused with a message before anything is made, so no failing verdict
+    # stands in for the engine's.
     as_served()
     values = _read_inputs(inputs) if inputs else []
     ask = getattr(engine, "unready", None)

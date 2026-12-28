@@ -1,9 +1,9 @@
 /**
- * Competence, recorded (OF-BLD-013 §2.1).
+ * Competence, recorded.
  *
  * `src/engine/competence.ts` is the reference and
  * `core/openferment_core/competence.py` its mirror, which the service uses to
- * decide whether a cosigner holds a skill. This writes what the TypeScript side
+ * decide whether a cosigner has a skill. This writes what the TypeScript side
  * answers for every person and skill on two ledgers, and
  * core/tests/test_competence.py asserts the Python side answers the same.
  * Nothing here is a hand-typed expectation.
@@ -13,14 +13,14 @@
  * entries, a failed check followed by a passed one, entries recorded on the
  * same day in an order their ids do not follow, a prerequisite chain, a
  * qualification whose recency window closes on the very day it is read,
- * lessons passed, alone, beside a sign-off and under a prerequisite, and an
+ * lessons passed, alone, alongside a sign-off and under a prerequisite, and an
  * entry not yet stored on the same day as one that is.
  *
- * A SKILL WITH NO POLICY (alpha 2.2 E.12). The skills are the project's
- * skill catalogue, and an entry there may be kept with no policy; both sides
- * leave such a skill out of every level and out of the ranking. A third
- * ledger holds one, with every kind of entry on it and a skill that needs it,
- * written to a file of its own so the seven above stay as they were written.
+ * A SKILL WITH NO POLICY. The skills are the project's skill catalogue, and an
+ * entry there may be saved with no policy; both sides leave such a skill out
+ * of every level and out of the ranking. A third ledger has one, with every
+ * kind of entry on it and a skill that needs it, written to its own file so
+ * the seven above stay as they were written.
  *
  * Emits core/tests/fixtures/competence.json and competence-unrated.json,
  * gitignored like units.json.
@@ -71,9 +71,9 @@ const awkward: Ledger = {
     ev('p-c', 'SK-OD', 'knowledge', '2026-07-01'),
     ...[1, 2, 3].map((k) => ev('p-c', 'SK-OD', 'supervised', `2026-07-0${k + 1}`)),
     ev('p-c', 'SK-OD', 'witnessed', addDays(DAY, -60)),
-    // §3.1: a lesson passed is knowledge recorded with nobody watching. On
-    // its own it makes Learning; beside a sign-off it changes nothing; and it
-    // never satisfies a prerequisite.
+    // A lesson passed is knowledge recorded with nobody watching. On its own
+    // it makes Learning; alongside a sign-off it changes nothing; and it never
+    // satisfies a prerequisite.
     ev('p-c', 'SK-DCW', 'knowledge', '2026-08-05', { observerId: null, source: { kind: 'lesson', ref: 'l6-1' } }),
     ev('p-c', 'SK-CAUSTIC', 'knowledge', '2026-08-05', { observerId: null, source: { kind: 'lesson', ref: 'l6-2' } }),
     ev('p-c', 'SK-CIP', 'knowledge', '2026-08-06'),
@@ -86,8 +86,8 @@ const awkward: Ledger = {
     ev('p-d', 'SK-OD', 'witnessed', '2026-09-30', { outcome: 'fail', recordedAt: '2026-09-30T08:00:00Z' }),
     // An empty withdrawal stamp is no withdrawal.
     ev('p-d', 'SK-DCW', 'knowledge', '2026-08-01', { withdrawnAt: '' }),
-    // §5.2 — reasons to propose a check: a recent deviation, a critical skill
-    // held with no check this quarter, and supervised runs complete.
+    // Reasons to propose a check: a recent deviation, a critical skill held
+    // with no check this quarter, and supervised runs complete.
     ev('p-c', 'SK-OD', 'deviation', addDays(DAY, -5), { observerId: null, source: { kind: 'deposition', ref: 'PR-OD-01', stepId: 'o4' } }),
     ev('p-b', 'SK-CAUSTIC', 'knowledge', '2026-04-01'),
     ev('p-b', 'SK-CAUSTIC', 'supervised', '2026-04-02'),
@@ -97,9 +97,9 @@ const awkward: Ledger = {
   ],
 };
 
-// §5.5 — what the review found the fixture never tried: someone no longer
-// active, a lead who asks for more than one check a quarter, and pairs an
-// open check already covers.
+// What the review found the fixture never tried: someone no longer active, a
+// lead who asks for more than one check a quarter, and pairs an open check
+// already covers.
 const stricter: Ledger = {
   ...awkward,
   people: awkward.people.map((p) => (p.id === 'p-d' ? { ...p, active: false } : p)),
@@ -108,7 +108,7 @@ const stricter: Ledger = {
 
 /**
  * A skill as the fixture writes it: the fields competence.py and checks.py
- * read, in the order this file has always written them. A skill kept with no
+ * read, in the order this file has always written them. A skill saved with no
  * policy is written with none.
  */
 const asWritten = ({ id, name, family, summary, mastery, criticality, recencyDays, supervisedRuns, prerequisites }: Skill) => ({
@@ -139,8 +139,8 @@ const answered = (cases: Case[], skills: Record<string, Skill>) =>
         knowledgeComplete: s.knowledgeComplete,
         confidence: s.confidence,
       })),
-      // §5.2 — what the ranking proposes on this ledger, nothing covered yet,
-      // and the pairs it ranks, so checks.py is held to both.
+      // What the ranking proposes on this ledger, nothing covered yet, and the
+      // pairs it ranks, so checks.py is held to both.
       covered,
       proposals: proposeChecks(guild, skills, today, new Set(covered)),
       pairs: rankPairs(guild, skills, today, new Set(covered)),
@@ -161,7 +161,7 @@ const cases = answered(
   SKILL_BY_ID,
 );
 
-// A skill kept with no policy, every kind of entry on it, and a placeholder
+// A skill saved with no policy, every kind of entry on it, and a placeholder
 // skill whose policy is whole and which needs the first: nobody is rated on
 // the first, and the second is held at Learning by it.
 const KEPT = { by: 'TEST FIXTURE', at: '2026-01-01T00:00:00+00:00' } as const;

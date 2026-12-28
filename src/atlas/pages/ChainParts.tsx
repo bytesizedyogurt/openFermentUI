@@ -1,5 +1,5 @@
-// The parts a view of a chain is made of, and the page a figure opens. Each sentence carries the mark of who stands behind
-// it, each number in it is a button, and a chart is a list of the same buttons with their lengths drawn.
+// The parts a view of a chain is made of, and the page a figure opens. Each sentence has the mark of who is behind it,
+// each number in it is a button, and a chart is a list of the same buttons with their lengths drawn.
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { Fragment, useContext, useId, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
@@ -21,7 +21,7 @@ export const MARKS: Record<Mark, string> = { said: 'The plant or its owner says'
 const MEANS: Record<Mark, string> = {
   said: 'Quoted from the plant or the company that owns it.',
   record: 'Read from a public table, or quoted from someone other than the owner.',
-  worked: 'Arithmetic on figures that each open in turn, and nothing beyond it.',
+  worked: 'Arithmetic on figures you can open one by one.',
   if: 'Arithmetic that supposes something nobody has said, which its sentence names.',
   unknown: 'No public source we have read says.',
 };
@@ -30,7 +30,7 @@ export const Swatch = ({ mark, says = true, small }: { mark: Mark; says?: boolea
     {says && <span className="sr-only">{MARKS[mark]}: </span>}
   </span>
 );
-/** What the marks mean, those in sight alone. */
+/** What the marks mean, those in sight only. */
 export const MarkKey = ({ of }: { of: Mark[] }) => (
   <ul className="ch-marks" aria-label="What the marks mean" data-testid="mark-key">
     {(Object.keys(MARKS) as Mark[]).filter((m) => of.includes(m)).map((m) => (
@@ -49,7 +49,7 @@ export type Opens = (key: string) => void;
 export function Fig({ of, bare, onOpen, children }: { of: Figure; bare?: boolean; onOpen: Opens; children?: ReactNode }) {
   const asked = useContext(Asked).get(of.id)?.length;
   return (
-    <button type="button" className="ch-fig" data-asked={asked || undefined} onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} data-doubt={doubtOf(of) !== undefined || undefined} aria-label={`${bare ? of.number : of.words}${doubtOf(of) === undefined ? '' : ', in doubt'}: what this rests on${asked ? `, and ${asked === 1 ? 'a question' : `${asked} questions`}` : ''}`}>
+    <button type="button" className="ch-fig" data-asked={asked || undefined} onClick={() => onOpen(of.id)} data-testid="figure" data-figure={of.id} data-doubt={doubtOf(of) !== undefined || undefined} aria-label={`${bare ? of.number : of.words}${doubtOf(of) === undefined ? '' : ', in doubt'}: show the source${asked ? `, and ${asked === 1 ? 'a question' : `${asked} questions`}` : ''}`}>
       {children ?? (bare ? of.number : of.words)}
     </button>
   );
@@ -58,7 +58,7 @@ export function Says({ said, onOpen, keys }: { said: Spoken; onOpen: Opens; keys
   const asked = useContext(Asked);
   return (
     <>
-      {/* A figure that somebody else stands behind than its sentence carries a mark of its own. */}
+      {/* A figure that somebody else is behind than its sentence has its own mark. */}
       {said.parts.map((p, i) => ('text' in p ? <span key={i}>{p.text}</span> : <Fragment key={i}>{p.figure.mark !== said.mark && <Swatch mark={p.figure.mark} small />}<Fig of={p.figure} bare={p.bare} onOpen={onOpen} /></Fragment>))}
       {keys && keys.length > 0 && (
         <>
@@ -164,7 +164,7 @@ function Ledger({ book, part: p, onOpen }: { book: Book; part: Extract<Part, { a
   );
 }
 
-/** Rows by length, the number beside each. */
+/** Rows by length, the number alongside each. */
 function Bars({ rows, onOpen, fold, whole }: { rows: { figure: Figure; name: string; of?: string }[]; onOpen: Opens; fold?: number; whole?: number }) {
   const [all, setAll] = useState(false);
   const most = whole ?? Math.max(...rows.map((r) => r.figure.value ?? 0));
@@ -195,7 +195,7 @@ function Bars({ rows, onOpen, fold, whole }: { rows: { figure: Figure; name: str
   );
 }
 /** One number a month, as columns. The one looked at is said in full above them. */
-/** What stands under a column: its year in two digits, its month's letter, or in a long row the year where one begins. */
+/** What is under a column: its year in two digits, its month's letter, or in a long row the year where one begins. */
 function under(names: string[], i: number): string {
   const year = (n: string) => n.match(/\b(?:19|20)\d\d\b/)?.[0];
   if (/^\d{4}$/.test(names[i])) return `’${names[i].slice(2)}`;
@@ -253,7 +253,7 @@ export function Year({ rows, of, onOpen, under }: { rows: YearRow[]; of?: string
                 <span className="ch-year-says">{said}</span>
                 <span className="ch-year-line" aria-hidden>
                   {r.spans.flatMap((s) =>
-                    // A span that runs over the new year stands in two pieces.
+                    // A span that runs over the new year is in two pieces.
                     pieces(s.from, s.to).map(([a, b]) => <i key={`${s.from}${a}`} style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }} />).concat(s.most ? pieces(...s.most).map(([a, b]) => <i key={`m${a}`} data-most style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }} />) : []),
                   )}
                 </span>
@@ -423,7 +423,7 @@ function Shown({ book, part: p, month, onMonth, onOpen, foot }: { book: Book; pa
   );
 }
 
-// ── what a figure rests on ───────────────────────────────────────────
+// ── what a figure depends on ───────────────────────────────────────────
 const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
   <div className="ch-fact">
     <dt>{name}</dt>
@@ -492,7 +492,7 @@ function Late({ of }: { of: { since: string | null; undated: boolean } }) {
   const s = stands(of, day);
   return day && s !== 'out' ? <After day={day} date={s === 'later' ? of.since : null} /> : null;
 }
-/** The documents a figure rests on, each once. */
+/** The documents a figure depends on, each once. */
 const evidenceOf = (f: Figure): string[] => {
   const out = new Set<string>();
   const walk = (x: Figure) => {
@@ -621,7 +621,7 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
     </div>
   );
 }
-/** What a sentence without a number rests on: each statement in its own words. */
+/** What a sentence without a number depends on: each statement in its own words. */
 export function StatementPage({ book, keys }: { book: Book; keys: string[] }) {
   return (
     <div className="ch-figure divide-y divide-line" data-testid="statement-page">

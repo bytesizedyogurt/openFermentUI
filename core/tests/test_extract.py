@@ -1,4 +1,4 @@
-"""Extraction, offline (OF-BLD-012 §6.1, §6.3).
+"""Extraction, offline.
 
 The model call is stubbed — `call_model` is replaced with a function that
 returns a hand-written tool input — so every rule around the call is pinned
@@ -29,7 +29,7 @@ from openferment_core.units import tables
 
 from conftest import structural_passages
 
-# The documents this test's project holds: id → passages (conftest's held_documents).
+# The documents this test's project has: id → passages (conftest's held_documents).
 HELD: dict[str, list[dict]] = {}
 
 
@@ -155,8 +155,8 @@ def test_extract_anchors_persists_and_counts_rejections(monkeypatch):
     assert r.rejectionReasons["unit"] == 1
     assert r.rejectionReasons["section"] == 1
     assert len(r.rejectionDetails) == 4
-    # §6.2 — what was refused travels with the response, for match_run's
-    # span_error, and never as a candidate.
+    # What was refused travels with the response, for match_run's span_error,
+    # and never as a candidate.
     assert [d.rule for d in r.dropped] == ["quote", "value", "unit", "section"]
     assert all(d.paperId == "X1" and d.field == "titer_secreted" for d in r.dropped)
     assert r.dropped[0].value == 7 and r.dropped[0].unit == "mg L-1"
@@ -170,7 +170,7 @@ def test_extract_anchors_persists_and_counts_rejections(monkeypatch):
     assert "[t1 · Table 1 Placeholder rows, kept as rows.]" in sent["user_text"]
     assert any("titer_secreted" in v["properties"]["field"]["enum"] for v in item_variants(sent["tool"]))
 
-    # Persisted, and the kept run is honoured.
+    # Persisted, and the saved run is honoured.
     stored = kept_row("X1")
     assert stored["run"] == "claude-1" and len(stored["candidates"]) == 2 and len(stored["dropped"]) == 4
     again = extract.extract_paper("X1")
@@ -185,7 +185,7 @@ def test_a_paper_with_no_full_text_is_refused_before_any_call(monkeypatch):
     monkeypatch.setattr(extract, "call_model", call)
     with pytest.raises(extract.NothingToAnchor) as caught:
         extract.extract_paper("NOPE")
-    assert "holds no document NOPE" in str(caught.value)
+    assert "has no document NOPE" in str(caught.value)
     assert call.calls == []
 
 
@@ -202,7 +202,7 @@ def test_a_truncated_response_is_refused_and_not_cached(monkeypatch):
     monkeypatch.setattr(extract, "call_model", stub_call({"candidates": [], "truncated": True}))
     with pytest.raises(extract.ExtractTruncated) as caught:
         extract.extract_paper("X1")
-    assert "nothing cached" in str(caught.value)
+    assert "nothing was saved or cached" in str(caught.value)
     assert extract.cached("X1") is None
     # The next attempt is a real call, not a cache hit.
     call = stub_call(GOOD_AND_BAD)
@@ -237,7 +237,7 @@ def client():
 def test_extract_endpoint_refuses_a_document_the_project_does_not_hold(client):
     r = client.post("/api/intake/T5/extract")
     assert r.status_code == 422
-    assert "holds no document T5" in r.json()["detail"]
+    assert "has no document T5" in r.json()["detail"]
 
 
 def test_extract_endpoint_returns_the_anchored_candidates(client, monkeypatch):
@@ -336,7 +336,7 @@ def test_an_absence_the_model_states_reaches_the_anchored_candidate(monkeypatch)
     assert c.value == 0 and c.valueBasis == "negation" and c.negativeResult is True
 
 
-# ── a long paper does not lose its candidates (OF-BLD-012.1 F8) ────────
+# ── a long paper does not lose its candidates  ────────
 #
 # A review with many tables can emit more than the token limit of candidates.
 # The old handling logged a warning and returned nothing, and Witness then
@@ -458,8 +458,8 @@ def test_the_prompt_is_built_once_per_call(monkeypatch):
 
 
 # ── a polymer, a bacterium's growth rate, and what the cells were fed ──
-# (OF-BLD-014 §2.1). The section is a fixture about an imaginary run; its
-# numbers are test values, not results.
+# . The section is a fixture about an imaginary run; its numbers are test
+# values, not results.
 
 CULTURE_SECTION = (
     "On glucose the imaginary strain reached an ethanol titre of 62 g/L at harvest. "

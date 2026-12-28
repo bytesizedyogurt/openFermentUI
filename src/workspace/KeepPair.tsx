@@ -1,5 +1,5 @@
-// Keeping a comparison, in one press: a pin, which opens it again on the loop, the lens and the selection it stands on
-// now, and its page, where the service works the differences out again and holds them.
+// Keeping a comparison, in one press: a pin, which opens it again on the loop, the lens and the selection it is
+// on now, and its page, where the service works the differences out again and holds them.
 import { useEffect, useState } from 'react';
 import { BookmarkCheck, BookmarkPlus, FileText, Loader2 } from 'lucide-react';
 import { useStore } from '@/store';
@@ -14,7 +14,7 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
   const scope = useSheet((s) => s.scope);
   const pin = useStore((x) => pinOfPair(x.pins, { base: base.recordId, other: other.recordId }, scope));
   const [doing, setDoing] = useState<'saving' | { problem: string } | null>(null);
-  // No page of it is among the project's, as with a pin kept from the held card.
+  // No page of it is among the project's, as with a pin saved from the held card.
   const [none, setNone] = useState(false);
   const pageable = !!base.runId && !!other.runId;
 
@@ -40,7 +40,7 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
   }, [looked, base, other]);
 
   const keep = async () => {
-    // The comparison as it stands at the press, whatever comes while a name is asked for.
+    // The comparison as it is at the press, whatever comes while a name is asked for.
     const made = pin ? null : draftPin('pin', { title: title.slice(0, 300) });
     const by = await signer();
     if (!by) return;
@@ -64,7 +64,7 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
     <>
       {pin ? (
         <>
-          <button type="button" className="btn btn-sm text-violet" title="Kept with the project. Open it under Pins, where it takes your question." onClick={() => openPin(pin.id)} data-testid="compare-kept">
+          <button type="button" className="btn btn-sm text-violet" title="Saved in the project. Open it under Pins to ask a question about it." onClick={() => openPin(pin.id)} data-testid="compare-kept">
             <BookmarkCheck size={13} aria-hidden /> Kept
           </button>
           {c.kept ? (
@@ -75,14 +75,14 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
             !saving &&
             pageable &&
             (none || doing) && (
-              <button type="button" className="btn btn-sm" title="The service works the differences out again and holds them on a page" onClick={() => void keep()} data-testid="compare-write">
+              <button type="button" className="btn btn-sm" title="The service computes the differences again and saves them on a page" onClick={() => void keep()} data-testid="compare-write">
                 Write its page
               </button>
             )
           )}
         </>
       ) : (
-        <button type="button" className="btn btn-sm" disabled={saving} title="Keep it with the project: under Pins, where it opens again as it stands here, and on a page of its own" onClick={() => void keep()} data-testid="compare-keep">
+        <button type="button" className="btn btn-sm" disabled={saving} title="Save it in the project: under Pins, where it opens as it is now, and on its own page" onClick={() => void keep()} data-testid="compare-keep">
           <BookmarkPlus size={13} aria-hidden /> Keep
         </button>
       )}

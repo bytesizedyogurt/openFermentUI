@@ -1,4 +1,4 @@
-// Rendering an AnswerPlan (OF-BLD-007 §8).
+// Rendering an AnswerPlan.
 //
 // THIS COMPONENT IS WHERE ADR-006 BECOMES VISIBLE. The model wrote the sentence
 // and cited a record; every number on this screen is read out of that record, or
@@ -31,13 +31,13 @@ import { EvidenceCard } from './EvidenceCard';
 import { STOPPED_WORDS } from './PlanTrace';
 import { depositionPath } from './ReadingOrigin';
 
-/** How an answer read beside the sheet it is about points at it. */
+/** How an answer read alongside the sheet it is about points at it. */
 export interface PointsAt {
-  /** The refs of the units and streams the record holds. */
+  /** The refs of the units and streams the record has. */
   known: ReadonlySet<string>;
   /** Show a thing on the sheet: the one act that moves the drawing. */
   onPoint: (ref: string) => void;
-  /** The hand or the keyboard rests on a thing, or leaves it: it lights up on the drawing. */
+  /** The hand or the keyboard depends on a thing, or leaves it: it lights up on the drawing. */
   onRest?: (ref: string | null, at?: HTMLElement) => void;
   /** The record the answer is about: its values in the answer point too. */
   recordId?: string;
@@ -99,7 +99,7 @@ function OnSheet({ id, children }: { id: string | null | undefined; children: Re
   );
 }
 
-/** A computed value, written the way the sheet beside it writes it. */
+/** A computed value, written the way the sheet alongside it writes it. */
 function EvidenceOnSheet({ evidence }: { evidence: Evidence }) {
   const at = useContext(Pointing);
   const head = `sheet:${at?.recordId}:`;
@@ -152,9 +152,9 @@ function RecordValue({ record }: { record: ExtractionRecord }) {
 }
 
 /**
- * ADR-006: the numbers a claim states, each with where it came from, as the
- * validator typed them. A model's estimate is marked as one wherever it
- * appears: the model that made it and what it rests on, under the assumed mark.
+ * ADR-006: the numbers a claim states, each with where it came from, as the validator typed them.
+ * A model's estimate is marked as one wherever it appears: the model that made it and what it
+ * depends on, under the assumed mark.
  */
 function ClaimValues({ values, carded }: { values: ClaimValue[]; /** The computed values the claim shows on cards of their own, which point at the sheet there. */ carded: string[] }) {
   if (!values.length) return null;
@@ -198,10 +198,10 @@ function ClaimValues({ values, carded }: { values: ClaimValue[]; /** The compute
 const SUPPORT_NOTE: Record<Claim['support'], string | null> = {
   direct: null,
   inferred: 'Inferred: it follows from the cited records together.',
-  unsupported: 'Stated as an absence: the claim names what the project holds none of.',
+  unsupported: 'This claim says the project has none of what it names.',
 };
 
-/** OF-BLD-015 §7.2: where a module row lives in the app, when it has a page. */
+/** Where a module row lives in the app, when it has a page. */
 function rowHref(row: ModuleRow): string {
   const at: Record<string, string> = {
     'runbooks/runbook': `/runbooks/${row.id}`,
@@ -222,7 +222,7 @@ function rowHref(row: ModuleRow): string {
   return at[`${row.module}/${row.kind}`] ?? `/${row.module === 'home' ? '' : row.module}`;
 }
 
-/** The module rows a claim rests on, each with the state the service computed. */
+/** The module rows a claim depends on, each with the state the service computed. */
 function ModuleRowChips({ refs, rows }: { refs: string[]; rows: Map<string, ModuleRow> }) {
   const cited = refs.map((r) => rows.get(r)).filter((r): r is ModuleRow => Boolean(r));
   if (cited.length === 0) return null;
@@ -289,8 +289,8 @@ function ClaimRow({
             </div>
           )}
 
-          {/* OF-BLD-014 §5.4: sentences the claim quotes, checked word for
-              word against their passages, and computed values it rests on. */}
+          {/* Sentences the claim quotes, checked word for word against their passages, and
+              computed values it depends on. */}
           {(claim.passages ?? []).length > 0 && (
             <div className="mt-2 space-y-1.5">
               {(claim.passages ?? []).map((cite) => (
@@ -336,7 +336,7 @@ function ClaimRow({
   );
 }
 
-/** A runbook the agent drafted (OF-BLD-014 §9.2): its numbers were written by the service. */
+/** A runbook the agent drafted: its numbers were written by the service. */
 function DraftCard({ draft }: { draft: RunbookDraft }) {
   const adopt = useStore((s) => s.adoptRunbookDraft);
   // A measure names the prediction it tests; one that tests none holds null or leaves the field out.
@@ -384,11 +384,10 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
 }
 
 /**
- * `context` is what the turn was asked about, shown in a line with the way back
- * to it. With `known` and `onPoint` the answer stands beside the sheet of the
- * record it is about: each tag in its words is a button that points there.
- * `beside` is for a panel that says around the answer what was asked and keeps
- * what the answer took to make behind a line.
+ * `context` is what the turn was asked about, shown in a line with the way back to it. With
+ * `known` and `onPoint` the answer is alongside the sheet of the record it is about: each tag in
+ * its words is a button that points there. `beside` is for a panel that says around the answer
+ * what was asked and keeps what the answer took to make behind a line.
  */
 export function AnswerPlanView({
   plan,
@@ -418,8 +417,8 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
   const evidence = new Map((plan.evidence ?? []).map((e) => [e.id, e]));
   const rows = new Map((plan.rows ?? []).map((r) => [r.ref, r]));
   const toolCalls = (plan.trace ?? []).filter((t) => t.kind === 'tool').length;
-  // The loop answered only when its last step is a kept plan; a question no
-  // model answered, or an answer that was not a plan, says so (§5.R).
+  // The loop answered only when its last step is a saved plan; a question no model answered, or an
+  // answer that was not a plan, says so.
   const last = plan.trace?.[plan.trace.length - 1];
   const answered = last?.kind === 'final' && last.ok;
   const foot = (
@@ -434,9 +433,8 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
               : `${plan.claims.length} claim${plan.claims.length === 1 ? '' : 's'}`
         }
       />
-      {/* Cost is quiet but present: a person who spends the budget sees each
-          question's price. The models, the tokens with their cached share, and
-          why the loop stopped sit beside it (OF-BLD-014 §5.4). */}
+      {/* Cost is quiet but present: a person who spends the budget sees each question's price. The
+          models, the tokens with their cached share, and why the loop stopped sit alongside it. */}
       <span
         className="font-num text-caption text-ink-soft inline-flex flex-wrap items-center gap-x-1 gap-y-0.5"
         data-testid="plan-footer"
@@ -449,7 +447,7 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
           </>
         )}
         {plan.usage.inputTokens.toLocaleString()} tokens in / {plan.usage.outputTokens.toLocaleString()} out
-        {/* OF-BLD-014 §3.3: how much of the prompt the cache served. */}
+        {/* How much of the prompt the cache served. */}
         {cachedShare(plan.usage) !== null && (
           <>
             <span className="opacity-45">·</span>
@@ -515,8 +513,7 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
         </Callout>
       )}
 
-      {/* Gaps are a section of their own: naming what is absent is the answer
-          §6 asks for most often. */}
+      {/* Gaps are their own section: naming what is absent is the answer §6 asks for most often. */}
       {plan.runbookDraft && <DraftCard draft={plan.runbookDraft} />}
 
       {plan.gaps.length > 0 && (
@@ -540,8 +537,8 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
         </section>
       )}
 
-      {/* §5: rejections are shown. A rate that climbs is the signal that the
-          prompt has drifted, and a person sees it here first. */}
+      {/* Rejections are shown. A rate that climbs is the signal that the prompt has drifted, and a
+          person sees it here first. */}
       {plan.rejected > 0 && (
         <div className="rounded-card border border-signal-warn/45 bg-signal-warn/[0.08] p-3">
           <div className="flex items-center gap-2 mb-1">
@@ -590,8 +587,8 @@ const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 const inWords = (n: number) => WORDS[n] ?? String(n);
 
 /**
- * OF-BLD-015 §7.1: which modules the coverage pass searched and where it
- * found what the question names, with the modules read only in part.
+ * Which modules the coverage pass searched and where it found what the question names, with the
+ * modules read only in part.
  */
 function CoverageFooter({ coverage }: { coverage: CoverageMap }) {
   const found = coverage.modules.filter((m) => m.count > 0);

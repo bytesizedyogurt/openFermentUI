@@ -1,34 +1,32 @@
 """A study's scenarios (execution prompt §9.1 step 5; ADR-006).
 
-A scenario names a plant on the library shelf (a `biorefineries` plant or
-an openFerment flowsheet), its configuration, and the values it sets: each a
-parameter's key and a quantity in the parameter's own unit, whose origin is
-a named person's assumption or a model's estimate (the model's id in `by`),
-or a reading a person deposited at the bench (a `measurement`, its `ref`
-`<deposition id>/<entry id>`, its value and unit the reading's own).
-Every other parameter keeps the library's own default. A scenario is checked
-against the plant's parameters when it is made, so a key the plant does not
-read back, a unit it does not use or a value of the wrong kind is refused
-before anything runs; a reading is looked up in the project's depositions
-(basis.resolved: held, confirmed, the one that stands for its measure, its
-own value and unit, in a unit that converts into the parameter's), and
-kept with its depositor and the time it was taken filled from the rows.
+A scenario names a plant on the library shelf (a `biorefineries` plant or an openFerment
+flowsheet), its configuration, and the values it sets: each a parameter's key and a
+quantity in the parameter's own unit, whose origin is a named person's assumption or a
+model's estimate (the model's id in `by`), or a reading a person deposited at the bench
+(a `measurement`, its `ref` `<deposition id>/<entry id>`, its value and unit the
+reading's own). Every other parameter keeps the library's own default. A scenario is
+checked against the plant's parameters when it is made, so a key the plant does not read
+back, a unit it does not use or a value of the wrong kind is refused before anything
+runs; a reading is looked up in the project's depositions (basis.resolved: held,
+confirmed, the one that stands for its measure, its own value and unit, in a unit that
+converts into the parameter's), and saved with its depositor and the time it was taken
+filled from the rows.
 
-Running a scenario is an engine run on the biosteam engine's one path for a
-library plant (engine/biosteam.py `run_plant`, the one POST
-/api/library/{plant}/run takes): each value is the typed input it was made
-with, checked against the plant's parameters and converted by
-basis.override_of into the `Override` of the plant's scope with its origin
-(a reading looked up again, so one corrected since is refused), the run's
-basis names each value's author or reading, and a run resting on any
-person's or model's value is `assumed`, on readings and records alone
-`measured`. The scenario keeps the ids of its runs, oldest first.
+Running a scenario is an engine run on the biosteam engine's one path for a library
+plant (engine/biosteam.py `run_plant`, the one POST /api/library/{plant}/run takes):
+each value is the typed input it was made with, checked against the plant's parameters
+and converted by basis.override_of into the `Override` of the plant's scope with its
+origin (a reading looked up again, so one corrected since is refused), the run's basis
+names each value's author or reading, and a run depending on any person's or model's
+value is `assumed`, on readings and records alone `measured`. The scenario keeps the ids
+of its runs, oldest first.
 
-A page that asked for a run and lost the answer asks what became of it
-(`run_state`): it is under way here, it finished, its values were refused, it
-failed, or the project keeps no run of the scenario and none is under way.
-The answer is this scenario's alone, from the runs the project keeps of it
-and from what this process saw of the asks for one (`_asking`).
+A page that asked for a run and lost the answer asks what became of it (`run_state`): it
+is under way here, it finished, its values were refused, it failed, or the project
+stores no run of the scenario and none is under way. The answer is this scenario's only,
+from the runs the project stores of it and from what this process saw of the asks for
+one (`_asking`).
 
 A scenario is a row of `scenarios` with kind `engine`; its id is `ssc-` and
 the first twelve hex of the sha256 of its plant, configuration and values,
@@ -63,7 +61,7 @@ PREFIX = "ssc-"
 
 
 class ScenarioRefused(ValueError):
-    """A scenario that cannot be made or run, in words."""
+    """A scenario that cannot be made or run, with the reason."""
 
 
 class ScenarioNotFound(KeyError):
@@ -155,9 +153,9 @@ async def _get(project_id: str, sid: str) -> StudyScenario | None:
 
 async def _write(project_id: str, sid: str, by: str,
                  made: Callable[[StudyScenario | None], StudyScenario]) -> StudyScenario:
-    """The scenario kept as `made` makes it of the one the project holds,
-    None where it holds none. The row stays locked from the read to the
-    write: a scenario made again as a run of it ends keeps that run."""
+    """The scenario saved as `made` makes it of the one the project has, None where it has
+    none. The row stays locked from the read to the write: a scenario made again as a
+    run of it ends keeps that run."""
     async with db.session() as s:
         body = await rows.body(s, t.scenarios, project_id, sid, for_update=True)
         held = StudyScenario.model_validate(body) if body is not None and body.get("kind") == KIND else None
@@ -174,11 +172,10 @@ async def _listed(project_id: str) -> list[StudyScenario]:
 
 
 def make(asked: ScenarioCreate) -> StudyScenario:
-    """A scenario checked against its plant and kept; the same plant,
-    configuration and values kept already are that scenario, its title and
-    note brought up to date. A reading's value is kept with its depositor
-    and the time it was taken, filled from the rows, so a value that names
-    them and one that leaves them out are one scenario."""
+    """A scenario checked against its plant and kept; the same plant, configuration and
+    values kept already are that scenario, its title and note brought up to date. A
+    reading's value is saved with its depositor and the time it was taken, filled from
+    the rows, so a value that names them and one that leaves them out are one scenario."""
     values = _checked(asked)
     who = (asked.by or "").strip() or "this browser"
     sid = scenario_id(asked.plant, asked.configuration, values)
@@ -194,7 +191,7 @@ def make(asked: ScenarioCreate) -> StudyScenario:
 def get(sid: str) -> StudyScenario:
     found = db.run(_get(projects.current(), sid))
     if found is None:
-        raise ScenarioNotFound(f"the project holds no scenario {sid}")
+        raise ScenarioNotFound(f"this project has no scenario {sid}")
     return found
 
 
@@ -204,16 +201,16 @@ def listed() -> list[StudyScenario]:
 
 
 def inputs(scenario: StudyScenario) -> list[EngineInput]:
-    """The scenario's values as the typed inputs a run of its plant takes,
-    each a parameter's key and its quantity with its origin, its author, the
-    moment it was set and what it rests on; a reading as its reading's own
-    value and unit, which the run looks up again."""
+    """The scenario's values as the typed inputs a run of its plant takes, each a
+    parameter's key and its quantity with its origin, its author, the moment it was set
+    and what it depends on; a reading as its reading's own value and unit, which the run
+    looks up again."""
     return [EngineInput(name=v.key, quantity=v.quantity) for v in scenario.values]
 
 
 # What this process sees of the asks for a scenario's run, by project and
 # scenario id: how many are under way, and the state and words the last one
-# ended in where it kept no run (`_asking`, read by `run_state`).
+# ended in where it saved no run (`_asking`, read by `run_state`).
 _ASKS: Counter[tuple[str, str]] = Counter()
 _KEPT_NONE: dict[tuple[str, str], tuple[ScenarioRunState, str]] = {}
 _SEEN = threading.Lock()
@@ -221,11 +218,10 @@ _SEEN = threading.Lock()
 
 @contextmanager
 def _asking(project_id: str, sid: str) -> Iterator[None]:
-    """One ask for a scenario's run, under way from before its plant's
-    parameters are read, which may wait for the worker, until its run is kept
-    with the scenario. A run refused as it solved is said by its receipt; a
-    refusal before anything ran and a failure keep no row, so their words are
-    held here until the next ask ends."""
+    """One ask for a scenario's run, under way from before its plant's parameters are read,
+    which may wait for the worker, until its run is saved with the scenario. A run
+    refused as it solved is said by its receipt; a refusal before anything ran and a
+    failure keep no row, so their words are held here until the next ask ends."""
     key = (project_id, sid)
     kept_none: tuple[ScenarioRunState, str] | None = None
     with _SEEN:
@@ -252,12 +248,12 @@ def _asking(project_id: str, sid: str) -> Iterator[None]:
 
 
 def run_state(sid: str) -> ScenarioRunRead:
-    """What became of the scenario's run, for a page that asked for it and
-    lost the answer. An ask under way in this process comes first, then how
-    the last ask ended where it kept no run, then the newest run the project
-    keeps of the scenario (`runs.newest_of`), done or refused in the plant's
-    words; `none` where it keeps none, so asking for the run again is safe.
-    The asks are read before the rows: a run that ends in between is found."""
+    """What became of the scenario's run, for a page that asked for it and lost the answer.
+    An ask under way in this process comes first, then how the last ask ended where it
+    saved no run, then the newest run the project stores of the scenario
+    (`runs.newest_of`), done or refused in the plant's words; `none` where it has none,
+    so asking for the run again is safe. The asks are read before the rows: a run that
+    ends in between is found."""
     project_id = projects.current()
     with _SEEN:
         under_way, kept_none = _ASKS[project_id, sid] > 0, _KEPT_NONE.get((project_id, sid))
@@ -273,13 +269,12 @@ def run_state(sid: str) -> ScenarioRunRead:
 
 
 def run(sid: str, *, by: str = "") -> RunReport:
-    """The scenario run as an engine run on the biosteam engine's one path
-    for a library plant (engine/biosteam.py `run_plant`), and the run's id
-    kept with it. A plant's refusal is the run's receipt (engine/runs.py)
-    and refused here in the plant's words; a value its plant's parameters
-    refuse before anything runs keeps nothing and is refused in words, one the
-    project kept before that value was refused among them. A scenario kept
-    before its plant's list named a unit runs as it did (`kept`)."""
+    """The scenario run as an engine run on the biosteam engine's one path for a library
+    plant (engine/biosteam.py `run_plant`), and the run's id saved with it. A plant's
+    refusal is the run's receipt (engine/runs.py) and refused here in the plant's words;
+    a value its plant's parameters refuse before anything runs saves nothing and is
+    refused with a message, one the project saved before that value was refused among
+    them. A scenario saved before its plant's list named a unit runs as it did (`kept`)."""
     scenario = get(sid)
     who = (by or "").strip() or "this browser"
     with _asking(projects.current(), sid):
@@ -296,7 +291,7 @@ def run(sid: str, *, by: str = "") -> RunReport:
 
 
 def _kept(scenario: StudyScenario, run_id: str, by: str) -> None:
-    """The run kept with its scenario as the project holds it now, under the title it has now."""
+    """The run saved with its scenario as the project has it now, under the title it has now."""
     if run_id in scenario.runIds:
         return
 

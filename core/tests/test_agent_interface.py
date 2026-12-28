@@ -1,5 +1,4 @@
-"""The interface an outside agent builds against (alpha 2.2 E.16; the agent
-builder's points, docs/reports/handoff-2026-11.md, round 1).
+"""The interface an outside agent builds against (the agent builder's points, round 1).
 
 What a BioRepo record is, one rule that biorepo_read and search_records read
 alike; a write's answer naming the audit rows it left; GET /api/audit read by
@@ -44,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL = "a-placeholder-model"
 AT = "2026-11-05T00:00:00Z"
 SKILL = {"kind": "skill", "id": "a-placeholder-skill", "name": "A placeholder skill", "note": "a placeholder note"}
-# test_evidence_pool's placeholder candidates: one a reviewer verified, one kept gold, one rejected.
+# test_evidence_pool's placeholder candidates: one a reviewer verified, one saved gold, one rejected.
 ACCEPTED, GOLD, REJECTED = "cl1-T4-00000001", "cl1-T5-00000001", "cl1-T5-00000002"
 
 

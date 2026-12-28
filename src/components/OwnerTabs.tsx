@@ -1,10 +1,10 @@
-// The sub-view tab strip (OF-BLD-008 §6).
+// The sub-view tab strip.
 //
 // Five things stopped being destinations and became views inside their owner.
 // This is the one component that renders that relationship, so the pattern is
 // the same everywhere rather than reinvented per screen.
 //
-// THE ACTIVE TAB IS IN THE URL, ALWAYS. A tab strip that holds its state in
+// THE ACTIVE TAB IS IN THE URL, ALWAYS. A tab strip that has its state in
 // React looks identical and is broken in three ways a reader will hit within a
 // minute: the tab cannot be linked, the back button leaves the page instead of
 // the tab, and a reload lands somewhere else. Every tab here is a real route,
@@ -20,7 +20,7 @@ export interface OwnerTab {
   label: string;
   /** The route it owns. The first tab is the owner's own path. */
   to: string;
-  /** Count or state, shown quietly beside the label when there is one. */
+  /** Count or state, shown quietly alongside the label when there is one. */
   badge?: string | number;
   /** Greyed and non-navigating when the view has nothing behind it yet. */
   disabled?: boolean;

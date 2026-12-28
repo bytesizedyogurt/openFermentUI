@@ -1,18 +1,17 @@
-"""pureOS's trains as the engine `train` (docs/api/engines.md; ADR-015; alpha
-2.2 D5).
+"""pureOS's trains as the engine `train` (docs/api/engines.md; ADR-015).
 
-Registered through the entry-point group like every engine, from
-core/pyproject.toml (`train = "openferment_core.pureos.engine:ENGINE"`). It
-stands beside pureOS, which the engine package imports none of
-(test_boundaries.py), and wraps a train as pureOS runs it:
+Registered through the entry-point group like every engine, from core/pyproject.toml
+(`train = "openferment_core.pureos.engine:ENGINE"`). It is alongside pureOS, which the
+engine package imports none of (test_boundaries.py), and wraps a train as pureOS runs
+it:
 
     things      the current project's trains, read afresh on every ask and
-                never kept: each train pureOS's Builder saved (the project's
-                `trains` rows of kind `made`, project_state.py) and each a
-                model built (`pureos.kept.listed`), its id the train's, its
-                title the train's name; none takes a configuration, and each
-                replays exactly (precision rtol 0, atol 0): a train run
-                keeps every digit BioSTEAM gives (`train_spec.replay_precision`)
+                never kept: each train pureOS's Builder saved (the project's `trains`
+                rows of kind `made`, project_state.py) and each a model built
+                (`pureos.kept.listed`), its id the train's, its title the train's name;
+                none takes a configuration, and each replays exactly (precision rtol 0,
+                atol 0): a train run stores every digit BioSTEAM gives
+                (`train_spec.replay_precision`)
     parameters  each place's values as a run of the train resolves them
                 (`train_spec.resolved`): the inlet's, then every unit's in
                 order, flattened to `inlet.<key>` and `<unit id>.<key>`, each
@@ -30,16 +29,15 @@ stands beside pureOS, which the engine package imports none of
                 does not carry, a split left to the class) has none either,
                 and its `note` says so and why (`FILLS_ITSELF`)
     run         the train the thing names, its inputs checked and converted
-                at pureOS's own door (`train_spec.run_train`, through
-                `converted`): every refusal at once, by place, in the words
-                `POST /api/pureos/train/run` answers with, and nothing kept;
-                then the run is kept by `train_spec.run_train`
-                (`keep_train_run`, engine/runs.compute_kept): one `runs` row
-                created by `by`, its SFF file the record `run-<id>` or the
-                toolkit's words for why it has none. A value that waits
-                refuses the run in words and keeps nothing; the worker's
-                refusal of a train it cannot build or run (BioSTEAM's words)
-                is kept as a receipt
+                at pureOS's own interface (`train_spec.run_train`, through `converted`):
+                every refusal at once, by place, in the words `POST
+                /api/pureos/train/run` answers with, and nothing kept; then the run is
+                saved by `train_spec.run_train` (`keep_train_run`,
+                engine/runs.compute_kept): one `runs` row created by `by`, its SFF file
+                the record `run-<id>` or the toolkit's words for why it has none. A
+                value that waits refuses the run in words and saves nothing; the
+                worker's refusal of a train it cannot build or run (BioSTEAM's words) is
+                saved as a receipt
     replay      artifacts.replay on the run's artifact
     export_sff  the file the run wrote, or its words for why none was
 
@@ -52,22 +50,20 @@ simulator's distributions as their installed metadata records them
 row names the distributions its own basis names, the versions the worker
 ran.
 
-Every thing is a project's own, so `things_are` says what they are, and
-conformance checks a copy of a project that holds one (`python -m
-openferment_core.engine.conform train --project <id>`, on any database, the
-production one among them), with two declarations of its own:
+Every thing is a project's own, so `things_are` says what they are, and conformance
+checks a copy of a project that has one (`python -m openferment_core.engine.conform
+train --project <id>`, on any database, the production one among them), with two its own
+declarations:
 
     rests_on    the rows of the current project its trains rest on, by table,
-                which conformance reads and copies into a database of its own:
-                every train, each artifact a train's inlet reads with its
-                run's row, the scenarios a run-stream inlet names, the
-                evidence pool, the project's strains, and its depositions,
-                whose readings a run's values may be
+                which conformance reads and copies into its own database: every train,
+                each artifact a train's inlet reads with its run's row, the scenarios a
+                run-stream inlet names, the evidence pool, the project's strains, and
+                its depositions, whose readings a run's values may be
     unready     why a train cannot be checked as it stands, in words saying
-                what it is (a saved draft, a train whose values wait for a
-                source, a train whose run is refused before it computes), or
-                None for one whose run would compute; runs nothing and keeps
-                nothing
+                what it is (a saved draft, a train whose values wait for a source, a
+                train whose run is refused before it computes), or None for one whose
+                run would compute; runs nothing and saves nothing
 """
 from __future__ import annotations
 
@@ -92,13 +88,13 @@ MADE, KEPT = "made", "kept"
 # conformance runs in a named project (engine/conform.py `--project`).
 THINGS_ARE = "a project's trains, each saved in pureOS's Builder or built by a model"
 # The words a parameter's note gains when the train fills it itself as a run
-# leaves it unset, the resolution's reason beside them.
+# leaves it unset, the resolution's reason alongside them.
 FILLS_ITSELF = "A run may leave it unset, and the train then fills it itself"
 # What a train conformance leaves out is, in words (`unready`): one its
 # validation refuses, one each of whose run's refusals is a value or a unit's
 # need that waits, and one whose run is refused for another reason before it
 # computes.
-DRAFT = "a saved draft, which cannot be built as it stands"
+DRAFT = "a saved draft, which can't be built yet"
 WAITS = "a train whose values wait for a source"
 REFUSED = "a train whose run is refused before it computes"
 # How pureOS says a value that waits for its source (train_spec's
@@ -114,11 +110,11 @@ def precision() -> EnginePrecision:
 
 
 def _trains() -> list[tuple[str, TrainSpec, str]]:
-    """The current project's trains, read afresh, each (kind, train, title):
-    the trains pureOS's Builder saved, in the order the project keeps them,
-    then those a model built, the most recently changed first. A row whose
-    train does not read as a train, or whose id is no thing's (THING_ID), is
-    no thing a run can name. Nothing while no project is named."""
+    """The current project's trains, read afresh, each (kind, train, title): the trains
+    pureOS's Builder saved, in the order the project stores them, then those a model
+    built, the most recently changed first. A row whose train does not read as a train,
+    or whose id is no thing's (THING_ID), is no thing a run can name. Nothing while no
+    project is named."""
     from .. import project_state
     from . import kept
 
@@ -136,16 +132,15 @@ def _trains() -> list[tuple[str, TrainSpec, str]]:
     return [t for t in out if re.match(THING_ID, t[1].id)]
 
 
-# The default origin (models.DEFAULT_ORIGINS) each origin a train's
-# resolution names stands for: the class's or a package's own value, a
-# stated convention, the records that bound it, the inlet's run, simulation,
-# fit or vessel (an artifact, as Proforma's scenario flowsheets name one),
-# and a value a person typed into the train. A train's own value is a
-# person's: a typed value (TrainParam) carries its person and day and no
-# origin of its own, so the Builder's train and a model's (which holds ids and
-# words, pureos/kept.py) hold no model's estimate and no reading. Those two
-# reach a run as values the run sets (EngineInput), each with its own origin
-# on the run's inputs.
+# The default origin (models.DEFAULT_ORIGINS) each origin a train's resolution
+# names stands for: the class's or a package's own value, a stated convention,
+# the records that bound it, the inlet's run, simulation, fit or vessel (an
+# artifact, as Proforma's scenario flowsheets name one), and a value a person
+# typed into the train. A train's own value is a person's: a typed value
+# (TrainParam) has its person and day and no origin of its own, so the
+# Builder's train and a model's (which holds ids and words, pureos/kept.py)
+# have no model's estimate and no reading. Those two reach a run as values the
+# run sets (EngineInput), each with its own origin on the run's inputs.
 DEFAULT_OF = {"library-default": "library-default", "convention": "convention", "record": "record",
               "artifact": "artifact", "simulation": "artifact", "fit": "artifact", "assumption": "person-assumption"}
 # The origins a train's own value never holds (above), in words, for the
@@ -175,13 +170,12 @@ def _origin(v: ParameterValue, spec: ParameterSpec) -> Origin | None:
 
 
 def _parameter(place: str, spec: ParameterSpec, v: ParameterValue) -> EngineParameter:
-    """One value of a place as the contract states a parameter, keyed
-    `<place>.<key>`. A value with no default that the train fills itself when
-    a run leaves it unset (any but one that waits) says so in its `note`,
-    with the resolution's reason. A value whose origin only a run's request
-    sets (`RUN_SETS`) is no default a train holds, and is refused in words
-    (EngineRefused, a 422 at the routes) where it would read as another
-    origin."""
+    """One value of a place as the contract states a parameter, keyed `<place>.<key>`. A
+    value with no default that the train fills itself when a run leaves it unset (any
+    but one that waits) says so in its `note`, with the resolution's reason. A value
+    whose origin only a run's request sets (`RUN_SETS`) is no default a train has, and
+    is refused with a message (EngineRefused, a 422 at the routes) where it would read
+    as another origin."""
     if v.value is not None and v.origin in RUN_SETS:
         raise EngineRefused(f"{place}{catalogue.SEP}{spec.key} holds {RUN_SETS[v.origin]} as the train's own value, and "
                             "a train's own values are a person's, typed in pureOS's Builder; a run sets such a value "
@@ -195,8 +189,8 @@ def _parameter(place: str, spec: ParameterSpec, v: ParameterValue) -> EnginePara
 
 
 def _refused(e: BaseException) -> Exception:
-    """pureOS's refusal in the contract's terms: kept as a receipt
-    (runs.RunRefused, naming it), else said in words with nothing kept."""
+    """pureOS's refusal in the contract's terms: saved as a receipt (runs.RunRefused,
+    naming it), else said with nothing kept."""
     words = str(e).strip().strip("'\"")
     if isinstance(e, artifacts.ArtifactNotFound):
         words = f"the project holds no artifact {words}"
@@ -204,7 +198,7 @@ def _refused(e: BaseException) -> Exception:
     return runs.RunRefused(words, receipt) if receipt else EngineRefused(words)
 
 
-# The refusals a train's run or read says in words.
+# The refusals a train's run or read says.
 REFUSALS = (train_spec.TrainRefused, artifacts.ArtifactNotFound, artifacts.ArtifactDamaged)
 
 
@@ -235,13 +229,13 @@ class TrainEngine:
         return [EngineThing(id=spec.id, title=title, kind=kind, precision=exact) for kind, spec, title in _trains()]
 
     def _train(self, thing: str, configuration: str | None) -> TrainSpec:
-        """The train a request names, read from the project as it stands: one
-        the project holds, and no configuration, which a train takes none of."""
+        """The train a request names, read from the project as it is: one the project has,
+        and no configuration, which a train takes none of."""
         thing_id = (thing or "").strip()
         held = {spec.id: spec for _, spec, _ in _trains()}
         if thing_id not in held:
             raise EngineRefused(f"the {NAME} engine runs no thing {thing_id!r}; it runs "
-                                f"{', '.join(held) or 'nothing: the project holds no train'}")
+                                f"{', '.join(held) or 'nothing: this project has no train'}")
         cfg = (configuration or "").strip() or None
         if cfg is not None:
             raise EngineRefused(f"{thing_id} takes no configuration, and {cfg!r} was named")
@@ -259,9 +253,9 @@ class TrainEngine:
         return self._parameters(self._train(thing, configuration))
 
     def run(self, thing: str, configuration: str | None, inputs: list[EngineInput], by: str) -> EngineRun:
-        """One run of the train, its inputs checked at pureOS's own door and
-        kept by `train_spec.run_train` as one runs row (the module's
-        docstring); answered as the row."""
+        """One run of the train, its inputs checked at pureOS's own interface and saved by
+        `train_spec.run_train` as one runs row (the module's docstring); answered as the
+        row."""
         spec = self._train(thing, configuration)
         try:
             made = train_spec.run_train(spec, list(inputs), by)
@@ -279,11 +273,11 @@ class TrainEngine:
         return sff_of(run)
 
     def rests_on(self) -> dict[str, dict[str, list[str]] | None]:
-        """What the current project's trains rest on, as the rows of the
-        openferment schema each train's resolution reads, by table: None for
-        every row of the project in the table, or the values of the columns
-        that pick the rows (engine/conform.py `--project`, which copies them).
-        Read from the store, writing nothing.
+        """What the current project's trains depend on, as the rows of the openferment
+        schema each train's resolution reads, by table: None for every row of the
+        project in the table, or the values of the columns that pick the rows
+        (engine/conform.py `--project`, which copies them). Read from the store, writing
+        nothing.
 
             trains      every train the project holds, saved and built
             artifacts   each artifact a train's inlet reads, by id: a
@@ -304,9 +298,8 @@ class TrainEngine:
                         train sets may be a deposition's reading, which the
                         run looks up in them (measurements.py)
 
-        The pool reads the titles of the project's documents too, for its
-        search alone; no train's value or words read them, so the copy
-        leaves them out."""
+        The pool reads the titles of the project's documents too, for its search only;
+        no train's value or words read them, so the copy leaves them out."""
         from .. import proforma
 
         held: set[str] = set()
@@ -328,15 +321,14 @@ class TrainEngine:
                 "candidates": None, "decisions": None, "catalogue": {"kind": ["strain"]}, "depositions": None}
 
     def unready(self, thing: str, inputs: list[EngineInput]) -> str | None:
-        """Why a train cannot be checked as it stands, in words that say what
-        it is, or None when its run with `inputs` would compute: a saved draft,
-        which the train's validation refuses (a train with no unit, an outlet
-        routed nowhere), in the validation's words; a train whose values wait
-        for a source, each of its run's refusals a value or a unit's need that
-        waits; or a train whose run is refused for another reason before it
-        computes (an input naming a place the train lacks among them), in the
-        run's words. Runs nothing and keeps nothing: the worker is asked only
-        what the scopes read, as `POST /api/pureos/train/check` asks it."""
+        """Why a train cannot be checked as it is, with a message that say what it is, or
+        None when its run with `inputs` would compute: a saved draft, which the train's
+        validation refuses (a train with no unit, an outlet routed nowhere), in the
+        validation's words; a train whose values wait for a source, each of its run's
+        refusals a value or a unit's need that waits; or a train whose run is refused
+        for another reason before it computes (an input naming a place the train lacks
+        among them), in the run's words. Runs nothing and saves nothing: the worker is
+        asked only what the scopes read, as `POST /api/pureos/train/check` asks it."""
         spec = self._train(thing, None)
         drafted = train_spec.validate(spec)
         if drafted:
@@ -365,13 +357,13 @@ def _versions(basis: Iterable[BasisInput]) -> dict[str, str]:
 
 def keep_train_run(spec: TrainSpec, basis: Sequence[BasisInput], *, by: str = "",
                    records_by_id: Any = None) -> Artifact:
-    """A train's `pureos.train_run` computed and kept as a run of `spec.id`,
-    no configuration (train_spec.run_train): one `runs` row of the engine
-    `train` created by `by`, its SFF file asked of the Proforma worker from
-    the run's own basis (`train_spec.export_sff`) and kept as the record, or
-    the toolkit's words kept as `sffRefused`; the worker's refusal of the run
-    kept as a receipt and raised as `train_spec.TrainRefused` with its id as
-    `run_id`; its row names the versions its basis names."""
+    """A train's `pureos.train_run` computed and saved as a run of `spec.id`, no
+    configuration (train_spec.run_train): one `runs` row of the engine `train` created
+    by `by`, its SFF file asked of the Proforma worker from the run's own basis
+    (`train_spec.export_sff`) and saved as the record, or the toolkit's words saved as
+    `sffRefused`; the worker's refusal of the run saved as a receipt and raised as
+    `train_spec.TrainRefused` with its id as `run_id`; its row names the versions its
+    basis names."""
     basis = list(basis)
     return runs.compute_kept(ENGINE, spec.id, None, tool=train_spec.TRAIN_RUN, basis=basis, by=by,
                              refusal=train_spec.TrainRefused, records_by_id=records_by_id,

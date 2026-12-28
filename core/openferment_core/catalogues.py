@@ -1,11 +1,11 @@
-"""A project's catalogues (alpha 2.1 stage D, debt 1): the strains and their
-aliases, the products, Guild's skills and Primer's lessons.
+"""A project's catalogues: the strains and their aliases, the products, Guild's skills and
+Primer's lessons.
 
-Alpha 2.0 deleted the TypeScript catalogues these came from with the seed
-(ADR-010), and every reader of them read an empty list: no host on file for a
-pureOS proposal, no skill for a Guild entry, no product for ProtParam. Each
-is now a kind of row in the project's `catalogue` table, kept whole as a
-`CatalogueEntry`, with who added it and where it came from:
+Alpha 2.0 deleted the TypeScript catalogues these came from with the seed (ADR-010), and
+every reader of them read an empty list: no host on file for a pureOS proposal, no skill
+for a Guild entry, no product for ProtParam. Each is now a kind of row in the project's
+`catalogue` table, saved whole as a `CatalogueEntry`, with who added it and where it
+came from:
 
     strain    a strain the project works with, its species, the chemical set
               its trains use (pureOS's `program`) and the other names papers
@@ -15,22 +15,20 @@ is now a kind of row in the project's `catalogue` table, kept whole as a
               the cells leave it (`location`: secreted, or intracellular) and,
               for a protein, its sequence
     skill     a Guild skill: its family, what it is and what mastery means,
-              and its policy: how critical it is, how many days a
-              qualification stands, how many supervised runs come before a
-              witnessed check, and the skills it needs first (`prerequisites`);
-              Guild rates nobody on a skill kept with no policy
-              (competence.unrated)
+              and its policy: how critical it is, how many days a qualification stands,
+              how many supervised runs come before a witnessed check, and the skills it
+              needs first (`prerequisites`); Guild rates nobody on a skill saved with no
+              policy (competence.unrated)
     lesson    a Primer lesson: the skills it counts toward, how many minutes
               it takes, its body (prose and the embeds its page draws, in
               order) and its checkpoint, the questions a learner answers to
               pass it (ADR-018)
 
-The readers take them in the shapes they always read (`as_*`): geneOS's hosts
-and the strain aliases (module_stores), ProtParam's products, the proposer's
-catalogue, Guild's projection. A catalogue holds names and words, never a
-measured value: a number a paper reports is a record (ADR-006). The numbers
-it holds are a person's own writing: a skill's policy, and a lesson's minutes
-and the answers its checkpoint grades against.
+The readers take them in the shapes they always read (`as_*`): geneOS's hosts and the
+strain aliases (module_stores), ProtParam's products, the proposer's catalogue, Guild's
+projection. A catalogue has names and words, never a measured value: a number a paper
+reports is a record (ADR-006). The numbers it holds are a person's own writing: a
+skill's policy, and a lesson's minutes and the answers its checkpoint grades against.
 
 Entries arrive by the route (`POST /api/catalogues/{kind}`, which the
 catalogues screen at /catalogues sends), by Postdoc's `catalogue_write`
@@ -40,26 +38,25 @@ taking a person's entry out of a live instance is the owner's call. A skill's
 policy and a lesson's body are a person's to write: the route and a file take
 them, and `catalogue_write` takes no number and no lesson's body.
 
-WHO KEPT AN ENTRY (alpha 2.2 D.0). Each entry names its keeper (`by`), the
-lane it was kept in (`agent`): `person` for the route, a file and a call
-naming `?by=`, `model` for a model's or an outside assistant's
-`catalogue_write`; and, in the model's lane, the door it came in by (`via`:
-`postdoc` for Postdoc's loop, `mcp` for the MCP server in its own process,
-`http` for the HTTP endpoint's assistant header). A person's keep replaces
-whatever the id holds. A model's write replaces an entry kept in the model's
-lane under its own name through the same kind of door, Postdoc's entry by
-Postdoc and an outside assistant's by that assistant, and refuses every other
-in words naming the entry and who kept it, with nothing written: a model
-never replaces an entry a person kept, and an assistant that declares
-Postdoc's model id leaves Postdoc's entries as they are. A keeper's name is
-read as `tools.caller_name` writes one, at every door.
+WHO KEPT AN ENTRY. Each entry names its keeper (`by`), the lane it was saved in
+(`agent`): `person` for the route, a file and a call naming `?by=`, `model` for a
+model's or an outside assistant's `catalogue_write`; and, in the model's lane, the
+interface it came in by (`via`: `postdoc` for Postdoc's loop, `mcp` for the MCP server
+in its own process, `http` for the HTTP endpoint's assistant header). A person's keep
+replaces whatever the id holds. A model's write replaces an entry saved in the model's
+lane under its own name through the same kind of interface, Postdoc's entry by Postdoc
+and an outside assistant's by that assistant, and refuses every other with a message
+naming the entry and who kept it, with nothing written: a model never replaces an entry
+a person kept, and an assistant that declares Postdoc's model id leaves Postdoc's
+entries as they are. A keeper's name is read as `tools.caller_name` writes one, at every
+interface.
 
-WHAT IS AUDITED (alpha 2.2 E.20). A person's keep, by the route or from a
-file, writes its audit row in the keep's own transaction, as a person's other
-writes do (`project_state`, `protocols`): `keep_catalogue` under the module
-that reads the kind (`MODULES`), its target `<kind>/<id>`, naming the keeper,
-and a file's rows name the file. A write through `catalogue_write`, a model's
-or a person's, is audited by its tool as that write, with its door and note.
+WHAT IS AUDITED. A person's keep, by the route or from a file, writes its audit row in
+the keep's own transaction, as a person's other writes do (`project_state`,
+`protocols`): `keep_catalogue` under the module that reads the kind (`MODULES`), its
+target `<kind>/<id>`, naming the keeper, and a file's rows name the file. A write
+through `catalogue_write`, a model's or a person's, is audited by its tool as that
+write, with its interface and note.
 """
 from __future__ import annotations
 
@@ -111,15 +108,15 @@ POLICY_WORDS = {"criticality": "how critical it is (criticality)",
 log = logging.getLogger(__name__)
 
 
-# A lesson's body (ADR-018): the embeds a lesson's page draws beside its prose
-# (src/components/LessonEmbeds.tsx), each on what its argument names.
+# A lesson's body (ADR-018): the embeds a lesson's page draws alongside its
+# prose (src/components/LessonEmbeds.tsx), each on what its argument names.
 LessonEmbedName = Literal["chip-demo", "record-card", "mini-queue", "metrics-tiles", "strip-plot", "protocol-card",
                           "ask-prompt", "scenario-widget", "skill-steps"]
 QUESTION_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$"
 
 
 class CatalogueRefused(ValueError):
-    """An entry or a file the catalogue will not keep, in words."""
+    """An entry or a file the catalogue will not keep, with the reason."""
 
 
 class LessonProse(BaseModel):
@@ -163,9 +160,8 @@ class CheckpointAnswer(BaseModel):
 
 
 class CheckpointQuestion(BaseModel):
-    """One question of a lesson's checkpoint: a multiple-choice question names
-    its options and the one that answers it (`answerIndex`, from 0); a
-    numeric one holds its answer."""
+    """One question of a lesson's checkpoint: a multiple-choice question names its options
+    and the one that answers it (`answerIndex`, from 0); a numeric one has its answer."""
 
     id: str = Field(pattern=QUESTION_ID)
     prompt: str = Field(min_length=1, max_length=2000)
@@ -191,7 +187,7 @@ class CheckpointQuestion(BaseModel):
                                  "choice")
         else:
             if self.answer is None:
-                raise ValueError(f"numeric question {self.id} holds its answer: a value, a unit and a tolerance")
+                raise ValueError(f"numeric question {self.id} needs an answer with a value, a unit and a tolerance")
             if self.options or self.answerIndex is not None:
                 raise ValueError(f"options and an answer's index belong to a multiple-choice question, and {self.id} "
                                  "is numeric")
@@ -227,10 +223,10 @@ class CatalogueEntry(BaseModel):
     mastery: list[str] = Field(default_factory=list, max_length=40)
     # A skill's policy (SKILL_POLICY), as Guild's levels read it: a critical
     # skill is one where a mistake hurts a person or loses a batch; how many
-    # days a qualification stands with nobody seeing the person perform; how
-    # many cosigned runs come before a witnessed check can qualify; and the
-    # skills that must be at Supervised or above first, by their ids. All
-    # three of the first or none: Guild rates nobody on a skill with none.
+    # days a qualification is with nobody seeing the person perform; how many
+    # cosigned runs come before a witnessed check can qualify; and the skills
+    # that must be at Supervised or above first, by their ids. All three of the
+    # first or none: Guild rates nobody on a skill with none.
     criticality: Literal["routine", "critical"] | None = None
     recencyDays: int | None = Field(default=None, ge=1, le=MAX_RECENCY_DAYS)
     supervisedRuns: int | None = Field(default=None, ge=0)
@@ -246,15 +242,15 @@ class CatalogueEntry(BaseModel):
     # Where the entry came from, in words: a person, a document, a file.
     source: str | None = Field(default=None, max_length=400)
     by: str = Field(default="", max_length=200)
-    # The lane it was kept in, as the audit names one: `person` for a
-    # person's keep, `model` for a model's or an outside assistant's write.
-    # The service writes it over whatever an entry sent holds; an entry
-    # kept before the service wrote it reads it from its source (`keeper`).
+    # The lane it was saved in, as the audit names one: `person` for a person's
+    # keep, `model` for a model's or an outside assistant's write. The service
+    # writes it over whatever an entry sent holds; an entry saved before the
+    # service wrote it reads it from its source (`keeper`).
     agent: Literal["model", "person"] | None = None
-    # The door a model's write came in by, as its audit row names it:
-    # `postdoc`, `mcp` or `http` (tools.ToolContext.door); none for a
-    # person's keep. The service writes it too; an entry kept before reads
-    # it from its source (`door`).
+    # The interface a model's write came in by, as its audit row names it:
+    # `postdoc`, `mcp` or `http` (tools.ToolContext.interface); none for a
+    # person's keep. The service writes it too; an entry saved before reads it
+    # from its source (`door`).
     via: Literal["postdoc", "mcp", "http"] | None = None
     at: str = ""
 
@@ -263,7 +259,7 @@ class CatalogueEntry(BaseModel):
     def _an_id(cls, v: str) -> str:
         if not ENTRY_ID.fullmatch(v):
             shown = v if len(v) <= 90 else f"{v[:90]}…"
-            raise ValueError(f"an entry's id starts with a letter or a digit, then holds letters, digits, '.', '_', "
+            raise ValueError(f"an entry's id starts with a letter or a digit, then has letters, digits, '.', '_', "
                              f"':' or '-', at most 80 characters in all, and {shown!r} does not")
         return v
 
@@ -276,8 +272,8 @@ class CatalogueEntry(BaseModel):
     @field_validator("category", mode="before")
     @classmethod
     def _a_products_class(cls, v: Any, info: ValidationInfo) -> Any:
-        """A product's class, one of those the proposer reads, in words when it
-        is another; blank reads as none stated."""
+        """A product's class, one of those the proposer reads, with a message when it is
+        another; blank reads as none stated."""
         if v is None or (isinstance(v, str) and not v.strip()):
             return None
         if info.data.get("kind") != "product":
@@ -295,7 +291,7 @@ class CatalogueEntry(BaseModel):
             seq = "".join(self.sequence.split()).upper()
             bad = sorted(set(seq) - RESIDUES)
             if not seq or bad:
-                raise ValueError(f"a protein's sequence is written in the twenty residues' letters; it holds {''.join(bad) or 'nothing'}")
+                raise ValueError(f"a protein's sequence is written in the twenty residues' letters; it has {''.join(bad) or 'nothing'}")
             if not (self.sequenceSource or "").strip():
                 raise ValueError("a sequence enters with where it was read (sequenceSource)")
             self.sequence = seq
@@ -306,7 +302,7 @@ class CatalogueEntry(BaseModel):
         asked = [q.id for q in self.checkpoint]
         twice = sorted({q for q in asked if asked.count(q) > 1})
         if twice:
-            raise ValueError(f"a lesson's checkpoint asks question {twice[0]} twice; each question has an id of its own")
+            raise ValueError(f"a lesson's checkpoint asks question {twice[0]} twice; each question needs a different id")
         if (self.aliases or self.species or self.program) and self.kind != "strain":
             raise ValueError("a species, a chemical set and other names belong to a strain")
         if self.location is not None and self.kind != "product":
@@ -335,9 +331,8 @@ def _now() -> str:
 
 
 def _name(by: str | None) -> str:
-    """A keeper's name as every door reads one (tools.caller_name): control,
-    format and surrogate characters dropped, whitespace collapsed, at most
-    200 characters."""
+    """A keeper's name as every interface reads one (tools.caller_name): control, format
+    and surrogate characters dropped, whitespace collapsed, at most 200 characters."""
     from .tools import caller_name
 
     return caller_name(by or "")
@@ -357,8 +352,8 @@ def _kind(kind: str) -> str:
 
 
 def _door_of_source(entry: CatalogueEntry) -> str | None:
-    """The door a model's entry kept before the service wrote `via` came in
-    by, read from its source as catalogue_write wrote one then."""
+    """The interface a model's entry saved before the service wrote `via` came in by, read
+    from its source as catalogue_write wrote one then."""
     if entry.source == f"Postdoc ({entry.by})":
         return "postdoc"
     if entry.source == f"{entry.by}, over MCP":
@@ -369,26 +364,26 @@ def _door_of_source(entry: CatalogueEntry) -> str | None:
 
 
 def keeper(entry: CatalogueEntry) -> str:
-    """The lane an entry was kept in, `model` or `person`: its `agent`. An
-    entry kept before the service wrote that field holds a model's write in
-    its source alone, as catalogue_write wrote one then (`<name>, over MCP`,
-    `Postdoc (<name>)`); every other such entry is a person's."""
+    """The lane an entry was saved in, `model` or `person`: its `agent`. An entry saved
+    before the service wrote that field has a model's write in its source only, as
+    catalogue_write wrote one then (`<name>, over MCP`, `Postdoc (<name>)`); every other
+    such entry is a person's."""
     if entry.agent is not None:
         return entry.agent
     return "model" if _door_of_source(entry) else "person"
 
 
 def door(entry: CatalogueEntry) -> str | None:
-    """The door a model's entry came in by (`postdoc`, `mcp` or `http`), its
-    `via`, else read from its source; None for a person's entry."""
+    """The interface a model's entry came in by (`postdoc`, `mcp` or `http`), its `via`,
+    else read from its source; None for a person's entry."""
     if keeper(entry) != "model":
         return None
     return entry.via or _door_of_source(entry) or "postdoc"
 
 
 def _side(entry: CatalogueEntry) -> str:
-    """Whose an entry of the model's lane is: Postdoc's, or an outside
-    assistant's, through either of the assistant's doors."""
+    """Whose an entry of the model's lane is: Postdoc's, or an outside assistant's, through
+    either of the assistant's interfaces."""
     return "postdoc" if door(entry) == "postdoc" else "assistant"
 
 
@@ -400,11 +395,10 @@ def _as_kept(body: dict[str, Any]) -> CatalogueEntry:
 
 
 def _readable(kind: str, bodies: list[Any]) -> list[CatalogueEntry]:
-    """Each row that reads as an entry, read one at a time. A row that does
-    not, one kept in a shape an earlier model allowed, is left out and logged
-    with its kind, its id and why, so one row never stops the rest of its
-    catalogue, nor any reader of it, from reading; a person's keep under its
-    id writes it afresh."""
+    """Each row that reads as an entry, read one at a time. A row that does not, one saved
+    in a shape an earlier model allowed, is left out and logged with its kind, its id
+    and why, so one row never stops the rest of its catalogue, nor any reader of it,
+    from reading; a person's keep under its id writes it afresh."""
     out: list[CatalogueEntry] = []
     for body in bodies:
         try:
@@ -423,14 +417,14 @@ async def _listed(project_id: str, kind: str) -> list[CatalogueEntry]:
 
 
 def listed(kind: str) -> list[CatalogueEntry]:
-    """The open project's entries of one kind, by id, each with the lane it was kept in."""
+    """The open project's entries of one kind, by id, each with the lane it was saved in."""
     return db.run(_listed(projects.current(), _kind(kind)))
 
 
 def get(kind: str, entry_id: str) -> CatalogueEntry:
     found = next((e for e in listed(kind) if e.id == entry_id), None)
     if found is None:
-        raise CatalogueEntryNotFound(f"the project's {kind} catalogue holds no {entry_id}")
+        raise CatalogueEntryNotFound(f"the project's {kind} catalogue has no {entry_id}")
     return found
 
 
@@ -443,9 +437,9 @@ def _taken(held: CatalogueEntry) -> str:
 
 
 async def _keep(project_id: str, entries: list[CatalogueEntry], audited: dict[str, Any] | None = None) -> None:
-    """The entries kept in one transaction, and with `audited` (a person's
-    keep: what each audit row says beside the kind) each one's audit row in
-    it, so a keep and its rows commit together."""
+    """The entries saved in one transaction, and with `audited` (a person's keep: what each
+    audit row says alongside the kind) each one's audit row in it, so a keep and its
+    rows commit together."""
     async with db.session() as s:
         # One keep at a time in the project's catalogues: a person's keep
         # never lands between a model's check and its write.
@@ -459,9 +453,9 @@ async def _keep(project_id: str, entries: list[CatalogueEntry], audited: dict[st
                         was = CatalogueEntry.model_validate(held)
                     except ValidationError as err:
                         raise CatalogueRefused(
-                            f"the project's {e.kind} catalogue holds a row under {e.id} that no longer reads as an "
-                            f"entry ({_first_error(err)}); a person keeps it afresh on the catalogues screen, so "
-                            "nothing was written") from None
+                            f"the project's {e.kind} catalogue has a row under {e.id} that no longer reads as an "
+                            f"entry ({_first_error(err)}); save it again on the "
+                            "Catalogues screen. Nothing was written") from None
                     if keeper(was) != "model" or was.by != e.by or _side(was) != _side(e):
                         raise CatalogueRefused(_taken(was))
             await rows.put(s, t.catalogue, project_id, row_id, e.model_dump(mode="json"), by=e.by, kind=e.kind)
@@ -472,17 +466,17 @@ async def _keep(project_id: str, entries: list[CatalogueEntry], audited: dict[st
 
 def keep(entry: CatalogueEntry, *, by: str, agent: Literal["model", "person"] = "person",
          via: str | None = None, audited: bool = True) -> CatalogueEntry:
-    """An entry kept in the open project's catalogue of its kind, in the name
-    of `by` (read as `_name` reads one), in the lane `agent` names, a model's
-    through the door `via` names (postdoc when it names none). A person's
-    keep replaces an entry already held under the id. A model's replaces one
-    it kept itself under the same name through the same kind of door, and is
-    refused in words for any other (CatalogueRefused), nothing written. A
-    person's keep writes its audit row with it (`keep_catalogue`); a caller
-    that audits the write itself (`catalogue_write`) passes `audited=False`."""
+    """An entry saved in the open project's catalogue of its kind, in the name of `by`
+    (read as `_name` reads one), in the lane `agent` names, a model's through the
+    interface `via` names (postdoc when it names none). A person's keep replaces an
+    entry already held under the id. A model's replaces one it kept itself under the
+    same name through the same kind of interface, and is refused with a message for any
+    other (CatalogueRefused), nothing written. A person's keep writes its audit row with
+    it (`keep_catalogue`); a caller that audits the write itself (`catalogue_write`)
+    passes `audited=False`."""
     who = _name(by)
     if not who:
-        raise CatalogueRefused("a catalogue entry is kept in a person's or a model's name")
+        raise CatalogueRefused("a catalogue entry needs the name of the person or model saving it")
     through = (via or "postdoc") if agent == "model" else None
     kept = entry.model_copy(update={"by": who, "at": _now(), "agent": agent, "via": through})
     db.run(_keep(projects.current(), [kept], {} if audited and agent == "person" else None))
@@ -499,11 +493,10 @@ def _first_error(err: ValidationError) -> str:
 
 def keep_fields(kind: str, fields: dict[str, Any], *, by: str, source: str,
                 agent: Literal["model", "person"], via: str | None = None) -> CatalogueEntry:
-    """An entry made from fields and kept in the lane `agent` names, through
-    the door `via` names, for a caller that holds no entry
-    (`catalogue_write`): refused in words when the kind does not take them,
-    and, for a model's write, when the id holds an entry another kept
-    (`keep`). Its caller audits the write as its own."""
+    """An entry made from fields and saved in the lane `agent` names, through the interface
+    `via` names, for a caller that has no entry (`catalogue_write`): refused with a
+    message when the kind does not take them, and, for a model's write, when the id has
+    an entry another kept (`keep`). Its caller audits the write as its own."""
     try:
         entry = CatalogueEntry.model_validate({**fields, "kind": _kind(kind), "source": source})
     except ValidationError as e:
@@ -538,7 +531,7 @@ def _rows_of(data: bytes, filename: str) -> list[dict[str, Any]]:
             raise CatalogueRefused(f"{filename} is not JSON: {e}") from None
         found = loaded.get("entries") if isinstance(loaded, dict) else loaded
         if not isinstance(found, list) or not all(isinstance(r, dict) for r in found):
-            raise CatalogueRefused(f"{filename} holds no list of entries (a list of objects, or one under 'entries')")
+            raise CatalogueRefused(f"{filename} has no list of entries (a list of objects, or one under 'entries')")
         return found
     reader = csv.DictReader(io.StringIO(text))
     if not reader.fieldnames or "id" not in reader.fieldnames or "name" not in reader.fieldnames:
@@ -554,10 +547,10 @@ def _rows_of(data: bytes, filename: str) -> list[dict[str, Any]]:
 
 
 def intake(kind: str, data: bytes, filename: str, *, by: str) -> CatalogueIntake:
-    """A file of entries of one kind kept in the open project's catalogue:
-    every row that is an entry kept in the name of `by` with the file as its
-    source, every other row refused with its reason. A list holds its items
-    in JSON; in CSV it is one column with the items split by `;`."""
+    """A file of entries of one kind saved in the open project's catalogue: every row that
+    is an entry saved in the name of `by` with the file as its source, every other row
+    refused with its reason. A list has its items in JSON; in CSV it is one column with
+    the items split by `;`."""
     _kind(kind)
     who = _name(by)
     if not who:
@@ -603,12 +596,11 @@ def as_hosts() -> list[dict[str, Any]]:
 
 
 class _HeldAliases:
-    """Each project's strain aliases as the catalogue last answered them.
-    Anchoring resolves every organism it reads through them, and fermOS's
-    binding every record of a pool (validate.strain_id), so the catalogue is
-    read once a project and read afresh after a strain is kept in this
-    process (`kept`). A read that began before a keep is answered and left
-    unheld, so a keep is never hidden behind what was read before it."""
+    """Each project's strain aliases as the catalogue last answered them. Anchoring
+    resolves every organism it reads through them, and fermOS's binding every record of
+    a pool (validate.strain_id), so the catalogue is read once a project and read afresh
+    after a strain is saved in this process (`kept`). A read that began before a keep is
+    answered and left unheld, so a keep is never hidden behind what was read before it."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -622,9 +614,9 @@ class _HeldAliases:
         if held is not None:
             return dict(held)
         if db.on_database_thread():
-            # A coroutine on the database loop cannot wait on a read of its
-            # own (a hand-written candidate anchors inside its transaction):
-            # it takes the aliases held, and here none are.
+            # A coroutine on the database loop cannot wait on its own read (a
+            # hand-written candidate anchors inside its transaction): it takes
+            # the aliases held, and here none are.
             return {}
         out: dict[str, str] = {}
         for e in _entries("strain"):
@@ -637,8 +629,8 @@ class _HeldAliases:
         return out
 
     def kept(self, project_id: str) -> None:
-        """A strain kept in `project_id`: its aliases are read again now, so
-        the next anchoring finds them held, on the database loop too."""
+        """A strain saved in `project_id`: its aliases are read again now, so the next
+        anchoring finds them held, on the database loop too."""
         with self._lock:
             self._keeps += 1
             self._held.pop(project_id, None)
@@ -671,9 +663,9 @@ def as_products() -> list[dict[str, Any]]:
 
 
 def as_skills() -> list[dict[str, Any]]:
-    """The skills as Guild reads them (guild.projection): what each is and
-    what mastery means, and the policy its levels read, None where the entry
-    holds none (competence.unrated)."""
+    """The skills as Guild reads them (guild.projection): what each is and what mastery
+    means, and the policy its levels read, None where the entry has none
+    (competence.unrated)."""
     return [{"id": e.id, "name": e.name, "family": e.family, "summary": e.summary, "mastery": list(e.mastery),
              "criticality": e.criticality, "recencyDays": e.recencyDays, "supervisedRuns": e.supervisedRuns,
              "prerequisites": list(e.prerequisites)} for e in _entries("skill")]
@@ -696,5 +688,5 @@ async def _count(project_id: str) -> dict[str, int]:
 
 
 def counts() -> dict[str, int]:
-    """How many entries the open project's catalogues hold, by kind."""
+    """How many entries the open project's catalogues have, by kind."""
     return db.run(_count(projects.current()))

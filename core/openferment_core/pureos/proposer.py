@@ -10,46 +10,42 @@ property; and notes. It is re-exported as `pureos.propose`. (The module is
 `proposer`, not `propose`: a submodule of that name would be shadowed by the
 function the package re-exports, as `pureos.train` was in §5.2.)
 
-A PROPOSAL TYPES NO VALUE (D12). Every unit's `params` and `records` are
-empty: a parameter with a library default keeps it, and one with none waits
-for a record or a person in pureOS's Builder, where a train runs only once a
-person fills what waits. The one thing a rule writes besides the unit's type
-is where an outlet goes (`onward`, `waste`), a word, where the catalogue's
-default would send the product the wrong way (a harvest's cake carries an
-intracellular product on). `validate(proposal.train)` passes for every
+A PROPOSAL TYPES NO VALUE. Every unit's `params` and `records` are empty: a parameter
+with a library default keeps it, and one with none waits for a record or a person in
+pureOS's Builder, where a train runs only once a person fills what waits. The one thing
+a rule writes besides the unit's type is where an outlet goes (`onward`, `waste`), a
+word, where the catalogue's default would send the product the wrong way (a harvest's
+cake has an intracellular product on). `validate(proposal.train)` passes for every
 proposal; nothing here runs a train.
 
 WHAT A RULE READS, AND WHERE IT IS HELD.
 
 - The product's CLASS. An entry of the project's products catalogue
-  (`_catalogue().products`, catalogues.py) states it as its `category`, read
-  as a word by `CLASS_OF_CATEGORY` (each protein category a protein; a human
-  milk oligosaccharide, a terpene and a glycoside a small molecule; a
-  biopolymer a polymer); the catalogue keeps a category of these twelve alone
-  (`catalogues.ProductCategory`), and an entry may state none. A product the
-  catalogue holds no entry for but thermosteam's library is asked about by
-  name (`thermo.CHEMICALS`, ethanol tonight) is a
-  small molecule when the library gives it a normal boiling point (`Tb`, the
-  `volatility` artifact's `boilingPoint`): a chemical that boils as a pure
-  compound. A class nobody states is missing, never guessed from a name. The
-  host is a strain the catalogue holds (`_catalogue().strains`).
+  (`_catalogue().products`, catalogues.py) states it as its `category`, read as a word
+  by `CLASS_OF_CATEGORY` (each protein category a protein; a human milk oligosaccharide,
+  a terpene and a glycoside a small molecule; a biopolymer a polymer); the catalogue
+  stores a category of only these twelve (`catalogues.ProductCategory`), and an entry
+  may state none. A product the catalogue has no entry for but thermosteam's library is
+  asked about by name (`thermo.CHEMICALS`, ethanol tonight) is a small molecule when the
+  library gives it a normal boiling point (`Tb`, the `volatility` artifact's
+  `boilingPoint`): a chemical that boils as a pure compound. A class nobody states is
+  missing, never guessed from a name. The host is a strain the catalogue has
+  (`_catalogue().strains`).
 - SECRETED OR INTRACELLULAR (`location`), as a catalogue entry states it; an
   entry that states none leaves a protein or a polymer naming it missing.
-- VOLATILITY: thermosteam's answer, one `volatility` artifact
-  (`thermo.volatility`, §7.1): which of the product and water boils first
-  (`lighter`, a word read from the two normal boiling points the same answer
-  holds), and whether the library's own vapour-liquid equilibrium gives the
-  pair a minimum-boiling azeotrope (`azeotrope`). What counts as volatile is
-  that word, never a typed temperature. A product the library is not asked
+- VOLATILITY: thermosteam's answer, one `volatility` artifact (`thermo.volatility`):
+  which of the product and water boils first (`lighter`, a word read from the two normal
+  boiling points the same answer has), and whether the library's own vapour-liquid
+  equilibrium gives the pair a minimum-boiling azeotrope (`azeotrope`). What counts as
+  volatile is that word, never a typed temperature. A product the library is not asked
   about here is missing (`VolatilityMissing`).
-- MOLECULAR WEIGHT AND ISOELECTRIC POINT: Biopython's ProtParam on the
-  sequence the product's entry carries, one `protparam` artifact
-  (`protparam.of_product`, §7.1). No sequence: missing (`ProtParamMissing`).
-- THE INLET'S pH, which decides with the isoelectric point which exchanger a
-  protein binds. No inlet carries one here: a simulation's states are cells,
-  sugar and product, a run's stream table keeps no pH, and a typed inlet takes
-  concentrations, a temperature and a pressure. So a capture step's mode
-  waits, and its reason says why.
+- MOLECULAR WEIGHT AND ISOELECTRIC POINT: Biopython's ProtParam on the sequence the
+  product's entry carries, one `protparam` artifact (`protparam.of_product`). No
+  sequence: missing (`ProtParamMissing`).
+- THE INLET'S pH, which decides with the isoelectric point which exchanger a protein
+  binds. No inlet has one here: a simulation's states are cells, sugar and product, a
+  run's stream table stores no pH, and a typed inlet takes concentrations, a temperature
+  and a pressure. So a capture step's mode waits, and its reason says why.
 
 THE RULES (`RULES`, each with its basis in words):
 
@@ -63,11 +59,11 @@ THE RULES (`RULES`, each with its basis in words):
   rule's first; crystallisation (`crystallisation`) is its second, and no
   property read here (a solubility is not) says which, so the first is
   proposed and the reason names the other;
-- secreted protein → clarify (`centrifugation`, the liquid on; a clarifier the
-  settling alternative), concentrate (`uf-df`, beside the molecular weight),
-  capture (`chromatography`, its mode keyed on the isoelectric point against
-  the inlet's pH; with no pH it waits), polish (`chromatography` again, beside
-  the molecular weight, its mode waiting), formulate (`spray-dry`);
+- secreted protein → clarify (`centrifugation`, the liquid on; a clarifier the settling
+  alternative), concentrate (`uf-df`, alongside the molecular weight), capture
+  (`chromatography`, its mode keyed on the isoelectric point against the inlet's pH;
+  with no pH it waits), polish (`chromatography` again, alongside the molecular weight,
+  its mode waiting), formulate (`spray-dry`);
 - intracellular protein → harvest (`centrifugation`, the cake on), disrupt
   (`cell-disruption`), clarify (`centrifugation`, the liquid on), then as
   secreted from concentrate on;
@@ -232,10 +228,10 @@ def _program(product: str, entry: dict[str, Any] | None, host: dict[str, Any]) -
 
 
 def _inlet(product: str, inlet_ref: str | None) -> tuple[TrainInlet, str]:
-    """The inlet a proposal names, as `TrainInlet`, with words for the notes:
-    none (typed by a person in the Builder), a kept simulation's harvest by
-    its artifact id, or a kept run's stream as `<artifact id>/<stream id>`, the
-    form pureos_build's `inletRef` takes (`build.STREAM_SEP`)."""
+    """The inlet a proposal names, as `TrainInlet`, with words for the notes: none (typed
+    by a person in the Builder), a saved simulation's harvest by its artifact id, or a
+    saved run's stream as `<artifact id>/<stream id>`, the form pureos_build's
+    `inletRef` takes (`build.STREAM_SEP`)."""
     from .. import artifacts, proforma
     from . import train_spec
     from .build import STREAM_SEP
@@ -246,12 +242,12 @@ def _inlet(product: str, inlet_ref: str | None) -> tuple[TrainInlet, str]:
                                           "composition wait for a person in the Builder.")
     aid, sep, stream = ref.partition(STREAM_SEP)
     if not AID.fullmatch(aid):
-        raise ProposeRefused(f"an inlet is a kept artifact's id (sixteen hex letters and digits), or a kept run's id "
+        raise ProposeRefused(f"an inlet is a saved artifact's id (sixteen hex letters and digits), or a saved run's id "
                              f"and one of its streams as <artifact id>{STREAM_SEP}<stream id>; {ref!r} is neither")
     try:
         art = artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise ProposeRefused(f"there is no kept artifact {aid} here to take as the train's inlet") from None
+        raise ProposeRefused(f"there is no saved artifact {aid} here to take as the train's inlet") from None
     try:
         if art.tool == SIMULATION:
             if sep:
@@ -265,13 +261,13 @@ def _inlet(product: str, inlet_ref: str | None) -> tuple[TrainInlet, str]:
             if not stream:
                 raise ProposeRefused(f"run {aid} has a stream table: name the stream as {aid}{STREAM_SEP}<stream id>")
             if not any(s.id == stream for s in proforma.tables_of(art).streams):
-                raise ProposeRefused(f"run {aid}'s stream table holds no stream {stream}")
+                raise ProposeRefused(f"run {aid}'s stream table has no stream {stream}")
             return TrainInlet(kind="run-stream", ref=aid, streamId=stream), (
                 f"The inlet is stream {stream} of run {aid}, as its stream table holds it.")
     except train_spec.TrainRefused as e:
         raise ProposeRefused(str(e)) from None
-    raise ProposeRefused(f"artifact {aid} is a {art.tool} artifact: an inlet is a kept fermOS simulation's harvest "
-                         f"({SIMULATION}) or a stream of a kept run ({', '.join(train_spec.STREAM_TOOLS)})")
+    raise ProposeRefused(f"artifact {aid} is a {art.tool} artifact: an inlet is a saved fermOS simulation's harvest "
+                         f"({SIMULATION}) or a stream of a saved run ({', '.join(train_spec.STREAM_TOOLS)})")
 
 
 # ── the properties (§7.1's functions keep their artifacts) ─────────────

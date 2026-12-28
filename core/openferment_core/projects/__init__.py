@@ -1,18 +1,17 @@
-"""Projects (ADR-005; execution prompt §4.5).
+"""Projects (ADR-005).
 
 A project scopes documents, records, flowsheets, runs, artifacts, runbooks,
 depositions, conversations and Guild entries: every table carries
 `project_id`, and every store call acts within the project `current()` names.
 
-A request names its project in the `X-OpenFerment-Project` header or, where a
-header cannot be sent (an event stream), in `?project=`; the service sets it
-for the request (api.py) and refuses one that names a project it does not
-hold. A command or the MCP server names it once, in OPENFERMENT_PROJECT. A
-store call that names none is refused in words. Who may open a project is a
-stub until accounts exist (§13 question 9): `project_members` has its table
-and nothing reads it yet.
+A request names its project in the `X-OpenFerment-Project` header or, where a header
+cannot be sent (an event stream), in `?project=`; the service sets it for the request
+(api.py) and refuses one that names a project it does not hold. A command or the MCP
+server names it once, in OPENFERMENT_PROJECT. A store call that names none is refused
+with a message. Who may open a project is a stub until accounts exist (§13 question 9):
+`project_members` has its table and nothing reads it yet.
 
-`projects` imports `db` and `models` and nothing else of the service (§7.2).
+`projects` imports `db` and `models` and nothing else of the service.
 """
 from __future__ import annotations
 
@@ -56,7 +55,7 @@ def current() -> str:
         value = os.environ.get(ENV, "").strip() or None
     if not value:
         raise ProjectRequired(
-            f"This names no project. A request sends the {HEADER} header (or ?{QUERY}= on an event "
+            f"No project was given. A request sends the {HEADER} header (or ?{QUERY}= on an event "
             f"stream); a command sets {ENV}."
         )
     return str(value)
@@ -103,7 +102,7 @@ def _project(row: Any) -> Project:
 
 
 async def held(project_id: str) -> bool:
-    """Whether the database holds `project_id`."""
+    """Whether the database has `project_id`."""
     async with db.session() as s:
         return (await s.execute(select(t.projects.c.id).where(t.projects.c.id == project_id))).first() is not None
 

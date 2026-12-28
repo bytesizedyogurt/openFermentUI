@@ -1,21 +1,17 @@
-// pureOS — everything downstream of the fermenter (OF-BLD-008 §4, OF-BLD-011 §4,
-// OF-BLD-019 §4.1).
+// pureOS — everything downstream of the fermenter.
 //
-// THE THIRD OF THE THREE STAGES. geneOS asks what the cell CAN do; fermOS asks
-// what a vessel DOES achieve; pureOS asks how product becomes vial. The seam
-// arriving here is the harvest step, and it carries a decision made two
-// components upstream — SECRETED OR INTRACELLULAR — which dictates the entire
-// train. That is stated on the screen rather than left in COMPONENTS.md,
-// because a reader who does not know where the decision was made will look for
-// it in the wrong place.
+// THE THIRD OF THE THREE STAGES. geneOS asks what the cell CAN do; fermOS asks what a vessel DOES
+// achieve; pureOS asks how product becomes vial. The seam arriving here is the harvest step, and
+// it has a decision made two components upstream — SECRETED OR INTRACELLULAR — which dictates the
+// entire train. That is stated on the screen rather than left in COMPONENTS.md, because a reader
+// who does not know where the decision was made will look for it in the wrong place.
 //
-// PUREOS READS THE TRAIN A FLOWSHEET RAN (OF-BLD-019 §4.1, D1). Proforma's run
-// is one artifact holding BioSTEAM's stream and unit tables for its base case;
-// the service reads that artifact unit by unit (`core/openferment_core/
-// pureos/__init__.py`) and this page lists the trains on file, one a scenario, with the
-// overall recovery the service read from the stream table. Each opens at
-// /pureos/train/:scenarioId (PureOSTrain.tsx). Nothing here types a recovery
-// or simulates anything: a train exists when somebody ran a scenario.
+// PUREOS READS THE TRAIN A FLOWSHEET RAN. Proforma's run is one artifact holding BioSTEAM's
+// stream and unit tables for its base case; the service reads that artifact unit by unit
+// (`core/openferment_core/ pureos/__init__.py`) and this page lists the trains on file, one a
+// scenario, with the overall recovery the service read from the stream table. Each opens at
+// /pureos/train/:scenarioId (PureOSTrain.tsx). Nothing here types a recovery or simulates
+// anything: a train exists when somebody ran a scenario.
 //
 // THE VOCABULARY STAYS. The unit-operation vocabulary belongs here rather than
 // to Proforma, and the distinction is the point of the split: PROFORMA PRICES
@@ -27,26 +23,23 @@
 // the vocabulary keeps (src/data/vocabulary.ts) with the BioSTEAM classes that
 // perform it; none is invented.
 //
-// PUREOS BUILDS A TRAIN (OF-BLD-020 §5.3, D9). **New train** opens the
-// Builder (/pureos/build/new, PureOSBuilder.tsx), where a person puts units
-// from the catalogue in order with every parameter in hand and the service
-// runs them on BioSTEAM. This page lists the trains built in the Builder
-// (the project's `trainsMade`), the train runs the service keeps
-// (`GET /api/pureos/train-runs`), and the trains read from Proforma's runs.
+// PUREOS BUILDS A TRAIN. **New train** opens the Builder (/pureos/build/new, PureOSBuilder.tsx),
+// where a person puts units from the catalogue in order with every parameter in hand and the
+// service runs them on BioSTEAM. This page lists the trains built in the Builder (the project's
+// `trainsMade`), the train runs the service keeps (`GET /api/pureos/train-runs`), and the trains
+// read from Proforma's runs.
 //
-// A MODEL'S TRAINS ARE LISTED (OF-BLD-020 §5.R). Postdoc builds a train with
-// `pureos_build` and the service keeps it as the model's (`GET
-// /api/pureos/trains-kept`); *Made by Postdoc* lists each with its name,
-// product, units, the model that made it and when, and its newest run (the
-// service's train runs, joined by the run's `trainId`). **Open a copy** opens it in the Builder
-// as a new train, which Save keeps with the project (`?copy=`); the kept train stays the model's.
+// A MODEL'S TRAINS ARE LISTED. Postdoc builds a train with `pureos_build` and the service keeps
+// it as the model's (`GET /api/pureos/trains-kept`); *Made by Postdoc* lists each with its name,
+// product, units, the model that made it and when, and its newest run (the service's train runs,
+// joined by the run's `trainId`). **Open a copy** opens it in the Builder as a new train, which
+// Save keeps with the project (`?copy=`); the saved train stays the model's.
 //
-// A TRAIN IS PROPOSED BY RULES (OF-BLD-020 §7.2, D12). **Propose a train**
-// (PureOSPropose.tsx) sends a product, a host and optionally an inlet, and
-// shows the service's proposal: catalogue unit types in order, each with the
-// rule, the property it read and the artifact that holds it, or what is
-// missing. The rules are the service's (`pureos/proposer.py`); the page
-// decides nothing, and the Builder opens the proposal by its train id.
+// A TRAIN IS PROPOSED BY RULES. **Propose a train** (PureOSPropose.tsx) sends a product, a host
+// and optionally an inlet, and shows the service's proposal: catalogue unit types in order, each
+// with the rule, the property it read and the artifact that holds it, or what is missing. The
+// rules are the service's (`pureos/proposer.py`); the page decides nothing, and the Builder opens
+// the proposal by its train id.
 import { useEffect, useMemo, useState } from 'react';
 import { UNIT_OPERATIONS, UNIT_OP_STAGE_ORDER, type UnitOperationStage } from '@/data/vocabulary';
 import { href, navigate, useRoute } from '@/router';
@@ -76,8 +69,8 @@ const PLANNED = [
 ];
 
 /**
- * The trains on file (OF-BLD-019 §4.1): the newest Proforma run of each
- * scenario, with the overall recovery the service read from its stream table.
+ * The trains on file: the newest Proforma run of each scenario, with the overall recovery the
+ * service read from its stream table.
  */
 function TrainsOnFile() {
   const [trains, setTrains] = useState<TrainSummary[] | null>(null);
@@ -152,13 +145,12 @@ function TrainsOnFile() {
   );
 }
 
-/** The tool that keeps a train run built in pureOS (OF-BLD-020 §5.2). */
+/** The tool that keeps a train run built in pureOS. */
 const TRAIN_RUN_TOOL = 'pureos.train_run';
 
 /**
- * The trains built in pureOS's Builder (OF-BLD-020 §5.3): the project's
- * `trainsMade`, each with when and by whom it was saved, and the newest run
- * the service keeps of it.
+ * The trains built in pureOS's Builder: the project's `trainsMade`, each with when and by whom it
+ * was saved, and the newest run the service stores of it.
  */
 function TrainsBuiltHere({ runs, problem }: { runs: TrainSummary[] | null; problem: string | null }) {
   const made = useStore((s) => s.trainsMade);
@@ -216,10 +208,9 @@ function TrainsBuiltHere({ runs, problem }: { runs: TrainSummary[] | null; probl
 }
 
 /**
- * The trains a model built, kept on the service (OF-BLD-020 §5.4, §5.R): each
- * with its name, product, units, the model that made it and when, and its
- * newest run on the service (joined by the run's `trainId`). Open a copy
- * opens one in the Builder as a new train, which Save keeps with the project.
+ * The trains a model built, saved on the service: each with its name, product, units, the model
+ * that made it and when, and its newest run on the service (joined by the run's `trainId`). Open
+ * a copy opens one in the Builder as a new train, which Save keeps with the project.
  */
 function TrainsMadeByPostdoc({ runs, problem: runsProblem }: { runs: TrainSummary[] | null; problem: string | null }) {
   const [kept, setKept] = useState<KeptTrain[] | null>(null);
@@ -241,14 +232,14 @@ function TrainsMadeByPostdoc({ runs, problem: runsProblem }: { runs: TrainSummar
         <span id="pureos-kept">Made by Postdoc</span>
       </SectionTitle>
       {problem && (
-        <Callout kind="warn" title="The trains a model built are kept on the service">
+        <Callout kind="warn" title="Trains built by a model are saved on the service">
           <p className="text-ink">{problem}</p>
         </Callout>
       )}
       {!problem && !kept && <p className="text-body text-ink-soft">Reading the trains a model built…</p>}
       {kept && listed.length === 0 && (
         <Card className="p-4" data-testid="pureos-kept-empty">
-          <p className="text-body text-ink">No train built by a model is kept on this service yet.</p>
+          <p className="text-body text-ink">No trains built by a model yet.</p>
           <p className="text-body text-ink-soft mt-1">
             Postdoc builds one with <span className="font-num">pureos_build</span> when a question asks for a train, from unit type names and record ids; the
             service keeps it as the model&rsquo;s, and it is listed here, ready to open as a copy you can change and save.
@@ -300,8 +291,7 @@ function TrainsMadeByPostdoc({ runs, problem: runsProblem }: { runs: TrainSummar
 }
 
 /**
- * The train runs the service keeps (OF-BLD-020 §5.2): one row a run, newest
- * first, opening at its train's id.
+ * The train runs the service keeps: one row a run, newest first, opening at its train's id.
  */
 function TrainRunsOnFile({ runs, problem }: { runs: TrainSummary[] | null; problem: string | null }) {
   const made = useStore((s) => s.trainsMade);
@@ -367,8 +357,8 @@ export default function PureOS() {
   useEffect(() => {
     if (focus) document.getElementById(`op-${focus}`)?.scrollIntoView({ block: 'center' });
   }, [focus]);
-  // The products on file, as the project's product catalogue keeps them (alpha 2.2 E.9): the proposer proposes a
-  // train for a product kept with its class.
+  // The products on file, as the project's product catalogue stores them: the proposer proposes a train for a
+  // product saved with its class.
   const products = useStore((s) => s.products);
   const classed = products.filter((p) => p.category != null).length;
 

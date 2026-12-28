@@ -1,5 +1,5 @@
 // The way from the sheet onto the scale stage, for the parts of the sheet that offer it: the stage itself where it is up,
-// what the service is being asked while it is on its way, and the two buttons beside the sheet's own zoom.
+// what the service is being asked while it is on its way, and the two buttons alongside the sheet's own zoom.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react';
 import type { FlowsheetSheet } from '@/lib/sheet';

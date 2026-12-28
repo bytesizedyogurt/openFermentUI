@@ -1,10 +1,8 @@
-// BioRepo → Artifacts (OF-BLD-014 §3.2, E.5): what the service computed, kept
-// with the inputs it was computed from, and replayable.
+// BioRepo → Artifacts: what the service computed, saved with the inputs it was computed from, and replayable.
 //
-// Every value here was computed by the running service; none is a paper's
-// number. Its provenance is the one the service computed from its inputs
-// (`basis_provenance`), shown as it arrived. With the service down this view
-// says so and names the command that starts it; it shows no stand-in (E.2).
+// Every value here was computed by the running service; none is a paper's number. Its provenance is the one the
+// service computed from its inputs (`basis_provenance`), shown as it arrived. With the service down this view says so
+// and names the command that starts it; it shows no stand-in.
 import { useEffect, useState } from 'react';
 import { Box, RotateCcw } from 'lucide-react';
 import type { Artifact, BasisSource } from '@/lib/studies';
@@ -74,7 +72,7 @@ function useComparisonTitles(): Map<string, string> {
   return titles;
 }
 
-/** The page a kept run or comparison opens on, beside its artifact; null for an artifact of another tool. */
+/** The page a saved run or comparison opens on, alongside its artifact; null for an artifact of another tool. */
 function ownPage(a: Artifact): { to: string; words: string } | null {
   if (a.tool === 'library.run' || a.tool.startsWith('proforma.')) return { to: `/proforma/runs/${a.id}`, words: 'The run’s page' };
   if (a.tool === 'study.comparison') return { to: `/proforma/comparisons/${a.id}`, words: 'The comparison’s page' };
@@ -91,7 +89,7 @@ function ArtifactList() {
       <PageHeader
         eyebrow="BioRepo"
         title="Artifacts"
-        subtitle="Values the service computed, each kept with the inputs it was computed from and the source of every input. None of them is a paper's number. Open one to see its basis or replay it."
+        subtitle="Values the service computed, each saved with its inputs and their sources. None of them is a paper's number. Open one to see its basis or replay it."
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
       {load.state === 'loading' && <p className="text-body text-ink-soft">Asking the service…</p>}
@@ -101,7 +99,7 @@ function ArtifactList() {
         <EmptyState
           icon={<Box size={28} />}
           title="Nothing computed yet"
-          body="The service keeps a value here each time one of its tools computes one: a converted unit, a yield ceiling, a fitted rate, a price. None has run on this machine."
+          body="The service saves a value here each time a tool computes one: a converted unit, a yield ceiling, a fitted rate, a price. None has run yet."
         />
       )}
       {load.state === 'ok' && shown.length > 0 && (
@@ -176,7 +174,7 @@ function SourceChip({ source }: { source: BasisSource }) {
         </span>
       );
     case 'deposition': {
-      // A reading (`<deposition id>/<entry id>`, alpha 2.2 C.5) or a whole deposition's series: each opens the deposition's record.
+      // A reading (`<deposition id>/<entry id>`) or a whole deposition's series: each opens the deposition's record.
       const [deposition, entry] = (source.id ?? '').split('/');
       return deposition ? (
         <a className="chip font-mono" href={href(depositionPath(deposition, entry))}>

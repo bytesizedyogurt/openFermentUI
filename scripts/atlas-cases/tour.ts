@@ -1,4 +1,4 @@
-// The way down as it is played, and two plants looked at as one (docs/FIELD-TO-MARKET-PLAN.md, 6.8 and 6.9).
+// The way down as it is played, and two plants looked at as one.
 import type { Page } from 'playwright';
 
 const say = (ok: boolean, words: string) => {

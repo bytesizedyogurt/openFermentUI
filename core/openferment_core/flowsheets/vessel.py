@@ -29,15 +29,13 @@ scaled reaction still under that floor is designed with no air. With the scale a
 consumed; the broth the simulation ends with is its own end state, not this
 unit's outlet.
 
-THE HEAT. BioSTEAM's duty is its `_get_duty`: the enthalpy and heats of
-formation out less in, or, when a person forces a heat per oxygen
-(`Q_O2_consumption`), that heat times the oxygen the vessel consumed, which
-is the scaled reaction's (`heat.method` says which). Beside it, D7's
-cross-check after Cooney: the heat per oxygen of `biorefineries.cane` times
-the oxygen the SIMULATION took up, the trapezoid integral of its uptake over
-the batch to harvest, times each vessel's working volume and the vessels,
-over the cycle (§4.R: never the reaction's own oxygen, which would agree with
-BioSTEAM by construction).
+THE HEAT. BioSTEAM's duty is its `_get_duty`: the enthalpy and heats of formation out less in,
+or, when a person forces a heat per oxygen (`Q_O2_consumption`), that heat times the oxygen the
+vessel consumed, which is the scaled reaction's (`heat.method` says which). Alongside it, D7's
+cross-check after Cooney: the heat per oxygen of `biorefineries.cane` times the oxygen the
+SIMULATION took up, the trapezoid integral of its uptake over the batch to harvest, times each
+vessel's working volume and the vessels, over the cycle (never the reaction's own oxygen, which
+would agree with BioSTEAM by construction).
 
 THE OXYGEN BALANCE IS COMPUTED AFTER, against the simulated uptake over
 time: OTR = kLa · ΔC, with kLa the class's own (`get_kLa`, by its
@@ -108,7 +106,7 @@ _SEQ = itertools.count()
 
 
 class Refused(ValueError):
-    """A design that cannot be made as asked, in words."""
+    """A design that cannot be made as asked, with the reason."""
 
 
 # ── library defaults, read ─────────────────────────────────────────────
@@ -328,14 +326,14 @@ def _feed(conc: dict[str, float], F_vol: float, T: float) -> Any:
         if v:
             s.imass[k] = v  # kg in one cubic metre of the mixture: g per litre
     if s.F_vol >= 1:
-        raise Refused("the start of the batch holds more than a litre of solids and solutes in a litre of broth, by "
+        raise Refused("the start of the batch has more than a litre of solids and solutes in a litre of broth, by "
                       "thermosteam's volumes")
 
     def gap(w: float) -> float:
         s.imass[WATER] = w
         return s.F_vol - 1
 
-    # Secant from no water and from water filling the litre as if alone.
+    # Secant from no water and from water filling the litre as if only.
     w0, w1 = 0.0, float(tmo.Chemical(WATER).rho("l", T, s.P))
     f0, f1 = gap(w0), gap(w1)
     for _ in range(FEED_STEPS):
@@ -434,12 +432,11 @@ def _short(ts: list[float], ys: list[float], level: float) -> list[list[float]]:
 
 def make_unit(cls: Any, unit_id: str, feed: Any, tau: float, rxn: Any, params: dict[str, Any], design: str | None,
               one: bool, outs: tuple[str, str] = ("vent", "broth")) -> Any:
-    """The vessel unit as a design builds it: `cls` with the design's
-    parameters (`params`, a value whose source is the class's own default
-    left out), the feed (and, aerated, an air inlet the class sizes), the
-    reacting time and the reaction; one vessel when `one` (a batch volume).
-    `custom_train_v1` rebuilds a kept design's fermenter through this same
-    function, so the two build alike."""
+    """The vessel unit as a design builds it: `cls` with the design's parameters (`params`, a
+    value whose source is the class's own default left out), the feed (and, aerated, an air
+    inlet the class sizes), the reacting time and the reaction; one vessel when `one` (a batch
+    volume). `custom_train_v1` rebuilds a saved design's fermenter through this same function,
+    so the two build alike."""
     params = dict(params)
     N = params.pop("N", None)
     kwargs = {k: v for k, v in params.items()}
@@ -506,10 +503,9 @@ def _scale(spec: dict[str, Any], cls: Any, params: dict[str, Any]) -> tuple[floa
 
 
 def _uptake_sized(R: Any) -> float:
-    """The oxygen uptake the vessel's reaction asks of it, per working volume
-    while it reacts, mmol L⁻¹ h⁻¹ (its reaction's, over the cycle): what
-    BioSTEAM sizes the air for, read whether or not it aerated (the vessel's
-    size is the liquid's, designed either way; §4.R)."""
+    """The oxygen uptake the vessel's reaction asks of it, per working volume while it reacts,
+    mmol L⁻¹ h⁻¹ (its reaction's, over the cycle): what BioSTEAM sizes the air for, read
+    whether or not it aerated (the vessel's size is the liquid's, designed either way)."""
     d = R.design_results
     op = R.tau / d["Batch time"]
     V_work = d["Reactor volume"] * R.V_wf
@@ -576,7 +572,7 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             if target is not None and balanced > 0:
                 # The class sizes for its reaction's uptake: scale the
                 # reaction's oxygen to the simulation's, and design again,
-                # whether or not the balanced reaction was aerated (§4.R).
+                # whether or not the balanced reaction was aerated.
                 mmol_g = float(convert(1, "mol", "mmol")) / float(chems[O2].MW)
                 factor = target * mmol_g / balanced
                 rxn.istoichiometry[O2] *= factor
@@ -595,8 +591,8 @@ def _kmol_h(mol_s: float) -> float:
 
 
 def _design_notes(R: Any, cls: Any, spec: dict[str, Any]) -> list[str]:
-    """What the design does that its basis alone does not say: a batch
-    volume's one vessel is not bounded by V_max."""
+    """What the design does only that its basis does not say: a batch volume's one vessel is not
+    bounded by V_max."""
     if spec["scale"].get("batchVolume") is None:
         return []
     V = float(R.design_results["Reactor volume"])
@@ -652,7 +648,7 @@ def _oxygen(R: Any, spec: dict[str, Any], chems: Any, balanced: float | None, fa
     otr = kLa * lmdf * to_mmol_L
     method = next((m for (d, m), fn in aeration.kLa_methods.items() if fn is R.kLa), getattr(R.kLa, "__name__", None))
     # The peak the simulation states (on its solver's steps), when it states
-    # one above its display grid's (§4.R).
+    # one above its display grid's.
     stated = [spec["ourPeak"] * mmol_g] if spec.get("ourPeak") is not None else []
     peak = max(ys + stated) if ys or stated else None
     return {**base, "aerated": True, "otr": otr, "kLa": kLa, "kLaUnit": "h⁻¹",
@@ -762,10 +758,9 @@ def _read(R: Any, cls: Any, spec: dict[str, Any], chems: Any) -> dict[str, Any]:
 
 
 def _heat(R: Any, kind: str, out: dict[str, Any], oxygen: dict[str, Any] | None) -> dict[str, Any]:
-    """BioSTEAM's duty and how it was found (`method`: the heats of formation,
-    or a forced heat per oxygen times the oxygen the vessel consumed, which
-    `consumedKmolPerH` is), beside D7's cross-check on the oxygen the
-    simulation took up."""
+    """BioSTEAM's duty and how it was found (`method`: the heats of formation, or a forced heat
+    per oxygen times the oxygen the vessel consumed, which `consumedKmolPerH` is), alongside
+    D7's cross-check on the oxygen the simulation took up."""
     if kind != AEROBIC or oxygen is None:
         return {"bst": out["dutyRead"], "method": "heats-of-formation", "consumedKmolPerH": None, "convention": None,
                 "oxygenKmolPerH": None, "conventionNote": (

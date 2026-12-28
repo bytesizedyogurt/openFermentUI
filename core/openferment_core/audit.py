@@ -1,19 +1,16 @@
-"""The audit log (execution prompt §7.3): every write a model
-makes, and every proposal a person carries out or dismisses, one row each in
-the `audit` table, under the project it was made in.
+"""The audit log: every write a model makes, and every proposal a person carries out or
+dismisses, one row each in the `audit` table, under the project it was made in.
 
-Rows are only ever added: a row that was written stays. A row says who did
-it: `agent` is `model` or `person`; `who` is the model id or the person's
-name; a model's row carries the effort and the ask it was part of. The
-module, the action, the target and the state the write left behind are what
-a review reads (§7.R).
+Rows are only ever added: a row that was written stays. A row says who did it: `agent`
+is `model` or `person`; `who` is the model id or the person's name; a model's row has
+the effort and the ask it was part of. The module, the action, the target and the state
+the write left behind are what a review reads.
 
-A row's id is its place in the table (`seq`), written as a string of digits
-(alpha 2.2 E.16): `add` answers the row under it, `read` serves every row
-under it, and a tool call names the rows it wrote by it (`tools.run`, the
-result's `auditIds`), collected by `written`. `read` takes the newest rows of
-the project, narrowed by the action, the target and who, each matched as the
-row names it.
+A row's id is its place in the table (`seq`), written as a string of digits: `add`
+answers the row under it, `read` serves every row under it, and a tool call names the
+rows it wrote by it (`tools.run`, the result's `auditIds`), collected by `written`.
+`read` takes the newest rows of the project, narrowed by the action, the target and who,
+each matched as the row names it.
 """
 from __future__ import annotations
 
@@ -125,9 +122,9 @@ async def _standing(project_id: str, ids: list[int]) -> set[int]:
 
 
 def standing(ids: list[str], project_id: str | None = None) -> list[str]:
-    """The ids among `ids` whose rows the project's table holds (the project
-    named, else the current one), in the order given: a row added in a
-    transaction that was rolled back is gone, and its id is left out."""
+    """The ids among `ids` whose rows the project's table has (the project named, else the
+    current one), in the order given: a row added in a transaction that was rolled back
+    is gone, and its id is left out."""
     numbers = [int(i) for i in ids if i.isdigit()]
     if not numbers:
         return []

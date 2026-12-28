@@ -1,12 +1,12 @@
-// Purpose-built unit engine for the openFerment ontology (OF-DES-001 §7.5).
-// Linear families use factor-to-base; temperature is affine.
+// Purpose-built unit engine for the openFerment ontology. Linear families use
+// factor-to-base; temperature is affine.
 //
-// THE SERVICE HOLDS THE SAME TABLES (OF-BLD-012 §5.3). `core/openferment_core/
-// units.py` normalises and converts from core/openferment_core/schema/
-// units.json, and this file is the browser's mirror of it, held to it by test:
+// THE SERVICE HOLDS THE SAME TABLES. `core/openferment_core/ units.py`
+// normalises and converts from core/openferment_core/schema/ units.json, and
+// this file is the browser's mirror of it, held to it by test:
 // `scripts/export-unit-fixtures.ts` records what these functions answer for a
-// fixed set of inputs, and test_units.py asserts the service answers the same
-// on every pair. A disagreement fails the test and names the pair.
+// fixed set of inputs, and test_units.py asserts the service returns the same on
+// every pair. A disagreement fails the test and names the pair.
 
 interface UnitDef {
   family: string;
@@ -24,7 +24,7 @@ export const U: Record<string, UnitDef> = {
   'h⁻¹': { family: 'rate', factor: 1, label: 'h⁻¹' },
   'd⁻¹': { family: 'rate', factor: 1 / 24, label: 'd⁻¹' },
   'min⁻¹': { family: 'rate', factor: 60, label: 'min⁻¹' },
-  // OF-BLD-020 §3.2: a kLa is as often written per second as per hour.
+  // A kLa is as often written per second as per hour.
   's⁻¹': { family: 'rate', factor: 3600, label: 's⁻¹' },
   h: { family: 'time', factor: 1, label: 'h' },
   min: { family: 'time', factor: 1 / 60, label: 'min' },
@@ -38,7 +38,8 @@ export const U: Record<string, UnitDef> = {
   'µg mL⁻¹': { family: 'massConc', factor: 0.001, label: 'µg mL⁻¹' },
   'mg dL⁻¹': { family: 'massConc', factor: 0.01, label: 'mg dL⁻¹' },
   'g 100mL⁻¹': { family: 'massConc', factor: 10, label: 'g 100 mL⁻¹' },
-  // A percent weight per volume is grams per 100 mL (alpha 2.1, stage B: 14 titres the live extraction refused).
+  // A percent weight per volume is grams per 100 mL (14 titres the live
+  // extraction refused).
   '% w/v': { family: 'massConc', factor: 10, label: '% w/v' },
   g: { family: 'mass', factor: 1, label: 'g' },
   mg: { family: 'mass', factor: 0.001, label: 'mg' },
@@ -95,8 +96,8 @@ export const U: Record<string, UnitDef> = {
   residue: { family: 'position', factor: 1, label: 'residue' },
   'kWh kg⁻¹': { family: 'energyPerMass', factor: 1, label: 'kWh kg⁻¹' },
   'MJ kg⁻¹': { family: 'energyPerMass', factor: 1 / 3.6, label: 'MJ kg⁻¹' },
-  // A plant's rate of mass (alpha 2.1): what a library plant's streams, and
-  // a runbook of a plant's run, are measured in.
+  // A plant's rate of mass: what a library plant's streams, and a runbook of a
+  // plant's run, are measured in.
   'kg h⁻¹': { family: 'massFlow', factor: 1, label: 'kg h⁻¹' },
   'g h⁻¹': { family: 'massFlow', factor: 0.001, label: 'g h⁻¹' },
   'kg d⁻¹': { family: 'massFlow', factor: 1 / 24, label: 'kg d⁻¹' },
@@ -109,7 +110,7 @@ export const U: Record<string, UnitDef> = {
   'USD kg⁻¹': { family: 'costUSD', factor: 1, label: 'USD kg⁻¹' },
   'EUR kg⁻¹': { family: 'costEUR', factor: 1, label: 'EUR kg⁻¹' },
 
-  // ── OF-BLD-014 §2.1 — the polymer family ───────────────────────────
+  // ── The polymer family ───────────────────────────
   // A polymer's share of dry cell mass. Its OWN family, not `percent`, for the
   // reason `% TSP` has one: a share of biomass is not a concentration, and a
   // separate family makes the engine refuse by construction.
@@ -126,7 +127,7 @@ export const U: Record<string, UnitDef> = {
   // engine has no business assuming. `gal` is read as the US gallon.
   'USD gal⁻¹': { family: 'costUSDVolume', factor: 1, label: 'USD gal⁻¹' },
 
-  // ── OF-BLD-020 §3.2 — an oxygen uptake per gram of cells ─────────────
+  // ── An oxygen uptake per gram of cells ─────────────
   // Moles per gram per hour. Its OWN family, not `specProd`: between a
   // mole and a gram stands the molar mass of what is taken up, which a unit
   // engine has no business assuming.
@@ -137,9 +138,9 @@ export const U: Record<string, UnitDef> = {
 
 /**
  * Conversions the engine refuses *with an explanation* rather than a bare
- * dimension error (OF-COR-001 §17 Rule 2). Dimensional analysis already blocks
- * these; the point of this table is that the UI can say why, turning the unit
- * engine from a convenience into an epistemic guardrail.
+ * dimension error. Dimensional analysis already blocks these; the point of this
+ * table is that the UI can say why, turning the unit engine from a convenience
+ * into an epistemic guardrail.
  */
 export const REFUSALS: { a: string; b: string; because: string }[] = [
   {
@@ -168,7 +169,7 @@ export const REFUSALS: { a: string; b: string; because: string }[] = [
       'A share of dry cell mass and a concentration are not interconvertible without the biomass density of that culture. Record the dry cell weight per litre the paper reports for it and the conversion becomes possible; guessing it would fabricate a titre.',
   },
   {
-    // OF-BLD-020 §3.2: a specific oxygen uptake and a specific rate in grams.
+    // A specific oxygen uptake and a specific rate in grams.
     a: 'specMolarRate',
     b: 'specProd',
     because:
@@ -285,7 +286,7 @@ const ALIASES: Record<string, string> = {
   'mg/g/h': 'mg g⁻¹ h⁻¹',
   'g/g/h': 'g g⁻¹ h⁻¹',
   'mg/g/d': 'mg g⁻¹ d⁻¹',
-  // OF-BLD-020 §3.2: an oxygen uptake per gram of cells, and a kLa per second.
+  // An oxygen uptake per gram of cells, and a kLa per second.
   'mmol/g/h': 'mmol g⁻¹ h⁻¹',
   'mmol/gdw/h': 'mmol g⁻¹ h⁻¹',
   'mmol gdw-1 h-1': 'mmol g⁻¹ h⁻¹',
@@ -314,9 +315,8 @@ const ALIASES: Record<string, string> = {
   // below cannot bridge a missing space.
   '%tsp': '% TSP',
   '%tcp': '% TCP',
-  // OF-BLD-014 §2.1. '%CDW' reaches the first through the lower-cased lookup;
-  // 'wt%' and '% (w/w)' are how papers write a product's share of the
-  // dry cells.
+  // '%CDW' reaches the first through the lower-cased lookup; 'wt%' and '% (w/w)'
+  // are how papers write a product's share of the dry cells.
   '%cdw': '% CDW',
   '% cdw': '% CDW',
   'wt%': '% CDW',
@@ -367,7 +367,7 @@ const ALIASES: Record<string, string> = {
  * against the stripped spelling; units.py holds the same two patterns.
  */
 // A label joined to its gram never completes a unit word: 'gal', 'gallon',
-// 'gmol' and 'gpm' are units of their own, so 'g/gal' is no yield (H3-08).
+// 'gmol' and 'gpm' are their own units, so 'g/gal' is no yield.
 const LABELLED_GRAM = String.raw`g(?!(?:al(?:lon)?s?|mol|pm)(?![a-z]))(?:\s*[a-z]+)?`;
 export const LABELLED_MASS_RATIO = [
   new RegExp(String.raw`^${LABELLED_GRAM}\s*\/\s*${LABELLED_GRAM}$`),
@@ -375,16 +375,16 @@ export const LABELLED_MASS_RATIO = [
 ];
 
 /**
- * A spelling's letter case carries an SI prefix or symbol where a run of one
- * or two letters starts with M, G, T, P or S: Mg is a megagram, ML a
- * megalitre, S a siemens, G a giga (H3-07). The case-blind steps never fold
- * such a run onto a lower-case key; a lone M is the molar the aliases read.
- * units.py holds the same pattern.
+ * A spelling's letter case has an SI prefix or symbol where a run of one or
+ * two letters starts with M, G, T, P or S: Mg is a megagram, ML a megalitre, S
+ * a siemens, G a giga. The case-blind steps never fold such a run onto a
+ * lower-case key; a lone M is the molar the aliases read. units.py holds the
+ * same pattern.
  */
 const CASE_CARRIES = /(?<![A-Za-zµ])(?!M(?![A-Za-z]))[MGTPS][A-Za-z]?(?![A-Za-z])/;
 
 export function normalizeUnit(raw: string): string | null {
-  // Greek small mu is the micro sign every key is spelled with (H3-16).
+  // Greek small mu is the micro sign every key is spelled with.
   const t = raw.trim().replace(/\u03bc/g, '\u00b5');
   if (t in U) return t;
   const lower = t.toLowerCase();
@@ -464,7 +464,7 @@ function superscript(n: number): string {
 /** Format a number for display: sensible significant digits, no trailing noise. */
 /**
  * Format a value for display. Categorical records (kinase_identity,
- * glycan_species) carry a string, and the right rendering for those is the
+ * glycan_species) have a string, and the right rendering for those is the
  * string itself — so this passes them through rather than producing NaN.
  */
 export function fmt(value: number | string, maxDecimals = 3): string {

@@ -1,4 +1,4 @@
-"""The day's spend, by role, and its settings (OF-BLD-014 §3.3, E.7)."""
+"""The day's spend, by role, and its settings."""
 from __future__ import annotations
 
 import threading
@@ -39,7 +39,7 @@ def test_the_cap_is_the_machines_across_every_project():
 
 
 def test_a_database_that_does_not_answer_closes_the_gate():
-    # §3.R: reading unknown spend as "nothing spent" would reset the cap.
+    # Reading unknown spend as "nothing spent" would reset the cap.
     down = make_engine("postgresql://nobody:nothing@127.0.0.1:9/none")
     previous_binding, previous_engine = db.bind(None), db.use_engine(down)
     try:

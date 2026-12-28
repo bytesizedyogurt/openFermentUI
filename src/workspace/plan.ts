@@ -1,6 +1,6 @@
 // What the sheet draws for a record: the plant with its areas closed, the plant with every unit open, or one area
-// with its ties to the rest. A plan depends on the record's connections and on the scope alone. No reading, lens,
-// run or selection enters it, so none of them moves anything on the sheet.
+// with its ties to the rest. A plan depends on the record's connections and on the scope only. No reading, lens, run
+// or selection enters it, so none of them moves anything on the sheet.
 import { type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { EQUIPMENT, type EquipmentSymbol } from './Equipment';
 import { corridors, gridOf, layered, longestRun, tidy, type Box, type LayoutEdge, type LayoutNode, type Pt } from './layout';
@@ -10,11 +10,11 @@ import type { Shapes } from './shape';
 import { CHAR, LEADING, MONO, TAG_GAP, TAG_H, endLines, endWidth, linkLines, linkSize, wrap } from './text';
 
 export interface Scope {
-  /** The area shown alone; null for the plant. */
+  /** Only the area shown; null for the plant. */
   area: string | null;
   /** Whether the plant's areas stand closed. */
   grouped: boolean;
-  /** The utility loop shown alone, by its agent's id. */
+  /** The utility loop shown only, by its agent's id. */
   loop?: string | null;
 }
 
@@ -60,7 +60,7 @@ export interface Art {
 export interface LoopSeat {
   loop: string;
   role: 'supplier' | 'user';
-  /** The words that stand under the name of a unit with no line to it, or of a supplier whose parts the file lists. */
+  /** The words that are under the name of a unit with no line to it, or of a supplier whose parts the file lists. */
   words: string[];
   /** Whether the loop's lines run to it in the run on the sheet. */
   counted: boolean;
@@ -91,7 +91,7 @@ export interface LoopLine {
   /** One unit's own branch: where it meets the riser, and where it meets the unit. */
   branch?: { unit: string; riser: Pt; port: Pt };
 }
-/** The parts of a loop's drawing beside its units and its lines. */
+/** The parts of a loop's drawing alongside its units and its lines. */
 export interface LoopScene {
   loop: UtilityLoop;
   /** The run on the sheet has no such loop; the run it is compared with does. */
@@ -99,9 +99,9 @@ export interface LoopScene {
   /** Where the name of each header begins: over the return, under the supply. */
   supply: Pt;
   back: Pt;
-  /** The corner of the loop's load, which stands on the return's way to the supplier, and the width it has there. */
+  /** The corner of the loop's load, which is on the return's way to the supplier, and the width it has there. */
   load: Pt & { w: number };
-  /** Where the line that says what the lines rest on ends, along the foot. */
+  /** Where the line that says what the lines depend on ends, along the foot. */
   note: Pt;
   /** Where words stand for a supplier the file does not name. */
   source: Box | null;
@@ -123,14 +123,14 @@ export interface Plan {
 const END_H = 22;
 /** What an arrow along a pipe keeps between itself and a crossing. */
 const ARROW_ROOM = 34;
-/** Closer than this, a pipe beside another covers part of its arrow. */
+/** Closer than this, a pipe alongside another covers part of its arrow. */
 const BESIDE = 16;
-/** The head of a frame holds its area's name, clear of the pipes. */
+/** The head of a frame has its area's name, clear of the pipes. */
 export const FRAME_PAD = { x: 26, top: 112, bottom: 26 };
 /**
  * Words keep their size on the glass, so the further off a drawing is read the more of its paper they take. A drawing
  * is laid out to learn its size, again with the room that size asks for, and a last time with what that takes: the text
- * scale at which it fits beside the side panel of a window of 1280 by 800.
+ * scale at which it fits alongside the side panel of a window of 1280 by 800.
  */
 function wordScale(at: (t: number) => { w: number; h: number }, least = 1): number {
   let t = least;
@@ -151,7 +151,7 @@ function endNode(id: string, lines: string[], t: number): LayoutNode {
 
 const nameLines = (u: SheetUnit) => wrap(u.type, Math.max(19, Math.floor((EQUIPMENT[u.symbol].w + 46) / CHAR)));
 
-/** At text scale `t` a unit keeps the width of its tag, less what the gaps beside it hold, and, above it, the room for a reading. Its name has its own width and height close in. */
+/** At text scale `t` a unit keeps the width of its tag, less what the gaps alongside it hold, and, above it, the room for a reading. Its name has its own width and height close in. */
 function unitNode(u: SheetUnit, t: number | null): LayoutNode {
   const e = EQUIPMENT[u.symbol];
   const lines = nameLines(u);
@@ -187,11 +187,11 @@ export function planOf(sheet: FlowsheetSheet, scope: Scope, shape: Shapes, besid
   return { ...plan, nodes, pipes: plan.pipes.map((p) => ({ ...p, mid: clearOf(p, lines) })) };
 }
 
-/** The place nearest the middle of a pipe's longest run with no other pipe crossing it, or running close beside it, there. */
+/** The place nearest the middle of a pipe's longest run with no other pipe crossing it, or running close alongside it, there. */
 function clearOf(p: PlanPipe, lines: { id: string; a: Pt; b: Pt }[]): Pt {
   const { a, b, length, level } = longestRun(p.points);
   const [along, over] = level ? (['x', 'y'] as const) : (['y', 'x'] as const);
-  // What of the run each other pipe takes: a point where one crosses, a stretch where one runs beside.
+  // What of the run each other pipe takes: a point where one crosses, a stretch where one runs alongside.
   const taken = lines.flatMap((l) => {
     if (l.id === p.id) return [];
     const [lo, hi] = [Math.min(l.a[along], l.b[along]), Math.max(l.a[along], l.b[along])];
@@ -294,7 +294,7 @@ function areaPlan(sheet: FlowsheetSheet, area: SheetArea, aspect: number): Plan 
   return { key: `area:${area.id}`, scope: { area: area.id, grouped: false }, nodes: d.nodes, pipes: d.pipes, frames: [], words: t * SLACK, w: d.w, h: d.h };
 }
 
-/** Every unit, each area in a frame of its own, the pipes between areas in the corridors the frames leave. */
+/** Every unit, each area in its own frame, the pipes between areas in the corridors the frames leave. */
 function openPlan(sheet: FlowsheetSheet, aspect: number): Plan {
   const scope = { area: null, grouped: false };
   const key = 'plant:open';

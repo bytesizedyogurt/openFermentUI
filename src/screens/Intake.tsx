@@ -1,6 +1,6 @@
-// Extract — the dense extraction table (OF-DES-001 §8.6). Every quantitative
-// row in the system lives here, faceted, unit-switchable, and exportable with
-// its provenance attached. This is the screen that makes the corpus auditable.
+// Extract — the dense extraction table. Every quantitative row in the system lives here, faceted,
+// unit-switchable, and exportable with its provenance attached. This is the screen that makes the corpus
+// auditable.
 import { useCallback, useMemo, useState } from 'react';
 import { ClipboardCheck, Download, Gauge, Table2 } from 'lucide-react';
 import { publishedOf, type ExtractionRecord } from '@/lib/review';
@@ -32,7 +32,7 @@ import { SubsystemShelf } from '@/components/ReferenceView';
 
 interface ExRow {
   rec: ExtractionRecord;
-  /** What the paper published, which a correction leaves as it stands (`publishedOf`). */
+  /** What the paper published, which a correction leaves as it is (`publishedOf`). */
   published: ReturnType<typeof publishedOf>;
   prov: ProvKind;
   family: string;
@@ -148,8 +148,8 @@ export default function Intake() {
 
   const scopedPaper = paperParam ? papers.find((p) => p.id === paperParam) : undefined;
 
-  // The table, its facets, its counts and the review session it starts hold
-  // every record; a `?paper=` link names a paper and holds its records alone.
+  // The table, its facets, its counts and the review session it starts hold every record; a `?paper=` link
+  // names a paper and has its records only.
   const allRows = useMemo<ExRow[]>(
     () =>
       records
@@ -306,7 +306,7 @@ export default function Intake() {
       width: '110px',
       numeric: true,
       priority: 1,
-      // Always converts from the stored pair, never from a displayed string. The paper's value stands in the
+      // Always converts from the stored pair, never from a displayed string. The paper's value is in the
       // cell, and a reviewer's correction shows beneath it in the same unit mode.
       render: ({ rec, published }) => (
         <span className="inline-flex flex-col items-end">
@@ -554,8 +554,8 @@ export default function Intake() {
             body={
               paperParam
                 ? scopedPaper
-                  ? `${scopedPaper.title} is in the corpus, and the project holds no record extracted from it yet. Run the extractor from the paper reader to stage candidate records.`
-                  : `${paperParam} is not a document this project holds.`
+                  ? `${scopedPaper.title} is in the project, with no values extracted from it yet. Run the extractor from the paper reader.`
+                  : `${paperParam} is not a document in this project.`
                 : 'Documents arrive through Intake. Fetch a paper from the ingest queue, then run the extractor to stage candidate records here.'
             }
             action={
@@ -572,8 +572,8 @@ export default function Intake() {
             }
           />
         </Card>
-        {/* The subsystems stand whatever the table holds: with no record yet
-            the shelf still says what is built. */}
+        {/* The subsystems stand whatever the table has: with no record yet the shelf still says what is
+            built. */}
         <SubsystemShelf owner="Intake" />
       </>
     );
@@ -587,7 +587,7 @@ export default function Intake() {
       <PageHeader
         eyebrow="Documents in, anchored to source"
         title="Intake"
-        subtitle="Every quantitative claim the pipeline has pulled out of the corpus, with the span it came from. Nothing here is trusted until a reviewer says so."
+        subtitle="Every number the extractor found in the documents, with the sentence it came from. Each one needs a reviewer before you rely on it."
         actions={headerActions}
       />
       <OwnerTabs tabs={INTAKE_TABS} />

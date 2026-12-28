@@ -1,33 +1,28 @@
 """What BioSTEAM counts a unit's design inputs in, and what a value of each has
 to be for the model to mean anything by it (docs/api/runs.md, Design inputs).
 
-The toolkit's registry names every class's design inputs and states no unit
-(sff_toolkit.design_spec_registry), and an SFF file writes them as bare
-numbers. The unit stands in the simulator's own source, beside the attribute
-or in the class's list of parameters. Each entry below gives that unit with
-the words it was read from and the file they stand in, and
-`core/tests/test_design_inputs.py` finds the words again in the installed
-package, so a version that changes them fails the test.
+The toolkit's registry names every class's design inputs and states no unit (sff_toolkit.design_spec_registry), and an
+SFF file writes them as bare numbers. The unit is in the simulator's own source, alongside the attribute or in the
+class's list of parameters. Each entry below gives that unit with the words it was read from and the file they are in,
+and `core/tests/test_design_inputs.py` finds the words again in the installed package, so a version that changes them
+fails the test.
 
 One name can mean two things in two classes: `V` is a vapour share on an
 exchanger and a volume on a crystallizer. An entry with `of` holds for those
 classes and for the ones the packages build on them (`BUILT_ON`); an entry
 without it holds for every class that has the name.
 
-`limits` say what makes a value impossible: what BioSTEAM refuses itself, and
-what the quantity's own meaning rules out, such as a spacing of zero, a
-temperature at absolute zero or two and a half shells. BioSTEAM solves some of
-these without a word: a spacing of zero, and a heat transfer coefficient below
-zero, which it takes off the capital. A customary range, such as the one
-BioSTEAM writes beside a tray spacing, is `advice`: BioSTEAM holds no value to
-it, and a value outside it runs.
+`limits` say what makes a value impossible: what BioSTEAM refuses itself, and what the quantity's own meaning rules
+out, such as a spacing of zero, a temperature at absolute zero or two and a half shells. BioSTEAM solves some of these
+without a word: a spacing of zero, and a heat transfer coefficient below zero, which it takes off the capital. A
+customary range, such as the one BioSTEAM writes alongside a tray spacing, is `advice`: BioSTEAM has no value to it,
+and a value outside it runs.
 
 `SETTINGS` says the same of the plant's own settings: its finance, its feed
 and its conversions.
 
-The worker reads these when it sets a value, and the service when it lists
-a parameter, checks a request and reads a kept record, so one rule answers at
-every door. It imports nothing beside the standard library.
+The worker reads these when it sets a value, and the service when it lists a parameter, checks a request and reads a
+saved record, so one rule answers at every interface. It imports nothing alongside the standard library.
 """
 from __future__ import annotations
 
@@ -38,7 +33,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Limits:
-    """What a value has to be, in words that finish “it has to be …”, and why."""
+    """What a value has to be, with a message that finish “it has to be …”, and why."""
 
     words: str
     why: str | None = None
@@ -65,9 +60,9 @@ class DesignInput:
     # The simulator's words for it, as its source writes them, and where: a file of the installed package.
     quote: str
     where: str
-    # What stands where a unit would, for a number that has none: “0.1 of the tray spacing”, “2 shells”.
+    # What is where a unit would, for a number that has none: “0.1 of the tray spacing”, “2 shells”.
     noun: str | None = None
-    # What the unit rests on where the quote alone does not name it.
+    # What the unit depends on where only the quote does not name it.
     why: str | None = None
     limits: Limits | None = None
     advice: str | None = None
@@ -199,9 +194,9 @@ BUILT_ON = {"HydrolysateHeatExchanger": "HXutility", "WasteVaporCondenser": "HXu
             "Saccharification": "NRELAnaerobicBatchBioreactor", "CoFermentation": "NRELAnaerobicBatchBioreactor",
             "SimultaneousSaccharificationFermentation": "NRELAnaerobicBatchBioreactor"}
 
-# The unit each input was listed in before this table, by its name alone. The worker writes it still, in the parameters a
-# run keeps: a replay holds a kept run to its own words. A scenario kept before carries it too, and the simulator was
-# handed its number as it stands, so a reader takes a value in it as one in the unit above.
+# The unit each input was listed in before this table, by its name only. The worker writes it still, in the parameters a
+# run keeps: a replay holds a saved run to its own words. A scenario saved before carries it too, and the simulator was
+# handed its number as it is, so a reader takes a value in it as one in the unit above.
 FORMER = {"T": "K", "P": "Pa", "tau": "hr", "tau_0": "hr", "V": "m3", "V_max": "m3", "kW_per_m3": "kW/m3",
           "dT_hx_loop": "K", "T_condenser": "K", "Q": "kJ/hr", "power": "kW"}
 
@@ -246,7 +241,7 @@ def is_difference(key: str) -> bool:
 
 
 def held(name: str, cls: str | None) -> DesignInput | None:
-    """How a class of the simulator holds a design input; None where nothing here names it."""
+    """How a class of the simulator has a design input; None where nothing here names it."""
     known = BUILT_ON.get(cls or "", cls)
     return next((d for d in TABLE.get(name, ()) if not d.of or known in d.of), None)
 
@@ -284,7 +279,7 @@ def limits_of(key: str, note: str, unit: str) -> Limits | None:
 
 
 def refused(limits: Limits | None, value: float, unit: str) -> str | None:
-    """Why a number cannot be a value of the input, in words that follow its name; None when it can."""
+    """Why a number cannot be a value of the input, with a message that follow its name; None when it can."""
     if limits is None or limits.holds(value):
         return None
     said = "no finite number" if not math.isfinite(value) else f"{value:.10g} {unit}".strip()
@@ -292,8 +287,8 @@ def refused(limits: Limits | None, value: float, unit: str) -> str | None:
 
 
 def read_from(d: DesignInput) -> tuple[str, str]:
-    """What an input's unit rests on: in words, what the simulator counts it in, and the phrase of its source that says
-    so with the file it stands in."""
+    """What an input's unit depends on: in words, what the simulator counts it in, and the phrase of its source that says
+    so with the file it is in."""
     said = ("BioSTEAM leaves its unit open" if d.unit is None else f"BioSTEAM counts it in {d.unit}" if d.unit else
             "BioSTEAM holds it as a number with no unit")
     quote = re.sub(r"^#:\s*|\[(?:float|int)\]\s*", "", d.quote).rstrip(".")

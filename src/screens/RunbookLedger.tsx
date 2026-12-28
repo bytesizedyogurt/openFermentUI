@@ -1,9 +1,9 @@
-// Runbooks → Ledger (OF-BLD-014 §9.3). Every locked prediction across
-// runbooks, grouped by runbook, drawn against what the runs reconciled
-// against it measured. The counts come from `ledgerCounts` (engine/ledger.ts),
-// which Home's Predictions card reads too. A hit rate is shown only once
-// HIT_RATE_MIN_TESTED predictions have been tested; below that the screen
-// says there are too few, because a rate over two tests is a coin toss.
+// Runbooks → Ledger. Every locked prediction across runbooks, grouped by
+// runbook, drawn against what the runs reconciled against it measured. The
+// counts come from `ledgerCounts` (engine/ledger.ts), which Home's Predictions
+// card reads too. A hit rate is shown only once HIT_RATE_MIN_TESTED
+// predictions have been tested; below that the screen says there are too few,
+// because a rate over two tests is a coin toss.
 import { useMemo, useState } from 'react';
 import { useStore } from '@/store';
 import { href } from '@/router';
@@ -46,7 +46,7 @@ export default function RunbookLedger() {
       <PageHeader
         eyebrow="Runbooks"
         title="Prediction ledger"
-        subtitle="Every locked prediction, and what the runs reconciled against it measured. A run recorded inconclusive tests nothing and is counted as a run."
+        subtitle="Every locked prediction, and what the runs measured. An inconclusive run is counted as a run but tests no prediction."
       />
       <OwnerTabs tabs={RUNBOOK_TABS} />
       <Card className="p-4 mb-4">

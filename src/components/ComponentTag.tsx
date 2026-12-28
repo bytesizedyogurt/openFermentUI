@@ -1,15 +1,15 @@
-// Component attribution (OF-BLD-006 §2.4). When a named component does work,
-// this says which one.
+// Component attribution. When a named component does work, this says which
+// one.
 //
 // openFerment's architecture has named components (Settings → Architecture),
-// and since §2.2 was reversed those names are also what the rail says. This
-// tag still has a separate job from the label above it: the label names the
-// surface you are standing on, and the tag names the component that produced a
-// particular piece of work. It answers "who did this", not "where am I" — so
-// it survives the rename unchanged, and it must not be mistaken for a heading.
+// and was reversed those names are also what the rail says. This tag still has
+// a separate job from the label above it: the label names the surface you are
+// based on, and the tag names the component that produced a particular piece
+// of work. It answers "who did this", not "where am I" — so it survives the
+// rename unchanged, and it must not be mistaken for a heading.
 //
-// A VISUAL FAMILY OF ITS OWN. The screen already carries a labelled
-// vocabulary and this must not read as it:
+// A VISUAL FAMILY OF ITS OWN. The screen already has a labelled vocabulary and
+// this must not read as it:
 //
 //   provenance  ProvenanceBadge — `chip`: 1px border, surface-1 background,
 //               a lucide icon, coloured by confidence.
@@ -17,8 +17,8 @@
 //
 // The distinction is structural rather than chromatic, so it survives both
 // themes and holds for a reader who cannot separate the hues: the badge is
-// enclosed and this is not. Being unenclosed is also what makes it
-// quiet enough to sit beside work without competing with it.
+// enclosed and this is not. Being unenclosed is also what makes it quiet
+// enough to sit alongside work without competing with it.
 import { cx } from './ui';
 
 /**
@@ -57,13 +57,13 @@ export const COMPONENT_ROLE: Record<ComponentName, string> = {
   pureOS: 'Downstream — harvest, capture, polish, recovery, formulation, storage',
   Proforma: 'Computing — plants and flowsheets on BioSTEAM, scenario economics and studies',
   Primer: 'Keeping it honest — the introductory text: the platform taught through itself',
-  Audit: 'Keeping it honest — provenance, and what is held out of aggregates',
+  Audit: 'Keeping it honest — provenance, and what is left out of averages',
   Witness: 'Keeping it honest — extractor validation against the values reviewers typed',
   'Common Seal': 'Keeping it honest — timestamping and attestation (not built)',
   Guild: 'People and permissions — review, roles and who decided what',
   Runbook: 'Assay — the outbound falsifiable claim',
   Deposition: 'Assay — the inbound account of what actually happened',
-  Catalogues: 'Evidence in — the strains, products, skills and lessons a project keeps',
+  Catalogues: 'Evidence in — the strains, products, skills and lessons in a project',
 };
 
 /**

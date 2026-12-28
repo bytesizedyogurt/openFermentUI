@@ -1,4 +1,4 @@
-"""The provenance of a computed value (OF-BLD-014 §3.1, E.4)."""
+"""The provenance of a computed value."""
 from __future__ import annotations
 
 from openferment_core.basis import basis_provenance
@@ -92,7 +92,7 @@ def test_computed_sits_after_every_experimental_class_and_before_unverified():
     assert set(PROVENANCE_ORDER) == set(Provenance.__args__)
 
 
-# ── the one converter: a typed quantity with its origin to an Override (alpha 2.2 D2) ──
+# ── the one converter: a typed quantity with its origin to an Override ──
 
 import pytest  # noqa: E402
 
@@ -128,8 +128,8 @@ def _sent(o: Override) -> EngineInput:
 @pytest.mark.parametrize("origin", sorted(EVERY_FIELD))
 def test_an_override_sent_as_its_input_comes_back_the_same_override_field_for_field(origin):
     o = EVERY_FIELD[origin]
-    # Every field a person's or a model's value fills; `ref` names a measurement's reading alone, `unit` the
-    # reading's own unit as a page keeps it (alpha 2.2 E.17) and `chosenBy` who chose it there (E.debts).
+    # Every field a person's or a model's value fills; `ref` names a measurement's reading only, `unit` the
+    # reading's own unit as a page stores it and `chosenBy` who chose it there (E.debts).
     assert all(getattr(o, f) is not None for f in Override.model_fields if f not in ("ref", "unit", "chosenBy")), \
         "every field is set"
     assert o.ref is None and o.unit is None and o.chosenBy is None
@@ -159,8 +159,7 @@ def test_a_quantity_in_another_unit_or_with_a_basis_of_its_own_is_refused_in_wor
                                     Origin(kind="library-default", ref="a-package@1"),
                                     Origin(kind="convention", note="a placeholder convention"), None])
 def test_a_value_no_person_or_model_set_is_refused_in_words(origin):
-    # EngineInput refuses these itself; the converter holds its own rule for
-    # an input made past that check.
+    # EngineInput refuses these itself; the converter has its own rule for an input made past that check.
     made = EngineInput.model_construct(name="a_parameter", quantity=Quantity(value=2.0, unit=UNIT, origin=origin))
     with pytest.raises(InputRefused, match="a value a run sets is a person's assumption or a model's estimate"):
         override_of(SCOPE, made, UNIT)
@@ -215,7 +214,7 @@ def test_a_measurement_is_a_deposition_naming_its_reading_and_when_it_was_taken(
 def test_a_run_resting_on_a_measurement_records_and_defaults_alone_is_measured():
     assert _p(_reading()) == "measured"
     assert _p(_reading(), _input("model", "a-package@1"), _input("convention", note="a placeholder")) == "measured"
-    # Records of any class stand beside a measurement (the prompt's §6.3: measurements and records alone).
+    # Records of any class are alongside a measurement (the prompt's measurements and records only).
     assert _p(_reading(), _input("record", "r-unverified"), _input("record", "r-gold")) == "measured"
     assert _p(_reading(), _input("artifact", "a-computed")) == "measured"
 
@@ -223,7 +222,7 @@ def test_a_run_resting_on_a_measurement_records_and_defaults_alone_is_measured()
 def test_a_measurement_beside_an_assumption_or_an_estimate_stays_assumed():
     assert _p(_reading(), _input("assumption", by=DEPOSITOR)) == "assumed"
     assert _p(_reading(), _input("model-estimate", by="a-placeholder-model")) == "assumed"
-    # So does one beside an artifact that is assumed itself, or a source the caller cannot find.
+    # So does one alongside an artifact that is assumed itself, or a source the caller cannot find.
     assert _p(_reading(), _input("artifact", "a-assumed")) == "assumed"
     assert _p(_reading(), _input("record", "r-nowhere")) == "assumed"
 
@@ -264,5 +263,5 @@ def test_the_one_converter_looks_a_reading_up_and_makes_its_override_with_the_re
 
 
 def test_the_one_converter_refuses_a_reading_the_project_does_not_hold_in_words():
-    with pytest.raises(InputRefused, match="a_parameter: the project holds no deposition dep-b1"):
+    with pytest.raises(InputRefused, match="a_parameter: this project has no deposition dep-b1"):
         override_of(SCOPE, _measured(), UNIT)

@@ -66,7 +66,7 @@ def daemons(
     common = {
         "UserName": user,
         "GroupName": "staff",
-        # launchd starts a daemon with almost no environment. PATH carries the
+        # launchd starts a daemon with almost no environment. PATH has the
         # Homebrew tools (uv, node, git) and HOME is where uv keeps its cache.
         "EnvironmentVariables": {"PATH": path, "HOME": str(home), "PYTHONUNBUFFERED": "1"},
     }

@@ -35,7 +35,7 @@ export function Air(p: Metric) {
     }
   }
   const waiting = levels.filter((l) => !shown.includes(l) && y(l.metres) > clear.y && y(l.metres) < clear.y + clear.h).length;
-  // Where a map stands between the air and the plant, it takes the glass before the lowest levels part.
+  // Where a map is between the air and the plant, it takes the glass before the lowest levels part.
   const gives = useScale((s) => s.auto) && ladder.stops.some((s) => (s.view === 'map' || s.view === 'context') && s.span !== null && s.span.metres < top);
   const below = `${waiting} more ${waiting === 1 ? 'level' : 'levels'} below: ${gives ? 'choose Held, then magnify' : 'magnify to part them'}`;
   const flat = ground < h && w / px(1) > 2e5;

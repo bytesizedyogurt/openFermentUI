@@ -1,5 +1,5 @@
-// The lenses over one utility loop. The file writes a duty on each unit that draws on it and holds no pipe, so what is
-// read here is the loop's own: each unit's duty and flow, and the two temperatures the headers stand at.
+// The lenses over one utility loop. The file writes a duty on each unit that draws on it and has no pipe, so what is
+// read here is the loop's own: each unit's duty and flow, and the two temperatures the headers are at.
 import type { LoopUser, SheetValue, UtilityLoop } from '@/lib/sheet';
 import { column, showValue, words, type Units } from './format';
 import type { Badge, Key, LensView, PipeLook } from './lens';
@@ -51,12 +51,12 @@ export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensVi
     const name = side === 'supply' ? 'Supply' : 'Return';
     return { look: 'line', colour: sideColour(loop, side), width: 5, text: view.lens === 'temperature' ? `${name}, ${at ? words(showValue(at, units)) : 'no temperature stated'}` : name };
   });
-  const drawn = `${loopWords(loop)}, worked out from each unit’s recorded duty. The file holds no pipes for it.`;
+  const drawn = `${loopWords(loop)}, worked out from each unit’s recorded duty. The file has no pipes for it.`;
   const title = { process: loop.label, temperature: 'Temperature', flow: `${loop.kind === 'cooling' ? 'Water' : 'Steam'} flow`, duty: 'Heat duty', cost: view.title, evidence: view.title }[view.lens];
   const more = {
     process: '',
     temperature: '',
-    flow: flows.length ? ' A line’s thickness grows with the square root of flow.' : ' Dashed: the file gives nothing to work a flow out from.',
+    flow: flows.length ? ' A line’s thickness grows with the square root of flow.' : ' Dashed: the file has no data to work a flow out from.',
     duty: ' Bar: a unit’s share of the load.',
     cost: ' Capital alone, bare installed. k: thousand, M: million.',
     evidence: ' Each mark counts inputs.',
@@ -71,7 +71,7 @@ export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensVi
       const user = of.get(u.id);
       return own ? (user ? (view.lens === 'flow' ? flow(user) : duty(user)) : null) : view.unit(u);
     },
-    // A loop's drawing holds units alone, so a bar is read against the costliest of them.
+    // A loop's drawing holds units only, so a bar is read against the costliest of them.
     keys: [...sides, ...(own ? [] : view.keys.map((k) => (view.lens === 'cost' ? { ...k, text: 'Bar: share of the costliest unit' } : k)))],
     note: `${drawn}${more}`,
   };

@@ -7,23 +7,20 @@ each carries, and what share of the product entering a unit leaves it on
 its way to the product stream. Nothing is typed and nothing is recomputed:
 every number here is arithmetic over the stream table the worker wrote.
 
-WHY NOT OUTLETS OVER INLETS. A unit that reacts nothing conserves mass, so
-the product in all its outlets equals the product in all its inlets: that
-ratio is one for every separator and says nothing about recovery. A unit's
-recovery here is the product leaving by the outlets that lead on toward the
-product stream (directly, through later units, or round a recycle) over the
-product entering it; what leaves by its other outlets is lost at that unit,
-and the outlets are named, and product that enters a unit on the path and
-leaves by no outlet is lost there too. Both masses, in and out, are kept
-beside it.
+WHY NOT OUTLETS OVER INLETS. A unit that reacts nothing conserves mass, so the product
+in all its outlets equals the product in all its inlets: that ratio is one for every
+separator and says nothing about recovery. A unit's recovery here is the product leaving
+by the outlets that lead on toward the product stream (directly, through later units, or
+round a recycle) over the product entering it; what leaves by its other outlets is lost
+at that unit, and the outlets are named, and product that enters a unit on the path and
+leaves by no outlet is lost there too. Both masses, in and out, are kept alongside it.
 
-BY PASS, NOT BY UNIT (§4.R). Which streams lead on is worked out stream by
-stream: a stream leads on when the outlets its sink unit sends it to do. A
-unit joins every inlet to every outlet, except one whose passes BioSTEAM
-keeps apart (`SEPARATE_PASSES`): a process heat exchanger heats the beer on
-one side and cools the column's bottoms on the other, and the bottoms never
-join the beer. Such a unit is credited only on the passes that lead on, so
-the column loses its bottoms and the exchanger passes on all the beer.
+BY PASS, NOT BY UNIT. Which streams lead on is worked out stream by stream: a stream
+leads on when the outlets its sink unit sends it to do. A unit joins every inlet to
+every outlet, except one whose passes BioSTEAM keeps apart (`SEPARATE_PASSES`): a
+process heat exchanger heats the beer on one side and cools the column's bottoms on the
+other, and the bottoms never join the beer. Such a unit is credited only on the passes
+that lead on, so the column loses its bottoms and the exchanger passes on all the beer.
 
 THE PRODUCT is the component the run's price is per: of the stream the
 run's TEA prices, the one component whose flow is the TEA's basis flow,
@@ -31,34 +28,30 @@ when exactly one is; else that stream's largest component. A run with no
 TEA (the toy) names no product: its train lists units and masses and no
 recovery, and says why.
 
-WHICH SCENARIO a run belongs to: a basis input named `scenario`, when the
-run carries one; else the one scenario the project keeps
-(`proforma.held_scenarios`) whose `modelId` is the run's flowsheet.
-A run no scenario claims is a train known by its artifact id.
+WHICH SCENARIO a run belongs to: a basis input named `scenario`, when the run has one;
+else the one scenario the project keeps (`proforma.held_scenarios`) whose `modelId` is
+the run's flowsheet. A run no scenario claims is a train known by its artifact id.
 
-THE PACKAGE. This module was pureos.py; it became the
-package so the train's pieces live beside it. `pureos.catalogue` is the unit
-catalogue (data, served without BioSTEAM; the functions that read a class's
-defaults import BioSTEAM inside themselves and run in the Proforma worker),
-and `pureos.inhouse` holds the three `bst.Unit` subclasses BioSTEAM lacks,
-imported by the worker alone. This module imports the in-house units never,
-and the catalogue only through `pureos.train_spec` (data: no BioSTEAM).
+THE PACKAGE. This module was pureos.py; it became the package so the train's pieces live
+alongside it. `pureos.catalogue` is the unit catalogue (data, served without BioSTEAM;
+the functions that read a class's defaults import BioSTEAM inside themselves and run in
+the Proforma worker), and `pureos.inhouse` holds the three `bst.Unit` subclasses
+BioSTEAM lacks, imported by the worker only. This module imports the in-house units
+never, and the catalogue only through `pureos.train_spec` (data: no BioSTEAM).
 
-A TRAIN RUN IS READ AS A RUN IS. `pureos.train_spec` holds the
-train as data (`validate`, `inlet_stream`, `run_train`, re-exported here):
-one `pureos.train_run` artifact keeps the tables as `proforma.tables_of`
-reads them, so `train_of` reads a train run as it reads a Proforma run, by
-pass; a train run has no TEA, so its product is the chemical the run traced
-(the artifact's own `product`) and its product stream the last unit's onward
-outlet (`productStream`). `trains()` and `train()` list and open train runs
-beside Proforma's: a train run is known by its train's id (its newest run
+A TRAIN RUN IS READ AS A RUN IS. `pureos.train_spec` holds the train as data
+(`validate`, `inlet_stream`, `run_train`, re-exported here): one `pureos.train_run`
+artifact stores the tables as `proforma.tables_of` reads them, so `train_of` reads a
+train run as it reads a Proforma run, by pass; a train run has no TEA, so its product is
+the chemical the run traced (the artifact's own `product`) and its product stream the
+last unit's onward outlet (`productStream`). `trains()` and `train()` list and open
+train runs alongside Proforma's: a train run is known by its train's id (its newest run
 read), or by its artifact id.
 
-A TRAIN PROPOSED BY RULES. `pureos.proposer` reads a
-product's class and the properties its class's rule splits on (thermosteam's
-volatility, ProtParam on its sequence, where the products catalogue holds one)
-and proposes a `TrainSpec` with every parameter at its library default or
-waiting, each unit with its reason; `propose` is re-exported here.
+A TRAIN PROPOSED BY RULES. `pureos.proposer` reads a product's class and the properties
+its class's rule splits on (thermosteam's volatility, ProtParam on its sequence, where
+the products catalogue has one) and proposes a `TrainSpec` with every parameter at its
+library default or waiting, each unit with its reason; `propose` is re-exported here.
 """
 from __future__ import annotations
 
@@ -67,10 +60,10 @@ from typing import Any, Iterable
 from ..models import Artifact, ProformaTables, StreamRow, Train, TrainSummary, TrainUnit
 
 RUN = "proforma.run"
-# A pureOS train run (OF-BLD-020 §5.2), read as a run is.
+# A pureOS train run, read as a run is.
 TRAIN_RUN = "pureos.train_run"
-# A library plant's run (engine/library.py): its tables hold the same keys as
-# a Proforma run's (`proforma.tables_of`), and its runs row names the study
+# A library plant's run (engine/library.py): its tables have the same keys as a
+# Proforma run's (`proforma.tables_of`), and its runs row names the study
 # scenario that asked for it.
 LIBRARY_RUN = "library.run"
 TABLE_RUNS = (RUN, TRAIN_RUN, LIBRARY_RUN)
@@ -121,9 +114,9 @@ def scenario_of(art: Artifact, scenarios: Iterable[dict[str, Any]]) -> tuple[str
 
 
 def program_of(art: Artifact, scenario_id: str | None, scenarios: Iterable[dict[str, Any]]) -> str | None:
-    """A train's chemical set: its scenario's, else its flowsheet's on the
-    shelf, else, for a run kept from a retired reference entry, the set the
-    entry named (alpha 2.2 D8: `proforma.RETIRED`)."""
+    """A train's chemical set: its scenario's, else its flowsheet's on the shelf, else, for
+    a run saved from a retired reference entry, the set the entry named
+    (`proforma.RETIRED`)."""
     from .. import proforma
     from ..flowsheets import shelf as _shelf
 
@@ -139,8 +132,8 @@ def program_of(art: Artifact, scenario_id: str | None, scenarios: Iterable[dict[
 
 
 def _kept_tables(art: Artifact) -> bool:
-    """Whether the run was kept with its tables' keys (OF-BLD-019 §2.1 on),
-    even empty ones; a run kept before them holds none of the keys."""
+    """Whether the run was saved with its tables' keys (OF-BLD-019 §2.1 on), even empty
+    ones; a run saved before them has none of the keys."""
     o = art.output if isinstance(art.output, dict) else {}
     return any(k in o for k in ("tea", "streams", "units"))
 
@@ -152,10 +145,9 @@ def _base_infeasible(art: Artifact) -> str | None:
 
 
 def product_of(t: ProformaTables, *, no_tea: str | None = None) -> tuple[str | None, str | None, str]:
-    """(the product stream, the component traced, how it was read in words).
-    `no_tea` says why a run holds no TEA when the reason is not that its
-    flowsheet prices nothing (a base case that could not run, a run kept
-    before the tables)."""
+    """(the product stream, the component traced, how it was read in words). `no_tea` says
+    why a run has no TEA when the reason is not that its flowsheet prices nothing (a
+    base case that could not run, a run saved before the tables)."""
     if t.tea is None:
         return None, None, no_tea or "this run has no TEA, so it names no product and no recovery is read"
     stream = next((s for s in t.streams if s.id == t.tea.product), None)
@@ -246,9 +238,9 @@ def library_scenarios(kept: Iterable[Artifact]) -> dict[str, tuple[str | None, s
 
 def train_of(art: Artifact, *, scenarios: Iterable[dict[str, Any]] | None = None, provenance: str | None = None,
              runs: int = 1, named: dict[str, tuple[str | None, str | None]] | None = None) -> Train:
-    """One run's train, read from its stream and unit tables alone: a
-    Proforma run's, a library plant's run (its study scenario from `named`,
-    `library_scenarios`), or a pureOS train run's."""
+    """One run's train, read from its stream and unit tables only: a Proforma run's, a
+    library plant's run (its study scenario from `named`, `library_scenarios`), or a
+    pureOS train run's."""
     from .. import proforma
 
     if art.tool not in TABLE_RUNS:
@@ -361,10 +353,10 @@ def train_of(art: Artifact, *, scenarios: Iterable[dict[str, Any]] | None = None
 
 
 class _Marks:
-    """What each run is worth now (§4.R): `basis_provenance` over its inputs
-    as they stand, the pool's records and the store's artifacts, as
-    `module_stores` works out the mark pureos_read gives the same train. The
-    pool is loaded once, and only for a run that binds a record."""
+    """What each run is worth now: `basis_provenance` over its inputs as they are, the
+    pool's records and the store's artifacts, as `module_stores` works out the mark
+    pureos_read gives the same train. The pool is loaded once, and only for a run that
+    binds a record."""
 
     def __init__(self, kept: list[Artifact], records_by_id: Any = None):
         self.kept = {a.id: a for a in kept}
@@ -458,8 +450,8 @@ def train(key: str, *, arts: Iterable[Artifact] | None = None, scenarios: Iterab
                         "its train from that run; a train built in pureOS is read by its id once it has run")
 
 
-# OF-BLD-020 §5.2: the train as data, re-exported (pureos.train_spec imports this
-# package's readers inside its functions, so the import order is safe).
+# The train as data, re-exported (pureos.train_spec imports this package's
+# readers inside its functions, so the import order is safe).
 from .train_spec import (  # noqa: E402, F401 (re-exported: pureos.run_train and kin)
     TrainRefused,
     check_train,
@@ -472,8 +464,8 @@ from .train_spec import (  # noqa: E402, F401 (re-exported: pureos.run_train and
     validation,
 )
 
-# OF-BLD-020 §7.2: a train proposed by written rules, re-exported as
-# pureos.propose (the module is `proposer`, so the function shadows no module).
+# A train proposed by written rules, re-exported as pureos.propose (the module is
+# `proposer`, so the function shadows no module).
 from .proposer import ProposeRefused, ProposeUnknown, propose  # noqa: E402, F401
-# OF-BLD-020 §5.3: a run's units read into a train for the Builder.
+# A run's units read into a train for the Builder.
 from .from_run import RunNotOnFile, from_run  # noqa: E402, F401

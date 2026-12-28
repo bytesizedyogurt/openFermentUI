@@ -1,15 +1,14 @@
-"""A project's event stream (events.py; execution prompt §7.3 item 2, §4.8), offline.
+"""A project's event stream (events.py), offline.
 
-An event is said in one project and read there alone, and nothing is said where
-no project is open. A page that reconnects with the last id it read is sent what
-it missed, then what happens, then a comment while nothing does; a page that
-names no event is sent what happens from when it opens; an event said while a
-page opens its stream is sent once; a page that falls behind is closed and reads
-the rest when it reconnects. `GET /api/events` is that stream for the request's
-project. A question says its turn, each step, each tool call and what it answered,
-then its plan or its decline; an engine run (test_runs' stand-in worker) says its
-job queued, running and done or failed in the plant's words, and the artifact it
-kept; a run answered from its row says nothing.
+An event is said in one project and read there only, and nothing is said where no
+project is open. A page that reconnects with the last id it read is sent what it missed,
+then what happens, then a comment while nothing does; a page that names no event is sent
+what happens from when it opens; an event said while a page opens its stream is sent
+once; a page that falls behind is closed and reads the rest when it reconnects. `GET
+/api/events` is that stream for the request's project. A question says its turn, each
+step, each tool call and what it answered, then its plan or its decline; an engine run
+(test_runs' stand-in worker) says its job queued, running and done or failed in the
+plant's words, and the artifact it kept; a run answered from its row says nothing.
 """
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
-// What a unit does in this run, in a sentence or two read from its own streams, its duties and the loops it stands on:
-// what it takes in and gives out, what it does to its heat, and which utility it supplies.
+// What a unit does in this run, in a sentence or two read from its own streams, its duties and the loops it is
+// on: what it takes in and gives out, what it does to its heat, and which utility it supplies.
 import { streamName, type FlowsheetSheet, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { column, plural, show, words, type Units } from './format';
 import { inletsOf, outletsOf } from './graph';
@@ -61,7 +61,7 @@ const sentence = (parts: string[]) => {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 };
 
-/** Null where the record holds nothing the unit does, such as a tank with no streams. */
+/** Null where the record has nothing the unit does, such as a tank with no streams. */
 export function unitSays(u: SheetUnit, sheet: FlowsheetSheet, units: Units): string | null {
   const flows = material(u, sheet, units);
   const warm = heatWords(u, sheet, units);

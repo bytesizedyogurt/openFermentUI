@@ -1,5 +1,5 @@
-// Data-visualization palettes (OF-DES-001 §6.2). Chart colors are deliberately
-// independent of the UI accent so "green" in a chart never implies "verified".
+// Data-visualization palettes. Chart colors are deliberately independent of
+// the UI accent so "green" in a chart never implies "verified".
 import { useStore } from '@/store';
 
 /** Okabe–Ito colorblind-safe categorical palette, fixed assignment order. */

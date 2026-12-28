@@ -1,8 +1,7 @@
-"""Postdoc's SFF tools (alpha 2.1 stage B; ADR-003): the toolkit's reference
-files listed, one imported into the project and marked as the caller's, a
-kept record read back with what its graph counts as evidence. The tool
-takes a reference file's id alone: an address is a person's to name, at
-POST /api/flowsheets/import-url (alpha 2.2 D10, its amendment at C.6).
+"""Postdoc's SFF tools (ADR-003): the toolkit's reference files listed, one imported into
+the project and marked as the caller's, a saved record read back with what its graph
+counts as evidence. The tool takes a reference file's id only: an address is a person's
+to name, at POST /api/flowsheets/import-url.
 
 Asked live to import a reference file and say what plant it describes,
 Postdoc had no tool for it. The toolkit is test_sff's stand-in and the
@@ -55,7 +54,7 @@ def test_what_cannot_be_imported_or_read_is_refused_in_words(toolkit, corpus):  
     registry = tools.run("flowsheet_import", {"file": "all_models"}, as_model())
     assert registry.error and "registry" in registry.error
     unknown = tools.run("flowsheet_read", {"record": "nonesuch"}, as_model())
-    assert unknown.error and "holds no flowsheet nonesuch" in unknown.error
+    assert unknown.error and "has no flowsheet nonesuch" in unknown.error
 
 
 def test_the_import_tool_takes_no_address_so_no_model_has_the_service_fetch_one(toolkit, host):  # noqa: F811

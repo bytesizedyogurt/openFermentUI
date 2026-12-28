@@ -1,4 +1,4 @@
-"""The shelf of flowsheets and the one artifact per run (OF-BLD-019 §2.1).
+"""The shelf of flowsheets and the one artifact per run.
 
 Offline: the shelf is data the service serves without BioSTEAM, it never
 holds the toy, and a run stored before the tables still reads. Marked `sim`
@@ -52,9 +52,8 @@ def test_the_shelf_and_the_service_read_it_without_biosteam():
 
 
 def test_the_shelf_holds_the_flowsheets_that_exist_and_never_the_toy():
-    # OF-BLD-020 §6.1: a vessel and a train, priced (test_custom_train holds it).
-    # alpha 2.2 D8: the two hand-written reference entries retired, so every
-    # flowsheet here is one a scenario runs, and its module is the one it loads.
+    # A vessel and a train, priced (test_custom_train holds it). alpha 2.2 D8: the two hand-written reference entries
+    # retired, so every flowsheet here is one a scenario runs, and its module is the one it loads.
     assert set(shelf.SHELF) == {"ethanol_glucose_v0", "custom_train_v1"}
     assert set(KNOWN) == {"ethanol_glucose_v0", "custom_train_v1", "toy"}
     for fid in KNOWN:
@@ -162,14 +161,14 @@ def test_the_toy_run_artifact_carries_every_table(warm, store):
     feeds = {s.id: s for s in t.streams if s.source is None}
     assert set(feeds) == {"toy_water", "toy_ethanol"} and feeds["toy_water"].massFlows == {"Water": pytest.approx(100.0)}
     top, bottom = [s for s in t.streams if s.source == "toy_S"]
-    # Worked by hand in flowsheets/toy.py: the top carries the split share of each feed.
+    # Worked by hand in flowsheets/toy.py: the top has the split share of each feed.
     assert top.massFlows == {"Water": pytest.approx(60.0), "Ethanol": pytest.approx(30.0)} and top.sink is None
     assert bottom.massFlow == pytest.approx(60.0) and top.T > 0 and top.P > 0 and top.phase == "l"
     assert t.utilities.heatingUnit == "GJ/hr" and t.utilities.electricityConsumptionUnit == "MW"
     assert t.tableUnits == shelf.TABLE_UNITS
     if shutil.which("dot") is None:
-        # §2.R: the note is a fact about the host that made the run, and the
-        # basis says the diagram was not drawn, so a host with dot draws its own.
+        # The note is a fact about the host that made the run, and the basis says the diagram was not drawn, so a
+        # host with dot draws its own.
         assert t.diagram is None and "Graphviz was not on the host that made this run" in t.diagramNote
         assert [i.value for i in art.inputs if i.name == "diagram"] == [proforma.DIAGRAM_NOT_DRAWN]
         # A basis that asks for the diagram, replayed where dot is absent, says so.
@@ -194,9 +193,8 @@ def test_the_worker_refuses_a_retired_entry_case_by_case_and_replays_none_it_did
 
 @pytest.mark.sim
 def test_with_dot_on_the_path_the_diagram_is_the_svg_it_drew(tmp_path, monkeypatch):
-    # A STAND-IN `dot` that reads the graph and answers fixed SVG, first on
-    # the path of a worker of its own: the branch every host with Graphviz
-    # takes, run where Graphviz may be absent.
+    # A STAND-IN `dot` that reads the graph and answers fixed SVG, first on the path of its own worker: the branch
+    # every host with Graphviz takes, run where Graphviz may be absent.
     from openferment_core.workers import SimWorker
 
     fake = tmp_path / "bin"
@@ -213,5 +211,5 @@ def test_with_dot_on_the_path_the_diagram_is_the_svg_it_drew(tmp_path, monkeypat
         w.close()
     assert r["tables"]["diagram"] == '<svg xmlns="http://www.w3.org/2000/svg"><title>stand-in dot</title></svg>'
     assert r["tables"]["diagramNote"] is None
-    # §2.R: a run whose basis says it was made where dot was absent is not drawn here either: its replay is that run.
+    # A run whose basis says it was made where dot was absent is not drawn here either: its replay is that run.
     assert not_drawn["tables"]["diagram"] is None and "not on the host that made this run" in not_drawn["tables"]["diagramNote"]

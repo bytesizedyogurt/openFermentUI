@@ -1,5 +1,5 @@
-"""What the review of Phase 6 found (OF-BLD-014 §6.R), on the service's side.
-Each test failed before its fix."""
+"""What the review of Phase 6 found, on the service's side. Each test failed before its
+fix."""
 from __future__ import annotations
 
 import tomllib
@@ -62,10 +62,10 @@ def test_fetch_on_a_present_file_checks_it_and_skips_git(monkeypatch, tmp_path):
     assert any("checkout" in c for c in calls), "a present file that does not match is fetched again"
 
 
-# R9 — the sugar-mix line carries its basis.
+# R9 — the sugar-mix line has its basis.
 def test_a_mix_carries_evidence_with_its_basis(monkeypatch):
-    # On a stand-in network with two sugars, run in this process: the toy
-    # takes up glucose alone, and a published model needs its fetched file.
+    # On a stand-in network with two sugars, run in this process: the toy takes
+    # up glucose only, and a published model needs its fetched file.
     from test_geneos import InProcessWorker, two_sugar_toy
 
     monkeypatch.setattr(geneos, "worker", lambda: InProcessWorker(two_sugar_toy))

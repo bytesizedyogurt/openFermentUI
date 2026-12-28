@@ -1,8 +1,7 @@
-// Protocol detail (OF-DES-001 §8.11) — the screen where a literature-derived
-// procedure becomes executable. The batch-size control is the spine: every
-// bound quantity in the steps and every row of the materials table is
-// recomputed from @/engine/scale, so scaling 1 L → 5 L is one number changing
-// in one place and nothing else needing to agree by hand.
+// Protocol detail — the screen where a literature-derived procedure becomes executable. The
+// batch-size control is the spine: every bound quantity in the steps and every row of the
+// materials table is recomputed from @/engine/scale, so scaling 1 L → 5 L is one number
+// changing in one place and nothing else needing to agree by hand.
 //
 // What its steps and materials cite is the protocol's own provenance and is
 // never filtered: a quantity shown without its source would read as though it
@@ -317,13 +316,13 @@ function StepCard({
 
             {(step.timerSec != null || (step.refs?.length ?? 0) > 0 || (step.skills?.length ?? 0) > 0) && (
               <div className="flex flex-wrap items-center gap-1.5">
-                {/* OF-BLD-013 §1.4 — what a person needs to perform this step. */}
+                {/* What a person needs to perform this step. */}
                 {(step.skills ?? []).map((sk) => (
                   <a
                     key={sk}
                     className="chip hover:border-accent/50"
                     href={href(`/guild/skills/${sk}`)}
-                    title="A skill this step needs. Guild records who holds it."
+                    title="A skill this step needs. Guild records who has it."
                   >
                     {SKILL_BY_ID[sk]?.name ?? sk}
                   </a>
@@ -476,7 +475,7 @@ function MaterialsTable({
 
 // ── version compare ────────────────────────────────────────────────────
 
-/** The skills a step needs on one side of a compare, by name where the skill catalogue holds them. */
+/** The skills a step needs on one side of a compare, by name where the skill catalogue has them. */
 function StepSkills({ ids }: { ids: string[] }) {
   const byId = useSkillById();
   return (
@@ -560,7 +559,7 @@ function CompareBody({
         {picker}
         <EmptyState
           title="Version unavailable"
-          body={`The project keeps no version ${a ? bVersion : aVersion} of this protocol; choose one of the versions it keeps above.`}
+          body={`This protocol has no version ${a ? bVersion : aVersion}. Choose one of the versions above.`}
         />
       </>
     );
@@ -868,7 +867,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
                 ? (protocolProblem ?? '')
                 : protocolState === 'reading'
                   ? 'The protocols are read from the service as the page opens.'
-                  : `The project keeps no protocol “${protocolId}”. The link may be from another project.`
+                  : `This project has no protocol “${protocolId}”. The link may be from another project.`
             }
             icon={<ClipboardList size={22} />}
             action={<LinkButton to="/runbooks/protocols">Back to all protocols</LinkButton>}
@@ -911,7 +910,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
         () => {
           exportText(filename, text);
           toast({
-            text: 'Clipboard was refused, so the checklist downloaded as a text file instead',
+            text: 'The browser blocked the clipboard, so the checklist was downloaded as a text file',
             kind: 'info',
           });
         },

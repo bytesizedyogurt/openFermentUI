@@ -1,13 +1,12 @@
 // TEST FIXTURE: the skills, skill families and step tags Guild's ladder and
-// its checks run on (check:guild, export-competence-fixtures), from the
-// alpha 1.0 seed (src/data/skills.ts and the three generic-method protocols
-// that tagged them), each laid into the shape the project's catalogue and its
-// protocols keep (alpha 2.2 E.12): a skill as a skill catalogue entry with its
-// policy, a protocol as the service serves one. The ids, families,
-// criticality and the ladder's policy are kept; every summary and criterion
-// is a placeholder, the authored text having left with the seed (alpha 2.0,
-// ADR-010). The app ships with no skill: a lab adds its own. Never imported
-// under src/.
+// its checks run on (check:guild, export-competence-fixtures), from the alpha
+// 1.0 seed (src/data/skills.ts and the three generic-method protocols that
+// tagged them), each laid into the shape the project's catalogue and its
+// protocols keep: a skill as a skill catalogue entry with its policy, a
+// protocol as the service serves one. The ids, families, criticality and the
+// ladder's policy are saved; every summary and criterion is a placeholder, the
+// authored text having left with the seed (alpha 2.0, ADR-010). The app ships
+// with no skill: a lab adds its own. Never imported under src/.
 import type { RatedSkill } from '../../src/engine/competence';
 import type { Protocol } from '../../src/lib/protocols';
 import guildProjection from '../../core/tests/fixtures/guild-projection.json';
@@ -248,7 +247,7 @@ const AS_WRITTEN: AsWritten[] = [
   }
 ];
 
-/** Each test skill as the project's skill catalogue keeps one, its policy whole. */
+/** Each test skill as the project's skill catalogue stores one, its policy whole. */
 export const TEST_SKILLS: RatedSkill[] = AS_WRITTEN.map((s) => ({ ...s, kind: 'skill', ...KEPT }));
 
 export const TEST_SKILL_BY_ID: Record<string, RatedSkill> = Object.fromEntries(TEST_SKILLS.map((s) => [s.id, s]));

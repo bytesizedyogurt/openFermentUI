@@ -110,7 +110,7 @@ export function useReturnedFocus(panel: RefObject<HTMLElement>, first?: string[]
   }, [panel]);
 }
 
-/** The side panel, opened from its tab at the edge, takes the keyboard that stood on the tab; closed with the keyboard in it, it hands it to the drawing. */
+/** The side panel, opened from its tab at the edge, takes the keyboard that was on the tab; closed with the keyboard in it, it hands it to the drawing. */
 export function useSideFocus(panel: RefObject<HTMLElement>, open: boolean) {
   const was = useRef(open);
   const onTab = useRef(false);

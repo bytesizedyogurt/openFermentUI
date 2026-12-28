@@ -8,11 +8,11 @@
 # and serves the build on 127.0.0.1:4173 with /api passed through to the
 # service. Then it prints the address. Ctrl-C stops both.
 #
-# This is the live app. The service keeps every record in the PostgreSQL
+# This is the live app. The service stores every record in the PostgreSQL
 # database core/.env names (session-start.sh migrates it): what this machine
 # collected, extracted and decided. With a key in core/.env, extraction and
-# Postdoc spend money under the day's cap.
-# Both servers listen on loopback alone.
+# Postdoc spend money under the day's cap. Both servers listen on loopback
+# only.
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO" || exit 1

@@ -1,4 +1,4 @@
-"""Rows kept whole by id (ADR-001, Implementation).
+"""Rows saved whole by id (ADR-001, Implementation).
 
 Most stores keep a project's entities as rows of a `_scoped` table: the key
 `(project_id, id)`, a few lookup columns, and the Pydantic model as `body`.
@@ -76,10 +76,9 @@ async def put_first(
     by: str,
     **columns: Any,
 ) -> dict[str, Any]:
-    """Write one row once: its body and lookup `columns` when the project
-    holds no row of that id, and the body held either way. Of two writes of
-    one row in flight together, the first keeps its row and the second reads
-    it back."""
+    """Write one row once: its body and lookup `columns` when the project has no row of
+    that id, and the body held either way. Of two writes of one row in flight together,
+    the first keeps its row and the second reads it back."""
     values = {"project_id": project_id, "id": row_id, "body": dict(value), "created_by": by, **columns}
     stmt = insert(table).values(**values).on_conflict_do_nothing(index_elements=[table.c.project_id, table.c.id])
     await s.execute(stmt)

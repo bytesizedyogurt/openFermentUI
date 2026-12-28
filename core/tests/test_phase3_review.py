@@ -1,5 +1,4 @@
-"""What the review of Phase 3 found (OF-BLD-014 §3.R). Each test failed
-before its fix."""
+"""What the review of Phase 3 found. Each test failed before its fix."""
 from __future__ import annotations
 
 import json
@@ -23,7 +22,7 @@ def test_a_fixed_record_rejected_by_a_decision_is_not_in_the_pool(pool):  # noqa
     assert r.error and r.evidence == []
 
 
-# R2 — a stored artifact's provenance follows its inputs as they stand now.
+# R2 — a stored artifact's provenance follows its inputs as they are now.
 def test_a_stored_artifact_takes_the_provenance_its_inputs_have_now(monkeypatch, tmp_path):
     monkeypatch.setattr(intake, "DATA_DIR", tmp_path)
     artifacts.register("t_r2", "v1", lambda inputs, seed: {"value": "x"})

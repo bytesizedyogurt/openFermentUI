@@ -1,4 +1,4 @@
-"""A local embedder for Sci RAG Kit: FastEmbed (ADR-002; execution prompt §8.2).
+"""A local embedder for Sci RAG Kit: FastEmbed (ADR-002).
 
 The kit ships Google's embedder and a lexical stand-in for tests. This is the
 third, offered upstream as `sci_rag/embed/fastembed.py`: passage vectors
@@ -33,7 +33,7 @@ class FastEmbedProvider(EmbeddingProvider):
         self.model_name = model_name
         self.dim = dim if dim is not None else DIMENSIONS[model_name]
         self.batch_size = batch_size
-        # Where the model file is kept; FastEmbed's own default is the
+        # Where the model file is saved; FastEmbed's own default is the
         # system's temporary directory, which a restart may empty.
         self.cache_dir = str(cache_dir) if cache_dir is not None else None
         self.version = f"fastembed:{model_name}@{self.dim}"

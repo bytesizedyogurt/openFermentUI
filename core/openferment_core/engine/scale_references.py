@@ -3,10 +3,10 @@
 Sun, an outline of the land, and the crystal arrangement of a material a
 record may name.
 
-Every number stands in `scale_references.json` with the source it was read at,
-its address and the day it was read. Each is a definition, a standard or an
-entry of an open database, the same for every project, and none is a value of
-a plant. `REFERENCES` holds them by key, and a ref `reference:<key>` names one.
+Every number is in `scale_references.json` with the source it was read at, its address
+and the day it was read. Each is a definition, a standard or an entry of an open
+database, the same for every project, and none is a value of a plant. `REFERENCES` holds
+them by key, and a ref `reference:<key>` names one.
 """
 from __future__ import annotations
 

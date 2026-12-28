@@ -1,4 +1,5 @@
-// The record of a plant in a person's hands: as it stood on a day, asked about beside a figure, and taken away as one file.
+// The record of a plant in a person's hands: as it was on a day, asked about alongside a figure, and taken away as
+// one file.
 import type { Page } from 'playwright';
 import { readFileSync } from 'node:fs';
 

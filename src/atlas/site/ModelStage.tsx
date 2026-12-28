@@ -1,6 +1,6 @@
-// The general model beside a site: the workspace's own drawing of it, read-only and outside any project; the same units laid
-// out to their recorded sizes; and one unit down to its trays and its wall. It keeps no state of the workspace's, so a sheet
-// that stands under the map keeps its own camera, lens and selection.
+// The general model alongside a site: the workspace's own drawing of it, read-only and outside any project; the same units
+// laid out to their recorded sizes; and one unit down to its trays and its wall. It has no state of the workspace's, so a
+// sheet that is under the map keeps its own camera, lens and selection.
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { plural, showValue, words } from '@/workspace/format';
@@ -47,7 +47,7 @@ export default function ModelStage({ site, model, held, deep, place, live, busy,
   const whole = to.model(site.id, { lens: deep.lens });
 
   const unit = deep.unit ? sheet?.units.find((u) => u.id === deep.unit) : undefined;
-  // A job opens the area most of its units stand in, with all of them lit.
+  // A job opens the area most of its units are in, with all of them lit.
   const lit = useMemo(() => new Set(deep.job && preview ? Object.keys(preview.jobs).filter((u) => preview.jobs[u] === deep.job) : []), [deep.job, preview]);
   const area = useMemo(() => {
     if (!sheet || deep.lens === 'layout') return null;
@@ -133,7 +133,7 @@ let last: { site: string; hash: string } | null = null;
 const remembers = (site: string, hash: string) => (last = { site, hash });
 const unitCameFrom = (site: string, area: string) => (last?.site === site ? last.hash : to.model(site, { area }));
 
-/** What the model is, always in sight, and the one way on from it: a study of a person's own. */
+/** What the model is, always in sight, and the only way on from it: a study of a person's own. */
 function Band({ model, preview, onOwn }: { model: BesideModel; preview: Preview | null; onOwn: () => void }) {
   return (
     <div className="st-band" data-testid="model-band">

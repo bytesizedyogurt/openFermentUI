@@ -1,4 +1,4 @@
-"""The Intake endpoints and the overlay (OF-BLD-012 §5.2, §2.1; ADR-002).
+"""The Intake endpoints and the overlay (ADR-002).
 
 Through FastAPI's test client, in fixture mode: nothing here touches the
 network. A document is collected into the project's literature in Sci RAG
@@ -35,8 +35,8 @@ def test_health_still_answers(client):
 
 
 def test_health_names_the_plan_routes_models(client, monkeypatch):
-    """alpha 2.2 F.2f: the Postdoc screen's "answers on" and "falling back
-    to" name the plan route's models, a route table's own where it names one."""
+    """The Postdoc screen's "answers on" and "falling back to" name the plan route's
+    models, a route table's own where it names one."""
     body = client.get("/api/health").json()
     assert (body["model"], body["fallbackModel"]) == ("claude-opus-5-5", "claude-sonnet-5-5")
     monkeypatch.setenv("OPENFERMENT_ROUTES", '{"plan": {"models": ["claude-haiku-5-5"]}, '

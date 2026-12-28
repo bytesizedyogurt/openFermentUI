@@ -1,6 +1,7 @@
-// One kept pin or view: what it holds, where it stands, the person's question on it, whose it is, and the ways to open it.
-// A pin copies no value, so the number beside it is read from its record while that one is on the sheet. A pin whose record
-// has left the project still says what it says, and one whose scenario ran again names the newer run beside it.
+// One saved pin or view: what it holds, where it stands, the person's question on it, whose it is, and the ways to open
+// it. A pin copies no value, so the number alongside it is read from its record while that one is on the sheet. A pin
+// whose record has left the project still says what it says, and one whose scenario ran again names the newer run
+// alongside it.
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircleQuestion, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { useStore } from '@/store';
@@ -17,7 +18,7 @@ const KIND = (p: Pin) => (p.kind === 'view' ? 'View' : p.turnId ? 'Answer' : p.c
 export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
   p: Pin;
   sheet: FlowsheetSheet | null;
-  /** The record it was kept on, as the project lists it. */
+  /** The record it was saved on, as the project lists it. */
   title: string | null;
   /** The project's list has been read and the record is no longer on it. */
   gone: boolean;
@@ -62,7 +63,7 @@ export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
           </p>
         </div>
       ) : (
-        <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" onClick={() => void reopen(p).then((ok) => setLost(!ok && !!useSheet.getState().missing))} title={`Open ${p.title} as it was kept`} data-testid="pin-open">
+        <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" onClick={() => void reopen(p).then((ok) => setLost(!ok && !!useSheet.getState().missing))} title={`Open ${p.title} as it was saved`} data-testid="pin-open">
           {what}
         </button>
       )}

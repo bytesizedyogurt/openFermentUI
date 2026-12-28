@@ -1,6 +1,6 @@
 // Where things come from and go to, drawn from place to place: an arc along the earth's curve for each statement that names
 // one, a soft stretch for ground named by its two ends. The map draws what it is given and knows no plant by name. An arc
-// joins two places and carries no quantity, and the way a ship or a train takes between them is unpublished.
+// joins two places and has no quantity, and the way a ship or a train takes between them is unpublished.
 import type { LatLon, MapCam } from '../contract';
 import { placeOf, toMap, type Pt, type Size } from './project';
 
@@ -46,7 +46,7 @@ export function laneOf(a: LatLon, b: LatLon): Pt[] {
     return { x: u * p.x + v * top.x + w * q.x, y: u * p.y + v * top.y + w * q.y };
   });
 }
-/** A path on the glass, by the copy of the world nearest its `anchor` end, so it stays whole beside the mark it belongs to. */
+/** A path on the glass, by the copy of the world nearest its `anchor` end, so it stays whole alongside the mark it belongs to. */
 export function seen(path: Pt[], anchor: Pt, cam: MapCam, glass: Size): Pt[] {
   const by = Math.round(cam.x - anchor.x);
   return path.map((p) => ({ x: glass.w / 2 + (p.x + by - cam.x) * cam.k, y: glass.h / 2 + (p.y - cam.y) * cam.k }));

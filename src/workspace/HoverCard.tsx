@@ -1,5 +1,5 @@
-// What stands under the pointer, or under a person's keys: its name, where it comes from and goes to, and one reading
-// that fits the lens. The card takes no focus and moves nothing, and keeps clear of the ends of the pipe it speaks of.
+// What is under the pointer, or under a person's keys: its name, where it comes from and goes to, and one reading that
+// fits the lens. The card takes no focus and moves nothing, and keeps clear of the ends of the pipe it speaks of.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { loopOf, parseRef, streamName, streamValue, type FlowsheetSheet, type SheetStream, type SheetValue } from '@/lib/sheet';
@@ -61,7 +61,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
     const temp = loop[side];
     const name = `${loop.label.replace(/ loop$/, '')} ${side}`;
     if (view.lens === 'temperature' || !one) return { tag: null, name, from, to, label: 'Temperature', reading: temp ? words(showValue(temp, units)) : null, missing: 'The file states no temperature here.' };
-    if (view.lens === 'duty' || !one.flow) return { tag: null, name, from, to, label: 'Duty', reading: heat(one.duty, loop, units), note: one.flow ? undefined : 'The file gives nothing to work a flow out from.' };
+    if (view.lens === 'duty' || !one.flow) return { tag: null, name, from, to, label: 'Duty', reading: heat(one.duty, loop, units), note: one.flow ? undefined : 'The file has no data to work a flow out from.' };
     return { tag: null, name, from, to, label: 'Flow', reading: words(showValue(one.flow, units)) };
   }
   const place = (id: string | null | undefined, s?: SheetStream) => id ?? (s?.unresolved ? 'an open end' : 'outside the plant');
@@ -101,7 +101,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
 
 const GAP = 18;
 
-/** Of the places round the point, the one that stands on the glass and covers neither end of the pipe, nor what stands there. */
+/** Of the places round the point, the one that is on the glass and covers neither end of the pipe, nor what is there. */
 function placeFor(at: Pt, w: number, h: number, size: { w: number; h: number }, keep: Box[]): Pt {
   let best = { x: at.x + GAP, y: at.y + GAP };
   let least = Infinity;

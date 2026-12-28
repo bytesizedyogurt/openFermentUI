@@ -3,16 +3,16 @@
 //
 // A claim names a unit or a stream by its tag as the record writes it, and the
 // page that shows the record can point at it. A tag is read as one when the
-// record holds it, whole and as written: `R303_1` names R303_1 alone. A tag
-// that is also a plain word or a plain number (`water`, `34`) is one only
-// straight after the word unit or stream.
+// record has it, whole and as written: `R303_1` names R303_1 only. A tag that
+// is also a plain word or a plain number (`water`, `34`) is one only straight
+// after the word unit or stream.
 
 /** A piece of a text: words, or a tag with the ref of the thing it names. */
 export type TaggedPiece = string | { text: string; ref: string };
 
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
 
-/** Whether a tag names its thing alone: it holds a letter and a digit, or letters around an underscore. */
+/** Whether a tag names its thing only: it has a letter and a digit, or letters around an underscore. */
 const standsAlone = (tag: string) => /[A-Za-z]/.test(tag) && /[\d_]/.test(tag);
 
 /**

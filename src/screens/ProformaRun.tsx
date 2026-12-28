@@ -1,25 +1,21 @@
-// An engine run's page (execution prompt §7.4, §9.1 step 5): /proforma/runs/:id.
+// An engine run's page (§9.1 step 5): /proforma/runs/:id.
 //
 // One run of a library plant, an openFerment flowsheet or another engine's
 // thing, as the service kept it (GET /api/runs/{id}, engine/runs.py). What it
 // reads:
 //
 //   the run         its plant and configuration, its status and provenance,
-//                   who asked and when, the study scenario that asked for it;
-//                   a train run names its train's name beside its id, links
-//                   to the train on pureOS → Train, and shows the `train`
-//                   input as its name and units, the train as data on asking;
+//                   who asked and when, the study scenario that asked for it; a train run names its train's
+//                   name alongside its id, links to the train on pureOS → Train, and shows the `train` input
+//                   as its name and units, the train as data on asking;
 //   its outputs     a contract engine's or a kinetics run (docs/api/engines.md,
-//                   docs/api/runs.md): each output its name, value and unit,
-//                   with its interval where it carries one (a forecast's
-//                   median between its 5th and 95th percentiles), its origin
-//                   the run's artifact; each number shown to a few digits,
-//                   in full in its title and the CSV; a BioSTEAM run's numbers
-//                   are in its sections below;
+//                   docs/api/runs.md): each output its name, value and unit, with its interval where it has
+//                   one (a forecast's median between its 5th and 95th percentiles), its origin the run's
+//                   artifact; each number shown to a few digits, in full in its title and the CSV; a
+//                   BioSTEAM run's numbers are in its sections below;
 //   its diagnostics what a contract engine's computation reported about
-//                   itself beside its outputs (the time it took, the
-//                   iterations it made), kept with the run and left
-//                   uncompared by a replay;
+//                   itself alongside its outputs (the time it took, the iterations it made), saved with the
+//                   run and left uncompared by a replay;
 //   its parameters  every value the run was bound with, in the parameter panel,
 //                   read-only: a person's assumption or a model's estimate where
 //                   the run set one, the library's own default elsewhere, each
@@ -30,28 +26,22 @@
 //   its test        the package's own test beside what this run measured, when
 //                   the run set no value of its own (`output.checks`);
 //   its sections    the sections a scenario run shows (RunReport): over a
-//                   library run's `library.run` artifact read as one case
-//                   (`runViewOfRun`), the result, the cost breakdown, the
-//                   streams, the equipment, the utilities and the read-back;
-//                   over a Proforma scenario's `proforma.run` artifact, a run
-//                   of the biosteam engine since alpha 2.2 (D6), those and
-//                   its sensitivity and price distribution over its samples,
-//                   as the scenario's own page shows them (`runViewOfArtifact`);
+//                   library run's `library.run` artifact read as one case (`runViewOfRun`), the result, the
+//                   cost breakdown, the streams, the equipment, the utilities and the read-back; over a
+//                   Proforma scenario's `proforma.run` artifact, a run of the biosteam engine, those and its
+//                   sensitivity and price distribution over its samples, as the scenario's own page shows
+//                   them (`runViewOfArtifact`);
 //   its SFF file    the record the run wrote, as the toolkit checked and scored
 //                   it, and the file itself to download.
 //
-// A scenario is made here from the run (alpha 2.1 stage B; alpha 2.2 C.5):
-// NewScenarioDialog, opened from the run, finds parameters by words and sets
-// each one to the person's own value or to a reading deposited at the bench,
-// makes the scenario and runs it in their name (POST /api/studies/scenarios,
-// then its run), and the new run's page opens. A value a reading set reads
-// here as a measurement in words, linked to the deposition its reading was
-// recorded in (DepositionDetail); its parameter's chip says measured, and a
-// run resting on readings and the package's defaults alone is `measured`.
-// A runbook is made here from the run's numbers: each output
-// chosen becomes a prediction in the run's unit, measured at harvest
-// (POST /api/studies/runbooks), and opens on the runbook's page, where it is
-// locked.
+// A scenario is made here from the run: NewScenarioDialog, opened from the run, finds parameters by words
+// and sets each one to the person's own value or to a reading deposited at the bench, makes the scenario and
+// runs it in their name (POST /api/studies/scenarios, then its run), and the new run's page opens. A value a
+// reading set reads here as a measurement in words, linked to the deposition its reading was recorded in
+// (DepositionDetail); its parameter's chip says measured, and a run depending on readings and only the
+// package's defaults is `measured`. A runbook is made here from the run's numbers: each output chosen
+// becomes a prediction in the run's unit, measured at harvest (POST /api/studies/runbooks), and opens on the
+// runbook's page, where it is locked.
 import type { components } from '@/api/types.gen';
 import { SffGraph } from '@/components/SffGraph';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -110,7 +100,7 @@ function Parameters({ runId, data }: { runId: string; data: ParamScope }) {
       <p className="text-caption text-ink-soft mb-2">
         {data.title}.{' '}
         {set.size === 0
-          ? `It set no value of its own: each of its ${data.specs.length} parameters is the library’s default.`
+          ? `All ${data.specs.length} of its parameters use the library’s defaults.`
           : `It set ${set.size} of its ${data.specs.length} parameters; the rest are the library’s defaults.`}
       </p>
       {shown.specs.length > 0 && <ParameterPanel scope={`run:${runId}`} data={shown} readOnly />}
@@ -121,7 +111,7 @@ function Parameters({ runId, data }: { runId: string; data: ParamScope }) {
 /**
  * One output a run kept (`outputs.values`): its name and the quantity, in its unit, with its origin, the shape the
  * service writes an input in (`RunInput`). A run's outputs are the engine's own (`EngineRun.outputs`), so each is read
- * through the guard below (Departures).
+ * through the guard below.
  */
 type RunOutput = components['schemas']['RunInput'];
 
@@ -130,8 +120,8 @@ const NO_PLANT_TOOLS = new Set(['fermos.simulation', 'growth_forecast', 'fermos.
 
 /**
  * A train run's file, which waits on the toolkit: the SFF schema it ships requires every file's TEA year, and a train
- * carries no TEA, so every train run keeps those words as its `sffRefused` (docs/PROGRESS.md, Known debts). Said in
- * plain ink, as a kinetics run's none is; any other refusal of a file is a failure, said as one.
+ * has no TEA, so every train run keeps those words as its `sffRefused`. Said in plain ink, as a kinetics run's none
+ * is; any other refusal of a file is a failure, said as one.
  */
 const fileWaitsOnToolkit = (run: EngineRunReport['run']) => run.tool === 'pureos.train_run' && /TEA_year/.test(run.sffRefused ?? '');
 
@@ -163,9 +153,9 @@ function runOutputs(run: EngineRunReport['run']): RunOutput[] {
 }
 
 /**
- * Any engine's run (docs/api/engines.md): each output with its value, its interval where it carries one, its unit
- * and its origin, the run's artifact. A forecast's value is its median, and its interval the 5th to the 95th
- * percentile. A BioSTEAM run's table folds under its summary, its numbers shown in the sections below as well.
+ * Any engine's run (docs/api/engines.md): each output with its value, its interval where it has one, its unit and its
+ * origin, the run's artifact. A forecast's value is its median, and its interval the 5th to the 95th percentile. A
+ * BioSTEAM run's table folds under its summary, its numbers shown in the sections below as well.
  */
 function Outputs({ report }: { report: EngineRunReport }) {
   const values = runOutputs(report.run);
@@ -240,8 +230,8 @@ function Outputs({ report }: { report: EngineRunReport }) {
 
 /**
  * What a run's computation reported about itself (`run.diagnostics`: the time it took, the iterations it made), as its
- * engine's worker answered it beside the outputs. The run keeps them from the computation that made it; a replay
- * compares the outputs alone and leaves these uncompared.
+ * engine's worker answered it alongside the outputs. The run stores them from the computation that made it; a replay
+ * compares only the outputs and leaves these uncompared.
  */
 function Diagnostics({ run }: { run: EngineRunReport['run'] }) {
   const reported = run.diagnostics ?? [];
@@ -281,7 +271,7 @@ function Diagnostics({ run }: { run: EngineRunReport['run'] }) {
   );
 }
 
-/** The outputs' table, open for a run whose page shows it alone, folded under its summary for a BioSTEAM run's. */
+/** The outputs' table, open for a run whose page shows it only, folded under its summary for a BioSTEAM run's. */
 function OutputsTable({ folded, count, children }: { folded: boolean; count: number; children: ReactNode }) {
   if (!folded) return <>{children}</>;
   return (
@@ -323,10 +313,10 @@ function Inputs({ report }: { report: EngineRunReport }) {
     i.quantity.unit || '—',
     ORIGIN_WORDS[i.quantity.origin?.kind ?? ''] ?? i.quantity.origin?.kind ?? '—',
     i.quantity.origin?.by ?? i.quantity.origin?.ref ?? '—',
-    // A reading's time stands in its Origin cell once; the note keeps the conversion and the person's words.
+    // A reading's time is in its Origin cell once; the note keeps the conversion and the person's words.
     reading(i) ? readingNote(i.quantity.origin?.note) : (i.quantity.origin?.note ?? ''),
   ]);
-  // The file names each reading beside its depositor, and keeps the basis's note whole.
+  // The file names each reading alongside its depositor, and keeps the basis's note whole.
   const csvRows = report.run.inputs.map((i, n) =>
     reading(i)
       ? [...rows[n].slice(0, 4), `${i.quantity.origin?.by ?? 'nobody named'}, reading ${i.quantity.origin?.ref ?? ''}`, i.quantity.origin?.note ?? '']
@@ -495,10 +485,10 @@ function FlowsheetCard({ report }: { report: EngineRunReport }) {
 }
 
 /**
- * A scenario from this run (alpha 2.1 stage B; alpha 2.2 C.5): NewScenarioDialog, opened on the run, finds its
- * parameters by words and sets each one to the person's own value or to a reading deposited at the bench, makes the
- * scenario (POST /api/studies/scenarios) and runs it (…/{id}/run) in their name. The plant and its configuration
- * are the run's; every value the person leaves alone stays the package's own.
+ * A scenario from this run: NewScenarioDialog, opened on the run, finds its parameters by words and sets each one to
+ * the person's own value or to a reading deposited at the bench, makes the scenario (POST /api/studies/scenarios) and
+ * runs it (…/{id}/run) in their name. The plant and its configuration are the run's; every value only the person
+ * leaves stays the package's own.
  */
 function MakeScenario({ report }: { report: EngineRunReport }) {
   const [open, setOpen] = useState(false);
@@ -710,12 +700,12 @@ export default function ProformaRun({ runId }: { runId: string }) {
       {report && run && (
         <div className="space-y-4">
           {run.status === 'refused' && (
-            <Callout kind="warn" title={run.engine === 'biosteam' ? 'The plant refused these values' : `The ${run.engine} engine refused these values`}>
+            <Callout kind="warn" title={run.engine === 'biosteam' ? 'The plant rejected these values' : `The ${run.engine} engine rejected these values`}>
               <span data-testid="run-refused">{ended(run.refused ?? '')}</span> The receipt is kept with the run, and no artifact or SFF file was written.
             </Callout>
           )}
           {scenarioRun && run.status === 'done' && !(Array.isArray(run.outputs.values) && run.outputs.values.length > 0) && (
-            <Callout kind="warn" title="This run holds no price">
+            <Callout kind="warn" title="This run has no price">
               <span data-testid="run-holds-no-price">
                 No sample the flowsheet could hold priced it
                 {typeof art?.output?.baseInfeasible === 'string' && art.output.baseInfeasible

@@ -1,4 +1,4 @@
-// How much of the product each unit passes on (OF-BLD-019 §4.1).
+// How much of the product each unit passes on.
 //
 // One row per unit of a run's train, in run order. A bar is the unit's
 // recovery: the product leaving it on the way to the product stream over the
@@ -7,7 +7,7 @@
 // the path after that unit. A unit no product enters, or one off the path,
 // draws no bar and says why in words: a recovery is never divided out of a
 // zero here. Bars take the stroke the run's provenance gives them, so a run
-// that rests on an assumption reads as modeled.
+// that depends on an assumption reads as modeled.
 import type { TrainUnit } from '@/lib/pureos';
 import type { Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';
@@ -24,7 +24,7 @@ export interface RecoveryByUnitProps {
   massUnit: string;
   notes?: string[];
   csvName?: string;
-  /** Why the run kept no unit table, in the train's own words (its note). */
+  /** Why the run saved no unit table, in the train's own words (its note). */
   why?: string | null;
   /** The unit picked on the page, outlined. */
   selected?: string | null;
@@ -80,18 +80,18 @@ const T = 8;
 
 /**
  * What the figure says instead of drawing, or null when it draws. A run that
- * kept no unit table names no product either; it says the table is missing
- * first, with the train's own words for why (a run kept before the tables, a
+ * saved no unit table names no product either; it says the table is missing
+ * first, with the train's own words for why (a run saved before the tables, a
  * base case that could not run), never that its flowsheet prices nothing.
  */
 export function emptyOf(props: RecoveryByUnitProps): { what: string; where: string } | null {
   if (props.units.length === 0)
     return {
-      what: 'this run kept no unit table.',
-      where: props.why || 'Run the scenario again in Proforma: every run keeps its tables.',
+      what: 'this run has no unit table.',
+      where: props.why || 'Run the scenario again in Proforma. Every run saves its tables.',
     };
   if (!props.product)
-    return { what: 'this run names no product, so no recovery is read.', where: 'A run whose flowsheet prices a product stream names one; Proforma runs it.' };
+    return { what: 'this run has no product, so there is no recovery to show.', where: 'A run whose flowsheet prices a product stream names one; Proforma runs it.' };
   return null;
 }
 

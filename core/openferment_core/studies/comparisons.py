@@ -1,4 +1,4 @@
-"""Comparisons (execution prompt §7.4, §9.1 step 5).
+"""Comparisons (§9.1 step 5).
 
 Two or more engine runs set side by side: every output the runs answer,
 each in its unit, with each run's value and its relative change from the
@@ -17,25 +17,20 @@ runs state in more than one unit, a titre in g L-1 and in mg L-1, has a row
 a unit, each run's value in the row of the unit it states, so every change
 is reckoned within one unit.
 
-A comparison is computed as one `study.comparison` artifact whose inputs
-are the runs' artifacts, so its provenance is the weakest of theirs
-(`assumed` when any run rests on an assumption or an estimate) and it
-replays from them. Its version says what it read (`_version_of`): `study
-comparison 1` for library runs alone, read as they have always been read,
-and `study comparison 2` for one that holds a run of another engine (D3),
-whose outputs.values it reads and whose value cells name a default only
-where a library run's plant declares one. A comparison kept at version 1
-over such a run replays at version 2 and says so. `study comparison 3` is
-one whose runs state some output in two or more units (H2-01): a row a
-unit, its value cells as version 1 or 2 gives them by the runs it holds. A
-comparison kept at version 1 or 2 over such runs, its one row of mixed
-units with a change read across them, replays at version 3 and says so,
-and the same runs compared again compute afresh under an id of their own.
-A comparison whose runs state each output in one unit keeps its version
-and its id. It is kept as a row of
-`comparisons` under that artifact's id, with its title: the same runs in
-the same order are one comparison. A run its plant refused has no artifact
-and is not compared.
+A comparison is computed as one `study.comparison` artifact whose inputs are the runs'
+artifacts, so its provenance is the weakest of theirs (`assumed` when any run depends on an
+assumption or an estimate) and it replays from them. Its version says what it read
+(`_version_of`): `study comparison 1` for library runs alone, read as they have always been
+read, and `study comparison 2` for one that has a run of another engine, whose outputs.values it
+reads and whose value cells name a default only where a library run's plant declares one. A
+comparison saved at version 1 over such a run replays at version 2 and says so. `study
+comparison 3` is one whose runs state some output in two or more units: a row a unit, its value
+cells as version 1 or 2 gives them by the runs it holds. A comparison saved at version 1 or 2
+over such runs, its one row of mixed units with a change read across them, replays at version 3
+and says so, and the same runs compared again compute afresh under their own id. A comparison
+whose runs state each output in one unit keeps its version and its id. It is saved as a row of
+`comparisons` under that artifact's id, with its title: the same runs in the same order are one
+comparison. A run its plant refused has no artifact and is not compared.
 
     GET  /api/studies/comparisons
     POST /api/studies/comparisons        {title, runIds, by}
@@ -62,8 +57,8 @@ from ..models import (
 )
 
 COMPARISON = "study.comparison"
-# Library runs alone; a comparison that holds a run of another engine (D3);
-# and one whose runs state some output in two or more units, a row a unit (H2-01).
+# Library runs alone; a comparison that has a run of another engine; and one
+# whose runs state some output in two or more units, a row a unit.
 VERSION = "study comparison 1"
 VERSION_ENGINES = "study comparison 2"
 VERSION_UNITS = "study comparison 3"
@@ -72,7 +67,7 @@ SKIP = {"priced", "teaClass", "product", "feedstock", "units", "why", "solvedPri
 
 
 class ComparisonRefused(ValueError):
-    """A comparison that cannot be made, in words."""
+    """A comparison that cannot be made, with the reason."""
 
 
 class ComparisonNotFound(KeyError):
@@ -96,8 +91,8 @@ def _block(a: Artifact, name: str) -> dict[str, Any]:
 
 
 def _typed(a: Artifact) -> dict[str, dict[str, Any]]:
-    """The outputs.values of a run of any engine beside BioSTEAM's, each
-    quantity by its output's name; a library run's numbers are its blocks."""
+    """The outputs.values of a run of any engine alongside BioSTEAM's, each quantity by its
+    output's name; a library run's numbers are its blocks."""
     return {} if a.tool == library.LIBRARY_RUN else {v["name"]: v["quantity"] for v in runs.values_of(a)}
 
 
@@ -108,9 +103,8 @@ SHARED = ("price", "outputs")
 
 
 def _row_of(name: str) -> tuple[str, str]:
-    """The row a run's typed value stands in: a library block's row for a
-    name a library run's outputs.values gives (`price.<key>`,
-    `outputs.<key>`), else `values.<name>`."""
+    """The row a run's typed value is in: a library block's row for a name a library run's
+    outputs.values gives (`price.<key>`, `outputs.<key>`), else `values.<name>`."""
     block, _, key = name.partition(".")
     return (block, key) if block in SHARED and key else ("values", name)
 
@@ -121,12 +115,11 @@ def _typed_in(a: Artifact, block: str, key: str) -> dict[str, Any] | None:
 
 
 def _by_unit(values: list[Any], units: list[str | None]) -> list[tuple[str | None, list[Any]]]:
-    """A key's values, a row for each unit a run states one in, in the
-    order the runs give those units: each row holds the values stated in
-    its unit and null for a run whose value stands in another unit or that
-    holds none, so the same quantity in g L-1 and in mg L-1 is two rows and
-    each row's change is reckoned within its one unit. A key no run holds a
-    value of keeps one row, in the first unit any run names for it."""
+    """A key's values, a row for each unit a run states one in, in the order the runs give those
+    units: each row has the values stated in its unit and null for a run whose value is in
+    another unit or that has none, so the same quantity in g L-1 and in mg L-1 is two rows and
+    each row's change is reckoned within its one unit. A key no run has a value of keeps one
+    row, in the first unit any run names for it."""
     stated = list(dict.fromkeys(u for v, u in zip(values, units) if v is not None))
     if not stated:
         return [(next((u for u in units if u is not None), None), values)]
@@ -135,13 +128,11 @@ def _by_unit(values: list[Any], units: list[str | None]) -> list[tuple[str | Non
 
 
 def _rows(arts: list[Artifact]) -> list[dict[str, Any]]:
-    """Each output any run answers, in the order the first run gives them:
-    a library run's `price.<key>` and `outputs.<key>`, and any other run's
-    `values.<name>`, a value named as a library run names its own sharing
-    that row (`_row_of`). A key the runs state in two or more units has a
-    row a unit (`_by_unit`), its rows standing together, each change from
-    the first run's value in that row's unit; a row in a unit the first run
-    states none in holds no change."""
+    """Each output any run answers, in the order the first run gives them: a library run's
+    `price.<key>` and `outputs.<key>`, and any other run's `values.<name>`, a value named as a
+    library run names its own sharing that row (`_row_of`). A key the runs state in two or more
+    units has a row a unit (`_by_unit`), its rows standing together, each change from the first
+    run's value in that row's unit; a row in a unit the first run states none in has no change."""
     keys: list[tuple[str, str]] = []
     for a in arts:
         price, outputs = _block(a, "price"), _block(a, "outputs")
@@ -174,11 +165,10 @@ def _declares(a: Artifact, key: str) -> bool:
 
 
 def _counted_in(arts: list[Artifact], key: str) -> str | None:
-    """The unit BioSTEAM counts a design input in, where a compared run set it
-    in that unit and the plants' kept lists still have the word its name was
-    listed under (`library.unit_of`): each library run's number is in it, so
-    the row reads in one unit. None when every cell's own word stands, as it
-    does for runs kept before the list named the unit."""
+    """The unit BioSTEAM counts a design input in, where a compared run set it in that unit and the
+    plants' kept lists still have the word its name was listed under (`library.unit_of`): each
+    library run's number is in it, so the row reads in one unit. None when every cell's own word
+    stands, as it does for runs saved before the list named the unit."""
     for a in arts:
         if a.tool != library.LIBRARY_RUN:
             continue
@@ -189,18 +179,16 @@ def _counted_in(arts: list[Artifact], key: str) -> str | None:
     return None
 
 
-# A run's cell for a value it holds none of (`study comparison 2`).
+# A run's cell for a value it has none of (`study comparison 2`).
 NO_VALUE = {"value": None, "unit": None, "origin": None, "by": None}
 
 
 def _set_values(arts: list[Artifact]) -> list[dict[str, Any]]:
-    """Each value any run set for itself, with each run's value and origin,
-    a deposition's reading with its ref. A library run that set none has the
-    library's own default, named so. A
-    comparison that holds a run of another engine (`study comparison 2`)
-    gives that default where the library run's plant declares the value
-    (`_declares`); every other run's cell there is NO_VALUE, its value,
-    unit, origin and `by` null, since its artifact holds no default of that
+    """Each value any run set for itself, with each run's value and origin, a deposition's reading
+    with its ref. A library run that set none has the library's own default, named so. A
+    comparison that has a run of another engine (`study comparison 2`) gives that default where
+    the library run's plant declares the value (`_declares`); every other run's cell there is
+    NO_VALUE, its value, unit, origin and `by` null, since its artifact has no default of that
     name."""
     engines = _holds_other_engines(arts)
     keys: list[str] = []
@@ -244,7 +232,7 @@ def _compared(inputs: Sequence[BasisInput]) -> list[Artifact]:
 
 
 def _holds_other_engines(arts: list[Artifact]) -> bool:
-    """Whether any compared run is a run of an engine beside BioSTEAM's library."""
+    """Whether any compared run is a run of an engine alongside BioSTEAM's library."""
     return any(a.tool != library.LIBRARY_RUN for a in arts)
 
 
@@ -256,10 +244,9 @@ def _states_in_units(arts: list[Artifact]) -> bool:
 
 
 def _version_of(inputs: Sequence[BasisInput]) -> str:
-    """What a comparison computes, by the runs it compares: VERSION_UNITS
-    when they state some output in two or more units (`_states_in_units`),
-    whatever engines they ran on; else VERSION for library runs alone and
-    VERSION_ENGINES when it holds a run of another engine."""
+    """What a comparison computes, by the runs it compares: VERSION_UNITS when they state some
+    output in two or more units (`_states_in_units`), whatever engines they ran on; else VERSION
+    for library runs alone and VERSION_ENGINES when it has a run of another engine."""
     arts = _compared(inputs)
     if _states_in_units(arts):
         return VERSION_UNITS
@@ -267,8 +254,8 @@ def _version_of(inputs: Sequence[BasisInput]) -> str:
 
 
 def _compare(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
-    """A comparison from its basis alone: the runs' artifacts, read from
-    the project's store, set side by side."""
+    """A comparison from its basis only: the runs' artifacts, read from the project's store, set
+    side by side."""
     arts = _compared(inputs)
     return {
         "runs": [{"artifactId": a.id, "plant": _ran(a),
@@ -305,7 +292,7 @@ async def _listed(project_id: str) -> list[StudyComparison]:
 
 
 def make(asked: ComparisonCreate) -> ComparisonReport:
-    """The runs compared, computed as one artifact and kept with the title."""
+    """The runs compared, computed as one artifact and saved with the title."""
     ids = list(asked.runIds)
     if len(ids) < 2 or len(set(ids)) != len(ids):
         raise ComparisonRefused("a comparison sets two or more different runs side by side")
@@ -334,7 +321,7 @@ def make(asked: ComparisonCreate) -> ComparisonReport:
 def get(cid: str) -> ComparisonReport:
     found = db.run(_get(projects.current(), cid))
     if found is None:
-        raise ComparisonNotFound(f"the project holds no comparison {cid}")
+        raise ComparisonNotFound(f"this project has no comparison {cid}")
     return ComparisonReport(comparison=found, artifact=artifacts.get(found.artifactId))
 
 

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Make this Mac openFerment's always-on host (OF-BLD-012 Appendix B, §B.3–B.6
-# and §B.8). Run as yourself, from the checkout, after `git clone`:
+# Make this Mac openFerment's always-on host (§B.3–B.6 and §B.8). Run as yourself, from the checkout, after
+# `git clone`:
 #
 #   scripts/host/install.sh              install, or reinstall after a change here
 #   scripts/host/install.sh --uninstall  stop both jobs, remove them, and turn off tailscale serve's HTTPS port
@@ -14,9 +14,9 @@
 # nightly job); waits for /api/health; publishes the port to your own devices
 # with Tailscale; then runs pnpm ready (docs/runbooks/live-host-install.md).
 #
-# It asks for your password (sudo) for the power settings, for the two files it
-# puts in /Library/LaunchDaemons, and for Tailscale's CLI when the background
-# service answers root alone. It never reads the key and never prints it.
+# It asks for your password (sudo) for the power settings, for the two files it puts in /Library/LaunchDaemons,
+# and for Tailscale's CLI when the background service answers root only. It never reads the key and never
+# prints it.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"

@@ -27,16 +27,16 @@ A read leaves part of a module out where the service cannot see it: the
 review decisions a browser has not posted yet. `PARTIAL` names what, and the
 answer's footer says the module was read in part.
 
-What a BioRepo record is, one rule for every reader (alpha 2.2 E.16,
-`RECORD`): an extraction a reviewer verified is a record, and one no reviewer
-has verified yet is a candidate (`record_kind`). `biorepo_read` lists the two
-as its kinds `record` and `candidate`, and `search_records` names each hit's
-kind by the same rule. `DETAIL` says what each kind's rows hold in `detail`.
+What a BioRepo record is, one rule for every reader (`RECORD`): an extraction a reviewer
+verified is a record, and one no reviewer has verified yet is a candidate
+(`record_kind`). `biorepo_read` lists the two as its kinds `record` and `candidate`, and
+`search_records` names each hit's kind by the same rule. `DETAIL` says what each kind's
+rows have in `detail`.
 
 `coverage(question)` is code and calls no model: it finds the rows the
 question names, and the modules it names, before Postdoc's first turn.
 
-A read shows every row the project holds (ADR-005).
+A read shows every row the project has (ADR-005).
 """
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ class Row:
     id: str
     label: str
     state: str
-    # The module's own word for where the row stands, kept beside `state`.
+    # The module's own word for where the row stands, kept alongside `state`.
     status: str
     provenance: str | None = None
     # Spellings the question may use for it; the label and the id always count.
@@ -103,13 +103,12 @@ class Row:
     # Whether the bare id counts as a name. A paper's id ("H16") is too short
     # to tell from a strain's designation, so a source is named by its title.
     id_names: bool = True
-    # The species the row is of, as "genus species" in lower case: a host's
-    # or a shelf model's by its label, a record's by its strain. A question
-    # naming the species, in full or abbreviated, names the row
-    # (OF-BLD-016 D10).
+    # The species the row is of, as "genus species" in lower case: a host's or
+    # a shelf model's by its label, a record's by its strain. A question naming
+    # the species, in full or abbreviated, names the row.
     species: tuple[str, ...] = ()
     # Other ids a read by id finds the row by: a train's run artifact, and a
-    # train's units by their train's scenario and run (OF-BLD-019 §4.1).
+    # train's units by their train's scenario and run.
     alt_ids: tuple[str, ...] = ()
 
     @property
@@ -188,8 +187,8 @@ def record_row(r: dict[str, Any], species: tuple[str, ...] = ()) -> Row:
 
 
 def deposition_state(state: str | None) -> str:
-    """A deposition's state: a closed one is kept as it was made; one staged
-    or running at the bench stands open."""
+    """A deposition's state: a closed one is saved as it was made; one staged or running at
+    the bench stands open."""
     return "locked" if state == "closed" else "open"
 
 
@@ -211,8 +210,8 @@ def intake_state(ingest: str) -> str:
 
 @dataclass
 class Sources:
-    """Where rows are read from. Each is a callable so a test hands in a
-    fixture and a module that fails to load fails alone, said in words."""
+    """Where rows are read from. Each is a callable so a test hands in a fixture and a
+    module that fails to load fails only, said."""
 
     projection: Callable[[], dict[str, Any]]
     pool: Callable[[], Any]
@@ -224,11 +223,11 @@ class Sources:
     strain_aliases: Callable[[], dict[str, str]]
     witness: Callable[[], list[Any]] = list
     proposals: Callable[[], list[Any]] = list
-    # The trains a model built (OF-BLD-020 §5.4, pureos.kept).
+    # The trains a model built (pureos.kept).
     kept_trains: Callable[[], list[Any]] = list
     # The project's own rows (project_state.py): the BioSTEAM scenarios made
-    # with New scenario, its runbooks, each with its lock, and its
-    # depositions, each beside the person who deposited it.
+    # with New scenario, its runbooks, each with its lock, and its depositions,
+    # each alongside the person who deposited it.
     scenarios: Callable[[], list[Any]] = list
     runbooks: Callable[[], list[Any]] = list
     depositions: Callable[[], list[tuple[dict[str, Any], str]]] = list
@@ -246,11 +245,11 @@ def _kept_trains() -> list[Any]:
     return list(kept.read().trains)
 
 
-# What a module reads from the project's catalogues (geneOS's hosts,
-# Primer's lessons), each list empty until `_projection` fills it; a test
-# hands its own in through `Sources.projection`, or in place of
-# `_projection`. Runbooks, protocols and scenarios come through their own
-# doors (`Sources.runbooks`, `Sources.protocols`, `Sources.scenarios`).
+# What a module reads from the project's catalogues (geneOS's hosts, Primer's
+# lessons), each list empty until `_projection` fills it; a test hands its own
+# in through `Sources.projection`, or in place of `_projection`. Runbooks,
+# protocols and scenarios come through their own interfaces
+# (`Sources.runbooks`, `Sources.protocols`, `Sources.scenarios`).
 EMPTY_PROJECTION: dict[str, Any] = {
     "geneos": {"hosts": []},
     "primer": {"lessons": []},
@@ -258,8 +257,8 @@ EMPTY_PROJECTION: dict[str, Any] = {
 
 
 def _projection() -> dict[str, Any]:
-    """The projection, a copy of its own for each caller: geneOS's hosts and
-    Primer's lessons from the open project's catalogues (catalogues.py)."""
+    """The projection, its own copy for each caller: geneOS's hosts and Primer's lessons
+    from the open project's catalogues (catalogues.py)."""
     from . import catalogues
 
     out = copy.deepcopy(EMPTY_PROJECTION)
@@ -269,9 +268,9 @@ def _projection() -> dict[str, Any]:
 
 
 def _project_protocols() -> list[dict[str, Any]]:
-    """The open project's protocols, as the runbooks module lists them, read
-    apart from the projection, which a train's resolution reads for its
-    strains' names alone (proforma._strain_labels)."""
+    """The open project's protocols, as the runbooks module lists them, read apart from the
+    projection, which a train's resolution reads for only its strains' names
+    (proforma._strain_labels)."""
     from . import protocols
 
     return protocols.as_listed(protocols.held())
@@ -349,18 +348,18 @@ ARTIFACT_MODULE = {
     "growth_fit": "fermos", "kinetic_fit": "fermos", "growth_forecast": "fermos",
     "geneos.ceiling": "geneos", "geneos.frontier": "geneos", "geneos.mix": "geneos",
     "proforma.run": "proforma",
-    # A library plant's run (alpha 2.2 D8): the reference runs Proforma's rows
-    # list beside the scenarios' (§6.1) are the library shelf's, the corn
-    # stover and dry-grind corn plants among them.
+    # A library plant's run: the reference runs Proforma's rows list alongside
+    # the scenarios' are the library shelf's, the corn stover and dry-grind
+    # corn plants among them.
     "library.run": "proforma",
-    # The runs a person kept from the shelf's retired reference entries, a
-    # reference run and the benchmark (alpha 2.2 D8), listed as kept.
+    # The runs a person saved from the shelf's retired reference entries, a
+    # reference run and the benchmark, listed as kept.
     "proforma.reference": "proforma", "proforma_benchmark": "proforma",
 }
 
 
-# A kept simulation (OF-BLD-020 §3.4): fermOS reads it as its own kind,
-# `simulation`, never as a bare artifact row.
+# A saved simulation: fermOS reads it as its own kind, `simulation`, never as a
+# bare artifact row.
 SIMULATION = "fermos.simulation"
 
 
@@ -390,8 +389,7 @@ def _artifact_row(module: str, a: Any, provenance: str) -> Row:
 
 
 VESSEL_TOOL = "fermos.vessel"
-# A pureOS train run (OF-BLD-020 §5.2): pureOS reads it as its own kind,
-# `train-run` (§5.4).
+# A pureOS train run: pureOS reads it as its own kind, `train-run`.
 TRAIN_RUN = "pureos.train_run"
 
 
@@ -401,15 +399,14 @@ FIT_TOOLS = ("growth_fit", "kinetic_fit")
 
 def _deposition_row(module: str, d: dict[str, Any], maker: str, titles: dict[str, str], standing: list[str],
                     fits: list[str] | None = None) -> Row:
-    """One deposition the project keeps (a record of the bench), kind
-    `deposition`, `<module>/deposition/<id>`: its runbook, its state, how
-    many readings it holds and how many a person confirmed, and the readings
-    a run may take as a measurement (`standing`, each
-    `<deposition id>/<entry id>`, as the lookup's own rules list them,
-    measurements.held_readings), in ids and counts. fermOS's row adds how
-    many of its measures hold a series and the fits made from it. It
-    carries no mark of its own: each of its standing readings is a row of
-    its own (kind `reading`), and a run resting on one carries that run's."""
+    """One deposition the project keeps (a record of the bench), kind `deposition`,
+    `<module>/deposition/<id>`: its runbook, its state, how many readings it holds and
+    how many a person confirmed, and the readings a run may take as a measurement
+    (`standing`, each `<deposition id>/<entry id>`, as the lookup's own rules list them,
+    measurements.held_readings), in ids and counts. fermOS's row adds how many of its
+    measures hold a series and the fits made from it. It has no mark of its own: each of
+    its standing readings is its own row (kind `reading`), and a run depending on one
+    carries that run's."""
     entries = [e for e in d.get("entries") or [] if isinstance(e, dict)]
     confirmed = [e for e in entries if e.get("confirmed") is True]
     rb = d.get("runbookId")
@@ -462,13 +459,12 @@ def _reading_row(r: Any, d: dict[str, Any], title: str) -> Row:
 
 
 def _measured_row(m: dict[str, Any], titles: dict[str, str]) -> Row:
-    """One measured value a reconciliation released (the bench's
-    MeasuredEvidence), kind `measured-evidence`,
-    `runbooks/measured-evidence/<id>`: the prediction it tests, its value
-    and unit, the conditions it was true under and the deviations logged
-    beside it. Marked as the bench marks it (`measured`) where a person read
-    its number back, and `unverified` where nobody did, as the lookup takes
-    no unconfirmed number as a measurement."""
+    """One measured value a reconciliation released (the bench's MeasuredEvidence), kind
+    `measured-evidence`, `runbooks/measured-evidence/<id>`: the prediction it tests, its
+    value and unit, the conditions it was true under and the deviations logged alongside
+    it. Marked as the bench marks it (`measured`) where a person read its number back,
+    and `unverified` where nobody did, as the lookup takes no unconfirmed number as a
+    measurement."""
     rb = m.get("runbookId")
     title = titles.get(str(rb)) or (str(rb) if rb else "no runbook")
     label = str(m.get("label") or m.get("predictionId") or m.get("id"))
@@ -503,7 +499,7 @@ def _vessel_row(a: Any, provenance: str) -> Row:
 
 
 class Stores:
-    """Every module's rows, loaded on first use and kept for one question."""
+    """Every module's rows, loaded on first use and saved for one question."""
 
     def __init__(self, sources: Sources | None = None, pool_factory: Callable[[], Any] | None = None) -> None:
         self.sources = sources or default_sources(pool_factory)
@@ -554,11 +550,11 @@ class Stores:
         return self._errors.get(module)
 
     def _artifact_mark(self, a: Any) -> str:
-        """What an artifact is worth now: `basis_provenance` over its inputs
-        as they stand (the pool's records, the store's artifacts as stored),
-        as `artifacts.compute` reads a repeat. The stored file's word is what
-        they were worth when it was computed; a record demoted or rejected
-        since would leave a claim citing the row ranked too high."""
+        """What an artifact is worth now: `basis_provenance` over its inputs as they are
+        (the pool's records, the store's artifacts as stored), as `artifacts.compute`
+        reads a repeat. The stored file's word is what they were worth when it was
+        computed; a record demoted or rejected since would leave a claim citing the row
+        ranked too high."""
         from .artifacts import basis_of
         from .basis import basis_provenance
 
@@ -612,9 +608,9 @@ class Stores:
                 yield _measured_row(m, titles)
 
     def _depositions(self) -> list[tuple[dict[str, Any], str, list[Any]]]:
-        """Each deposition the project keeps, beside the person who deposited
-        it and the readings of it a run may take, the lookup's own rules
-        deciding (measurements.held_readings), oldest first."""
+        """Each deposition the project keeps, alongside the person who deposited it and the
+        readings of it a run may take, the lookup's own rules deciding
+        (measurements.held_readings), oldest first."""
         if "_depositions" not in self._cache:
             from .measurements import held_readings
 
@@ -653,7 +649,7 @@ class Stores:
     def _fermos(self) -> Iterable[Row]:
         yield from self._artifacts("fermos")
         yield from self._simulations()
-        # The depositions kept with the project's runbooks, whose series
+        # The depositions saved with the project's runbooks, whose series
         # fermOS fits: each with the fits made from it.
         fits: dict[str, list[str]] = {}
         for a in self._get("artifacts"):
@@ -663,19 +659,18 @@ class Stores:
         titles = self._runbook_titles()
         for d, maker, standing in self._depositions():
             yield _deposition_row("fermos", d, maker, titles, [r.ref for r in standing], fits.get(str(d["id"])))
-        # OF-BLD-020 §4.2 — a kept vessel design, kind `vessel`: what BioSTEAM
-        # sized for which simulation, read from the artifact (vessel.summary).
+        # A saved vessel design, kind `vessel`: what BioSTEAM sized for which
+        # simulation, read from the artifact (vessel.summary).
         for a in self._get("artifacts"):
             if a.tool == VESSEL_TOOL:
                 yield _vessel_row(a, self._artifact_mark(a))
 
     def _simulations(self) -> Iterable[Row]:
-        """One row a kept simulation, `fermos/simulation/<id>`:
-        its family and strain in the label, the mark worked out from its
-        inputs as they stand (`_artifact_mark`), and a detail of words, ids
-        and flags alone. Its numbers stay in the artifact: a claim cites the
-        row by its ref, or the simulation by the evidence id fermos_simulate
-        returns."""
+        """One row a saved simulation, `fermos/simulation/<id>`: its family and strain in
+        the label, the mark worked out from its inputs as they are (`_artifact_mark`),
+        and a detail of words, ids and flags only. Its numbers stay in the artifact: a
+        claim cites the row by its ref, or the simulation by the evidence id
+        fermos_simulate returns."""
         hosts = {h["id"]: h["name"] for h in self._get("projection")["geneos"]["hosts"] if h.get("id")}
         for a in self._get("artifacts"):
             if a.tool != SIMULATION:
@@ -714,11 +709,10 @@ class Stores:
         yield from self._train_runs()
 
     def _kept_trains(self) -> Iterable[Row]:
-        """One row a train a model built, kind `train`,
-        `pureos/train/<train id>`: the train as data in words and ids, who made
-        it and when, and the ids of its runs, newest first; found by the
-        train's id or a run's. It carries no mark: a train is data, and its
-        runs carry theirs (kind `train-run`)."""
+        """One row a train a model built, kind `train`, `pureos/train/<train id>`: the
+        train as data in words and ids, who made it and when, and the ids of its runs,
+        newest first; found by the train's id or a run's. It has no mark: a train is
+        data, and its runs carry theirs (kind `train-run`)."""
         runs: dict[str, list[Any]] = {}
         for a in self._get("artifacts"):
             if a.tool == TRAIN_RUN:
@@ -742,11 +736,10 @@ class Stores:
                                       "pureos_build returns, or its train-run row's ref"})
 
     def _train_runs(self) -> Iterable[Row]:
-        """One row a kept train run, kind `train-run`,
-        `pureos/train-run/<artifact id>`: labelled with its train's name and
-        product, its mark worked out from its inputs as they stand when read
-        (`_artifact_mark`), and a detail of words, ids and flags alone; its
-        numbers stay in the artifact. Found by its own id or its train's."""
+        """One row a saved train run, kind `train-run`, `pureos/train-run/<artifact id>`:
+        labelled with its train's name and product, its mark worked out from its inputs
+        as they are when read (`_artifact_mark`), and a detail of words, ids and flags
+        only; its numbers stay in the artifact. Found by its own id or its train's."""
         for a in self._get("artifacts"):
             if a.tool != TRAIN_RUN:
                 continue
@@ -770,11 +763,11 @@ class Stores:
                                       "pureos_build returns a run's evidence id"})
 
     def _trains(self, operation: dict[str, str]) -> Iterable[Row]:
-        """The train of each scenario's newest Proforma run,
-        and one row a unit of it, read by `pureos.train_of` from the run's
-        stream table: the same numbers pureOS → Train shows. A read by the
-        scenario's id or the run's artifact id finds the train and its units;
-        the mark is the run's, worked out from its inputs as they stand."""
+        """The train of each scenario's newest Proforma run, and one row a unit of it, read
+        by `pureos.train_of` from the run's stream table: the same numbers pureOS →
+        Train shows. A read by the scenario's id or the run's artifact id finds the
+        train and its units; the mark is the run's, worked out from its inputs as they
+        are."""
         from . import pureos
 
         scenarios = self._scenario_rows()
@@ -826,7 +819,7 @@ class Stores:
             for x in run.results:
                 outcomes[x.outcome] = outcomes.get(x.outcome, 0) + 1
             # A run's scores are provisional until a person has decided every
-            # record they rest on; Witness says so, and so does the row.
+            # record they depend on; Witness says so, and so does the row.
             yield Row("biorepo", "witness-run", run.run, f"Witness run {run.run}", "open", "provisional",
                       words="witness extractor run", detail={"outcomes": outcomes, "falsePositives": len(run.falsePositives),
                                                              "models": run.models})
@@ -877,10 +870,9 @@ class Stores:
         from .proposals import shown
 
         for p in map(shown, self._get("proposals")):
-            # What a model asked for at a gate (§7.4), waiting for a person,
-            # as a reader sees it: a Guild proposal without its words, since
-            # who a check names is never shown before it is run (OF-BLD-016
-            # §1.R finding 9).
+            # What a model asked for at a gate, waiting for a person, as a
+            # reader sees it: a Guild proposal without its words, since who a
+            # check names is never shown before it is run.
             yield Row("home", "proposal", p.id, p.title, "proposed", p.gate, words=" ".join([p.module, p.action, p.why]),
                       detail={"module": p.module, "action": p.action, "gate": p.gate, "how": p.how, "by": p.by, "at": p.at})
 
@@ -900,8 +892,8 @@ KINDS = {
     "home": ("review", "check", "proposal"),
 }
 
-# What each kind's rows hold in `detail`, every field named in backticks and
-# nothing else in backticks (docs/TOOLS.md, Module reads, alpha 2.2 E.16).
+# What each kind's rows have in `detail`, every field named in backticks and
+# nothing else in backticks (docs/TOOLS.md, Module reads).
 # test_agent_interface.py builds a row of every kind and holds each row's
 # fields to its kind's words.
 _ARTIFACT = ("`tool` (the tool that computed it), `createdAt` (when), `inputs` (its inputs given in words, each as "
@@ -1005,9 +997,9 @@ def _tokens(text: str) -> set[str]:
 
 def find(stores: Stores, module: str, *, ids: Iterable[str] = (), words: str = "", kind: str | None = None,
          state: str | None = None) -> list[Row]:
-    """A module's rows by id or ref, by words, by kind and by state; every
-    filter given is applied. Words rank by how many of them a row holds, its
-    label, names and words together; a row holding none is left out."""
+    """A module's rows by id or ref, by words, by kind and by state; every filter given is
+    applied. Words rank by how many of them a row has, its label, names and words
+    together; a row holding none is left out."""
     rows = stores.rows(module)
     if kind:
         rows = [r for r in rows if r.kind == kind]
@@ -1066,9 +1058,9 @@ def species_spellings(species: str) -> tuple[str, str]:
 
 
 def named_rows(question: str, rows: Iterable[Row]) -> list[tuple[Row, str]]:
-    """Rows whose label, id or a spelling stands in the question as whole
-    words, with the spelling that matched; and rows of a species the question
-    names in full or abbreviated."""
+    """Rows whose label, id or a spelling is in the question as whole words, with the
+    spelling that matched; and rows of a species the question names in full or
+    abbreviated."""
     q = f" {norm(question)} "
     out = []
     for row in rows:

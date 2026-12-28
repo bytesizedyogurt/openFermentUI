@@ -3,10 +3,10 @@
 // measurement). An entry is a reading that stands for its measure until a
 // later entry on the same measure corrects it: one with no sample time
 // corrects an earlier one with none, and a reading in a series (an entry with
-// a sample time) is corrected by a later entry at its own time alone, as the
-// bench's correction carries the time across (store `amendEntry`). The bench
-// reads back the entries that stand, and the record says which entry corrects
-// which, so the two pages and a run's lookup read one rule.
+// a sample time) is corrected by a later entry at its own time only, as the
+// bench's correction has the time across (store `amendEntry`). The bench reads
+// back the entries that stand, and the record says which entry corrects which,
+// so the two pages and a run's lookup read one rule.
 import type { Deposition, DepositionEntry } from '@/lib/studies';
 
 /** The id of the entry that corrects `entry` in `deposition`, or null when `entry` stands for its measure. */

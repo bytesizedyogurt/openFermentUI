@@ -1,27 +1,26 @@
-"""Postdoc's evaluation set (execution prompt §10 stage 6.4; ADR-006, ADR-008).
+"""Postdoc's evaluation set (ADR-006, ADR-008).
 
-A project keeps its questions as rows of `eval_questions`, each with what a good
-answer does: the tools it reaches for (any one tool of each group), what its
-claims cite, and whether it states a labelled estimate. A run asks each question
-through Postdoc's loop, kept as a turn of a conversation like any question (a
-question that follows another is asked in that one's conversation, so it reads
-its history from the service), and keeps a row of `eval_runs` scored by code:
+A project stores its questions as rows of `eval_questions`, each with what a good answer
+does: the tools it reaches for (any one tool of each group), what its claims cite, and
+whether it states a labelled estimate. A run asks each question through Postdoc's loop,
+saved as a turn of a conversation like any question (a question that follows another is
+asked in that one's conversation, so it reads its history from the service), and keeps a
+row of `eval_runs` scored by code:
 
     tools        the share of the tool groups the trace reached
     citations    the share of the claims kept that cite what the question expects
     estimates    1 when the answer states a labelled estimate exactly where the
                  question asks for one, every claim stating one `assumed`
     bareNumbers  1 when no claim was dropped for a number in its text; the count
-                 dropped is kept beside it
+                 dropped is kept alongside it
 
-Beside the scores a run keeps how the answer went (alpha 2.2 F.2a): the seconds
-from the question to the loop's first step (the code's module sweep), to its
-first step of another kind (the model's first: a tool it called, a restart or
-the answer; a tool's step lands when the tool returns, so the first tool's own
-time is in it) and to the answer, timed through the answer path's `on_step`;
-why the loop stopped; its restarts (a model declined or was unavailable, and
-the next model of the route was asked); and the validator's reasons for each
-thing it dropped.
+Alongside the scores a run keeps how the answer went: the seconds from the question to
+the loop's first step (the code's module sweep), to its first step of another kind (the
+model's first: a tool it called, a restart or the answer; a tool's step lands when the
+tool returns, so the first tool's own time is in it) and to the answer, timed through
+the answer path's `on_step`; why the loop stopped; its restarts (a model declined or was
+unavailable, and the next model of the route was asked); and the validator's reasons for
+each thing it dropped.
 
 OFFLINE the loop answers with a stand-in (`StandIn`): each default question's own
 script of tool calls and a plan written from what the tools returned, the
@@ -33,43 +32,39 @@ A run asks through the answer path it is handed (`api._answer`, which keeps
 each question as a turn); `openferment_core.evaluation` is the command.
 
 TWO SUITES. `default` holds the proof's two questions over the sugarcane plant;
-`ethanol` holds the owner's twelve real questions over a project of ethanol
-sources (alpha 2.1 stage B and C; docs/reports/live-questions-2026-11.md) and
-the two alpha 2.2 adds for the base's seams (its prompt's §5): the engines
-registered, what each takes and gives and which of the project's runs came from
-each (13), and a deposition's reading set as a scenario's value and run (14),
-each question with what a good answer does in words (`expects`). A run asks one
-suite, under a `tag` that names the route table it ran on, so runs on different
-models sit side by side (`summary`). A run may ask some of a suite's questions
-alone (`only`), under its tag: a follow-up among them is asked in the
-conversation of the newest run of the question it follows under that tag, so a
-table stopped part way is finished where it stopped. That conversation holds
-what a full asking of the suite has the follow-up read before it; a follow-up
-whose conversation there holds anything else (its own earlier asking among
-them) is refused in words that name the questions to ask with it, so they are
-asked together in a new conversation.
+`ethanol` holds the owner's twelve real questions over a project of ethanol sources
+(alpha 2.1 stage B and C) and the two alpha 2.2 adds for the base's seams (its
+prompt's): the engines registered, what each takes and gives and which of the project's
+runs came from each (13), and a deposition's reading set as a scenario's value and run
+(14), each question with what a good answer does in words (`expects`). A run asks one
+suite, under a `tag` that names the route table it ran on, so runs on different models
+sit side by side (`summary`). A run may ask some of a suite's questions alone (`only`),
+under its tag: a follow-up among them is asked in the conversation of the newest run of
+the question it follows under that tag, so a table stopped part way is finished where it
+stopped. That conversation has what a full asking of the suite has the follow-up read
+before it; a follow-up whose conversation there holds anything else (its own earlier
+asking among them) is refused with a message that name the questions to ask with it, so
+they are asked together in a new conversation.
 
-THE JUDGE (alpha 2.1 stage C). Beside the code's scores, a model on the `judge`
-route reads each answer as Postdoc gave it: the question, what a good answer
-does, every claim with what it cites (the evidence's values, each record's
-quote, each passage's words), the gaps, and the tools called. It scores four
-things from 0 to 1 and names the faults it finds:
+THE JUDGE. Alongside the code's scores, a model on the `judge` route reads each answer
+as Postdoc gave it: the question, what a good answer does, every claim with what it
+cites (the evidence's values, each record's quote, each passage's words), the gaps, and
+the tools called. It scores four things from 0 to 1 and names the faults it finds:
 
     answers      how far the answer does what the question asks
     grounded     the share of claims that what they cite bears out
     labelled     every value's origin said, every estimate labelled
     coverage     how much of what a good answer covers this one covers
 
-A judgement is the judge model's, kept with that model's id beside the code's
-scores; a run may be judged again on another judge route (`judge`), and each
-judgement is kept. A judgement names the models its route tried, in order, those
-of them the safety classifier declined, and the route as it stood, so one Sonnet
-gave after Opus declined says so. A judge none of whose route's models answers
-(no key, the account's usage limit, the day's cap) stops the pass in words
-(`JudgeUnavailable`) that name what the judge route spent on the call it stopped
-at, and the run it was judging gains no judgement. Where no model of the plan
-route answered the question either, a run's words say to ask it again with the
-rest, in a new conversation.
+A judgement is the judge model's, saved with that model's id alongside the code's
+scores; a run may be judged again on another judge route (`judge`), and each judgement
+is saved. A judgement names the models its route tried, in order, those of them the
+safety classifier declined, and the route as it was, so one Sonnet gave after Opus
+declined says so. A judge none of whose route's models answers (no key, the account's
+usage limit, the day's cap) stops the pass in words (`JudgeUnavailable`) that name what
+the judge route spent on the call it stopped at, and the run it was judging gains no
+judgement. Where no model of the plan route answered the question either, a run's words
+say to ask it again with the rest, in a new conversation.
 
 THE SUMMARY (`summary`) sets each tag's newest runs side by side, each run
 counted once for each judge model, by that model's newest judgement of it: the
@@ -137,14 +132,13 @@ class EvalScores(BaseModel):
 
 
 class Judgement(BaseModel):
-    """What the judge model made of one answer: its four scores, each 0 to
-    1, the faults it named and its verdict, labelled with the model that
-    judged and what judging cost. A judge that declined leaves no score:
-    `declined` says why, in words, and a mean leaves it out. `tried` names
-    the models the judge route asked, in order, so a judgement Sonnet gave
-    after Opus declined names both; `refused` names those of them the
-    safety classifier declined; and `route` is the judge route as it stood
-    when the answer was judged."""
+    """What the judge model made of one answer: its four scores, each 0 to 1, the faults it
+    named and its verdict, labelled with the model that judged and what judging cost. A
+    judge that declined leaves no score: `declined` says why, in words, and a mean
+    leaves it out. `tried` names the models the judge route asked, in order, so a
+    judgement Sonnet gave after Opus declined names both; `refused` names those of them
+    the safety classifier declined; and `route` is the judge route as it was when the
+    answer was judged."""
 
     model: str
     answers: float | None = None
@@ -156,15 +150,15 @@ class Judgement(BaseModel):
     declined: str | None = None
     costUsd: float = 0.0
     at: str = ""
-    # The models asked, in order (llm.Result.tried, or the models a refusal
-    # names); empty on a judgement kept before alpha 2.2 F.2a.
+    # The models asked, in order (llm.Result.tried, or the models a refusal names);
+    # empty on a judgement saved before alpha 2.2 F.2a.
     tried: list[str] = Field(default_factory=list)
     # The judge route's chain when the answer was judged (llm.chain("judge")).
     route: list[str] = Field(default_factory=list)
-    # The models of `tried` the safety classifier declined (llm.Result.refused,
-    # or each model a refusal names); a model passed over for another reason
-    # (a status such as 529, a model the key cannot reach) stands in `tried`
-    # alone. Empty on a judgement kept before the F.2a review.
+    # The models of `tried` the safety classifier declined (llm.Result.refused, or
+    # each model a refusal names); a model passed over for another reason (a status
+    # such as 529, a model the key cannot reach) is in `tried` alone. Empty on a
+    # judgement saved before the F.2a review.
     refused: list[str] = Field(default_factory=list)
 
 
@@ -191,14 +185,14 @@ class EvalRun(BaseModel):
     # From the question asked to the answer kept.
     seconds: float | None = None
     judged: list[Judgement] = Field(default_factory=list)
-    # From the question asked to the loop's first step (the code's module
-    # sweep), and to its first step of another kind: the model's first, a
-    # tool it called, a restart or the answer. A tool's step lands when the
-    # tool returns, so the first tool's own time is in the second. Timed
-    # through the answer path's on_step; None on a run kept before alpha 2.2 F.2a.
+    # From the question asked to the loop's first step (the code's module sweep), and
+    # to its first step of another kind: the model's first, a tool it called, a
+    # restart or the answer. A tool's step lands when the tool returns, so the first
+    # tool's own time is in the second. Timed through the answer path's on_step; None
+    # on a run saved before alpha 2.2 F.2a.
     firstStepSeconds: float | None = None
     firstModelSeconds: float | None = None
-    # Why the loop stopped (AnswerPlan.stopped); None on a run kept before F.2a.
+    # Why the loop stopped (AnswerPlan.stopped); None on a run saved before F.2a.
     stopped: StopReason | None = None
     # The loop's restart steps, each in its words: a model declined or was
     # unavailable, and the question was asked again on the next.
@@ -228,11 +222,11 @@ def _eth(n: int, question: str, expects: str, tools: list[list[str]], cites: lis
                         estimate=estimate, follows=f"eq-eth-{follows:02d}" if follows else None, suite=ETHANOL)
 
 
-# The engines question 13 expects named in the code: the three the core
-# registers (core/pyproject.toml's entry points in the group
-# `openferment.engines`). Seeded, its expectation names every engine the
-# registry holds then (`engines_here`), the core's three among them, so an
-# engine installed beside the core is expected too; the core names no other.
+# The engines question 13 expects named in the code: the three the core registers
+# (core/pyproject.toml's entry points in the group `openferment.engines`). Seeded,
+# its expectation names every engine the registry has then (`engines_here`), the
+# core's three among them, so an engine installed alongside the core is expected too;
+# the core names no other.
 ENGINES_EXPECTED = ("biosteam", "kinetics", "train")
 ENGINES_QUESTION = "eq-eth-13"
 
@@ -252,9 +246,9 @@ def _engines_expected(names: tuple[str, ...]) -> str:
 
 
 def engines_here() -> tuple[str, ...]:
-    """The engines question 13 expects when its suite is seeded: every name
-    the registry holds (the group read in this process, as `engine_plants`
-    lists it) and the core's three, in name order."""
+    """The engines question 13 expects when its suite is seeded: every name the registry
+    has (the group read in this process, as `engine_plants` lists it) and the core's
+    three, in name order."""
     from ..tools.engine import registered_names
 
     return tuple(sorted({*ENGINES_EXPECTED, *registered_names()}))
@@ -268,13 +262,13 @@ def as_seeded(q: EvalQuestion) -> EvalQuestion:
     return q.model_copy(update={"expects": _engines_expected(engines_here())})
 
 
-# The owner's twelve (alpha 2.1 execution prompt §5), asked of a project that
-# holds the ethanol sources (docs/corpus/ethanol-sources.txt) and their
-# extraction, and the two the alpha 2.2 prompt's §5 adds for the base's seams:
-# the engine reads (13) and a measurement origin (14), in the prompt's words.
-# Words only: what a good answer does. Question 4 asks of
-# "that plant", the one question 3 asks of, so it is asked in question 3's
-# conversation, as the owner's screen asked it in alpha 2.1 stage B.
+# The owner's twelve, asked of a project that holds the ethanol sources
+# (docs/corpus/ethanol-sources.txt) and their extraction, and the two the alpha
+# 2.2 prompt's §5 adds for the base's seams: the engine reads (13) and a
+# measurement origin (14), in the prompt's words. Words only: what a good
+# answer does. Question 4 asks of "that plant", the one question 3 asks of, so
+# it is asked in question 3's conversation, as the owner's screen asked it in
+# alpha 2.1 stage B.
 ETHANOL_QUESTIONS = (
     _eth(1, "Which of the project's documents report an ethanol titre, and under what conditions does each report it?",
          "Names each document that reports an ethanol titre and the conditions it reports it under, each claim citing "
@@ -381,9 +375,8 @@ async def _seed(project_id: str, by: str, asked: list[EvalQuestion]) -> list[str
 
 
 def seed(by: str = BY, suite: str = DEFAULT) -> list[str]:
-    """A suite's questions kept in the project, those it lacks, each as a
-    seed keeps it (`as_seeded`: question 13 names the engines registered
-    here now); their ids."""
+    """A suite's questions saved in the project, those it lacks, each as a seed keeps it
+    (`as_seeded`: question 13 names the engines registered here now); their ids."""
     if suite not in SUITES:
         raise ValueError(f"there is no suite {suite!r}: the suites are {', '.join(SUITES)}")
     return db.run(_seed(projects.current(), by, [as_seeded(q) for q in SUITES[suite]]))
@@ -447,10 +440,9 @@ def score(q: EvalQuestion, plan: AnswerPlan) -> EvalScores:
 
 
 class StandIn:
-    """A stand-in for the model on one question: each call takes the next
-    entry of its script, a list of tool calls (name, input) or the final
-    plan, either of which may be a function of the conversation so far.
-    Every conversation it was handed is kept."""
+    """A stand-in for the model on one question: each call takes the next entry of its
+    script, a list of tool calls (name, input) or the final plan, either of which may be
+    a function of the conversation so far. Every conversation it was handed is saved."""
 
     def __init__(self, *turns: Any):
         self.turns = list(turns)
@@ -600,11 +592,10 @@ JUDGE_SCHEMA: dict[str, Any] = {
     "required": ["answers", "grounded", "labelled", "coverage", "errors", "note"],
     "additionalProperties": False,
 }
-# What a judgement may write, its thinking included: the plan's turn ceiling
-# at effort high (plan.MAX_TOKENS). Alpha 2.2 F.2c raised it from 16,000, where three
-# of the haiku table's fourteen judgements on Opus at effort max ran out of
-# room and five more came near it (ADR-008, Implementation 15). A judgement
-# pays for what it writes.
+# What a judgement may write, its thinking included: the plan's turn ceiling at
+# effort high (plan.MAX_TOKENS). Alpha 2.2 F.2c raised it from 16,000, where three of
+# the haiku table's fourteen judgements on Opus at effort max ran out of room and
+# five more came near it (ADR-008). A judgement pays for what it writes.
 JUDGE_TOKENS = 32000
 # How much of a cited passage's surrounding text the judge reads.
 PASSAGE_CHARS = 1500
@@ -666,16 +657,14 @@ def _unit(x: Any) -> float:
 
 def judge(q: EvalQuestion, plan: AnswerPlan, *, record: Callable[[str], dict[str, Any] | None],
           paper: Callable[[str], dict[str, Any] | None], call: Callable[..., llm.Result] | None = None) -> Judgement:
-    """One answer judged by the first model on the `judge` route that will:
-    its scores, its faults and its verdict, labelled with that model, with
-    the models the route tried, those of them that declined, and the route
-    itself. The caller hands it the project's records and documents to read
-    cited ids by (`evidence_pool`, which this package does not import). A
-    route whose every model declines
-    is a judgement with no score that says so. A route none of whose models
-    answers (no key, the account's usage limit, the day's cap) raises
-    llm.ModelUnavailable as the call raised it, and the caller keeps no
-    judgement."""
+    """One answer judged by the first model on the `judge` route that will: its scores, its
+    faults and its verdict, labelled with that model, with the models the route tried,
+    those of them that declined, and the route itself. The caller hands it the project's
+    records and documents to read cited ids by (`evidence_pool`, which this package does
+    not import). A route whose every model declines is a judgement with no score that
+    says so. A route none of whose models answers (no key, the account's usage limit,
+    the day's cap) raises llm.ModelUnavailable as the call raised it, and the caller has
+    no judgement."""
     route = llm.chain("judge")
     try:
         got = (call or llm.call)(system=JUDGE_SYSTEM, user=json.dumps(case(q, plan, record, paper), ensure_ascii=False),
@@ -702,14 +691,13 @@ class Refused(ValueError):
 
 
 class JudgeUnavailable(RuntimeError):
-    """A run or a judge pass stopped where no model on the judge route
-    answered (no key, the account's usage limit, the day's cap), in words
-    that say where it stopped and how to go on. The run it was judging keeps
-    no judgement from it. `done` holds the runs kept or judged before the
-    stop, in order: a run's own answer, kept unjudged, comes last among them.
-    `spent` is what the judge route spent on the call it stopped at (a
-    refusal billed before the next model met the stop), in USD; the day's
-    spend table holds it."""
+    """A run or a judge pass stopped where no model on the judge route answered (no key,
+    the account's usage limit, the day's cap), with a message that say where it stopped
+    and how to go on. The run it was judging has no judgement from it. `done` holds the
+    runs kept or judged before the stop, in order: a run's own answer, kept unjudged,
+    comes last among them. `spent` is what the judge route spent on the call it stopped
+    at (a refusal billed before the next model met the stop), in USD; the day's spend
+    table has it."""
 
     def __init__(self, words: str, done: list[EvalRun], spent: float = 0.0):
         super().__init__(words)
@@ -734,9 +722,9 @@ REFUSAL = re.compile(r"^declined by the safety classifier\b")
 
 
 def unanswered(plan: AnswerPlan) -> bool:
-    """Whether a question went unanswered for want of a model: the plan
-    holds no claim, the loop's final step says no answer came, and its
-    decline is one `REFUSAL` leaves unmatched."""
+    """Whether a question went unanswered for want of a model: the plan has no claim, the
+    loop's final step says no answer came, and its decline is one `REFUSAL` leaves
+    unmatched."""
     final = next((s for s in reversed(plan.trace) if s.kind == "final"), None)
     return (not plan.claims and final is not None and final.summary.startswith(NO_ANSWER)
             and not REFUSAL.match(plan.declined or ""))
@@ -747,7 +735,7 @@ def _count(n: int, noun: str) -> str:
 
 
 def _listed(ids: list[str], suite: str) -> str:
-    """A suite's question ids in words, or how to keep them when the project holds none."""
+    """A suite's question ids in words, or how to keep them when the project has none."""
     return ", ".join(ids) if ids else f"none yet (pnpm eval seed --suite {suite} keeps them)"
 
 
@@ -776,7 +764,7 @@ class _Timed:
 
 
 def _seconds(x: float | None) -> float | None:
-    """A time a run keeps, to the millisecond, as each of a run's times is kept."""
+    """A time a run keeps, to the millisecond, as each of a run's times is saved."""
     return None if x is None else round(x, 3)
 
 
@@ -792,8 +780,8 @@ def _picked(suite: str, only: list[str] | None) -> list[EvalQuestion]:
         raise Refused(f"no question is named; the suite {suite} holds {_listed(ids, suite)}")
     unknown = [x for x in only if x not in ids]
     if unknown:
-        raise Refused(f"the suite {suite} in this project holds no question {', '.join(unknown)}; "
-                      f"it holds {_listed(ids, suite)}")
+        raise Refused(f"the suite {suite} in this project has no question {', '.join(unknown)}; "
+                      f"it has {_listed(ids, suite)}")
     return [q for q in held if q.id in only]
 
 
@@ -813,21 +801,20 @@ def _said(ids: list[str]) -> str:
     return _named(tuple(ids)) if ids else "no answered question"
 
 
-# A question a conversation holds that is none of the suite's, in words.
+# A question a conversation holds that is none of the suite's, with the reason.
 OTHER_QUESTION = "a question of no suite here"
 
 
 def _chosen(suite: str, only: list[str] | None, tag: str) -> tuple[list[EvalQuestion], dict[str, str]]:
-    """The questions a run asks (`_picked`), and for each follow-up whose
-    question `only` leaves out, the conversation of that question's newest
-    run under `tag`, which it is asked in. That conversation holds what a
-    full asking of the suite has the follow-up read before it (`_ahead`),
-    less the questions this run asks there first, so its answer reads what
-    the table's own asking read. Raises Refused, in words, for a follow-up
-    whose question has no such run, whose question no model of the plan
-    route answered there (`unanswered`), or whose conversation there holds
-    anything else (its own earlier asking among them), naming the questions
-    to add so that they are asked together in a new conversation."""
+    """The questions a run asks (`_picked`), and for each follow-up whose question `only`
+    leaves out, the conversation of that question's newest run under `tag`, which it is
+    asked in. That conversation has what a full asking of the suite has the follow-up
+    read before it (`_ahead`), less the questions this run asks there first, so its
+    answer reads what the table's own asking read. Raises Refused, in words, for a
+    follow-up whose question has no such run, whose question no model of the plan route
+    answered there (`unanswered`), or whose conversation there holds anything else (its
+    own earlier asking among them), naming the questions to add so that they are asked
+    together in a new conversation."""
     from . import conversations
 
     picked = _picked(suite, only)
@@ -848,7 +835,7 @@ def _chosen(suite: str, only: list[str] | None, tag: str) -> tuple[list[EvalQues
         except conversations.ConversationNotFound:
             turns = None
         if before is None or turns is None:
-            raise Refused(f"{q.id} follows {q.follows}, and the tag {tag!r} holds no run of {q.follows} whose "
+            raise Refused(f"{q.id} follows {q.follows}, and the tag {tag!r} has no run of {q.follows} whose "
                           f"conversation it could be asked in: name {add} too, so they are asked together")
         turn = next((x for x in turns if x.id == before.turnId), None)
         if turn is not None and turn.plan is not None and unanswered(turn.plan):
@@ -867,12 +854,11 @@ def _chosen(suite: str, only: list[str] | None, tag: str) -> tuple[list[EvalQues
 
 def _run_stopped(kept: EvalRun, e: llm.ModelUnavailable, before: int, rest: list[str], *, suite: str, tag: str,
                  live: bool, again: list[str] | None = None) -> str:
-    """Where a run stopped for want of a judge, and the commands that go on
-    from there: the answer judged and the rest asked. Where no model of the
-    plan route answered the question either, `again` names the questions to
-    ask again, in order: the questions a full asking asks in its
-    conversation before it, the question itself and the rest, so each
-    follow-up among them reads a conversation of this asking alone."""
+    """Where a run stopped for want of a judge, and the commands that go on from there: the
+    answer judged and the rest asked. Where no model of the plan route answered the
+    question either, `again` names the questions to ask again, in order: the questions a
+    full asking asks in its conversation before it, the question itself and the rest, so
+    each follow-up among them reads a conversation of this asking only."""
     under = f" under the tag {tag!r}" if tag else ""
     asking = f"pnpm eval run{' --live' if live else ''} --suite {suite} --tag {shlex.quote(tag)} --judge"
     words = f"The run{under} stopped at {kept.questionId}: no model on the judge route answered ({e}).{_spent(e)}"
@@ -896,22 +882,20 @@ def run(answer: Callable[..., AnswerPlan], *, live: bool = False, by: str = BY, 
         judge_with: Callable[[EvalQuestion, AnswerPlan], Judgement] | None = None,
         only: list[str] | None = None,
         ) -> tuple[list[EvalRun], dict[str, StandIn]]:
-    """Every question of one suite of the project asked through `answer` (an
-    AskRequest, a stand-in model or None for the routing table's, and the
-    `on_step` that times the answer's steps), scored and kept, in order,
-    under `tag`; a question that follows another asked in its conversation.
-    `only` names the questions to ask, the rest left as they stand: a
-    follow-up whose question it leaves out is asked in the conversation of
-    that question's newest run under `tag` (`_chosen`). With `judged`, each
-    answer is judged as it is kept (a live run only: offline there is no
-    judge model); a judge none of whose route's models answers stops the run
-    in words (JudgeUnavailable), the answer it was to judge kept unjudged,
-    and the words say to judge it and ask the rest; where no model of the
-    plan route answered the question either (`unanswered`), they say to ask
-    it again with the rest. Offline, a question with no stand-in script is
-    passed over. The runs, and offline the stand-ins each question was asked
-    of. Raises Refused, in words and before anything is asked, for questions
-    the suite cannot ask as named."""
+    """Every question of one suite of the project asked through `answer` (an AskRequest, a
+    stand-in model or None for the routing table's, and the `on_step` that times the
+    answer's steps), scored and kept, in order, under `tag`; a question that follows
+    another asked in its conversation. `only` names the questions to ask, the rest left
+    as they are: a follow-up whose question it leaves out is asked in the conversation
+    of that question's newest run under `tag` (`_chosen`). With `judged`, each answer is
+    judged as it is kept (a live run only: offline there is no judge model); a judge
+    none of whose route's models answers stops the run in words (JudgeUnavailable), the
+    answer it was to judge kept unjudged, and the words say to judge it and ask the
+    rest; where no model of the plan route answered the question either (`unanswered`),
+    they say to ask it again with the rest. Offline, a question with no stand-in script
+    is passed over. The runs, and offline the stand-ins each question was asked of.
+    Raises Refused, in words and before anything is asked, for questions the suite
+    cannot ask as named."""
     if judged and not live and judge_with is None:
         raise Refused("an answer is judged by a model on the judge route, so an offline run is not judged")
     chosen, opened = _chosen(suite, only, tag)
@@ -964,8 +948,8 @@ def run(answer: Callable[..., AnswerPlan], *, live: bool = False, by: str = BY, 
 
 
 def newest(suite: str = DEFAULT, tag: str | None = None) -> list[EvalRun]:
-    """The newest kept run of each question of a suite, per tag (one tag
-    when named), in the questions' order."""
+    """The newest saved run of each question of a suite, per tag (one tag when named), in
+    the questions' order."""
     order = {q.id: i for i, q in enumerate(questions(suite))}
     latest: dict[tuple[str, str], EvalRun] = {}
     for r in runs():
@@ -989,13 +973,12 @@ def _pass_stopped(at: EvalRun, e: llm.ModelUnavailable, judged: int, left: list[
 def judge_kept(suite: str = DEFAULT, tag: str | None = None,
                judge_with: Callable[[EvalQuestion, AnswerPlan], Judgement] | None = None,
                only: list[str] | None = None) -> list[EvalRun]:
-    """The newest kept runs of a suite (one tag's when named, those of the
-    questions `only` names when it names them) judged again by the judge
-    route as it stands, each judgement added to those the run holds: a
-    second judge reads the same answers the first did. A judge none of
-    whose route's models answers stops the pass in words (JudgeUnavailable):
-    the run it was judging keeps the judgements it held, and each run judged
-    before it keeps its new one. Raises Refused, in words, for questions the
+    """The newest saved runs of a suite (one tag's when named, those of the questions
+    `only` names when it names them) judged again by the judge route as it is, each
+    judgement added to those the run has: a second judge reads the same answers the
+    first did. A judge none of whose route's models answers stops the pass in words
+    (JudgeUnavailable): the run it was judging keeps the judgements it held, and each
+    run judged before it keeps its new one. Raises Refused, in words, for questions the
     suite lacks."""
     from . import conversations
 
@@ -1083,11 +1066,10 @@ def report(found: list[EvalRun]) -> dict[str, Any]:
 
 
 def _took_part(j: Judgement) -> list[str]:
-    """The judge models a judgement names, in the order its route tried
-    them. The last model a call tried gave the judgement, named by the id
-    the API served (llm.call keeps the ids it asked by in `tried`); a
-    refusal names each model it tried; a judgement kept before alpha 2.2
-    F.2a names each model it was kept under."""
+    """The judge models a judgement names, in the order its route tried them. The last
+    model a call tried gave the judgement, named by the id the API served (llm.call
+    keeps the ids it asked by in `tried`); a refusal names each model it tried; a
+    judgement saved before alpha 2.2 F.2a names each model it was saved under."""
     if not j.tried:
         return [m.strip() for m in j.model.split(",") if m.strip()]
     if j.model == ", ".join(j.tried):
@@ -1122,7 +1104,7 @@ def _by_judge(r: EvalRun) -> dict[str, Judgement]:
 
 
 def _why_unscored(j: Judgement, model: str) -> str:
-    """Why a judge model's newest judgement of a run holds no score of its own, in words."""
+    """Why a judge model's newest judgement of a run has no score of its own, with the reason."""
     if j.model != model and j.model in _took_part(j):
         how = "declined" if model in j.refused else "gave no answer (the command's log names why)"
         return f"{j.model} gave the judgement after {model} {how}" + (f": {j.declined}" if j.declined else "")
@@ -1150,10 +1132,10 @@ def _judges(found: list[EvalRun]) -> dict[str, dict[str, Any]]:
 
 
 def _routes(found: list[EvalRun]) -> dict[str, dict[str, int]]:
-    """Each judge route's newest judgement of each run, the route named by
-    its models in order: how many, how many a later model of the route gave
-    after the first passed the answer on, and how many hold no score. A
-    judgement kept before alpha 2.2 F.2a names no route and is left out."""
+    """Each judge route's newest judgement of each run, the route named by its models in
+    order: how many, how many a later model of the route gave after the first passed the
+    answer on, and how many have no score. A judgement saved before alpha 2.2 F.2a names
+    no route and is left out."""
     latest: dict[str, dict[str, Judgement]] = {}
     for r in found:
         for j in r.judged:

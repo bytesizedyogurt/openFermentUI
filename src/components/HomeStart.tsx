@@ -1,7 +1,7 @@
-// Home's opening (execution prompt §8.5): the person's projects and a way to
-// make one, Postdoc's ask box, the open project's recent conversations, and
-// what is running in it now, as live cards (TraceCards). Something is on
-// screen at once, and the page stays visibly alive while work runs.
+// Home's opening: the person's projects and a way to make one, Postdoc's ask
+// box, the open project's recent conversations, and what is running in it now,
+// as live cards (TraceCards). Something is on screen at once, and the page
+// stays visibly alive while work runs.
 import { useState } from 'react';
 import { MessageSquarePlus, Plus } from 'lucide-react';
 import { useStore } from '@/store';
@@ -11,7 +11,7 @@ import { TraceCards } from './TraceCards';
 import { stamp } from '@/lib/proforma';
 import { Button, Card, SectionTitle, cx } from './ui';
 
-/** A first project: what it is called. Whose name it is kept in is asked as it is made. */
+/** A first project: what it is called. Whose name it is saved in is asked as it is made. */
 export function FirstProject() {
   const createProject = useStore((s) => s.createProject);
   const [name, setName] = useState('');

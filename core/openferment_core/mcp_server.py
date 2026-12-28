@@ -15,37 +15,32 @@ signs.
 
     uv run --project core --all-extras python -m openferment_core.mcp_server [--project <id>] [--service <origin>]
 
-IT ACTS IN ONE PROJECT (ADR-005; execution prompt §7.3 item 4): the one
-`--project` names, else OPENFERMENT_PROJECT. A server started in none answers
-every call with the words to start it in one.
+IT ACTS IN ONE PROJECT (ADR-005): the one `--project` names, else OPENFERMENT_PROJECT. A
+server started in none answers every call with the words to start it in one.
 
-IT REACHES THE PROJECT ONE OF TWO WAYS (alpha 2.2 D.0).
+IT REACHES THE PROJECT ONE OF TWO WAYS.
 
-- Through a running openFerment service, `--service <origin>`. Every registry
-  call is `POST <origin>/api/tools/<name>` with the arguments as the client
-  sent them, the project in X-OpenFerment-Project and the client's name in
-  X-OpenFerment-Assistant, and the service runs it through `tools.run` in the
-  model's lane under that name, as this process would; `ask_postdoc` is
-  `POST <origin>/api/ask` and `get_artifact` is
-  `GET <origin>/api/biorepo/artifacts/<id>`. The origin is `http://` or
-  `https://`, the host 127.0.0.1, [::1] or localhost, and an explicit port,
-  with nothing after the port (`service_origin`): the service binds loopback,
-  and this server sends to that address alone, `localhost` as 127.0.0.1,
-  through no proxy, following no redirect. A value outside that rule is
-  refused in words when the server starts, a user or a password never
-  repeated, and every call then answers with those words. A call waits
-  SERVICE_TIMEOUT_S for the service, an ask ASK_TIMEOUT_S; past that the
-  call is said in words while the service may carry on. In this mode the
-  server opens no database and reads core/.env for OPENFERMENT_PROJECT
-  alone, when --project names none; what it writes is what that service's
-  `GET /api/audit` reads, and a project the service does not hold comes back
-  in the service's words.
-- In its own process, with no --service. Every call runs through `tools.run`
-  on the database OPENFERMENT_DATABASE_URL names (ADR-001). The project and
-  the address are read from the environment, or from core/.env when the
-  environment lacks them; nothing else is read from that file here. The
-  project is checked against that database at the first call, and a project
-  it does not hold is said in words at every call (`_Store`).
+- Through a running openFerment service, `--service <origin>`. Every registry call is
+  `POST <origin>/api/tools/<name>` with the arguments as the client sent them, the
+  project in X-OpenFerment-Project and the client's name in X-OpenFerment-Assistant, and
+  the service runs it through `tools.run` in the model's lane under that name, as this
+  process would; `ask_postdoc` is `POST <origin>/api/ask` and `get_artifact` is `GET
+  <origin>/api/biorepo/artifacts/<id>`. The origin is `http://` or `https://`, the host
+  127.0.0.1, [::1] or localhost, and an explicit port, with nothing after the port
+  (`service_origin`): the service binds loopback, and this server sends to that address
+  only, `localhost` as 127.0.0.1, through no proxy, following no redirect. A value
+  outside that rule is refused with a message when the server starts, a user or a
+  password never repeated, and every call then answers with those words. A call waits
+  SERVICE_TIMEOUT_S for the service, an ask ASK_TIMEOUT_S; past that the call is said
+  while the service may carry on. In this mode the server opens no database and reads
+  core/.env for OPENFERMENT_PROJECT only, when --project names none; what it writes is
+  what that service's `GET /api/audit` reads, and a project the service does not hold
+  comes back in the service's words.
+- In its own process, with no --service. Every call runs through `tools.run` on the
+  database OPENFERMENT_DATABASE_URL names (ADR-001). The project and the address are
+  read from the environment, or from core/.env when the environment lacks them; nothing
+  else is read from that file here. The project is checked against that database at the
+  first call, and a project it does not hold is said at every call (`_Store`).
 
 A number an outside assistant types into a quantity is its estimate
 (ADR-006), and a write it makes is audited as its own: both are marked with
@@ -87,7 +82,7 @@ MAX_CALLER = tools.MAX_CALLER
 NO_PROJECT = ("This openFerment server acts in no project. Start it with --project <id>, or set OPENFERMENT_PROJECT "
               "(in the environment or core/.env) to the project's id.")
 SERVICE = "--service"
-# The hosts --service may name: the service binds loopback (CLAUDE.md, §7.6).
+# The hosts --service may name: the service binds loopback (CLAUDE.md).
 LOOPBACK = ("127.0.0.1", "::1", "localhost")
 # A call sent to the service waits as long as the longest tool may take
 # there: the Proforma worker's start and one call of it, and a minute more.
@@ -135,24 +130,23 @@ def named_service(argv: list[str] | None = None) -> str | None:
 
 
 class ServiceRefused(ValueError):
-    """A --service value this server sends nothing to, in words."""
+    """A --service value this server sends nothing to, with the reason."""
 
 
 def service_origin(raw: str) -> str:
     """The origin of the running service `--service` names, written
-    `<scheme>://<host>:<port>`: the scheme `http` or `https`, the host
-    127.0.0.1, [::1] or localhost, an explicit port, and nothing after the
-    port. `localhost` is sent to 127.0.0.1, the address the service binds,
-    so no resolver is asked where it is. Anything else is refused in words
-    (ServiceRefused); a value holding `@`, where a user or a password would
-    stand, is refused in words that never repeat it."""
+    `<scheme>://<host>:<port>`: the scheme `http` or `https`, the host 127.0.0.1, [::1]
+    or localhost, an explicit port, and nothing after the port. `localhost` is sent to
+    127.0.0.1, the address the service binds, so no resolver is asked where it is.
+    Anything else is refused with a message (ServiceRefused); a value holding `@`, where
+    a user or a password would stand, is refused with a message that never repeat it."""
     given = (raw or "").strip()
     shape = "http://127.0.0.1:<port>, the address of the running service"
     if not given:
         raise ServiceRefused(f"--service names no address: give it as {shape}")
     if "@" in given:
-        raise ServiceRefused(f"--service names a user or a password; the origin is a scheme, a host and a port "
-                             f"alone: give it as {shape}")
+        raise ServiceRefused(f"--service names a user or a password; the origin is only a scheme, "
+                             f"a host and a port: give it as {shape}")
     try:
         parts = urlsplit(given)
         port = parts.port
@@ -162,13 +156,13 @@ def service_origin(raw: str) -> str:
         raise ServiceRefused(f"--service {given!r} is no http:// or https:// address: give it as {shape}")
     if parts.hostname not in LOOPBACK:
         raise ServiceRefused(f"--service {given!r} names the host {parts.hostname!r}. The service binds loopback, and "
-                             "this server sends to 127.0.0.1, [::1] or localhost alone")
+                             "this server sends only to 127.0.0.1, [::1] or localhost")
     if not port:
         raise ServiceRefused(f"--service {given!r} names no port: give the port the service listens on, as {shape}")
     host = {"::1": "[::1]", "localhost": "127.0.0.1"}.get(parts.hostname, parts.hostname)
     if given.lower() != f"{parts.scheme}://{parts.netloc}".lower():
-        raise ServiceRefused(f"--service {given!r} holds more than an origin: give the scheme, the host and the port "
-                             f"alone, {parts.scheme}://{host}:{port}")
+        raise ServiceRefused(f"--service {given!r} has more than an origin: give only the scheme, "
+                             f"the host and the port, {parts.scheme}://{host}:{port}")
     return f"{parts.scheme}://{host}:{port}"
 
 
@@ -291,7 +285,7 @@ class Service:
                                                                f"answered no plan: {str(e)[:300]}"))
 
     def artifact(self, artifact_id: str) -> str:
-        """One kept artifact, read from the service."""
+        """One saved artifact, read from the service."""
         try:
             r = self._send("GET", f"/api/biorepo/artifacts/{quote(artifact_id, safe='')}")
         except httpx.HTTPError as e:
@@ -318,9 +312,9 @@ def _where() -> str:
 
 
 class _Store:
-    """The project in this process's own store, checked against the database
-    at the first call: held, it is never asked again; missing, or the
-    database silent, each call says so in words and asks again."""
+    """The project in this process's own store, checked against the database at the first
+    call: held, it is never asked again; missing, or the database silent, each call says
+    so and asks again."""
 
     def __init__(self, project: str) -> None:
         self.project = project
@@ -405,8 +399,8 @@ def build(project: str | None = None, service: str | None = None, *,
     def ask_postdoc(question: Annotated[str, Field(description="The question, in words.")], ctx: Context) -> str:
         from . import postdoc_agent
 
-        # §10.R: a loop that cannot run declines in words, as over HTTP,
-        # rather than surfacing as a protocol error.
+        # A loop that cannot run declines in words, as over HTTP, rather than
+        # surfacing as a protocol error.
         why = refusal()
         if why is not None:
             return _plan(AnswerPlan(question=question, declined=why))
@@ -438,10 +432,9 @@ def build(project: str | None = None, service: str | None = None, *,
 
 
 def _settings(*, service: bool = False, project_named: bool = False) -> None:
-    """The database address and the project, from core/.env when the
-    environment does not set them: these two names alone. A server acting
-    through a running service (--service) reads the project alone, and only
-    when --project names none."""
+    """The database address and the project, from core/.env when the environment does not
+    set them: these two names only. A server acting through a running service
+    (--service) reads the project only, and only when --project names none."""
     names = (projects.ENV,) if service else (db.URL_SETTING, projects.ENV)
     if service and project_named:
         return

@@ -1,10 +1,10 @@
-// A deposition's readings as time series (OF-BLD-014 §7.1).
+// A deposition's readings as time series.
 //
 // An entry with a sample time is one reading in its measure's series; the
 // series is in time order, in the measure's own unit, and needs two points.
-// Two entries on one measure at one time are a reading and its correction:
-// the later stands (amendEntry appends, and carries the time across). An
-// entry with no time keeps today's meaning and is in no series.
+// Two entries on one measure at one time are a reading and its correction: the
+// later stands (amendEntry appends, and has the time across). An entry with no
+// time keeps today's meaning and is in no series.
 //
 // CSV attachment lives here too: `time_h, measure, value, unit`, each row an
 // unconfirmed entry whose `raw` is the line itself, matched to the schema by
@@ -97,8 +97,8 @@ const words = (text: string) => new Set(text.toLowerCase().split(/[^a-z0-9]+/).f
 /**
  * The measure a row names, or null. The capture matcher places the line, and
  * the row's measure must then name that measure: its id, or a word of its
- * label. A unit alone never places a row (§7.R): `sugar, 5, g/L` would land
- * on whichever g/L measure came first.
+ * label. A unit alone never places a row: `sugar, 5, g/L` would land on
+ * whichever g/L measure came first.
  */
 export function placeRow(row: CsvRow, schema: Measure[]): string | null {
   const id = matchToSchema(`${row.measure} ${row.value} ${row.unit}`, schema)?.measureId ?? null;

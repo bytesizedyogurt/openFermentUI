@@ -14,16 +14,15 @@ Each proposal is a row of the project's `proposals` table (ADR-001), written
 under the project's proposals lock (`db.lock`) with its audit row in the same
 transaction.
 
-THE RULES. A proposal's words reach Home and the model's
-next ask, so its title, why, note, target and field values hold no number
-(`validate.find_number`, Rule 1), and its target is an id: a proposal that
-breaks either is refused whole, never repaired. One ask makes one open
-proposal of a kind (module, action, target); the second is refused. A Guild
-proposal is listed (`listed`, `shown`) without its words, because who a
-check names is never shown before it is run; the store keeps them. A server
-gate is marked done only when its server action ran. The store's lock is
-never held while an action runs: the proposal is marked running in this
-process, the lock is let go, and it is taken again to record the end.
+THE RULES. A proposal's words reach Home and the model's next ask, so its title, why,
+note, target and field values have no number (`validate.find_number`, Rule 1), and its
+target is an id: a proposal that breaks either is refused whole, never repaired. One ask
+makes one open proposal of a kind (module, action, target); the second is refused. A
+Guild proposal is listed (`listed`, `shown`) without its words, because who a check
+names is never shown before it is run; the store stores them. A server gate is marked
+done only when its server action ran. The store's lock is never held while an action
+runs: the proposal is marked running in this process, the lock is let go, and it is
+taken again to record the end.
 """
 from __future__ import annotations
 
@@ -40,10 +39,9 @@ from .tools import gates
 from .validate import find_number
 
 # Proposals whose action is running in this process: the mark that lets
-# carry_out let go of the store while the action runs (§1.R finding 13). It
-# is set and read under the store's lock and cleared when the action ends. In
-# memory, so a process that dies mid-run leaves the proposal open to be
-# pressed again, never stuck.
+# carry_out let go of the store while the action runs. It is set and read under
+# the store's lock and cleared when the action ends. In memory, so a process
+# that dies mid-run leaves the proposal open to be pressed again, never stuck.
 _RUNNING: set[str] = set()
 
 
@@ -111,10 +109,9 @@ def propose(
     agent: str = "model",
     via: str | None = None,
 ) -> Proposal:
-    """A proposal kept for a person to carry out, by `by`: the model that
-    proposed it, or the person a tool's HTTP door names (`agent` "person"),
-    as its audit row says; a model's row names the door its call came in by
-    (`via`: postdoc, mcp or http)."""
+    """A proposal saved for a person to carry out, by `by`: the model that proposed it, or
+    the person a tool's HTTP interface names (`agent` "person"), as its audit row says;
+    a model's row names the interface its call came in by (`via`: postdoc, mcp or http)."""
     _held_to_rule_one(title=title, why=why, note=note, target=target, fields=fields or {})
     made = Proposal(
         id=f"pr-{uuid.uuid4().hex[:12]}", at=_now(), module=module, action=action, gate=gate.id,  # type: ignore[arg-type]
@@ -129,8 +126,8 @@ async def _keep(pid: str, made: Proposal, effort: str | None, agent: str = "mode
     kind already waits in this ask."""
     async with db.session() as s:
         await db.lock(s, "proposals", pid)
-        # One open proposal of a kind per ask (§1.R finding 2): a restart, or
-        # a second call worded otherwise, asks for what is already waiting.
+        # One open proposal of a kind per ask: a restart, or a second call
+        # worded otherwise, asks for what is already waiting.
         twin = next((p for p in await _all(s, pid, "proposed") if p.askId == made.askId
                      and (p.module, p.action, p.target) == (made.module, made.action, made.target)), None)
         if twin is not None:
@@ -153,7 +150,7 @@ def _held_to_rule_one(*, title: str, why: str, note: str, target: str | None, fi
     words += [("title", title), ("why", why)]
     for name, text in words:
         if (n := find_number(text or "")) is not None:
-            raise ProposalRefused(f"the {name} holds a number ({n!r}); a proposal's words carry ids and words, and every "
+            raise ProposalRefused(f"the {name} contains a number ({n!r}); a proposal's words carry ids and words, and every "
                                   "number on screen comes from a source")
     if target and len(target.split()) != 1:
         raise ProposalRefused(f"the target {target!r} is not an id: name the one id or ref the action is on, or none")
@@ -167,15 +164,15 @@ def _person(person: str) -> str:
 
 
 def _run(p: Proposal, person: str, acting: str | None = None) -> str:
-    """The action, in the person's name, where the server can run it. Returns
-    what happened, in words. Raises what the module's write function raises."""
+    """The action, in the person's name, where the server can run it. Returns what
+    happened, with the reason. Raises what the module's write function raises."""
     if (p.module, p.action) == ("guild", "propose_check"):
         from . import checks
         from .models import CheckRequest
 
         # Guild knows people by id, and the reviewer name is words: the check
-        # is asked for by the Guild person the browser is acting as (§1.R
-        # finding 11), whose authority checks.request decides.
+        # is asked for by the Guild person the browser is acting as, whose
+        # authority checks.request decides.
         if not (acting or "").strip():
             raise ProposalRefused("a check is asked for by a person on Guild: choose who you are acting as on Guild, "
                                   "then press the button again")
@@ -189,11 +186,11 @@ def _run(p: Proposal, person: str, acting: str | None = None) -> str:
         return f"{p.target} extracted: {len(got.candidates)} candidates anchored, {got.rejected} rejected, ${got.usage.costUsd:.4f}"
     if (p.module, p.action) == ("home", "note"):
         # The notebook arrives with OF-BLD-017 §5.3; until then the note is
-        # kept here, under the person's name, and the audit line says so.
+        # saved here, under the person's name, and the audit line says so.
         return f"note kept on this proposal under {person}'s name until a notebook exists"
     if p.server:
         # A server gate the server has no action for runs nothing, so it is
-        # never marked done (§1.R finding 12): it stays open to be dismissed.
+        # never marked done: it stays open to be dismissed.
         raise ProposalRefused(f"the service has no action for {p.module} {p.action}, so nothing was done; dismiss it")
     return f"handed to {person}: {p.how}"
 
@@ -209,11 +206,10 @@ def _open(p: Proposal | None, proposal_id: str) -> Proposal:
 
 
 def carry_out(proposal_id: str, person: str, acting: str | None = None) -> Proposal:
-    """Run the action in the person's name, or record that it was handed to
-    them. `acting` is the Guild person id the browser is acting as, which a
-    check is asked for by. The store's locks are not held while the action
-    runs (§1.R finding 13): it is marked running here, and the end is
-    recorded under the locks taken again. Returns the proposal as `shown`."""
+    """Run the action in the person's name, or record that it was handed to them. `acting`
+    is the Guild person id the browser is acting as, which a check is asked for by. The
+    store's locks are not held while the action runs: it is marked running here, and the
+    end is recorded under the locks taken again. Returns the proposal as `shown`."""
     name = _person(person)
     pid = projects.current()
     p = db.run(_start(pid, proposal_id))
@@ -273,12 +269,12 @@ async def _dismiss(pid: str, proposal_id: str, name: str, why: str) -> Proposal:
 
 
 def shown(p: Proposal) -> Proposal:
-    """A proposal as a reader sees it (§1.R finding 9). A Guild proposal is
-    about a person, and who a check names is never shown before it is run:
-    its note, why and target are left out, and its title is the code's words
-    alone (one made before §1.R ended in the target). Its fields keep their
-    ids, as Guild's checks serve theirs, so the browser can hold shownTo and
-    mayQueue (src/engine/checks.ts) over it. Every other proposal is as kept."""
+    """A proposal as a reader sees it. A Guild proposal is about a person, and who a check
+    names is never shown before it is run: its note, why and target are left out, and
+    its title is only the code's words (one made before §1.R ended in the target). Its
+    fields keep their ids, as Guild's checks serve theirs, so the browser can hold
+    shownTo and mayQueue (src/engine/checks.ts) over it. Every other proposal is as
+    kept."""
     if p.module != "guild":
         return p
     return p.model_copy(update={"title": p.title.split(" — ")[0], "why": "", "note": "", "target": None})

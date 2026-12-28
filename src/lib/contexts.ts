@@ -1,4 +1,4 @@
-// What stands round a plant, kept by a person from a source they name: its site, a district, a city, a watershed, the
+// What is around a plant, saved by a person from a source they name: its site, a district, a city, a watershed, the
 // weather, a region (the project's rows of kind `contexts`, core/openferment_core/project_state.py). A record stays with
 // this project's own service, and no run reads one.
 import type { components } from '@/api/types.gen';
@@ -23,7 +23,7 @@ export const kindWords = (k: ContextKind) => KINDS.find((x) => x.id === k)?.labe
 /** The units a span may be written in, as the service takes them. */
 export const SPAN_UNITS = ['m', 'km', 'ft', 'mi'] as const;
 
-/** A record as its form holds it: text until it is kept. */
+/** A record as its form holds it: text until it is saved. */
 export interface ContextDraft {
   id: string | null;
   kind: ContextKind;
@@ -38,7 +38,7 @@ export interface ContextDraft {
   scope: string;
   note: string;
   standing: ContextRecord['standing'] | null;
-  /** The directory's site a study was started from, carried through as it was kept. */
+  /** The directory's site a study was started from, carried through as it was saved. */
   reference: ContextRecord['reference'];
   readings: { label: string; value: string; unit: string; period: string }[];
 }

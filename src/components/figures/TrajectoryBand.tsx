@@ -1,8 +1,8 @@
-// A run over time (OF-BLD-014 §7.4): measured readings as filled points (a
-// deposition's readings are measurements), the fitted curve as a dotted line
-// (computed), and a forecast as a band for readings with its median. One
-// panel per series. The table twin lists every reading with its residual
-// from the fit, and every forecast time.
+// A run over time: measured readings as filled points (a deposition's readings
+// are measurements), the fitted curve as a dotted line (computed), and a
+// forecast as a band for readings with its median. One panel per series. The
+// table twin lists every reading with its residual from the fit, and every
+// forecast time.
 import type { Band } from '@/lib/fermos';
 import type { ComputedBasis, Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';

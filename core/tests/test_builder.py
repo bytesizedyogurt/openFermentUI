@@ -1,14 +1,11 @@
-"""pureOS → Builder's service side (OF-BLD-020 §5.3).
+"""pureOS → Builder's service side.
 
-The Builder asks the service three things beyond §5.2's: what a run of the
-train it holds would refuse (`POST /api/pureos/train/check`, every refusal
-at once, each by its place, running no train), a train run's own tables
-beside the train (`TrainRun.units`, `utilities`, `diagram`, `diagramNote`,
-`unitOrder`), and a kept run's units read into a train
-(`POST /api/pureos/train/from-run`). Offline, a stand-in worker answers as
-test_train's does and the runs are written by hand; marked `sim`, the real
-Proforma worker runs the glucose-to-ethanol flowsheet, its train is read
-from the run and run again, and gives the package's own purity.
+The Builder asks the service three things beyond §5.2's: what a run of the train it holds would refuse (`POST
+/api/pureos/train/check`, every refusal at once, each by its place, running no train), a train run's own tables
+alongside the train (`TrainRun.units`, `utilities`, `diagram`, `diagramNote`, `unitOrder`), and a saved run's units
+read into a train (`POST /api/pureos/train/from-run`). Offline, a stand-in worker returns as test_train's does and
+the runs are written by hand; marked `sim`, the real Proforma worker runs the glucose-to-ethanol flowsheet, its
+train is read from the run and run again, and gives the package's own purity.
 """
 from __future__ import annotations
 
@@ -115,7 +112,7 @@ def test_the_check_endpoint_answers_in_the_validations_shape_and_503_when_the_wo
                                                         "nonesuch": 1}).status_code == 422
 
 
-# ── a run carries its tables (offline) ─────────────────────────────────
+# ── a run has its tables (offline) ─────────────────────────────────
 
 
 def test_a_train_run_carries_its_own_tables_beside_the_train(store, worker, no_pool):
@@ -124,7 +121,7 @@ def test_a_train_run_carries_its_own_tables_beside_the_train(store, worker, no_p
     assert [u.id for u in run.units] == [u.id for u in t.units] == ["C1", "F1"]
     assert run.unitOrder == t.unitOrder and run.diagram is None and run.diagramNote == "not drawn: a stand-in"
     assert run.utilities is None and run.units[0].installedCost == t.units[0].installedCost
-    # Read again, a kept run says the same.
+    # Read again, a saved run says the same.
     assert pureos.run_of(artifacts.get(run.artifactId)) == run
 
 
@@ -186,7 +183,7 @@ def _tea(basis_flow=48.0):
 
 def _keep(aid=RUN_ID, *, tool="proforma.run", flowsheet="ethanol_glucose_v0", streams=STREAMS, units=UNITS,
           tea="default", scenario="sc-k3x9q-1") -> Artifact:
-    """A run written by hand into this test's store, as the service keeps one."""
+    """A run written by hand into this test's store, as the service stores one."""
     out = {"flowsheet": flowsheet, "tablesSource": "tables written for this test",
            "tea": _tea() if tea == "default" else tea, "streams": streams, "units": units, "utilities": None,
            "diagram": None, "diagramNote": None, "unitOrder": [u["id"] for u in units],
@@ -229,11 +226,10 @@ def test_a_runs_train_takes_every_unit_the_product_passes_through_by_its_class(s
     assert any("package's version" in n for n in got.notes)
 
 
-# A run whose first unit taken is a vent's mixer (every number invented for
-# the test, a balance that holds on paper): the fermenter's vent carries a
-# little ethanol into M3, whose first inlet, air, carries none; a scrubber
-# no catalogue type holds sends what it caught to M4, where the beer joins;
-# a pump and a beer column follow. The train starts where the beer enters.
+# A run whose first unit taken is a vent's mixer (every number invented for the test, a balance that holds on
+# paper): the fermenter's vent has a little ethanol into M3, whose first inlet, air, carries none; a scrubber no
+# catalogue type holds sends what it caught to M4, where the beer joins; a pump and a beer column follow. The train
+# starts where the beer enters.
 VENTED_STREAMS = [
     _stream("glucose", None, "M1", {"Glucose": 100.0}),
     _stream("water", None, "M1", {"Water": 400.0}),
@@ -351,7 +347,7 @@ def test_a_train_run_is_read_back_into_its_own_units_with_no_package_to_read_fro
 
 
 def test_a_run_no_train_is_read_from_is_refused_in_words(store, monkeypatch):
-    with pytest.raises(pureos.RunNotOnFile, match="there is no kept artifact cccccccccccccccc here"):
+    with pytest.raises(pureos.RunNotOnFile, match="there is no saved artifact cccccccccccccccc here"):
         pureos.from_run("c" * 16)
     _keep("ddddddddddddddd1", tea=None)
     with pytest.raises(pureos.TrainRefused, match="names no product to trace"):
@@ -424,7 +420,7 @@ def test_a_composite_runs_train_reads_no_unit_of_the_composite_and_takes_its_tra
     assert got.refusals == []
     checked = pureos.check_train(got.train)
     assert not any("built from a vessel design" in w for w in checked.refusals), checked.refusals
-    # A unit that reads a flowsheet built from parts is refused in words.
+    # A unit that reads a flowsheet built from parts is refused with a message.
     bad = TrainSpec.model_validate({**got.train.model_dump(), "units": [
         {**got.train.units[0].model_dump(), "readFrom": {"flowsheet": "custom_train_v1", "unit": "P1"}},
         *(u.model_dump() for u in got.train.units[1:])]})
@@ -452,7 +448,7 @@ def test_a_shelf_runs_train_read_from_the_run_gives_the_packages_own_purity(real
     assert unmapped.get("R1") == "Fermenter" and unmapped.get("H302") == "HXprocess"
     # The sieve's water-rich share runs back before the rectifier, as the package recycles it: BioSTEAM's
     # MolecularSieve sends its split to outlet 0, the regenerate, and the dehydrated ethanol goes on by outlet 1,
-    # the product (§5.R part a, finding 8).
+    # the product (§5.R part a).
     assert by["U301"].outlets["product"] == "onward" and by["U301"].outlets["regenerate"].startswith("recycle:")
     from openferment_core.models import ParamResolveRequest
     from openferment_core import params

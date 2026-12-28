@@ -1,4 +1,4 @@
-// A Deposition, as a record (OF-BLD-006 §4).
+// A Deposition, as a record.
 //
 // RunMode is where a deposition is written; this is where it is read. The
 // distinction matters because a Deposition outlives the session that produced
@@ -46,7 +46,7 @@ const STATE_COPY: Record<Deposition['state'], { label: string; note: string; ton
   },
   running: {
     label: 'Running',
-    note: 'Open for entries. The record is append-only: corrections add, nothing overwrites.',
+    note: 'Open for entries. A correction adds a new entry and never overwrites an old one.',
     tone: 'text-signal-info',
   },
   closed: {
@@ -57,7 +57,7 @@ const STATE_COPY: Record<Deposition['state'], { label: string; note: string; ton
 };
 
 /**
- * Predicted beside observed, with the delta (OF-BLD-006 §5).
+ * Predicted alongside observed, with the delta.
  *
  * The outcome is proposed here and recorded by a person. 'Refuted' is the
  * valuable one and is styled to say so rather than to apologise: it is the
@@ -95,7 +95,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
         )}
       </div>
 
-      {/* §9.3 — the reconciliation drawn, above the table. */}
+      {/* The reconciliation drawn, above the table. */}
       {deltas.length > 0 && (
         <div className="mb-3">
           <IntervalLedger
@@ -225,9 +225,9 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
   const [closing, setClosing] = useState(false);
 
   const deposition = depositions.find((d) => d.id === depositionId);
-  // The operator as Guild's ledger names them (OF-BLD-013 §2).
+  // The operator as Guild's ledger names them.
   const operatorName = useStore((s) => s.guild.people.find((p) => p.id === deposition?.operatorId)?.name);
-  // The person who deposited it, as the service keeps its row's maker: the one a measurement on its readings names.
+  // The person who deposited it, as the service stores its row's maker: the one a measurement on its readings names.
   const depositor = useStore((s) => s.depositedBy[depositionId]);
   // The project's rows still on their way from the service.
   const loading = useStore((s) => s.projectId !== null && s.stateSeen === null && s.stateProblem === null);
@@ -265,7 +265,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
         <PageHeader
           eyebrow="Assay"
           title="Deposition not found"
-          subtitle="This project holds no deposition with this id."
+          subtitle="This project has no deposition with this id."
         />
         <Card>
           <EmptyState
@@ -282,15 +282,15 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
   const state = STATE_COPY[deposition.state];
   // A number a later entry corrects waits for nothing: the correction stands (engine/readings.ts).
   const unconfirmed = awaitingReadBack(deposition).length;
-  // The readings alone resume at their own bench (alpha 2.2 C.5); a protocol's steps at the run in this page's
-  // memory, or, once a reload or a closed tab ended it, at a run that takes the deposition up again.
+  // Only the readings resume at their own bench; a protocol's steps at the run in this page's memory, or, once a
+  // reload or a closed tab ended it, at a run that takes the deposition up again.
   const bench = benchOf(deposition, runs, protocols);
 
   return (
     <>
       <PageHeader
         eyebrow="Assay · Deposition"
-        title={protocol?.title ?? (deposition.protocolId === null ? 'The readings alone' : 'Bench run')}
+        title={protocol?.title ?? (deposition.protocolId === null ? 'Readings only' : 'Bench run')}
         subtitle={state.note}
         wrap
         actions={
@@ -412,7 +412,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
                             · corrected by <span className="whitespace-nowrap">{newer}</span>
                           </span>
                         ) : e.confirmed ? (
-                          <span className="text-accent text-caption"> · stands for its measure</span>
+                          <span className="text-accent text-caption"> · is the value for its measure</span>
                         ) : (
                           <span className="text-signal-warn text-caption"> · unconfirmed</span>
                         )}
@@ -436,7 +436,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
         </Card>
       </section>
 
-      {/* ── time series (OF-BLD-014 §7.1) ───────────────────────────────── */}
+      {/* ── time series ───────────────────────────────── */}
       {runbook && (
         <section className="mb-6" aria-labelledby="band-series">
           <SectionTitle>
@@ -599,7 +599,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
             {bench.protocol.title} v{bench.protocol.currentVersion} takes it up again:{' '}
             {deposition.state === 'staged'
               ? 'it opens staged, and recording starts when you begin.'
-              : `its ${deposition.entries.length} measured and ${deposition.observations.length} observed stand as kept, and it opens at the step the latest of them was recorded at. The steps the ended run marked went with its page, so none shows marked.`}
+              : `its ${deposition.entries.length} measured and ${deposition.observations.length} observed entries are saved, and it opens at the step of the latest one. The steps marked in the ended run were not saved, so none shows as marked.`}
           </p>
           <label className="block text-caption text-ink-soft mb-1" htmlFor="take-up-scale">
             Scale versus the protocol&rsquo;s base batch, as the ended run held it

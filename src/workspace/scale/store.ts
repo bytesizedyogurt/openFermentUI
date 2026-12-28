@@ -1,5 +1,5 @@
-// Where a person stands on the scales: which thing they look from, the ladder of views the service holds for it, the stop
-// on the glass and the glass itself.
+// Where a person is on the scales: which thing they look from, the ladder of views the service holds for it, the
+// stop on the glass and the glass itself.
 //
 // The sheet's own state is read here and left alone. `open` remembers it whole and `close` puts back whatever has moved,
 // so the way home is exact from any depth. A person who sends the sheet somewhere while the stage is up (a tag in an
@@ -72,9 +72,9 @@ export interface ScaleState {
   flat: Flat;
   /** The clear glass in pixels, once the stage has measured it: a view's opening frame leaves its sizes room on it. */
   glass: { w: number; h: number } | null;
-  /** The feature a person picked: its size stands on the ruler. */
+  /** The feature a person picked: its size is on the ruler. */
   picked: string | null;
-  /** The part of a schematic the hand is over that has a view of its own, and the way into it. */
+  /** The part of a schematic the hand is over that has its own view, and the way into it. */
   facing: { name: string; enter: () => void } | null;
   /** 1-2-5 ticks on the ruler. */
   fine: boolean;
@@ -120,7 +120,7 @@ export interface ScaleState {
   setFine: (fine: boolean) => void;
   /** Read the ladder again, once a context record is kept or taken back. */
   refresh: (contextId?: string | null) => Promise<void>;
-  /** Write a context record: a new one of a kind, or one that is kept. */
+  /** Write a context record: a new one of a kind, or one that is saved. */
   write: (of?: ContextRecord | ContextKind) => void;
   setForm: (form: ScaleState['form']) => void;
 }
@@ -178,7 +178,7 @@ const leaveSheet = (s: SheetState): Left => {
 /** The stage's own writes to the sheet, which are no person going there. */
 let returning = false;
 
-/** The air over a plant takes the tallest vessel the open record gives a height for, so the two stand on one ground. */
+/** The air over a plant takes the tallest vessel the open record gives a height for, so the two are on one ground. */
 function withTallest(ladder: ScaleLadder, sheet: FlowsheetSheet): ScaleLadder {
   const tall = tallestOf(sheet);
   if (!tall) return ladder;
@@ -273,7 +273,7 @@ export const useScale = create<ScaleState>((set, get) => {
     turn += 1;
     if (get().loading) set({ loading: false, coming: null });
   };
-  /** Put a stop on the glass, whole, or with the glass as it stands. */
+  /** Put a stop on the glass, whole, or with the glass as it is. */
   const stand = (ladder: ScaleLadder, stop: ScaleStop, over: Partial<ScaleState> = {}) => {
     const path = stop.direction === 'in' ? stop.path : stop.direction === 'out' ? 'site' : get().path;
     set({ ladder, stop: stop.id, path, cam: homeOf(stop, get().glass), flat: WHOLE, picked: null, facing: null, problem: null, landed: null, move: moved('jump'), ...over });
@@ -339,9 +339,9 @@ export const useScale = create<ScaleState>((set, get) => {
             : // The first view past the plant's edge: the one that stands next to the sheet.
               routeOf(ladder, 'site').filter((s) => s.direction === 'out').pop();
       if (!stop) {
-        const why = opts.way === 'in' || opts.path ? (whyNot(ladder, inward ?? 'construction') ?? '') : 'The service holds no wider view of this record.';
+        const why = opts.way === 'in' || opts.path ? (whyNot(ladder, inward ?? 'construction') ?? '') : 'The service has no wider view of this record.';
         const what = ladder.focus?.label ?? 'this plant';
-        set({ loading: false, coming: null, problem: opts.way === 'in' ? `There is nothing to look into at ${what}. ${why}` : why });
+        set({ loading: false, coming: null, problem: opts.way === 'in' ? `There is nothing smaller to show at ${what}. ${why}` : why });
         return;
       }
       // Where the way home leads and what it is called are read from the sheet at one moment, as the view takes the stage.
@@ -550,7 +550,7 @@ export const useScale = create<ScaleState>((set, get) => {
         // A record edited in place is drawn whole again; a new one brings the glass to it.
         const go = contextId ? ladder.stops.find((x) => contextOf(x)?.id === contextId) : undefined;
         const same = ladder.stops.find((x) => x.id === s.stop);
-        // Every place on the trail reads the same project, so it takes the new ladder where its stop still stands.
+        // Every place on the trail reads the same project, so it takes the new ladder where its stop is still valid.
         const trail = s.trail.flatMap((t) => (t.focus !== focus ? [t] : ladder.stops.some((x) => x.id === t.stop) ? [{ ...t, ladder }] : []));
         set({ trail });
         if (go && go.id === s.stop) stand(ladder, go);

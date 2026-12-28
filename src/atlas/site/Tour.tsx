@@ -72,7 +72,7 @@ export function scriptOf(site: ReferenceSite, preview: Preview | null, green = t
     ...(chain.length
       ? chain
       : ([
-          { id: 'markets', opens: { km: 16_000 }, says: `${site.name}. ${sideSaid(site, 'out') ?? 'Its documents name no destination.'}` },
+          { id: 'markets', opens: { km: 16_000 }, says: `${site.name}. ${sideSaid(site, 'out') ?? 'Its documents do not say where it goes.'}` },
           { id: 'industry', opens: { km: KM[1] }, says: `${regionOf(site)}. ${crop ? `Green is land that grew ${crop.toLowerCase()} in ${LAND_SAYS.year}, from ${LAND_SAYS.name}.` : `${howExact(site)}.`}` },
           { id: 'supply', opens: { km: KM[2] }, says: sideSaid(site, 'in') ?? `${cap(site.feedstockShort)}. Its documents name no supply area.` },
         ] satisfies Stop[])),
@@ -165,7 +165,7 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
         if (over()) return;
         // With motion reduced the map is there at once, and still with the plant in the middle of it.
         const ms = stills ? 1 : 1900;
-        // The first stop holds every place the documents name for what leaves the plant, where they name one.
+        // The first stop has every place the documents name for what leaves the plant, where they name one.
         const ends = placesOf(site, 'out');
         const opens = s.opens!;
         if ('box' in opens) map.current?.around(placesIn(opens.box), { glide: !stills });
@@ -269,7 +269,7 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
   }, [step, ends, stills]);
 
   return (
-    <div ref={bar} className="of-float st-tour" data-tour="" tabIndex={-1} role="group" aria-label={`The way down at ${site.name}`} data-testid="tour" data-stop={stop.id} data-stands={stands || undefined} data-plays={plays || undefined}>
+    <div ref={bar} className="of-float st-tour" data-tour="" tabIndex={-1} role="group" aria-label={`Tour of ${site.name}`} data-testid="tour" data-stop={stop.id} data-stands={stands || undefined} data-plays={plays || undefined}>
       {!stills && (
         <button type="button" className="of-tool" onClick={() => setPlays(!plays)} aria-label={plays ? 'Pause' : 'Play'} data-testid="tour-pause">
           {plays ? <Pause size={17} aria-hidden /> : <Play size={17} aria-hidden />}

@@ -1,7 +1,6 @@
-"""Rule 1's detector on the number forms the bug hunt found it missed (H3-02,
-H9-04): each is a quantity in a claim's words, dropped and counted; and the
-names and counts the validator is tuned to let through, kept. Test sentences,
-stated as such."""
+"""Rule 1's detector on the number forms the bug hunt found it missed: each is a quantity in a claim's
+words, dropped and counted; and the names and counts the validator is tuned to let through, kept.
+Test sentences, stated as such."""
 from __future__ import annotations
 
 import pytest
@@ -9,7 +8,7 @@ import pytest
 from openferment_core.validate import find_number
 
 STATED = [
-    # H3-02: a determiner before a money or mass word, a counting plural, a Latin-1 superscript.
+    # A determiner before a money or mass word, a counting plural, a Latin-1 superscript.
     ("The price came to two dollars per gallon.", "two"),
     ("Ten per cent of the sugar remained.", "Ten"),
     ("Ten tonnes a day reached the plant.", "Ten"),
@@ -17,7 +16,7 @@ STATED = [
     ("Hundreds of litres were lost.", "Hundreds"),
     ("The area scaled with x² over the run.", "²"),
     ("The volume scaled with r³ over the run.", "³"),
-    # H9-04: a multiplying verb, a table in Roman numerals, a pH or a multiplier against its number.
+    # A multiplying verb, a table in Roman numerals, a pH or a multiplier against its number.
     ("Ethanol titre roughly doubled under anaerobic conditions", "doubled"),
     ("The titre halved after the shift.", "halved"),
     ("The titre quadrupled over the run.", "quadrupled"),

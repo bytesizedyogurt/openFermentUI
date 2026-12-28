@@ -1,13 +1,12 @@
 """`draft_runbook`: Postdoc drafts a runbook, and the service writes every
 number.
 
-Ids and words in: a title, a product id and a strain id when the runbook
-tests one the project's catalogues hold (empty for a plant's run), items that each point
-at one computed evidence item or at records of one field, and measures that
-each name the item they test at one of four timepoints. `runbook_draft.build`
-writes the predictions' values and intervals from the artifacts and records,
-and the draft comes back on `ToolResult.draft` for the plan to carry. A person
-adopts it and locks it.
+Ids and words in: a title, a product id and a strain id when the runbook tests one the
+project's catalogues have (empty for a plant's run), items that each point at one
+computed evidence item or at records of one field, and measures that each name the item
+they test at one of four timepoints. `runbook_draft.build` writes the predictions'
+values and intervals from the artifacts and records, and the draft comes back on
+`ToolResult.draft` for the plan to carry. A person adopts it and locks it.
 """
 from __future__ import annotations
 
@@ -31,9 +30,8 @@ class DraftRunbookInput(BaseModel):
 
 
 def _ids() -> tuple[frozenset[str], frozenset[str]]:
-    """The product and strain ids a draft may name. No store holds a product
-    or strain catalogue yet, so a draft names none; tests supply them
-    here."""
+    """The product and strain ids a draft may name. No store has a product or strain
+    catalogue yet, so a draft names none; tests supply them here."""
     return frozenset(), frozenset()
 
 

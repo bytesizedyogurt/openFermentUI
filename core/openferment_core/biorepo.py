@@ -1,17 +1,16 @@
 """BioRepo — one write function for a project's review decisions.
 
-Every review decision goes through `write(decision)`. There is no second
-path: not the API, not a script, not a test helper. A project's decisions
-are rows of the `decisions` table (ADR-001), one per decision in the order
-made, each signed by its reviewer and carrying the candidate it was about;
-the newest on a record holds. An undo is a row too, so what was decided and
-taken back stays readable, and `read()` replays the rows into the decisions
-that stand.
+Every review decision goes through `write(decision)`. There is no second path: not the
+API, not a script, not a test helper. A project's decisions are rows of the `decisions`
+table (ADR-001), one per decision in the order made, each signed by its reviewer and
+carrying the candidate it was about; the newest on a record has. An undo is a row too,
+so what was decided and taken back stays readable, and `read()` replays the rows into
+the decisions that stand.
 
 `write` refuses a decision when any of these hold, and says which:
 
   record     recordId names no candidate the extractor produced in this
-             project, or kept with a decision
+             project, or saved with a decision
   reviewer   reviewer is empty, shorter than two characters, or one of the
              placeholders nobody is called ('you', 'me', 'reviewer', 'user',
              'test') — the decisions record who decided what
@@ -26,7 +25,7 @@ that stand.
              a record whose number anchoring read as converted from another
              unit, when that number no longer anchors on the record's quote
   paper      the record's paper is not a document the project holds — a
-             decision stands on a text a reader can look up (§7.4)
+             decision is based on a text a reader can look up
   unit       a typed value — corrected or gold — is not a number, or its unit
              does not convert into the field's canonical unit: §2.4 rule 4,
              applied to what a reviewer typed as well as to what the model
@@ -66,11 +65,10 @@ log = logging.getLogger("openferment.biorepo")
 # The rules a decision is refused under, in order: the API answers each by name (models.DecisionRule).
 RULES: tuple[str, ...] = get_args(DecisionRule)
 
-# Names that are not a person (OF-BLD-012.1 F2). The README says a verified
-# record is one a NAMED reviewer promoted; a decision signed 'you' is signed
-# by nobody, and the decisions table is the record of who decided what. Closed list,
-# matched case-insensitively after trimming; adding to it is a commit with a
-# test.
+# Names that are not a person. The README says a verified record is one a NAMED
+# reviewer promoted; a decision signed 'you' is signed by nobody, and the decisions
+# table is the record of who decided what. Closed list, matched case-insensitively
+# after trimming; adding to it is a commit with a test.
 PLACEHOLDER_REVIEWERS = frozenset({"you", "me", "reviewer", "user", "test"})
 MIN_REVIEWER_CHARS = 2
 
@@ -134,11 +132,11 @@ def read() -> BioRepo:
 
 
 def _record_row(project_id: str, decision: ReviewDecision, candidate: Candidate, version: int) -> dict[str, Any]:
-    """The record as a decision leaves it, for `openferment.records`: the
-    candidate's field and document, the corrected value where the reviewer
-    typed one and the candidate's otherwise, the quote and section the
-    decision stands on, and the status and provenance the decision carries
-    (computed, `provenance_of`). An undo leaves the candidate as extracted."""
+    """The record as a decision leaves it, for `openferment.records`: the candidate's field
+    and document, the corrected value where the reviewer typed one and the candidate's
+    otherwise, the quote and section the decision is based on, and the status and
+    provenance the decision carries (computed, `provenance_of`). An undo leaves the
+    candidate as extracted."""
     typed = decision.corrected
     value = typed.value if typed is not None else candidate.value
     unit = typed.unit if typed is not None else candidate.unit
@@ -164,11 +162,10 @@ def _record_row(project_id: str, decision: ReviewDecision, candidate: Candidate,
 
 async def _keep(project_id: str, decision: ReviewDecision, record: Candidate | None, *, undo: bool,
                 candidate: Candidate | None = None) -> None:
-    """Add one row under the project's lock, and the record as the decision
-    leaves it as the next version of its row in `records` (alpha 2.1): the
-    newest version is the record as it stands, the earlier ones what it was.
-    An undo of a record with no standing decision adds nothing: there is
-    nothing to take back."""
+    """Add one row under the project's lock, and the record as the decision leaves it as
+    the next version of its row in `records`: the newest version is the record as it is,
+    the earlier ones what it was. An undo of a record with no standing decision adds
+    nothing: there is nothing to take back."""
     async with db.session() as s:
         await db.lock(s, "biorepo", project_id)
         if undo and decision.recordId not in (await _standing(project_id)).decisions:
@@ -217,28 +214,27 @@ def records() -> list[Candidate]:
 # ── resolving a record ─────────────────────────────────────────────────
 
 
-# A paper id is letters, digits and underscores ('B5', 'O8m'), as a
-# candidate id carries it (OF-BLD-012.1 §6.9).
+# A paper id is letters, digits and underscores ('B5', 'O8m'), as a candidate
+# id carries it.
 _CANDIDATE_ID = re.compile(r"^[^-]+-(?P<paper>[A-Za-z0-9_]+)-[0-9a-f]{8}$")
-# A candidate a model wrote by hand ('mw1-B5-0000', OF-BLD-015 §7.3), kept in
-# its own row beside the extractor's (OF-BLD-016 §1.R).
+# A candidate a model wrote by hand ('mw1-B5-0000'), saved in its own row
+# alongside the extractor's.
 _HAND_ID = re.compile(rf"^{extract.MODEL_PREFIX}-(?P<paper>[A-Za-z0-9_]+)-[0-9]{{4}}$")
 
 
 def _held(paper_id: str) -> bool:
-    """Whether a reader can look the paper up: a document the project holds
-    in its literature, whose text and citation the kit keeps."""
+    """Whether a reader can look the paper up: a document the project has in its
+    literature, whose text and citation the kit keeps."""
     return db.run(kit.linked(projects.current(), paper_id)) is not None
 
 
 def _resolve(record_id: str) -> Candidate | None:
-    """What this id names: the extractor's current candidate under it first —
-    a decision is about what the extractor says NOW, and the copy kept with a
-    decision is refreshed on write — then the copy kept with its standing
-    decision.
+    """What this id names: the extractor's current candidate under it first — a decision is
+    about what the extractor says NOW, and the copy saved with a decision is refreshed
+    on write — then the copy saved with its standing decision.
 
-    A candidate id names its paper ('cl1-T5-276fbb61'), so that paper's row
-    alone is read; an id that names no paper reads no candidates."""
+    A candidate id names its paper ('cl1-T5-276fbb61'), so only that paper's row is
+    read; an id that names no paper reads no candidates."""
     m = _CANDIDATE_ID.match(record_id)
     hand = _HAND_ID.match(record_id)
     response = extract.cached(m.group("paper")) if m else extract.hand(hand.group("paper")) if hand else None
@@ -256,8 +252,8 @@ def _is_promotion(d: ReviewDecision) -> bool:
 
 
 def _is_gold(d: ReviewDecision) -> bool:
-    """A decision that sets a gold value: the value alone makes a record gold,
-    whatever label the request carried (ADR-006; bug hunt P-02)."""
+    """A decision that sets a gold value: only the value makes a record gold, whatever
+    label the request carried (ADR-006; bug hunt P-02)."""
     return d.gold is not None
 
 
@@ -288,7 +284,7 @@ def provenance_of(d: ReviewDecision) -> str:
 
 
 def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
-    """Store one decision, or refuse it with the rule that failed (§2.3).
+    """Store one decision, or refuse it with the rule that failed.
 
     `dry_run` runs every rule and writes nothing — the question the browser
     asks through `POST /api/biorepo/check` before the reviewer presses the
@@ -319,16 +315,16 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
     if not _held(paper_id):
         raise WriteRefused(
             "paper",
-            f"{decision.recordId} is on {paper_id}, which is not a document this project holds; a decision "
-            "stands on a text a reader can look up (§7.4)",
+            f"{decision.recordId} is on {paper_id}, which is not a document in this "
+            "project. Add the document in Intake first",
         )
     if _is_gold(decision) and decision.status != "verified":
         raise WriteRefused("status", f"a gold decision is a verified one; this one says {decision.status!r}")
 
-    # What a reviewer typed is held to §2.4 rule 4 like what the model
-    # emitted — whatever the record's status, and BOTH typed values when a
-    # decision carries a gold value and a correction: a number, in a unit
-    # that converts into the field's canonical unit.
+    # What a reviewer typed is held to §2.4 rule 4 like what the model emitted
+    # — whatever the record's status, and BOTH typed values when a decision has
+    # a gold value and a correction: a number, in a unit that converts into the
+    # field's canonical unit.
     field_id = rec.field
     categorical = bool((ontology_field(field_id) or {}).get("categorical"))
     for what, typed in (("gold", decision.gold), ("corrected", decision.corrected)):
@@ -356,25 +352,25 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
         except extract.ExtractUnavailable as e:
             raise WriteRefused(
                 "fulltext",
-                f"{decision.recordId} is on {paper_id}, whose text this project does not hold — "
+                f"{decision.recordId} is on {paper_id}, whose text this project does not have — "
                 + ("a promotion" if _is_promotion(decision) else "a typed value")
                 + " has to anchor in the document's own words, and there are none here",
             ) from e
 
-        # The quote a decision stands on: the decision's if it brought one,
-        # else the record's own whenever there is a NUMBER to place — gold,
-        # or a correction, which becomes the record's value and has to sit
-        # in a sentence the paper wrote like any other (§6.9). Accept
-        # without a quote and without a typed value proceeds (§7.3).
+        # The quote a decision is based on: the decision's if it brought one,
+        # else the record's own whenever there is a NUMBER to place — gold, or
+        # a correction, which becomes the record's value and has to sit in a
+        # sentence the paper wrote like any other. Accept without a quote and
+        # without a typed value proceeds.
         quote = decision.quote
         section_id = decision.sectionId or rec.sectionId
         if quote is None and (_is_gold(decision) or typed):
             quote = rec.quote
         # A plain accept places the record's own number, anchored on the
         # record's own quote again under today's rules, so a record kept while
-        # rule 3 compared a number in a unit that does not convert bare
-        # (H3-01: '$2.15/gal' kept as 'exact' on 2.15 USD kg⁻¹, or one kept as
-        # 'converted') is refused here. The decision is kept as sent.
+        # rule 3 compared a number in a unit that does not convert bare (H3-01:
+        # '$2.15/gal' saved as 'exact' on 2.15 USD kg⁻¹, or one saved as
+        # 'converted') is refused here. The decision is saved as sent.
         anchored_on = quote
         if anchored_on is None and rec.quote:
             anchored_on = rec.quote
@@ -415,7 +411,7 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
 
     if dry_run:
         return stored
-    # The candidate the decision is about, kept with the decision.
+    # The candidate the decision is about, saved with the decision.
     db.run(_keep(projects.current(), stored, rec, undo=False))
     log.info(
         "biorepo: %s → %s%s by %s",

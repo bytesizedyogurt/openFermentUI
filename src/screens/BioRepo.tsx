@@ -1,5 +1,5 @@
-// Library — the faceted corpus table (OF-DES-001 §8.3). Every row is a paper
-// that arrived through Intake; the ingest queue lives on the Ingest screen.
+// Library — the faceted corpus table. Every row is a paper that arrived
+// through Intake; the ingest queue lives on the Ingest screen.
 import { useMemo } from 'react';
 import {
   AlertTriangle,
@@ -436,9 +436,9 @@ export default function BioRepo() {
           `${r.paper.id} ${r.paper.title} ${r.paper.authors.join(' ')}`
         }
         exportName="openferment-library"
-        exportNote="CSV exports carry the provenance disclosure header, with a note on each provenance class saying what its values are worth."
+        exportNote="CSV exports start with a header that explains each provenance class and what its values are worth."
         emptyTitle="No papers match"
-        emptyBody="Nothing in the corpus matches the current filters."
+        emptyBody="No records match these filters."
         bulkActions={(selected) => (
           <>
             <Button size="sm" onClick={() => exportSelected(selected)}>

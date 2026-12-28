@@ -15,7 +15,7 @@ export const STRIP = 40;
 export interface Glass {
   w: number;
   h: number;
-  /** The clear part: no title or button of the stage's stands over it, so words and marks keep to it. */
+  /** The clear part: no title or button of the stage's is over it, so words and marks keep to it. */
   l: number;
   t: number;
   r: number;

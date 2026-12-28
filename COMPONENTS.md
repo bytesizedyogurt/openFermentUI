@@ -50,19 +50,19 @@ Documented exceptions, each with its reason:
 
 ### `db/`
 
-PostgreSQL: the one store (ADR-001). `db` imports `models` and nothing else of the service (execution prompt §7.2).
+PostgreSQL: the only store (ADR-001). `db` imports `models` and nothing else of the service.
 
 | Module | What it says it is |
 |---|---|
-| `engine.py` | The one PostgreSQL engine (ADR-001; execution prompt §4.1, §8.1). |
-| `migrate.py` | Migrations, and whole databases made and removed (execution prompt §8.1). |
-| `models.py` | The `openferment` schema's tables (execution prompt §7.4; migration 0001). |
-| `rows.py` | Rows kept whole by id (ADR-001, Implementation). |
-| `session.py` | Sessions: one transaction per top-level store call (execution prompt §8.1). |
+| `engine.py` | The one PostgreSQL engine (ADR-001). |
+| `migrate.py` | Migrations, and whole databases made and removed. |
+| `models.py` | The `openferment` schema's tables (migration 0001). |
+| `rows.py` | Rows saved whole by id (ADR-001, Implementation). |
+| `session.py` | Sessions: one transaction per top-level store call. |
 
 ### `engine/`
 
-The engine (execution prompt §7.2; ADR-003, ADR-004, ADR-015): every engine behind one contract, BioSTEAM the first, and SFF as the flowsheet record.
+The engine (ADR-003, ADR-004, ADR-015): every engine behind one contract, BioSTEAM the first, and SFF as the flowsheet record.
 
 | Module | What it says it is |
 |---|---|
@@ -71,24 +71,24 @@ The engine (execution prompt §7.2; ADR-003, ADR-004, ADR-015): every engine beh
 | `constituent.py` | One chemical of a flowsheet record, down to its molecule (docs/api/sff.md, Scales). |
 | `contract.py` | The engine contract (docs/api/engines.md; ADR-015). |
 | `drawings.py` | The outline a unit is drawn with where its record gives a volume, an area or a motor and leaves the outline out (docs/api/runs.md, A model before any project; ADR-022). |
-| `library.py` | The library plant runner (ADR-004; execution prompt §4.4, §8.4). |
+| `library.py` | The library plant runner (ADR-004). |
 | `molecule.py` | A structural formula from a SMILES string (docs/api/sff.md, Scales). |
-| `preview.py` | A library plant before any project: its flowsheet at the library's own values, kept as a file beside the service (ADR-022; docs/api/runs.md, A model before any project). |
+| `preview.py` | A library plant before any project: its flowsheet at the library's own values, saved as a file alongside the service (ADR-022; docs/api/runs.md, A model before any project). |
 | `registry.py` | The engines this service found (docs/api/engines.md, What the service does with an engine; ADR-015). |
-| `runs.py` | Engine runs (execution prompt §7.4; ADR-004, ADR-003, ADR-006, ADR-015). |
+| `runs.py` | Engine runs (ADR-004, ADR-003, ADR-006, ADR-015). |
 | `sample.py` | The engine contract's own sample engine (docs/api/engines.md; ADR-015). |
 | `scale_references.py` | General reference sizes for the views wider and finer than a record (docs/api/sff.md, Scales): the standard atmosphere, Earth, the distance to the Sun, an outline of the land, and the crystal arrangement of a material a record may name. |
 | `scale_sizes.py` | The sizes a record gives a piece of equipment, in metres (docs/api/sff.md, Scales). |
 | `scales.py` | A record looked at wider and closer (docs/api/sff.md, Scales). |
-| `sff.py` | SFF flowsheet records (ADR-003; execution prompt §8.3). |
-| `sheet.py` | The sheet of a flowsheet record: a kept SFF file as the workspace draws and reads it, from the record alone. Nothing here starts a worker or simulates. |
+| `sff.py` | SFF flowsheet records (ADR-003). |
+| `sheet.py` | The sheet of a flowsheet record: a kept SFF file as the workspace draws and reads it, from the record only. Nothing here starts a worker or simulates. |
 | `sheet_influence.py` | Whether one thing affected one value of a run (docs/api/sff.md, Influence). |
 | `sheet_jobs.py` | What job each unit of a sheet does in making the product, in one word of a short fixed list, so a drawing can stand it under a plant's published step that does the same job (docs/api/runs.md, A model before any project). |
 | `sheet_loops.py` | The heating and cooling loops of a sheet (docs/api/sff.md, The loops). |
-| `sheet_probe.py` | How two things on the sheet relate (docs/api/sff.md, The probe): along the streams, in a loop, on parallel branches, through a utility or an input both rest on, or by nothing the record shows. The streams the file lists are the only pipes read; a utility is a duty written on a unit, and what the record leaves out is said in `limits`. Two units on one heating or cooling loop have it named in `loop`, whatever else joins them, and so do two whose heat meets there because a supplier hands its own loop's heat on. Two equal numbers are never a relation. |
+| `sheet_probe.py` | How two things on the sheet relate (docs/api/sff.md, The probe): along the streams, in a loop, on parallel branches, through a utility or an input both depend on, or by nothing the record shows. The streams the file lists are the only pipes read; a utility is a duty written on a unit, and what the record leaves out is said in `limits`. Two units on one heating or cooling loop have it named in `loop`, whatever else joins them, and so do two whose heat meets there because a supplier hands its own loop's heat on. Two equal numbers are never a relation. |
 | `sheet_symbols.py` | Which drawing symbol a unit operation takes on the sheet, read from the simulator's class, the unit's type in words and its cost items; `unknown` when none of them says. A symbol says what kind of equipment a unit is and nothing of its construction. |
 | `sheet_trace.py` | Where a value on the sheet comes from (docs/api/sff.md, The trace). |
-| `simulator.py` | The engine's simulator: the Proforma worker, BioSTEAM in a process of its own (execution prompt §7.2). |
+| `simulator.py` | The engine's simulator: the Proforma worker, BioSTEAM in its own process. |
 
 ### `flowsheets/`
 
@@ -96,9 +96,9 @@ Proforma's flowsheets (the shelf).
 
 | Module | What it says it is |
 |---|---|
-| `cellulosic_ethanol_v0.py` | Cellulosic ethanol, version 0: openFerment's first flowsheet of its own, composed from the `biorefineries.cellulosic` factories (ADR-004; execution prompt §4.4, §8.4). |
+| `cellulosic_ethanol_v0.py` | Cellulosic ethanol, version 0: openFerment's first flowsheet of its own, composed from the `biorefineries.cellulosic` factories (ADR-004). |
 | `custom_train_v1.py` | A vessel and a train, priced: the seam (E.2‴, E.3‴). |
-| `ethanol_glucose_v0.py` | Glucose to ethanol, version 0: a flowsheet of our own (D3, D4). |
+| `ethanol_glucose_v0.py` | Glucose to ethanol, version 0: a flowsheet of our own. |
 | `shelf.py` | Proforma's shelf of flowsheets. |
 | `toy.py` | The toy flowsheet: two units whose mass balance is worked by hand. A STAND-IN for tests and fixtures, not a process. |
 | `train.py` | pureOS's train, built and run in the Proforma worker (E.3‴). |
@@ -110,25 +110,25 @@ The literature layer: Sci RAG Kit, used as a library (ADR-002).
 
 | Module | What it says it is |
 |---|---|
-| `collectors.py` | The collectors: what openFerment fetches or is given, as Sci RAG Kit's corpus entries (ADR-002; execution prompt §8.2). |
-| `fastembed.py` | A local embedder for Sci RAG Kit: FastEmbed (ADR-002; execution prompt §8.2). |
+| `collectors.py` | The collectors: what openFerment fetches or is given, as Sci RAG Kit's corpus entries (ADR-002). |
+| `fastembed.py` | A local embedder for Sci RAG Kit: FastEmbed (ADR-002). |
 | `graph.py` | The concept graph over a project's passages: the build, and the reads a project makes of it (ADR-002). |
-| `kit.py` | Sci RAG Kit as openFerment runs it (ADR-002; execution prompt §8.2). |
-| `report.py` | `python -m openferment_core.literature.report` — the retrieval report (ADR-002; execution prompt §8.2), and the lanes `literature_live.py` runs over a project's own corpus (alpha 2.2 F.5; ADR-002, Implementation F). |
+| `kit.py` | Sci RAG Kit as openFerment runs it (ADR-002). |
+| `report.py` | `python -m openferment_core.literature.report` — the retrieval report (ADR-002), and the lanes `literature_live.py` runs over a project's own corpus (ADR-002). |
 
 ### `postdoc/`
 
-Postdoc (execution prompt §7.2, §4.8; ADR-008): the loop, its validator, the conversation store and the routes.
+Postdoc (ADR-008): the loop, its validator, the conversation store and the routes.
 
 | Module | What it says it is |
 |---|---|
-| `conversations.py` | Postdoc's conversations, kept under the project (execution prompt §4.8; ADR-008). |
-| `evaluate.py` | Postdoc's evaluation set (execution prompt §10 stage 6.4; ADR-006, ADR-008). |
+| `conversations.py` | Postdoc's conversations, saved under the project (ADR-008). |
+| `evaluate.py` | Postdoc's evaluation set (ADR-006, ADR-008). |
 | `plan.py` | The plan Postdoc answers in: its system prompt, its schema and the shape evidence takes in a tool's result. |
 
 ### `projects/`
 
-Projects (ADR-005; execution prompt §4.5).
+Projects (ADR-005).
 
 | Module | What it says it is |
 |---|---|
@@ -139,22 +139,22 @@ pureOS reads the train a flowsheet ran.
 
 | Module | What it says it is |
 |---|---|
-| `build.py` | What a model's build does to a train, as data (D9, D13). |
+| `build.py` | What a model's build does to a train, as data. |
 | `catalogue.py` | pureOS's unit catalogue (E.3‴, Appendix 2 §B). |
-| `engine.py` | pureOS's trains as the engine `train` (docs/api/engines.md; ADR-015; alpha 2.2 D5). |
+| `engine.py` | pureOS's trains as the engine `train` (docs/api/engines.md; ADR-015). |
 | `from_run.py` | A run's train, read into the Builder. |
 | `inhouse.py` | The three unit types pureOS's catalogue needs and BioSTEAM lacks. |
-| `kept.py` | The trains a model built, kept on the service. |
+| `kept.py` | The trains a model built, saved on the service. |
 | `proposer.py` | pureOS proposes a train by rules that each name the property they read (E.4‴). |
 | `train_spec.py` | pureOS's train: data, checked, resolved, run, and kept (D9, D10, E.2‴, E.3‴). |
 
 ### `studies/`
 
-Studies (execution prompt §7.2, §9.1 step 5): what a project asks of its plants and keeps of the answers.
+Studies (§9.1 step 5): what a project asks of its plants and keeps of the answers.
 
 | Module | What it says it is |
 |---|---|
-| `comparisons.py` | Comparisons (execution prompt §7.4, §9.1 step 5). |
+| `comparisons.py` | Comparisons (§9.1 step 5). |
 | `exports.py` | The export package of a project's studies (execution prompt §9.1 step 5). |
 | `runbooks.py` | Runbooks from a study (execution prompt §9.1 step 5). |
 | `scenarios.py` | A study's scenarios (execution prompt §9.1 step 5; ADR-006). |
@@ -165,22 +165,22 @@ One tool registry, three callers.
 
 | Module | What it says it is |
 |---|---|
-| `catalogues.py` | A project's catalogues, for Postdoc (alpha 2.1 stage D, debt 1; catalogues.py). |
-| `engine.py` | The library shelf and the project's engine runs, for Postdoc (alpha 2.0 stage 6; execution prompt §4.6, §9.1 step 6; ADR-004, ADR-006). |
+| `catalogues.py` | A project's catalogues, for Postdoc (catalogues.py). |
+| `engine.py` | The library shelf and the project's engine runs, for Postdoc (alpha 2.0 stage 6; §9.1 step 6; ADR-004, ADR-006). |
 | `fermos.py` | fermOS's tools: `growth_forecast`, `fermos_simulate` and `fermos_vessel`. |
-| `flowsheets.py` | SFF flowsheets, for Postdoc (alpha 2.1 stage B; ADR-003): the toolkit's reference files, a reference file imported into the project, and a kept record read back. |
+| `flowsheets.py` | SFF flowsheets, for Postdoc (ADR-003): the toolkit's reference files, a reference file imported into the project, and a saved record read back. |
 | `gates.py` | The gates: one table, one row a gate. |
 | `geneos.py` | `yield_ceiling`: the most product a published reaction network can make from a feed. |
-| `literature.py` | The documents a project holds, for Postdoc (alpha 2.0 stage 6; ADR-002). |
+| `literature.py` | The documents a project has, for Postdoc (alpha 2.0 stage 6; ADR-002). |
 | `modules.py` | One read tool per module. |
 | `passages.py` | `search_passages`: the papers' own words, found for a question. |
 | `proforma.py` | Proforma's tools: `selling_price`, `run_flowsheet` and `stream_table`. |
 | `pureos.py` | pureOS's tools: `pureos_build` and `pureos_propose`. |
 | `records.py` | `search_records`: the records and candidates Postdoc may cite, found by words. |
-| `reference.py` | `docs/TOOLS.md`, written from the registry (execution prompt §7.3 item 7, A5). |
+| `reference.py` | `docs/TOOLS.md`, written from the registry. |
 | `runbook.py` | `draft_runbook`: Postdoc drafts a runbook, and the service writes every number. |
-| `studies.py` | The project's studies, for Postdoc (alpha 2.0 stage 6; execution prompt §4.6, §9.1 step 6; ADR-006). |
-| `thermo.py` | `thermo_props`: what thermosteam says of a mixture on file. |
+| `studies.py` | The project's studies, for Postdoc (alpha 2.0 stage 6; §9.1 step 6; ADR-006). |
+| `thermo.py` | `thermo_props`: what thermosteam says about a mixture on file. |
 | `units.py` | `convert_units`: a record's own value in another unit. |
 | `writes.py` | One write tool per module, the pair of its read tool. |
 
@@ -193,57 +193,57 @@ Heavy libraries run in workers.
 | `design_inputs.py` | What BioSTEAM counts a unit's design inputs in, and what a value of each has to be for the model to mean anything by it (docs/api/runs.md, Design inputs). |
 | `dot_names.py` | Stable node names for a BioSTEAM digraph. |
 | `echo_worker.py` | A worker for the tests. It echoes, sleeps on request and exits on request, so start, timeout, crash and restart are each exercised. It computes nothing. |
-| `geneos_worker.py` | The geneOS worker: flux balance analysis, in a process of its own (Appendix 2). |
-| `kept_references.py` | The replay of runs kept from two retired shelf entries (alpha 2.2 D8). |
-| `library_plants.py` | The `biorefineries` package's plants, found by inspection and run whole (ADR-004; execution prompt §4.4, §8.4). |
-| `proforma_worker.py` | The Proforma worker: BioSTEAM in a process of its own, kept warm. |
+| `geneos_worker.py` | The geneOS worker: flux balance analysis, in its own process. |
+| `kept_references.py` | The replay of runs saved from two retired shelf entries. |
+| `library_plants.py` | The `biorefineries` package's plants, found by inspection and run whole (ADR-004). |
+| `proforma_worker.py` | The Proforma worker: BioSTEAM in its own process, kept warm. |
 | `sample_worker.py` | A worker for the engine contract's own tests (docs/api/engines.md; ADR-015). |
-| `sff_toolkit.py` | The PISCES SFF toolkit, called in the Proforma worker (ADR-003; execution prompt §8.3). |
+| `sff_toolkit.py` | The PISCES SFF toolkit, called in the Proforma worker (ADR-003). |
 
 ## Modules at the top of `openferment_core`
 
 | Module | What it says it is |
 |---|---|
 | `api.py` | FastAPI app — openferment-core's first surface. |
-| `artifacts.py` | What was computed is kept and can be replayed. |
+| `artifacts.py` | What was computed is saved and can be replayed. |
 | `atomic.py` | Whole-file writes that land whole or not at all. |
-| `audit.py` | The audit log (execution prompt §7.3): every write a model makes, and every proposal a person carries out or dismisses, one row each in the `audit` table, under the project it was made in. |
+| `audit.py` | The audit log: every write a model makes, and every proposal a person carries out or dismisses, one row each in the `audit` table, under the project it was made in. |
 | `basis.py` | The provenance of a computed value. |
 | `binding.py` | What Proforma and fermOS bind a value from records with. |
 | `biorepo.py` | BioRepo — one write function for a project's review decisions. |
-| `catalogues.py` | A project's catalogues (alpha 2.1 stage D, debt 1): the strains and their aliases, the products, Guild's skills and Primer's lessons. |
+| `catalogues.py` | A project's catalogues: the strains and their aliases, the products, Guild's skills and Primer's lessons. |
 | `checks.py` | Checks — proposed by fixed rules, scheduled and run by an assessor. |
 | `competence.py` | Competence, mirrored. |
 | `composite.py` | The seam on the service's side: a vessel and a train become a flowsheet Proforma prices (E.2‴, E.3‴; Appendix 2 §D). |
-| `evaluation.py` | `pnpm eval`: Postdoc's evaluation set, asked through the service's answer path (postdoc/evaluate.py; execution prompt §10 stage 6.4; alpha 2.1 stage C). |
-| `events.py` | A project's event stream (execution prompt §7.3 item 2): `GET /api/events?project=`. |
-| `evidence_pool.py` | What Postdoc may cite: one view over every record the project holds. |
+| `evaluation.py` | `pnpm eval`: Postdoc's evaluation set, asked through the service's answer path (postdoc/evaluate.py). |
+| `events.py` | A project's event stream: `GET /api/events?project=`. |
+| `evidence_pool.py` | What Postdoc may cite: one view over every record the project has. |
 | `extract.py` | Extract — one structured response per document (ADR-002). |
 | `fermos.py` | fermOS fits what a run measured, and simulates a run from its sources. |
-| `fermos_engine.py` | fermOS as the engine `kinetics` (docs/api/engines.md; ADR-015; alpha 2.2 D4). |
+| `fermos_engine.py` | fermOS as the engine `kinetics` (docs/api/engines.md; ADR-015). |
 | `geneos.py` | geneOS on the service's side. |
 | `geneos_models.py` | geneOS's shelf of published reaction networks. |
 | `guard.py` | Which requests may change something. |
 | `guild.py` | Guild — the competence ledger, and the only functions that write it. |
-| `import_alpha1.py` | Carry an alpha 1.0 data directory into a new project (stage 2; ADR-001). |
+| `import_alpha1.py` | Carry an alpha 1.0 data directory into a new project (ADR-001). |
 | `intake.py` | Intake: what a project reads, collected into Sci RAG Kit (ADR-002). |
 | `kinetics.py` | fermOS's model families: code written once, each integrated on scipy's `solve_ivp` and fitted on `least_squares`. |
-| `literature_live.py` | `python -m openferment_core.literature_live` — the literature lanes that call a model, over one project (alpha 2.2 F.5; ADR-002, Implementation F). |
+| `literature_live.py` | `python -m openferment_core.literature_live` — the literature lanes that call a model, over one project (ADR-002). |
 | `literature_mcp.py` | Sci RAG Kit's MCP server, over stdio, for one project (ADR-002). |
 | `llm.py` | The one place openFerment calls a Claude model (Postdoc, Extract). |
 | `mcp_server.py` | openFerment's tools for assistants outside the app. |
-| `measurements.py` | A deposition's reading as a value a run sets (ADR-006's measurement; alpha 2.2 §6.3, D7). |
-| `migrations.py` | `python -m openferment_core.migrations` — both schemas' migrations, and the database commands (execution prompt §8.1, §8.2). |
+| `measurements.py` | A deposition's reading as a value a run sets (ADR-006's measurement). |
+| `migrations.py` | `python -m openferment_core.migrations` — both schemas' migrations, and the database commands. |
 | `models.py` | AnswerPlan. |
 | `module_stores.py` | Every module's store, read the same way. |
-| `nightly_checks.py` | What the nightly job checks after intake: every fetched model file against its pinned hash, and the ten newest artifacts of each project replayed against what was kept. A replay holds when it is identical, or when every number lies within the precision its basis states (a BioSTEAM run's last kept digit); the log says which. It reports and rewrites nothing; the exit code is non-zero when a file does not match or a replay lies outside its precision, so the night's log says so. |
+| `nightly_checks.py` | What the nightly job checks after intake: every fetched model file against its pinned hash, and the ten newest artifacts of each project replayed against what was saved. A replay holds when it is identical, or when every number lies within the precision its basis states (a BioSTEAM run's last kept digit); the log says which. It reports and rewrites nothing; the exit code is non-zero when a file does not match or a replay lies outside its precision, so the night's log says so. |
 | `params.py` | One parameter panel, declared in Python. |
 | `postdoc_agent.py` | Postdoc as an agent: a bounded loop of tools, answered with a checked plan. |
 | `practice.py` | Practice — scenarios drafted from the bench, and a tutor that questions the trainee's reasoning. |
 | `proforma.py` | Proforma on the service's side. |
-| `project_state.py` | What a project keeps of the work done in its pages (execution prompt §5.5, stage 2; ADR-001, ADR-005). |
+| `project_state.py` | What a project stores of the work done in its pages (ADR-001, ADR-005). |
 | `proposals.py` | Proposals: what a model asked for at a gate, kept until a person carries it out or dismisses it. |
-| `protocols.py` | A project's protocols (alpha 2.2 E.12a; ADR-017): each protocol the lab writes, kept whole, and read by Guild, Practice and the module reads. |
+| `protocols.py` | A project's protocols (ADR-017): each protocol the lab writes, saved whole, and read by Guild, Practice and the module reads. |
 | `protparam.py` | A protein product's properties from its sequence. |
 | `quotes.py` | Sentences, and whether a quote is whole ones of its passage. |
 | `ready.py` | Is this machine ready for the live loop? |

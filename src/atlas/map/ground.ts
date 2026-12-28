@@ -77,7 +77,7 @@ function bounded(xy: Float64Array): Shape {
   }
   return { xy, off: null, x0, y0, x1, y1 };
 }
-/** Douglas and Peucker's rule, kept as a number for every corner: the most a line strays where the corner is left out, and
+/** Douglas and Peucker's rule, saved as a number for every corner: the most a line strays where the corner is left out, and
  *  never more than the corner it hangs from. */
 function weigh(xy: Float64Array): Float32Array {
   const last = xy.length / 2 - 1;
@@ -406,8 +406,8 @@ interface Print {
 /** Lays on a sheet's land what lies on it, one thing at a call: 0 its relief, 1 what grows there. */
 export type Cloth = (pen: CanvasRenderingContext2D, sheet: Sheet, cam: MapCam, size: Size, thing: 0 | 1) => void;
 /** Sea, shelf, land, relief and growing land as one picture. It is printed over several frames, a little larger than the
- *  glass and ahead of the hand, and stands on a layer of its own under the lines, which a frame moves and stretches without
- *  drawing it again. */
+ *  glass and ahead of the hand, and is on its own layer under the lines, which a frame moves and stretches
+ *  without drawing it again. */
 export class Plate {
   private front: Print | null = null;
   private spare: HTMLCanvasElement | null = null;
@@ -444,7 +444,7 @@ export class Plate {
     const world = sheets.find((s) => s.kind === 'world');
     const key = [world ? 1 : 0, near.map((s) => s.name), this.dressed, INKS.map((i) => inks[i]), glass.w, glass.h, dpr].join('|');
     const size = { w: Math.ceil(glass.w * OVER), h: Math.ceil(glass.h * OVER) };
-    // Ahead of a hand that goes out the plate holds more ground, and ahead of one that goes in more grain.
+    // Ahead of a hand that goes out the plate has more ground, and ahead of one that goes in more grain.
     const lead = (d: number, room: number) => Math.max(-room, Math.min(room, d * cam.k * 6)) / cam.k;
     const aim: MapCam = rests || still ? cam : { x: cam.x + lead(moves.x, glass.w * 0.12), y: cam.y + lead(moves.y, glass.h * 0.12), k: cam.k * Math.exp(Math.max(-0.3, Math.min(0.18, moves.ln * 5))) };
     const start = (at: MapCam, rough: boolean) => {

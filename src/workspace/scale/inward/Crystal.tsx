@@ -1,4 +1,4 @@
-// The metal's own end. Where the ladder carries a typical arrangement of atoms, one cell of it at true size, its front
+// The metal's own end. Where the ladder has a typical arrangement of atoms, one cell of it at true size, its front
 // face square to the glass so the edge can be measured on it. Where it carries none, the material's name and an end.
 import { useId } from 'react';
 import type { Metric, Schematic, ScaleStop } from '../types';
@@ -29,13 +29,13 @@ export function crystalHome(stop: ScaleStop) {
   return { cx: (edge * DEEP[0]) / 2, cy: (-edge * DEEP[1]) / 2 + edge * 0.13, span: edge * 2.2 };
 }
 
-/** Every place of a site in one cell, its faces and corners shared with the cells beside it. */
+/** Every place of a site in one cell, its faces and corners shared with the cells alongside it. */
 function placed(sites: Crystal['sites']): [number, number, number][] {
   const out: [number, number, number][] = [];
   for (const s of sites)
     for (const dx of s[0] === 0 ? [0, 1] : [0])
       for (const dy of s[1] === 0 ? [0, 1] : [0]) for (const dz of s[2] === 0 ? [0, 1] : [0]) out.push([s[0] + dx, s[1] + dy, s[2] + dz]);
-  // The far ones first, so a near atom stands over them. z runs from the front face to the back.
+  // The far ones first, so a near atom is over them. z runs from the front face to the back.
   return out.sort((a, b) => b[2] - a[2] || a[1] - b[1]);
 }
 

@@ -1,5 +1,5 @@
 // Provenance badge (explicit) and evidence tick (ambient) — both derive from
-// one `provenance` value so they can never disagree (OF-DES-001 §7.4).
+// one `provenance` value so they can never disagree.
 import type { ReactNode } from 'react';
 import { Award, ShieldCheck, CircleDashed, UserPen, FlaskConical, Ban, BookMarked, Microscope, TrendingUp, Calculator } from 'lucide-react';
 import type { Provenance } from '@/lib/studies';
@@ -42,7 +42,7 @@ const META: Record<ProvKind, { label: string; Icon: typeof Award; color: string;
     tick: 'tick-unverified',
   },
   user: { label: 'User-entered', Icon: UserPen, color: 'text-signal-info', tick: 'tick-user' },
-  assumed: { label: 'Assumed · rests on an assumption', Icon: FlaskConical, color: 'text-signal-warn', tick: 'tick-assumed' },
+  assumed: { label: 'Assumed · depends on an assumption', Icon: FlaskConical, color: 'text-signal-warn', tick: 'tick-assumed' },
   rejected: { label: 'Rejected', Icon: Ban, color: 'text-signal-error', tick: 'tick-rejected' },
 };
 
@@ -98,7 +98,7 @@ export function ProvDot({ p, size = 8 }: { p: ProvKind; size?: number }) {
     gold: 'bg-gold',
     verified: 'bg-accent',
     curated: 'bg-accent/45',
-    // A computed value's point is a hollow square (OF-BLD-014 E.8).
+    // A computed value's point is a hollow square.
     computed: 'border-[1.5px] border-signal-info bg-transparent',
     'industry-estimate': 'bg-ink-soft/60',
     unverified: 'bg-ink-soft',
@@ -155,7 +155,7 @@ export function ProvenanceLegend() {
         </span>
       ))}
       {excluded.length > 0 && (
-        <Explain label={`${excluded.length} of these are held out of aggregates`} width={460}>
+        <Explain label={`${excluded.length} of these are left out of averages`} width={460}>
           <div className="text-body">
             <p className="mb-2 text-ink">
               A tick says where a number came from. A level marked No stays out of every aggregate:

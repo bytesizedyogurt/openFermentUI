@@ -1,9 +1,7 @@
-// Guild · Checks (OF-BLD-013 §5.4). The assessor queue: witnessed checks
-// proposed by fixed rules over the ledger (src/engine/checks.ts, mirrored in
-// core/openferment_core/checks.py and run each night by nightly.sh) or asked
-// for by a person or an assessor; each one scheduled, run at the bench, or
-// dismissed with a reason that stays on the record. Desktop-first. The bench
-// itself is BenchCheck.tsx, a full-screen takeover.
+// Guild · Checks. The assessor queue: witnessed checks proposed by fixed rules over the ledger
+// (src/engine/checks.ts, mirrored in core/openferment_core/checks.py and run each night by nightly.sh) or
+// asked for by a person or an assessor; each one scheduled, run at the bench, or dismissed with a reason
+// that stays on the record. Desktop-first. The bench itself is BenchCheck.tsx, a full-screen takeover.
 //
 // Who sees what. The queue is for the lead and for assessors. A check never
 // shows to the person it names while they are acting: they learn of it when
@@ -118,7 +116,7 @@ function Queue({ ctx, checks, down }: { ctx: GuildContext; checks: Check[]; down
             setSaid(
               'why' in r
                 ? { text: r.why, bad: true }
-                : { text: r.made === 0 ? 'Nothing new to propose: every pair the rules point at is in the queue already.' : `${r.made} check${r.made === 1 ? '' : 's'} proposed.`, bad: false },
+                : { text: r.made === 0 ? 'Nothing new to propose. Every suggested check is already in the queue.' : `${r.made} check${r.made === 1 ? '' : 's'} proposed.`, bad: false },
             );
           }}
         >
@@ -139,7 +137,7 @@ function Queue({ ctx, checks, down }: { ctx: GuildContext; checks: Check[]; down
           Open <span className="font-num text-ink-soft">({open.length})</span>
         </SectionTitle>
         {open.length === 0 ? (
-          <Card className="p-4 text-body text-ink-soft max-w-3xl">Nothing in the queue. The ranking finds nothing new until the ledger changes.</Card>
+          <Card className="p-4 text-body text-ink-soft max-w-3xl">The queue is empty. New checks appear when the ledger changes.</Card>
         ) : (
           <div className="space-y-3 max-w-5xl">
             {open.map((c) => (
@@ -185,7 +183,7 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
 
   const me = ctx.acting!;
   const mine = me.id === c.personId;
-  // Someone no longer active can only have the check dismissed (§5.5).
+  // Someone no longer active can only have the check dismissed.
   const gone = !ctx.personById.get(c.personId)?.active;
   const canRun = !gone && !mine && c.skillIds.every((k) => isAssessor(ctx.status, me.id, k));
   const canDismiss = !mine && (me.role === 'lead' || c.skillIds.some((k) => isAssessor(ctx.status, me.id, k)));
@@ -272,7 +270,7 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
             <input
               id={`dismiss-${c.id}`}
               className="input flex-1 min-w-[240px]"
-              placeholder="Why it is dismissed: kept for the audit trail"
+              placeholder="Why you are dismissing it (saved in the audit trail)"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -494,7 +492,7 @@ function OneCheck({ ctx, check: c, id, asked, down }: { ctx: GuildContext; check
             !asked
               ? 'One moment.'
               : down
-                ? 'Checks are kept by the service, which is not answering here.'
+                ? 'The service is not responding, so checks can’t be loaded.'
                 : `${id} is not a check this browser can show to whoever is acting.`
           }
           action={<LinkButton to="/guild/checks">All checks</LinkButton>}

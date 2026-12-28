@@ -1,36 +1,31 @@
-"""A deposition's reading as a value a run sets (ADR-006's measurement;
-alpha 2.2 §6.3, D7).
+"""A deposition's reading as a value a run sets (ADR-006's measurement).
 
-A value a request sets may be a reading a person deposited at the bench: a
-quantity whose origin is `{"kind": "measurement", "ref": "<deposition
-id>/<entry id>"}`, its value and unit the reading's own.
-Before anything runs, the service looks the reading up in the project's
-depositions (project_state's depositions rows), in one function every door
-that takes values calls (`basis.resolved`, which calls `looked_up`): the one
-converter, basis.override_of, for each value it converts (a library plant's
-run, fermOS, pureOS, Proforma, the parameter panels' resolve), a contract
-engine's run, and a study scenario when it is made and when it runs. The
-rules, each refusal in words (MeasurementRefused, an InputRefused, which each
-door says as its own refusal: a 422 at a route, an error from a tool), and
-nothing runs:
+A value a request sets may be a reading a person deposited at the bench: a quantity
+whose origin is `{"kind": "measurement", "ref": "<deposition id>/<entry id>"}`, its
+value and unit the reading's own. Before anything runs, the service looks the reading up
+in the project's depositions (project_state's depositions rows), in one function every
+interface that takes values calls (`basis.resolved`, which calls `looked_up`): the one
+converter, basis.override_of, for each value it converts (a library plant's run, fermOS,
+pureOS, Proforma, the parameter panels' resolve), a contract engine's run, and a study
+scenario when it is made and when it runs. The rules, each refusal with a message
+(MeasurementRefused, an InputRefused, which each interface says as its own refusal: a
+422 at a route, an error from a tool), and nothing runs:
 
     held        the deposition and its entry are the project's own
     confirmed   a person confirmed the entry's number at the bench
     standing    the entry is the reading that stands for its measure: a
-                later entry on the same measure with no time of its own
-                corrects an earlier one with none, and a reading in a series
-                (an entry with a sample time) is its own, corrected by a
-                later entry at its time alone, as the bench's correction
-                carries the time across (src/store.ts `amendEntry`); a
-                later entry still waiting to be read back corrects it too,
-                and the refusal says the newer number waits
+                later entry on the same measure with no time of its own corrects an
+                earlier one with none, and a reading in a series (an entry with a sample
+                time) is its own, corrected by a later entry at its time only, as the
+                bench's correction has the time across (src/store.ts `amendEntry`); a
+                later entry still waiting to be read back corrects it too, and the
+                refusal says the newer number waits
     named       the person who deposited it is named (the row's maker, who
-                first kept it, as biorepo.reviewer_refusal holds a name): a
-                deposition a browser kept with no person set in Settings
-                names nobody (project_state.UNNAMED)
+                first kept it, as biorepo.reviewer_refusal has a name): a deposition a
+                browser saved with no person set in Settings names nobody
+                (project_state.UNNAMED)
     its own     the value and the unit the request carries are the entry's
-                own, and the quantity carries no low, high or basis: a
-                reading is one value
+                own, and the quantity has no low, high or basis: a reading is one value
     its maker   `by` is the person who deposited the reading and `at` the
                 time the entry was taken; each is filled from the rows when
                 the request leaves it out, and a request naming another
@@ -39,17 +34,16 @@ nothing runs:
                 through units.convert to a finite number, the conversion
                 stated in the value's note and so in the run's basis
 
-What comes back is the value as the run takes it: in the parameter's unit,
-its origin the reading's (`measurement`, its ref, its depositor, its time,
-its note), which basis.measurement_source writes into the run's basis, so
-the run's provenance is `measured` where nothing assumed stands beside it.
+What comes back is the value as the run takes it: in the parameter's unit, its origin
+the reading's (`measurement`, its ref, its depositor, its time, its note), which
+basis.measurement_source writes into the run's basis, so the run's provenance is
+`measured` where nothing assumed is alongside it.
 
-What a person chooses from is `readings(unit)` (GET
-/api/depositions/readings, the readings NewScenarioDialog offers beside a
-typed value, and a Proforma scenario's parameter panel on a row that takes a
-person's value): every reading these rules let a run take in `unit`, each
-with the runbook and the measure it was recorded against, its depositor and
-its time.
+What a person chooses from is `readings(unit)` (GET /api/depositions/readings, the
+readings NewScenarioDialog offers alongside a typed value, and a Proforma scenario's
+parameter panel on a row that takes a person's value): every reading these rules let a
+run take in `unit`, each with the runbook and the measure it was recorded against, its
+depositor and its time.
 """
 from __future__ import annotations
 
@@ -66,7 +60,7 @@ from .models import READING_REF, DepositionReading, EngineInput, Origin, Quantit
 
 
 class MeasurementRefused(InputRefused):
-    """A deposition's reading a run may not take, in words."""
+    """A deposition's reading a run may not take, with the reason."""
 
 
 def _number(x: Any) -> bool:
@@ -105,11 +99,10 @@ def corrected_by(deposition: dict[str, Any], entry: dict[str, Any]) -> str | Non
 
 
 def unnamed(maker: str) -> str | None:
-    """Why a deposition kept by `maker` names no person who deposited its
-    readings, in words that end a sentence about one of them; None when
-    `maker` names one. A browser with no person set in Settings keeps its
-    rows as project_state.UNNAMED, and a placeholder name is refused as
-    biorepo.reviewer_refusal refuses it."""
+    """Why a deposition saved by `maker` names no person who deposited its readings, with a
+    message that end a sentence about one of them; None when `maker` names one. A
+    browser with no person set in Settings keeps its rows as project_state.UNNAMED, and
+    a placeholder name is refused as biorepo.reviewer_refusal refuses it."""
     from .biorepo import reviewer_refusal
     from .project_state import UNNAMED
 
@@ -122,9 +115,9 @@ def unnamed(maker: str) -> str | None:
 
 
 def reading(ref: str) -> tuple[dict[str, Any], dict[str, Any], str]:
-    """The deposition, its entry and the person who deposited it, for a
-    reading's ref `<deposition id>/<entry id>` in the current project; or
-    the refusal in words, naming what the project holds."""
+    """The deposition, its entry and the person who deposited it, for a reading's ref
+    `<deposition id>/<entry id>` in the current project; or the refusal with a message,
+    naming what the project has."""
     from . import project_state
 
     if not READING_REF.fullmatch((ref or "").strip()):
@@ -133,21 +126,21 @@ def reading(ref: str) -> tuple[dict[str, Any], dict[str, Any], str]:
     deposition_id, _, entry_id = ref.strip().partition("/")
     held = project_state.deposited(deposition_id)
     if not held:
-        raise MeasurementRefused(f"the project holds no deposition {deposition_id}, so it holds no reading {ref}")
+        raise MeasurementRefused(f"this project has no deposition {deposition_id}, so it has no reading {ref}")
     body, maker = held[0]
     entries = [e for e in body.get("entries") or [] if isinstance(e, dict)]
     entry = next((e for e in entries if e.get("id") == entry_id), None)
     if entry is None:
         n = len(entries)
-        raise MeasurementRefused(f"deposition {deposition_id} holds no reading {entry_id}; it holds {n} "
+        raise MeasurementRefused(f"deposition {deposition_id} has no reading {entry_id}; it has {n} "
                                  f"reading{'s' if n != 1 else ''}")
     return body, entry, (maker or "").strip()
 
 
 def looked_up(value: EngineInput, unit: str) -> EngineInput:
-    """A measurement as a run takes it, in the parameter's unit `unit`, held
-    to the module's rules; refused in words (MeasurementRefused). A value
-    that is no measurement comes back as it stands."""
+    """A measurement as a run takes it, in the parameter's unit `unit`, held to the
+    module's rules; refused with a message (MeasurementRefused). A value that is no
+    measurement comes back as it is."""
     origin = value.quantity.origin
     if origin is None or origin.kind != "measurement":
         return value
@@ -161,8 +154,8 @@ def looked_up(value: EngineInput, unit: str) -> EngineInput:
 
 def _held_to_rules(value: EngineInput, unit: str, deposition: dict[str, Any], entry: dict[str, Any],
                    maker: str) -> EngineInput:
-    """`looked_up` once the reading is found: the module's rules from
-    `confirmed` on, held to `entry` of `deposition`, kept by `maker`."""
+    """`looked_up` once the reading is found: the module's rules from `confirmed` on, held
+    to `entry` of `deposition`, saved by `maker`."""
     q, origin = value.quantity, value.quantity.origin
     assert origin is not None  # a measurement, as `looked_up` and `readings` hand it
     name, ref = value.name, (origin.ref or "").strip()
@@ -180,7 +173,7 @@ def _held_to_rules(value: EngineInput, unit: str, deposition: dict[str, Any], en
         raise MeasurementRefused(f"{name}: reading {ref} {why}")
     own, own_unit = entry.get("value"), entry.get("unit")
     if not _number(own) or not isinstance(own_unit, str):
-        raise MeasurementRefused(f"{name}: reading {ref} holds no number in a unit")
+        raise MeasurementRefused(f"{name}: reading {ref} has no number with a unit")
     carried = [k for k in ("low", "high", "basis") if getattr(q, k) is not None]
     if carried:
         raise MeasurementRefused(f"{name}: a measurement is its reading's one value, and this quantity also carries "
@@ -191,7 +184,7 @@ def _held_to_rules(value: EngineInput, unit: str, deposition: dict[str, Any], en
     taken = entry.get("at")
     when = _time(taken)
     if when is None:
-        raise MeasurementRefused(f"{name}: reading {ref} names no time it was taken")
+        raise MeasurementRefused(f"{name}: reading {ref} does not say when it was taken")
     if (origin.by or "").strip() and origin.by.strip() != maker:
         raise MeasurementRefused(f"{name}: reading {ref} was deposited by {maker or 'nobody named'}, and the value "
                                  f"sent names {origin.by.strip()}")
@@ -225,16 +218,15 @@ def _instant(text: str) -> float:
 
 
 def readings(unit: str | None = None) -> list[DepositionReading]:
-    """The project's readings a run may take as measurements, the latest
-    taken first: each entry of its depositions a person confirmed that
-    stands for its measure, with the runbook and the measure it was recorded
-    against as the project keeps them, the person who deposited it and the
-    time it was taken (GET /api/depositions/readings; NewScenarioDialog and
-    a Proforma scenario's parameter panel).
-    With `unit`, the readings whose unit is `unit` or converts into it, each
-    with its value in `unit` and the conversion in words. The lookup's own
-    rules decide (`_held_to_rules`), so a reading listed is one a run takes
-    in that unit, and one the lookup refuses is left out."""
+    """The project's readings a run may take as measurements, the latest taken first: each
+    entry of its depositions a person confirmed that stands for its measure, with the
+    runbook and the measure it was recorded against as the project stores them, the
+    person who deposited it and the time it was taken (GET /api/depositions/readings;
+    NewScenarioDialog and a Proforma scenario's parameter panel). With `unit`, the
+    readings whose unit is `unit` or converts into it, each with its value in `unit` and
+    the conversion in words. The lookup's own rules decide (`_held_to_rules`), so a
+    reading listed is one a run takes in that unit, and one the lookup refuses is left
+    out."""
     from . import project_state
 
     return held_readings(project_state.deposited(), project_state.kept("runbooks"), unit)
@@ -242,11 +234,10 @@ def readings(unit: str | None = None) -> list[DepositionReading]:
 
 def held_readings(deposited: Iterable[tuple[dict[str, Any], str]], runbooks: Iterable[Any],
                   unit: str | None = None) -> list[DepositionReading]:
-    """`readings` over the depositions `deposited` (each beside the person who
-    deposited it, as project_state.deposited gives them) and the runbooks
-    their measures are read from: what the module reads list
-    (module_stores.py), so one rule answers what a run may take at every
-    door."""
+    """`readings` over the depositions `deposited` (each alongside the person who deposited
+    it, as project_state.deposited gives them) and the runbooks their measures are read
+    from: what the module reads list (module_stores.py), so one rule answers what a run
+    may take at every interface."""
     books = {b.get("id"): b for b in runbooks if isinstance(b, dict)}
     out: list[DepositionReading] = []
     for deposition, maker in deposited:

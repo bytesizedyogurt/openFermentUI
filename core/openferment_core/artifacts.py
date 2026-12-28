@@ -1,4 +1,4 @@
-"""What was computed is kept and can be replayed.
+"""What was computed is saved and can be replayed.
 
 Every calculation from §3.4 on goes through `compute`: a tool registers a pure
 function from its inputs to a small output, and `compute` runs it once per
@@ -15,12 +15,11 @@ when it is computed; no caller sets it.
     GET  /api/biorepo/artifacts/{id}
     POST /api/biorepo/artifacts/{id}/replay
 
-A row's key is the project and the artifact's id; its columns name the
-tool, the version and the output's hash, and its body is the artifact whole.
-The tool's function runs outside any transaction; keeping its result is one
-short transaction under the store's advisory lock. One exception: a
-calculation over a labelled sample is returned inline and kept nowhere (§7.4),
-which is `compute(..., keep=False)`.
+A row's key is the project and the artifact's id; its columns name the tool, the version
+and the output's hash, and its body is the artifact whole. The tool's function runs
+outside any transaction; keeping its result is one short transaction under the store's
+advisory lock. One exception: a calculation over a labelled sample is returned inline
+and kept nowhere, which is `compute(..., keep=False)`.
 """
 from __future__ import annotations
 
@@ -69,14 +68,14 @@ class Registered:
     version: str
     fn: ToolFn
     # A tool whose version depends on what it computes (fermOS's simulation
-    # names its family, OF-BLD-020 §3.1) reads it from the inputs.
+    # names its family) reads it from the inputs.
     version_of: Callable[[Sequence[BasisInput]], str] | None = None
     # A tool whose basis states the precision its numbers keep (a library
     # run's significant digits) reads the tolerance a replay holds them to.
     tolerance_of: Callable[[Sequence[BasisInput]], ReplayTolerance] | None = None
     # A tool whose output states its numbers with their units reads them as a
     # run's typed outputs (engine/runs.py `values_of`): each (name, value,
-    # unit), read from the artifact alone. The module that registers the tool
+    # unit), read from the artifact only. The module that registers the tool
     # reads them, so the engine package imports none of it (a pureOS train
     # run's recoveries are pureOS's own reading of its stream table).
     values_of: Callable[[Artifact], list[tuple[str, Any, str]]] | None = None
@@ -163,7 +162,7 @@ def _checked(aid: str) -> str:
 
 
 def _valid(aid: str, raw: Any) -> Artifact:
-    """A stored body as an artifact, or ArtifactDamaged in words naming it."""
+    """A stored body as an artifact, or ArtifactDamaged with a message naming it."""
     try:
         return Artifact.model_validate(raw)
     except ValueError as e:
@@ -283,10 +282,10 @@ def compute(
 ) -> Artifact:
     """Run `tool` on `inputs`, or return what an identical call stored.
 
-    `records_by_id` supplies the provenance of every `record` input; when it
-    is None and a record input is present, the evidence pool is read. An artifact
-    input's provenance is read from this store. `keep=False` computes and
-    returns without writing, for a labelled sample (§7.4).
+    `records_by_id` supplies the provenance of every `record` input; when it is None and
+    a record input is present, the evidence pool is read. An artifact input's provenance
+    is read from this store. `keep=False` computes and returns without writing, for a
+    labelled sample.
     """
     reg = registered(tool)
     inputs = list(inputs)
@@ -301,7 +300,7 @@ def compute(
         if stored is not None:
             # The output is the same; the provenance is what the inputs are
             # worth now. A record demoted since the first computation demotes
-            # the value, and the stored row is brought up to date (§3.R).
+            # the value, and the stored row is brought up to date.
             now = basis_provenance(basis_of(stored), records, _artifacts_for(inputs))
             if now == stored.provenance:
                 return stored
@@ -403,18 +402,18 @@ def _within(stored: Any, replayed: Any, tol: ReplayTolerance) -> bool:
 
 
 def replay(aid: str) -> ReplayResult:
-    """Recompute a stored artifact with the tool registered now, and compare:
-    identical, or within the precision its basis states when the tool reads
-    one (`tolerance_of`). A replay changes nothing stored. It computes with
-    the tool registered now, and when that tool's version differs from the
-    one the artifact was kept at, its first difference is `toolVersion`."""
+    """Recompute a stored artifact with the tool registered now, and compare: identical, or
+    within the precision its basis states when the tool reads one (`tolerance_of`). A
+    replay changes nothing stored. It computes with the tool registered now, and when
+    that tool's version differs from the one the artifact was saved at, its first
+    difference is `toolVersion`."""
     artifact = get(aid)
     reg = registered(artifact.tool)
     try:
         output, ms = _run(reg, artifact.inputs, artifact.seed)
     except Exception as e:
         # The tool now refuses what it once computed (a unit table changed,
-        # say). That is a difference to show, not a crash (§3.R).
+        # say). That is a difference to show, not a crash.
         said = f"the tool refused: {type(e).__name__}: {e}"
         return ReplayResult(
             artifactId=aid,
@@ -434,7 +433,7 @@ def replay(aid: str) -> ReplayResult:
             differences.append(ReplayDifference(path="…", stored="more differences not listed", replayed=None))
     # A replay computes with the tool installed now. When its version moved
     # since the artifact was kept, the first difference names the version it
-    # was kept at and the version it ran at, an identical output included.
+    # was saved at and the version it ran at, an identical output included.
     now = reg.version_for(artifact.inputs)
     if now != artifact.toolVersion:
         differences.insert(0, ReplayDifference(path="toolVersion", stored=artifact.toolVersion, replayed=now))

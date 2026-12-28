@@ -1,6 +1,6 @@
-"""The OpenAPI document (docs/api/openapi.json; execution prompt §7.3 item 1,
-A5): every route carries its project scope, and the committed file is what the
-service writes (`pnpm gen:api --check` holds it; this test holds the scope)."""
+"""The OpenAPI document (docs/api/openapi.json; A5): every route has its project scope, and
+the committed file is what the service writes (`pnpm gen:api --check` holds it; this
+test holds the scope)."""
 from __future__ import annotations
 
 import json
@@ -33,10 +33,9 @@ def test_every_route_carries_its_project_scope():
 
 
 def test_every_scoped_operation_names_its_project_query_and_its_404():
-    """Alpha 2.2 D.0 (B16): a scoped operation takes `?project=` beside the
-    header and declares the 404 a project the database lacks is answered
-    with; the document's description says how a request names its project
-    and what the guard admits."""
+    """Alpha 2.2 D.0: a scoped operation takes `?project=` alongside the header and
+    declares the 404 a project the database lacks is answered with; the document's
+    description says how a request names its project and what the guard admits."""
     doc = api.app.openapi()
     refusal = {"$ref": "#/components/schemas/Refusal"}
     assert "Refusal" in doc["components"]["schemas"]
@@ -74,7 +73,7 @@ def test_the_catalogue_reads_the_event_streams_and_the_tool_door_say_what_they_t
     row = doc["components"]["schemas"]["AuditRow"]
     assert all(row["properties"][k].get("description") for k in ("id", "at", "target", "askId", "effort", "detail")), \
         "each field said in words"
-    # A served row always holds its id; a field it may leave out is no required one.
+    # A served row always has its id; a field it may leave out is no required one.
     assert "id" in row["required"] and {"target", "askId", "effort"}.isdisjoint(row["required"])
     asked = {p["name"] for p in doc["paths"]["/api/audit"]["get"]["parameters"] if p["in"] == "query"}
     assert {"limit", "action", "target", "who"} <= asked

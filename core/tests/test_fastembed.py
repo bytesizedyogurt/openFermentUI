@@ -1,5 +1,5 @@
-"""FastEmbed as Sci RAG Kit's embedder (ADR-002; execution prompt §8.2): the
-kit's embedding contract, met by the model the service embeds with.
+"""FastEmbed as Sci RAG Kit's embedder (ADR-002): the kit's embedding contract, met by the
+model the service embeds with.
 
 Marked `lit`: the model file comes from Hugging Face the first time and is
 cached after (literature.EMBEDDING_CACHE).

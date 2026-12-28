@@ -1,5 +1,4 @@
-"""The PISCES SFF toolkit, called in the Proforma worker (ADR-003; execution
-prompt §8.3).
+"""The PISCES SFF toolkit, called in the Proforma worker (ADR-003).
 
 The toolkit is vendored unmodified at core/vendor/pisces_sff/ (commit
 e236e32, MIT, schema 0.2.4). Importing it imports BioSTEAM
@@ -16,10 +15,10 @@ worker's path first. The Proforma worker registers the three ops:
     sff_score     a file's completeness report, its plain-text rendering,
                   and the tags it earns (the conda harness never runs)
 
-Every answer is the toolkit's own, turned into JSON: a check result's id,
-severity, status, message and path; a criterion's score and what it found
-missing. Nothing here judges a file; the service stores what the toolkit
-said beside the file (engine/sff.py).
+Every answer is the toolkit's own, turned into JSON: a check result's id, severity,
+status, message and path; a criterion's score and what it found missing. Nothing here
+judges a file; the service stores what the toolkit said alongside the file
+(engine/sff.py).
 """
 from __future__ import annotations
 
@@ -110,8 +109,8 @@ def tags(path: str | Path) -> dict[str, Any]:
 
 
 def checked(path: str | Path) -> dict[str, Any]:
-    """Everything the service stores beside a file: its hash and size, the
-    validation, the completeness report and the tags."""
+    """Everything the service stores alongside a file: its hash and size, the validation,
+    the completeness report and the tags."""
     p = Path(path)
     return {
         "path": str(p),

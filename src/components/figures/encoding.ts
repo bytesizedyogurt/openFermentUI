@@ -1,4 +1,4 @@
-// The figure grammar's one table (OF-BLD-014 E.8, rule 2).
+// The figure grammar's one table.
 //
 // Provenance decides a mark's shape, fill and dash, so a chart reads the same
 // in greyscale and a reader can tell a measurement from a computed limit from
@@ -23,7 +23,7 @@ export interface MarkStyle {
   };
   /** A line or band of this provenance. */
   line: { dash: Dash; weight: 'heavy' | 'normal' | 'thin' };
-  /** Amber, for the modeled class alone. */
+  /** Amber, for the modeled class only. */
   amber: boolean;
   /** In words, for the legend and the table twin. */
   words: string;

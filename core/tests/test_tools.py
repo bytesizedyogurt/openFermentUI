@@ -1,4 +1,4 @@
-"""One tool registry and the first two tools (OF-BLD-014 §3.4, E.6).
+"""One tool registry and the first two tools.
 
 The pool is a fixture: a few records and papers in a record's shape, and
 candidates made here, labelled as stand-ins. Unit conversion runs on the
@@ -83,7 +83,7 @@ def test_a_resolved_organism_is_a_strain_and_an_unresolved_one_stays_words(pool)
 
 
 def test_search_records_orders_by_relevance(pool):
-    # "titre" stands in one record's quote alone, so that record leads.
+    # "titre" is in one record's quote only, so that record leads.
     r = _search(pool, query="titre extractor")
     assert r.error is None
     assert r.recordIds[0] == "r-X1-1"
@@ -190,8 +190,8 @@ def test_a_summary_over_the_limit_is_replaced_by_an_error(monkeypatch, pool):
 
 MODULES = ("runbooks", "geneos", "fermos", "pureos", "proforma", "biorepo", "guild", "primer", "intake", "home")
 READS = [f"{m}_read" for m in MODULES] + [f"{m}_write" for m in MODULES]
-# The one literal list of the registry's names the tests hold it to; every
-# other test derives its count from tools.WHITELIST (OF-BLD-019 §6.1).
+# The one literal list of the registry's names the tests hold it to; every other test derives its count
+# from tools.WHITELIST.
 NAMES = (["search_records", "convert_units", "search_passages", "yield_ceiling", "growth_forecast", "selling_price",
           "draft_runbook"] + READS + ["thermo_props", "run_flowsheet", "stream_table", "fermos_simulate",
                                        "fermos_vessel", "pureos_build", "pureos_propose",
@@ -249,7 +249,7 @@ def test_the_request_guard_covers_the_tool_endpoint(client):
     assert r.status_code == 403
 
 
-# ── selling_price (§8.5) ───────────────────────────────────────────────
+# ── selling_price ───────────────────────────────────────────────
 
 
 # A scenario the project keeps, written for these tests: a BioSTEAM scenario
@@ -285,8 +285,7 @@ def _yeast_assumed():
 
 
 def test_selling_price_cites_the_newest_run_of_a_seed_scenario(proforma_store, monkeypatch, test_seed):
-    """OF-BLD-019 §6.R (review findings 2 and 15): selling_price reads the
-    newest kept run of the scenario it is asked about."""
+    """Selling_price reads the newest saved run of the scenario it is asked about."""
     from openferment_core import proforma
     from openferment_core.flowsheets import shelf
     from openferment_core.models import ProformaRunRequest
@@ -328,17 +327,16 @@ def test_selling_price_refuses_what_is_no_scenario_the_project_keeps_in_words(pr
     assert "is no BioSTEAM scenario this project keeps and no plant of the library shelf" in elsewhere
     assert test_seed in elsewhere and "engine_plants lists them" in elsewhere
     assert "name the scenario" in tools.run("selling_price", {"scenarioId": " "}, c).error
-    # A retired reference entry's id names its library plant (alpha 2.2 D8), whose run the project does not keep yet.
+    # A retired reference entry's id names its library plant, whose run the project does not keep yet.
     corn = tools.run("selling_price", {"scenarioId": "corn_drygrind"}, c).error
     assert "no run of the library plant corn on its package's own values is kept" in corn and "engine_run" in corn
 
 
 def test_selling_price_reads_a_library_plants_newest_run_on_its_own_values_and_runs_nothing(monkeypatch, tmp_path):
-    # alpha 2.2 D8: the benchmark the shelf's retired entry ran is the library
-    # plant cornstover's run; selling_price reads any plant's newest run on its
-    # package's own values, as one evidence id engine_report gives it too. The
-    # worker is test_comparisons' priced STAND-IN (its price is twice the
-    # cane's as the run sets it); no number is a result.
+    # The benchmark the shelf's retired entry ran is the library plant cornstover's run; selling_price
+    # reads any plant's newest run on its package's own values, as one evidence id engine_report gives
+    # it too. The worker is test_comparisons' priced STAND-IN (its price is twice the cane's as the run
+    # sets it); no number is a result.
     from openferment_core import intake
     from openferment_core.engine import library, simulator
     from test_comparisons import PricedStandIn
@@ -360,7 +358,7 @@ def test_selling_price_reads_a_library_plants_newest_run_on_its_own_values_and_r
     assert r.summary["runId"] == base.id and r.summary["plant"] == "sugarcane" and r.summary["product"] == "ethanol"
     assert ev.value == artifacts.get(base.artifactId).output["price"]["solvedPrice"], "the run on its own values"
     assert r.summary["provenance"] == ev.provenance == "computed" and "retired" not in r.summary
-    # The benchmark's retired id names the corn stover plant, whose run is not kept here.
+    # The benchmark's retired id names the corn stover plant, whose run is not saved here.
     bench = tools.run("selling_price", {"scenarioId": "proforma_benchmark"}, ctx).error
     assert "no run of the library plant cornstover on its package's own values is kept" in bench
 
@@ -385,7 +383,7 @@ def test_the_schema_offers_null_for_an_unused_filter():
         assert "null" in prop["description"] and "empty string" not in prop["description"]
 
 
-# ── run_flowsheet and stream_table (OF-BLD-019 §6.1) ───────────────────
+# ── run_flowsheet and stream_table ───────────────────
 
 
 @pytest.fixture()
@@ -458,8 +456,8 @@ def test_proforma_tools_run_a_scenario_the_project_keeps_as_its_page_runs_it(pro
     assert "plant_scale" in waits and "glucose_price" in waits
     price = tools.run("selling_price", {"scenarioId": sid}, c).error
     assert f"no run of {sid} is on file" in price and "glucose_price" in price
-    # The person's assumptions, set on the scenario's page, are kept with the
-    # project: the binding reads them, and a run reads them.
+    # The person's assumptions, set on the scenario's page, are saved with the project: the binding
+    # reads them, and a run reads them.
     project_state.put("overrides", scope, [
         {"scope": scope, "key": "glucose_price", "value": 0.4, "low": 0.3, "high": 0.5, "by": who, "at": at}], who)
     price = tools.run("selling_price", {"scenarioId": sid}, c).error
@@ -472,7 +470,7 @@ def test_proforma_tools_run_a_scenario_the_project_keeps_as_its_page_runs_it(pro
     (ev,) = r.evidence
     assert r.summary["scenarioId"] == sid and r.summary["provenance"] == "assumed" == ev.provenance
     assert any(a.action == "run" and a.target == sid and a.agent == "model" for a in audit.read())
-    # The run is one row of the biosteam engine (alpha 2.2 D6), created by the tool's caller, the model.
+    # The run is one row of the biosteam engine, created by the tool's caller, the model.
     from openferment_core.engine import runs
 
     row = runs.get(r.summary["artifactId"])
@@ -481,8 +479,8 @@ def test_proforma_tools_run_a_scenario_the_project_keeps_as_its_page_runs_it(pro
     cited = tools.run("selling_price", {"scenarioId": sid}, c)
     assert cited.error is None, cited.error
     assert cited.evidence[0].id == ev.id == r.summary["artifactId"] == cited.summary["evidenceId"]
-    # The run's stream table, read from its kept artifact and never simulated
-    # again (a debt since the seed's scenarios left; paid in alpha 2.1).
+    # The run's stream table, read from its saved artifact and never simulated again (a debt since the
+    # seed's scenarios left; paid in).
     table = tools.run("stream_table", {"artifactId": r.summary["artifactId"]}, c)
     assert table.error is None, table.error
     t = table.summary
@@ -546,10 +544,9 @@ def test_stream_table_cuts_a_long_table_to_the_cap_and_says_how_many_it_left_out
 
 
 def test_stream_table_reads_a_run_kept_from_a_retired_reference_entry_and_cites_its_price(proforma_store):
-    # alpha 2.2 D8: a person's kept proforma.reference artifact reads as kept,
-    # and cites the price its package gave on its own defaults, in the output
-    # and the basis its retired entry named (proforma.RETIRED), as it did
-    # while the entry stood. The worker is the STAND-IN; no number is a result.
+    # A person's kept proforma.reference artifact reads as kept, and cites the price its package gave on
+    # its own defaults, in the output and the basis its retired entry named (proforma.RETIRED), as it
+    # did while the entry stood. The worker is the STAND-IN; no number is a result.
     from openferment_core import proforma
     from test_proforma import kept_reference_basis
 
@@ -582,9 +579,9 @@ def test_stream_table_says_a_kept_reference_run_with_no_price_holds_none(proform
 
 def test_proforma_read_lists_the_library_plants_runs_and_the_runs_kept_from_the_retired_entries(proforma_store,
                                                                                                 monkeypatch):
-    # Proforma's rows list the library shelf's runs beside the scenarios', and
-    # the runs a person kept from the retired reference entries, a reference
-    # run and the benchmark, as kept (ARTIFACT_MODULE, alpha 2.2 D8).
+    # Proforma's rows list the library shelf's runs alongside the scenarios', and the runs a person
+    # saved from the retired reference entries, a reference run and the benchmark, as kept
+    # (ARTIFACT_MODULE).
     from openferment_core import proforma
     from test_proforma import kept_benchmark_basis, kept_reference_basis
     from test_vessel import keep
@@ -604,11 +601,10 @@ def test_proforma_read_lists_the_library_plants_runs_and_the_runs_kept_from_the_
 
 def test_selling_price_answers_a_retired_id_from_the_run_the_project_kept_from_its_entry(proforma_store,
                                                                                          monkeypatch):
-    # alpha 2.2 D8: with no run of the library plant on its package's own
-    # values kept, a retired entry's id answers from the newest run the
-    # project kept from that entry, its price as the entry named it, and says
-    # the run was kept from a retired entry; the library plant's own id
-    # refuses and names that kept run. The worker is the STAND-IN.
+    # With no run of the library plant on its package's own values kept, a retired entry's id answers
+    # from the newest run the project saved from that entry, its price as the entry named it, and says
+    # the run was saved from a retired entry; the library plant's own id refuses and names that saved
+    # run. The worker is the STAND-IN.
     from openferment_core import proforma
     from test_proforma import kept_benchmark_basis, kept_reference_basis
 
@@ -656,7 +652,7 @@ def test_stream_table_refuses_what_is_not_a_proforma_run_in_words(pool, proforma
     assert other.evidence == [] and other.data is None
 
 
-# ── fermos_simulate (OF-BLD-020 §3.4, D13) ─────────────────────────────
+# ── fermos_simulate ─────────────────────────────
 
 
 @pytest.fixture()
@@ -676,9 +672,8 @@ def fermos_store(tmp_path, monkeypatch):
 
 
 def _kept_start(pool_):
-    """A kept simulation a named person's STAND-IN values made, whose start
-    values a model's simulation takes (`startFrom: simulation:<id>`): the
-    service holds no person's assumption, and x0 and p0 bind from no record."""
+    """A saved simulation a named person's STAND-IN values made, whose start values a model's simulation takes
+    (`startFrom: simulation:<id>`): the service has no person's assumption, and x0 and p0 bind from no record."""
     from openferment_core import fermos
     from openferment_core.models import SimulationRequest
     from test_fermos_bind import typed_in
@@ -753,9 +748,9 @@ def test_fermos_simulate_with_a_parameter_waiting_returns_the_refusals_words_and
 
 
 def test_growth_forecast_keeps_its_forecast_as_a_run_in_its_callers_name_and_audits_it(fermos_store):
-    """Alpha 2.2 D3: a forecast of a kept fit through either tool is one run
-    of the kinetics engine, created by the caller `_actor` names; it is a
-    write, audited, and at the HTTP door it runs for a person ?by= names."""
+    """Alpha 2.2 D3: a forecast of a saved fit through either tool is one run of the kinetics engine, created by
+    the caller `_actor` names; it is a write, audited, and at the HTTP interface it runs for a person ?by=
+    names."""
     import numpy as np
 
     from openferment_core import api, audit, fermos
@@ -779,7 +774,7 @@ def test_growth_forecast_keeps_its_forecast_as_a_run_in_its_callers_name_and_aud
     assert refused.error.startswith("growth_forecast refused: ") and runs.listed("kinetics") == [run]
     client = TestClient(api.app)
     nobody = client.post("/api/tools/growth_forecast", json={"fitArtifactId": fit.kineticArtifactId})
-    assert nobody.status_code == 422 and "this call names nobody" in nobody.json()["detail"]
+    assert nobody.status_code == 422 and "needs the caller's name" in nobody.json()["detail"]
     named = client.post("/api/tools/growth_forecast", params={"by": "Ada Moreno"},
                         json={"fitArtifactId": fit.kineticArtifactId}).json()
     assert named["error"] is None and named["summary"]["artifactId"] == run.id
@@ -789,8 +784,8 @@ def test_growth_forecast_keeps_its_forecast_as_a_run_in_its_callers_name_and_aud
     ({"mu_max": ["nowhere-1"]}, "record nowhere-1, named for mu_max, is not in the evidence pool"),
     ({"mu_max": ["ks1"]}, "record ks1 is a record of monod_ks, and mu_max (maximum specific growth rate) binds from "
                           "growth_rate_mu"),
-    ({"mu_max": ["mu-rej"]}, "record mu-rej, named for mu_max, is kept out by the aggregate gate: rejected"),
-    ({"mu_max": ["mu-cites"]}, "record mu-cites, named for mu_max, is kept out by the aggregate gate: not-primary"),
+    ({"mu_max": ["mu-rej"]}, "record mu-rej, named for mu_max, is excluded from averages: rejected"),
+    ({"mu_max": ["mu-cites"]}, "record mu-cites, named for mu_max, is excluded from averages: not-primary"),
     ({"mu_max": ["mu-odd"]}, "record mu-odd, named for mu_max, is in 'g/L', which units.py does not convert into h⁻¹"),
     ({"mu_max": []}, "recordsByParam names no record for mu_max"),
     ({"mu_max": ["mu1", "mu1"]}, "record mu1 is named twice for mu_max"),
@@ -854,10 +849,9 @@ def test_a_write_action_every_call_refuses_is_described_with_its_refusal_and_no_
 
 
 def test_a_scenario_run_by_a_tool_is_one_row_created_by_its_caller(proforma_store):
-    """proforma_write's run and run_flowsheet keep the one row of the
-    scenario's run (alpha 2.2 D3), created by the caller the tool names: a
-    person at the HTTP door, a model in a loop; the same run asked again is
-    that row, its first asker's."""
+    """proforma_write's run and run_flowsheet keep the only row of the scenario's run, created by the caller the
+    tool names: a person at the HTTP interface, a model in a loop; the same run asked again is that row, its
+    first asker's."""
     from openferment_core import project_state
     from openferment_core.engine import runs
 

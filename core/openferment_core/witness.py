@@ -21,11 +21,11 @@ from `computeRunMetrics` in src/engine/metrics.ts:
 Only papers that have been extracted are scored. A fetched paper the
 extractor has not seen is not a paper it missed everything on.
 
-Candidates on an extracted paper for a field no reference covers are NEW
-records — the project's records growing — and they are not scored: there is
-nothing to score them against until a reviewer types a value. They go to the
-overlay for review (§7). `RunOutput.falsePositives` lists one only after a
-reviewer rejects it; until then the screen says they are unscored.
+Candidates on an extracted paper for a field no reference covers are NEW records — the
+project's records growing — and they are not scored: there is nothing to score them
+against until a reviewer types a value. They go to the overlay for review.
+`RunOutput.falsePositives` lists one only after a reviewer rejects it; until then the
+screen says they are unscored.
 
 Nothing here writes. The run is recomputed from the project's candidates
 against its decisions on every request, so a re-extraction or a review
@@ -148,7 +148,7 @@ def _distance(
 
 
 def _same_family(cu: str, ru: str) -> bool:
-    """Categorical records carry no unit on either side; that is the same family."""
+    """Categorical records have no unit on either side; that is the same family."""
     if not cu and not ru:
         return True
     return same_family(cu, ru)
@@ -168,7 +168,7 @@ def match_run(
     dropped: list[DroppedCandidate] | None = None,
     run: str = RUN,
 ) -> ExtractRun:
-    """One RunOutput over the reference records of `papers` (§6.2).
+    """One RunOutput over the reference records of `papers`.
 
     `papers` is the set of paper ids the extractor has actually run over;
     references on any other paper are left out rather than counted as
@@ -280,17 +280,16 @@ def match_run(
     results = [outcome_for[rec["id"]] for rec in scored_records]
 
     # falsePositives stays empty here on purpose: a candidate no reference
-    # covers is unscored until a reviewer rejects it (§6.2, §7.3) —
-    # `false_positives` below reads those rejections from the decisions.
+    # covers is unscored until a reviewer rejects it — `false_positives` below
+    # reads those rejections from the decisions.
     return ExtractRun(run=run, results=results, falsePositives=[])
 
 
 def false_positives(
     candidates: list[Candidate], decisions: dict[str, ReviewDecision]
 ) -> list[ExtractRunFalsePositive]:
-    """The candidates a reviewer rejected, with the reason (§6.2, §7.3).
-    The only way onto this list: no candidate is a false positive because a
-    score said so, only because a person did."""
+    """The candidates a reviewer rejected, with the reason. The only way onto this list: no
+    candidate is a false positive because a score said so, only because a person did."""
     out: list[ExtractRunFalsePositive] = []
     for c in candidates:
         d = decisions.get(c.id)
@@ -326,12 +325,11 @@ def new_records(
 
 
 def reviewed_records(repo: Any | None = None) -> list[dict[str, Any]]:
-    """Every record a reviewer gave a value of their own, a gold value or a
-    correction, in the project's decisions: the reviewer's value on the
-    candidate's paper and field. What a person typed is independent of the
-    extractor, so a run is scored against it; a record accepted as the
-    extractor wrote it is not, since it would score the extractor against
-    itself."""
+    """Every record a reviewer gave their own value, a gold value or a correction, in the
+    project's decisions: the reviewer's value on the candidate's paper and field. What a
+    person typed is independent of the extractor, so a run is scored against it; a
+    record accepted as the extractor wrote it is not, since it would score the extractor
+    against itself."""
     repo = repo if repo is not None else biorepo.read()
     copies = {c.id: c for c in repo.records}
     out: list[dict[str, Any]] = []
@@ -366,16 +364,14 @@ class Gathered:
 
 
 def _gather() -> Gathered:
-    """Every candidate the extractor produced, plus the copies the decisions
-    keep of the ones a reviewer decided — the same candidate when both exist
-    (ids are content-addressed, so the same id IS the same content), and the
-    only copy where the extraction is gone. The scored papers are the
-    extracted ones alone: a decided candidate does not make its paper a paper
-    the extractor ran over in this project.
+    """Every candidate the extractor produced, plus the copies the decisions keep of the
+    ones a reviewer decided — the same candidate when both exist (ids are
+    content-addressed, so the same id IS the same content), and the only copy where the
+    extraction is gone. The scored papers are the extracted ones only: a decided
+    candidate does not make its paper a paper the extractor ran over in this project.
 
-    A candidate a model wrote by hand is gathered for the overlay, so Guild
-    shows it, and never scored: it makes no paper extracted and is never the
-    extractor's match (OF-BLD-016 §1.R finding 3)."""
+    A candidate a model wrote by hand is gathered for the overlay, so Guild shows it,
+    and never scored: it makes no paper extracted and is never the extractor's match."""
     repo = biorepo.read()
     responses = extract.all_extracted()
     copies = {c.id: c for c in repo.records}

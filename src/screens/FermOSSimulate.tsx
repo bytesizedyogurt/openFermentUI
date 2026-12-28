@@ -1,17 +1,14 @@
-// fermOS → Simulate (OF-BLD-020 §3.3; D1, D2, D5, D6, D14, E.1‴).
+// fermOS → Simulate (D1, D2, D5, D6, D14, E.1‴).
 //
-// WHAT IT DOES. A person chooses a model family (kinetics.py's, each shown
-// with its equations in plain Unicode and one line saying what it is; the
-// light socket is listed and cannot be chosen, in its own words), the strain
-// whose records bind (or every strain on file), the product and the
-// sugar, and where the parameters start from: the records, a fit fermOS
-// keeps, or a kept simulation. The service binds every parameter the family
-// declares (fermos.bind_parameters): a fit a person chose, the records
-// through the aggregate gate, a kept simulation, a named person's value, a
-// stated convention. The parameter panel shows each with its source; what
-// still waits is said above Simulate, which stays disabled until nothing
-// does and says what. Simulate posts the family scope's overrides; the
-// service integrates on scipy and keeps one `fermos.simulation` artifact.
+// WHAT IT DOES. A person chooses a model family (kinetics.py's, each shown with its equations in plain
+// Unicode and one line saying what it is; the light socket is listed and cannot be chosen, in its own
+// words), the strain whose records bind (or every strain on file), the product and the sugar, and where the
+// parameters start from: the records, a fit fermOS keeps, or a saved simulation. The service binds every
+// parameter the family declares (fermos.bind_parameters): a fit a person chose, the records through the
+// aggregate gate, a saved simulation, a named person's value, a stated convention. The parameter panel shows
+// each with its source; what still waits is said above Simulate, which stays disabled until nothing does and
+// says what. Simulate posts the family scope's overrides; the service integrates on scipy and keeps one
+// `fermos.simulation` artifact.
 //
 // D1, AMENDED. A fit takes only a deposition's measurements. A simulation
 // may take records, fits, artifacts, a person's assumptions and stated
@@ -20,20 +17,16 @@
 // to be a measurement: its curves are computed lines (TimeCourse), and the
 // card above the figure says what it was built from.
 //
-// THE RESULT. The time course (every state; the volume where it varies; the
-// oxygen uptake rate on the second axis), the end state (final titre, yield
-// achieved, productivity, the hour the sugar runs out; for a chemostat its
-// steady state too: X, S, P and D·P, or washout, whether washout is a second
-// stable state, and which one the run reached, each the service's number,
-// OF-BLD-020 §3.R findings 1 and 17), the ceiling card (Yp/s
-// beside each geneOS ceiling the service read for the strain's host models:
-// flagged when above, never clamped, D11), the parameters with their sources
-// and intervals, and the basis. From there: Fit this family to a deposition
-// (Fits, with the family chosen), Design the vessel (fermOS → Vessel), Use as
-// a train's inlet (OF-BLD-020 §6.2: pureOS → Builder opens a new train whose
-// inlet is this simulation's broth at harvest, which the service reads from
-// the kept series), and Send to Proforma (the OF-BLD-019 §5.1 bridge, which
-// reads a simulation's end state as it reads a fit's forecast).
+// THE RESULT. The time course (every state; the volume where it varies; the oxygen uptake rate on the second
+// axis), the end state (final titre, yield achieved, productivity, the hour the sugar runs out; for a
+// chemostat its steady state too: X, S, P and D·P, or washout, whether washout is a second stable state, and
+// which one the run reached, each the service's number), the ceiling card (Yp/s alongside each geneOS
+// ceiling the service read for the strain's host models: flagged when above, never clamped, D11), the
+// parameters with their sources and intervals, and the basis. From there: Fit this family to a deposition
+// (Fits, with the family chosen), Design the vessel (fermOS → Vessel), Use as a train's inlet (pureOS →
+// Builder opens a new train whose inlet is this simulation's broth at harvest, which the service reads from
+// the saved series), and Send to Proforma (the OF-BLD-019 §5.1 bridge, which reads a simulation's end state
+// as it reads a fit's forecast).
 //
 // THE SCREEN COMPUTES NOTHING. Every number here is the service's answer or
 // the person's override; the CSVs export the artifact's own numbers. No
@@ -218,7 +211,7 @@ function EndState({ r }: { r: SimulationResult }) {
       <h3 className="font-medium text-body mb-1">At harvest</h3>
       <ul className="text-body space-y-0.5">
         <li>
-          Final titre: <span className="font-num" data-testid="simulation-titre">{r.finalTitre == null ? '—' : fmt(r.finalTitre, 4)}</span> {r.finalTitre == null ? 'the family keeps no product' : conc}
+          Final titre: <span className="font-num" data-testid="simulation-titre">{r.finalTitre == null ? '—' : fmt(r.finalTitre, 4)}</span> {r.finalTitre == null ? 'this model family has no product' : conc}
         </li>
         <li>
           Yield achieved: <span className="font-num" data-testid="simulation-yield">{r.yieldAchieved == null ? '—' : fmt(r.yieldAchieved, 4)}</span> g g⁻¹, product made over
@@ -255,7 +248,7 @@ function CeilingCard({ r }: { r: SimulationResult }) {
   const c = r.ceiling;
   return (
     <section className="card p-3" aria-label="Yield beside the ceiling" data-testid="simulation-ceiling" data-flagged={c?.flagged ? 'true' : 'false'}>
-      <h3 className="font-medium text-body mb-1">Yp/s beside the geneOS ceiling</h3>
+      <h3 className="font-medium text-body mb-1">Yp/s next to the geneOS ceiling</h3>
       {!c ? (
         <p className="text-caption text-ink-soft">
           No ceiling is read beside this simulation: the service reads one when a strain, a product and a sugar are all named, and geneOS
@@ -372,7 +365,7 @@ export default function FermOSSimulate() {
   const [strain, setStrain] = useState<string>(route.query.get('strain') ?? '');
   // The products this build has words for (lib/geneos.ts's PRODUCT_WORDS).
   const products = useMemo(() => Object.keys(PRODUCT_WORDS), []);
-  // null: nobody has chosen, so the family's own default; '': None named, chosen (OF-BLD-020 §3.R, finding 14).
+  // null: nobody has chosen, so the family's own default; '': None named, chosen.
   const [product, setProduct] = useState<string | null>(route.query.get('product'));
   const [sugar, setSugar] = useState<string>(route.query.get('sugar') ?? 'glucose');
   const queryStart = route.query.get('start');
@@ -428,7 +421,7 @@ export default function FermOSSimulate() {
   // The family's own specs name the unit each override is sent in (lib/params.ts, `inputsOf`).
   const specs = chosen?.specs ?? [];
 
-  // The fits and kept simulations to start from, asked when that start is chosen.
+  // The fits and saved simulations to start from, asked when that start is chosen.
   useEffect(() => {
     if (start === 'records') return;
     const ctrl = new AbortController();
@@ -483,8 +476,8 @@ export default function FermOSSimulate() {
 
   const label = (key: string) => specs.find((s) => s.key === key)?.label ?? key;
   const waiting = binding?.waiting ?? [];
-  // §8.R (findings 12, 14): what the family would refuse though nothing
-  // waits holds the button, in the run's own words (fermos.run_refusal).
+  // What the family would refuse though nothing waits holds the button, in the run's own words
+  // (fermos.run_refusal).
   const refused = binding?.refused ?? null;
   const canRun = !!ask && ready && !!binding && waiting.length === 0 && !refused && !busy;
 
@@ -558,7 +551,7 @@ export default function FermOSSimulate() {
             <select className="input" aria-label="Start from" value={start} onChange={(e) => setStart(e.target.value as Start)} data-testid="simulate-start">
               <option value="records">Records</option>
               <option value="fit">A fit</option>
-              <option value="simulation">A kept simulation</option>
+              <option value="simulation">A saved simulation</option>
             </select>
           </label>
           {start === 'fit' && fits && fits.length > 0 && (
@@ -637,7 +630,7 @@ export default function FermOSSimulate() {
       {chosen && ready && (
         <div className="space-y-2" data-testid="simulate-run">
           {bindProblem && <Callout kind="warn">{bindProblem}</Callout>}
-          {!binding && !bindProblem && <p className="text-caption text-ink-soft">Asking the service what waits…</p>}
+          {!binding && !bindProblem && <p className="text-caption text-ink-soft">Checking what is missing…</p>}
           {binding && waiting.length > 0 && (
             <div className="text-caption" data-testid="simulate-waiting" data-keys={waiting.join(',')}>
               <p className="font-medium text-signal-warn">
@@ -650,7 +643,7 @@ export default function FermOSSimulate() {
                   </li>
                 ))}
               </ul>
-              <p className="text-ink-soft mt-1">Type each in the panel, kept beside your name, or choose a strain, sugar or fit whose records bind it.</p>
+              <p className="text-ink-soft mt-1">Type each one in the panel, saved with your name, or choose a strain, sugar or fit whose records provide it.</p>
             </div>
           )}
           {binding && waiting.length === 0 && refused && (
@@ -692,7 +685,7 @@ export default function FermOSSimulate() {
             <a className="btn" href={href(vesselPath(result.artifactId))} data-testid="simulation-vessel-link">
               Design the vessel
             </a>
-            {/* OF-BLD-020 §6.2: the broth that leaves fermOS is the stream that enters pureOS. */}
+            {/* The broth that leaves fermOS is the stream that enters pureOS. */}
             <a className="btn" href={href(builderInletPath({ kind: 'simulation', id: result.artifactId }))} data-testid="simulation-train-inlet">
               Use as a train&rsquo;s inlet
             </a>

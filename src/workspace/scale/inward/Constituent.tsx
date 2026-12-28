@@ -1,5 +1,5 @@
-// One constituent of a stream: its structure where one is known, what the record says of it, and the properties of the
-// pure chemical, each with the method it comes from and the temperature it is given at.
+// One constituent of a stream: its structure where one is known, what the record says about it, and the properties of
+// the pure chemical, each with the method it comes from and the temperature it is given at.
 import { inUnits } from '../../format';
 import { useSheet } from '../../state';
 import type { Schematic } from '../types';
@@ -32,7 +32,7 @@ export function ConstituentCard(p: Schematic) {
   if (c.registryId) identity.push(['CAS number', c.registryId]);
   if (c.molarMass !== null) identity.push(['Molar mass', say({ value: c.molarMass, unit: 'g/mol' }, units)]);
 
-  // The right half: what the record says of it here, the properties, and what is missing.
+  // The right half: what the record says about it here, the properties, and what is missing.
   const x = beside ? cardW + 34 : 0;
   const room = w - x;
   const used = wrap(inUnits(c.usedBy, units), 13, room, 7);

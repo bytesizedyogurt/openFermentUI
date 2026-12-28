@@ -1,11 +1,10 @@
 """One parameter panel, declared in Python.
 
-Every model family, vessel design, catalogue unit and shelf flowsheet
-declares its parameters once, as `ParameterSpec`s (models.py; the browser
-reads the generated twin, src/lib/params.ts). This module resolves them to
-`ParameterValue`s, each naming where its value came from, and turns a
-person's change into a named assumption. The browser renders what it is
-served; no screen writes a form for a parameter of its own.
+Every model family, vessel design, catalogue unit and shelf flowsheet declares its
+parameters once, as `ParameterSpec`s (models.py; the browser reads the generated twin,
+src/lib/params.ts). This module resolves them to `ParameterValue`s, each naming where
+its value came from, and turns a person's change into a named assumption. The browser
+renders what it is served; no screen writes a form for its own parameter.
 
     parse_scope(scope)        what a scope names, or the refusal in words:
                                 fermos:family:<family id>
@@ -14,37 +13,32 @@ served; no screen writes a form for a parameter of its own.
                                 pureos:unit:<train id>:<unit id>
                                 proforma:<scenario id>
     overrides_of(scope, inputs, units)
-                              the values a request sets, each a typed
-                              quantity with its origin (an EngineInput), as
-                              the Overrides of the scope a resolver takes
-                              (basis.override_of), each in its parameter's
-                              unit, a deposition's reading looked up in the
-                              project's depositions first (basis.resolved);
-                              refused in words where one cannot stand
+                              the values a request sets, each a typed quantity with its
+                              origin (an EngineInput), as the Overrides of the scope a
+                              resolver takes (basis.override_of), each in its
+                              parameter's unit, a deposition's reading looked up in the
+                              project's depositions first (basis.resolved); refused with
+                              a message where one cannot stand
     resolve(specs, sources, overrides, by=None)
-                              each spec's value: an Override for its key wins
-                              over everything (an `assumption` by the person)
-                              where the spec's rule takes a person's value
-                              (`checked`; §2.R), its interval's empty end the
-                              value itself when one end is typed (`held`);
-                              else the first entry of its `sourceRule` with a
-                              candidate (fit, record:<field>, artifact,
-                              simulation, assumption, convention,
-                              library-default); else it waits, and its detail
-                              names what would bind it
-    bounds_check(spec, value) the warning in words when a value lies outside
-                              the spec's bounds; the value is kept, never
-                              clamped (D4)
-    limits_check(spec, value) the refusal in words when a value cannot be one
-                              of the input's at all; every door calls it
-                              before anything runs
+                              each spec's value: an Override for its key wins over
+                              everything (an `assumption` by the person) where the
+                              spec's rule takes a person's value (`checked`), its
+                              interval's empty end the value itself when one end is
+                              typed (`held`); else the first entry of its `sourceRule`
+                              with a candidate (fit, record:<field>, artifact,
+                              simulation, assumption, convention, library-default); else
+                              it waits, and its detail names what would bind it
+    bounds_check(spec, value) the warning with a message when a value lies outside
+                              the spec's bounds; the value is kept, never clamped
+    limits_check(spec, value) the refusal with a message when a value cannot be one
+                              of the input's at all; every interface calls it before
+                              anything runs
     basis_inputs(specs, values)
-                              one BasisInput per value with its source; an
-                              override is an `assumption` naming the person
-                              and what it rests on, so `basis_provenance`
-                              makes the artifact `assumed` (E.2‴), or a
-                              `deposition` naming the reading it is, so a run
-                              resting on readings and records is `measured`
+                              one BasisInput per value with its source; an override is
+                              an `assumption` naming the person and what it depends on,
+                              so `basis_provenance` makes the artifact `assumed` (E.2‴),
+                              or a `deposition` naming the reading it is, so a run
+                              depending on readings and records is `measured`
     register(kind, provider, static=None)
                               a scope kind's provider: given the scope's ids
                               and the resolve request it returns
@@ -52,46 +46,39 @@ served; no screen writes a form for a parameter of its own.
                               every spec it can name without a request, for
                               `check()`
     scope(name, req) / resolve_scope(name, req)
-                              GET /api/params/{scope} and
-                              POST /api/params/{scope}/resolve, whose values
-                              arrive as typed quantities with their origins,
-                              each laid on as an Override of the scope the
-                              route names: they integrate
-                              nothing and keep nothing. A `proforma:` scope
-                              binds only and starts no worker; a
-                              `fermos:vessel:` scope reads BioSTEAM's defaults
-                              through the Proforma worker, once per process,
-                              and so starts the worker when it is cold (below)
+                              GET /api/params/{scope} and POST /api/params/{scope}/resolve,
+                              whose values arrive as typed quantities with their origins,
+                              each laid on as an Override of the scope the route names: they
+                              integrate nothing and save nothing. A `proforma:` scope binds
+                              only and starts no worker; a `fermos:vessel:` scope reads
+                              BioSTEAM's defaults through the Proforma worker, once per
+                              process, and so starts the worker when it is cold (below)
     check()                   every statically named spec has a written
-                              boundsReason (D4); test_params holds it
+                              boundsReason; test_params holds it
 
-This module registers the `proforma` provider; vessel.py registers
-`fermos-vessel`, imported on first need
-(`PROVIDER_MODULES`). The vessel scope's values are BioSTEAM's own defaults,
-read in the Proforma worker, so a read of it starts the worker when it is
-cold (and keeps its answer for the process's life). Its scope is
-`proforma:<scenario id>`: a BioSTEAM scenario the project keeps, whose
-flowsheet `proforma.held_scenarios` names, or one not yet saved, which names
-its shelf flowsheet in the request. Its specs are the flowsheet's
-`FlowsheetInput`s; its values are what `proforma.bound` binds (records
-through the aggregate gate, the fermOS fits a person chose), called, never
-copied. OF-BLD-020 §3.1 registers `fermos-family`
-(`fermos:family:<family id>`): a kinetics family's specs, bound from a
-person's overrides and the family's stated conventions (fermos.py). §4.1
-registers `fermos-vessel`. §3.3 registers `fermos-forecast`
-(`fermos:forecast:<kinetic fit artifact id>`): a logistic_v0 fit's start
-values and run length, which a forecast takes from the fitted run unless a
-person names others. §5.1 registers `pureos-unit` in pureos/catalogue.py
-(`pureos:unit:<train id>:<unit id>`, the unit's type named by the request's
-`unitType` until trains are kept): a catalogue entry's specs, each value the
-class's own default read in the Proforma worker (so a read may start it, once
-per process and type), or waiting for a record or a named person.
+This module registers the `proforma` provider; vessel.py registers `fermos-vessel`,
+imported on first need (`PROVIDER_MODULES`). The vessel scope's values are BioSTEAM's
+own defaults, read in the Proforma worker, so a read of it starts the worker when it is
+cold (and keeps its answer for the process's life). Its scope is `proforma:<scenario
+id>`: a BioSTEAM scenario the project keeps, whose flowsheet `proforma.held_scenarios`
+names, or one not yet saved, which names its shelf flowsheet in the request. Its specs
+are the flowsheet's `FlowsheetInput`s; its values are what `proforma.bound` binds
+(records through the aggregate gate, the fermOS fits a person chose), called, never
+copied. OF-BLD-020 §3.1 registers `fermos-family` (`fermos:family:<family id>`): a
+kinetics family's specs, bound from a person's overrides and the family's stated
+conventions (fermos.py). §4.1 registers `fermos-vessel`. §3.3 registers
+`fermos-forecast` (`fermos:forecast:<kinetic fit artifact id>`): a logistic_v0 fit's
+start values and run length, which a forecast takes from the fitted run unless a person
+names others. §5.1 registers `pureos-unit` in pureos/catalogue.py (`pureos:unit:<train
+id>:<unit id>`, the unit's type named by the request's `unitType` until trains are
+saved): a catalogue entry's specs, each value the class's own default read in the
+Proforma worker (so a read may start it, once per process and type), or waiting for a
+record or a named person.
 
-Rule 1 holds here: no value in this file. A bound is a convention with its
-reason written beside it (a physical limit: nothing negative, a share between
-none and the whole); a value comes from a record, a fit, a kept artifact, a
-stated convention, a library's own default read from its code, or a named
-person.
+Rule 1 holds here: no value in this file. A bound is a convention with its reason
+written alongside it (a physical limit: nothing negative, a share between none and the
+whole); a value comes from a record, a fit, a saved artifact, a stated convention, a
+library's own default read from its code, or a named person.
 """
 from __future__ import annotations
 
@@ -127,7 +114,7 @@ class ScopeUnknown(LookupError):
 # ── scopes ─────────────────────────────────────────────────────────────
 
 # An id inside a scope: letters, digits, dots, dashes and underscores, so a
-# colon always separates and a scope never carries a path or a space.
+# colon always separates and a scope never has a path or a space.
 _ID = r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}"
 _FORMS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("fermos-family", re.compile(rf"fermos:family:({_ID})")),
@@ -138,9 +125,9 @@ _FORMS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 SCOPE_WORDS = ("fermos:family:<family id>, fermos:vessel:<simulation artifact id>, "
                "fermos:forecast:<kinetic fit artifact id>, pureos:unit:<train id>:<unit id> or proforma:<scenario id>")
-# The scope kinds whose panel offers a deposition's reading on a row (alpha
-# 2.2 E.17; ADR-006's note): their waiting values name a reading among what
-# would bind them (`_waiting_words`).
+# The scope kinds whose panel offers a deposition's reading on a row (ADR-006's
+# note): their waiting values name a reading among what would bind them
+# (`_waiting_words`).
 READINGS_OFFERED = ("proforma",)
 
 KIND_WORDS = {
@@ -153,7 +140,7 @@ KIND_WORDS = {
 
 
 def parse_scope(scope: str) -> tuple[str, tuple[str, ...]]:
-    """The kind a scope names and its ids, or the refusal in words."""
+    """The kind a scope names and its ids, or the refusal with a message."""
     text = scope if isinstance(scope, str) else ""
     for kind, form in _FORMS:
         m = form.fullmatch(text)
@@ -177,15 +164,13 @@ def scope_name(kind: str, *ids: str) -> str:
 
 
 class Provided(NamedTuple):
-    """What a provider gives for one scope. `sources` maps each parameter
-    key to a dict from a sourceRule entry to the candidate value that entry
-    found (or None); a provider may add a `"waiting"` candidate whose detail
-    says why nothing bound. `basis`, when a provider gives it, is what a run
-    of the scope adds to its basis for the request's overrides, built by the
-    function the run builds them with (OF-BLD-020 §2.R: Proforma's run writes
-    every override's value, low and high and the line saying it set values);
-    without it the resolve takes `basis_inputs` over the overridden values,
-    which is how the vessel builds its own."""
+    """What a provider gives for one scope. `sources` maps each parameter key to a dict from a
+    sourceRule entry to the candidate value that entry found (or None); a provider may add a
+    `"waiting"` candidate whose detail says why nothing bound. `basis`, when a provider gives
+    it, is what a run of the scope adds to its basis for the request's overrides, built by
+    the function the run builds them with (Proforma's run writes every override's value, low
+    and high and the line saying it set values); without it the resolve takes `basis_inputs`
+    over the overridden values, which is how the vessel builds its own."""
 
     title: str
     specs: list[ParameterSpec]
@@ -193,13 +178,12 @@ class Provided(NamedTuple):
     notes: list[str]
     basis: list[BasisInput] | None = None
     # The keys the resolved values leave unread, each with why in words (a
-    # fed-batch's mu_set under a constant feed): such a key waits for
-    # nothing, and is served `not-read` (OF-BLD-020 §3.R, finding 16).
+    # fed-batch's mu_set under a constant feed): such a key waits for nothing,
+    # and is served `not-read`.
     unread: Callable[[list[ParameterValue]], dict[str, str]] | None = None
     # What a run of these resolved values would be refused for though nothing
-    # waits, in the run's own words, or None: the resolve refuses with it
-    # (a 422), by the function the run refuses with (OF-BLD-020 §8.R,
-    # finding 14).
+    # waits, in the run's own words, or None: the resolve refuses with it (a
+    # 422), by the function the run refuses with.
     refuses: Callable[[list[ParameterValue]], str | None] | None = None
 
 
@@ -220,10 +204,10 @@ def register(kind: str, provider: Provider, static: Static | None = None) -> Non
         _STATIC[kind] = static
 
 
-# The modules that register a provider beside this one (they import this
-# module, so they are imported here on first need, never at the top):
-# fermOS's vessel (OF-BLD-020 §4.1) and pureOS's unit catalogue (§5.1), whose
-# module imports no BioSTEAM at its top.
+# The modules that register a provider alongside this one (they import this
+# module, so they are imported here on first need, never at the top): fermOS's
+# vessel and pureOS's unit catalogue, whose module imports no BioSTEAM at its
+# top.
 PROVIDER_MODULES = ("vessel", "pureos.catalogue")
 
 
@@ -260,8 +244,8 @@ def _not_read(got: Provided, values: list[ParameterValue]) -> list[ParameterValu
 
 
 def scope(name: str, req: ParamResolveRequest | None = None) -> ParamScope:
-    """GET /api/params/{scope}: the scope's specs and their values as the
-    service binds them now, with no override (the service keeps none)."""
+    """GET /api/params/{scope}: the scope's specs and their values as the service binds them
+    now, with no override (the service has none)."""
     req = (req or ParamResolveRequest()).model_copy(update={"inputs": []})
     kind, got = _provided(name, req)
     values = _not_read(got, resolve(got.specs, got.sources, [], readings=kind in READINGS_OFFERED))
@@ -270,13 +254,12 @@ def scope(name: str, req: ParamResolveRequest | None = None) -> ParamScope:
 
 
 def resolve_scope(name: str, req: ParamResolveRequest) -> ParamResolveResult:
-    """POST /api/params/{scope}/resolve: the values with the ones a person
-    or a model sets laid on, each the Override of this scope its typed
-    quantity converts to (`overrides_of`, in its parameter's unit), what
-    those would add to a run's basis, and every value outside its bounds,
-    in words. A provider that binds on the values set converts them at its
-    own door, with its own units, as a run of the scope does. Runs nothing
-    and keeps nothing."""
+    """POST /api/params/{scope}/resolve: the values with the ones a person or a model sets laid
+    on, each the Override of this scope its typed quantity converts to (`overrides_of`, in
+    its parameter's unit), what those would add to a run's basis, and every value outside its
+    bounds, with the reason. A provider that binds on the values set converts them at its own
+    interface, with its own units, as a run of the scope does. Runs nothing and saves
+    nothing."""
     kind, got = _provided(name, req)
     overrides = overrides_of(name, req.inputs, units_of(got.specs))
     values = _not_read(got, resolve(got.specs, got.sources, overrides, readings=kind in READINGS_OFFERED))
@@ -298,14 +281,13 @@ def units_of(specs: Iterable[ParameterSpec]) -> dict[str, str]:
 
 
 def overrides_of(scope: str, inputs: Iterable[EngineInput], units: Mapping[str, str]) -> list[Override]:
-    """The values a request sets, each the Override of `scope` its resolver
-    takes (basis.override_of), in the unit of the parameter its name keys
-    (`units`, key to unit), a deposition's reading looked up in the
-    project's depositions and set in that unit (basis.resolved). A name the
-    scope has no parameter for, a value its parameter cannot take as an
-    Override and a reading the lookup refuses are refused in words
-    (ParamRefused); `checked` holds what is left to every rule a person's
-    value meets."""
+    """The values a request sets, each the Override of `scope` its resolver takes
+    (basis.override_of), in the unit of the parameter its name keys (`units`, key to
+    unit), a deposition's reading looked up in the project's depositions and set in that
+    unit (basis.resolved). A name the scope has no parameter for, a value its parameter
+    cannot take as an Override and a reading the lookup refuses are refused with a
+    message (ParamRefused); `checked` holds what is left to every rule a person's value
+    meets."""
     from .basis import InputRefused, override_of
 
     out: list[Override] = []
@@ -332,9 +314,9 @@ def _is_number(v: Any) -> bool:
 
 
 def bounds_check(spec: ParameterSpec, value: Any, low: float | None = None, high: float | None = None) -> str | None:
-    """Words when a value, or the low or high end of its interval, lies
-    outside the spec's bounds; None inside them, for a word, and for a spec
-    with no bounds. The value is kept as given (D4)."""
+    """Words when a value, or the low or high end of its interval, lies outside the spec's
+    bounds; None inside them, for a word, and for a spec with no bounds. The value is saved
+    as given."""
     if spec.min is None and spec.max is None:
         return None
     unit = f" {spec.unit}" if spec.unit else ""
@@ -371,12 +353,11 @@ def limits_check(spec: ParameterSpec, value: Any) -> str | None:
 
 
 def _waiting_words(spec: ParameterSpec, *, readings: bool = False) -> str:
-    """What would bind a value that waits, in words. `readings` for a panel
-    that offers a deposition's reading on the row (a Proforma scenario's,
-    alpha 2.2 E.17): its rule's entry for a value set for the run names a
-    model's estimate and a reading beside a person's assumption, as
-    ParameterRow's `ruleWords` names them. Every other panel's words stand
-    as they were, held in the outputs a kinetics run keeps
+    """What would bind a value that waits, with the reason. `readings` for a panel that
+    offers a deposition's reading on the row (a Proforma scenario's): its rule's entry
+    for a value set for the run names a model's estimate and a reading alongside a
+    person's assumption, as ParameterRow's `ruleWords` names them. Every other panel's
+    words stand as they were, held in the outputs a kinetics run keeps
     (`core/tests/test_engine_pins.py`)."""
     parts = []
     fields = [e.split(":", 1)[1] for e in spec.sourceRule if e.startswith("record:")]
@@ -399,9 +380,9 @@ def _waiting_words(spec: ParameterSpec, *, readings: bool = False) -> str:
 
 
 def unstamped(o: Override) -> str | None:
-    """Why an override cannot stand for want of when it was typed, or None:
-    the panel's resolve and a run refuse it in these words alike (§2.R,
-    finding 5: the run kept one, and its basis named no day)."""
+    """Why an override cannot stand for want of when it was typed, or None: the panel's
+    resolve and a run refuse it in these words alike (finding 5: the run kept one, and
+    its basis named no day)."""
     return None if (o.at or "").strip() else f"the override of {o.key} says when it was typed"
 
 
@@ -417,8 +398,8 @@ def held(value: Any, low: float | None, high: float | None) -> tuple[float | Non
 
 
 def _takes_no_person(spec: ParameterSpec) -> str:
-    """The refusal of an override of a parameter whose rule takes no named
-    person's value, naming what the rule takes (§2.R, findings 2 and 18)."""
+    """The refusal of an override of a parameter whose rule takes no named person's value,
+    naming what the rule takes."""
     if "convention" in spec.sourceRule:
         stated = f", {spec.convention}," if spec.convention is not None else ""
         return (f"{spec.key} is a convention{stated} that every run states in its basis, and takes no person's value: "
@@ -430,10 +411,9 @@ def _takes_no_person(spec: ParameterSpec) -> str:
 
 
 def _checked(spec: ParameterSpec, o: Override, by: str | None) -> Override:
-    """An override that can stand, with the person named and its interval
-    as `held` reads it, or the refusal. A deposition's reading stands where
-    a person's value does, a value this run sets (basis.is_set), named by
-    the person who deposited it."""
+    """An override that can stand, with the person named and its interval as `held` reads it, or
+    the refusal. A deposition's reading is where a person's value does, a value this run sets
+    (basis.is_set), named by the person who deposited it."""
     from .biorepo import reviewer_refusal
 
     if "assumption" not in spec.sourceRule:
@@ -445,10 +425,9 @@ def _checked(spec: ParameterSpec, o: Override, by: str | None) -> Override:
         if not name or any(not ch.isprintable() for ch in name):
             raise ParamRefused(f"the estimate of {spec.key} names the model that made it, on one line")
     elif o.origin == "measurement":
-        # A reading names the person who deposited it, as its deposition's
-        # row keeps them (measurements.py), a person's name held as a
-        # person's assumption holds one; the person who sends the run names
-        # someone else.
+        # A reading names the person who deposited it, as its deposition's row stores them
+        # (measurements.py), a person's name held as a person's assumption has one; the
+        # person who sends the run names someone else.
         from .measurements import unnamed
 
         name = (o.by or "").strip()
@@ -514,13 +493,12 @@ def _first(spec: ParameterSpec, cands: Mapping[str, ParameterValue | None], *, r
 
 
 def checked(specs: list[ParameterSpec], overrides: Iterable[Override] | None, by: str | None = None) -> dict[str, Override]:
-    """A scope's overrides that can stand, by key, each with its person named
-    and its interval as `held` reads it; or the refusal in words: a key the
-    scope does not have, a key twice, a parameter whose rule takes no named
-    person's value, no person, no time, words where a number is needed, a
-    choice not offered, a value outside its own low and high. `resolve` reads
-    them through this, and a provider that binds with them (Proforma's) reads
-    them through this first, so both refuse alike."""
+    """A scope's overrides that can stand, by key, each with its person named and its
+    interval as `held` reads it; or the refusal with a message: a key the scope does not
+    have, a key twice, a parameter whose rule takes no named person's value, no person,
+    no time, words where a number is needed, a choice not offered, a value outside its
+    own low and high. `resolve` reads them through this, and a provider that binds with
+    them (Proforma's) reads them through this first, so both refuse alike."""
     by_key: dict[str, ParameterSpec] = {}
     for spec in specs:
         if spec.key in by_key:
@@ -538,15 +516,14 @@ def checked(specs: list[ParameterSpec], overrides: Iterable[Override] | None, by
 
 def resolve(specs: list[ParameterSpec], sources: Mapping[str, Mapping[str, ParameterValue | None]],
             overrides: Iterable[Override] | None, by: str | None = None, *, readings: bool = False) -> list[ParameterValue]:
-    """Each spec's value. An Override for its key wins over every source and
-    becomes an `assumption` by the person it names (or by `by`, when it names
-    nobody; with neither it is refused), where the spec's rule takes a named
-    person's value (`checked`). Otherwise the first entry of the spec's
-    `sourceRule` with a candidate in `sources` wins, its origin the entry's;
-    "convention" falls back on the spec's stated convention, with its note as
-    the reason. With none, the value waits and says what would bind it
-    (`readings` for a panel that offers a reading, `_waiting_words`).
-    Every value outside the bounds is kept and flagged."""
+    """Each spec's value. An Override for its key wins over every source and becomes an
+    `assumption` by the person it names (or by `by`, when it names nobody; with neither
+    it is refused), where the spec's rule takes a named person's value (`checked`).
+    Otherwise the first entry of the spec's `sourceRule` with a candidate in `sources`
+    wins, its origin the entry's; "convention" falls back on the spec's stated
+    convention, with its note as the reason. With none, the value waits and says what
+    would bind it (`readings` for a panel that offers a reading, `_waiting_words`).
+    Every value outside the bounds is saved and flagged."""
     given = checked(specs, overrides, by)
     out = []
     for spec in specs:
@@ -561,17 +538,16 @@ def resolve(specs: list[ParameterSpec], sources: Mapping[str, Mapping[str, Param
 
 
 def basis_inputs(specs: list[ParameterSpec], values: Iterable[ParameterValue]) -> list[BasisInput]:
-    """What a run's basis takes from these values (E.2‴): one input a value,
-    named by its key, in its spec's unit, with its source; `<key> low` and
-    `<key> high` beside it when it has an interval. An override's source is
-    the one its origin names (basis.override_source): an `assumption` naming
-    the person and what it rests on, or a model's estimate, either of which
-    makes the artifact `assumed` (`basis_provenance`); or a deposition's
-    reading naming the reading and who deposited it, which makes an artifact
-    resting on no assumption `measured`. A value bound to records
-    is the statistic of those records (a `convention`), with one
-    `<key> record` input per record naming it as its `record` source, so the
-    records' own provenance enters. A waiting value adds nothing."""
+    """What a run's basis takes from these values (E.2‴): one input a value, named by its
+    key, in its spec's unit, with its source; `<key> low` and `<key> high` alongside it
+    when it has an interval. An override's source is the one its origin names
+    (basis.override_source): an `assumption` naming the person and what it depends on,
+    or a model's estimate, either of which makes the artifact `assumed`
+    (`basis_provenance`); or a deposition's reading naming the reading and who deposited
+    it, which makes an artifact depending on no assumption `measured`. A value bound to
+    records is the statistic of those records (a `convention`), with one `<key> record`
+    input per record naming it as its `record` source, so the records' own provenance
+    enters. A waiting value adds nothing."""
     unit = {s.key: s.unit for s in specs}
     out: list[BasisInput] = []
     for v in values:
@@ -599,8 +575,8 @@ _GROUPS = {"process": "Process", "economic": "Economics", "convention": "Convent
 
 
 def _bounds(info: FlowsheetInfo, fi: FlowsheetInput, convention: Any) -> tuple[float | None, float | None, str]:
-    """A flowsheet input's bounds and their reason (D4): a physical limit. A
-    record field carries no range (alpha 2.0, ADR-010)."""
+    """A flowsheet input's bounds and their reason: a physical limit. A record field has no
+    range (alpha 2.0, ADR-010)."""
     if fi.kind == "convention" and convention is not None and not _is_number(convention):
         return None, None, "a convention stated in words: it takes no number, so it has no bounds"
     if fi.dimension == "fraction":
@@ -636,9 +612,9 @@ def flowsheet_specs(info: FlowsheetInfo) -> list[ParameterSpec]:
             convention = stated.get(fi.name)
             group = _GROUPS[fi.kind]
         else:
-            # A fermOS fit or a kept simulation a person chose (§8.R: a
-            # simulation is served as one, never as a fit); a composite's
-            # vessel design for the scale it was designed at (§6.1).
+            # A fermOS fit or a saved simulation a person chose (a simulation is served as
+            # one, never as a fit); a composite's vessel design for the scale it was designed
+            # at.
             from . import composite
 
             rule = (["fit", "simulation"] if fi.key in proforma.FIT_KEYS else []) + [f"record:{f}" for f in fi.fields] + ["assumption"]
@@ -679,15 +655,15 @@ def _input_sources(inp, pool, feed: str) -> dict[str, ParameterValue | None]:
     if inp.binding == "artifact":
         aid = inp.source.id if inp.source else None
         if proforma.artifact_tool(aid) == "fermos.vessel":
-            # OF-BLD-020 §6.1: a composite's vessel design gives the plant
-            # scale it was designed at; an artifact, never a fit.
+            # A composite's vessel design gives the plant scale it was designed
+            # at; an artifact, never a fit.
             detail = (inp.source.note if inp.source and inp.source.note else "the vessel design the scenario names") + tail
             return {"artifact": ParameterValue(key=inp.key, value=inp.value, low=inp.low, high=inp.high,
                                                source=inp.source, origin="artifact", detail=detail)}
         if proforma.artifact_tool(aid) == "fermos.simulation":
-            # §8.R (findings 0, 5, 11): a kept simulation is no fit, and no
-            # run identified anything in it; it is served as a simulation,
-            # identified null (D2), its basis naming each parameter's source.
+            # A saved simulation is no fit, and no run identified anything in
+            # it; it is served as a simulation, identified null, its basis
+            # naming each parameter's source.
             detail = (inp.source.note if inp.source and inp.source.note else "a fermOS simulation a person chose") + tail
             return {"simulation": ParameterValue(key=inp.key, value=inp.value, low=inp.low, high=inp.high,
                                                  source=inp.source, origin="simulation", identified=None, detail=detail)}
@@ -703,8 +679,8 @@ def _input_sources(inp, pool, feed: str) -> dict[str, ParameterValue | None]:
 
 
 def feed_words(flowsheet: str) -> str:
-    """The feed a flowsheet's records must name, as its left-out line says it
-    (§2.R, finding 15): the ethanol flowsheet's glucose (FEED_CARBON)."""
+    """The feed a flowsheet's records must name, as its left-out line says it: the ethanol
+    flowsheet's glucose (FEED_CARBON)."""
     from . import proforma
 
     if flowsheet in proforma.FEED_CARBON:
@@ -719,7 +695,7 @@ def _proforma(ids: tuple[str, ...], req: ParamResolveRequest) -> Provided:
     (scenario_id,) = ids
     held = {s["id"]: s for s in proforma.held_scenarios()}
     if scenario_id not in held and not req.flowsheet:
-        raise ScopeUnknown(f"there is no scenario {scenario_id}: the scenarios this project keeps are "
+        raise ScopeUnknown(f"there is no scenario {scenario_id}: this project's scenarios are "
                            f"{', '.join(held) or 'none'}, and a scenario not yet saved names the shelf flowsheet "
                            "it runs (?flowsheet=)")
     from . import composite
@@ -729,16 +705,15 @@ def _proforma(ids: tuple[str, ...], req: ParamResolveRequest) -> Provided:
         flowsheet = proforma.flowsheet_of(scenario_id, req.flowsheet)
         info = shelf.info(flowsheet)
         specs = flowsheet_specs(info)
-        # OF-BLD-020 §6.1: a composite's panel adds its group Finance, the
-        # TEA's parameters, the package's own until a person sets one.
+        # A composite's panel adds its group Finance, the TEA's parameters, the package's own
+        # until a person sets one.
         finance = composite.finance_specs() if info.builtFrom else []
-        # OF-BLD-020 §2.R (findings 0, 9, 13): the scope binds as a run of it
-        # binds. A person's overrides, checked as `resolve` checks them, are
-        # laid on as the run lays them on (`proforma.named_values`): each wins
-        # over the records and any fit for its input (`bound` takes no fit
-        # there), and a fit's productivity beside a titre a person typed is
-        # refused in the run's own words. The values set arrive typed, each
-        # converted into its parameter's unit as the run converts them.
+        # The scope binds as a run of it binds. A person's overrides, checked as `resolve`
+        # checks them, are laid on as the run lays them on (`proforma.named_values`): each
+        # wins over the records and any fit for its input (`bound` takes no fit there), and a
+        # fit's productivity alongside a titre a person typed is refused in the run's own
+        # words. The values set arrive typed, each converted into its parameter's unit as the
+        # run converts them.
         given = checked(specs + finance, overrides_of(scope_name("proforma", scenario_id), req.inputs,
                                                       units_of(specs + finance)))
         mine = {sp.key for sp in finance}
@@ -755,10 +730,9 @@ def _proforma(ids: tuple[str, ...], req: ParamResolveRequest) -> Provided:
     feed = feed_words(flowsheet)
     sources = {inp.key: _input_sources(inp, pool, feed) for inp in bound.inputs}
     sources.update(composite.finance_sources() if finance else {})
-    # What a run adds to its basis for these overrides, by the run's own
-    # functions: each overridden input's value, low and high, each Finance
-    # value a person set, then the line saying the run set values
-    # (§2.R, findings 3 and 19).
+    # What a run adds to its basis for these overrides, by the run's own functions: each
+    # overridden input's value, low and high, each Finance value a person set, then the line
+    # saying the run set values.
     added = [b for inp in bound.inputs if inp.binding == "assumption" for b in proforma.assumption_inputs(inp)]
     if finance:
         fin = resolve(finance, composite.finance_sources(), [o for k, o in given.items() if k in mine])
@@ -814,10 +788,9 @@ register("fermos-family", _fermos_family, _fermos_family_static)
 
 # ── fermOS's forecasts (`fermos:forecast:<kinetic fit artifact id>`) ────
 #
-# OF-BLD-020 §3.3: a forecast of a logistic_v0 fit starts from the fitted
-# run's own start values and runs its own length; a person's other values are
-# the values set on this scope (fermos.forecast_provided), so
-# FermOSForecast.tsx renders no number box of its own (E.1‴).
+# A forecast of a logistic_v0 fit starts from the fitted run's own start values and runs its
+# own length; a person's other values are the values set on this scope
+# (fermos.forecast_provided), so FermOSForecast.tsx renders no number box of its own (E.1‴).
 
 
 def _fermos_forecast(ids: tuple[str, ...], req: ParamResolveRequest) -> Provided:
@@ -839,10 +812,9 @@ register("fermos-forecast", _fermos_forecast, _fermos_forecast_static)
 
 
 def check() -> tuple[int, list[str]]:
-    """Every spec a provider can name statically, read whole: each has a
-    written boundsReason (D4), a known source rule, min no greater than max,
-    and a key of its own in its scope. Returns the count read and the
-    problems, in words."""
+    """Every spec a provider can name statically, read whole: each has a written
+    boundsReason, a known source rule, min no greater than max, and its own key in its
+    scope. Returns the count read and the problems, with the reason."""
     _load_providers()
     problems: list[str] = []
     n = 0

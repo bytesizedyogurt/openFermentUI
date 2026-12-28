@@ -37,7 +37,7 @@ interface Props {
   moves?: ContextRecord;
 }
 
-/** What a person typed for a study of one site, and how far its making came. This page keeps it while the dialog is closed. */
+/** What a person typed for a study of one site, and how far its making came. This page stores it while the dialog is closed. */
 interface Draft {
   name?: string;
   notes?: string;
@@ -131,7 +131,7 @@ export function StartStudy(props: Props) {
 interface FormProps extends Props {
   titleId: string;
   back: (() => void) | null;
-  /** The site what is typed is kept for, while this page stands. */
+  /** The site what is typed is saved for, while this page stands. */
   draftOf: string | null;
   typed: Draft;
   /** Set from the press that makes the study until it stands, fails or is called off. */
@@ -207,7 +207,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
     ? `The project ${stands!.name} was made. ${lost ? `${UNHEARD[lost]}, so its place may have been kept. Finish it goes on with the same one.` : `Its place was not kept: ${problem}`}`
     : given
       ? lost
-        ? `${UNHEARD[lost]}, so the place may have been kept. ${again} goes on with the same one.`
+        ? `${UNHEARD[lost]}, so the place may already be saved. ${again} continues with the same one.`
         : problem
       : lost
         ? `${UNHEARD[lost]}, so the study may have been made. Try again goes on with the same one.`
@@ -291,7 +291,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
                 className="underline underline-offset-2"
                 href={`#/p/${encodeURIComponent(stands!.id)}`}
                 onClick={() => {
-                  // It stands as a project of its own now, and the next study here starts afresh.
+                  // It stands as its own project now, and the next study here starts afresh.
                   if (draftOf) drafts.delete(draftOf);
                   onClose();
                 }}
@@ -427,7 +427,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
           <h2 id={titleId} className="text-[15px] leading-[20px] font-semibold truncate">
             {project ? (moving ? `Move ${project.name}` : `Place ${project.name} on the map`) : 'Place a study'}
           </h2>
-          <p className="text-[12px] leading-[17px] text-[rgb(var(--frame-soft))]">Press the map where it stands, or look for a place.</p>
+          <p className="text-[12px] leading-[17px] text-[rgb(var(--frame-soft))]">Press the map to place it, or search for a place.</p>
         </div>
         <button type="button" className="of-frame-btn max-md:!h-11" onClick={onClose} data-testid="place-cancel">
           Cancel

@@ -1,5 +1,5 @@
-// The named subsystems with no implementation yet (OF-BLD-010 §3, rebuilt on
-// OF-BLD-011 §2–§4), which each owner's reference shelf lists.
+// The named subsystems with no implementation yet (rebuilt on), which each
+// owner's reference shelf lists.
 //
 // The three OS components are the three stages of making something:
 //
@@ -7,9 +7,9 @@
 //   fermOS  the reactor.                           What DOES a vessel achieve?
 //   pureOS  downstream.                            How does product become vial?
 //
-// A subsystem that is built has a view of its own and is not listed here: the
-// shelf says "named parts that have no implementation", and a built part on it
-// would be a false statement on a screen whose purpose is not making them.
+// A subsystem that is built has its own view and is not listed here: the shelf
+// says "named parts that have no implementation", and a built part on it would
+// be a false statement on a screen whose purpose is not making them.
 export type SubsystemOwner =
   | 'Intake'
   | 'BioRepo'
@@ -33,27 +33,27 @@ interface Subsystem {
   state: string;
 }
 
-const UNBUILT = 'Not built. Nothing here computes, stores or retrieves anything yet.';
+const UNBUILT = 'Not built yet.';
 
 const SUBSYSTEMS: Subsystem[] = [
   // ── Intake ───────────────────────────────────────────────────────────
   { id: 'intake.instrument', owner: 'Intake', label: 'Instrument ingest', state: UNBUILT },
 
-  // ── geneOS — the organism as an engineered system (§2) ───────────────
+  // ── geneOS — the organism as an engineered system ───────────────
   { id: 'geneos.parts', owner: 'geneOS', label: 'Parts', state: UNBUILT },
   { id: 'geneos.search', owner: 'geneOS', label: 'Sequence search', state: UNBUILT },
   { id: 'geneos.structure', owner: 'geneOS', label: 'Structure', state: UNBUILT },
   { id: 'geneos.function', owner: 'geneOS', label: 'Function', state: UNBUILT },
   { id: 'geneos.design', owner: 'geneOS', label: 'Strain design', state: UNBUILT },
 
-  // ── fermOS — the reactor (§3) ────────────────────────────────────────
+  // ── fermOS — the reactor ────────────────────────────────────────
   {
-    // OF-BLD-020 D15 — says what would build it.
+    // Says what would build it.
     id: 'fermos.control',
     owner: 'fermOS',
     label: 'Control',
     state:
-      'Not built. Nothing here computes, stores or retrieves anything yet. Dissolved oxygen as a state of the simulation ' +
+      'Not built yet. Dissolved oxygen as a state of the simulation ' +
       'with a control loop on it, and an instrument such as a Pioreactor sending its readings to fermOS, would build it.',
   },
 

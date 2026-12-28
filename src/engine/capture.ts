@@ -1,8 +1,8 @@
-// Freeform in, structured out (OF-BLD-006 §4.3).
+// Freeform in, structured out.
 //
 // The operator never fills a form. They describe what they see, and this
-// decides whether what they said lands in the measurement schema or is kept as
-// an observation.
+// decides whether what they said lands in the measurement schema or is saved
+// as an observation.
 //
 // THE ASYMMETRY IS THE DESIGN. A schema-first capture would discard exactly
 // the observation worth having, because an unexpected result has no field

@@ -5,12 +5,9 @@ reads all of it (test_exports.py opens it in `python -I -S`, which leaves
 out every installed package). It holds
 
     study.json          every engine run with its inputs and their origins,
-                        its outputs, versions and SFF record; every study
-                        scenario, comparison and runbook; whole, the
-                        artifacts that computed the runs and comparisons;
-                        and each deposition a run's or a scenario's reading
-                        rests on, as the bench kept it, with the person who
-                        deposited it
+                        its outputs, versions and SFF record; every study scenario, comparison and runbook; whole,
+                        the artifacts that computed the runs and comparisons; and each deposition a run's or a
+                        scenario's reading depends on, as the bench kept it, with the person who deposited it
     study.md            the same in words and tables
     sff/<run>.sff.json  each run's flowsheet, byte for byte as the project
                         holds it
@@ -60,7 +57,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 class ExportRefused(ValueError):
-    """A package that cannot be made, in words."""
+    """A package that cannot be made, with the reason."""
 
 
 def _now() -> str:
@@ -86,12 +83,11 @@ def _sff_path(run_id: str) -> str:
 
 
 def study() -> dict[str, Any]:
-    """Everything the project's studies hold, oldest first, in the shapes
-    the service answers them."""
+    """Everything the project's studies hold, oldest first, in the shapes the service returns them."""
     pid = projects.current()
     project = projects.get(pid)
     if project is None:
-        raise ExportRefused(f"the database holds no project {pid}")
+        raise ExportRefused(f"the database has no project {pid}")
     reports = [runs.report(r.id) for r in reversed(runs.listed())]
     compared = [comparisons.get(c.id) for c in reversed(comparisons.listed())]
     artifacts: dict[str, Any] = {}
@@ -107,7 +103,7 @@ def study() -> dict[str, Any]:
         "flowsheets": {rep.run.id: rep.flowsheet.model_dump(mode="json", exclude={"graph"})
                        for rep in reports if rep.flowsheet is not None},
         "scenarios": [s.model_dump(mode="json") for s in reversed(scenarios.listed())],
-        # The Proforma scenarios a run belongs to, by name: a Proforma scenario's run is BioSTEAM's (alpha 2.2 D6).
+        # The Proforma scenarios a run belongs to, by name: a Proforma scenario's run is BioSTEAM's.
         "proformaScenarios": _proforma_scenarios({rep.run.scenarioId for rep in reports if rep.run.scenarioId}),
         "comparisons": [rep.comparison.model_dump(mode="json") for rep in compared],
         # As kept: the lock's digest reads a prediction's absent field and a null one differently.
@@ -118,8 +114,8 @@ def study() -> dict[str, Any]:
 
 
 def _read_refs(reports: list[Any]) -> list[str]:
-    """The readings the runs and the study scenarios rest on (each a
-    measurement's ref, `<deposition id>/<entry id>`), in the order named."""
+    """The readings the runs and the study scenarios depend on (each a measurement's ref, `<deposition id>/<entry
+    id>`), in the order named."""
     refs: list[str] = []
     origins = [i.quantity.origin for rep in reports for i in rep.run.inputs]
     origins += [v.quantity.origin for s in scenarios.listed() for v in s.values]
@@ -130,10 +126,9 @@ def _read_refs(reports: list[Any]) -> list[str]:
 
 
 def _depositions(reports: list[Any]) -> list[dict[str, Any]]:
-    """Each deposition the runs' and the scenarios' readings name, oldest
-    first, as the bench kept it (its readings' raw words, their
-    confirmations and their times), with the person who deposited it: what
-    a measured value rests on, so it can be read without the service."""
+    """Each deposition the runs' and the scenarios' readings name, oldest first, as the bench kept it (its readings'
+    raw words, their confirmations and their times), with the person who deposited it: what a measured value
+    depends on, so it can be read without the service."""
     from .. import project_state
 
     named = {ref.partition("/")[0] for ref in _read_refs(reports)}
@@ -142,8 +137,7 @@ def _depositions(reports: list[Any]) -> list[dict[str, Any]]:
 
 
 def _proforma_scenarios(named: set[str]) -> list[dict[str, Any]]:
-    """Each Proforma scenario of the project a run names, its id and its
-    name, oldest first, as the project keeps it."""
+    """Each Proforma scenario of the project a run names, its id and its name, oldest first, as the project stores it."""
     from .. import project_state
 
     return [{"id": row["id"], "name": row.get("name") or ""} for row in project_state.kept("scenarios")
@@ -187,7 +181,7 @@ def _change(value: Any) -> str:
     return f"{value:+.2%}" if isinstance(value, (int, float)) and not isinstance(value, bool) else NONE
 
 
-# A comparison's cell for a run that holds no value of that name (`study comparison 2`).
+# A comparison's cell for a run that has no value of that name (`study comparison 2`).
 NO_SUCH_VALUE = f"{NONE} (this run holds no such value)"
 
 
@@ -400,8 +394,8 @@ def package(*, by: str = "") -> bytes:
 
 
 def _settings() -> None:
-    """The database address and the project, from core/.env when the
-    environment does not set them: these two names alone (ADR-005)."""
+    """The database address and the project, from core/.env when the environment does not set them: only these two
+    names (ADR-005)."""
     held = dotenv_values(ENV_FILE)
     for name in (db.URL_SETTING, projects.ENV):
         if held.get(name) and not os.environ.get(name):

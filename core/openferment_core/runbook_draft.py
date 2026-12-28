@@ -39,7 +39,7 @@ class DraftRefused(ValueError):
 def _no_number(what: str, text: str) -> None:
     hit = find_number(text)
     if hit:
-        raise DraftRefused(f"{what} holds a number ({hit!r}); the service writes every number")
+        raise DraftRefused(f"{what} contains a number ({hit!r}); the service writes every number")
 
 
 def _gate(record: dict[str, Any]) -> bool:
@@ -98,7 +98,7 @@ def build(title: str, product_id: str, strain_id: str, items: list[DraftItem], m
         raise DraftRefused("draft_runbook runs inside Postdoc's loop, where the ids it names were returned")
     _no_number("the title", title)
     # A runbook of a plant's run tests the plant and names neither; one that
-    # names a product or a strain names one its catalogue holds.
+    # names a product or a strain names one its catalogue has.
     if product_id and product_id not in products:
         raise DraftRefused(f"there is no product {product_id!r}")
     if strain_id and strain_id not in strains:
@@ -147,9 +147,8 @@ def build(title: str, product_id: str, strain_id: str, items: list[DraftItem], m
             left_out.append(f"measure {m.label}: it tests {m.itemLabel!r}, which is not a prediction in this draft")
             continue
         # Reconciliation compares the reading with the prediction as numbers,
-        # so they must share a unit: a measure of another dimension cannot
-        # test it, and one of the same dimension records in the prediction's
-        # unit (§9.R).
+        # so they must share a unit: a measure of another dimension cannot test
+        # it, and one of the same dimension records in the prediction's unit.
         if not units.same_family(m.unit, target.unit):
             left_out.append(f"measure {m.label}: {m.unit} cannot test {m.itemLabel!r}, which is in {target.unit}")
             continue

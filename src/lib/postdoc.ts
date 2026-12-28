@@ -1,32 +1,30 @@
-// The browser's side of Postdoc (OF-BLD-007 §8).
+// The browser's side of Postdoc.
 //
-// No key here. The service holds the key, runs Postdoc's loop of tools and
-// the model calls, and validates the plan; this asks it a question and gets
-// back the plan, or watches the loop's steps arrive (`askPostdocStream`). The
-// service keeps each question as a turn of its conversation, and a follow-up
-// reads the earlier turns from what the service keeps (`fetchConversation`).
+// No key here. The service has the key, runs Postdoc's loop of tools and the model calls, and validates the plan;
+// this asks it a question and gets back the plan, or watches the loop's steps arrive (`askPostdocStream`). The
+// service stores each question as a turn of its conversation, and a follow-up reads the earlier turns from what the
+// service keeps (`fetchConversation`).
 //
-// NO SILENT FALLBACK. When the service is unreachable this says so and says how
-// to start it. An answer on the screen always came from the service (§9).
+// NO SILENT FALLBACK. When the service is unreachable this says so and says how to start it. An answer on the screen
+// always came from the service.
 //
-// Every shape here is the service's own, generated from its models into
-// src/api/types.gen.ts (ADR-007): the health it answers, the question as
-// asked, the plan with all it rests on, and the conversation the plan is
-// kept in. The screens and components that draw a plan read these names.
+// Every shape here is the service's own, generated from its models into src/api/types.gen.ts (ADR-007): the health it
+// answers, the question as asked, the plan with all it depends on, and the conversation the plan is saved in. The
+// screens and components that draw a plan read these names.
 import type { components } from '@/api/types.gen';
 import { apiFetch } from './project';
 
 type S = components['schemas'];
 
-/** `GET /api/health`: the service answering, the model a call goes to and the one it falls back to, and whether the service holds a key. */
+/** `GET /api/health`: the service answering, the model a call goes to and the one it falls back to, and whether the service has a key. */
 export type Health = S['Health'];
-/** What `POST /api/ask` and `/api/ask/stream` take: the question, who asks, and the conversation and turn it is kept as. */
+/** What `POST /api/ask` and `/api/ask/stream` take: the question, who asks, and the conversation and turn it is saved as. */
 export type AskRequest = S['AskRequest'];
 /** What a person points at on a flowsheet's sheet as they ask: the record and refs of its sheet, no label or value. */
 export type AskContext = S['AskContext'] & HeldRef;
 /** What a question pointed at, as the service read it from its own record and keeps it with the turn. */
 export type TurnContext = S['TurnContext'] & HeldRef;
-// The service holds no model of these two yet: `on`, which it passes over today, and `changes`, which no answer carries
+// The service has no model of these two yet: `on`, which it passes over today, and `changes`, which no answer carries
 // (ADR-020, what is left open). The page sends the one and draws the other where it stands.
 interface HeldRef {
   /** The result the person holds while they ask, by ref: what the question is asked of. */
@@ -38,7 +36,7 @@ export interface ProposedChange {
   /** The parameter's key in the run. */
   key: string;
   label: string;
-  /** What it stands on, on the sheet. */
+  /** What it is based on, on the sheet. */
   target: string | null;
   base: { value: number; unit: string };
   value: number | null;
@@ -48,7 +46,7 @@ export interface ProposedChange {
 }
 /** An earlier turn sent with a follow-up asked outside a conversation the service keeps: the question and the plan's words. */
 export type PriorTurn = S['PriorTurn'];
-/** The validated answer (models.py `AnswerPlan`): claims whose words hold no number, each with what it rests on. */
+/** The validated answer (models.py `AnswerPlan`): claims whose words have no number, each with what it depends on. */
 export type AnswerPlan = S['AnswerPlan'] & { changes?: ProposedChange[] };
 /** The tokens a plan took, the share the prompt cache served, its cost and the models that answered. */
 type AnswerPlanUsage = S['Usage'];
@@ -60,7 +58,7 @@ export type PassageRef = S['PassageRef'];
 export type Passage = S['Passage'];
 /** A computed value a claim may cite, with its basis; a geneOS ceiling and a fermOS forecast answer one too. */
 export type Evidence = S['Evidence'];
-/** One row of one module a claim rests on, and the sweep of every module before the loop's first turn. */
+/** One row of one module a claim depends on, and the sweep of every module before the loop's first turn. */
 export type ModuleRow = S['ModuleRow'];
 export type CoverageMap = S['CoverageMap'];
 /** A runbook Postdoc drafted, its numbers written by the service, for a person to adopt and lock. */
@@ -68,7 +66,7 @@ export type RunbookDraft = S['RunbookDraft'];
 /** One step of the loop as the service completed it, and why the loop stopped. */
 export type TraceStep = S['TraceStep'];
 export type StopReason = AnswerPlan['stopped'];
-/** A conversation as the service keeps it, its turns oldest first (postdoc/conversations.py). */
+/** A conversation as the service stores it, its turns oldest first (postdoc/conversations.py). */
 export type LiveTurn = S['LiveTurn'] & { plan?: AnswerPlan | null; context?: TurnContext | null };
 export type LiveConversation = Omit<S['LiveConversation'], 'turns'> & { turns: LiveTurn[] };
 
@@ -194,13 +192,12 @@ export function parseEvents(buffer: string): { events: StreamEvent[]; rest: stri
 }
 
 /**
- * Ask through the loop and watch it work (OF-BLD-014 §5.3). `onStep` is
- * called with each step as the service completes it; the promise resolves
- * with the validated plan. An `error` event, or a stream that ends without a
- * plan, throws PostdocDown with the service's words. The stream's first
- * event, `turn`, names the conversation and the turn the service keeps the
- * question as (the ids the page sent, or ids the service made) and what it
- * read of what the question points at; `onTurn` is told of it.
+ * Ask through the loop and watch it work. `onStep` is called with each step as the service
+ * completes it; the promise resolves with the validated plan. An `error` event, or a stream
+ * that ends without a plan, throws PostdocDown with the service's words. The stream's first
+ * event, `turn`, names the conversation and the turn the service stores the question as
+ * (the ids the page sent, or ids the service made) and what it read of what the question
+ * points at; `onTurn` is told of it.
  */
 export async function askPostdocStream(
   question: string,
@@ -236,9 +233,9 @@ export function formatCost(usd: number): string {
 }
 
 /**
- * The share of the prompt the cache served, as a whole percent, or null when
- * it served none (OF-BLD-014 §3.3). The prompt is the uncached input plus the
- * cache reads and writes, which the API counts apart.
+ * The share of the prompt the cache served, as a whole percent, or null when it served
+ * none. The prompt is the uncached input plus the cache reads and writes, which the API
+ * counts apart.
  */
 export function cachedShare(u: AnswerPlanUsage): number | null {
   const read = u.cacheReadTokens ?? 0;
@@ -248,8 +245,8 @@ export function cachedShare(u: AnswerPlanUsage): number | null {
 }
 
 /**
- * A conversation as the service keeps it, its turns in order, each with its
- * steps, its plan and who asked (`GET /api/conversations/{id}`).
+ * A conversation as the service stores it, its turns in order, each with its steps, its
+ * plan and who asked (`GET /api/conversations/{id}`).
  */
 export async function fetchConversation(id: string, signal?: AbortSignal): Promise<LiveConversation> {
   const response = await apiFetch(`/api/conversations/${encodeURIComponent(id)}`, { signal });

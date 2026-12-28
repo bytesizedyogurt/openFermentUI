@@ -13,8 +13,8 @@
 #   the Docker volume           every project. Nothing here removes a volume.
 #   .cache/preview in the folder   what the packages and the build were made from
 #
-# A database that core/.env or the environment names is used as it stands, and core/.env is only ever read. No model key
-# is needed or asked for. Written for the bash 3.2 that macOS has.
+# A database that core/.env or the environment names is used as it is, and core/.env is only ever read. No model key is
+# needed or asked for. Written for the bash 3.2 that macOS has.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)" || exit 1
@@ -348,7 +348,7 @@ uv_fits() { "$1" --version 2>/dev/null | awk '{ split($2, v, "."); exit !(v[1] >
 
 find_tools() {
   local dir missing="" uv_dir="" node_dir=""
-  # Where the usual installers put things that a plain zsh session has no path to. This start's PATH alone changes.
+  # Where the usual installers put things that a plain zsh session has no path to. Only this start's PATH changes.
   for dir in /opt/homebrew/bin /usr/local/bin "$HOME/.local/bin" "$HOME/.cargo/bin" "$HOME/.docker/bin" "$HOME/.orbstack/bin" \
     /Applications/Docker.app/Contents/Resources/bin "$HOME/Applications/Docker.app/Contents/Resources/bin"; do
     if [ -d "$dir" ]; then PATH="$PATH:$dir"; fi
@@ -661,7 +661,7 @@ serve() {
   if [ -z "$PORT" ]; then
     PORT="$(free_port 8000)"
   elif port_taken "$PORT"; then
-    # The browser keeps drafts and the reviewer's name by address, so a kept port is changed by the person alone.
+    # The browser keeps drafts and the reviewer's name by address, so a saved port is changed by the person only.
     fail "Port $PORT, where openFerment answers, is in use by $(who_has "$PORT")." "close that program, $(again)
   or choose another port (unsent drafts stay with the old one):
     bash \"$START\" --port $(free_port $((PORT + 1)))"

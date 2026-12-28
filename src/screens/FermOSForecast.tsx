@@ -1,45 +1,38 @@
-// fermOS → Forecast (OF-BLD-014 §7.4, OF-BLD-020 §3.3): pick a fit, set the
-// conditions in the parameter panel, see the run.
+// fermOS → Forecast: pick a fit, set the conditions in the parameter panel, see the run.
 //
-// A forecast is drawn from one kept fit's covariance by the service, under the
-// fitted run's own starting values and length unless a person changes them;
-// a changed value is that person's assumption, and the forecast becomes
-// `assumed`. The band leaves out run-to-run variation, and says so.
+// A forecast is drawn from one saved fit's covariance by the service, under the fitted run's own
+// starting values and length unless a person changes them; a changed value is that person's
+// assumption, and the forecast becomes `assumed`. The band leaves out run-to-run variation, and says
+// so.
 //
 // The fits it offers are the session's own (the store's `fermosFits`), then
 // each kinetic fit the project keeps that the session does not hold, read
 // from the service (lib/fermos.ts `keptFits`, `forecastFits`): after a reload
 // every fit the service keeps stays one to forecast from.
 //
-// THE CONDITIONS ARE THE PANEL'S (OF-BLD-020 §3.3, E.1‴). A logistic_v0 fit's
-// start values and length are the scope `fermos:forecast:<fit id>`, served
-// by the service bound to the fitted run's own, in the run's own units; a
-// person's value there is an override under their reviewer name, sent as the
-// forecast's start values and length, each a typed input in the unit the
-// scope's specs name (lib/params.ts, `inputsOf`); the run waits for the scope
-// to load, so each goes in its unit. A batch_v1 fit is simulated from its
-// central values: its start values and run length are its family's scope
-// (`fermos:family:batch_v1`, groups Start values and Run length), started
-// from the fit and as long as its run; the panel shows those two groups and
-// resolves with the family's every spec (`unitSpecs`), so a value typed on
-// Simulate for another parameter goes in its own unit too; and the service
-// keeps the run as a `fermos.simulation`, drawn as computed curves with the
-// run's own readings as filled points. Either way this screen renders no
-// number box of its own: every value comes from the service or the person.
+// THE CONDITIONS ARE THE PANEL'S (E.1‴). A logistic_v0 fit's start values and length are the scope
+// `fermos:forecast:<fit id>`, served by the service bound to the fitted run's own, in the run's own
+// units; a person's value there is an override under their reviewer name, sent as the forecast's start
+// values and length, each a typed input in the unit the scope's specs name (lib/params.ts,
+// `inputsOf`); the run waits for the scope to load, so each goes in its unit. A batch_v1 fit is
+// simulated from its central values: its start values and run length are its family's scope
+// (`fermos:family:batch_v1`, groups Start values and Run length), started from the fit and as long as
+// its run; the panel shows those two groups and resolves with the family's every spec (`unitSpecs`),
+// so a value typed on Simulate for another parameter goes in its own unit too; and the service stores
+// the run as a `fermos.simulation`, drawn as computed curves with the run's own readings as filled
+// points. Either way this screen renders no number box of its own: every value comes from the service
+// or the person.
 //
-// OF-BLD-020 §3.R (findings 4, 7, 11, 15): the service binds what the fit
-// held (Pmax off among them), so a batch fit's simulation is the model that
-// was fitted and nothing waits for a Pmax; this screen sends only the
-// overrides of the keys its panel shows, so a value typed on Simulate for the
-// family's other parameters never runs here unseen; Simulate from this fit is
-// held while anything waits, and the keys are named; a forecast's length a
+// The service binds what the fit had (Pmax off among them), so a batch fit's simulation is the model
+// that was fitted and nothing waits for a Pmax; this screen sends only the overrides of the keys its
+// panel shows, so a value typed on Simulate for the family's other parameters never runs here unseen;
+// Simulate from this fit is held while anything waits, and the keys are named; a forecast's length a
 // person typed goes with that person's name and the day it was typed.
 //
-// Send to Proforma (OF-BLD-019 §5.1, D10): the fit in hand, the forecast
-// just made from it, or the simulation, goes to a Proforma scenario, or to a
-// new one made in the New scenario chooser, whose
-// page attaches it to the inputs it can feed (titre, yield, productivity);
-// the service computes each value from the artifact there.
+// Send to Proforma: the fit in hand, the forecast just made from it, or the simulation, goes to a
+// Proforma scenario, or to a new one made in the New scenario chooser, whose page attaches it to the
+// inputs it can feed (titre, yield, productivity); the service computes each value from the artifact
+// there.
 import { useEffect, useMemo, useState } from 'react';
 import { overridesFor, useStore } from '@/store';
 import { askName } from '@/lib/askName';
@@ -86,8 +79,8 @@ const problemOf = (e: unknown) =>
   e instanceof FermosDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof FermosRefused ? e.message : String(e);
 
 /**
- * Send a kept fit, forecast or simulation to Proforma: a BioSTEAM scenario
- * on file, or a new one; the scenario page attaches it to what it can feed.
+ * Send a saved fit, forecast or simulation to Proforma: a BioSTEAM scenario on file, or a new one; the
+ * scenario page attaches it to what it can feed.
  */
 export function SendToProforma({ artifactId, tool }: { artifactId: string; tool: string }) {
   const scenarios = useStore((s) => s.scenarios);
@@ -135,7 +128,7 @@ export default function FermOSForecast() {
   const sessionFits = useStore((s) => s.fermosFits);
   const depositions = useStore((s) => s.depositions);
   const runbooks = useStore((s) => s.runbooks);
-  // The project's kept fits, read from the service; null while the read is in hand.
+  // The project's saved fits, read from the service; null while the read is in hand.
   const [kept, setKept] = useState<KeptFit[] | null>(null);
   const [keptProblem, setKeptProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -201,7 +194,7 @@ export default function FermOSForecast() {
       .then((d) => {
         setScopeSpecs(d.specs);
         if (!batchAsk) return setScopeData(d);
-        // A batch fit's forecast shows its family's start values and run length alone.
+        // A batch fit's forecast shows its family's start values and run length only.
         const keys = new Set(d.specs.filter((s) => FORECAST_GROUPS.includes(s.group)).map((s) => s.key));
         setElsewhere(d.waiting.filter((k) => !keys.has(k)));
         setScopeData({ ...d, specs: d.specs.filter((s) => keys.has(s.key)), values: d.values.filter((v) => keys.has(v.key)), waiting: d.waiting.filter((k) => keys.has(k)) });
@@ -263,7 +256,7 @@ export default function FermOSForecast() {
     }
     if (keptProblem) {
       return (
-        <Callout kind="warn" title="The fits this project keeps could not be read">
+        <Callout kind="warn" title="This project’s fits could not be loaded">
           {keptProblem}
         </Callout>
       );
@@ -304,7 +297,7 @@ export default function FermOSForecast() {
         </Button>
         {conditionsWait && (
           <span className="text-caption text-ink-soft" data-testid="forecast-conditions-wait">
-            {scopeProblem ? 'It waits for its conditions, which the service could not give: see below.' : 'It waits for its conditions to load.'}
+            {scopeProblem ? 'Its conditions could not be loaded: see below.' : 'Loading its conditions.'}
           </span>
         )}
       </div>
@@ -342,7 +335,7 @@ export default function FermOSForecast() {
           />
         </section>
       )}
-      {!fitId && <p className="text-caption text-ink-soft">This fit is not kept as an artifact, so its conditions cannot be changed here.</p>}
+      {!fitId && <p className="text-caption text-ink-soft">This fit is not saved as an artifact, so its conditions cannot be changed here.</p>}
       {held && fitId && (
         <p className="text-caption text-signal-warn" data-testid="forecast-waiting">
           Simulate from this fit waits for {[...waitingShown, ...elsewhere].join(', ')}:{' '}

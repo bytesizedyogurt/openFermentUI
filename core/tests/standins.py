@@ -1,11 +1,11 @@
 """Stand-ins for tests: invented records and a closed-form evaluator.
 
-TEST INFRASTRUCTURE, moved out of `openferment_core/demo.py` when alpha 2.0
-deleted the demo fixtures (stage 1, ADR-010). Every value here was typed for a
-test of the binding, override, ceiling and run-contract rules; none is a
-measurement, a parameter of any organism, or a result. Stage 4 replaces these
-with fixtures read from the `biorefineries` library plants (ADR-004); until
-then the tests that need a binding pool and a fast evaluator import this file.
+TEST INFRASTRUCTURE, moved out of `openferment_core/demo.py` when alpha 2.0 deleted the
+demo fixtures (ADR-010). Every value here was typed for a test of the binding, override,
+ceiling and run-contract rules; none is a measurement, a parameter of any organism, or a
+result. Stage 4 replaces these with fixtures read from the `biorefineries` library
+plants (ADR-004); until then the tests that need a binding pool and a fast evaluator
+import this file.
 """
 from __future__ import annotations
 
@@ -87,15 +87,15 @@ def fermos_sample_series() -> list[dict[str, Any]]:
     return out
 
 
-# OF-BLD-019 §5.1: a fermOS fit feeds the fermenter. The sample time course
-# above (INVENTED) relabelled as a STAND-IN ethanol run on a deposition no
-# browser holds, fitted and forecast through the real code in a scratch
-# store; the forecast runs STANDIN_FORECAST_H hours, a setting of this
-# fixture, so that its median sugar is spent. GET /api/fermos/fits for every
-# flowsheet with nothing on file and with the two on file (each answered or
-# refused in the service's words), and the yeast flowsheet bound with the
-# forecast for every input it feeds (GET /api/proforma/bind?fits=). The two
-# artifacts join artifacts.json so their links open.
+# A fermOS fit feeds the fermenter. The sample time course above (INVENTED)
+# relabelled as a STAND-IN ethanol run on a deposition no browser has, fitted
+# and forecast through the real code in a scratch store; the forecast runs
+# STANDIN_FORECAST_H hours, a setting of this fixture, so that its median sugar
+# is spent. GET /api/fermos/fits for every flowsheet with nothing on file and
+# with the two on file (each answered or refused in the service's words), and
+# the yeast flowsheet bound with the forecast for every input it feeds (GET
+# /api/proforma/bind?fits=). The two artifacts join artifacts.json so their
+# links open.
 BRIDGE_DEPOSITION = "dep-standin-ethanol"
 STANDIN_FORECAST_H = 120.0
 BRIDGE_LABELS = {"biomass": "Dry cell weight (STAND-IN)", "product": "Ethanol (STAND-IN)",
@@ -103,9 +103,8 @@ BRIDGE_LABELS = {"biomass": "Dry cell weight (STAND-IN)", "product": "Ethanol (S
 
 
 def _bridge_fits() -> tuple[str, str]:
-    """The bridge's STAND-IN fit and its forecast, kept in the current
-    project's artifact store through the real code: their ids, the fit's
-    first."""
+    """The bridge's STAND-IN fit and its forecast, saved in the current project's artifact store through
+    the real code: their ids, the fit's first."""
     from openferment_core import fermos
     from openferment_core.models import FermosSeries
 
@@ -116,11 +115,11 @@ def _bridge_fits() -> tuple[str, str]:
     return fit.kineticArtifactId, fc.artifactId
 
 
-# §8.4: Proforma's BioSTEAM scenario for the smoke double. The binding and
-# the run go through the real code (proforma.bind, proforma.run, the artifact
-# store in a scratch folder); the records are STAND-INs on a paper id no
-# corpus holds, and BioSTEAM is replaced by a closed-form STAND-IN evaluator,
-# so test:core needs no simulator. Not a price of anything.
+# Proforma's BioSTEAM scenario for the smoke double. The binding and the run go
+# through the real code (proforma.bind, proforma.run, the artifact store in a
+# scratch folder); the records are STAND-INs on a paper id no corpus has, and
+# BioSTEAM is replaced by a closed-form STAND-IN evaluator, so test:core needs
+# no simulator. Not a price of anything.
 PROFORMA_STANDIN = "STAND-IN for the browser tests: invented records and a closed-form evaluator in place of BioSTEAM"
 # A STAND-IN of the toolkit's verdict on a Proforma run's SFF file: one that validates.
 STANDIN_SFF_VALID = {"valid": True, "schemaVersion": "0.2.4", "summary": {"error": {"pass": 1}}, "findings": []}
@@ -132,17 +131,16 @@ def _standin_call(op: str, args: dict[str, Any]) -> Any:
     from scipy.stats import qmc
 
     if op == "sff_export":
-        # A run's SFF file (alpha 2.2 D6, written as the run is kept):
-        # test_sff's small plant, with the metadata block it was given, and a
-        # STAND-IN verdict that validates, as test_train's TrainWorker gives
-        # one. No flowsheet is built.
+        # A run's SFF file (written as the run is saved): test_sff's small
+        # plant, with the metadata block it was given, and a STAND-IN verdict
+        # that validates, as test_train's TrainWorker gives one. No flowsheet
+        # is built.
         from test_sff import StandInToolkit
 
         return {**StandInToolkit()(op, args), "validation": STANDIN_SFF_VALID}
-    # OF-BLD-019 §2.3: every call names its flowsheet. The glucose-to-ethanol
-    # flowsheet has a closed form; a vessel and a train, priced (OF-BLD-020
-    # §6.1), answers as it does under its own output names (the stand-in
-    # reads no structure: it builds nothing).
+    # Every call names its flowsheet. The glucose-to-ethanol flowsheet has a
+    # closed form; a vessel and a train, priced, answers as it does under its
+    # own output names (the stand-in reads no structure: it builds nothing).
     flowsheet = args["flowsheet"]
     composite = flowsheet == "custom_train_v1"
 
@@ -171,11 +169,11 @@ def _standin_call(op: str, args: dict[str, Any]) -> Any:
     if op == "evaluate":
         return evaluate(args["values"])
     if op == "replay_reference":
-        # A run kept from a retired reference entry, replayed (alpha 2.2 D8).
+        # A run saved from a retired reference entry, replayed.
         return _standin_reference(str(args["flowsheet"]))
     if op == "run":
-        # OF-BLD-019 §2.1: the worker's whole run, composed of the three
-        # below, with tables a closed form makes and labels as the stand-in.
+        # The worker's whole run, composed of the three below, with tables a
+        # closed form makes and labels as the stand-in.
         try:
             base_out, base_infeasible = evaluate(args["base"]), None
         except ValueError as e:
@@ -245,9 +243,8 @@ def _standin_reference(flowsheet: str) -> dict[str, Any]:
     installed_total = sum(u["installedCost"] for u in units)
     # The TEA prices installation on the purchase costs as a whole, with a
     # STAND-IN Lang factor, as the corn plant's TEA does with its own: so the
-    # TEA's installed equipment cost is not the sum of the units' (OF-BLD-019
-    # §3.R, finding 19), and a page that summed the units would show another
-    # number than the TEA's.
+    # TEA's installed equipment cost is not the sum of the units', and a page
+    # that summed the units would show another number than the TEA's.
     lang = 3.0
     tea_installed = installed_total / 2.0 * lang
     sales = product * price * hours + credit * hours
@@ -291,11 +288,10 @@ def _standin_reference(flowsheet: str) -> dict[str, Any]:
     }
 
 
-# OF-BLD-019 §2.3: the yeast flowsheet's STAND-INs. Records on a thread Q
-# paper id no corpus holds, and a closed-form evaluator whose theoretical
-# yield is its own STAND-IN, not the flowsheet's (which the worker computes
-# from the reaction and thermosteam's molecular weights). Not a price of
-# anything.
+# The yeast flowsheet's STAND-INs. Records on a thread Q paper id no corpus
+# has, and a closed-form evaluator whose theoretical yield is its own STAND-IN,
+# not the flowsheet's (which the worker computes from the reaction and
+# thermosteam's molecular weights). Not a price of anything.
 STANDIN_THEORETICAL = 0.511
 YEAST_STANDIN_ASSUMED = (("plant_scale", 100000.0, 100000.0, 100000.0), ("glucose_price", 0.4, 0.3, 0.5))
 
@@ -420,10 +416,10 @@ def standin_ceiling(model_id: str, product: str, substrate: str, g_per_g: float,
     return plant_artifact(art)
 
 
-# ── A value a request sets (alpha 2.2 D2) ─────────────────────────────
+# ── A value a request sets ─────────────────────────────
 #
 # fermOS's requests and the panel's resolve take each value set as a typed
-# quantity with its origin (an EngineInput); the browser keeps a person's
+# quantity with its origin (an EngineInput); the browser stores a person's
 # change as an Override and sends it as an input (src/lib/params.ts,
 # `inputsOf`). A test that types its values as Overrides sends them through
 # these, the server's mirror of that one function.
@@ -442,10 +438,10 @@ def as_input(o: Any, unit: str) -> Any:
 
 
 def unit_for(key: str, units: dict[str, str]) -> str:
-    """The unit a key's value is sent in, as the browser reads it from the
-    scope's specs: the key's own, or for a key expanded per item
-    (`<key>.<item>`) its template's; a key the specs do not name goes with
-    none, as the browser sends it, and the service refuses it in words."""
+    """The unit a key's value is sent in, as the browser reads it from the scope's specs:
+    the key's own, or for a key expanded per item (`<key>.<item>`) its template's; a key
+    the specs do not name goes with none, as the browser sends it, and the service
+    refuses it with a message."""
     if key in units:
         return units[key]
     return units.get(key.partition(".")[0], "")
@@ -471,12 +467,11 @@ def scope_units(scope: str, **ask: Any) -> dict[str, str]:
 
 
 def train_inputs(spec: Any, overrides: Any) -> list[Any]:
-    """A person's overrides of a train's places as the inputs a train run
-    request sends (alpha 2.2 D2), as the browser sends them
-    (src/lib/pureos.ts `trainInputs`): each named `<place>.<key>`, the place
-    its scope `pureos:unit:<train id>:<place>` names, its value in the unit
-    its parameter takes as the place's scope serves its specs with the train
-    (`scope_units`)."""
+    """A person's overrides of a train's places as the inputs a train run request sends, as
+    the browser sends them (src/lib/pureos.ts `trainInputs`): each named
+    `<place>.<key>`, the place its scope `pureos:unit:<train id>:<place>` names, its
+    value in the unit its parameter takes as the place's scope serves its specs with the
+    train (`scope_units`)."""
     from openferment_core.models import EngineInput
 
     out = []
@@ -501,11 +496,10 @@ def proforma_units(flowsheet: str) -> dict[str, str]:
 
 
 def proforma_inputs(overrides: Any, flowsheet: str = "ethanol_glucose_v0") -> list[Any]:
-    """A person's overrides of a Proforma scenario's scope as the inputs a
-    run request sends (alpha 2.2 D2), as the browser sends them
-    (src/lib/proforma.ts `runBody`, in the units `runSpecs` names, through
-    params.ts `inputsOf`): each in the unit of the input or the Finance
-    parameter its key names."""
+    """A person's overrides of a Proforma scenario's scope as the inputs a run request
+    sends, as the browser sends them (src/lib/proforma.ts `runBody`, in the units
+    `runSpecs` names, through params.ts `inputsOf`): each in the unit of the input or
+    the Finance parameter its key names."""
     return as_inputs(overrides, proforma_units(flowsheet))
 
 
@@ -563,10 +557,10 @@ def resolve_json(scope: str, overrides: Any, **fields: Any) -> list[dict[str, An
 VESSEL_FIXTURE_RTOL = 1e-6
 
 
-# §8.1: the fixtures that need BioSTEAM, which are the toy flowsheet's: one
-# evaluation, a small grid and a seeded sample, made by the real Proforma
-# worker. `pnpm test:sim` regenerates them and fails when they drift;
-# write `sim_fixtures()` over the file to refresh it; the note is part of the file, and names its maker.
+# The fixtures that need BioSTEAM, which are the toy flowsheet's: one evaluation, a small grid and a
+# seeded sample, made by the real Proforma worker. `pnpm test:sim` regenerates them and fails when they
+# drift; write `sim_fixtures()` over the file to refresh it; the note is part of the file, and names its
+# maker.
 SIM_FIXTURES = CORE / "tests" / "fixtures" / "sim" / "toy.json"
 SIM_NOTE = "TEST FIXTURE: the toy flowsheet (a mixer and a splitter) through the real BioSTEAM worker; made by `standins.sim_fixtures()` under `pnpm test:sim`."
 

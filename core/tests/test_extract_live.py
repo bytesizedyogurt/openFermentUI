@@ -1,4 +1,4 @@
-"""Extraction against the real model (OF-BLD-012 §6.1; ADR-002).
+"""Extraction against the real model (ADR-002).
 
 Marked `live` and `lit`: needs the network for the fetch, FastEmbed's model to
 store the paper in the project's literature, a key for the call, and it

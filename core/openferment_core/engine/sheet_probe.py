@@ -1,11 +1,10 @@
-"""How two things on the sheet relate (docs/api/sff.md, The probe): along the
-streams, in a loop, on parallel branches, through a utility or an input both
-rest on, or by nothing the record shows. The streams the file lists are the
-only pipes read; a utility is a duty written on a unit, and what the record
-leaves out is said in `limits`. Two units on one heating or cooling loop have
-it named in `loop`, whatever else joins them, and so do two whose heat meets
-there because a supplier hands its own loop's heat on. Two equal numbers are
-never a relation.
+"""How two things on the sheet relate (docs/api/sff.md, The probe): along the streams, in a
+loop, on parallel branches, through a utility or an input both depend on, or by nothing
+the record shows. The streams the file lists are the only pipes read; a utility is a
+duty written on a unit, and what the record leaves out is said in `limits`. Two units on
+one heating or cooling loop have it named in `loop`, whatever else joins them, and so do
+two whose heat meets there because a supplier hands its own loop's heat on. Two equal
+numbers are never a relation.
 """
 from __future__ import annotations
 
@@ -23,8 +22,8 @@ MAX_SHARED = 12
 
 
 class _Graph:
-    """Units and streams as one directed graph: a stream stands between the
-    unit it leaves and the unit it enters."""
+    """Units and streams as one directed graph: a stream is between the unit it leaves and
+    the unit it enters."""
 
     def __init__(self, read: Read) -> None:
         self.next: dict[str, list[str]] = {f"unit:{u}": [f"stream:{k}" for k in x.outs] for u, x in read.units.items()}
@@ -183,8 +182,8 @@ def _shared_utilities(read: Read, a: str, b: str) -> list[ProbeShared]:
 
 
 def _shared_inputs(read: Read, a: Resolved, b: Resolved) -> list[ProbeShared]:
-    """What the traces of two values both rest on: run parameters, and values
-    of the record that enter both, as the traces name them."""
+    """What the traces of two values both depend on: run parameters, and values of the
+    record that enter both, as the traces name them."""
     if not (_is_value(a) and _is_value(b)):
         return []
     out = []
@@ -206,7 +205,7 @@ def _shared_inputs(read: Read, a: Resolved, b: Resolved) -> list[ProbeShared]:
 
 
 def _entering(read: Read, value: Resolved, other: Resolved) -> str:
-    """Whether what stands on `other` enters `value`'s trace."""
+    """Whether what is on `other` enters `value`'s trace."""
     if not _is_value(value):
         return ""
     behind = _behind(read, value.ref)
@@ -279,8 +278,8 @@ def _loop_of(read: Read, at: Resolved) -> Loop | None:
 
 
 def _beside_loop(read: Read, graph: _Graph, loop: Loop, other: Resolved, nodes: set[str]) -> dict:
-    """How a loop relates to something else on the sheet: a unit that stands
-    on it, another loop, or something the streams tie to one of its units."""
+    """How a loop relates to something else on the sheet: a unit that is based on it,
+    another loop, or something the streams tie to one of its units."""
     label = loop.shown.label  # type: ignore[union-attr]
     said_so = label[:1].lower() + label[1:]
     second = _loop_of(read, other)

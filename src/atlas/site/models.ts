@@ -1,4 +1,4 @@
-// The library plant beside a reference site, as the directory names it, and the words for what a unit or a step does.
+// The library plant alongside a reference site, as the directory names it, and the words for what a unit or a step does.
 import { SITES, type BesideModel as Beside, type Job } from '../sites';
 
 export interface BesideModel extends Omit<Beside, 'library'> {

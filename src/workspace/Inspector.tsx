@@ -1,5 +1,5 @@
-// What the selection is, what the record says of it, and what can be done from here. Every value is a row that asks
-// where it comes from; every tag goes to its object.
+// What the selection is, what the record says about it, and what can be done from here. Every value is a row that
+// asks where it comes from; every tag goes to its object.
 import { Fragment } from 'react';
 import { ArrowRight, ChevronsLeftRight, ChevronsRightLeft, Crosshair, LogIn, Spline, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '@/store';
@@ -124,7 +124,7 @@ function shared(sheet: FlowsheetSheet, ref: string): { first: Act[]; more: Act[]
       ...(ref.startsWith('unit:') ? [{ label: 'Neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, [name], ref) }) }] : []),
       { label: 'Follow upstream', keys: '[', run: () => s.set({ walk: follow(sheet, ref, 'upstream') }) },
       { label: 'Follow downstream', keys: ']', run: () => s.set({ walk: follow(sheet, ref, 'downstream') }) },
-      { label: 'Show its recycle', blocked: loop ? null : 'It stands on no recycle in this record.', run: () => s.set({ walk: loop }) },
+      { label: 'Show its recycle', blocked: loop ? null : 'It is not on a recycle in this record.', run: () => s.set({ walk: loop }) },
       { label: 'Find it in the stream table', keys: 'S', run: () => s.set({ drawer: 'streams' }) },
       { label: 'Ask Postdoc about it', run: askAbout },
       { label: 'Copy a link to it', run: () => copyLink(ref) },
@@ -134,7 +134,7 @@ function shared(sheet: FlowsheetSheet, ref: string): { first: Act[]; more: Act[]
 
 const isShown = (v: SheetValue | null | undefined): v is SheetValue => !!v && v.value !== null;
 
-/** A name by its letters alone, so "SeedHoldTank" and "Seed hold tank" are one. */
+/** A name by its letters only, so "SeedHoldTank" and "Seed hold tank" are one. */
 const letters = (name: string) => name.replace(/[^a-z]/gi, '').toLowerCase();
 
 function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
@@ -189,7 +189,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
       </div>
       <LoopLines u={u} sheet={sheet} />
       {(u.note || !u.connected) && (
-        <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record gives this unit no streams, so nothing on the sheet connects to it.'}</p>
+        <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record lists no streams for this unit, so nothing on the sheet connects to it.'}</p>
       )}
 
       <div className="mt-3">
@@ -313,7 +313,7 @@ function Connections({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   );
 }
 
-/** `write`: how the flows of the list it stands in are written. */
+/** `write`: how the flows of the list it is in are written. */
 function StreamRow({ st, way, write }: { st: SheetStream; way?: 'in' | 'out'; write?: ReturnType<typeof flowColumn> }) {
   const select = useSheet((s) => s.select);
   const set = useSheet((s) => s.set);
@@ -350,7 +350,8 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
   const from = st.from ?? st.suppliedBy;
   const plain = st.values.filter((v) => !v.ref.includes(':component.'));
   const basis = st.compositionBasis === 'mol' || !st.composition.some((c) => c.massFraction !== null) ? 'molFraction' : 'massFraction';
-  // The file may give each phase's shares by themselves and no phase's flow; then each phase adds up to one, and is listed alone.
+  // The file may give each phase's shares by themselves and no phase's flow; then each phase adds up to one, and is
+  // listed only.
   const sum = (phase: string) => st.composition.reduce((n, c) => n + (c.phase === phase ? (c[basis] ?? 0) : 0), 0);
   const apart = st.compositionBasis === null && st.phases.length > 1 && st.phases.every((p) => Math.abs(sum(p) - 1) < 0.02);
   const turn = (c: (typeof st.composition)[number]) => (apart ? st.phases.indexOf(c.phase ?? '') : 0);
@@ -425,7 +426,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
   );
 }
 
-/** The inputs a record holds at a value no unit can have, said before any result that came of them. */
+/** The inputs a record has at a value no unit can have, said before any result that came of them. */
 function Impossible({ sheet, unitId }: { sheet: FlowsheetSheet; unitId?: string }) {
   const list = sheet.findings.filter((f) => isImpossible(f) && (!unitId || f.unitIds.includes(unitId)));
   if (!list.length) return null;
@@ -667,7 +668,7 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
                 Set for the plant as a whole: <span className="text-ink">{whole.set.map(setAt).filter(Boolean).join(', ')}</span>.{' '}
               </>
             )}
-            {whole.set.length < whole.total && `${whole.set.length ? 'The other' : 'The'} ${plural(whole.total - whole.set.length, 'input')} that ${whole.total - whole.set.length === 1 ? 'stands' : 'stand'} on no unit, finance and utilities, ${whole.total - whole.set.length === 1 ? 'is' : 'are'} the package’s own.`}
+            {whole.set.length < whole.total && `${whole.set.length ? 'The other' : 'The'} ${plural(whole.total - whole.set.length, 'input')} that ${whole.total - whole.set.length === 1 ? 'belongs' : 'belong'} to no unit, finance and utilities, ${whole.total - whole.set.length === 1 ? 'is' : 'are'} the package’s own.`}
           </p>
         )}
       </div>

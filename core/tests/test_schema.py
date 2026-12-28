@@ -1,11 +1,11 @@
 """The record fields have one source (alpha 2.0, ADR-010).
 
-`core/openferment_core/schema/fields.yaml` defines them; `src/data/ontology.ts`
-mirrors it for the browser until stage 7 serves the fields from the API. The
-fixture `pnpm export:unit-fixtures` writes from the TypeScript side must equal
-the YAML, field by field, and neither side may carry a range or an example
-value. The vocabulary (`schema/vocabulary.yaml`: carbon sources and unit
-operations) is mirrored by src/data/vocabulary.ts the same way.
+`core/openferment_core/schema/fields.yaml` defines them; `src/data/ontology.ts` mirrors
+it for the browser until stage 7 serves the fields from the API. The fixture `pnpm
+export:unit-fixtures` writes from the TypeScript side must equal the YAML, field by
+field, and neither side may have a range or an example value. The vocabulary
+(`schema/vocabulary.yaml`: carbon sources and unit operations) is mirrored by
+src/data/vocabulary.ts the same way.
 """
 from __future__ import annotations
 

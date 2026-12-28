@@ -1,5 +1,5 @@
-"""Proforma's slow runs (OF-BLD-014 §8.2, §8.3): `pnpm test:slow`, outside
-verify. Each starts the real BioSTEAM worker and runs a whole flowsheet."""
+"""Proforma's slow runs: `pnpm test:slow`, outside verify. Each starts the real BioSTEAM worker and runs a
+whole flowsheet."""
 from __future__ import annotations
 
 import pytest
@@ -15,14 +15,13 @@ def store(monkeypatch, tmp_path):
     return tmp_path
 
 
-# The two published plants the shelf's retired reference entries ran (the
-# NREL 2011 corn stover design and the dry-grind corn plant) are the library
-# shelf's cornstover and corn (alpha 2.2 D8): test_library_sim holds each to
-# its package's own test, and test_proforma replays a run kept from either
-# entry through the code that computed it.
+# The two published plants the shelf's retired reference entries ran (the NREL 2011 corn stover design and
+# the dry-grind corn plant) are the library shelf's cornstover and corn: test_library_sim holds each to
+# its package's own test, and test_proforma replays a run saved from either entry through the code that
+# computed it.
 
 
-# ── glucose to ethanol (OF-BLD-019 §2.3) ───────────────────────────────
+# ── glucose to ethanol ───────────────────────────────
 # PLACEHOLDER inputs, chosen here to exercise the flowsheet; none is a
 # measurement and no price below is a result.
 
@@ -46,8 +45,8 @@ def test_the_ethanol_price_on_fixed_stand_ins_holds_its_regression_value(eth):
     out = f.evaluate(b, ETHANOL_CASE)
     assert out["pricePerKgEthanol"] == pytest.approx(ETHANOL_REGRESSION_USD_PER_KG, rel=0.01)
     assert sum(out["costLines"].values()) == pytest.approx(out["pricePerKgEthanol"], rel=1e-12)
-    # The glucose is charged on glucose alone, and the feed holds the bound
-    # glucose per litre of solution, by thermosteam's volume.
+    # The glucose is charged on glucose only, and the feed holds the bound glucose per litre of solution,
+    # by thermosteam's volume.
     assert b.glucose.cost == pytest.approx(ETHANOL_CASE["glucose_price"] * b.glucose.imass["Glucose"], rel=1e-12)
     solution = b.M1.outs[0]
     assert solution.imass["Glucose"] / solution.F_vol == pytest.approx(ETHANOL_CASE["feed_glucose_conc"], rel=1e-9)
@@ -79,7 +78,7 @@ def test_a_whole_yeast_run_through_the_worker(store, monkeypatch):
     import standins
     from openferment_core.models import InputAssumption, ProformaRunRequest
 
-    # A scenario the service holds by its id, on the ethanol flowsheet: the seed's left with it (ADR-010).
+    # A scenario the service has by its id, on the ethanol flowsheet: the seed's left with it (ADR-010).
     monkeypatch.setattr(proforma, "held_scenarios", lambda: [
         {"id": "sc-held-ethanol", "name": "A held test scenario", "kind": "biosteam", "modelId": "ethanol_glucose_v0"}])
     rs = standins._standin_yeast_records()

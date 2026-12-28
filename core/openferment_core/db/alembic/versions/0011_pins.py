@@ -1,12 +1,12 @@
-"""What people pin on a flowsheet's sheet, as a table of its own (project_state.py).
+"""What people pin on a flowsheet's sheet, as its own table (project_state.py).
 
 Revision ID: 0011
 Revises: 0010
 Create Date: 2026-12-25
 
-A pin names units, streams and values of a kept flowsheet record by ref, with
-the question it answers and a note; a view keeps how the sheet was looked at.
-Each is a row of `pins`, kept whole by its id, as the page sends it.
+A pin names units, streams and values of a saved flowsheet record by ref, with the
+question it answers and a note; a view keeps how the sheet was looked at. Each is a row
+of `pins`, saved whole by its id, as the page sends it.
 """
 from __future__ import annotations
 

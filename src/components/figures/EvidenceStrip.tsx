@@ -1,11 +1,10 @@
-// The records of one field as points along a value axis (OF-BLD-014 §6.1).
+// The records of one field as points along a value axis.
 //
-// One row per group (organism or paper). Each point's mark is its
-// provenance's (`ENCODING`); a record held out of statistics is drawn faint
-// and says why (`aggregateExclusion`); the median of the records that may be
-// aggregated is a tick on the axis. Computed limits are rule lines. A record
-// whose unit does not convert to the axis unit is not drawn, and the count of
-// those is stated.
+// One row per group (organism or paper). Each point's mark is its provenance's
+// (`ENCODING`); a record had out of statistics is drawn faint and says why
+// (`aggregateExclusion`); the median of the records that may be aggregated is a
+// tick on the axis. Computed limits are rule lines. A record whose unit does
+// not convert to the axis unit is not drawn, and the count of those is stated.
 import type { ComputedBasis, Provenance } from '@/lib/studies';
 import type { ExtractionRecord } from '@/lib/review';
 import { aggregateExclusion, provenanceOf } from '@/store';
@@ -87,7 +86,7 @@ export function stripPoints(props: EvidenceStripProps): { points: StripPoint[]; 
       group: groupOf(r, props.groupBy),
       value,
       provenance: prov,
-      // A modeled value is never evidence (E.8), so it stays out of the median.
+      // A modeled value is never evidence, so it stays out of the median.
       heldOut: excl ? EXCLUSION_WORDS[excl] ?? excl : null,
       above: lowest !== null && overRule.length ? `above ${overRule.map((x) => x.label).join(', ')}` : null,
     });
@@ -154,7 +153,7 @@ export function EvidenceStrip(props: EvidenceStripProps) {
       sources={sources}
       basis={props.basis}
       notes={props.notes}
-      empty={points.length === 0 && rules.length === 0 ? props.empty ?? { what: 'no record of this field.', where: 'Records arrive through Intake and are kept in BioRepo.' } : null}
+      empty={points.length === 0 && rules.length === 0 ? props.empty ?? { what: 'no record of this field.', where: 'Records arrive through Intake and are saved in BioRepo.' } : null}
     >
       <svg viewBox={`0 0 ${W} ${H2}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="evidence-strip">
         {groups.map((g, i) => (

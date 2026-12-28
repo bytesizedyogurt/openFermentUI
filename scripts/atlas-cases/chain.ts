@@ -1,4 +1,4 @@
-// A plant's industry: its supply, the industry it stands in and its markets, each figure opened to what it rests on.
+// A plant's industry: its supply, the industry it is in and its markets, each figure opened to what it depends on.
 import type { Page } from 'playwright';
 
 const say = (ok: boolean, words: string) => {
@@ -28,7 +28,7 @@ async function view(page: Page, at: string) {
   await page.waitForTimeout(350);
 }
 const panel = (page: Page) => page.getByTestId('chain-panel');
-/** Where a word the map writes for a shape stands on the glass. */
+/** Where a word the map writes for a shape is on the glass. */
 const wordAt = async (page: Page, name: string) => {
   const found = await page.locator('.of-shape-word').evaluateAll((all, n) => {
     const e = all.find((x) => x.textContent!.startsWith(n) && getComputedStyle(x).opacity !== '0');
@@ -141,7 +141,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.locator('[data-testid=card-line][data-side=in]').click();
     await panel(page).waitFor();
     await still(page);
-    // The nearest counties are named, each plant of a town has a dot of its own, and a road's number wears a sign.
+    // The nearest counties are named, each plant of a town has its own dot, and a road's number wears a sign.
     const on = await words(page);
     for (const c of ['Webster', 'Wright', 'Franklin', 'Boone', 'Story']) say(on.some((w) => w.startsWith(c)), `no county is named ${c}: ${on.join(', ')}`);
     say((await page.locator('.of-ground[data-kind=road]:not([data-sign])').evaluateAll((all) => all.filter((e) => /^\d+$/.test(e.textContent!)).length)) === 0, 'a road’s number stands bare');
@@ -168,7 +168,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say((await scroller.evaluate((e) => e.scrollTop)) === 0, 'a view opens part-way down');
     await page.locator('[data-testid=chain-view][data-view=markets]').click();
     await page.waitForFunction(() => [...document.querySelectorAll('.of-shape-word')].some((e) => e.textContent!.startsWith('Stays in the Midwest'))).catch(() => { throw new Error('the place the stretches start from has no name'); });
-    // The card gives the map back as it stood.
+    // The card gives the map back as it was.
     await page.getByTestId('back-to-card').click();
     await page.getByTestId('card-lines').waitFor();
     await still(page);

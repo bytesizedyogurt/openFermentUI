@@ -24,7 +24,7 @@ US_GOV = "Public domain: a work of the United States government"
 
 
 class Cache:
-    """Public files kept between runs. A file already there is read again as it stands."""
+    """Public files kept between runs. A file already there is read again as it is."""
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder

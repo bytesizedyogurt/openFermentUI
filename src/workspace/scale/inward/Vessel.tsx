@@ -62,7 +62,7 @@ function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean, feed: st
     const tray = cut.trays && shells.some((x) => x.trays.some((t) => g.Y(x.up + t) > g.t - 60 && g.Y(x.up + t) < g.b + (x.b.weir?.metres ?? 0) * g.k));
     return {
       lines: [
-        metal ? 'The thickness and the metal are the record’s. It states no lining, cladding or insulation.' : 'The thickness is the record’s. It names no metal, lining, cladding or insulation.',
+        metal ? 'The thickness and the metal are the record’s. It states no lining, cladding or insulation.' : 'The thickness is from the record, which does not give a metal, lining, cladding or insulation.',
         ...(tray ? ['The tray’s plate, its ring and its liquid follow a typical pattern.'] : []),
       ],
     };
@@ -80,7 +80,7 @@ function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean, feed: st
   const open = [shells.some((x) => x.openLength) && (s.lying ? 'length' : 'height'), shells.some((x) => x.openDiameter) && 'diameter'].filter(Boolean);
   const lines = [`Dashed: heads, ${s.lying ? 'saddles' : 'skirt'} and nozzles, drawn by custom. The record states no shape or height for them.`];
   if (feed && bore(shells[0]) * g.k >= 3) lines.push(feed);
-  if (wayOpen) lines.push('Nor does it say whether this stands or lies.');
+  if (wayOpen) lines.push('It also does not say whether this is upright or on its side.');
   if (cut.trays && cut.detail.downcomers) lines.push('Downcomers and liquid follow a typical pattern. The record states no downcomer width.');
   if (s.radius * g.k > 6) {
     if (open.length) lines.push(`The record states no ${open.join(' and no ')}, so the outline is one that fits what it does state.`);
@@ -95,7 +95,7 @@ function wallCuts(g: Glass, s: Shell): [[number, number], [number, number]] {
   const [a, b] = s.lying ? [g.Y(s.up + s.radius), g.Y(s.up - s.radius)] : [g.X(s.x - s.radius), g.X(s.x + s.radius)];
   return [[a - t, a], [b, b + t]];
 }
-/** Whether some of a shell's wall stands on the clear glass. */
+/** Whether some of a shell's wall is on the clear glass. */
 function wallOnGlass(g: Glass, s: Shell): boolean {
   const [lo, hi] = s.lying ? [g.t, g.b] : [g.l, g.r];
   const ends = s.lying ? [g.X(s.x - s.length / 2), g.X(s.x + s.length / 2)] : [g.Y(s.up + s.length), g.Y(s.up)];
@@ -160,7 +160,7 @@ function ShellDrawing({ g, s, cut }: { g: Glass; s: Shell; cut: Cut }) {
   const [yt, yb] = s.lying ? [g.Y(s.up + s.radius), g.Y(s.up - s.radius)] : [g.Y(s.up + s.length), g.Y(s.up)];
   const t = (s.wall ?? 0) * g.k;
   const body = clipRect(g, xl - t, xr + t, yt - t - 1, yb + t + 1);
-  // Past this size only the wall and the trays stand on the glass, and the parts drawn by custom are far off it.
+  // Past this size only the wall and the trays are on the glass, and the parts drawn by custom are far off it.
   const near = s.radius * g.k > 40000;
   const heads = !near && ([1, -1] as const).map((end) => headPoints(g, s, end));
   const wallLine = s.openDiameter ? { ...CUSTOM } : { stroke: LINE, strokeWidth: 1.7 };
@@ -286,7 +286,7 @@ const nozzlesOf = (all: Nozzle[], i: number, of: number) => all.filter((n) => (n
 const bore = (s: Shell) => Math.min(0.5, s.radius * 0.24);
 const REACH = 0.34;
 
-/** A flanged stub where each stream joins, or, `named`, the stream's name beside it: names stand over the dimension lines.
+/** A flanged stub where each stream joins, or, `named`, the stream's name alongside it: names are over the dimension lines.
  *  The record names the streams and gives no nozzle a height; a column's feed stands by its recorded stage. */
 function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; named?: boolean }) {
   const w = bore(s);
@@ -294,7 +294,7 @@ function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; na
   const feeds = list.filter((n) => n.into);
   const outs = list.filter((n) => !n.into);
   const half = s.length / 2;
-  /** Where one stands on the shell, and the way it looks. */
+  /** Where one is on the shell, and the way it looks. */
   const spot = (n: Nozzle): { x: number; up: number; dir: 'up' | 'down' | 'left' | 'right' } => {
     if (s.lying) {
       if (n.into) return { x: s.x - half * 0.72 + feeds.indexOf(n) * w * 3.4, up: s.up + s.radius, dir: 'up' };
@@ -303,7 +303,7 @@ function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; na
     }
     if (n.into) {
       if (n.down === null) return { x: s.x - s.radius, up: s.up + s.length * (0.6 - feeds.indexOf(n) * 0.14), dir: 'left' };
-      // On its recorded stage, among the trays where they are drawn. More than one stand apart, away from the nearer end.
+      // On its recorded stage, among the trays where they are drawn. More than one are apart, away from the nearer end.
       const [hi, lo] = s.trays.length ? [s.trays[s.trays.length - 1], s.trays[0]] : [s.length, 0];
       const apart = feeds.indexOf(n) * Math.max(w * 2.4, 18 / g.k) * (n.down > 0.5 ? 1 : -1);
       return { x: s.x - s.radius, up: s.up + hi - n.down * (hi - lo) + apart, dir: 'left' };
@@ -327,10 +327,10 @@ function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; na
         if (!named) return <path key={key} d={`M${p(0, -a)}L${p(REACH, -a)}L${p(REACH, -f)}L${p(REACH + plate, -f)}L${p(REACH + plate, f)}L${p(REACH, f)}L${p(REACH, a)}L${p(0, a)}z`} fill={MID} fillOpacity={0.5} strokeLinejoin="round" {...CUSTOM} />;
         const words = `${n.label} ${n.into ? 'in' : 'out'}`;
         if (ex < g.l + 20 || ex > g.r - 20 || ey < g.t || ey > g.b) return null;
-        // Close in, the height's line stands at the edge of the glass, and a name that would cross it goes.
+        // Close in, the height's line is at the edge of the glass, and a name that would cross it goes.
         if (dir === 'left' && ex - 6 - wide(words, 12) < g.l + 70) return null;
-        // Over a nozzle that looks up, beside one that looks down, past the end of one at the side. On a standing shell a
-        // name wider than the shell stands to the left, clear of the lines that carry the diameter up.
+        // Over a nozzle that looks up, alongside one that looks down, past the end of one at the side. On a standing
+        // shell a name wider than the shell stands to the left, clear of the lines that have the diameter up.
         const wideFor = !s.lying && wide(words, 12) > s.radius * 2 * g.k - 12;
         const [tx, ty, anchor] = dir === 'up' ? (wideFor ? ([g.X(s.x - s.radius) - 10, ey + 6, 'end'] as const) : ([ex, ey - 6, 'middle'] as const)) : dir === 'down' ? ([ex + f * g.k + 6, ey - 2, 'start'] as const) : ([ex + dx * 6, ey + 4, dir === 'left' ? 'end' : 'start'] as const);
         return <Words key={key} x={tx} y={ty} size={12} anchor={anchor} soft>{words}</Words>;
@@ -406,7 +406,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   const beside = xl - Math.max(44, names + 40);
   const heightAt = beside > g.l + 34 ? beside : g.l + 34;
   const over = Math.max(yt - (s.head + REACH) * g.k - 50, g.t + 38);
-  // The pair of trays nearest the middle of the clear glass carries the spacing.
+  // The pair of trays nearest the middle of the clear glass has the spacing.
   const middle = (g.t + g.b) / 2;
   const between = (i: number) => g.Y(s.up + (s.trays[i] + s.trays[i - 1]) / 2);
   let pair = -1;
@@ -419,7 +419,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   const lowest = s.trays[0];
   const highest = s.trays[s.trays.length - 1];
 
-  // What stands in the column of words beside the shell, each at the height it speaks of until two would touch.
+  // What is in the column of words alongside the shell, each at the height it speaks of until two would touch.
   const seen = (y: number) => y > g.t && y < g.b;
   const middleOf = (a: number, b2: number) => (Math.max(Math.min(a, b2), g.t) + Math.min(Math.max(a, b2), g.b)) / 2;
   const top = ends && stacked && b.above ? middleOf(yt, g.Y(s.up + highest)) : null;
@@ -483,7 +483,7 @@ function Sizes({ p, g, s, cut, material, gap, before, feeds }: { p: Metric; g: G
   );
 }
 
-/** The metal's name, on the metal where it fits and beside it on a leader where it does not. */
+/** The metal's name, on the metal where it fits and alongside it on a leader where it does not. */
 function MetalName({ g, x, y, name, t, upright }: { g: Glass; x: number; y: number; name: string; t: number; upright?: boolean }) {
   const w = wide(name, 12.5) + 18;
   const fits = upright ? t > w + 12 : t > 40;

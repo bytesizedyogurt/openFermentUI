@@ -1,7 +1,7 @@
-// Unit-aware quantity field (OF-DES-001 §7.5). Parses free text, validates
-// dimension against the bound ParameterDef and shows the SI twin. A field
-// carries no range (alpha 2.0, ADR-010), so a value is held to its unit and
-// to the quote it stands in, which review checks.
+// Unit-aware quantity field. Parses free text, validates dimension against the
+// bound ParameterDef and shows the SI twin. A field has no range (alpha 2.0,
+// ADR-010), so a value is held to its unit and to the quote it is in, which
+// review checks.
 import { useEffect, useState } from 'react';
 import { ONTOLOGY_BY_ID, type FieldId } from '@/data/ontology';
 import { parseQuantity, toSI, sameFamily, fmt, explainRefusal } from '@/engine/units';
@@ -83,7 +83,7 @@ export function QuantityField({
           // measurement plan, which is the whole point of explainRefusal():
           // %TSP to g/L is not a dimension error to be scolded for, it is two
           // quantities nobody recorded. Where the engine has no specific
-          // reason, the generic dimension message still stands.
+          // reason, the generic dimension message is still valid.
           <div className="text-signal-error space-y-0.5">
             <div>
               Wrong dimension for {def.name} — expects units compatible with{' '}
@@ -115,7 +115,7 @@ export function Quantity({
   mode = 'published',
   className,
 }: {
-  /** Categorical records carry a string, in the value and in its SI form; fmt() passes it through. */
+  /** Categorical records have a string, in the value and in its SI form; fmt() passes it through. */
   value: number | string;
   unit: string;
   si?: { value: number | string; unit: string };

@@ -1,4 +1,4 @@
-"""The package rules (execution prompt §7.2), read from the code by `ast`.
+"""The package rules, read from the code by `ast`.
 
 Each package imports, of openFerment's own modules, what its row allows,
 and none of the libraries its row forbids, at the top of a module or inside
@@ -13,7 +13,7 @@ that does not exist yet (studies/ arrives with stage 5, postdoc/ with stage
                  BioSTEAM, Sci RAG Kit or llm
     studies/     engine, literature, db
     postdoc/     tools, llm, spend, db
-    BioSTEAM, thermosteam and biorefineries: the worker's side alone
+    BioSTEAM, thermosteam and biorefineries: the worker's side only
                  (workers/, flowsheets/, the vendored SFF toolkit and the
                  pureOS functions that run in the worker; test_workers.py
                  names each file)
@@ -86,9 +86,8 @@ def _is_module(root: Path, dotted: str) -> bool:
 
 
 def _imports(path: Path, root: Path = PACKAGE.parent) -> list[tuple[int, str]]:
-    """Every module a file imports, as an absolute dotted name, with its line;
-    `root` is the directory its top-level package stands in. `from X import y`
-    names X, and X.y as well when y is a module file or a package under X, as
+    """Every module a file imports, as an absolute dotted name, with its line; `root` is the directory its top-level
+    package is in. `from X import y` names X, and X.y as well when y is a module file or a package under X, as
     Python imports it."""
     parts = path.relative_to(root).with_suffix("").parts
     here = list(parts[:-1]) if path.name != "__init__.py" else list(parts[:-1])
@@ -178,9 +177,8 @@ def test_every_exception_names_a_package_with_a_row_and_is_still_needed():
 
 
 def heavy_outside_the_worker(root: Path, package: str, worker: str | None, heavy: set[str]) -> list[str]:
-    """Each module of `package` (standing in `root`), beside its worker module
-    and the modules below it, that imports the worker or a heavy module (a
-    heavy name covering the module and every module below it)."""
+    """Each module of `package` (standing in `root`), alongside its worker module and the modules below it, that
+    imports the worker or a heavy module (a heavy name covering the module and every module below it)."""
     base = root / package
     files = sorted(base.rglob("*.py")) if base.is_dir() else [root / f"{package}.py"]
     inside = (lambda m: bool(worker) and (m == worker or m.startswith(worker + ".")))

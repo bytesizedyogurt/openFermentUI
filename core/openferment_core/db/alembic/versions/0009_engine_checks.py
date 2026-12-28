@@ -1,14 +1,13 @@
-"""Each engine's last conformance verdict (alpha 2.2 stage B; ADR-015).
+"""Each engine's last conformance verdict (ADR-015).
 
 Revision ID: 0009
 Revises: 0008
 Create Date: 2026-11-03
 
-`python -m openferment_core.engine.conform <name>` checks an installed engine
-against docs/api/engines.md on a database of its own and keeps its verdict
-here, where `GET /api/engines` and `pnpm ready` read it. The engines are the
-machine's, so the table belongs to no project: one row per engine, replaced by
-its next check.
+`python -m openferment_core.engine.conform <name>` checks an installed engine against
+docs/api/engines.md on its own database and keeps its verdict here, where `GET
+/api/engines` and `pnpm ready` read it. The engines are the machine's, so the table
+belongs to no project: one row per engine, replaced by its next check.
 """
 from __future__ import annotations
 

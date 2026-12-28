@@ -7,13 +7,12 @@ so, so this module imports nothing heavier than the models (test_proforma
 holds it to that). The browser reads `FlowsheetInfo` as its generated twin
 (src/lib/proforma.ts).
 
-A scenario names a flowsheet by id and nothing else about its structure.
-No input here carries a value: records bind the process inputs and a named
-person's assumption sets the rest (Rule 1; E.1). Every flowsheet here is one
-a scenario runs. The published plants of the `biorefineries` package, run
-whole on their package's own defaults, are the library shelf's
-(engine/library.py), where the shelf's two hand-written reference entries
-went at alpha 2.2 (D8).
+A scenario names a flowsheet by id and nothing else about its structure. No input here
+has a value: records bind the process inputs and a named person's assumption sets the
+rest (Rule 1; E.1). Every flowsheet here is one a scenario runs. The published plants of
+the `biorefineries` package, run whole on their package's own defaults, are the library
+shelf's (engine/library.py), where the shelf's two hand-written reference entries went
+at alpha 2.2.
 
     SHELF      the flowsheets a person can choose, by id
     TEST_ONLY  the toy, a STAND-IN for tests: never on the shelf, never
@@ -46,16 +45,16 @@ def _pkg(dist: str) -> str:
         return f"{dist} (not installed here)"
 
 
-# The units of what a run's tables hold, as BioSTEAM states them (Stream.T,
-# Stream.P, Stream.F_mass, a unit's purchase and installed cost, a
-# HeatUtility's duty, a PowerUtility's rate, the TEA's annual amounts). The
-# worker writes them into every run artifact as `tableUnits`.
+# The units of what a run's tables have, as BioSTEAM states them (Stream.T,
+# Stream.P, Stream.F_mass, a unit's purchase and installed cost, a HeatUtility's
+# duty, a PowerUtility's rate, the TEA's annual amounts). The worker writes them
+# into every run artifact as `tableUnits`.
 TABLE_UNITS = {"T": "K", "P": "Pa", "massFlow": "kg/hr", "price": "USD/kg", "cost": "USD", "duty": "kJ/hr",
                "power": "kW", "annual": "USD/yr", "perUnit": "USD per unit of the price's basis"}
 
-# OF-BLD-019 §2.3: glucose to ethanol, ours. What it leaves out is
-# flowsheets/ethanol_glucose_v0.LEAVES_OUT, repeated here as data so the
-# service reads it without BioSTEAM (test_proforma_ethanol holds the two equal).
+# Glucose to ethanol, ours. What it leaves out is
+# flowsheets/ethanol_glucose_v0.LEAVES_OUT, repeated here as data so the service
+# reads it without BioSTEAM (test_proforma_ethanol holds the two equal).
 ETHANOL_LEAVES_OUT = [
     "where the glucose comes from: it arrives as clean glucose, priced as such",
     "cell mass and by-products: the glucose the yield does not turn into ethanol leaves unconverted in the stillage",
@@ -112,14 +111,14 @@ _ETHANOL = FlowsheetInfo(
     brothStream="beer",
 )
 
-# OF-BLD-020 §6.1 (D11): a vessel and a train, priced. A scenario on it is made
-# with New scenario, naming the kept vessel design and train run it is built
-# from (`builtFrom`). Its chemical set is its train's; a train runs only on a
-# chemical set pureOS holds (pureos/train_spec.PROGRAM_CHEMICALS, the yeast set
-# alone tonight), so the entry carries the yeast set's key and a train on
-# another set is refused in words (test_custom_train holds the two equal). The
-# description and the price basis below keep the word "program": a composite
-# run's basis hashes both (docs/PROGRESS.md, Known debts, the `program` key).
+# A vessel and a train, priced. A scenario on it is made with New scenario,
+# naming the saved vessel design and train run it is built from (`builtFrom`).
+# Its chemical set is its train's; a train runs only on a chemical set pureOS
+# holds (pureos/train_spec.PROGRAM_CHEMICALS, only the yeast set tonight), so
+# the entry has the yeast set's key and a train on another set is refused with a
+# message (test_custom_train holds the two equal). The description and the price
+# basis below keep the word "program": a composite run's basis hashes both
+# (docs/KNOWN-ISSUES.md, the `program` key).
 COMPOSITE = "custom_train_v1"
 COMPOSITE_BUILT_FROM = ["fermos.vessel", "pureos.train_run"]
 COMPOSITE_PRICE_BASIS = ("USD per kg of the product the train traces (ethanol, for the yeast program), contained in "
@@ -243,14 +242,13 @@ def regression_of(file: str, test: str) -> PackageRegression | None:
             rtol=float(ast.literal_eval(rtol)) if rtol is not None else 1e-05))
     return PackageRegression(package=_pkg("biorefineries"), file=file, test=test, values=values)
 
-# The dry-grind corn plant's TEA parameters (OF-BLD-020 §6.1, Appendix 2 §D),
-# read from the installed package's own file without importing it, as the
-# package test is (`regression_of`): `custom_train_v1` prices with
-# `biorefineries.corn.create_tea`, and the parameter panel serves each of
-# these as the library's default until a person sets one. The worker builds
-# that TEA from the package's dict itself, and a sim test holds the two
-# equal. BioSTEAM's depreciation schedules are read the same way, from its
-# TEA class's `depreciation_schedules`.
+# The dry-grind corn plant's TEA parameters, read from the installed package's
+# own file without importing it, as the package test is (`regression_of`):
+# `custom_train_v1` prices with `biorefineries.corn.create_tea`, and the
+# parameter panel serves each of these as the library's default until a person
+# sets one. The worker builds that TEA from the package's dict itself, and a sim
+# test holds the two equal. BioSTEAM's depreciation schedules are read the same
+# way, from its TEA class's `depreciation_schedules`.
 TEA_DEFAULTS_FILE = "biorefineries/corn/tea.py"
 TEA_DEFAULTS_NAME = "default_tea_parameters"
 TEA_CLASS_FILE = "biosteam/_tea.py"
@@ -302,14 +300,12 @@ def depreciation_schedules() -> list[str] | None:
 
 @lru_cache(maxsize=None)
 def depreciation_lengths() -> dict[str, int]:
-    """How many years each schedule BioSTEAM's TEA holds a table for writes
-    the capital off over: the length of its table's array, read from the
-    installed class's `depreciation_schedules` without importing it (a
-    MACRS schedule's table runs a year past its name, by the half-year
-    convention). BioSTEAM refuses a schedule longer than the plant's life
-    (its `_fill_depreciation_array`), so the panel says so before a run
-    (main-29). Empty when not found here; a table this
-    reader cannot count is left out."""
+    """How many years each schedule BioSTEAM's TEA has a table for writes the capital off
+    over: the length of its table's array, read from the installed class's
+    `depreciation_schedules` without importing it (a MACRS schedule's table runs a year
+    past its name, by the half-year convention). BioSTEAM refuses a schedule longer than
+    the plant's life (its `_fill_depreciation_array`), so the panel says so before a run
+    (main-29). Empty when not found here; a table this reader cannot count is left out."""
     return {name: n for name, n in (_depreciation_table() or []) if n is not None}
 
 
@@ -359,7 +355,7 @@ TEST_ONLY: dict[str, FlowsheetInfo] = {
 
 
 class NotOnShelf(KeyError):
-    """A flowsheet id the shelf does not hold, in words."""
+    """A flowsheet id the shelf does not hold, with the reason."""
 
     def __str__(self) -> str:  # KeyError quotes its message; say it plainly
         return str(self.args[0]) if self.args else ""
@@ -374,5 +370,5 @@ def info(flowsheet_id: str, *, allow_toy: bool = False) -> FlowsheetInfo:
         if allow_toy:
             return TEST_ONLY[flowsheet_id]
         raise NotOnShelf(f"{flowsheet_id} is a STAND-IN for tests and is not on the shelf; "
-                         f"the shelf holds {', '.join(SHELF)}")
-    raise NotOnShelf(f"there is no flowsheet {flowsheet_id} on the shelf; it holds {', '.join(SHELF)}")
+                         f"the shelf has {', '.join(SHELF)}")
+    raise NotOnShelf(f"there is no flowsheet {flowsheet_id} on the shelf; it has {', '.join(SHELF)}")

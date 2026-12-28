@@ -1,38 +1,20 @@
 /**
- * The UI walk (execution prompt §9.1 step 9; stage 7): a person's path through
- * the built app, in Chromium, against a real service that serves dist/ on
- * loopback and holds a project the proof has filled (scripts/prove.py step 9
- * starts it): the map, asking for no name (ADR-021) → the projects → the project on its sheet, the map and back, its overview → the run's record on the sheet, a
- * value traced, two units probed, a change drafted (ADR-019) → a duty pinned
- * and looked at from outside and from within, its cooling loop drawn, and an
- * alternative run and compared on the drawing (scripts/walk-view.ts, ADR-020) → a document pasted in and searched → a run's
- * report and its SFF graph → a scenario begun from the run → the plants Studies
- * offers to run → the project's SFF flowsheets → the catalogues screen, where
- * the person keeps a placeholder strain, edits it, takes in a file naming it
- * again and reads it back as their own (alpha 2.2 E.8) → a lesson taken in from a
- * file with its body and renamed on the form, its body read back whole; a skill
- * kept with no policy, which its Guild page says in words; and a protocol kept
- * after the page opened, found at its address, its editor opened by its address
- * on a fresh load showing the steps kept (alpha 2.2 E.gate) → geneOS's Hosts, where
- * that strain has its card, and its page with the other names its entry keeps
- * (alpha 2.2 E.9) → a conversation with
- * its labelled estimate → a runbook → a reading deposited at the bench on that
- * locked runbook, the readings alone, in the unit a scenario parameter of the
- * project is denominated in, the placeholder value the person types and reads
- * back → a scenario made from the run through NewScenarioDialog with that
- * reading chosen and nothing typed, and run → the run's page: its provenance
- * measured, the reading's origin in words with a link that opens its
- * deposition, the parameter's chip measured (alpha 2.2 C.5) → a Proforma
- * scenario made on WALK_PANEL_FLOWSHEET through New scenario, and on its
- * parameter panel WALK_PANEL_PARAMETER set to that same reading, chosen among
- * the readings the row offers, its chip measured and its words naming the
- * reading as deposited, the project's row kept in the reading's own value and
- * unit (alpha 2.2 E.17) → for each engine
- * WALK_ENGINES names (the proof's: those a package under examples/engines/
- * registers), its first thing run on its own defaults from the Runs screen,
- * the engine chosen on Studies' run card, and the run's page opened: its
- * provenance, its outputs and its diagnostics as the service keeps them
- * (alpha 2.2 D0.8). The walk names no engine of its own.
+ * The UI walk (execution prompt §9.1 step 9): a person's path through the built app, in Chromium, against a real service that serves dist/ on loopback and has a
+ * project the proof has filled (scripts/prove.py step 9 starts it): the map, asking for no name (ADR-021) → the projects → the project on its sheet, the map and
+ * back, its overview → the run's record on the sheet, a value traced, two units probed, a change drafted (ADR-019) → a duty pinned and looked at from outside
+ * and from within, its cooling loop drawn, and an alternative run and compared on the drawing (scripts/walk-view.ts, ADR-020) → a document pasted in and
+ * searched → a run's report and its SFF graph → a scenario begun from the run → the plants Studies offers to run → the project's SFF flowsheets → the catalogues
+ * screen, where the person stores a placeholder strain, edits it, takes in a file naming it again and reads it back as their own → a lesson taken in from a file
+ * with its body and renamed on the form, its body read back whole; a skill saved with no policy, which its Guild page says; and a protocol saved after the page
+ * opened, found at its address, its editor opened by its address on a fresh load showing the steps kept (alpha 2.2 E.gate) → geneOS's Hosts, where that strain
+ * has its card, and its page with the other names its entry keeps → a conversation with its labelled estimate → a runbook → a reading deposited at the bench on
+ * that locked runbook, the readings only, in the unit a scenario parameter of the project is denominated in, the placeholder value the person types and reads
+ * back → a scenario made from the run through NewScenarioDialog with that reading chosen and nothing typed, and run → the run's page: its provenance measured,
+ * the reading's origin in words with a link that opens its deposition, the parameter's chip measured → a Proforma scenario made on WALK_PANEL_FLOWSHEET through
+ * New scenario, and on its parameter panel WALK_PANEL_PARAMETER set to that same reading, chosen among the readings the row offers, its chip measured and its
+ * words naming the reading as deposited, the project's row saved in the reading's own value and unit → for each engine WALK_ENGINES names (the proof's: those a
+ * package under examples/engines/ registers), its first thing run on its own defaults from the Runs screen, the engine chosen on Studies' run card, and the
+ * run's page opened: its provenance, its outputs and its diagnostics as the service stores them. The walk names no engine of its own.
  *
  *   WALK_ORIGIN=http://127.0.0.1:PORT WALK_PROJECT=<id> WALK_RUN=<run id> \
  *   WALK_CONVERSATION=<id> WALK_RUNBOOK=<id> WALK_PERSON=<name> \
@@ -40,8 +22,8 @@
  *   WALK_PANEL_FLOWSHEET=<flowsheet> WALK_PANEL_PARAMETER=<key> \
  *   [WALK_STRAIN=<id>] [WALK_ENGINES=<name>,<name>] npx tsx scripts/walk.ts
  *
- * The walk prints the scenario it made for the panel's reading as a line of its own, `panel scenario <id>`, which
- * the proof reads back through the API.
+ * The walk prints the scenario it made for the panel's reading as its own line, `panel scenario <id>`, which the
+ * proof reads back through the API.
  *
  * One line a check, ✓ or ✗ with what it saw; exit 1 when one fails. A console
  * error or an uncaught exception on any page is a failed check.
@@ -78,18 +60,18 @@ const PERSON = process.env.WALK_PERSON?.trim() || 'Walk Reviewer';
 const READING = env('WALK_READING');
 const READING_UNIT = env('WALK_READING_UNIT');
 const PARAMETER = env('WALK_READING_PARAMETER');
-// The shelf flowsheet a Proforma scenario is made on, and the parameter of it its panel sets to the same reading
-// (alpha 2.2 E.17): a placeholder pairing chosen by unit, as the reading's own is.
+// The shelf flowsheet a Proforma scenario is made on, and the parameter of it its panel sets to the same reading: a
+// placeholder pairing chosen by unit, as the reading's own is.
 const PANEL_FLOWSHEET = env('WALK_PANEL_FLOWSHEET');
 const PANEL_PARAMETER = env('WALK_PANEL_PARAMETER');
 // The placeholder strain the walk keeps on the catalogues screen: an id the proof names, a name and other names that
-// stand for no strain (the repository ships software alone), and the file the screen takes in naming it again.
+// stand for no strain (the repository ships software only), and the file the screen takes in naming it again.
 const STRAIN = process.env.WALK_STRAIN?.trim() || 'walk-placeholder-strain';
 const STRAIN_NAME = 'A placeholder strain the walk keeps';
 const STRAIN_ALIASES = ['WALK-1', 'WALK-2'];
 const STRAIN_FILE = 'walk-strains.csv';
 // The placeholder lesson, skill and protocol the walk keeps (alpha 2.2 E.gate): words and numbers a person writes, each
-// standing for nothing (the repository ships software alone).
+// standing for nothing (the repository ships software only).
 const LESSON = 'walk-placeholder-lesson';
 const LESSON_FILE = 'walk-lessons.json';
 const UNRATED_SKILL = 'walk-placeholder-skill';
@@ -220,7 +202,7 @@ async function main(): Promise<void> {
   });
 
   await step('The sheet', async () => {
-    // The run's record opens by its address, and the sheet then stands at the project's own. The first drawing is that run's,
+    // The run's record opens by its address, and the sheet then is at the project's own. The first drawing is that run's,
     // whichever record was open before.
     await at(page, `/sheet/run-${RUN}`);
     await page.getByTestId('sheet-canvas').waitFor();
@@ -243,7 +225,7 @@ async function main(): Promise<void> {
     await page.getByTestId('probe-panel').waitFor();
     const relation = await page.getByTestId('probe-panel').locator('h2').first().innerText();
     await page.keyboard.press('Escape');
-    // Propose a change: a word is refused and kept in the field, and a number joins the draft.
+    // Propose a change: a word is refused and saved in the field, and a number joins the draft.
     await page.getByTestId('new-scenario-draft').click();
     await page.getByTestId('input-row').first().click();
     const field = page.getByTestId('change-value');
@@ -328,8 +310,8 @@ async function main(): Promise<void> {
     return `${runs} record${runs === 1 ? '' : 's'} written by runs listed, with an import by file or by address and the toolkit's reference files`;
   });
 
-  // alpha 2.2 E.8: the catalogues screen keeps a placeholder strain in the person's name, edits it, takes in a file
-  // naming it again, and the service reads it back as the person's.
+  // The catalogues screen keeps a placeholder strain in the person's name, edits it, takes in a file naming it again,
+  // and the service reads it back as the person's.
   await step('Catalogues', async () => {
     await at(page, '/catalogues');
     await page.locator('[data-testid="catalogues"][data-kind="strain"]').waitFor();
@@ -364,9 +346,9 @@ async function main(): Promise<void> {
     return `placeholder strain ${STRAIN} kept on the catalogues screen in ${PERSON}'s name, edited to the other names ${aliases}, taken in again from ${STRAIN_FILE} through the screen, and read back from the service as ${PERSON}'s keep from that file`;
   });
 
-  // alpha 2.2 E.9: geneOS's hosts are the project's strain catalogue, which the store reads, so the strain the person
-  // kept has its card on Hosts and its own page, named as its entry names it.
-  // alpha 2.2 E.gate: a lesson taken in from a file with its body, then renamed on the form, keeps its body whole.
+  // GeneOS's hosts are the project's strain catalogue, which the store reads, so the strain the person kept has its
+  // card on Hosts and its own page, named as its entry names it. alpha 2.2 E.gate: a lesson taken in from a file with
+  // its body, then renamed on the form, keeps its body whole.
   await step('A lesson edited on the form', async () => {
     await at(page, '/catalogues/lessons');
     await page.locator('[data-testid="catalogues"][data-kind="lesson"]').waitFor();
@@ -400,7 +382,7 @@ async function main(): Promise<void> {
     return `placeholder lesson ${LESSON} taken in from ${LESSON_FILE} with its body, renamed on the form in ${PERSON}'s name, and read back from the service with its ${held.minutes} min, ${blocks} blocks and ${questions} checkpoint question whole`;
   });
 
-  // alpha 2.2 E.gate: a skill kept with no policy reads so in words on Guild's skill page.
+  // alpha 2.2 E.gate: a skill saved with no policy reads so in words on Guild's skill page.
   await step('A skill with no policy', async () => {
     await at(page, '/catalogues/skills');
     await page.locator('[data-testid="catalogues"][data-kind="skill"]').waitFor();
@@ -416,7 +398,7 @@ async function main(): Promise<void> {
     return `placeholder skill ${UNRATED_SKILL} kept with no policy; its Guild page says it holds none and names no criterion, in words`;
   });
 
-  // alpha 2.2 E.gate: a protocol kept after the page opened is found by its address, and its editor opened by its
+  // alpha 2.2 E.gate: a protocol saved after the page opened is found by its address, and its editor opened by its
   // address on a fresh load starts from the steps the service keeps.
   await step('A protocol opened by its address', async () => {
     const version = {
@@ -496,7 +478,7 @@ async function main(): Promise<void> {
     return `runbook ${RUNBOOK}, each prediction linked to the run it came from`;
   });
 
-  // alpha 2.2 C.5: a reading deposited at the bench on the locked runbook, a scenario on it alone, its run measured.
+  // A reading deposited at the bench on the locked runbook, a scenario on it only, its run measured.
   let deposition = '';
   let entry = '';
   let ref = '';
@@ -524,7 +506,7 @@ async function main(): Promise<void> {
     if ((await kept.count()) !== 1) throw new Error(`the record holds ${await kept.count()} confirmed readings, and the bench took one`);
     entry = (await kept.first().getAttribute('data-entry')) ?? '';
     ref = `${deposition}/${entry}`;
-    // The service holds it as a reading a run takes in the parameter's unit, deposited by the person.
+    // The service has it as a reading a run takes in the parameter's unit, deposited by the person.
     const held = await readingHeld(page, ref);
     if (held.by !== PERSON || held.value !== Number(READING) || held.unit !== READING_UNIT)
       throw new Error(`the service lists ${ref} as ${held.value} ${held.unit} by ${held.by}`);
@@ -571,7 +553,7 @@ async function main(): Promise<void> {
     return `run ${measured}: measured; ${PARAMETER} reads "${words}", its parameter's chip measured, and its link opens deposition ${deposition} at reading ${entry}`;
   });
 
-  // alpha 2.2 E.17: the same reading chosen on a Proforma scenario's parameter panel, kept in its own value and unit.
+  // The same reading chosen on a Proforma scenario's parameter panel, saved in its own value and unit.
   await step('A reading on the parameter panel', async () => {
     if (!ref) throw new Error('no reading was deposited to choose on the panel');
     await at(page, '/proforma');
@@ -608,7 +590,7 @@ async function main(): Promise<void> {
     return `scenario ${made} made on ${PANEL_FLOWSHEET}; on its panel ${PANEL_PARAMETER} set to reading ${ref} (${offered}), the service saying "${detail}", and the project's row kept as ${kept.value} ${kept.unit}, the reading's own, deposited by ${kept.by} and chosen by ${kept.chosenBy}`;
   });
 
-  // alpha 2.2 D0.8: each engine the walk is given, its first thing run on its own defaults from the Runs screen.
+  // Each engine the walk is given, its first thing run on its own defaults from the Runs screen.
   for (const name of ENGINES) {
     await step(`The ${name} engine from the Runs screen`, async () => {
       await at(page, '/proforma/studies');

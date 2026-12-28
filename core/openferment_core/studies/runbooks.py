@@ -1,18 +1,16 @@
 """Runbooks from a study (execution prompt §9.1 step 5).
 
-A runbook commits, before a fermenter is touched, to what a run predicts and
-what the bench will measure. A study makes one from an engine run: each
-output the request names becomes a point prediction whose value and unit
-are the run's, whose basis names the run (its id, its plant and
-configuration, its provenance) and whose artifact is the run's, at
-confidence `low`: a model's answer on its basis, which the bench has not
-tested. An output is `values.<name>`, an entry of a run's outputs.values
-(engine/runs.py `values_of`), for a run of any engine, and for a library
-run `outputs.<key>` of a flowsheet's outputs or `price.<key>` of the price
-block as well. Each prediction gets a measure the bench records at
-harvest. The runbook is a row of `runbooks` in the shape the runbook page
-keeps (`Runbook`, models.py and src/lib/studies.ts), so it lists and opens
-there beside a person's.
+A runbook commits, before a fermenter is touched, to what a run predicts and what the
+bench will measure. A study makes one from an engine run: each output the request names
+becomes a point prediction whose value and unit are the run's, whose basis names the run
+(its id, its plant and configuration, its provenance) and whose artifact is the run's,
+at confidence `low`: a model's answer on its basis, which the bench has not tested. An
+output is `values.<name>`, an entry of a run's outputs.values (engine/runs.py
+`values_of`), for a run of any engine, and for a library run `outputs.<key>` of a
+flowsheet's outputs or `price.<key>` of the price block as well. Each prediction gets a
+measure the bench records at harvest. The runbook is a row of `runbooks` in the shape
+the runbook page keeps (`Runbook`, models.py and src/lib/studies.ts), so it lists and
+opens there alongside a person's.
 
 Locking freezes it. The service writes the digest the browser's own code
 writes (runbook_lock.py, a port of src/engine/lock.ts) and the moment, into
@@ -49,7 +47,7 @@ BY = "this browser"
 
 
 class RunbookRefused(ValueError):
-    """A runbook that cannot be made or locked, in words."""
+    """A runbook that cannot be made or locked, with the reason."""
 
 
 class RunbookNotFound(KeyError):
@@ -101,10 +99,9 @@ def runbook_id(run_id: str, outputs: list[str]) -> str:
 
 
 def make(asked: RunbookCreate) -> Runbook:
-    """A runbook whose predictions are an engine run's outputs, kept among
-    the project's runbooks. The same run and outputs asked again are the
-    runbook kept already, as it stands: a person may have revised a draft's
-    predictions, and a locked one is frozen."""
+    """A runbook whose predictions are an engine run's outputs, kept among the project's
+    runbooks. The same run and outputs asked again are the runbook kept already, as it
+    is: a person may have revised a draft's predictions, and a locked one is frozen."""
     try:
         report = runs.report(asked.runId)
     except runs.RunNotFound as e:
@@ -145,14 +142,14 @@ def _valid(rid: str, row: dict[str, Any]) -> Runbook:
         return Runbook.model_validate(row)
     except ValidationError as e:
         problem = e.errors()[0]
-        raise RunbookRefused(f"{rid} is not kept in the runbook page's shape ({'.'.join(map(str, problem['loc']))}: "
+        raise RunbookRefused(f"{rid} is not in the format the runbook page expects ({'.'.join(map(str, problem['loc']))}: "
                              f"{problem['msg']})") from None
 
 
 def _read(rid: str) -> tuple[dict[str, Any], Runbook]:
     row = _held(rid)
     if row is None:
-        raise RunbookNotFound(f"the project holds no runbook {rid}")
+        raise RunbookNotFound(f"this project has no runbook {rid}")
     return row, _valid(rid, row)
 
 
@@ -175,7 +172,7 @@ def lock(rid: str, *, by: str = "") -> Runbook:
     runbook is locked already or predicts nothing."""
     row, book = _read(rid)
     if book.lockedAt:
-        raise RunbookRefused(f"{rid} is locked already; a lock is kept as it was made, and a change is a new runbook")
+        raise RunbookRefused(f"{rid} is already locked. To change it, make a new runbook")
     if not book.predictions:
         raise RunbookRefused(f"{rid} predicts nothing, so it has made no claim to lock")
     # Over the row as kept, which the page hashes when it reads the lock.

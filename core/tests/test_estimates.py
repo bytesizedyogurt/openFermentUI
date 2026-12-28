@@ -1,4 +1,4 @@
-"""A model's estimate (ADR-006; execution prompt §4.6; acceptance A6).
+"""A model's estimate (ADR-006).
 
 A number a model supplies enters as a `Quantity` whose origin names the
 model, and an `Override` whose origin is `model-estimate`. It reaches a run:
@@ -147,16 +147,16 @@ def test_the_candidates_store_refuses_a_candidate_carrying_a_models_estimate():
 def test_a_projects_bench_records_refuse_a_models_estimate(kind):
     value = {"id": "dep-1", "runbookId": "rb-1", "entries": [
         {"step": "s1", "quantity": estimated(7.2, "g L-1").model_dump(mode="json")}]}
-    with pytest.raises(project_state.StateRefused, match="never a record"):
+    with pytest.raises(project_state.StateRefused, match="never saved as a record"):
         project_state.put(kind, "dep-1", value, "Ada Moreno")
     assert project_state.load()[kind] == []
     r = client().put(f"/api/state/{kind}/dep-1", json={"value": value, "by": "Ada Moreno"})
-    assert r.status_code == 422 and "never a record" in r.json()["detail"]
+    assert r.status_code == 422 and "never saved as a record" in r.json()["detail"]
 
 
 def test_a_scenarios_overrides_take_an_estimate():
-    """An estimate may reach a scenario: a project keeps an override whose
-    origin is a model's estimate, as it keeps a person's."""
+    """An estimate may reach a scenario: a project stores an override whose origin is a
+    model's estimate, as it keeps a person's."""
     scope = "proforma:sc-1"
     o = Override(scope=scope, key="price", value=1.2, by=MODEL, at=AT, origin="model-estimate").model_dump(mode="json")
     project_state.put("overrides", scope, [o], "Ada Moreno")

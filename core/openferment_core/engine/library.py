@@ -1,12 +1,11 @@
-"""The library plant runner (ADR-004; execution prompt §4.4, §8.4).
+"""The library plant runner (ADR-004).
 
-Every plant the installed `biorefineries` exposes is on the shelf, and so is
-each of openFerment's own flowsheets composed from a package's factories
-(kind `flowsheet`: `cellulosic_ethanol_v0`, run through the same adapter with
-its configuration named in every basis). Discovery
-(the Proforma worker's `library_discover`, workers/library_plants.py) reads
-every subpackage without building it, then builds each plant in each
-configuration the package names, and `library_shelf.json` holds what it
+Every plant the installed `biorefineries` exposes is on the shelf, and so is each of
+openFerment's own flowsheets composed from a package's factories (kind `flowsheet`:
+`cellulosic_ethanol_v0`, run through the same adapter with its configuration named in
+every basis). Discovery (the Proforma worker's `library_discover`,
+workers/library_plants.py) reads every subpackage without building it, then builds each
+plant in each configuration the package names, and `library_shelf.json` has what it
 found. The shelf is regenerated, never edited:
 
     pnpm library:discover        python -m openferment_core.engine.library discover
@@ -17,15 +16,14 @@ exposes. A plant the pinned BioSTEAM cannot build stays on the shelf with
 the package's own error.
 
 A plant's parameters are read back from a fresh build (`parameters`): each a
-`ParameterSpec` whose value is the library's default (origin
-`library-default`), its bounds a convention with its reason. A run
-(`run`) builds the plant afresh, sets the values a run sets (each an
-`Override` of the plant's scope: a named assumption, a model's estimate or a
-deposition's reading in the run's basis), simulates,
-prices and reads it back, and is kept as one `library.run` artifact; a run
-with no value of its own is held to the package's own test where the
-package has one (`regression`, read from the installed test file by `ast`).
-A run's SFF file is written by `plant_of` and engine/sff.py's `export`.
+`ParameterSpec` whose value is the library's default (origin `library-default`), its
+bounds a convention with its reason. A run (`run`) builds the plant afresh, sets the
+values a run sets (each an `Override` of the plant's scope: a named assumption, a
+model's estimate or a deposition's reading in the run's basis), simulates, prices and
+reads it back, and is saved as one `library.run` artifact; a run with no value of its
+own is held to the package's own test where the package has one (`regression`, read from
+the installed test file by `ast`). A run's SFF file is written by `plant_of` and
+engine/sff.py's `export`.
 
     GET  /api/library                                  the shelf
     GET  /api/library/{plant}/parameters?configuration=  its parameters, read back
@@ -67,22 +65,21 @@ from . import simulator
 SHELF_FILE = Path(__file__).with_name("library_shelf.json")
 TEST_FILE = "biorefineries/tests/test_biorefineries.py"
 LIBRARY_RUN = "library.run"
-# 2: a run's price block and a flowsheet's outputs carry their units (stage 5).
+# 2: a run's price block and a flowsheet's outputs have their units.
 LIBRARY_RUN_VERSION = "library run 2"
-# The significant digits a run keeps (as a reference run keeps them): BioSTEAM
-# sums a set of units in an order that moves the last digits from one build to
-# the next, and a replay compares the plant's numbers at these digits. A
-# precision, stated in every basis; the basis note below keeps its words as
-# first written, its id hashing them (docs/PROGRESS.md, Debts: words stored in
-# bases).
+# The significant digits a run keeps (as a reference run stores them): BioSTEAM
+# sums a set of units in an order that moves the last digits from one build to the
+# next, and a replay compares the plant's numbers at these digits. A precision,
+# stated in every basis; the basis note below keeps its words as first written, its
+# id hashing them.
 DIGITS = 10
-# numpy.allclose's own absolute tolerance, which the package's test uses
-# beside its rtol: a check holds when |measured − package| ≤ ATOL + rtol·|package|.
+# numpy.allclose's own absolute tolerance, which the package's test uses alongside
+# its rtol: a check holds when |measured − package| ≤ ATOL + rtol·|package|.
 ALLCLOSE_ATOL = 1e-08
 
 
 class LibraryRefused(ValueError):
-    """The request cannot be computed, in words."""
+    """The request cannot be computed, with the reason."""
 
 
 class PlantNotFound(KeyError):
@@ -113,8 +110,8 @@ def plant(plant_id: str) -> LibraryPlant:
 
 
 def _runnable(plant_id: str, configuration: str | None) -> LibraryPlant:
-    """The plant, refused in words when it is not one a run can build: not
-    a plant, a configuration it does not name, or none where it needs one."""
+    """The plant, refused with a message when it is not one a run can build: not a plant, a
+    configuration it does not name, or none where it needs one."""
     p = plant(plant_id)
     if p.kind not in ("plant", "flowsheet"):
         said = {"subsystems": f"offers subsystem factories alone ({', '.join(p.factories)})",
@@ -150,9 +147,9 @@ def write_shelf(found: LibraryShelf) -> None:
 
 
 def package_test(plant_id: str, configuration: str | None) -> str | None:
-    """The package test for a plant in a configuration, as the package's code
-    generator names it (`test_<module><_configuration>`, a `*` spelled
-    `_agile`), when the installed test file holds it."""
+    """The package test for a plant in a configuration, as the package's code generator
+    names it (`test_<module><_configuration>`, a `*` spelled `_agile`), when the
+    installed test file has it."""
     tag = f"_{configuration}".replace("*", "_agile") if configuration else ""
     name = f"test_{plant_id}{tag}"
     return name if name in plant(plant_id).tests else None
@@ -166,8 +163,8 @@ def regression(plant_id: str, configuration: str | None) -> PackageRegression | 
 
 
 def checks(reg: PackageRegression, measured: dict[str, Any]) -> list[RegressionCheck]:
-    """Each of the test's values beside what this installation computed, held
-    as the test holds it (numpy.allclose with the test's rtol)."""
+    """Each of the test's values alongside what this installation computed, held as the
+    test holds it (numpy.allclose with the test's rtol)."""
     out = []
     for v in reg.values:
         m = measured.get(v.expression)
@@ -190,7 +187,7 @@ DIMENSIONS = {"K": "temperature", "Pa": "pressure", "hr": "time", "yr": "time", 
 
 
 def _bounds(key: str, unit: str, kind: str) -> tuple[float | None, float | None, str]:
-    """A parameter's bounds, conventions each with its reason (D4)."""
+    """A parameter's bounds, conventions each with its reason."""
     if kind == "text":
         return None, None, "read back in words, never set: BioSTEAM states no choices for it here"
     if unit in ("K", "Pa") and design_inputs.is_difference(key):
@@ -221,7 +218,7 @@ def unit_of(p: dict[str, Any]) -> str:
 
 
 def unit_basis(d: design_inputs.DesignInput) -> UnitBasis:
-    """What the unit of a design input rests on, as a reader is told it."""
+    """What the unit of a design input depends on, as a reader is told it."""
     words, evidence = design_inputs.read_from(d)
     return UnitBasis(source="open" if d.unit is None else "engine", words=words, evidence=evidence, noun=d.noun)
 
@@ -233,7 +230,8 @@ def _limits(limits: design_inputs.Limits | None, customary: str | None) -> Value
 
 
 def _spec(p: dict[str, Any]) -> ParameterSpec:
-    """A parameter the worker read back, in its unit and under its limits, for a plant's list and a kept run's alike."""
+    """A parameter the worker read back, in its unit and under its limits, for a plant's
+    list and a saved run's alike."""
     number, unit = p["kind"] == "number", unit_of(p)
     known = design_inputs.of_parameter(p["key"], p["note"]) if number else None
     advice = known.advice if known is not None else None
@@ -256,9 +254,9 @@ def _value(p: dict[str, Any], source: BasisSource) -> ParameterValue:
 
 
 def kept_in(spec: ParameterSpec, unit: str) -> bool:
-    """Whether a value kept in `unit` is in the parameter's own: the unit it
-    has now, or the one its name was listed under when the value was kept. The
-    simulator was handed the number as it stood under either."""
+    """Whether a value saved in `unit` is in the parameter's own: the unit it has now, or
+    the one its name was listed under when the value was saved. The simulator was handed
+    the number as it was under either."""
     return unit == spec.unit or unit == design_inputs.formerly(spec.key)
 
 
@@ -315,12 +313,12 @@ def _override_input(o: Override, unit: str) -> BasisInput:
 
 def run_inputs(plant_id: str, configuration: str | None, overrides: list[Override],
                as_kept: Mapping[str, str] | None = None) -> list[BasisInput]:
-    """A library run's basis: the plant and its configuration, the simulator,
-    the settings it builds under, each change it needs to build here, each
-    person's value, and the digits it keeps. A value outside its parameter's
-    limits is refused here, whatever door it came by, so none reaches the
-    worker. `as_kept` names the unit a scenario kept before holds a key's
-    value in (`kept_in`), so its run is the one it had then."""
+    """A library run's basis: the plant and its configuration, the simulator, the settings
+    it builds under, each change it needs to build here, each person's value, and the
+    digits it keeps. A value outside its parameter's limits is refused here, whatever
+    interface it came by, so none reaches the worker. `as_kept` names the unit a
+    scenario saved before has a key's value in (`kept_in`), so its run is the one it had
+    then."""
     entry = _runnable(plant_id, configuration)
     if configuration is None and entry.kind == "flowsheet":
         configuration = entry.defaultConfiguration  # the basis names the configuration it ran
@@ -387,9 +385,8 @@ def _overrides_of(inputs: list[BasisInput]) -> dict[str, float]:
 
 
 def _run_library(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
-    """One library run from its basis alone: the worker builds, sets, runs
-    and reads the plant; a run with no value of its own is set beside the
-    package's own test."""
+    """One library run from its basis only: the worker builds, sets, runs and reads the
+    plant; a run with no value of its own is set alongside the package's own test."""
     plant_id = str(_named(inputs, "plant"))
     configuration = _named(inputs, "configuration")
     configuration = str(configuration) if configuration is not None else None
@@ -441,9 +438,9 @@ _register_lazy()
 
 
 def run(plant_id: str, configuration: str | None = None, overrides: list[Override] | None = None):
-    """Compute a library plant's run (or return the stored computation of
-    the same basis) as one `library.run` artifact. An engine run, kept with
-    its SFF file in the `runs` table, is engine/runs.py's `run`."""
+    """Compute a library plant's run (or return the stored computation of the same basis)
+    as one `library.run` artifact. An engine run, saved with its SFF file in the `runs`
+    table, is engine/runs.py's `run`."""
     from .. import artifacts
 
     return artifacts.compute(LIBRARY_RUN, run_inputs(plant_id, configuration, list(overrides or [])))
@@ -467,9 +464,9 @@ REPORT = Path(__file__).resolve().parents[3] / "docs" / "reports" / "library-reg
 
 
 def regression_report() -> tuple[str, dict[str, Any]]:
-    """Every plant and configuration the package's test covers, run in the
-    worker with the package's own settings and held to that test; the
-    report as Markdown and as JSON. No run is kept."""
+    """Every plant and configuration the package's test covers, run in the worker with the
+    package's own settings and held to that test; the report as Markdown and as JSON. No
+    run is saved."""
     rows = []
     for p in shelf().plants:
         if p.kind != "plant":

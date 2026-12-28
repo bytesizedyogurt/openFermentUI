@@ -1,16 +1,14 @@
-"""Postdoc's conversations on the service (postdoc/conversations.py; execution prompt
-§4.8; ADR-008), offline.
+"""Postdoc's conversations on the service (postdoc/conversations.py; ADR-008), offline.
 
-The model is test_postdoc_agent's scripted stand-in and the pool is test_tools'
-stand-in fixture. A question asked in a conversation is kept as a turn: its
-steps, its plan, who asked, each tool call with what it answered the model and
-what it offered to cite, and the artifacts the calls produced; a follow-up reads
-its history from what the service keeps, whatever the caller sends. A page's
-write of a Live conversation lands on the same store: a turn the service lacks
-is kept as the page wrote it, a turn it holds stays as it kept it, and a turn the
-page wrote `running` before its ask arrived is taken over by the ask. A turn is
-asked once; one nobody is answering reads `interrupted`; a conversation is never
-taken back.
+The model is test_postdoc_agent's scripted stand-in and the pool is test_tools' stand-in
+fixture. A question asked in a conversation is saved as a turn: its steps, its plan, who
+asked, each tool call with what it answered the model and what it offered to cite, and
+the artifacts the calls produced; a follow-up reads its history from what the service
+keeps, whatever the caller sends. A page's write of a Live conversation lands on the
+same store: a turn the service lacks is saved as the page wrote it, a turn it holds
+stays as it kept it, and a turn the page wrote `running` before its ask arrived is taken
+over by the ask. A turn is asked once; one nobody is answering reads `interrupted`; a
+conversation is never taken back.
 """
 from __future__ import annotations
 

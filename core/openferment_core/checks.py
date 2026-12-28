@@ -14,9 +14,8 @@ is a read-check-write in one transaction under the project's checks lock
   person     the person is not active on the ledger, or is an auditor; an
              open check on someone no longer active can only be dismissed
   skill      a skill named is not one Guild holds, a check names none, or a
-             check is asked for by name on a skill whose catalogue entry
-             holds no policy (competence.unrated); the ranking leaves such
-             a skill out
+             check is asked for by name on a skill whose catalogue entry has no policy
+             (competence.unrated); the ranking leaves such a skill out
   authority  the one acting may not do this: proposing and dismissing take an
              assessor or the lead; scheduling and running take an assessor on
              every skill in the check, and never the person checked; asking
@@ -29,7 +28,7 @@ is a read-check-write in one transaction under the project's checks lock
   results    a run that does not call every criterion of every skill once
   check      no such check
   brief      the model's brief named a step or criterion the check does not
-             involve, or wrote a number of its own (§5.3)
+             involve, or wrote its own number
 
 Running a check writes one witnessed entry per skill through Guild
 (`guild.write_check_entries_in`), with the check as its source and the
@@ -38,9 +37,9 @@ was met. The entries are asked against one ledger and written in the same
 transaction that closes the check, so a run lands whole or not at all; an
 entry naming a check as its source is taken from nowhere else.
 
-The nightly job is a second process; the lock is the database's, so it holds
-across processes as well as threads. The nightly commands act in the project
-OPENFERMENT_PROJECT names, or in every project the database holds.
+The nightly job is a second process; the lock is the database's, so it holds across processes as
+well as threads. The nightly commands act in the project OPENFERMENT_PROJECT names, or in every
+project the database has.
 """
 from __future__ import annotations
 
@@ -178,7 +177,7 @@ def rank_pairs(ledger: Guild, skills: dict[str, dict[str, Any]], today: str, cov
         if not person.active or person.role == "auditor":
             continue
         for skill_id, skill in skills.items():
-            # A skill kept with no policy is left out of every level, and of the ranking with them.
+            # A skill saved with no policy is left out of every level, and of the ranking with them.
             if f"{person.id}|{skill_id}" in cover or unrated(skill):
                 continue
             st = comp.status(person.id, skill_id)
@@ -194,7 +193,7 @@ def rank_pairs(ledger: Guild, skills: dict[str, dict[str, Any]], today: str, cov
                 failed = max(e.at[:10] for e in mine if e.kind == "witnessed" and e.outcome == "fail")
                 add("suspended", f"Did not meet every criterion at the witnessed check on {failed}; a passed re-check lifts the suspension.")
             if st.level == 3 and st.lapsed:
-                add("lapsed", f"Lapsed on {st.lapsesAt}: nothing on the ledger shows it performed within {skill['recencyDays']} days.")
+                add("lapsed", f"Expired on {st.lapsesAt}: the ledger shows no use within {skill['recencyDays']} days.")
             elif st.level == 3 and st.lapsesAt and days_between(today, st.lapsesAt) <= LAPSING_DAYS:
                 add("lapsing", f"Lapses on {st.lapsesAt}.")
             blocked = any(comp.level(person.id, p) < 2 for p in skill["prerequisites"])
@@ -274,8 +273,8 @@ def _day(value: str) -> date | None:
 
 
 def propose(by: str | None, *, today: str | None = None, limit: int = PROPOSALS_PER_RUN) -> list[Check]:
-    """Run the ranking and keep what it proposes beside the open checks.
-    `by` is None for the nightly job, else an assessor or the lead."""
+    """Run the ranking and keep what it proposes alongside the open checks. `by` is None for the
+    nightly job, else an assessor or the lead."""
     ledger = guild.read()
     if by is not None and not (_lead(ledger, by) or _assessor_anywhere(ledger, by)):
         raise CheckRefused("authority", "the ranking is run by an assessor or the lead")
@@ -315,12 +314,12 @@ def request(asked: CheckRequest) -> Check:
     known = guild.skills()
     person = _person(ledger, asked.personId)
     if person is None or person.role == "auditor":
-        raise CheckRefused("person", f"{asked.personId!r} is not an active person who can hold skills")
+        raise CheckRefused("person", f"{asked.personId!r} is not an active person who can have skills")
     if not asked.skillIds or any(s not in known for s in asked.skillIds):
-        raise CheckRefused("skill", "a check names the skills it is for, from the skills Guild holds")
+        raise CheckRefused("skill", "choose at least one skill for the check, from this project's skill catalogue")
     no_policy = [why for s in asked.skillIds if (why := unrated(known[s]))]
     if no_policy:
-        raise CheckRefused("skill", f"{no_policy[0]}: a check of it waits until its catalogue entry holds its policy")
+        raise CheckRefused("skill", f"{no_policy[0]}: it can't be checked until its catalogue entry has a policy")
     if asked.by != asked.personId and not any(_assessor(ledger, asked.by, s) for s in asked.skillIds):
         raise CheckRefused("authority", "a check is asked for by the person, or by an assessor on one of its skills")
     return db.run(_request(projects.current(), ledger, asked))
@@ -379,7 +378,7 @@ async def _schedule(project_id: str, ledger: Guild, check_id: str, asked: CheckS
 def dismiss(check_id: str, d: CheckDismiss) -> Check:
     ledger = guild.read()
     if len(d.reason.strip()) < 2:
-        raise CheckRefused("note", "a dismissal says why; it is kept for the audit trail")
+        raise CheckRefused("note", "give a reason for the dismissal. It is saved in the audit trail")
     made = db.run(_dismiss(projects.current(), ledger, check_id, d))
     log.info("checks: %s dismissed by %s: %s", made.id, d.by, made.dismissReason)
     return made
@@ -445,10 +444,10 @@ async def _record(
         held = await guild.read_in(s, project_id)
         landed = [e for e in held.evidence if e.source.kind == "check" and e.source.ref == c.id and not e.withdrawnAt]
         if landed:
-            # The ledger holds this run and the check is still open: entries
+            # The ledger has this run and the check is still open: entries
             # written by `guild.write_check_entries` on its own, or carried
-            # over from alpha 1.0's two files, which were written one after
-            # the other. The ledger is the record; close from it.
+            # over from alpha 1.0's two files, which were written one after the
+            # other. The ledger is the record; close from it.
             if {e.skillId for e in landed} != set(c.skillIds) or any(e.observerId != r.by for e in landed):
                 raise CheckRefused("state", f"a run of {c.id} is already on the ledger, signed by someone else")
             done = c.model_copy(
@@ -484,13 +483,13 @@ async def _record(
         return await _keep(s, project_id, done), stored
 
 
-# ── briefs (§5.3) ──────────────────────────────────────────────────────
+# ── briefs ──────────────────────────────────────────────────────
 #
-# What the model suggests the assessor watch: the steps to watch, by the
-# refs it was given; the criteria to probe, by their place in the skill's
-# list; and questions to ask, in words with no number (practice.check_text,
-# the same check Practice uses). The model is told what the skills ask and
-# what the ledger holds on them, and never who the person is.
+# What the model suggests the assessor watch: the steps to watch, by the refs
+# it was given; the criteria to probe, by their place in the skill's list; and
+# questions to ask, in words with no number (practice.check_text, the same
+# check Practice uses). The model is told what the skills ask and what the
+# ledger has on them, and never who the person is.
 
 BRIEF_TOKENS = 4000
 MAX_QUESTIONS = 6
@@ -540,10 +539,9 @@ BRIEF_SCHEMA: dict[str, Any] = {
 
 
 def _unnamed(text: str, ledger: Guild) -> str:
-    """A ledger note with every name on the ledger taken out. The notes are
-    people's own words, and they name people: the model is told what the
-    ledger shows, never who (§5.5). Whole names first, then each part of
-    three letters or more, as whole words, ignoring case."""
+    """A ledger note with every name on the ledger taken out. The notes are people's own words, and
+    they name people: the model is told what the ledger shows, never who. Whole names first, then
+    each part of three letters or more, as whole words, ignoring case."""
     parts: set[str] = set()
     for p in ledger.people:
         parts.add(p.name.strip())
@@ -606,7 +604,7 @@ def validate_brief(raw: dict[str, Any] | None, c: Check, *, model: str, usage) -
 
 
 def brief(check_id: str, by: str | None, *, ask=None) -> Check:
-    """One model call: the brief for an open check, kept on it, or refused."""
+    """One model call: the brief for an open check, saved on it, or refused."""
     ledger = guild.read()
     c = get(check_id)
     if c is None:
@@ -637,14 +635,13 @@ async def _keep_brief(project_id: str, check_id: str, drafted: CheckBrief) -> Ch
 
 
 def main(argv: list[str]) -> int:
-    """`python -m openferment_core.checks propose` and `brief --missing`,
-    which the nightly job runs in that order, in the project
-    OPENFERMENT_PROJECT names or in every project the database holds."""
+    """`python -m openferment_core.checks propose` and `brief --missing`, which the nightly job runs
+    in that order, in the project OPENFERMENT_PROJECT names or in every project the database has."""
     from .nightly_checks import each_project
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    # The nightly job's environment holds no key; it lives in core/.env, read
-    # here as extract and intake read it (§5.5).
+    # The nightly job's environment has no key; it lives in core/.env, read
+    # here as extract and intake read it.
     from dotenv import load_dotenv
 
     load_dotenv(ENV_FILE, override=False)

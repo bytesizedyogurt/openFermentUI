@@ -1,6 +1,6 @@
-// Jobs tray (OF-DES-001 §7.7). Anything over ~2s is a Job: optimistic toast,
-// stage-level progress here, completion toast that deep-links to the result.
-// Jobs never modally block the interface.
+// Jobs tray. Anything over ~2s is a Job: optimistic toast, stage-level
+// progress here, completion toast that deep-links to the result. Jobs never
+// modally block the interface.
 import { CheckCircle2, Loader2, XCircle, Trash2 } from 'lucide-react';
 import { useStore, type Job } from '@/store';
 import { navigate } from '@/router';
@@ -21,8 +21,8 @@ const JOB_COMPONENT: Record<Job['kind'], ComponentName> = {
 };
 
 /**
- * The component whose engine a simulation runs on (ADR-015), by the engine's name on the service's event stream:
- * the core's three by name, and an engine registered beside them under Proforma, whose run pages show every engine's runs.
+ * The component whose engine a simulation runs on (ADR-015), by the engine's name on the service's event stream: the
+ * core's three by name, and an engine registered alongside them under Proforma, whose run pages show every engine's runs.
  */
 const ENGINE_COMPONENT = new Map<string, ComponentName>([
   ['biosteam', 'Proforma'],

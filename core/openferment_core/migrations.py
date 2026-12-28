@@ -1,5 +1,5 @@
-"""`python -m openferment_core.migrations` — both schemas' migrations, and the
-database commands (execution prompt §8.1, §8.2).
+"""`python -m openferment_core.migrations` — both schemas' migrations, and the database
+commands.
 
     migrate        bring the configured database to the newest schemas (pnpm db:migrate)
     reset NAME     drop database NAME, make it again and migrate it (pnpm db:reset NAME);
@@ -7,10 +7,9 @@ database commands (execution prompt §8.1, §8.2).
     drop NAME      drop database NAME; refuses the production database
     revision       print the revisions the configured database is at
 
-One database holds two histories: ours in schema `openferment`
-(db/alembic/), Sci RAG Kit's in schema `sci_rag`
-(literature/kit_alembic/). `db` imports nothing of the service (§7.2), so
-the two are run together here, ours first. The address is
+One database has two histories: ours in schema `openferment` (db/alembic/), Sci RAG
+Kit's in schema `sci_rag` (literature/kit_alembic/). `db` imports nothing of the
+service, so the two are run together here, ours first. The address is
 OPENFERMENT_DATABASE_URL, from the environment or core/.env.
 
 A command that cannot run says why in words and exits 2: no address set, the
@@ -54,7 +53,7 @@ def upgrade(url: URL | str | None = None) -> None:
 def kit_head() -> str:
     found = ScriptDirectory.from_config(_kit_config(URL.create("postgresql"))).get_current_head()
     if found is None:
-        raise RuntimeError("the kit's alembic history holds no revision")
+        raise RuntimeError("the kit's alembic history has no revision")
     return found
 
 

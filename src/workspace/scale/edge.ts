@@ -1,5 +1,5 @@
-// The ends of the sheet's own zoom. An area lies inside the plant, the plant inside its fence, and a unit holds an inside
-// of its own. At each end the drawing gives way slowly, the foot of the glass names the view that comes next, and going on
+// The ends of the sheet's own zoom. An area lies inside the plant, the plant inside its fence, and a unit has its own
+// inside. At each end the drawing gives way slowly, the foot of the glass names the view that comes next, and going on
 // opens it, once in each gesture. With the detail held, the ends are ends.
 import { create } from 'zustand';
 import { begins, inHand, opened, Pressure, type Turn } from '@/lib/gesture';
@@ -29,7 +29,7 @@ export const useEdge = create<{ edge: Edge | null }>(() => ({ edge: null }));
 
 /** A drawing at this part of its fitted size is at its outward end. */
 const SMALL = 0.62;
-/** An area's card at this scale is at its inward end: it holds no more until it is opened. */
+/** An area's card at this scale is at its inward end: it has no more until it is opened. */
 const CARD = 1.9;
 /** How much of a turn the drawing still follows at an end. */
 const GIVE = 0.14;
@@ -107,7 +107,7 @@ const through = (next: Pick<Past, 'key' | 'go'>) => {
   next.go();
 };
 
-/** A press on a button or a key, as a turn of a gesture of its own. */
+/** A press on a button or a key, as its own turn gesture. */
 export const onePress = (by: number): Turn => ({ id: begins(), way: 'zoom', ln: Math.log(by), dx: 0, dy: 0, coasting: false, at: performance.now() });
 /** What two fingers did between two events, as a turn of the gesture in hand. */
 export const oneTurn = (by: number): Turn => ({ id: inHand(), way: 'zoom', ln: Math.log(by), dx: 0, dy: 0, coasting: false, at: performance.now() });

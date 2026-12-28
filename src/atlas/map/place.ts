@@ -10,7 +10,7 @@ export interface Box {
 export const meets = (a: Box, b: Box, gap = 0): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
-/** Marks that would stand on each other move apart until each can be pressed. One in hand (`stays`) keeps its place, and
+/** Marks that would be on each other move apart until each can be pressed. One in hand (`stays`) keeps its place, and
  *  one that `yields` gives way to one that does not. A mark with room stands exactly on its point. */
 export function apart(at: Pt[], gap: number, stays = -1, yields: (i: number) => boolean = () => false): Pt[] {
   const out = at.map((p) => ({ ...p }));
@@ -62,8 +62,8 @@ export interface Tag {
 const SIDES: Side[] = ['right', 'left', 'below', 'above'];
 export const sideBox = ({ at, r, w, h }: Pick<Tag, 'at' | 'r' | 'w' | 'h'>, side: Side): Box =>
   side === 'right' ? { x: at.x + r + 5, y: at.y - h / 2, w, h } : side === 'left' ? { x: at.x - r - 5 - w, y: at.y - h / 2, w, h } : { x: at.x - w / 2, y: side === 'below' ? at.y + r + 4 : at.y - r - 4 - h, w, h };
-/** The side of its mark each point's words stand on, clear of every other mark, of words already placed and of the edge of
- *  the free map; null where no side is clear. A side that still holds is kept. */
+/** The side of its mark each point's words are based on, clear of every other mark, of words already placed and of the edge of
+ *  the free map; null where no side is clear. A side that still holds is saved. */
 export function placeTags(tags: Tag[], free: Box, taken: Box[] = []): Map<string, Side | null> {
   const out = new Map<string, Side | null>();
   const placed: Box[] = [...taken];
@@ -94,7 +94,7 @@ export interface GroundWord {
   at: Pt;
   w: number;
   h: number;
-  /** A town's name stands beside its dot; every other word stands on its place. */
+  /** A town's name is alongside its dot; every other word is on its place. */
   beside: boolean;
   /** How far up or down it may stand from its place to keep clear, and how far it does. */
   give?: number;

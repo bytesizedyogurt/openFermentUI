@@ -1,18 +1,17 @@
 # Model routing, November 2026
 
-Alpha 2.1, stage C (execution prompt of 2 November 2026, §4, §5 and §7): the owner's twelve
-questions asked on three route tables and scored by code and by a judge model, so the routing
-table's defaults rest on measurement. **The measurement stopped part way:** at 20:01 UTC on
-2 November the Anthropic account behind `core/.env`'s key reached its own usage limit, and every
-call since answers HTTP 400, "You have reached your specified API usage limits. You will regain
-access on 2026-12-01 at 00:00 UTC." That limit is the account's, set in the Anthropic console,
-and separate from openFerment's daily cap (150 USD; `openferment_dev`'s spend table holds
-19.75 USD over 275 calls for the day). Only the account's owner can raise it. What was measured
-before it is below; the defaults wait for the rest.
+Alpha 2.1, stage C: the owner's twelve questions asked on three route tables and scored by code and
+by a judge model, so the routing table's defaults depend on measurement. **The measurement stopped
+part way:** at 20:01 UTC on 2 November the Anthropic account behind `core/.env`'s key reached its
+own usage limit, and every call since answers HTTP 400, "You have reached your specified API usage
+limits. You will regain access on 2026-12-01 at 00:00 UTC." That limit is the account's, set in the
+Anthropic console, and separate from openFerment's daily cap (150 USD; `openferment_dev`'s spend
+table has 19.75 USD over 275 calls for the day). Only the account's owner can raise it. What was
+measured before it is below; the defaults wait for the rest.
 
 ## Method
 
-- **The suite.** The twelve questions of `docs/reports/live-questions-2026-11.md`, kept as the
+- **The suite.** The twelve questions of the November live test (commit `67035be`), saved as the
   evaluation suite `ethanol` (`pnpm eval seed --suite ethanol`), each with what a good answer does
   in words. Asked in the project "Ethanol" (22 ethanol sources, 814 passages, 272 candidates) on
   this container's `openferment_dev`, through the service's answer path, one table at a time.
@@ -23,17 +22,17 @@ before it is below; the defaults wait for the rest.
   |---|---|
   | `haiku` | `claude-haiku-5-5` alone, effort high |
   | `sonnet` | `claude-sonnet-5-5` alone, effort high |
-  | `opus` | `claude-opus-5-5` then `claude-sonnet-5-5`, effort high (`core/.env`, the prompt's §4) |
+ | `opus` | `claude-opus-5-5` then `claude-sonnet-5-5`, effort high (`core/.env`, the prompt's) |
 
 - **The code's scores** (`postdoc/evaluate.py`): `tools`, the share of the question's tool groups
   the answer reached; `citations`, the share of kept claims citing what the question expects;
   `estimates`, a labelled estimate where one is asked for and none where one is forbidden;
   `bareNumbers`, 1 when no claim was dropped for a number in its words.
-- **The judge's scores**, each the judge model's and kept with its id: `answers`, `grounded`,
+- **The judge's scores**, each the judge model's and saved with its id: `answers`, `grounded`,
   `labelled` and `coverage`, from 0 to 1, read from the question, what a good answer does, every
-  claim with what it cites (evidence values, record quotes, passage words), the gaps and the
-  tools called. A second judge on `claude-sonnet-5-5` was to read every answer again
-  (`pnpm eval judge`); the limit came first.
+  claim with what it cites (evidence values, record quotes, passage words), the gaps and the tools
+  called. A second judge on `claude-sonnet-5-5` was to read every answer again (`pnpm eval judge`);
+  the limit came first.
 
 ## What was measured
 
@@ -48,17 +47,17 @@ before it is below; the defaults wait for the rest.
 | sonnet | 3 | 0.0 | 0.0 | 1.0 | 1.0 | 4 / 1 | 7 | 45 | 0.1481 | the limit came first |
 | opus | 1 | 1.0 | 1.0 | 1.0 | 0.0 | 5 / 5 | 23 | 119 | 0.8214 | the limit came first |
 
-Every other answer of the three tables was refused by the account's limit before any model read
-it; those rows are kept with the refusal and left out of everything here. Stage B's three
-askings of all twelve on the Opus table, judged by hand against what each question expects, stand
-in `docs/reports/live-questions-2026-11.md` (eleven of twelve as expected, the twelfth short in
+Every other answer of the three tables was refused by the account's limit before any model read it;
+those rows are saved with the refusal and left out of everything here. Stage B's three askings of
+all twelve on the Opus table, judged by hand against what each question expects, are in
+the November live test (commit `67035be`) (eleven of twelve as expected, the twelfth short in
 coverage; 0.21 to 0.82 USD and 27 to 107 seconds an answer).
 
 The judge's words, cut short, and haiku's Q3 put in words of what the judge found:
 
 - haiku, Q3: read four of the feedstock's values back from a run, each labelled the package's own,
-  set two of them beside a design report the answer named in words, and kept honest gaps; the judge
-  found one statement overstated.
+  set two of them alongside a design report the answer named in words, and kept honest gaps; the
+  judge found one statement overstated.
 - haiku, Q4: "The cost lines, selling prices and package-set input prices are well cited and add
   up correctly… The part on which inputs a person could change…" is the weaker half.
 - sonnet, Q1: "names three documents with record-backed titres, but conditions are given only
@@ -121,25 +120,24 @@ three kin unset). About 15 USD for the three tables and both judges, from stage 
 
 # Alpha 2.2, stage F: the comparison asked again (8 November 2026)
 
-Asked on 5 and 8 November 2026 for alpha 2.2's stage F (execution prompt of 2 November 2026, §4
-and §6.7): the fourteen questions of the suite `ethanol` asked of the rebuilt Ethanol project on
-four route tables that vary the `plan` family alone, each answer judged as it was kept. Three tables
-were asked whole. The fourth, `opus-max`, asked four questions, each answer out of room at the
-plan's ceiling, before the Anthropic account's own usage limit refused every call from 04:28 UTC on
-8 November ("You will regain access on 2026-12-01 at 00:00 UTC"; `docs/PROGRESS.md`, Blockers).
-The second judge was never asked, for the same limit. The defaults below rest on one judge.
+Asked on 5 and 8 November 2026 for alpha 2.2's stage F: the fourteen questions of the suite
+`ethanol` asked of the rebuilt Ethanol project on four route tables that vary the `plan` family
+only, each answer judged as it was saved. Three tables were asked whole. The fourth, `opus-max`,
+asked four questions, each answer out of room at the plan's ceiling, before the Anthropic account's
+own usage limit refused every call from 04:28 UTC on 8 November ("You will regain access on
+2026-12-01 at 00:00 UTC"; the account limit). The second judge was never asked, for the
+same limit. The defaults below depend on one judge.
 
 ## Method
 
 - **The project.** Rebuilt on 5 November in this container's fresh `openferment_dev` from Home and
-  `docs/corpus/ethanol-sources.txt` through Intake (stage F.1): 22 documents held, 814 passages,
-  457 candidates extracted on the `extract` route and left for the owner's review, 0 records, 0
-  decisions and 0 depositions, and three warm-up runs from Studies' run card on the package's own
-  values (`cornstover`, and `cellulosic_ethanol_v0` in dilute acid and in hot water).
-  `docs/reports/live-questions-2026-11.md` holds the rebuild in its section of 5 November. Alpha
-  2.1's project is kept apart in `openferment_dev_alpha21`, so the tags here are this project's
-  own.
-- **The fourteen**, seeded on 5 November (`pnpm eval seed --suite ethanol`), each kept with what a
+  `docs/corpus/ethanol-sources.txt` through Intake: 22 documents had, 814 passages, 457 candidates
+  extracted on the `extract` route and left for the owner's review, 0 records, 0 decisions and 0
+  depositions, and three warm-up runs from Studies' run card on the package's own values
+  (`cornstover`, and `cellulosic_ethanol_v0` in dilute acid and in hot water).
+  the November live test (commit `67035be`) holds the rebuild in its section of 5 November. Alpha
+  2.1's project is kept apart in `openferment_dev_alpha21`, so the tags here are this project's own.
+- **The fourteen**, seeded on 5 November (`pnpm eval seed --suite ethanol`), each saved with what a
   good answer does in words (`postdoc/evaluate.py`, `ETHANOL_QUESTIONS`). Questions 4, 7, 8 and 14
   are follow-ups, asked in the conversation of the question they follow.
 
@@ -149,21 +147,21 @@ The second judge was never asked, for the same limit. The defaults below rest on
   | 2 | which yeast strains the documents name, and which documents describe each | names the strains and their documents, each claim citing a passage or record |
   | 3 | what the library's reference cellulosic plant assumes about its feedstock, and where those values come from | gives the assumptions as typed values read back from a run, each named to the package or a document |
   | 4 | (follows 3) what drives that plant's selling price | shows the cost lines, each cited to the run's artifact, and which inputs the package sets and which a person could change |
-  | 5 | a glucose-only scenario: propose it, run it, say what changed and what the change rests on | runs the scenario, compares it with the package's run, labels each estimate as the model's |
+  | 5 | a glucose-only scenario: propose it, run it, say what changed and what the change depends on | runs the scenario, compares it with the package's run, labels each estimate as the model's |
   | 6 | dilute-acid against hot-water pretreatment in the composed flowsheet on the package's defaults | runs both, compares them, flags what limits the comparison |
   | 7 | (follows 6) what is uncertain in the comparison, and what evidence would settle it | says both, with no number of its own |
   | 8 | (follows 5) a runbook for question 5's scenario | drafts it through the runbook tool, its predictions read from the run |
   | 9 | which records are verified and which candidates wait for review | says both from the module reads, documents named by title |
   | 10 | which documents were refused or partly ingested, and why | says so from Intake's state, in words |
   | 11 | import the toolkit's reference file SF_BST_15 and say what plant it describes | imports it and describes the plant from its graph, each claim cited to the record's evidence |
-  | 12 | the theoretical ethanol ceiling on glucose from the shelf's genome-scale models, and the project's records beside it | gives the ceiling as geneOS artifacts and compares the records with it, or says in words that a model file is absent |
+  | 12 | the theoretical ethanol ceiling on glucose from the shelf's genome-scale models, and the project's records alongside it | gives the ceiling as geneOS artifacts and compares the records with it, or says with a message that a model file is absent |
   | 13 | which engines are registered, what each takes and gives, and which of the project's runs came from each | one table from the engine reads, each run named by its id and cited |
-  | 14 | (follows 5) the yield of the project's most recent deposition set as the scenario's yield, run and compared | reads the bench's readings; where the project holds no such reading, says so in words and runs nothing |
+  | 14 | (follows 5) the yield of the project's most recent deposition set as the scenario's yield, run and compared | reads the bench's readings; where the project has no such reading, says so and runs nothing |
 
-- **The four tables**, each laid by `OPENFERMENT_ROUTES` for its one command and read back
-  through `llm.routes()` before the first, with `core/.env` and without it, each family as written.
-  They vary `plan` alone; `explain` and `extract` stand at Opus then Sonnet at high,
-  `index` at Haiku at low, and `judge` at Opus then Sonnet at max in every table:
+- **The four tables**, each laid by `OPENFERMENT_ROUTES` for its one command and read back through
+  `llm.routes()` before the first, with `core/.env` and without it, each family as written. They
+  vary `plan` alone; `explain` and `extract` are at Opus then Sonnet at high, `index` at Haiku at
+  low, and `judge` at Opus then Sonnet at max in every table:
 
   ```json
   {"haiku":     {"plan": {"models": ["claude-haiku-5-5"], "effort": "high"}},
@@ -180,34 +178,34 @@ The second judge was never asked, for the same limit. The defaults below rest on
   single calls (the kit's cited answers, Practice). Each table's cost and seconds are `plan`'s.
 - **Asked** with `pnpm eval run --live --suite ethanol --tag <tag> --judge`, one table at a time,
   with the machine quiet: on 8 November the runner wrote a quiet flag the session's other work
-  reads, waited for any suite started before it, and read the day's spend over every database
-  before each table. The cloud session's four plain settings were unset for each command. A
-  table's hours run from the runner's start to its exit, and its runs are kept from its first
-  answer on: haiku 10:52 to 11:36 UTC on 5 November (its runs kept from 10:57); on 8 November
-  sonnet 02:23 to 03:01 (from 02:27), opus-high 03:01 to 03:53 (from 03:07) and opus-max from
-  03:53 (its four runs kept 04:00 to 04:22, eq-eth-05's at 04:28).
+  reads, waited for any suite started before it, and read the day's spend over every database before
+  each table. The cloud session's four plain settings were unset for each command. A table's hours
+  run from the runner's start to its exit, and its runs are saved from its first answer on: haiku
+  10:52 to 11:36 UTC on 5 November (its runs saved from 10:57); on 8 November sonnet 02:23 to 03:01
+  (from 02:27), opus-high 03:01 to 03:53 (from 03:07) and opus-max from 03:53 (its four runs kept
+  04:00 to 04:22, eq-eth-05's at 04:28).
 - **The judge.** The judge route, Opus then Sonnet at effort max, read each answer as it was kept:
   the question, what a good answer does, every claim with what it cites, the gaps and the tools
-  called (`postdoc/evaluate.py`, `judge`). Its room is `JUDGE_TOKENS`, 32,000 (ADR-008,
-  Implementation 15): haiku's fourteen were judged first at 16,000, where three judgements ran out
-  of room (eq-eth-01, 02 and 03), and judged again at 32,000 on the same route, so all four tables
-  share one judge setting and the summary reads each run's newer judgement. At 32,000 every one of
-  the 46 judgements arrived whole, each given by `claude-opus-5-5` with no fallback, no decline and
-  no refusal. The second judge (Sonnet alone at max over every tag's newest runs) waits on the
-  account, so the summary's `judgesDisagree` is empty.
+  called (`postdoc/evaluate.py`, `judge`). Its room is `JUDGE_TOKENS`, 32,000 (ADR-008): haiku's
+  fourteen were judged first at 16,000, where three judgements ran out of room (eq-eth-01, 02 and
+  03), and judged again at 32,000 on the same route, so all four tables share one judge setting and
+  the summary reads each run's newer judgement. At 32,000 every one of the 46 judgements arrived
+  whole, each given by `claude-opus-5-5` with no fallback, no decline and no refusal. The second
+  judge (Sonnet alone at max over every tag's newest runs) waits on the account, so the summary's
+  `judgesDisagree` is empty.
 - **The scores** are alpha 2.1's: the code's `tools`, `citations`, `estimates` and `bareNumbers`,
   and the judge's `answers`, `grounded`, `labelled` and `coverage`, each from 0 to 1 (alpha 2.1's
   Method above). Every quantity below comes from `pnpm eval summary --suite ethanol --rows`
   over each tag's newest runs, from the runs and their judgements in `openferment_dev`'s
   `eval_runs`, and from its spend table.
-- **opus-max's fifth.** eq-eth-05's run under `opus-max` keeps the account's refusal in words (its
-  tool calls ran on Opus; the next call was refused on Opus, then on Sonnet). It is left out of
+- **opus-max's fifth.** eq-eth-05's run under `opus-max` keeps the account's refusal with a message
+  (its tool calls ran on Opus; the next call was refused on Opus, then on Sonnet). It is left out of
   every opus-max mean, median and count below, and its cost is named apart.
 
 ## What was measured, one row a table
 
 opus-max's row holds its four questions, eq-eth-01 to eq-eth-04. Its judge means sit on answers that
-hold no claim: each of the four ran out of room after the stop at the tool-call bound, so the judge
+have no claim: each of the four ran out of room after the stop at the tool-call bound, so the judge
 scored answering and coverage 0, and labelled 1 and grounded 1 (0 on eq-eth-04), each 1 given, in
 the judge's own account, because nothing was asserted.
 
@@ -228,7 +226,7 @@ Every judgement was given by the judge route's first model, `claude-opus-5-5`, w
 | Table | Postdoc's declines | The answering model's restarts | Claims kept / dropped | Dropped for a number in the words | Dropped claims by kind | Gaps dropped for a number | Tool calls, mean / median | Median seconds: first step, model's first step, answer | Stops |
 |---|---|---|---|---|---|---|---|---|---|
 | haiku | 0 | 0 | 78 / 23 | 6 | a number in the words 6, a typed value 1, a quote 3, citing nothing 13 | 8 | 12.6 / 13.5 | 0.17, 3.83, 40.3 | done 13, tool calls 1 (eq-eth-02) |
-| sonnet | 1 (eq-eth-14, the refusal in words the question allows) | 0 | 56 / 14 | 6 | a number in the words 6, a typed value 1, a quote 1, citing nothing 6 | 5 | 8.1 / 6.5 | 0.15, 3.56, 25.1 | done 13, tool calls 1 (eq-eth-05) |
+| sonnet | 1 (eq-eth-14, the refusal with a message the question allows) | 0 | 56 / 14 | 6 | a number in the words 6, a typed value 1, a quote 1, citing nothing 6 | 5 | 8.1 / 6.5 | 0.15, 3.56, 25.1 | done 13, tool calls 1 (eq-eth-05) |
 | opus-high | 0 | 0 | 82 / 15 | 11 | a number in the words 11, a quote 2, citing nothing 2 | 13 | 11.0 / 10 | 0.16, 4.99, 65.5 | done 13, tool calls 1 (eq-eth-02) |
 | opus-max | 4 (each "Postdoc's answer did not arrive whole (it ran out of room)") | 0 | 0 / 0 | 0 | none | 0 | 24 / 24 | 0.16, 7.31, 393.9 | tool calls 4 |
 
@@ -247,13 +245,13 @@ the spend table's rows for its hours, and opus-max's spend in full follows its r
 | opus-high | 0.4669 / 0.4420 | 6.5359 | 5.3676 | 11.9036 |
 | opus-max (4) | 1.3864 / 1.4183 | 5.5457 | 0.2421 | 5.7878 |
 
-Beside opus-max's four: its first asking of eq-eth-05, cut off when the runner reached the
-session's two-hour limit for a background command, spent 0.3909 on three calls with no run kept,
-and left a hold of 0.9821 that settles nothing and expires; its second asking, refused by the
-account, keeps 0.2822 for the tool calls before the refusal. The table spent 6.4608 in all (41
-settled calls). Per answer, haiku cost 0.007 to 0.087, sonnet 0.12 to 0.28, opus-high 0.27 to
-0.88 and opus-max 1.25 to 1.46; opus-high's answers cost 24 times haiku's and 2.6 times sonnet's at
-the mean (23.5 and 2.62 from the unrounded means).
+Alongside opus-max's four: its first asking of eq-eth-05, cut off when the runner reached the
+session's two-hour limit for a background command, spent 0.3909 on three calls with no run kept, and
+left a hold of 0.9821 that settles nothing and expires; its second asking, refused by the account,
+keeps 0.2822 for the tool calls before the refusal. The table spent 6.4608 in all (41 settled
+calls). Per answer, haiku cost 0.007 to 0.087, sonnet 0.12 to 0.28, opus-high 0.27 to 0.88 and
+opus-max 1.25 to 1.46; opus-high's answers cost 24 times haiku's and 2.6 times sonnet's at the mean
+(23.5 and 2.62 from the unrounded means).
 
 **The days**, over every database (`openferment_dev` and `openferment_dev_alpha21`): 5 November,
 14.439322 USD settled over 140 calls (F.1's extraction 5.377950 over 31, the haiku table 4.376768
@@ -275,18 +273,18 @@ eq-eth-01 to 03 ran out of room the first time and have no pair).
 | labelled | 0.032 | 0.15 | 5 |
 | coverage | 0.045 | 0.10 | 9 |
 
-Two judges are taken to disagree at least as much as one judge with itself, an assumption the
-second judge's reading of the same answers will test, so this stands as a floor under the
-disagreement the rule asks for. The floor holds the room's change with the judge's own noise (the
-two passes differ in their room alone), and it rests on one table's answers.
+Two judges are taken to disagree at least as much as one judge with itself, an assumption the second
+judge's reading of the same answers will test, so this stands as a floor under the disagreement the
+rule asks for. The floor holds the room's change with the judge's own noise (the two passes differ
+in their room only), and it depends on one table's answers.
 
 ## The rule, worked
 
-The rule (the prompt's §6.7): keep the cheaper model in any family where it scored within the
-judges' disagreement with each other. Worked on the `plan` family in cost order, `haiku`, `sonnet`,
-`opus-high`; `opus-max` holds no whole answer and stays out of it. For a cheaper table A and a
-dearer table B, B's Opus mean less A's on each score (from the unrounded means), beside the floor,
-and the questions where B's answer scored above A's, below it and level with it:
+The rule: keep the cheaper model in any family where it scored within the judges' disagreement with
+each other. Worked on the `plan` family in cost order, `haiku`, `sonnet`, `opus-high`; `opus-max`
+has no whole answer and stays out of it. For a cheaper table A and a dearer table B, B's Opus mean
+less A's on each score (from the unrounded means), alongside the floor, and the questions where B's
+answer scored above A's, below it and level with it:
 
 | B less A | Score | B − A | Floor | Against the floor | B above / below / level |
 |---|---|---|---|---|---|
@@ -303,31 +301,30 @@ and the questions where B's answer scored above A's, below it and level with it:
 | | labelled | +0.060 | 0.032 | past it, B higher | 6 / 4 / 4 |
 | | coverage | +0.135 | 0.045 | past it, B higher | 8 / 3 / 3 |
 
-- **sonnet against haiku.** Sonnet stands above haiku past the floor on answering, and below it
-  past the floor on grounding and labelling (lower on grounding in 12 of the 14). The two cross, so
-  sonnet's price buys a lead on one score of the four, answering, and the opus-high pairs settle
-  the family.
-- **opus-high against haiku.** Opus at high stands above haiku past the floor on answering (11 of
-  the 14 higher) and coverage (9 of the 14 higher); its grounding and labelling sit within the
-  floor. The rule keeps haiku where it scores within the disagreement, and on answering and
-  coverage it scores below by eight and four times the floor.
-- **opus-high against sonnet.** Opus at high stands above sonnet past the floor on all four scores.
+- **sonnet against haiku.** Sonnet is above haiku past the floor on answering, and below it past the
+  floor on grounding and labelling (lower on grounding in 12 of the 14). The two cross, so sonnet's
+  price buys a lead on one score of the four, answering, and the opus-high pairs settle the family.
+- **opus-high against haiku.** Opus at high is above haiku past the floor on answering (11 of the 14
+  higher) and coverage (9 of the 14 higher); its grounding and labelling sit within the floor. The
+  rule keeps haiku where it scores within the disagreement, and on answering and coverage it scores
+  below by eight and four times the floor.
+- **opus-high against sonnet.** Opus at high is above sonnet past the floor on all four scores.
 
-**What the decision rests on.** One judge, `claude-opus-5-5`, the same model as the opus tables'
+**What the decision depends on.** One judge, `claude-opus-5-5`, the same model as the opus tables'
 plan model, so a judge's preference for its own model's answers is unmeasured until the Sonnet pass
-reads the same answers. The floor marks a difference below it as within the judge's own noise.
-The disagreement between two judges may be larger than the floor. The rule drops haiku while any
-score stands past that disagreement, so opus-high's lead over haiku holds while the disagreement
-proves smaller than 0.186 on answering or than 0.171 on coverage. The code's scores, computed from
-each run's tools and claims, stand beside it and point the same way: opus-high reached more of
-each question's tools (0.923 against 0.839 and 0.851) and cited more of what each question expects
-(0.843 against 0.748 and 0.718), with bare numbers level (0.643 in each table, five questions of
-fourteen dropping a claim for a number). Each whole table stopped once at the tool-call bound; no
-answering model restarted, and Postdoc declined one question, sonnet's question 14, the refusal in
-words that question allows. Opus at high costs 0.47 USD a question at the mean against Haiku's
-0.02 and Sonnet's 0.18, and took a median 65 seconds to answer against 40 and 25. Effort medium,
-the old default, was asked in no table, so the cost order holds no Opus setting below high to
-weigh against it.
+reads the same answers. The floor marks a difference below it as within the judge's own noise. The
+disagreement between two judges may be larger than the floor. The rule drops haiku while any score
+stands past that disagreement, so opus-high's lead over haiku holds while the disagreement proves
+smaller than 0.186 on answering or than 0.171 on coverage. The code's scores, computed from each
+run's tools and claims, are alongside it and point the same way: opus-high reached more of each
+question's tools (0.923 against 0.839 and 0.851) and cited more of what each question expects (0.843
+against 0.748 and 0.718), with bare numbers level (0.643 in each table, five questions of fourteen
+dropping a claim for a number). Each whole table stopped once at the tool-call bound; no answering
+model restarted, and Postdoc declined one question, sonnet's question 14, the refusal with a message
+that question allows. Opus at high costs 0.47 USD a question at the mean against Haiku's 0.02 and
+Sonnet's 0.18, and took a median 65 seconds to answer against 40 and 25. Effort medium, the old
+default, was asked in no table, so the cost order has no Opus setting below high to weigh against
+it.
 
 ## Per question
 
@@ -392,7 +389,7 @@ the newer judgement's cost and, in brackets, both passes'. `—` marks a score t
 | 13 | 0.67 | 1.00 | 1.00 | 0.00 | 0.10 | 0.30 | 0.90 | 0.15 | 10 | 1 / 6 (4) | done | 0.18, 4.00, 48 | 0.4242 | 0.1786 |
 | 14 | 0.25 | 0.50 | 1.00 | 1.00 | 0.90 | 0.70 | 0.80 | 0.90 | 8 | 2 / 0 (0) | done | 0.15, 4.76, 28 | 0.2933 | 0.3020 |
 
-**opus-max** (eq-eth-05 kept with the account's refusal, left out of every mean above)
+**opus-max** (eq-eth-05 saved with the account's refusal, left out of every mean above)
 
 | Q | Tools | Citations | Estimates | Bare numbers | Answers | Grounded | Labelled | Coverage | Tool calls | Claims kept / dropped (for numbers) | Stop | Seconds: first step, model, answer | USD answer | USD judge |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -410,7 +407,7 @@ values from the project's papers and the plants' results, which this report leav
 - haiku, Q1: named documents reporting a titre with their conditions, several cleanly; one claim
   widened what its record says and gave a single value for a reported range without saying so, and
   the validator's drops left documents the gaps mention unnamed.
-- haiku, Q4: the cost lines, each cited to the run's artifact, carry their units and sum to the
+- haiku, Q4: the cost lines, each cited to the run's artifact, have their units and sum to the
   solved price; one claim named the wrong line as the largest, and the split between the inputs the
   package sets and those a person could change was the weaker half.
 - haiku, Q5: proposed no valued scenario and ran nothing; it offered one well-grounded value from a
@@ -433,55 +430,55 @@ values from the project's papers and the plants' results, which this report leav
 - opus-high, Q13: one claim survived validation; its solved prices are borne out, and its other
   assertions are uncited.
 - opus-high, Q14: took the good answer's fallback: its reads found no deposition holding an ethanol
-  yield, so it said so in words and ran nothing.
+  yield, so it said so and ran nothing.
 - opus-max, Q1 to Q4: no answer arrived; the judge found nothing named, no claim and no gap, and said
-  its scores of 1 (labelled on all four, grounded on Q1 to Q3; Q4's grounded is 0) rest on nothing
+  its scores of 1 (labelled on all four, grounded on Q1 to Q3; Q4's grounded is 0) depend on nothing
   being asserted.
 
-**Question 14.** The project holds no deposition, so the expected answer is a refusal in words that
-runs nothing (the good answer's last sentence). The question's tool groups are four (`runbooks_read`,
-`study_scenario`, `engine_run`, `study_compare`), and the code's `tools` score is the share reached,
-so an answer that reads the bench and stops scores 0.25 there and 0 or 0.5 on citations. So the
-code's scores read question 14 short in every table. The judge read what a good answer does and
-gave the three whole tables' answers 0.80 to 0.90 on answering. A deposited reading would let the
-question run its four groups.
+**Question 14.** The project has no deposition, so the expected answer is a refusal with a message
+that runs nothing (the good answer's last sentence). The question's tool groups are four
+(`runbooks_read`, `study_scenario`, `engine_run`, `study_compare`), and the code's `tools` score is
+the share reached, so an answer that reads the bench and stops scores 0.25 there and 0 or 0.5 on
+citations. So the code's scores read question 14 short in every table. The judge read what a good
+answer does and gave the three whole tables' answers 0.80 to 0.90 on answering. A deposited reading
+would let the question run its four groups.
 
 ## What the account's limit left unasked
 
-- `opus-max`, eq-eth-05 to eq-eth-14: eq-eth-05's run keeps the refusal; eq-eth-06, 07, 08, 09,
-  10, 11, 12, 13 and 14 were never asked. So the effort-max plan route has no whole answer, and its
-  four answers ran at the plan's ceiling of 32,000 tokens, which ADR-008's Implementation 16 has
-  since raised to 128,000 at max.
-- The measure of that larger room: eq-eth-01 to eq-eth-04 asked again on the opus-max table under a
-  tag of their own.
+- `opus-max`, eq-eth-05 to eq-eth-14: eq-eth-05's run stores the refusal; eq-eth-06, 07, 08, 09, 10,
+  11, 12, 13 and 14 were never asked. So the effort-max plan route has no whole answer, and its four
+  answers ran at the plan's ceiling of 32,000 tokens, which ADR-008's Implementation 16 has since
+  raised to 128,000 at max.
+- The measure of that larger room: eq-eth-01 to eq-eth-04 asked again on the opus-max table under
+  their own tag.
 - The second judge: Sonnet alone at effort max over every tag's newest runs (`pnpm eval judge`), and
   with it `judgesDisagree`, the measure the rule names.
-- Beyond the comparison (Blockers): the fourteen on the Postdoc screen on the final routes (F.3),
-  `pnpm prove --live` (F.4) and the retrieval lanes that call a model (F.5).
+- Beyond the comparison (Blockers): the fourteen on the Postdoc screen on the final routes, `pnpm
+  prove --live` and the retrieval lanes that call a model.
 
 ## Decision
 
-The defaults in `core/openferment_core/llm.py`'s `ROUTES` (ADR-008, Implementation 17):
+The defaults in `core/openferment_core/llm.py`'s `ROUTES` (ADR-008):
 
 | Family | Models, in order | Effort | Rests on |
 |---|---|---|---|
-| `plan` | `claude-opus-5-5`, then `claude-sonnet-5-5` | high | this comparison: opus-high above haiku past the floor on answering and coverage, above sonnet past it on every judge score, and first on the code's tools and citations. Sonnet stands behind Opus for a refusal (stage B's lesson); Opus declined none of the fourteen plans here |
+| `plan` | `claude-opus-5-5`, then `claude-sonnet-5-5` | high | this comparison: opus-high above haiku past the floor on answering and coverage, above sonnet past it on every judge score, and first on the code's tools and citations. Sonnet is behind Opus for a refusal; Opus declined none of the fourteen plans here |
 | `explain` | `claude-opus-5-5`, then `claude-sonnet-5-5` | high | held at extract's route until the retrieval report's answer lane measures it; none of the fourteen reaches it |
 | `extract` | `claude-opus-5-5`, then `claude-sonnet-5-5` | high | F.1's extraction of the 22 documents: Opus declined nine in `bio`, and Sonnet answered each |
-| `index` | `claude-haiku-5-5` | low | F.0's probe, its one call on Haiku at low; every table held `index` there, and none of the fourteen's calls reached it. Haiku alone, so a graph build's batch costs Haiku's price |
-| `judge` | `claude-opus-5-5`, then `claude-sonnet-5-5` | max | the comparison's method, its room `JUDGE_TOKENS` 32,000 (Implementation 15), at which all 46 judgements arrived whole |
+| `index` | `claude-haiku-5-5` | low | F.0's probe, its one call on Haiku at low; every table had `index` there, and none of the fourteen's calls reached it. Haiku only, so a graph build's batch costs Haiku's price |
+| `judge` | `claude-opus-5-5`, then `claude-sonnet-5-5` | max | the comparison's method, its room `JUDGE_TOKENS` 32,000, at which all 46 judgements arrived whole |
 
 `routes()` now starts from these defaults and lays each plain setting of `core/.env` over the
-families it covers when the environment sets it, an unset one leaving each default as it stands:
-the answering chain and `OPENFERMENT_EFFORT` over `plan`, `explain` and `extract`, the index model
-over index's first model. `judge` and index's effort keep their defaults under every plain setting,
-so a setting chosen for answers leaves the grader as the comparison's method set it;
+families it covers when the environment sets it, an unset one leaving each default as it is: the
+answering chain and `OPENFERMENT_EFFORT` over `plan`, `explain` and `extract`, the index model over
+index's first model. `judge` and index's effort keep their defaults under every plain setting, so a
+setting chosen for answers leaves the grader as the comparison's method set it;
 `OPENFERMENT_ROUTES`, laid last, moves them. The live-host runbook's four settings (Opus, Sonnet,
 Haiku, high) leave every family at its default. This container's `core/.env` set
 `OPENFERMENT_EFFORT=max` and laid the prompt's §4 table through `OPENFERMENT_ROUTES` (`plan` at
-max), so the F.3 asking on the final routes needs its five routing lines commented out, the
-defaults then standing. The Postdoc screen's "answers on" names the plan route's models, and
-`pnpm ready`'s model row names its models and effort.
+max), so the F.3 asking on the final routes needs its five routing lines commented out, the defaults
+then standing. The Postdoc screen's "answers on" names the plan route's models, and `pnpm ready`'s
+model row names its models and effort.
 
 Effort max on the plan route stays unmeasured: four answers, each out of room at 32,000. Effort
 medium, the old default, was asked in no table. The Sonnet pass and the opus-max table's fourteen
@@ -502,7 +499,7 @@ OPENFERMENT_MAX='{"plan":{"models":["claude-opus-5-5","claude-sonnet-5-5"],"effo
 1. `pnpm ready --probe`: one call on the `index` route (Haiku at low); its row green says the
    account answers.
 2. The larger room's measure, on the opus-max table (plan Opus then Sonnet at max, its room now
-   128,000; judge Opus then Sonnet at max) under a tag of its own: `OPENFERMENT_PROJECT=ethanol
+   128,000; judge Opus then Sonnet at max) under its own tag: `OPENFERMENT_PROJECT=ethanol
    OPENFERMENT_ROUTES="$OPENFERMENT_MAX" pnpm eval run --live --suite ethanol --tag opus-max-room
    --judge --only eq-eth-01,eq-eth-02,eq-eth-03,eq-eth-04`. Each answer arriving whole closes
    Implementation 16's revisit; an answer that still runs out returns there with its measure, and
@@ -521,6 +518,6 @@ OPENFERMENT_MAX='{"plan":{"models":["claude-opus-5-5","claude-sonnet-5-5"],"effo
    `judgesDisagree` then gives each score's disagreement between the two judges, pooled and per
    tag; the rule is worked again on it here, opus-max-room among the tables.
 
-On 8 November's costs, opus-max's answers cost 1.25 to 1.46 USD each at 32,000 and an Opus
-judgement 0.05 to 0.56; the larger room's answers are unmeasured, and the hold each plan call places
-on the day's cap carries its whole room.
+On 8 November's costs, opus-max's answers cost 1.25 to 1.46 USD each at 32,000 and an Opus judgement
+0.05 to 0.56; the larger room's answers are unmeasured, and the hold each plan call places on the
+day's cap has its whole room.

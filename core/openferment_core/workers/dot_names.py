@@ -1,14 +1,13 @@
 """Stable node names for a BioSTEAM digraph.
 
-BioSTEAM names every node of the digraph it hands Graphviz `str(hash(obj))`,
-the unit's or the stream's address in that process, and Graphviz writes each
-name into the SVG it draws (a node's `<title>` and comment, an edge's
-`a->b`). Two builds of one plant therefore drew two different SVGs, and a
-kept run whose output holds the drawing never replayed identically. The
-Proforma worker renames the nodes by their order of first appearance in the
-digraph's body before Graphviz draws it, so the drawing is a function of the
-plant alone. Labels, tooltips and every attribute are BioSTEAM's own and are
-left as they are; a name that is not all digits (an address) is left too.
+BioSTEAM names every node of the digraph it hands Graphviz `str(hash(obj))`, the unit's
+or the stream's address in that process, and Graphviz writes each name into the SVG it
+draws (a node's `<title>` and comment, an edge's `a->b`). Two builds of one plant
+therefore drew two different SVGs, and a saved run whose output holds the drawing never
+replayed identically. The Proforma worker renames the nodes by their order of first
+appearance in the digraph's body before Graphviz draws it, so the drawing is a function
+of the plant only. Labels, tooltips and every attribute are BioSTEAM's own and are left
+as they are; a name that is not all digits (an address) is left too.
 
 Pure text: no BioSTEAM here, so the service and its tests import it freely.
 """

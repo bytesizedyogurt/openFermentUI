@@ -1,44 +1,40 @@
 """pureOS's train: data, checked, resolved, run, and kept (D9, D10, E.2‴, E.3‴).
 
-A TRAIN IS DATA (D9). `TrainSpec` (models.py; src/lib/pureos.ts) is an id,
-a name, a program, a product, an inlet, and units in order: each a catalogue
-type (pureos/catalogue.py), the values a person typed for it (Override-shaped,
-D3), record ids named for a parameter, where each outlet goes (`onward`,
-`waste`, or `recycle:<an earlier unit>`; an outlet not named takes the
-catalogue's default), and optionally a shelf flowsheet's own unit to read its
-values from (`readFrom`). The project keeps a person's train whole as a row,
-and the page sends it with a run; the service keeps the runs.
+A TRAIN IS DATA. `TrainSpec` (models.py; src/lib/pureos.ts) is an id, a name, a program,
+a product, an inlet, and units in order: each a catalogue type (pureos/catalogue.py),
+the values a person typed for it (Override-shaped, D3), record ids named for a
+parameter, where each outlet goes (`onward`, `waste`, or `recycle:<an earlier unit>`; an
+outlet not named takes the catalogue's default), and optionally a shelf flowsheet's own
+unit to read its values from (`readFrom`). The project stores a person's train whole as
+a row, and the page sends it with a run; the service stores the runs.
 
     validate(spec)           every refusal at once, in words; runs nothing
     inlet_stream(spec, overrides=None, by=None)
-                             the inlet as data (D10): a kept simulation's broth
-                             at harvest (cells, product and sugar in g L⁻¹ by
-                             the simulation's own units, read as the program's
-                             chemicals, the water the balance the worker reads
-                             from the mixture's density), a kept run's stream
-                             (its kg/hr, temperature, pressure and phase), or a
-                             composition typed under a person's name; with its
-                             values, their sources and its basis inputs.
-                             OF-BLD-020 §6.2: the broth is read through
-                             fermos.harvest at the scope's harvest hour (the
-                             simulation's own, or a person's, named), from the
-                             series the simulation keeps, never integrated
-                             again; a run-stream inlet may name a scenario by
-                             its id, and then reads that scenario's newest run
-                             and the stream its flowsheet names on the shelf as
-                             its broth (`brothStream`), refused in words naming
-                             the run's streams when it names none; the basis's
-                             `inlet source` says which source was read
+                             the inlet as data: a saved simulation's broth at harvest
+                             (cells, product and sugar in g L⁻¹ by the simulation's own
+                             units, read as the program's chemicals, the water the
+                             balance the worker reads from the mixture's density), a
+                             saved run's stream (its kg/hr, temperature, pressure and
+                             phase), or a composition typed under a person's name; with
+                             its values, their sources and its basis inputs. OF-BLD-020
+                             §6.2: the broth is read through fermos.harvest at the
+                             scope's harvest hour (the simulation's own, or a person's,
+                             named), from the series the simulation keeps, never
+                             integrated again; a run-stream inlet may name a scenario by
+                             its id, and then reads that scenario's newest run and the
+                             stream its flowsheet names on the shelf as its broth
+                             (`brothStream`), refused with a message naming the run's
+                             streams when it names none; the basis's `inlet source` says
+                             which source was read
     overrides_of(spec, inputs)
-                             the values a request sets (alpha 2.2 D2), each an
-                             `EngineInput` named `<unit id>.<key>` or
-                             `inlet.<key>`, as the Overrides of the place's
-                             own scope (`scope_of`), each converted by
-                             basis.override_of in its parameter's unit; the
-                             one door a typed value enters a train by, at
-                             every door alike (the routes, the tools, the
-                             engine `train`); `converted` keeps its refusals
-                             beside them, by place
+                             the values a request sets, each an `EngineInput` named
+                             `<unit id>.<key>` or `inlet.<key>`, as the Overrides of the
+                             place's own scope (`scope_of`), each converted by
+                             basis.override_of in its parameter's unit; the only
+                             interface a typed value enters a train by, at every
+                             interface alike (the routes, the tools, the engine
+                             `train`); `converted` keeps its refusals alongside them, by
+                             place
     run_train(spec, inputs=None, by=None)
                              resolve every parameter of every unit with its
                              source, refuse what waits in words, and keep one
@@ -50,14 +46,14 @@ and the page sends it with a run; the service keeps the runs.
                              `train_run`, flowsheets/train.py), and nothing
                              here imports BioSTEAM (E.3‴)
     check_train(spec, inputs=None, by=None)
-                             everything a run would refuse, at once, by place:
-                             the inputs' refusals beside the train's own
+                             everything a run would refuse, at once, by place: the
+                             inputs' refusals alongside the train's own
     resolved(spec)           every place's values as a run resolves them with
                              no request's value (the train engine's
                              parameters)
     plant_of(art)            what the worker rebuilds a train run's train from
                              for its SFF file (op `sff_export`)
-    train_runs()  every kept train run, newest first
+    train_runs()  every saved train run, newest first
     program_of_run(art)      a train run's chemical set: the train's, its
                              inlet's and what its records name
 
@@ -70,47 +66,42 @@ own harvest hour, else a person's, said so), `T` and `P` (a run's stream's
 own; else a person's, else thermosteam's Stream default), and for a typed
 inlet `conc.<chemical>` (g L⁻¹, each a person's assumption).
 
-WHERE A UNIT'S VALUE COMES FROM, IN ORDER: a person's override (the train's
-typed value, or the run request's input of the same key); a shelf
-flowsheet's own unit the train reads (`readFrom`: the value the built unit
-holds, a `model` source naming the package's version, first in the rule);
-records of the parameter's ontology field (catalogue.py's source rules) in the
-evidence pool through the aggregate gate (binding.py), each named,
-the per-component key of the product's chemical alone, a step's recovery and
-purity only where the record's words name the step, a percentage turned into
-a share (a named step, `PER_CENT`), and a split to an outlet the product does
-not go on by turned into one less the recovery (said so); the record ids
-named for a key bind it and no other record does; then the class's own
-default, read from its code in the worker. A per-component key nobody set is
-left to the class, which reads a split that does not name a component as none
-of it to the outlet the split goes to (outlet 0, the drum dryer's hot gas:
-`catalogue.split_outlets`), said in the run's notes; a class that fills its
-own split table (the pressure filter) gives each share as its default, and a
-run that sets one share passes the whole table, since BioSTEAM drops it once
-any share is given. A split of water is not read beside a moisture content
-the class meets (`catalogue.Entry.moisture_sets`), and a person's is refused
-there in words (OF-BLD-020 §5.R part a).
+WHERE A UNIT'S VALUE COMES FROM, IN ORDER: a person's override (the train's typed value,
+or the run request's input of the same key); a shelf flowsheet's own unit the train
+reads (`readFrom`: the value the built unit holds, a `model` source naming the package's
+version, first in the rule); records of the parameter's ontology field (catalogue.py's
+source rules) in the evidence pool through the aggregate gate (binding.py), each named,
+the per-component key of the product's chemical only, a step's recovery and purity only
+where the record's words name the step, a percentage turned into a share (a named step,
+`PER_CENT`), and a split to an outlet the product does not go on by turned into one less
+the recovery (said so); the record ids named for a key bind it and no other record does;
+then the class's own default, read from its code in the worker. A per-component key
+nobody set is left to the class, which reads a split that does not name a component as
+none of it to the outlet the split goes to (outlet 0, the drum dryer's hot gas:
+`catalogue.split_outlets`), said in the run's notes; a class that fills its own split
+table (the pressure filter) gives each share as its default, and a run that sets one
+share passes the whole table, since BioSTEAM drops it once any share is given. A split
+of water is not read alongside a moisture content the class meets
+(`catalogue.Entry.moisture_sets`), and a person's is refused there in words (OF-BLD-020
+§5.R part a).
 
-THE RUN'S ARTIFACT (E.2‴). Its basis names the train as data, the program,
-the product and the chemical traced, the chemical set, the BioSTEAM,
-thermosteam and biorefineries versions, the utility prices and cost index,
-whether the diagram is drawn, the inlet with every source, and for every unit
-its type, its BioSTEAM class and its unit id, where each outlet goes, the
-flowsheet unit it reads, and every parameter with its source (an override an
-`assumption` naming the person; a class default a `model` input naming
-BioSTEAM's version; a record a `record` input; the inlet's simulation, run or
-vessel an `artifact`). Its provenance is `basis_provenance`'s. Its output
-holds the tables as `proforma.tables_of` reads them (so `pureos.train_of`
-reads a train run as it reads a Proforma run), the product and its stream, the
-purity of every stream, each unit's costs or *no cost model*, the inlet as
-built, every parameter as the basis holds it, notes and flags. A train runs
-each value as given: an interval stays in the basis and is not sampled. A
-train run keeps every digit BioSTEAM gives, so a replay holds each number
-exactly (`replay_precision`, the library run's last-kept-digit rule read for
-a run that rounds nothing), and the run's typed outputs are pureOS's own
-reading of its tables (`output_values`: each unit's recovery and the overall
-one, the product delivered, each stream's mass flow, and the product share of
-each stream that carries product).
+THE RUN'S ARTIFACT (E.2‴). Its basis names the train as data, the program, the product
+and the chemical traced, the chemical set, the BioSTEAM, thermosteam and biorefineries
+versions, the utility prices and cost index, whether the diagram is drawn, the inlet
+with every source, and for every unit its type, its BioSTEAM class and its unit id,
+where each outlet goes, the flowsheet unit it reads, and every parameter with its source
+(an override an `assumption` naming the person; a class default a `model` input naming
+BioSTEAM's version; a record a `record` input; the inlet's simulation, run or vessel an
+`artifact`). Its provenance is `basis_provenance`'s. Its output holds the tables as
+`proforma.tables_of` reads them (so `pureos.train_of` reads a train run as it reads a
+Proforma run), the product and its stream, the purity of every stream, each unit's costs
+or *no cost model*, the inlet as built, every parameter as the basis has it, notes and
+flags. A train runs each value as given: an interval stays in the basis and is not
+sampled. A train run stores every digit BioSTEAM gives, so a replay has each number
+exactly (`replay_precision`, the library run's last-kept-digit rule read for a run that
+rounds nothing), and the run's typed outputs are pureOS's own reading of its tables
+(`output_values`: each unit's recovery and the overall one, the product delivered, each
+stream's mass flow, and the product share of each stream that carries product).
 
 Rule 1: no process number here. The constants below are a structural word
 list, a unit's definition (`PER_CENT`) and a reading convention
@@ -153,7 +144,7 @@ from . import catalogue
 TRAIN_RUN = "pureos.train_run"
 # §5.R (part a): the molecular sieve's ports, the pressure filter's table, the
 # moisture's water and the notes' words changed what a run of the same basis
-# gives, so a kept run of version 1 replays as one.
+# gives, so a saved run of version 1 replays as one.
 VERSION_WORDS = "train run 2"
 # The pseudo-unit whose scope holds the inlet's own parameters.
 INLET = "inlet"
@@ -165,8 +156,8 @@ UNIT_ID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,31}")
 ARTIFACT_ID = re.compile(r"[0-9a-f]{16}")
 SIMULATION = "fermos.simulation"
 VESSEL = "fermos.vessel"
-# The artifacts whose stream table a run-stream inlet reads: a library
-# plant's run among them (alpha 2.2 D8), so a train can stand on one.
+# The artifacts whose stream table a run-stream inlet reads: a library plant's
+# run among them, so a train can are based on one.
 STREAM_TOOLS = ("proforma.run", "proforma.reference", TRAIN_RUN, "library.run")
 # The chemical sets pureOS builds a train on, by key, in words: the worker
 # builds every train on the one there is (flowsheets/ethanol_glucose_v0.
@@ -179,38 +170,37 @@ CANNOT_BUILD = "the train cannot build its stream"
 
 
 def chemical_set(program: str | None) -> str:
-    """The chemical set a train builds on, by its key: the program the train
-    names when pureOS holds that set; else, while pureOS holds one set, that
-    one, as `build._program` reads a run's (a train made in the Builder names
-    none). `program` is the key until stage 4 reads the set from the train's
-    flowsheet."""
+    """The chemical set a train builds on, by its key: the program the train names when
+    pureOS holds that set; else, while pureOS has one set, that one, as `build._program`
+    reads a run's (a train made in the Builder names none). `program` is the key until
+    stage 4 reads the set from the train's flowsheet."""
     if program in PROGRAM_CHEMICALS:
         return str(program)
     if len(PROGRAM_CHEMICALS) == 1:
         (only,) = PROGRAM_CHEMICALS
         return only
-    raise TrainRefused(f"pureOS holds the chemical sets {', '.join(PROGRAM_CHEMICALS)}; a train names the one it "
+    raise TrainRefused(f"pureOS has the chemical sets {', '.join(PROGRAM_CHEMICALS)}; a train names the one it "
                        f"builds on, and {program!r} is none of them")
 
 
 # What a simulation's cells and sugar are read as in that set: names.
 CELLS = {"yeast": "Yeast"}
 SUGAR_CHEMICALS = {"glucose": "Glucose"}
-# A percent is a share times a hundred: the unit's own definition, the one
-# step a percentage record takes to a share spec (no unit of units.py holds
-# a bare share).
+# A percent is a share times a hundred: the unit's own definition, the one step
+# a percentage record takes to a share spec (no unit of units.py has a bare
+# share).
 PER_CENT = 100.0
 PERCENT_UNITS = ("%", "% of total protein")
 PERCENT_FIELDS = ("step_recovery", "product_purity", "cake_moisture", "disruption_protein_yield")
-# Fields that say nothing of which step they were measured on: a record binds
-# a unit only where its words name the unit's step.
+# Fields that say nothing about which step they were measured on: a record
+# binds a unit only where its words name the unit's step.
 STEP_FIELDS = ("step_recovery", "product_purity")
 # A per-component key bound by a record of these fields is the product's.
 PRODUCT_KEYED = ("split", "partition_coefficient", "sieving_coefficient")
-# The chromatography modes papers name by an abbreviation (a mode word that
-# is its own vocabulary id, one token): a step word that is one names the
-# step only as written in capitals, since in lower case 'sec' is seconds
-# (§5.R part a, finding 0).
+# The chromatography modes papers name by an abbreviation (a mode word that is
+# its own vocabulary id, one token): a step word that is one names the step
+# only as written in capitals, since in lower case 'sec' is seconds (§5.R part
+# a).
 ABBREVIATIONS = frozenset(m for m, v in catalogue.MODE_VOCABULARY.items() if m == v and m.isalpha())
 # How many of a stream's largest other components a purity row names: a
 # reading convention, not a process number.
@@ -248,7 +238,7 @@ def _placed(places: list[tuple[str, str]]) -> dict[str, list[str]]:
 
 
 class TrainNotOnFile(LookupError):
-    """An artifact a train names that is not kept here (a 422 in words)."""
+    """An artifact a train names that is not saved here (a 422 with a message)."""
 
 
 def scope_of(train_id: str, unit_id: str) -> str:
@@ -263,8 +253,8 @@ _LOCK = threading.Lock()
 
 
 def train_specs() -> dict[str, Any]:
-    """The worker's `train_specs`: the yeast program's chemical IDs, the
-    Stream defaults, the library versions; kept for the process's life."""
+    """The worker's `train_specs`: the yeast program's chemical IDs, the Stream defaults,
+    the library versions; saved for the process's life."""
     from .. import proforma
 
     with _LOCK:
@@ -275,8 +265,8 @@ def train_specs() -> dict[str, Any]:
 
 def flowsheet_unit(flowsheet: str, unit: str, type_id: str) -> dict[str, Any]:
     """What a shelf flowsheet's own unit holds, by catalogue key (the worker's
-    `flowsheet_unit_values`), kept for the process's life: a unit's design
-    values are the package's and do not move under it."""
+    `flowsheet_unit_values`), saved for the process's life: a unit's design values are
+    the package's and do not move under it."""
     from .. import proforma
     from ..workers import WorkerError
 
@@ -339,8 +329,8 @@ def _key_words(e: catalogue.Entry, key: str) -> str | None:
 
 
 def _no_unit_key(u: TrainUnitSpec, e: catalogue.Entry, key: str, why: str) -> str:
-    """A key a unit has no parameter for, in words naming its parameters
-    (`why` the more `_key_words` says)."""
+    """A key a unit has no parameter for, with a message naming its parameters (`why` the
+    more `_key_words` says)."""
     return (f"unit {u.id} ({e.id}) has no parameter {key!r}; its parameters are "
             f"{', '.join(p.key + (catalogue.SEP + '<' + p.per + '>' if p.per else '') for p in e.params)}"
             + (f" and the side inlets' {', '.join(p.name + '.<chemical>' for p in _side_ports(e))}"
@@ -348,13 +338,13 @@ def _no_unit_key(u: TrainUnitSpec, e: catalogue.Entry, key: str, why: str) -> st
 
 
 # The keys a person sets on an inlet, by its kind; a typed inlet's
-# concentrations besides, `conc.<chemical>`. A run's stream carries its own.
+# concentrations besides, `conc.<chemical>`. A run's stream has its own.
 INLET_KEYS = {"simulation": ("broth_flow", "harvest_hour", "T", "P"), "run-stream": (), "typed": ("broth_flow", "T", "P")}
 
 
 def _no_inlet_key(kind: str, key: str) -> str | None:
-    """None when a person sets `key` on an inlet of this kind; else why not,
-    in words naming the keys it takes."""
+    """None when a person sets `key` on an inlet of this kind; else why not, with a message
+    naming the keys it takes."""
     if key in INLET_KEYS[kind] or (kind == "typed" and key.startswith(f"conc{catalogue.SEP}") and len(key) > len("conc.")):
         return None
     return (f"the inlet ({kind}) has no parameter {key!r}; its parameters are "
@@ -384,9 +374,9 @@ def refusals_by_place(spec: TrainSpec) -> list[tuple[str, str]]:
         at("inlet", f"a {inlet.kind} inlet names its artifact (ref)")
     if inlet.kind == "typed" and inlet.ref:
         at("inlet", "a typed inlet names no artifact: its composition is typed")
-    # OF-BLD-020 §6.2: a run-stream inlet names a kept run by its artifact id
-    # and the stream, or a scenario by its id, whose newest run's broth (the
-    # stream its flowsheet names on the shelf) it takes unless it names one.
+    # A run-stream inlet names a saved run by its artifact id and the stream,
+    # or a scenario by its id, whose newest run's broth (the stream its
+    # flowsheet names on the shelf) it takes unless it names one.
     by_scenario = inlet.kind == "run-stream" and bool(inlet.ref) and not ARTIFACT_ID.fullmatch(inlet.ref or "")
     if inlet.kind == "run-stream" and not inlet.streamId and not by_scenario:
         at("inlet", "a run's stream as the inlet names the stream (streamId)")
@@ -405,7 +395,7 @@ def refusals_by_place(spec: TrainSpec) -> list[tuple[str, str]]:
         if words:
             at("inlet", words)
     if not spec.units:
-        at("train", "a train holds at least one unit")
+        at("train", "a train needs at least one unit")
     order = [u.id for u in spec.units]
     seen: set[str] = set()
     for n, u in enumerate(spec.units):
@@ -502,7 +492,7 @@ def validation(spec: TrainSpec) -> TrainValidation:
     return TrainValidation(ok=not said, refusals=[w for _, w in said], places=_placed(said))
 
 
-# ── the inlet (D10) ────────────────────────────────────────────────────
+# ── the inlet ────────────────────────────────────────────────────
 
 
 def _artifact(aid: str, what: str) -> Artifact:
@@ -511,7 +501,7 @@ def _artifact(aid: str, what: str) -> Artifact:
     try:
         return artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise TrainRefused(f"there is no kept artifact {aid} here, which the train names as its {what}") from None
+        raise TrainRefused(f"there is no saved artifact {aid} here, which the train names as its {what}") from None
 
 
 def _spec(key: str, label: str, gloss: str, dimension: str, unit: str, rule: list[str],
@@ -550,9 +540,9 @@ class _InletRead(NamedTuple):
     chemical_of_state: dict[str, str]
     conventions: list[BasisInput]
     notes: list[str]
-    # OF-BLD-020 §6.2: the run's stream the inlet takes (named, or the broth
-    # a scenario's flowsheet names), and which source a run-stream read, in
-    # a word and in words (`inlet source` in the basis).
+    # The run's stream the inlet takes (named, or the broth a scenario's
+    # flowsheet names), and which source a run-stream read, in a word and in
+    # words (`inlet source` in the basis).
     stream_id: str | None = None
     source: tuple[str, str] | None = None
 
@@ -589,26 +579,25 @@ def _vessel_flow(spec: TrainSpec, sim: Artifact) -> ParameterValue:
 
 
 def _scenario_run(scenario: str, stream_id: str | None) -> tuple[Artifact, str, tuple[str, str]]:
-    """A scenario's newest run on file and the stream the inlet takes from
-    it: the one the train names, else the broth its
-    flowsheet names on the shelf (`brothStream`, read from the shelf entry,
-    never guessed); refused in words naming the streams the run holds when
-    the flowsheet names none, and when the scenario has no run on file."""
+    """A scenario's newest run on file and the stream the inlet takes from it: the one the
+    train names, else the broth its flowsheet names on the shelf (`brothStream`, read
+    from the shelf entry, never guessed); refused with a message naming the streams the
+    run has when the flowsheet names none, and when the scenario has no run on file."""
     from .. import proforma
     from ..flowsheets import shelf
 
     run = proforma.latest_run(scenario)
     if run is None:
-        raise TrainRefused(f"there is no kept artifact or scenario run {scenario} here, which the train names as its "
-                           "inlet: a run-stream inlet names a kept run by its artifact id, or a scenario whose newest "
-                           "run is read (Proforma keeps a scenario's runs when it runs)")
+        raise TrainRefused(f"there is no saved artifact or scenario run {scenario} here, which the train names as its "
+                           "inlet: a run-stream inlet names a saved run by its artifact id, or a scenario whose newest "
+                           "run is read (run the scenario in Proforma first)")
     tables = proforma.tables_of(run)
     ids = [s.id for s in tables.streams]
     held = ", ".join(ids) or "none: its stream table is empty"
     where = f"run {run.id}, the newest run of scenario {scenario} on file"
     if stream_id:
         if stream_id not in ids:
-            raise TrainRefused(f"{where}, holds no stream {stream_id}; its streams are {held}")
+            raise TrainRefused(f"{where}, has no stream {stream_id}; its streams are {held}")
         return run, stream_id, ("a scenario's newest run", f"stream {stream_id} of {where}, as the train names it")
     flowsheet = tables.flowsheet
     try:
@@ -619,7 +608,7 @@ def _scenario_run(scenario: str, stream_id: str | None) -> tuple[Artifact, str, 
         raise TrainRefused(f"{where}, is of {flowsheet or 'a flowsheet its basis does not name'}, whose shelf entry names "
                            f"no broth stream: name the stream the train takes, one of {held}")
     if broth not in ids:
-        raise TrainRefused(f"{flowsheet} names {broth} as its broth, and {where} holds no stream {broth}; its streams "
+        raise TrainRefused(f"{flowsheet} names {broth} as its broth, and {where} has no stream {broth}; its streams "
                            f"are {held}")
     return run, broth, ("a scenario's newest run", f"stream {broth} of {where}: the stream {flowsheet} names as its "
                                                    "broth, read from its shelf entry")
@@ -637,7 +626,7 @@ def _inlet_read(spec: TrainSpec) -> _InletRead:
         art = _artifact(inlet.ref or "", "inlet")
         if art.tool != SIMULATION:
             raise TrainRefused(f"artifact {art.id} is a {art.tool} artifact, not a fermOS simulation ({SIMULATION}): a "
-                               "simulation inlet is a kept simulation's harvest")
+                               "simulation inlet is a saved simulation's harvest")
         o = art.output or {}
         family = kinetics.FAMILIES.get(str(o.get("family") or ""))
         if family is None or family.product_state() != "P":
@@ -671,9 +660,9 @@ def _inlet_read(spec: TrainSpec) -> _InletRead:
             raise TrainRefused(f"simulation {art.id} runs on {sugar or 'no sugar it names'}; the inlet reads "
                                f"{', '.join(SUGAR_CHEMICALS)} as the program's chemicals name them")
         mapping = {"X": cells or "", "P": chem, "S": sugar_chem}
-        # OF-BLD-020 §6.2: the broth is read from the series the simulation
-        # keeps (fermos.harvest); one it cannot be read from is refused here,
-        # in words naming what it lacks, before any value is asked.
+        # The broth is read from the series the simulation keeps
+        # (fermos.harvest); one it cannot be read from is refused here, with a
+        # message naming what it lacks, before any value is asked.
         try:
             fermos.harvest(art)
         except fermos.SimulationRefused as e:
@@ -719,10 +708,10 @@ def _inlet_read(spec: TrainSpec) -> _InletRead:
             art, stream_id, source = _scenario_run(inlet.ref or "", inlet.streamId)
         row = next((s for s in proforma.tables_of(art).streams if s.id == stream_id), None)
         if row is None:
-            raise TrainRefused(f"run {art.id}'s stream table holds no stream {stream_id}")
+            raise TrainRefused(f"run {art.id}'s stream table has no stream {stream_id}")
         if len(row.phase) != 1:
-            raise TrainRefused(f"stream {row.id} of run {art.id} is in phases {row.phase!r}; its table keeps no split "
-                               "by phase, so it is not an inlet here")
+            raise TrainRefused(f"stream {row.id} of run {art.id} is in phases {row.phase!r}; its table has "
+                               "no split by phase, so it is not an inlet here")
         src = BasisSource(kind="artifact", id=art.id, note=f"stream {row.id} of run {art.id}, as its stream table holds it")
         sources = {k: {"artifact": ParameterValue(key=k, value=float(getattr(row, k)), origin="artifact", source=src,
                                                   detail=f"stream {row.id} of run {art.id}")} for k in ("T", "P")}
@@ -780,9 +769,9 @@ def _waiting_words(where: str, values: list[ParameterValue]) -> list[str]:
 
 
 def inlet_stream(spec: TrainSpec, overrides: Iterable[Override] | None = None, by: str | None = None) -> Inlet:
-    """The inlet as data (D10), its values resolved with the train's typed
-    ones and the request's overrides of `pureos:unit:<train>:inlet`, every
-    source named; refused in words while a value waits."""
+    """The inlet as data, its values resolved with the train's typed ones and the request's
+    overrides of `pureos:unit:<train>:inlet`, every source named; refused with a message
+    while a value waits."""
     from .. import fermos, kinetics
 
     scope = scope_of(spec.id, INLET)
@@ -827,9 +816,9 @@ def inlet_stream(spec: TrainSpec, overrides: Iterable[Override] | None = None, b
         hv = v["harvest_hour"]
         persons = hv.origin in SET_PARAM_ORIGINS
         harvest_hour = float(hv.value)  # type: ignore[arg-type]
-        # OF-BLD-020 §6.2: the broth at the scope's harvest hour, read from
-        # the series the simulation keeps (fermos.harvest, never integrated
-        # again): its own hour unless a person named one.
+        # The broth at the scope's harvest hour, read from the series the
+        # simulation keeps (fermos.harvest, never integrated again): its own
+        # hour unless a person named one.
         try:
             h = fermos.harvest(art, harvest_hour if persons else None)
         except (kinetics.FamilyRefused, ValueError) as e:
@@ -879,7 +868,7 @@ def inlet_stream(spec: TrainSpec, overrides: Iterable[Override] | None = None, b
                           if x.origin in SET_PARAM_ORIGINS and x.overriddenBy})
         source = ("typed", f"each component's concentration typed in the inlet's panel, by {', '.join(persons)}"
                   if persons else "each component's concentration typed in the inlet's panel")
-    # OF-BLD-020 §6.2: which source the inlet read, in a word and in words.
+    # Which source the inlet read, in a word and in words.
     basis.append(BasisInput(name="inlet source", value=source[0], unit="", source=BasisSource(
         kind="convention", note=source[1])))
     if concentrations is not None:
@@ -1221,10 +1210,9 @@ def unit_scope(spec: TrainSpec, unit: TrainUnitSpec, chemicals: list[str], pool:
     sides = {p.name for p in _side_ports(e)}
 
     def unread(values: list[ParameterValue]) -> dict[str, str]:
-        """A side inlet's flow nobody typed is absent from it; a split of
-        water beside a moisture content the class meets is the moisture's; a
-        per-component key nobody set, once its template has a value, is left
-        to the class."""
+        """A side inlet's flow nobody typed is absent from it; a split of water alongside a
+        moisture content the class meets is the moisture's; a per-component key nobody
+        set, once its template has a value, is left to the class."""
         given_ = {v.key: v.value for v in values}
         moisture = next((v for v in values if v.key == "moisture_content" and v.value is not None), None)
         out = {}
@@ -1280,9 +1268,9 @@ def _moisture_words(e: catalogue.Entry, moisture: ParameterValue) -> str:
 
 
 def _moisture_refusal(unit_id: str, e: catalogue.Entry, values: list[ParameterValue]) -> str | None:
-    """A person's split of water beside a moisture content the class meets,
-    refused in words: the class would never read it, and a basis naming it
-    as applied would misstate the run (§5.R part a, finding 6)."""
+    """A person's split of water alongside a moisture content the class meets, refused with
+    a message: the class would never read it, and a basis naming it as applied would
+    misstate the run (§5.R part a)."""
     key = _water_key(e)
     by = {v.key: v for v in values}
     v, moisture = by.get(key or ""), by.get("moisture_content")
@@ -1295,9 +1283,9 @@ def _moisture_refusal(unit_id: str, e: catalogue.Entry, values: list[ParameterVa
 
 
 def _required(e: catalogue.Entry, key: str) -> bool:
-    """Whether a waiting key holds a run back: a plain parameter does; a
-    per-component or per-effect key, or a side inlet's flow, is left to the
-    class (its needs, `catalogue.unmet`, say what it must have)."""
+    """Whether a waiting key has a run back: a plain parameter does; a per-component or
+    per-effect key, or a side inlet's flow, is left to the class (its needs,
+    `catalogue.unmet`, say what it must have)."""
     base = key.partition(catalogue.SEP)[0]
     return base not in catalogue.template_keys(e) and base not in {p.name for p in _side_ports(e)}
 
@@ -1341,7 +1329,7 @@ def provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.Provided:
         overrides = _unit_overrides(spec, unit, req.inputs)
         chems = chemicals_of(spec, overrides)
         # The values the request sets decide what expands with them (an
-        # evaporator's effects) and what a record binds beside (passes); the
+        # evaporator's effects) and what a record binds alongside (passes); the
         # resolve lays them on.
         got = unit_scope(spec, unit, chems, _pool(), overrides, _product_chemical(spec.product))
         if got.refused:
@@ -1352,14 +1340,13 @@ def provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.Provided:
 
 
 def _unit_overrides(spec: TrainSpec, unit: TrainUnitSpec, inputs: Iterable[EngineInput]) -> list[Override]:
-    """The values a resolve sets on a train's unit that the unit's scope
-    binds with, each a typed quantity with its origin, as the Overrides of
-    the unit's scope (params.overrides_of), each in its parameter's unit: a
-    catalogue key's own, a key expanded per chemical or per effect
-    (`<key>.<item>`) its template's, a side inlet's flow the side inlet's.
-    A name the unit has no such key for binds nothing here: the resolve
-    converts every input again against the scope's specs as expanded
-    (params.resolve_scope), and refuses it in words that list the unit's
+    """The values a resolve sets on a train's unit that the unit's scope binds with, each a
+    typed quantity with its origin, as the Overrides of the unit's scope
+    (params.overrides_of), each in its parameter's unit: a catalogue key's own, a key
+    expanded per chemical or per effect (`<key>.<item>`) its template's, a side inlet's
+    flow the side inlet's. A name the unit has no such key for binds nothing here: the
+    resolve converts every input again against the scope's specs as expanded
+    (params.resolve_scope), and refuses it with a message that list the unit's
     parameters."""
     inputs = list(inputs)
     if not inputs:
@@ -1388,14 +1375,13 @@ def _unit_units(e: catalogue.Entry) -> dict[str, str]:
 
 
 def overrides_of(spec: TrainSpec, inputs: Iterable[EngineInput] | None) -> list[Override]:
-    """The values a request sets on a train (alpha 2.2 D2), each an
-    `EngineInput` named `<unit id>.<key>` or `inlet.<key>`, as the Overrides
-    of the place's own scope (`scope_of`: `pureos:unit:<train id>:<unit id |
-    inlet>`), each converted by basis.override_of in the unit of the
-    parameter it keys: a unit's catalogue key's own, a key expanded per
-    chemical or per effect its template's, a side inlet's flow the side
-    inlet's, an inlet's by the inlet's kind. Every refusal at once, each with
-    its place (`converted`)."""
+    """The values a request sets on a train, each an `EngineInput` named `<unit id>.<key>`
+    or `inlet.<key>`, as the Overrides of the place's own scope (`scope_of`:
+    `pureos:unit:<train id>:<unit id | inlet>`), each converted by basis.override_of in
+    the unit of the parameter it keys: a unit's catalogue key's own, a key expanded per
+    chemical or per effect its template's, a side inlet's flow the side inlet's, an
+    inlet's by the inlet's kind. Every refusal at once, each with its place
+    (`converted`)."""
     out, refused = converted(spec, inputs)
     if refused:
         _refuse(refused)
@@ -1403,13 +1389,12 @@ def overrides_of(spec: TrainSpec, inputs: Iterable[EngineInput] | None) -> list[
 
 
 def converted(spec: TrainSpec, inputs: Iterable[EngineInput] | None) -> tuple[list[Override], list[tuple[str, str]]]:
-    """`overrides_of` with its refusals kept beside the Overrides that
-    converted, each with its place, so a run or a check says them with
-    everything else it refuses (`_prepared`): a name that names no place of
-    the train, a key the place has no parameter for (in the words validate
-    says it in), a key set twice (in the words every engine's door says it
-    in, runs.check_inputs), and a value its parameter cannot take as an
-    Override (another unit, a basis, an origin that is no person's or
+    """`overrides_of` with its refusals kept alongside the Overrides that converted, each
+    with its place, so a run or a check says them with everything else it refuses
+    (`_prepared`): a name that names no place of the train, a key the place has no
+    parameter for (in the words validate says it in), a key set twice (in the words
+    every engine's interface says it in, runs.check_inputs), and a value its parameter
+    cannot take as an Override (another unit, a basis, an origin that is no person's or
     model's, no day)."""
     places = {u.id: u for u in spec.units}
     out: list[Override] = []
@@ -1481,11 +1466,11 @@ class _Prepared(NamedTuple):
 
 
 def _prepare(spec: TrainSpec, overrides: Iterable[Override] | None, by: str | None) -> _Prepared:
-    """Resolve every value of the train with its source and write the run's
-    basis; refuse in words, every refusal at once with its place, what cannot
-    run (the validation's refusals, a value that waits naming what would bind
-    it, a unit's needs). Runs no train: the worker is asked only what the
-    scopes read (the program's chemicals, each class's defaults)."""
+    """Resolve every value of the train with its source and write the run's basis; refuse
+    with a message, every refusal at once with its place, what cannot run (the
+    validation's refusals, a value that waits naming what would bind it, a unit's
+    needs). Runs no train: the worker is asked only what the scopes read (the program's
+    chemicals, each class's defaults)."""
     from .. import proforma
 
     said = refusals_by_place(spec)
@@ -1507,9 +1492,9 @@ def _prepare(spec: TrainSpec, overrides: Iterable[Override] | None, by: str | No
         except Exception as e:  # VolatilityMissing, ThermoRefused: in their words
             raise TrainRefused(f"{e}. A train traces its product by the library's own name for it") from None
     ws = train_specs()
-    # The inlet's refusals and every unit's are said together (§5.3): a unit
-    # resolves over the chemicals the inlet carries, read even while one of
-    # the inlet's values waits.
+    # The inlet's refusals and every unit's are said together: a unit resolves
+    # over the chemicals the inlet carries, read even while one of the inlet's
+    # values waits.
     refusals: list[tuple[str, str]] = []
     inlet: Inlet | None = None
     try:
@@ -1613,15 +1598,14 @@ def _prepared(spec: TrainSpec, inputs: Iterable[EngineInput] | None, by: str | N
 
 
 def run_train(spec: TrainSpec, inputs: Iterable[EngineInput] | None = None, by: str | None = None) -> TrainRun:
-    """Resolve every value of the train with its source, the values the
-    request sets laid on (`converted`), refuse in words what cannot run
-    (the inputs' refusals, the validation's, a value that waits naming what
-    would bind it, a unit's needs, every one at once, `_prepared`), and keep
-    one `pureos.train_run` artifact and its run of the engine `train`
-    (pureos/engine.py `keep_train_run`: one `runs` row created by `by`, its
-    SFF file or the toolkit's words for why it has none, the worker's
-    refusal kept as a receipt and raised with its id as `run_id`); or answer
-    the one kept for the same basis."""
+    """Resolve every value of the train with its source, the values the request sets laid
+    on (`converted`), refuse with a message what cannot run (the inputs' refusals, the
+    validation's, a value that waits naming what would bind it, a unit's needs, every
+    one at once, `_prepared`), and keep one `pureos.train_run` artifact and its run of
+    the engine `train` (pureos/engine.py `keep_train_run`: one `runs` row created by
+    `by`, its SFF file or the toolkit's words for why it has none, the worker's refusal
+    saved as a receipt and raised with its id as `run_id`); or answer the one saved for
+    the same basis."""
     from . import engine
 
     got = _prepared(spec, inputs, by)
@@ -1631,10 +1615,9 @@ def run_train(spec: TrainSpec, inputs: Iterable[EngineInput] | None = None, by: 
 
 
 def check_train(spec: TrainSpec, inputs: Iterable[EngineInput] | None = None, by: str | None = None) -> TrainValidation:
-    """POST /api/pureos/train/check: everything a run of the
-    train with these inputs would refuse, at once, in the run's words, each
-    by its place (`_prepared`); runs no train and keeps nothing. The Builder
-    holds Run on it."""
+    """POST /api/pureos/train/check: everything a run of the train with these inputs would
+    refuse, at once, in the run's words, each by its place (`_prepared`); runs no train
+    and saves nothing. The Builder holds Run on it."""
     try:
         _prepared(spec, inputs, by)
     except TrainRefused as e:
@@ -1643,15 +1626,14 @@ def check_train(spec: TrainSpec, inputs: Iterable[EngineInput] | None = None, by
 
 
 def resolved(spec: TrainSpec) -> list[tuple[str, list[ParameterSpec], list[ParameterValue]]]:
-    """Every place of the train with its values as a run of it resolves them
-    with no request's value (the train engine's parameters, pureos/engine.py):
-    the inlet, then each unit in order, each value with its source (the
-    train's typed value, a shelf flowsheet's own unit, its records, the
-    class's default, the inlet's run, simulation or vessel) or, waiting or
-    left unread, with none. Refused in words, by place, where the train
-    cannot be read: the validation's refusals, an inlet that cannot be read,
-    a typed value its parameter refuses. Runs no train: the worker is asked
-    only what the scopes read, as a check asks it."""
+    """Every place of the train with its values as a run of it resolves them with no
+    request's value (the train engine's parameters, pureos/engine.py): the inlet, then
+    each unit in order, each value with its source (the train's typed value, a shelf
+    flowsheet's own unit, its records, the class's default, the inlet's run, simulation
+    or vessel) or, waiting or left unread, with none. Refused with a message, by place,
+    where the train cannot be read: the validation's refusals, an inlet that cannot be
+    read, a typed value its parameter refuses. Runs no train: the worker is asked only
+    what the scopes read, as a check asks it."""
     said = refusals_by_place(spec)
     if said:
         _refuse(said)
@@ -1704,8 +1686,8 @@ _SUFFIXES = (" low", " high", " record")
 
 
 def _values(given: list[tuple[str, BasisInput]], spec_of: Any) -> list[ParameterValue]:
-    """A place's values as its basis holds them, each with its source and
-    every record that bound it."""
+    """A place's values as its basis has them, each with its source and every record that
+    bound it."""
     by_name = dict(given)
     out = []
     for key, i in given:
@@ -1783,13 +1765,12 @@ def _passed_templates(e: catalogue.Entry, mine: dict[str, BasisInput]) -> set[st
 
 
 def _unit_request(u: TrainUnitSpec, e: catalogue.Entry, mine: dict[str, BasisInput]) -> dict[str, Any]:
-    """One unit as the worker builds it, from its values as a run's basis
-    holds them (`mine`, by key): a value whose source is the class's own
-    default is left to the class, but for a per-component template some key
-    of which is passed: then every key of it the basis holds goes, the
-    class's own shares too, since BioSTEAM drops the whole default table
-    (the pressure filter's) once any share is given (§5.R part a); a side
-    inlet's flows by chemical; every other value passed."""
+    """One unit as the worker builds it, from its values as a run's basis has them (`mine`,
+    by key): a value whose source is the class's own default is left to the class, but
+    for a per-component template some key of which is passed: then every key of it the
+    basis has goes, the class's own shares too, since BioSTEAM drops the whole default
+    table (the pressure filter's) once any share is given (§5.R part a); a side inlet's
+    flows by chemical; every other value passed."""
     sides = {p.name for p in _side_ports(e)}
     whole = _passed_templates(e, mine)
     values: dict[str, Any] = {}
@@ -1806,11 +1787,11 @@ def _unit_request(u: TrainUnitSpec, e: catalogue.Entry, mine: dict[str, BasisInp
 
 
 def _split_notes(u: TrainUnitSpec, e: catalogue.Entry, mine: dict[str, BasisInput], chems: list[str]) -> list[str]:
-    """What a run says of a unit's split, as the class reads what the run
-    passed (§5.R part a, findings 1, 5, 6 and 7): a component nobody set is
-    none of it to the outlet the split goes to, and all of it to the rest; a
-    class's own table fills every share when none is passed, and gives the
-    others when one is; a moisture content sets the water."""
+    """What a run says about a unit's split, as the class reads what the run passed (§5.R
+    part a, findings 1, 5, 6 and 7): a component nobody set is none of it to the outlet
+    the split goes to, and all of it to the rest; a class's own table fills every share
+    when none is passed, and gives the others when one is; a moisture content sets the
+    water."""
     if not any(p.key == "split" and p.per == "component" for p in e.params):
         return []
     to, rest = catalogue.split_outlets(e)
@@ -1840,11 +1821,10 @@ def _split_notes(u: TrainUnitSpec, e: catalogue.Entry, mine: dict[str, BasisInpu
 
 
 def worker_units(art: Artifact) -> dict[str, Any]:
-    """A kept train run's units as the worker builds them, read from the
-    run's own basis as the run itself read them (OF-BLD-020 §6.1: the units a
-    `custom_train_v1` scenario rebuilds on its fermenter's beer, every value
-    as the train run held it), with the train as data and the chemical it
-    traces."""
+    """A saved train run's units as the worker builds them, read from the run's own basis
+    as the run itself read them (the units a `custom_train_v1` scenario rebuilds on its
+    fermenter's beer, every value as the train run had it), with the train as data and
+    the chemical it traces."""
     if art.tool != TRAIN_RUN:
         raise TrainRefused(f"artifact {art.id} is a {art.tool} artifact, not a train run ({TRAIN_RUN})")
     spec = TrainSpec.model_validate_json(str(_named(art.inputs, "train").value))  # type: ignore[union-attr]
@@ -1856,9 +1836,9 @@ def worker_units(art: Artifact) -> dict[str, Any]:
 
 def _inlet_request(inputs: list[BasisInput]) -> tuple[dict[str, BasisInput], dict[str, float], dict[str, float],
                                                        BasisInput | None, dict[str, Any]]:
-    """The inlet as the worker builds it, read from a run's basis alone: the
-    inlet's inputs by key, its concentrations and flows by chemical, its
-    balance chemical, and the `inlet` of the worker's `train_run` request."""
+    """The inlet as the worker builds it, read from a run's basis only: the inlet's inputs
+    by key, its concentrations and flows by chemical, its balance chemical, and the
+    `inlet` of the worker's `train_run` request."""
     given = _prefixed(inputs, f"{INLET}{catalogue.SEP}")
     conc = {k.split(catalogue.SEP, 1)[-1]: float(i.value) for k, i in given.items()  # type: ignore[arg-type]
             if k.startswith(f"conc{catalogue.SEP}") and not k.endswith(_SUFFIXES)}
@@ -1879,10 +1859,10 @@ def _system_of(spec: TrainSpec) -> str:
 
 
 def _run_train(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
-    """The run, from its basis alone: the train as data, every value as the
-    basis holds it, the inlet; the worker builds and runs it, and this reads
-    what it gives. A value whose source is the class's own default is left
-    to the class; every other one is passed."""
+    """The run, from its basis only: the train as data, every value as the basis has it,
+    the inlet; the worker builds and runs it, and this reads what it gives. A value
+    whose source is the class's own default is left to the class; every other one is
+    passed."""
     from .. import proforma
     from ..workers import WorkerError
 
@@ -1941,9 +1921,9 @@ def _run_train(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
             ref_tool = None
     inlet_notes = [str(i.source.note) for i in inputs
                    if i.name in ("inlet kind", "inlet source", "cells read as", "product read as") and i.source.note]
-    # The run and stream the inlet read, as the basis names them: a
-    # scenario's newest run and its broth when the train names a scenario
-    # (OF-BLD-020 §6.2); the same as the train's own for an artifact.
+    # The run and stream the inlet read, as the basis names them: a scenario's
+    # newest run and its broth when the train names a scenario; the same as the
+    # train's own for an artifact.
     stream = _named(inputs, "inlet stream")
     hour = given.get("harvest_hour")
     if hour is not None and is_set(hour.source):
@@ -1974,13 +1954,12 @@ def _run_train(inputs: list[BasisInput], seed: int | None) -> dict[str, Any]:
 
 
 def replay_precision() -> tuple[float, float]:
-    """The precision a train run replays to, (rtol, atol): the library run's
-    rule, one unit in the last digit the run keeps (engine/library.py
-    `tolerance`), read for a train run. A library run rounds its outputs to
-    the significant digits its `precision` input states; a train run keeps
-    every digit BioSTEAM gives and states no precision, so its replay holds
-    each number exactly, as it has since train runs were kept: (0, 0), and
-    the tool registers no tolerance (`ReplayResult.identical`)."""
+    """The precision a train run replays to, (rtol, atol): the library run's rule, one unit
+    in the last digit the run keeps (engine/library.py `tolerance`), read for a train
+    run. A library run rounds its outputs to the significant digits its `precision`
+    input states; a train run stores every digit BioSTEAM gives and states no precision,
+    so its replay has each number exactly, as it has since train runs were kept: (0, 0),
+    and the tool registers no tolerance (`ReplayResult.identical`)."""
     return 0.0, 0.0
 
 
@@ -2031,10 +2010,10 @@ def plant_of(art: Artifact) -> dict[str, Any]:
 
 
 def export_sff(art: Artifact, *, project_id: str, by: str) -> SFFFlowsheet:
-    """A train run's SFF file, written by the toolkit in the Proforma worker
-    from the run's own basis (`plant_of`), checked there, drawn and kept as
-    the record `run-<id>` with origin `run` (engine/sff.py `export`),
-    through the door pureOS reaches the worker by (`proforma.call`)."""
+    """A train run's SFF file, written by the toolkit in the Proforma worker from the run's
+    own basis (`plant_of`), checked there, drawn and saved as the record `run-<id>` with
+    origin `run` (engine/sff.py `export`), through the interface pureOS reaches the
+    worker by (`proforma.call`)."""
     from .. import proforma
     from ..engine import sff
 
@@ -2057,8 +2036,8 @@ _register_lazy()
 
 
 def run_of(art: Artifact) -> TrainRun:
-    """A kept train run, read: the train as pureos.train_of reads it, and
-    the artifact's own purity, costs, inlet, parameters, notes and flags."""
+    """A saved train run, read: the train as pureos.train_of reads it, and the artifact's
+    own purity, costs, inlet, parameters, notes and flags."""
     from .. import artifacts, proforma
     from . import train_of
 
@@ -2071,7 +2050,7 @@ def run_of(art: Artifact) -> TrainRun:
                     costs=[TrainUnitCost(**c) for c in o["costs"]], inlet=TrainInletRead(**o["inlet"]),
                     parameters=[TrainUnitParameters(**p) for p in o["parameters"]], notes=o.get("notes") or [],
                     flags=o.get("flags") or [], basis=artifacts.basis_of(art),
-                    # OF-BLD-020 §5.3: the run's own tables, read as every reader reads them.
+                    # The run's own tables, read as every reader reads them.
                     units=t.units, utilities=t.utilities, diagram=t.diagram, diagramNote=t.diagramNote,
                     unitOrder=t.unitOrder)
 
@@ -2085,8 +2064,8 @@ def program_of_run(art: Artifact) -> str | None:
 
 
 def train_runs(*, arts: Iterable[Artifact] | None = None) -> list[TrainSummary]:
-    """GET /api/pureos/train-runs: every kept train run, newest first. A read:
-    no worker starts."""
+    """GET /api/pureos/train-runs: every saved train run, newest first. A read: no worker
+    starts."""
     from .. import artifacts
     from . import _Marks, summary, train_of
 

@@ -1,4 +1,4 @@
-"""thermosteam answers property questions (OF-BLD-019 §4.2, D9).
+"""thermosteam answers property questions.
 
 Offline, the Proforma worker is replaced by a STAND-IN that records what it
 was asked and answers in the worker's shape with invented numbers, so these
@@ -133,7 +133,7 @@ def test_a_question_that_names_nothing_on_file_is_refused_in_words(req, words):
 def test_a_stream_is_read_from_the_run_and_its_answer_kept(store, worker):
     art = thermo.props(ThermoPropsRequest(artifactId=RUN_ID, streamId="beer"))
     [sent] = worker.calls
-    # The worker is sent the row as the run's table holds it, and no number of ours.
+    # The worker is sent the row as the run's table has it, and no number of ours.
     assert sent == {"T": 305.0, "P": 101325.0, "components": {"Ethanol": 10.0, "Water": 90.0}, "phase": "l"}
     assert art.tool == "thermo_props" and art.toolVersion.startswith("thermo props 1 · thermosteam ")
     named = {i.name: i for i in art.inputs}
@@ -166,7 +166,7 @@ def test_stored_reads_without_asking_the_worker(store, worker):
 @pytest.mark.parametrize("req, err, words", [
     (dict(artifactId="cccccccccccccccc", streamId="beer"), thermo.ThermoNotFound, "no artifact 'cccccccccccccccc'"),
     (dict(artifactId=RUN_ID, streamId="broth"), thermo.ThermoNotFound, "has no stream 'broth'; its streams are beer, vent"),
-    (dict(artifactId=RUN_ID, streamId="mixed"), thermo.ThermoRefused, "keeps no split by phase"),
+    (dict(artifactId=RUN_ID, streamId="mixed"), thermo.ThermoRefused, "has no split by phase"),
     (dict(artifactId=RUN_ID, streamId="nothing"), thermo.ThermoRefused, "carries nothing"),
 ])
 def test_a_stream_not_on_file_or_not_one_phase_is_refused_before_the_worker(store, worker, req, err, words):
@@ -196,7 +196,7 @@ def test_a_stream_of_any_run_a_trains_inlet_reads_is_read_as_a_proforma_runs(sto
         by = {i.name: i for i in art.inputs}
         assert by["stream"].source.id == aid and by["question"].source.note.startswith(f"a stream of a kept run ({tool})")
     assert len(worker.calls) == 2
-    # A Proforma run's question keeps its words, so a kept answer keeps its id.
+    # A Proforma run's question keeps its words, so a saved answer keeps its id.
     kept = thermo.props(ThermoPropsRequest(artifactId=RUN_ID, streamId="beer"))
     assert {i.name: i for i in kept.inputs}["question"].source.note.startswith("a stream of a Proforma run")
 
@@ -271,8 +271,8 @@ def _tool(**fields):
 
 
 def test_the_tool_is_a_loose_read_in_the_closed_registry():
-    # The registry's count is test_tools.NAMES' (OF-BLD-019 §6.1); thermo_props
-    # is the first name after the module pairs.
+    # The registry's count is test_tools.NAMES'; thermo_props is the first name after the module
+    # pairs.
     assert tools.WHITELIST[tools.WHITELIST.index("home_write") + 1] == "thermo_props"
     assert tools.REGISTRY["thermo_props"].strict is False
     schema = next(t for t in tools.infos() if t.name == "thermo_props").inputSchema
@@ -348,16 +348,15 @@ def test_a_chemical_the_library_lacks_is_a_422_and_a_dead_worker_a_503(store, wo
 
 
 def test_a_damaged_file_is_a_409_in_words_never_a_500(store, worker, client):
-    """OF-BLD-019 §4.R: a run's file, or the answer's, that does not parse is
-    said in words, as GET /api/biorepo/artifacts/{id} says it, and the card
-    shows them; it was an unhandled 500 ('check its log')."""
+    """A run's file, or the answer's, that does not parse is said, as GET /api/biorepo/artifacts/{id}
+    says it, and the card shows them; it was an unhandled 500 ('check its log')."""
     from standins import plant_damaged
 
     plant_damaged("bbbbbbbbbbbbbbb2")
     q = {"artifactId": "bbbbbbbbbbbbbbb2", "streamId": "beer"}
     for r in (client.get("/api/thermo/props", params=q), client.post("/api/thermo/props", json=q)):
         assert r.status_code == 409 and "bbbbbbbbbbbbbbb2 is damaged in its row" in r.json()["detail"], r.text
-    # The run parses and the answer kept for its stream does not.
+    # The run parses and the answer saved for its stream does not.
     asked = {"artifactId": RUN_ID, "streamId": "beer"}
     inputs, _ = thermo.basis_inputs(ThermoPropsRequest(**asked), None)
     reg = artifacts.registered(thermo.TOOL)
@@ -416,7 +415,7 @@ def test_a_chemical_the_library_lacks_is_an_error_in_words(warm):
 def test_the_presets_through_the_service(warm, monkeypatch, tmp_path):
     monkeypatch.setattr(intake, "DATA_DIR", tmp_path)
     az = thermo.output_of(thermo.props(ThermoPropsRequest(preset="ethanol-water-azeotrope")))
-    # At an azeotrope the liquid boils to a vapour of its own composition.
+    # At an azeotrope the liquid boils to its own vapour composition.
     assert az.bubblePoint == pytest.approx(az.dewPoint, abs=0.01)
     assert az.vapourAtBubble["Ethanol"] == pytest.approx(az.solved["moleFraction"], abs=1e-6)
     beer = thermo.output_of(thermo.props(ThermoPropsRequest(preset="beer-at-titre-of", recordId=TITRE["id"]),
@@ -425,7 +424,7 @@ def test_the_presets_through_the_service(warm, monkeypatch, tmp_path):
     assert beer.massFractions["Ethanol"] * beer.density == pytest.approx(80.0, rel=1e-9)
 
 
-# ── a product's volatility (OF-BLD-020 §7.1, D12) ────────────────────────
+# ── a product's volatility ────────────────────────
 
 
 class VolatilityStandIn:
@@ -536,10 +535,9 @@ def test_each_volatility_property_is_its_own_evidence(store, vworker):
 
 
 def test_a_property_label_names_thermosteam_and_never_its_version(store, monkeypatch):
-    """OF-BLD-020 §7.R, finding 33: the worker answers with the library's
-    name and version (`thermosteam <v>`, as the real one does), and a label a
-    claim may copy word for word holds no number: the version is the basis's
-    `library` input, which every evidence carries."""
+    """The worker responds with the library's name and version (`thermosteam <v>`, as the real one does),
+    and a label a claim may copy word for word has no number: the version is the basis's `library`
+    input, which every evidence carries."""
     from importlib.metadata import version
 
     from openferment_core.validate import find_number
@@ -611,7 +609,7 @@ def test_ethanols_volatility_finds_the_azeotrope_and_names_the_librarys_tb(warm,
     assert o.azeotropeMoleFraction == az.solved["moleFraction"]
     assert o.azeotropeMassFraction == pytest.approx(az.massFractions["Ethanol"], rel=1e-12)
     assert art.provenance == "computed" and o.searched["of"] == "Ethanol" and o.notes == []
-    # A label a claim may copy holds no number: the library is named, its version is in the basis (§7.R).
+    # A label a claim may copy has no number: the library is named, its version is in the basis.
     from openferment_core.validate import find_number
 
     assert all(find_number(e.label) is None for e in thermo.volatility_evidence(art))

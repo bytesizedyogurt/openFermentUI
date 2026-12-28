@@ -10,21 +10,20 @@ dependencies = [
     "pydantic>=2.9",
     "rank-bm25>=0.2.2",
     "python-dotenv>=1.0",
-    # OF-BLD-012 §5.1 — Intake's collectors fetch from Europe PMC, OSTI and SGD.
+    # Intake's collectors fetch from Europe PMC, OSTI and SGD.
     "httpx>=0.27",
     # Intake reads the text layer of a report's PDF (OSTI's), one section per
     # page. Pure Python.
     "pypdf>=5",
-    # OF-BLD-020 §7.1 — a protein product's molecular weight, isoelectric
-    # point, extinction coefficients and GRAVY from its sequence, through
-    # Biopython's ProtParam (protparam.py). Imported by the service itself,
-    # not a worker.
+    # A protein product's molecular weight, isoelectric point, extinction
+    # coefficients and GRAVY from its sequence, through Biopython's ProtParam
+    # (protparam.py). Imported by the service itself, not a worker.
     "biopython>=1.88",
     # alpha 2.0 — the record fields and the vocabulary are YAML under
     # openferment_core/schema/, read by units.py and validate.py.
     "pyyaml>=6",
-    # alpha 2.0 (ADR-001) — PostgreSQL is the one store: SQLAlchemy 2 async
-    # over asyncpg, the driver Sci RAG Kit uses, and alembic for our schema.
+    # alpha 2.0 (ADR-001) — PostgreSQL is the only store: SQLAlchemy 2 async over
+    # asyncpg, the driver Sci RAG Kit uses, and alembic for our schema.
     "sqlalchemy[asyncio]>=2.0.30",
     "asyncpg>=0.29",
     "alembic>=1.13",
@@ -37,13 +36,13 @@ dev = ["pytest>=8.3"]
 # alpha 2.0 (ADR-002) — the literature layer: Sci RAG Kit as a library, with
 # passage vectors computed on this machine by FastEmbed.
 lit = ["sci-rag-kit[openai]==0.5.0", "fastembed==0.9.0"]
-# OF-BLD-014 §10.1 — the MCP servers that open the tool registry and the kit to
-# outside assistants (.mcp.json).
+# The MCP servers that open the tool registry and the kit to outside assistants
+# (.mcp.json).
 agent = ["mcp>=2.3,<3"]
-# The workers: flux balance analysis in the geneOS worker (cobra; scipy also
-# serves fermOS's fits), BioSTEAM and its library in the Proforma worker, and
-# the vendored SFF toolkit (core/vendor/pisces_sff/, ADR-003) beside it, which
-# needs jsonschema and pyyaml (pyyaml is also a base dependency).
+# The workers: flux balance analysis in the geneOS worker (cobra; scipy also serves
+# fermOS's fits), BioSTEAM and its library in the Proforma worker, and the vendored
+# SFF toolkit (core/vendor/pisces_sff/, ADR-003) alongside it, which needs
+# jsonschema and pyyaml (pyyaml is also a base dependency).
 sim = ["cobra==0.32.1", "scipy", "biosteam==2.54.0", "biorefineries==2.35.1", "jsonschema>=4.23", "pyyaml>=6"]
 
 # alpha 2.2 (ADR-015; docs/api/engines.md) — the engines in this repository
@@ -64,15 +63,15 @@ packages = ["openferment_core"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    # §9 — the live tests leave this machine. Most spend money and need a key;
-    # the Crossref one (F9) needs neither, only a network that will reach
-    # api.crossref.org. All are excluded from `pnpm verify`, which must stay
-    # runnable offline with no key present.
+    # The live tests leave this machine. Most spend money and need a key; the
+    # Crossref one needs neither, only a network that will reach api.crossref.org.
+    # All are excluded from `pnpm verify`, which must stay runnable offline with no
+    # key present.
     "live: makes a real network call (Anthropic, needing ANTHROPIC_API_KEY, or Crossref, needing none)",
-    # §8.1 — a real BioSTEAM worker: needs the sim extra and about a minute to
-    # start. `pnpm test:sim` runs these in verify; test:core leaves them out.
+    # A real BioSTEAM worker: needs the sim extra and about a minute to start. `pnpm
+    # test:sim` runs these in verify; test:core leaves them out.
     "sim: starts the BioSTEAM worker (the sim extra)",
-    # §8.6 — the published benchmark and other runs too long for verify.
+    # The published benchmark and other runs too long for verify.
     "slow: a simulation run too long for verify (pnpm test:slow)",
     # alpha 2.0 (ADR-002) — Sci RAG Kit with FastEmbed's model, as the service
     # runs it: the model file comes from Hugging Face the first time and is

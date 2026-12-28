@@ -1,5 +1,5 @@
-// Shared runbook iconography (OF-BLD-005 §7). The board and the detail page
-// must agree about what a state looks like, so the mapping lives once.
+// Shared runbook iconography. The board and the detail page must agree about
+// what a state looks like, so the mapping lives once.
 //
 // No new colour: every state lands on an existing token. The three states that
 // need a person — a halted input, a boundary held for review, an unauthorised

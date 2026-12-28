@@ -1,6 +1,5 @@
-"""Cellulosic ethanol, version 0: openFerment's first flowsheet of its own,
-composed from the `biorefineries.cellulosic` factories (ADR-004; execution
-prompt §4.4, §8.4).
+"""Cellulosic ethanol, version 0: openFerment's first flowsheet of its own, composed from
+the `biorefineries.cellulosic` factories (ADR-004).
 
 The plant is built by its recipe (`recipes/cellulosic_ethanol_v0/load.py`,
 the SFF toolkit's model-directory shape): the package's own composition with
@@ -31,7 +30,7 @@ naming the unit, never a number. A warm plant returns to the same answer when
 it is set back (A→B→A; `settle` empties the recycles and the TEA's sales
 guess before each case).
 
-Imported by the Proforma worker alone (BioSTEAM is imported here).
+Imported by only the Proforma worker (BioSTEAM is imported here).
 """
 from __future__ import annotations
 
@@ -212,10 +211,9 @@ def _residence_times(unit: Any) -> list[str]:
 
 
 def finalize(p: Plant) -> None:
-    """A person's values checked and laid on together: the feed's
-    composition from its shares and moisture, and each reaction set's
-    conversions, one reactant at a time. Refused in words when a share sum
-    or a conversion sum cannot hold."""
+    """A person's values checked and laid on together: the feed's composition from its
+    shares and moisture, and each reaction set's conversions, one reactant at a time.
+    Refused with a message when a share sum or a conversion sum cannot hold."""
     pending = p.pending
     if pending:
         moisture, shares = _composition(p)
@@ -262,10 +260,10 @@ def settle(p: Plant) -> None:
 
 def organisms() -> list[dict[str, str]]:
     """The organism the plant ferments with, as the recipe declares it
-    (`extended_metadata.yaml`, `microorganisms`): a BioSTEAM system names no
-    host, so it is declared beside the recipe, as the SFF toolkit's own
-    recipes declare theirs. The package's seed train and co-fermentation
-    reactions grow its cell mass (`Z_mobilis`), and the read-back lists them."""
+    (`extended_metadata.yaml`, `microorganisms`): a BioSTEAM system names no host, so it
+    is declared alongside the recipe, as the SFF toolkit's own recipes declare theirs.
+    The package's seed train and co-fermentation reactions grow its cell mass
+    (`Z_mobilis`), and the read-back lists them."""
     return [dict(m) for m in authored().get("microorganisms") or []]
 
 

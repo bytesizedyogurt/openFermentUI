@@ -1,6 +1,6 @@
 // The published process of a site as a flow diagram, and under each step the units of a general model that do the same job.
-// The two lanes share no number, bar or scale: what is published stands in ink with a solid edge, what is modelled in
-// violet with a dashed one.
+// The two lanes share no number, bar or scale: what is published is in ink with a solid edge, what is modelled in violet
+// with a dashed one.
 import { HelpCircle } from 'lucide-react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { plural } from '@/workspace/format';
@@ -130,7 +130,7 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
   );
 }
 
-/** The equipment's shades, once in the page however many drawings stand on it. */
+/** The equipment's shades, once in the page however many drawings are based on it. */
 export const EquipmentDefsOnce = () => (
   <svg width={0} height={0} className="absolute" aria-hidden>
     <defs>

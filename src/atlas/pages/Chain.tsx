@@ -1,5 +1,5 @@
-// The panel of one view of a plant's chain: where its feedstock comes from, the industry it stands in, where its products go.
-// It says in words and lists what the map draws, so a person who never looks at the map loses nothing.
+// The panel of one view of a plant's chain: where its feedstock comes from, the industry it is in, where its products go. It
+// says and lists what the map draws, so a person who never looks at the map loses nothing.
 import { ArrowLeft, ChevronDown, ChevronRight, Map as MapIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useQuestions } from '@/lib/questions';
@@ -28,7 +28,7 @@ const VIEWS: { id: ViewId; label: string }[] = [
 export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId) => void }) {
   const rows: { side: 'in' | 'made' | 'out'; label: string; view: ViewId; goes: string }[] = [
     { side: 'in', label: 'Comes from', view: 'supply', goes: 'where it comes from' },
-    { side: 'made', label: 'Made here', view: 'industry', goes: 'the industry it stands in' },
+    { side: 'made', label: 'Made here', view: 'industry', goes: 'its industry' },
     { side: 'out', label: 'Goes to', view: 'markets', goes: 'where it goes' },
   ];
   const unknown = book.unknowns();
@@ -75,7 +75,7 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
   );
 }
 
-const RESTS = 'What this rests on';
+const RESTS = 'Sources';
 export interface ChainPanelProps {
   /** What it tells of, and where its own Back goes. */
   name: string;
@@ -207,7 +207,7 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
         ) : keys ? (
           <StatementPage book={book} keys={keys} />
         ) : figure ? (
-          <p className="ch-soft">Nothing here goes by that name.</p>
+          <p className="ch-soft">No match here.</p>
         ) : (
           <>
             <AsOf documents={() => documentsOf(book.site, book)} />
@@ -277,7 +277,7 @@ function Unknowns({ book, view }: { book: Book; view: ViewId }) {
     <section className="ch-part" data-testid="unknowns">
       <div className="ch-head">
         <h3>Unknown</h3>
-        <span>no public source we have read says</span>
+        <span>not in any public source we have read</span>
       </div>
       <ul className="ch-lines">
         {all.map((u) => (
@@ -293,7 +293,7 @@ function Unknowns({ book, view }: { book: Book; view: ViewId }) {
   );
 }
 
-/** What the shapes on the map stand for, those in sight alone. */
+/** What the shapes on the map stand for, those in sight only. */
 export function ChainLegend({ keys, layers }: { keys: Key[]; layers: string[] }) {
   return (
     <>

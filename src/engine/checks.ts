@@ -1,7 +1,6 @@
-// Which checks to propose (OF-BLD-013 §5.2): every person and skill on the
-// ledger ranked by what makes an assessor's next look worth taking, by fixed
-// rules over the ledger, with each reason written out. Pure, like
-// `competenceOf`; no model sets a reason or a rank.
+// Which checks to propose: every person and skill on the ledger ranked by what makes an
+// assessor's next look worth taking, by fixed rules over the ledger, with each reason written
+// out. Pure, like `competenceOf`; no model sets a reason or a rank.
 //
 // `core/openferment_core/checks.py` mirrors this for the nightly job and the
 // service, held to it by the competence fixture (`pnpm
@@ -20,10 +19,10 @@
 //   rate        2   a critical skill with fewer witnessed checks this quarter
 //                   than the lead's policy asks for
 //
-// and one more for a critical skill. A person's three highest pairs make one
-// check; the highest checks are proposed first. A pair an open check already
-// covers is not proposed again, and neither is a skill whose catalogue entry
-// holds no policy, which nobody is rated on (`rated` in ./competence).
+// and one more for a critical skill. A person's three highest pairs make one check; the
+// highest checks are proposed first. A pair an open check already covers is not proposed
+// again, and neither is a skill whose catalogue entry has no policy, which nobody is rated on
+// (`rated` in ./competence).
 import type { Skill } from '@/lib/catalogues';
 import type { Check, CheckReason } from '@/lib/checks';
 import type { GuildPerson } from '@/lib/guild';
@@ -91,7 +90,7 @@ export function rankPairs(
   for (const person of ledger.people) {
     if (!person.active || person.role === 'auditor') continue;
     for (const skill of Object.values(skills)) {
-      // A skill kept with no policy is left out of every level, and of the ranking with them.
+      // A skill saved with no policy is left out of every level, and of the ranking with them.
       if (covered.has(`${person.id}|${skill.id}`) || !rated(skill)) continue;
       const st = statusOf(map, person.id, skill.id);
       if (st.level !== 2 && st.level !== 3) continue;
@@ -102,7 +101,7 @@ export function rankPairs(
         const failed = mine.filter((e) => e.kind === 'witnessed' && e.outcome === 'fail').map((e) => e.at.slice(0, 10)).sort().pop();
         add('suspended', `Did not meet every criterion at the witnessed check on ${failed}; a passed re-check lifts the suspension.`);
       }
-      if (st.level === 3 && st.lapsed) add('lapsed', `Lapsed on ${st.lapsesAt}: nothing on the ledger shows it performed within ${skill.recencyDays} days.`);
+      if (st.level === 3 && st.lapsed) add('lapsed', `Expired on ${st.lapsesAt}: the ledger shows no use within ${skill.recencyDays} days.`);
       else if (st.level === 3 && st.lapsesAt && daysBetween(today, st.lapsesAt) <= LAPSING_DAYS) add('lapsing', `Lapses on ${st.lapsesAt}.`);
       if (readyForCheck(st, skill))
         add('ready', `Supervised runs done (${st.supervisedCount} of ${skill.supervisedRuns}); a passed check would make it Qualified.`);
@@ -156,7 +155,7 @@ export function proposeChecks(
     .slice(0, limit);
 }
 
-// ── who sees a check (OF-BLD-013 §5.4) ─────────────────────────────────
+// ── who sees a check ─────────────────────────────────
 
 export const isOpen = (c: Pick<Check, 'state'>): boolean => c.state === 'proposed' || c.state === 'scheduled';
 

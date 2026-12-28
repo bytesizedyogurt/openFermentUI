@@ -1,4 +1,4 @@
-"""openFerment's flowsheets as SFF recipes (ADR-003; execution prompt §8.3).
+"""openFerment's flowsheets as SFF recipes (ADR-003).
 
 Each directory here is a flowsheet's recipe in the SFF toolkit's
 model-directory shape: `load.py` (builds and returns the system and its

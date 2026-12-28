@@ -2,7 +2,7 @@
 //
 //   GET /api/flowsheets/{id}/influence?of=&on=
 //
-// `on` is a value of the sheet. `of` is any ref of the sheet's grammar, or one that stands outside it: `context:<id>` (a
+// `on` is a value of the sheet. `of` is any ref of the sheet's grammar, or one that is outside it: `context:<id>` (a
 // record a person kept about the setting), `reference:<key>` (general reference), `component:<id>` (a chemical),
 // `run-input:<parameter key>`. The service climbs three rungs in one order: connected, used, demonstrated.
 import type { components } from '@/api/types.gen';
@@ -15,7 +15,7 @@ export type Influence = S['Influence'];
 /** One end of the question; its value is null for a thing with no one value: a unit, a stream, a context record, a chemical. */
 export type InfluenceEnd = S['InfluenceEnd'];
 export type InfluenceQuantity = S['InfluenceQuantity'];
-/** One run of a demonstration: what it set the input to, what it gave, and its change against the run it is set beside. */
+/** One run of a demonstration: what it set the input to, what it gave, and its change against the run it is set alongside. */
 export type InfluenceRun = S['InfluenceRun'];
 /** What the comparable runs tried: the one input they differ in, a pair with its values, and where the open run stands. */
 export type InfluenceTested = S['InfluenceTested'];

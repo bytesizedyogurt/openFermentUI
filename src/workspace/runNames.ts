@@ -1,6 +1,6 @@
-// What a run is called. The sheet's title, the lists, the held card, the pins, the ladder and a kept comparison's page
-// all name one from here, so a person meets one name for it everywhere: its scenario's title, or what stands behind it
-// where no scenario made it. Beside the name goes the run's id, by its first six characters (runWords, held.ts).
+// What a run is called. The sheet's title, the lists, the held card, the pins, the ladder and a saved comparison's
+// page all name one from here, so a person meets one name for it everywhere: its scenario's title, or what is behind
+// it where no scenario made it. Alongside the name goes the run's id, by its first six characters (runWords, held.ts).
 import { plantName, type FlowsheetSheet } from '@/lib/sheet';
 import { ranWhat } from '@/lib/pureos';
 import type { EngineRun } from '@/lib/studies';
@@ -39,7 +39,7 @@ export function titleOnSheet(sheet: FlowsheetSheet, known: Known = useSheet.getS
   return run ? titleOfRun(run, known) : OWN;
 }
 
-/** A run by its id alone; null while the project's runs are unread, or hold none of that id. */
+/** A run by its id only; null while the project's runs are unread, or have none of that id. */
 export function titleOfId(runId: string | null | undefined, known: Known = useSheet.getState()): string | null {
   const run = known.runs?.find((r) => r.id === runId);
   return run ? titleOfRun(run, known) : null;

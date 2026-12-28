@@ -1,20 +1,20 @@
-// The browser's side of fermOS (OF-BLD-014 §7.4, OF-BLD-020 §3.3).
+// The browser's side of fermOS.
 //
 // A deposition's series go to the service, which fits them and keeps the fit
-// as an artifact; a forecast is asked of a kept fit, or of the sample run's
-// fit inline. The kept fits are read back from BioRepo's artifacts
-// (`GET /api/biorepo/artifacts?tool=kinetic_fit`), so Forecast offers every
-// fit the project keeps after a reload. The fitted curve drawn through the
-// points is the closed form the service fitted, evaluated here on its
-// parameters; it computes nothing the fit did not already hold. Shares
-// lib/http.ts's call and its failures.
+// as an artifact; a forecast is asked of a saved fit, or of the sample run's
+// fit inline. The saved fits are read back from BioRepo's artifacts (`GET
+// /api/biorepo/artifacts?tool=kinetic_fit`), so Forecast offers every fit the
+// project keeps after a reload. The fitted curve drawn through the points is
+// the closed form the service fitted, evaluated here on its parameters; it
+// computes nothing the fit did not already hold. Shares lib/http.ts's call and
+// its failures.
 //
-// A SIMULATION (OF-BLD-020 §3.3, D1) is asked of the service whole: the
-// families (`GET /api/fermos/families`), what binds and what waits with the
-// person's overrides laid on (`GET /api/fermos/bind`), the run
-// (`POST /api/fermos/simulate`, one kept `fermos.simulation` artifact) and
-// the kept ones (`GET /api/fermos/simulations`). The browser sends ids,
-// words and the scope's overrides, each a typed input in its parameter's unit
+// A SIMULATION is asked of the service whole: the families (`GET
+// /api/fermos/families`), what binds and what waits with the person's
+// overrides laid on (`GET /api/fermos/bind`), the run (`POST
+// /api/fermos/simulate`, one saved `fermos.simulation` artifact) and the saved
+// ones (`GET /api/fermos/simulations`). The browser sends ids, words and the
+// scope's overrides, each a typed input in its parameter's unit
 // (lib/params.ts, `inputsOf`), and draws what comes back; it computes no value
 // of a simulation.
 //
@@ -42,7 +42,7 @@ export type FitParam = S['FitParam'];
 export type UnidentifiedReason = NonNullable<FitParam['unidentifiedBy']>[number];
 /** A kinetic model fitted to a run's series: the closed-form logistic, or a kinetics family. */
 export type KineticFit = S['KineticFit'];
-/** `POST /api/fermos/fit`: the growth rate and the kinetic fit of a run's series, each with the artifact it is kept as; the sample run's are kept nowhere. */
+/** `POST /api/fermos/fit`: the growth rate and the kinetic fit of a run's series, each with the artifact it is saved as; the sample run's are kept nowhere. */
 export type FermosFitResponse = S['FermosFitResponse'];
 /** One role's forecast band over the forecast's times. */
 export type Band = S['Band'];
@@ -55,9 +55,9 @@ export type FermosBinding = S['FermosBinding'];
 /** One kept `fermos.simulation` artifact as every reader reads it, and a chemostat's steady state within it. */
 export type SimulationResult = S['SimulationResult'];
 export type SteadyState = S['SteadyState'];
-/** `GET /api/fermos/simulations`: one kept simulation, newest first. */
+/** `GET /api/fermos/simulations`: one saved simulation, newest first. */
 export type SimulationSummary = S['SimulationSummary'];
-/** `GET /api/fermos/harvest`: a kept simulation's broth at an hour. */
+/** `GET /api/fermos/harvest`: a saved simulation's broth at an hour. */
 export type FermosHarvest = S['FermosHarvest'];
 /** `POST /api/fermos/vessel`: what a design is asked with, and the one `fermos.vessel` artifact it answers, read. */
 export type VesselRequest = S['VesselRequest'];
@@ -84,16 +84,16 @@ export const fermosFit = (depositionId: string, series: FermosSeries[], sample =
 
 // ── the fits Forecast offers ───────────────────────────────────────────
 
-/** A fit Forecast offers: the run it was made on, its kinetic fit, and the artifact the fit is kept as (none for a fit kept nowhere). */
+/** A fit Forecast offers: the run it was made on, its kinetic fit, and the artifact the fit is saved as (none for a fit kept nowhere). */
 export type ForecastFit = Pick<FermosFitResponse, 'depositionId' | 'kinetic' | 'kineticArtifactId'>;
-/** A fit the project keeps, by the artifact it is kept as. */
+/** A fit the project keeps, by the artifact it is saved as. */
 export type KeptFit = ForecastFit & { kineticArtifactId: string };
 
-/** The tool a kept kinetic fit is the artifact of (fermos.KINETIC). */
+/** The tool a saved kinetic fit is the artifact of (fermos.KINETIC). */
 const KINETIC_TOOL = 'kinetic_fit';
 
 /**
- * The project's kept kinetic fits, newest first (`GET /api/biorepo/artifacts?tool=kinetic_fit`). The service keeps a
+ * The project's kept kinetic fits, newest first (`GET /api/biorepo/artifacts?tool=kinetic_fit`). The service stores a
  * fit's artifact with the fit as its output (fermos.fit_of reads it so) and the run's series as inputs that name the
  * deposition. Forecast reads them, so a fit made before a reload, or in another tab, stays one to forecast from.
  */
@@ -106,9 +106,9 @@ export async function keptFits(signal?: AbortSignal): Promise<KeptFit[]> {
 }
 
 /**
- * The fits Forecast offers, each under the key its chooser holds: the session's own (by run, and by family beside the
- * logistic, as the store keeps them), then each kept fit the session does not hold, by its artifact id. A fit with no
- * fitted parameters, one a run's readings could not give, is offered nowhere.
+ * The fits Forecast offers, each under the key its chooser holds: the session's own (by run, and by family alongside
+ * the logistic, as the store stores them), then each saved fit the session does not hold, by its artifact id. A fit
+ * with no fitted parameters, one a run's readings could not give, is offered nowhere.
  */
 export function forecastFits(session: Record<string, ForecastFit>, kept: KeptFit[]): [string, ForecastFit][] {
   const fitted = (f: ForecastFit) => (f.kinetic?.params?.length ?? 0) > 0;
@@ -118,7 +118,7 @@ export function forecastFits(session: Record<string, ForecastFit>, kept: KeptFit
   return [...held, ...more];
 }
 
-// ── a simulation (OF-BLD-020 §3.3) ─────────────────────────────────────
+// ── a simulation ─────────────────────────────────────
 
 /** A family's parameter scope: the panel's, the run's overrides' and the bind's. */
 export const familyScope = (family: string) => `fermos:family:${family}`;
@@ -128,7 +128,7 @@ export const UNTIL_RUN_OUT = 'until-sugar-runs-out';
 export const FIT_LENGTH = 'fit-length';
 
 /**
- * What a simulation is asked with besides the overrides, ids and words alone, each one the request names
+ * What a simulation is asked with besides the overrides, ids and words only, each one the request names
  * (`SimulationRequest`): the family; the strain (null: any strain the bound records name), the product and the sugar;
  * the fit a person chose; where it starts ('records', 'fit', or 'simulation:<artifact id>'); and its run-length preset.
  */
@@ -160,15 +160,14 @@ export function fermosBind(ask: SimulateAsk, overrides: Override[], specs: Param
 export const fermosSimulate = (ask: SimulateAsk, overrides: Override[], specs: ParameterSpec[], by: string, signal?: AbortSignal) =>
   post<SimulationResult>('/api/fermos/simulate', { ...ask, inputs: inputsOf(overrides, specs), by }, signal);
 
-/** The kept simulations, newest first (`GET /api/fermos/simulations`). Simulate and Vessel both read it. */
+/** The saved simulations, newest first (`GET /api/fermos/simulations`). Simulate and Vessel both read it. */
 export const fermosSimulations = (signal?: AbortSignal) => call<SimulationSummary[]>('/api/fermos/simulations', { signal });
 
 /**
- * OF-BLD-020 §6.2 (D10) — a kept simulation's broth at an hour, read by the
- * service from the series the artifact keeps (`GET /api/fermos/harvest`):
- * its own harvest hour, or `hour`, a person's (the value their inlet scope
- * holds; a model never sends one). Nothing is integrated again or kept, and
- * the browser computes nothing of it: it shows each state with its unit.
+ * A saved simulation's broth at an hour, read by the service from the series the artifact keeps (`GET
+ * /api/fermos/harvest`): its own harvest hour, or `hour`, a person's (the value their inlet scope holds; a model
+ * never sends one). Nothing is integrated again or kept, and the browser computes nothing of it: it shows each state
+ * with its unit.
  */
 export function fermosHarvest(simulationId: string, hour: number | null, signal?: AbortSignal) {
   const q = new URLSearchParams({ simulation: simulationId });
@@ -190,11 +189,9 @@ export const STATE_WORDS: Record<string, string> = {
 export const varies = (values: number[]) => values.some((v) => v !== values[0]);
 
 /**
- * A kept simulation as TimeCourse draws it: every state it integrated (the
- * volume where it varies), the oxygen uptake rate when the culture takes up
- * any, and Yp/s and the yield it achieved beside each ceiling the service
- * read, flagged as the service flagged it. Read from the artifact; nothing
- * is computed here.
+ * A saved simulation as TimeCourse draws it: every state it integrated (the volume where it varies), the oxygen
+ * uptake rate when the culture takes up any, and Yp/s and the yield it achieved alongside each ceiling the service
+ * read, flagged as the service flagged it. Read from the artifact; nothing is computed here.
  */
 export function timeCourseOf(r: SimulationResult): Omit<TimeCourseProps, 'title'> {
   const t = r.series.t ?? [];
@@ -224,19 +221,17 @@ export function timeCourseOf(r: SimulationResult): Omit<TimeCourseProps, 'title'
   };
 }
 
-/** Where Design the vessel goes for a kept simulation (fermOS → Vessel, OF-BLD-020 §4.2). */
+/** Where Design the vessel goes for a saved simulation (fermOS → Vessel). */
 export const vesselPath = (simulationId: string) => `/fermos/vessel?simulation=${encodeURIComponent(simulationId)}`;
 /** Where Simulate from a fit goes: the family the fit is of, started from it. */
 export const simulateFromFitPath = (family: string, fitId: string) =>
   `/fermos/simulate?family=${encodeURIComponent(family)}&start=fit&fit=${encodeURIComponent(fitId)}`;
 
 /**
- * A forecast (`POST /api/fermos/forecast`): its start values and length are
- * its scope's overrides (`fermos:forecast:<fit id>`: x0, s0, p0 and t_end),
- * sent as inputs in the units the scope's specs name, each as typed. Unset
- * ones are the run's own; a changed one names the person who typed it, with
- * the day it was typed (OF-BLD-020 §3.R): the service keeps each an
- * assumption by name, and the forecast is assumed.
+ * A forecast (`POST /api/fermos/forecast`): its start values and length are its scope's overrides
+ * (`fermos:forecast:<fit id>`: x0, s0, p0 and t_end), sent as inputs in the units the scope's specs name, each as
+ * typed. Unset ones are the run's own; a changed one names the person who typed it, with the day it was typed: the
+ * service stores each an assumption by name, and the forecast is assumed.
  */
 export const fermosForecast = (
   req: {
@@ -325,12 +320,12 @@ export function fitFigureSeries(series: FermosSeries[], fit: KineticFit | null):
 }
 
 
-// ── fermOS → Vessel (OF-BLD-020 §4.2, D7) ──────────────────────────────
+// ── fermOS → Vessel ──────────────────────────────
 //
-// The vessel a kept simulation (or, anaerobic, a kept fit) needs, designed by
+// The vessel a saved simulation (or, anaerobic, a saved fit) needs, designed by
 // BioSTEAM in the service's Proforma worker. The browser asks and shows: the
-// scope's parameters come from `GET /api/params/fermos:vessel:<id>` through
-// the panel, a person's changes are the scope's overrides (the project's rows), and
+// scope's parameters come from `GET /api/params/fermos:vessel:<id>` through the
+// panel, a person's changes are the scope's overrides (the project's rows), and
 // `POST /api/fermos/vessel` designs. Nothing here computes a value.
 
 /** The flowsheet a fit is read through for a vessel: its titre, yield and batch time, as the ethanol flowsheet reads them (vessel.FIT_FLOWSHEET). */

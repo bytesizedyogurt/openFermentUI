@@ -190,7 +190,7 @@ def test_a_history_the_page_sends_carries_no_pointing_of_its_own(client, monkeyp
 
 
 def test_the_sheets_own_reading_of_a_file_answers_a_context(toolkit):  # noqa: F811
-    """The engine's sheet as it stands, no stand-in: test_sff's small plant."""
+    """The engine's sheet as it is, no stand-in: test_sff's small plant."""
     rec = sff.import_sff(as_bytes(small_doc()), "a.json", project_id=PROJECT, by="A. Reader")
     p = resolve(rec, ["unit:R1", "stream:s1:massFlow", "unit:X9"], trace="stream:s1:massFlow",
                 probe=ProbePair(a="unit:M1", b="unit:S1"))

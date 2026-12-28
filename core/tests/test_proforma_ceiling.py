@@ -1,14 +1,12 @@
-"""A scenario's yield read against the geneOS ceiling (OF-BLD-019 §5.2, D11),
-with no simulator and no flux balance analysis.
+"""A scenario's yield read against the geneOS ceiling, with no simulator and no flux balance
+analysis.
 
-Every ceiling here is a STAND-IN artifact written by standins.standin_ceiling
-into a scratch store, at a value chosen in the test beside the stand-in
-records' yields; every record and assumption is a FIXTURE. None is a
-measurement and no number here is a result. The binding, the fits and the
-runs go through the real code over the closed-form STAND-IN evaluator
-(standins.py). The strain catalogue left with the seed (alpha 2.0, ADR-010),
-so the two strains the stand-in records and geneOS's yeast models name are
-catalogued here (`catalogue`).
+Every ceiling here is a STAND-IN artifact written by standins.standin_ceiling into a scratch
+store, at a value chosen in the test alongside the stand-in records' yields; every record and
+assumption is a FIXTURE. None is a measurement and no number here is a result. The binding, the
+fits and the runs go through the real code over the closed-form STAND-IN evaluator (standins.py).
+The strain catalogue left with the seed (alpha 2.0, ADR-010), so the two strains the stand-in
+records and geneOS's yeast models name are catalogued here (`catalogue`).
 """
 from __future__ import annotations
 
@@ -59,7 +57,7 @@ def catalogue(monkeypatch):
 
 @pytest.fixture()
 def held(monkeypatch):
-    """One scenario the service holds by its id, on the ethanol flowsheet."""
+    """One scenario the service has by its id, on the ethanol flowsheet."""
     row = {"id": HELD, "name": "A held test scenario", "kind": "biosteam", "modelId": ETHANOL}
     monkeypatch.setattr(proforma, "held_scenarios", lambda: [row])
     return row
@@ -98,7 +96,7 @@ def row(c, model="Yeast9"):
     return next(r for r in c.rows if r.modelId == model)
 
 
-# ── the yield beside the ceiling ────────────────────────────────────────
+# ── the yield alongside the ceiling ────────────────────────────────────────
 
 
 def test_a_yield_under_the_ceiling_is_within_and_not_flagged(pool):
@@ -137,7 +135,7 @@ def test_a_yield_above_the_ceiling_is_flagged_and_never_clamped(pool):
     run_after = proforma.run(ProformaRunRequest(scenarioId=MADE_HERE, flowsheet=ETHANOL, inputs=assumed_inputs(ASSUMED)), pool=pool)
     assert run_after.artifactId == run_before.artifactId
     assert not any(i.name == "yield cap" for i in artifacts.get(run_after.artifactId).inputs)
-    # And the check kept nothing: the store holds the ceiling and the run alone.
+    # And the check saved nothing: the store has the ceiling and the run alone.
     assert sorted(a.tool for a in artifacts.all_artifacts()) == ["geneos.ceiling", "proforma.run"]
 
 
@@ -195,9 +193,8 @@ def test_records_of_another_strain_map_to_the_species_models_and_say_so(pool):
 
 
 def test_the_organism_line_counts_the_records_that_name_a_strain_and_those_that_name_none(pool):
-    """OF-BLD-019 §5.R, finding 4: a few yield records that name a strain
-    once spoke for every record the yield binds. The line counts both kinds,
-    and the species rows say how many records they cover."""
+    """A few yield records that name a strain once spoke for every record the yield binds. The line
+    counts both kinds, and the species rows say how many records they cover."""
     ceiling(OVER_ALL)
     unnamed = dict(pool.records_by_id["standin-ethanol_yield_substrate-1"], id="standin-ethanol_yield_substrate-3",
                    value=0.44, strainId=None, organismText="ST9681, a STAND-IN clone name")
@@ -251,7 +248,7 @@ def test_a_fermos_fit_feeds_the_yield_the_check_reads(pool):
     # A yield a fit feeds binds no record, so the host names the organism.
     c = check(pool, fits={"yield": fc.artifactId}, host="s-cerevisiae-s288c")
     assert c.yieldBinding == "artifact" and c.yieldSource.id == fc.artifactId and c.yieldRecords == 0
-    # The yield the fit feeds: its Yp/s at the hour its median sugar runs out (§5.R).
+    # The yield the fit feeds: its Yp/s at the hour its median sugar runs out.
     fed = next(f for f in proforma.fit_info(artifacts.get(fc.artifactId), ETHANOL).feeds if f.key == "yield")
     assert row(c).yieldGPerG == pytest.approx(fed.value)
 
@@ -259,7 +256,7 @@ def test_a_fermos_fit_feeds_the_yield_the_check_reads(pool):
 def test_it_is_refused_in_words_as_the_binding_is(pool, held):
     with pytest.raises(proforma.ScenarioRefused, match="there is no flowsheet corn_drygrind on the shelf"):
         check(pool, scenario=MADE_HERE, flowsheet="corn_drygrind")
-    with pytest.raises(proforma.ScenarioRefused, match="no kept scenario"):
+    with pytest.raises(proforma.ScenarioRefused, match="no saved scenario"):
         check(pool, scenario=MADE_HERE, flowsheet=None)
     with pytest.raises(proforma.ScenarioRefused, match="runs ethanol_glucose_v0, not custom_train_v1"):
         check(pool, scenario=HELD, flowsheet="custom_train_v1")
@@ -287,6 +284,6 @@ def test_the_endpoint_answers_a_held_and_a_made_scenario_and_refuses_in_words(cl
                          ({"scenarioId": HELD, "overrides": "[]"}, "overrides is retired"),
                          ({"scenarioId": MADE_HERE, "flowsheet": "cornstover_benchmark"},
                           "there is no flowsheet cornstover_benchmark on the shelf"),
-                         ({"scenarioId": HELD, "fits": '{"yield": "0000000000000000"}'}, "no kept artifact")):
+                         ({"scenarioId": HELD, "fits": '{"yield": "0000000000000000"}'}, "no saved artifact")):
         r = client.get("/api/proforma/ceiling-check", params=params)
         assert r.status_code == 422 and said in r.json()["detail"], (params, r.text)

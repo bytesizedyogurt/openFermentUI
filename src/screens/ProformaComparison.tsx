@@ -14,9 +14,8 @@
 //                in its unit, each run's value and its change; an output the
 //                runs state in two or more units has a row a unit;
 //   the values   every value any run set for itself, each run's with its
-//                origin, the library's default where a library run set none;
-//                a dash marks a run that holds no such value (a comparison
-//                that holds a run of another engine, `study comparison 2`).
+//                origin, the library's default where a library run set none; a dash marks a run that has no
+//                such value (a comparison that has a run of another engine, `study comparison 2`).
 //
 // Two runs that each have a drawing are read as the sheet reads them as well:
 // their inputs by the names and in the units it writes, what limits a
@@ -80,7 +79,7 @@ function comparedOf(report: ComparisonReport): { runs: ComparedRun[]; rows: Comp
  */
 const OUTPUT_WORDS: Record<string, string> = {
   'price.solvedPrice': 'Solved selling price',
-  'price.packagePrice': 'Product price the package holds',
+  'price.packagePrice': 'Product price in the package',
   'price.IRR': 'Internal rate of return',
   'price.sales': 'Sales in a year',
   'price.material_cost': 'Material cost in a year',
@@ -97,15 +96,15 @@ const OUTPUT_WORDS: Record<string, string> = {
   'outputs.ethanolKgPerH': 'Ethanol product flow',
   'outputs.dryFeedKgPerH': 'Dry feedstock flow',
   'outputs.ethanolKgPerKgDryFeed': 'Ethanol yield on dry feedstock',
-  'outputs.ethanolDensityKgPerGal': 'Ethanol density the package holds',
+  'outputs.ethanolDensityKgPerGal': 'Ethanol density in the package',
 };
 const outputWords = (key: string) => OUTPUT_WORDS[key] ?? key;
 
-/** One Tornado row per output whose every later change is a number, in percent; the rest are said in the table alone. */
+/** One Tornado row per output whose every later change is a number, in percent; the rest are said in the table only. */
 function changeRows(rows: ComparedRow[]): TornadoRow[] {
   return rows.flatMap((r) => {
     const later = r.change.slice(1);
-    // A run that holds no number for the output leaves its row to the table, which says its change as —.
+    // A run that has no number for the output leaves its row to the table, which says its change as —.
     const changes = later.filter((c): c is number => typeof c === 'number' && Number.isFinite(c));
     return later.length > 0 && changes.length === later.length ? [{ label: outputWords(r.key), values: changes.map((c) => c * 100), tag: r.unit || undefined }] : [];
   });
@@ -187,7 +186,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
     v.key,
     ...v.values.map((x) =>
       x.origin == null
-        ? '— (this run holds no such value)'
+        ? '— (this run has no such value)'
         : `${shown(x.value)} ${x.unit ?? ''} (${ORIGIN_WORDS[x.origin] ?? x.origin}${x.by ? `, ${x.by}` : ''}${x.ref ? `, reading ${x.ref}` : ''})`,
     ),
   ]);
@@ -202,7 +201,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             <span className="flex flex-wrap items-center gap-2">
               <ProvenanceBadge p={c.provenance} />
               <span>
-                {c.runIds.length} runs set side by side for {c.by || 'nobody named'}, {stamp(c.at)}. Each change is reckoned from {first}.{pin && ` Kept under Pins ${whereWords(scopeOf(pin), both?.base ?? null)}.`}
+                {c.runIds.length} runs set side by side for {c.by || 'nobody named'}, {stamp(c.at)}. Each change is reckoned from {first}.{pin && ` Saved under Pins ${whereWords(scopeOf(pin), both?.base ?? null)}.`}
               </span>
             </span>
           )
@@ -210,7 +209,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
         actions={
           <>
             {one && two && (
-              <button type="button" className="btn btn-primary" onClick={openThere} title={pin ? `Opens as it was kept, ${whereWords(scopeOf(pin), both?.base ?? null)}` : 'Opens the two runs beside each other on the drawing'} data-testid="comparison-open">
+              <button type="button" className="btn btn-primary" onClick={openThere} title={pin ? `Opens as it was saved, ${whereWords(scopeOf(pin), both?.base ?? null)}` : 'Opens the two runs side by side on the drawing'} data-testid="comparison-open">
                 <GitCompareArrows size={14} aria-hidden /> Open on the sheet
               </button>
             )}
@@ -268,11 +267,11 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             provenance={c.provenance}
             csvName={`comparison-${c.id}-changes`}
             empty={{
-              what: changed.length ? `no later run moved an output from ${first}.` : 'each output here is a number in some of these runs alone.',
-              where: 'A bar is drawn for an output every run answers with a number; the table below holds every number, run by run.',
+              what: changed.length ? `no later run moved an output from ${first}.` : 'only some of these runs have a number for each output here.',
+              where: 'A bar is drawn for an output that is a number in every run. The table below has every number, run by run.',
             }}
             notes={[
-              'Every change is the comparison artifact’s own, relative to the first run’s value; the browser divides nothing.',
+              'Every change is relative to the first run’s value and was computed by the service.',
               ...(still.length ? [`${still.length} of these outputs did not move: ${still.map((r) => r.label).join(', ')}.`] : []),
             ]}
           />

@@ -1,5 +1,5 @@
-// Where a vessel stands in its own metres. The shell, the trays and the wall are one world: the axis of the first shell
-// is x = 0, the ground is height 0, and going closer never changes the picture's coordinates.
+// Where a vessel is in its own metres. The shell, the trays and the wall are one world: the axis of the first shell is
+// x = 0, the ground is height 0, and going closer never changes the picture's coordinates.
 //
 // What the record leaves out is given a place by custom (a skirt, heads, saddles, the gap between two shells) and is
 // marked `custom` or drawn dashed, so nobody reads it as a recorded size.
@@ -43,7 +43,7 @@ function trayHeights(b: Body, length: number): { trays: number[]; placed: boolea
   if (!s || !Number.isFinite(n) || n < 1 || n > 400) return { trays: [], placed: false };
   const count = Math.round(n);
   const over = b.above?.metres;
-  // The clear height over the top tray sets the stack; with none recorded the stack stands in the middle.
+  // The clear height over the top tray sets the stack; with none recorded the stack is in the middle.
   const top = over !== undefined ? length - over : (length + (count - 1) * s) / 2;
   const trays = Array.from({ length: count }, (_, i) => top - (count - 1 - i) * s).filter((y) => y > 0 && y < length);
   return { trays, placed: over !== undefined };
@@ -104,7 +104,7 @@ function build(vessel: Vessel | null): World | null {
   };
 }
 
-/** The clear glass of a laptop, near enough, for the pixels labels need beside a picture framed in metres: over the top
+/** The clear glass of a laptop, near enough, for the pixels labels need alongside a picture framed in metres: over the top
  *  the diameter and a stream's name, under the ground its hatching, at the left the height, at the right the column of sizes. */
 const GLASS = { w: 630, h: 486, over: 82, under: 20, sides: 290 };
 /** A smaller glass than that one leaves the words the same pixels and the drawing fewer. */
@@ -124,12 +124,13 @@ export function frameWhole(w: World, glass: Size | null): ScaleCam {
   return { cx: (w.left + w.right) / 2 + px * 20, cy: -(w.top / 2 + ((over - under) / 2) * px), span };
 }
 
-/** Across the shell at the height the wall's own look stands at, with the column of sizes at its right. */
+/** Across the shell at the height the wall's own look is at, with the column of sizes at its right. */
 export function frameInside(w: World, glass: Size | null): ScaleCam {
   const s = mainShell(w);
   const at = wallSpot(s);
   const { w: wide, h } = smaller(glass);
-  // The sizes stand at the shell's right in 156 px and its height at the left in 66, so on a narrow glass the shell is smaller.
+  // The sizes are at the shell's right in 156 px and its height at the left in 66, so on a narrow glass the shell is
+  // smaller.
   const span = Math.min(Math.max(s.radius * 2.7, (s.radius * h) / Math.max(40, (wide - 222) / 2)), Math.max(s.b.spacing?.metres ?? 0, 0.1) * 12);
   return { cx: s.x + Math.max(s.radius * 0.23, s.radius - ((wide / 2 - 156) * span) / h), cy: -at.up, span };
 }

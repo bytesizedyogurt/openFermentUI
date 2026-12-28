@@ -1,5 +1,5 @@
-"""What the review of Phase 5 found (OF-BLD-014 §5.R). Each test failed
-before its fix. STAND-IN text, not a paper's words."""
+"""What the review of Phase 5 found. Each test failed before its fix. STAND-IN text, not a
+paper's words."""
 from __future__ import annotations
 
 
@@ -147,9 +147,8 @@ def test_a_gap_with_a_number_is_dropped_and_counted(pool):  # noqa: F811
     assert any("gap" in r for r in out.rejectionReasons)
 
 
-# OF-BLD-016 §1.R — the decline is model prose like a gap, and held to Rule 1
-# the same way: one with a number is dropped and named, and the decline code
-# writes stands in for it. Never repaired.
+# The decline is model prose like a gap, and held to Rule 1 the same way: one with a number
+# is dropped and named, and the decline code writes stands in for it. Never repaired.
 def test_a_decline_with_a_number_is_dropped_named_and_written_by_code(pool):  # noqa: F811
     said = "Titres near 4.2 g/L are typical in 2019 work, but no record I found says so."
     out = postdoc_agent.ask("q?", converse=Script({"claims": [], "gaps": [], "declined": said}),

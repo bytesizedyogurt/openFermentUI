@@ -1,15 +1,15 @@
 """geneOS on the service's side.
 
-The geneOS worker does the flux balance analysis in a process of its own;
-this module holds the one `SimWorker` that runs it, tells the worker where a
-fetched model file lives, and fetches those files:
+The geneOS worker does the flux balance analysis in its own process; this module holds
+the one `SimWorker` that runs it, tells the worker where a fetched model file lives, and
+fetches those files:
 
     pnpm geneos:fetch     every fetched model on the shelf into core/data/models/,
                           checked against its sha256: Yeast9 at its pinned
                           commit by git, iMM904 from BiGG's address
 
-A hash that does not match is a stop condition (§6.2): the file is moved
-aside, never used, and the command fails.
+A hash that does not match is a stop condition: the file is moved aside, never used, and
+the command fails.
 """
 from __future__ import annotations
 
@@ -43,22 +43,21 @@ def worker() -> SimWorker:
 
 
 class GeneosUnavailable(RuntimeError):
-    """The model cannot be loaded here, in words."""
+    """The model cannot be loaded here, with the reason."""
 
 
 TOY = "toy"
 
 
 def model_args(model_id: str, *, allow_toy: bool = False) -> dict[str, Any]:
-    """The worker's arguments for a model: its id, and its file when fetched.
-    The toy network is a STAND-IN for tests and fixtures: the API and the
-    tool never pass `allow_toy`, so it is refused there like any model not
-    on the shelf (§6.R)."""
+    """The worker's arguments for a model: its id, and its file when fetched. The toy
+    network is a STAND-IN for tests and fixtures: the API and the tool never pass
+    `allow_toy`, so it is refused there like any model not on the shelf."""
     if model_id == TOY and allow_toy:
         return {"modelId": TOY}
     entry = shelf.SHELF.get(model_id)
     if entry is None:
-        raise GeneosUnavailable(f"there is no model {model_id} on the shelf; it holds {', '.join(shelf.SHELF)}")
+        raise GeneosUnavailable(f"there is no model {model_id} on the shelf; it has {', '.join(shelf.SHELF)}")
     why = shelf.available(entry)
     if why:
         raise GeneosUnavailable(why)
@@ -72,12 +71,12 @@ def describe(model_id: str, *, allow_toy: bool = False) -> dict[str, Any]:
     return worker().call("describe", model_args(model_id, allow_toy=allow_toy))
 
 
-# ── the ceiling, the frontier and the sugar mix (§6.3) ─────────────────
+# ── the ceiling, the frontier and the sugar mix ─────────────────
 #
-# Each is an artifact (E.5): a registered tool whose inputs name the model
-# file, the add-on and the uptake rate, so a repeat returns what was stored
-# and a replay recomputes it in the worker. A sugar the model cannot take up
-# is a finding, said in words, and nothing is stored.
+# Each is an artifact: a registered tool whose inputs name the model file, the
+# add-on and the uptake rate, so a repeat returns what was stored and a replay
+# recomputes it in the worker. A sugar the model cannot take up is a finding,
+# said, and nothing is stored.
 
 CEILING, FRONTIER, MIX = "geneos.ceiling", "geneos.frontier", "geneos.mix"
 _HERE = Path(__file__).resolve().parent
@@ -94,8 +93,8 @@ def version() -> str:
 
 def _model_input(model_id: str) -> BasisInput:
     if model_id == TOY:
-        # An assumption, so whatever is computed on it is assumed,
-        # never computed evidence (basis_provenance; §6.R).
+        # An assumption, so whatever is computed on it is assumed, never
+        # computed evidence (basis_provenance).
         return BasisInput(name="model", value="toy", unit="", source=BasisSource(
             kind="assumption", id=TOY, by="openFerment test fixture",
             note="the STAND-IN toy network built in the geneOS worker for tests and fixtures; not a published model"))
@@ -185,8 +184,8 @@ for _name in (CEILING, FRONTIER, MIX):
 
 
 def _check(model_id: str, product: str, substrates: list[str], allow_toy: bool = False) -> str | None:
-    """A finding in words when the model cannot make this product from these
-    sugars; None when it can. Raises GeneosUnavailable for a bad request."""
+    """A finding with a message when the model cannot make this product from these sugars;
+    None when it can. Raises GeneosUnavailable for a bad request."""
     if product not in shelf.PRODUCTS:
         raise GeneosUnavailable(f"there is no product {product}; the shelf knows {', '.join(shelf.PRODUCTS)}")
     for sub in substrates:
@@ -247,7 +246,7 @@ def mix(model_id: str, product: str, a: str, b: str, *, keep: bool = True, allow
         return GeneosResult(kind="mix", modelId=model_id, product=product, substrates=[a, b], finding=finding)
     art = artifacts.compute(MIX, _inputs(model_id, product, [a, b]), keep=keep)
     # The line's lowest point, as the value a plan may cite; the basis travels
-    # with it to the figure (§6.R).
+    # with it to the figure.
     low = min(art.output["points"], key=lambda p: p["gPerG"])
     ev = Evidence(
         id=f"ev-{art.id}", label=_label(model_id, f"lowest {_named(product)} ceiling across mixtures of {a} and {b}"),
@@ -285,8 +284,8 @@ def sha256_of(path: Path) -> str:
 
 
 def download(url: str) -> bytes:
-    """The bytes a server publishes at `url`, following its redirects (BiGG
-    answers http:// with a 301); a failure is said in words."""
+    """The bytes a server publishes at `url`, following its redirects (BiGG answers http://
+    with a 301); a failure is said."""
     import httpx
 
     try:
@@ -298,10 +297,10 @@ def download(url: str) -> bytes:
 
 
 def fetch(model: shelf.ShelfModel, *, run=subprocess.run, get=download) -> Path:
-    """Bring the model's file and verify its hash: for a file in git, clone
-    the pinned commit without its blobs and check out the one file; for a
-    file at an address, download it and write it whole (atomic.write_bytes).
-    Returns the file's path; raises on a mismatch."""
+    """Bring the model's file and verify its hash: for a file in git, clone the pinned
+    commit without its blobs and check out the only file; for a file at an address,
+    download it and write it whole (atomic.write_bytes). Returns the file's path; raises
+    on a mismatch."""
     f = model.fetched
     assert f is not None, f"{model.id} is not a fetched model"
     if f.local.is_file() and sha256_of(f.local) == f.sha256:

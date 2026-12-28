@@ -1,9 +1,9 @@
-"""A failed night exits non-zero (OF-BLD-012 §B.8).
+"""A failed night exits non-zero.
 
-`extract --all` is what the nightly job runs, over every document the
-project holds (ADR-002). Before this, it always exited 0, so a revoked key or
-an outage read as a clean night in the log. Now a document that could not be
-extracted makes the batch exit 1.
+`extract --all` is what the nightly job runs, over every document the project has
+(ADR-002). Before this, it always exited 0, so a revoked key or an outage read as a
+clean night in the log. Now a document that could not be extracted makes the batch exit
+1.
 """
 from __future__ import annotations
 

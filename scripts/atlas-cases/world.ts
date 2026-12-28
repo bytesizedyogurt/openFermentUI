@@ -42,7 +42,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await at(page, '#/good');
     return `${n} goods, each a press from its own page, and back again`;
   },
-  // A good that feeds no ethanol plant reads as well as corn does (docs/INDUSTRY-MAP-PLAN.md §6, phase 5).
+  // A good that feeds no ethanol plant reads as well as corn does.
   'good-reads': async (page) => {
     const read = async (good: string, heads: string[]) => {
       await open(page, `/good/${good}`);
@@ -111,7 +111,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'make-it-here': async (page) => {
     await open(page, '/country/bra/make/pectin');
     const text = await t(page, 'chain-panel').innerText();
-    for (const w of ['Making pectin in Brazil', 'What it would stand in for', 'What there is to start from in Brazil', 'Unknown', 'To settle it']) say(text.includes(w), `the page lacks “${w}”`);
+    for (const w of ['Making pectin in Brazil', 'What it would replace', 'What there is to start from in Brazil', 'Unknown', 'To settle it']) say(text.includes(w), `the page lacks “${w}”`);
     say(await page.locator('[data-testid=chain-line][data-mark=if]').count(), 'no sentence is marked as an assumption');
     await t(page, 'start-here').click();
     await t(page, 'start-study-form').waitFor();

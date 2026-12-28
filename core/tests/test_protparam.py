@@ -1,9 +1,9 @@
-"""A protein product's properties from its sequence (OF-BLD-020 §7.1, D12).
+"""A protein product's properties from its sequence.
 
-Biopython's ProtParam is called in the service itself, so these tests run it
-for real: every expected number is the library's own, called here beside the
-code under test, and none is typed. The one sequence below is a published
-chain, cited by its accession. Nothing here reads a key or the network.
+Biopython's ProtParam is called in the service itself, so these tests run it for real:
+every expected number is the library's own, called here alongside the code under test,
+and none is typed. The one sequence below is a published chain, cited by its accession.
+Nothing here reads a key or the network.
 """
 from __future__ import annotations
 
@@ -175,15 +175,15 @@ def test_evidence_is_one_value_a_property_with_the_artifacts_basis(store):
     assert [e.id for e in ev] == [f"{art.id}:{k}" for k, _ in protparam.PROPERTIES]
     assert all(e.basis.artifactId == art.id and e.provenance == "computed" for e in ev)
     assert ev[0].unit == "Da" and ev[0].value == _library(INSULIN_B).molecular_weight()
-    # A label is built by code and carries no digit at all: not the answer's
-    # numbers, and not the library's version (OF-BLD-020 §7.R, finding 33).
+    # A label is built by code and has no digit at all: not the answer's
+    # numbers, and not the library's version.
     assert all(not any(ch.isdigit() for ch in e.label) for e in ev), [e.label for e in ev]
 
 
 def test_a_label_names_the_library_and_never_its_version_so_a_claim_may_copy_it(store, seed):
-    """OF-BLD-020 §7.R, finding 33: a claim that copies a property's label word
-    for word is not dropped by the digit rule. The library is named; its
-    version is the basis's `library` input, which the evidence carries."""
+    """A claim that copies a property's label word for word is not dropped by the digit
+    rule. The library is named; its version is the basis's `library` input, which the
+    evidence carries."""
     from importlib.metadata import version
 
     from openferment_core.validate import find_number
@@ -253,9 +253,8 @@ def test_both_tools_are_registered_when_the_service_starts_and_biopython_waits()
 
 
 def test_no_product_is_catalogued_and_a_product_it_lacks_is_missing_in_words():
-    """No store holds a product catalogue yet, so the service ships none: a
-    product's properties are missing, said in words, and nothing is
-    computed."""
+    """No store has a product catalogue yet, so the service ships none: a product's
+    properties are missing, said, and nothing is computed."""
     assert protparam.products() == []
     with pytest.raises(protparam.ProtParamMissing, match="there is no product 'insulin-b-chain' in the products catalogue"):
         protparam.of_product("insulin-b-chain")

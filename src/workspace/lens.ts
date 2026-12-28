@@ -1,6 +1,6 @@
-// What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend
-// that explains them. A lens changes how a thing is drawn, and its place stays. A value the record leaves out has a look
-// of its own, missing.
+// What each lens says about the same drawing: a pipe's colour, weight and reading, a unit's reading, and the legend that
+// explains them. A lens changes how a thing is drawn, and its place stays. A value the record leaves out has its own
+// look, missing.
 import { streamValue, type FlowsheetSheet, type SheetArea, type SheetStream, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
 import { brief, num, show, showLike, words, type Units } from './format';
@@ -20,7 +20,7 @@ export interface PipeLook {
 export interface Badge {
   text: string;
   tone: 'in' | 'out' | 'plain' | 'quiet' | 'person' | 'measured' | 'estimate' | 'package' | 'missing';
-  /** A symbol said beside the words, so the meaning stands without colour. */
+  /** A symbol said alongside the words, so the meaning stands without colour. */
   mark?: string;
   /** The same for a person who hears the drawing, where signs stand for words. */
   say?: string;
@@ -75,7 +75,7 @@ export function lensesOf(sheet: FlowsheetSheet, report: RunReport | null): Recor
     flow: has('massFlow') || has('molarFlow') || has('volumetricFlow') ? null : 'The record states no stream flow.',
     duty: sheet.units.some((u) => waysOf(u.heat).length) ? null : 'The record states no heat duty for its units.',
     cost: sheet.units.some((u) => typeof u.costs.installed?.value === 'number') ? null : 'The record ties no cost to its equipment.',
-    evidence: report?.parameters ? null : sheet.runId ? 'This run lists no inputs with their origins.' : 'No run stands behind this record, so it lists no inputs with their origins.',
+    evidence: report?.parameters ? null : sheet.runId ? 'This run lists no inputs with their origins.' : 'This record has no run, so it lists no inputs with their sources.',
   };
 }
 
@@ -107,7 +107,7 @@ export function parameterTarget(key: string, sheet: FlowsheetSheet): string | nu
   return null;
 }
 
-/** Where the inputs are counted that stand on no unit and no stream, such as a rate of return: on the plant itself. */
+/** Where the inputs are counted that are on no unit and no stream, such as a rate of return: on the plant itself. */
 export const WHOLE = 'plant';
 interface Origins {
   total: number;
@@ -115,7 +115,7 @@ interface Origins {
   /** The inputs that were set, in the order of the tones. */
   set: string[];
 }
-/** A run's inputs by the object they stand on, or the plant itself: how many, and those a person or a reading or a model
+/** A run's inputs by the object they are based on, or the plant itself: how many, and those a person or a reading or a model
  *  set. Every input of the run is counted once. */
 export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
   const on = new Map<string, Origins>();
@@ -137,7 +137,7 @@ export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
 function wholeWords(e: Origins | undefined): string {
   if (!e) return '';
   const set = e.set.length ? `${[...new Set(e.tones)].map((t) => MARKS[t].mark).join('')} ${e.set.length} set` : 'all the package’s own';
-  return ` The whole plant’s own ${e.total}, finance and utilities, ${e.total === 1 ? 'stands' : 'stand'} on no unit: ${set}.`;
+  return ` The whole plant’s own ${e.total}, finance and utilities, ${e.total === 1 ? 'belongs' : 'belong'} to no unit: ${set}.`;
 }
 
 /** The legend's line for the pipes that close a recycle, which the drawing gives two arrowheads. */
@@ -209,7 +209,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
   if (lens === 'duty') {
     const whole = (h: Heat | null | undefined) => (h ? h.taken + h.given + h.passed : 0);
     const most = Math.max(...sheet.units.map((u) => whole(u.heat)), 1e-9);
-    // Every figure stands in the unit that suits the largest, so two units' heat can be set beside each other.
+    // Every figure is in the unit that suits the largest, so two units' heat can be set alongside each other.
     const read = (h: Partial<Heat> | null | undefined, one: Badge['tone'] | null): Badge | null => {
       const ways = waysOf(h, most * 1e-6).map((x) => ({ ...x, at: showLike(x.size, most, 'kJ/hr', units) }));
       if (!ways.length) return null;
@@ -254,7 +254,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
         return c ? { text: brief(c), tone: 'plain', share: c / total } : null;
       },
       keys: [{ look: 'band', colour: 'rgb(var(--ink) / 0.7)', text: 'Bar: share of the costliest unit, or of the plant for an area' }],
-      note: `Capital alone, ${words(show(total, 'USD', units))} in all, bare installed. Site and shared equipment keeps its own figure. k: thousand, M: million. No figure: no cost recorded.`,
+      note: `Capital only, ${words(show(total, 'USD', units))} in all, bare installed. Site and shared equipment has its own figure. k: thousand, M: million. No figure: no cost recorded.`,
     };
   }
   if (lens === 'evidence') {
@@ -299,6 +299,6 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
       { look: 'line', colour: QUIET, width: 3.2, text: 'Other streams' },
       ...returning(sheet),
     ],
-    note: 'Symbols are generic for each unit type. Position and size carry no physical meaning.',
+    note: 'Symbols are generic for each unit type. Position and size have no physical meaning.',
   };
 }

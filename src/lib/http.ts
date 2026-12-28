@@ -29,7 +29,7 @@ export class ServiceDown extends Error {
   }
 }
 
-/** The service answered and said no, in words. */
+/** The service answered and said no, with the reason. */
 export class ServiceRefused extends Error {
   constructor(
     readonly status: number,
@@ -59,7 +59,7 @@ export function detailWords(detail: unknown): string {
     });
     const older = detail.some((d) => (d as { type?: unknown } | null)?.type === 'extra_forbidden');
     return (
-      `The service refused the request's fields: ${fields.join('; ')}.` +
+      `Some fields are not valid: ${fields.join('; ')}.` +
       (older ? ' This page was loaded before the service changed what it takes: reload the page.' : '')
     );
   }

@@ -1,53 +1,37 @@
-"""The engine contract (alpha 2.2 stage B; docs/api/engines.md, ADR-015).
+"""The engine contract (docs/api/engines.md, ADR-015).
 
-The registry loads every object of the entry-point group `openferment.engines`
-and names what keeps one from use, whatever the object raises, an entry module
-asking the registry as it is imported, or one bringing its worker or a heavy
-module into the service; `GET /api/engines` lists each, a cold worker given a
-short wait and a worker's things kept after its first answer; a run of a
-contract engine is one `runs` row keyed by its basis, the same request twice
-that one row, a value set kept with its origin and its own day, a bare number
-refused before the worker is reached, a run the engine refuses kept as a
-receipt, a worker answering outside the protocol broken with nothing kept, a
-replay held to the stated precision, its SFF refusal kept in words, its worker
-started with no key and no database address; BioSTEAM checks a value's unit
-before the plant is built; the four engine tools take the engine, and a write
-at the HTTP door names its caller; and the eight conformance checks hold for
-the contract's own sample engine (engine/sample.py over
-workers/sample_worker.py, which computes nothing), its verdict kept for `GET
-/api/engines` and `pnpm ready`. After the review of B.6: one configuration
-rule and one configuration length at every door, a value with a range or a
-basis refused, every module the service keeps out held out whatever order the
-engines load in, a replay naming a moved version, and the things checked in
-the order named. Stage C (D4): a parameter with no default, said so and
-waited for; the kinetics engine registered by the core's own entry point,
-listed with no worker, each of its things run as one row at every door, a
-parameter that waits refused with nothing kept, a refusal inside the
-integration kept as a receipt, and the eight checks holding on it with the
-placeholders conformance builds, in the test's database and on a scratch one.
-Stage C (D5): the train engine registered by the core's own entry point, its
-things the project's trains read afresh, its parameters each with the origin
-its resolution names, a run one row at every door, a value that waits keeping
-nothing and the worker's refusal a receipt, the eight checks holding on each
-train of a copy of a project (`--project`), and the command without one
-refused in words naming it. Stage C.3b (D5's amendment): the checks read a
-project and check a copy of it on a database of their own, so the project
-holds the same rows, byte for byte, after them, beside the verdict, and a
-person's earlier run of a train changes nothing; a draft and a train that
-waits are listed as such and left out, numbered, a project with no train that
-can run is refused in words saying the ways on, and the command runs with the
-configured address naming the production database, every engine held off a
-database of that name, its verdict the one row written; the verdict kept
-gives counts and names no project, train or run; the copy holds every row a
-train's resolution reads; the checks' database is dropped when SIGTERM ends
-the command and when a rollback cannot close; and `pnpm ready` says why a
-failed engine fails and why no command checks an engine that names nothing
-its things rest on. Alpha 2.2 E.18: a thing titles its configurations, each
-title one of them and words, through the worker's answer as through a model,
-a title outside them breaking the contract as a stray default does; and the
-kinetics engine titles each kept fit, forecast and simulation with its kind
-and when the project kept it. Two asks of one run of a contract engine at one
-moment reach its worker once.
+The registry loads every object of the entry-point group `openferment.engines` and names what keeps one from use,
+whatever the object raises, an entry module asking the registry as it is imported, or one bringing its worker or a
+heavy module into the service; `GET /api/engines` lists each, a cold worker given a short wait and a worker's things
+saved after its first answer; a run of a contract engine is one `runs` row keyed by its basis, the same request
+twice that one row, a value set saved with its origin and its own day, a bare number refused before the worker is
+reached, a run the engine refuses saved as a receipt, a worker answering outside the protocol broken with nothing
+kept, a replay held to the stated precision, its SFF refusal saved in words, its worker started with no key and no
+database address; BioSTEAM checks a value's unit before the plant is built; the four engine tools take the engine,
+and a write at the HTTP interface names its caller; and the eight conformance checks hold for the contract's own
+sample engine (engine/sample.py over workers/sample_worker.py, which computes nothing), its verdict saved for `GET
+/api/engines` and `pnpm ready`. After the review of B.6: one configuration rule and one configuration length at
+every interface, a value with a range or a basis refused, every module the service keeps out held out whatever order
+the engines load in, a replay naming a moved version, and the things checked in the order named. Stage C: a
+parameter with no default, said so and waited for; the kinetics engine registered by the core's own entry point,
+listed with no worker, each of its things run as one row at every interface, a parameter that waits refused with
+nothing kept, a refusal inside the integration saved as a receipt, and the eight checks holding on it with the
+placeholders conformance builds, in the test's database and on a scratch one. Stage C: the train engine registered
+by the core's own entry point, its things the project's trains read afresh, its parameters each with the origin its
+resolution names, a run one row at every interface, a value that waits keeping nothing and the worker's refusal a
+receipt, the eight checks holding on each train of a copy of a project (`--project`), and the command without one
+refused with a message naming it. Stage C.3b (D5's amendment): the checks read a project and check a copy of it on
+their own database, so the project has the same rows, byte for byte, after them, alongside the verdict, and a
+person's earlier run of a train changes nothing; a draft and a train that waits are listed as such and left out,
+numbered, a project with no train that can run is refused with a message saying the ways on, and the command runs
+with the configured address naming the production database, every engine held off a database of that name, its
+verdict the only row written; the verdict kept gives counts and names no project, train or run; the copy has every
+row a train's resolution reads; the checks' database is dropped when SIGTERM ends the command and when a rollback
+cannot close; and `pnpm ready` says why a failed engine fails and why no command checks an engine that names nothing
+its things depend on. Alpha 2.2 E.18: a thing titles its configurations, each title one of them and words, through
+the worker's answer as through a model, a title outside them breaking the contract as a stray default does; and the
+kinetics engine titles each saved fit, forecast and simulation with its kind and when the project kept it. Two asks
+of one run of a contract engine at one moment reach its worker once.
 """
 from __future__ import annotations
 
@@ -224,7 +208,7 @@ def test_a_parameter_is_a_parameter_spec_with_its_default_and_where_it_comes_fro
     p = EngineParameter(key="a-parameter", label="A placeholder", unit="placeholder-unit", value=1.0,
                         origin={"kind": "library-default", "ref": "a-package@0.1.0"}, boundsReason="none stated")
     assert isinstance(p, ParameterSpec) and p.sourceRule == ["library-default"] and p.group == "parameters"
-    # A thing the project holds rests a default on its records, an artifact or a person's typed value, each named.
+    # A thing the project has rests a default on its records, an artifact or a person's typed value, each named.
     for origin, rule in (({"kind": "record", "ref": "a-record"}, ["record:a-field"]),
                          ({"kind": "artifact", "ref": "0" * 16}, ["artifact"]),
                          ({"kind": "person-assumption", "by": "Ada Moreno", "at": DAY}, ["assumption"])):
@@ -338,7 +322,7 @@ def test_a_value_says_the_day_it_was_set_and_the_service_stamps_no_day_of_its_ow
         EngineInput.model_validate(undated)
     asked = {"thing": "placeholder", "inputs": [{"name": "a-parameter", "quantity": person(2.5)}]}
     first = client.post("/api/engines/sample/run", json=asked).json()["run"]
-    # Asked again on another day, the request is the one it was: its basis holds the value's own day alone.
+    # Asked again on another day, the request is the one it was: its basis has the value's own day only.
     monkeypatch.setattr(runs, "_now", lambda: "2027-01-02T00:00:00Z")
     again = client.post("/api/engines/sample/run", json=asked).json()["run"]
     assert again["id"] == first["id"] and len(runs.listed("sample")) == 1
@@ -501,7 +485,7 @@ def test_the_eight_checks_hold_for_the_sample_and_the_verdict_is_kept_for_the_sc
     # Check 7: the worker offered a thing it does not run refuses it; the receipt answers the second ask.
     assert "kept as receipt" in found[6].said
     assert "answered from the receipt with the worker's run op never asked" in found[6].said
-    # Check 8: a model's run through the tool door, on another thing in its default configuration.
+    # Check 8: a model's run through the tool interface, on another thing in its default configuration.
     assert "a model's run of placeholder-configured (one way) through the engine_run tool" in found[7].said
     assert "created_by 'conformance-model'" in found[7].said
     rows = {c.name: c for c in ready.check_engines()}
@@ -554,9 +538,8 @@ NO_ADDRESS = ("✗ the checks run on a database of their own, made on the Postgr
 
 
 def test_the_command_with_no_database_address_says_so_naming_it_and_exits_2(engines, monkeypatch, capsys):
-    """alpha 2.2 D0.7: no OPENFERMENT_DATABASE_URL, in the environment or in
-    core/.env (which an empty value set here stands over), is said in words
-    naming it, and nothing is made."""
+    """No OPENFERMENT_DATABASE_URL, in the environment or in core/.env (which an empty value set here is over), is said
+    with a message naming it, and nothing is made."""
     monkeypatch.setenv("OPENFERMENT_DATABASE_URL", "")
     assert conform.main(["sample"]) == 2
     out = capsys.readouterr().out
@@ -565,8 +548,7 @@ def test_the_command_with_no_database_address_says_so_naming_it_and_exits_2(engi
 
 def test_the_command_on_a_server_that_does_not_answer_says_so_naming_the_setting_and_exits_2(engines, monkeypatch,
                                                                                              capsys):
-    """alpha 2.2 D0.7: a server that does not answer is said in words naming
-    the setting and its address, the password hidden."""
+    """A server that does not answer is said with a message naming the setting and its address, the password hidden."""
     monkeypatch.setenv("OPENFERMENT_DATABASE_URL", "postgresql://openferment:a-placeholder@127.0.0.1:9/openferment_dev")
     assert conform.main(["sample"]) == 2
     out = capsys.readouterr().out
@@ -590,7 +572,7 @@ def test_a_check_that_fails_says_which_and_why(engines, monkeypatch):
     assert not conform.verdict(SAMPLE, list(found.values()), "t").ok
 
 
-# ── one checker of the values a run sets (BioSTEAM's door and a contract engine's) ──
+# ── one checker of the values a run sets (BioSTEAM's interface and a contract engine's) ──
 
 
 def test_one_checker_holds_a_contract_engines_bounds_and_leaves_a_plants_to_the_library():
@@ -707,7 +689,7 @@ def test_an_entry_module_that_exits_as_it_is_imported_is_listed_and_the_rest_loa
 
 
 def test_an_entry_module_that_asks_the_registry_as_it_is_imported_is_answered_with_nothing(tmp_path):
-    """In a process of its own, so a registry that deadlocked would fail the test by its timeout."""
+    """In its own process, so a registry that deadlocked would fail the test by its timeout."""
     (tmp_path / "a_curious_engine.py").write_text(
         "from openferment_core.engine import registry\n"
         "SEEN = (registry.found(), registry.names(), registry.set_aside())\n"
@@ -876,7 +858,7 @@ def test_a_worker_that_fails_writing_the_file_says_the_job_failed_and_keeps_no_r
 
 
 class _Forgetful:
-    """A hand-written engine whose own run keeps no row."""
+    """A hand-written engine whose own run stores no row."""
 
     name, worker, heavy = "forgetful", None, ()
 
@@ -907,10 +889,10 @@ def test_an_engine_whose_own_run_keeps_no_row_is_broken(monkeypatch):
     monkeypatch.setattr(registry, "entry_points", lambda: _points(("forgetful", "tests.test_engines:FORGETFUL")))
     registry.reset()
     try:
-        with pytest.raises(EngineBroken, match="the forgetful engine kept no row for its run"):
+        with pytest.raises(EngineBroken, match="the forgetful engine saved no row for its run"):
             runs.run_with(FORGETFUL, "placeholder", None, [], by="Ada Moreno")
         answer = TestClient(api.app).post("/api/engines/forgetful/run", json={"thing": "placeholder"})
-        assert answer.status_code == 503 and answer.json()["detail"] == "the forgetful engine kept no row for its run"
+        assert answer.status_code == 503 and answer.json()["detail"] == "the forgetful engine saved no row for its run"
     finally:
         registry.reset()
 
@@ -957,7 +939,7 @@ def test_a_listing_whose_worker_times_out_lists_the_engine_with_the_words(monkey
     assert engine._things is None, "a failure is kept nowhere, so the next listing asks again"
 
 
-# ── conformance: a refusal kept as a receipt, a configuration named, the model's door ──
+# ── conformance: a refusal saved as a receipt, a configuration named, the model's interface ──
 
 
 def test_check_7_fails_a_worker_that_computes_a_thing_it_does_not_run(engines, monkeypatch):
@@ -1016,7 +998,7 @@ def test_a_thing_that_must_name_a_configuration_is_checked_in_its_first_and_refu
 def test_a_write_tool_at_the_http_door_names_who_calls_it(engines):
     client = TestClient(api.app)
     nobody = client.post("/api/tools/engine_run", json={"engine": "sample", "plant": "placeholder"})
-    assert nobody.status_code == 422 and "this call names nobody" in nobody.json()["detail"]
+    assert nobody.status_code == 422 and "needs the caller's name" in nobody.json()["detail"]
     assert runs.listed("sample") == []
     named = client.post("/api/tools/engine_run", params={"by": "Ada Moreno"}, json={"engine": "sample", "plant": "placeholder"})
     assert named.status_code == 200 and named.json()["error"] is None
@@ -1043,7 +1025,7 @@ def test_the_engine_routes_declare_what_they_answer_in_words():
     assert written["paths"]["/api/engines/{name}/run"]["post"]["responses"].keys() >= {"404", "422", "503"}
 
 
-# ── the review of B.6: one rule at every door, every module kept out ────
+# ── the review of B.6: one rule at every interface, every module kept out ────
 
 
 def _asked(monkeypatch, engine=SAMPLE):
@@ -1259,9 +1241,8 @@ def test_two_engines_that_import_one_heavy_module_are_both_set_aside(monkeypatch
 
 
 def test_an_engine_that_declares_nothing_heavy_still_keeps_the_worker_libraries_out(monkeypatch, tmp_path):
-    """workers.WORKER_LIBRARIES stay out of the service's process for every
-    engine; a stand-in `pisces_sff` (the vendored toolkit, importable in its
-    worker alone) is the one imported here."""
+    """workers.WORKER_LIBRARIES stay out of the service's process for every engine; a stand-in `pisces_sff` (the
+    vendored toolkit, importable in its worker only) is the one imported here."""
     from openferment_core.workers import WORKER_LIBRARIES
 
     assert "pisces_sff" in WORKER_LIBRARIES and "pisces_sff" not in sys.modules
@@ -1292,7 +1273,7 @@ def test_an_engine_that_declares_nothing_heavy_still_keeps_the_worker_libraries_
 
 
 def test_a_thread_an_entry_module_starts_and_waits_on_is_answered_and_discovery_ends(tmp_path):
-    """In a process of its own, so a registry that kept the thread waiting would fail the test by its timeout."""
+    """In its own process, so a registry that kept the thread waiting would fail the test by its timeout."""
     (tmp_path / "a_threaded_engine.py").write_text(
         "import threading\n"
         "from openferment_core.engine import registry\n"
@@ -1341,7 +1322,7 @@ def test_the_routes_declare_the_refusals_they_answer_and_a_quantity_is_typed_bot
     assert client.post("/api/tools/nosuch", json={}).status_code == 404
 
 
-# ── a parameter with no default (alpha 2.2 D4; docs/api/engines.md) ─────
+# ── a parameter with no default (docs/api/engines.md) ─────
 
 
 def test_a_parameter_with_no_default_has_value_and_origin_null_and_says_a_run_sets_it():
@@ -1398,7 +1379,7 @@ def test_a_contract_engines_parameter_with_no_default_waits_for_the_run_to_set_i
     set_here = client.post("/api/engines/sample/run", json={
         "thing": "placeholder", "by": "Ada Moreno", "inputs": [{"name": "a-parameter", "quantity": person(2.5)}]})
     assert set_here.status_code == 200 and len(computed) == 1
-    # Check 2 holds a parameter with no default that a run sets, and names one that says nothing of who sets it.
+    # Check 2 has a parameter with no default that a run sets, and names one that says nothing about who sets it.
     held, said = conform._origins(SAMPLE, [t for t in SAMPLE.things() if t.id == "placeholder"])
     assert held and "1 with none, taking a run's value" in said
     count = len(no_default("placeholder", None))
@@ -1414,7 +1395,7 @@ def test_a_contract_engines_parameter_with_no_default_waits_for_the_run_to_set_i
     assert said.startswith("1 parameter of 1 thing (placeholder)"), said
 
 
-# ── the kinetics engine (alpha 2.2 D4; fermos_engine.py, ADR-015) ───────
+# ── the kinetics engine (fermos_engine.py, ADR-015) ───────
 #
 # Every value a kinetics run sets here is test_fermos' and test_vessel's own
 # STAND-IN, typed as those tests type it, or conformance's placeholder.
@@ -1430,9 +1411,8 @@ FAMILIES = ["batch_v1", "fedbatch_v1", "chemostat_v1"]
 
 @pytest.fixture
 def kinetics_engines(monkeypatch, tmp_path):
-    """A registry of BioSTEAM and the kinetics engine, as core/pyproject.toml
-    registers them, over a project whose evidence pool holds no record (as
-    test_fermos' `store` holds it): each value is the one the test types."""
+    """A registry of BioSTEAM and the kinetics engine, as core/pyproject.toml registers them, over a project whose
+    evidence pool has no record (as test_fermos' `store` holds it): each value is the one the test types."""
     from types import SimpleNamespace
 
     monkeypatch.setattr(registry, "entry_points", lambda: _points(("biosteam", BIOSTEAM_ENTRY),
@@ -1511,7 +1491,7 @@ def test_a_run_of_a_family_is_one_row_at_every_door_and_the_same_request_twice_i
     assert (run["engine"], run["plant"], run["configuration"], run["tool"], run["status"], run["provenance"],
             run["by"]) == ("kinetics", "batch_v1", None, fermos.SIMULATION, "done", "assumed", "Ada Moreno")
     assert run["sffRefused"] == fermos_engine.SFF_WORDS["family"] and run["sff"] is None
-    # A family's simulation runs on numpy and scipy alone: its row names those, and BioSTEAM stays the vessel's.
+    # A family's simulation runs on numpy and scipy only: its row names those, and BioSTEAM stays the vessel's.
     assert run["versions"] == kinetics.versions()
     names = [v["name"] for v in run["outputs"]["values"]]
     assert names == ["end.X", "end.S", "end.P", "end.t", "harvestH", "sugarRunsOutH"]
@@ -1607,10 +1587,9 @@ def test_a_forecast_and_a_vessel_are_things_while_the_project_holds_what_they_ta
 
 
 def test_a_run_reads_only_the_artifact_its_configuration_names(kinetics_engines, monkeypatch):
-    """A family is fermOS's own, and a forecast's configuration is the one
-    fit it names: a run of either reads no listing of the project's
-    artifacts. A configuration the thing cannot take is refused in the
-    listing's words, naming what the project holds."""
+    """A family is fermOS's own, and a forecast's configuration is the one fit it names: a run of either reads no
+    listing of the project's artifacts. A configuration the thing cannot take is refused in the listing's words,
+    naming what the project has."""
     from test_fermos import SD, T, batch
 
     fit = fermos.fit("dep-f", batch(T, np.random.default_rng(4), SD))
@@ -1641,7 +1620,7 @@ def test_a_kept_artifacts_title_says_its_kind_and_when_the_project_kept_it():
         kept(fermos.KINETIC, at), kept(fermos.FORECAST, at), kept(fermos.SIMULATION, at, {"family": "batch_v1"}))] == [
         "a kinetic fit, kept 2026-10-21 00:00 UTC", "a forecast, kept 2026-10-21 00:00 UTC",
         "a batch_v1 simulation, kept 2026-10-21 00:00 UTC"]
-    # A time that names no ISO date and minute leaves the kind alone.
+    # A time that names no ISO date and minute leaves the kind only.
     assert fermos_engine.configuration_title(kept(fermos.KINETIC, "a placeholder time")) == "a kinetic fit"
 
 
@@ -1680,9 +1659,8 @@ def test_a_vessel_design_is_a_run_of_its_simulation_and_the_same_request_twice_i
 
 
 def test_a_vessels_refusals_name_the_keys_its_own_scope_lists(kinetics_engines, monkeypatch):
-    """An anaerobic design's scope lists its own keys: a key it lacks, an
-    aerobic design's batch volume among them, is refused naming those, and
-    a design with no scale asks for the plant scale alone."""
+    """An anaerobic design's scope lists its own keys: a key it lacks, an aerobic design's batch volume among them, is
+    refused naming those, and a design with no scale asks for the plant scale only."""
     from test_vessel import ANAEROBIC_ID, StandInWorker, keep, override, standin_simulation
 
     keep(ANAEROBIC_ID, standin_simulation(False))
@@ -1755,7 +1733,7 @@ def test_the_conform_command_holds_all_eight_on_kinetics_on_a_scratch_database(k
     assert held.ok and held.version == contract.version_string(KINETICS)
 
 
-# ── the train engine (alpha 2.2 D5; pureos/engine.py, ADR-015) ──────────
+# ── the train engine (pureos/engine.py, ADR-015) ──────────
 #
 # Every train here is test_train's STAND-IN (`spec_of`), run on its
 # TrainWorker with no record pool, as test_train runs it; a record a value
@@ -1824,15 +1802,12 @@ def test_the_service_registers_train_through_its_own_entry_point():
 def test_the_conform_command_reads_the_production_database_and_writes_there_its_verdict_alone(train_engines,
                                                                                                 test_database,
                                                                                                 monkeypatch, capsys):
-    """The live host's database is the production one (`openferment`). With
-    the configured address naming the production database, `pnpm ready`
-    names the command as it names it on any database; the command reads the
-    project and checks a copy of it on a database of its own, and the one row
-    it writes where it read is its verdict. Every session here reaches the
-    test's own database through its binding, and every engine the command
-    makes is held off a database named `openferment`, so a path that made an
-    engine of its own from the configured address fails here before it
-    reaches a server's real database of that name."""
+    """The live host's database is the production one (`openferment`). With the configured address naming the
+    production database, `pnpm ready` names the command as it names it on any database; the command reads the
+    project and checks a copy of it on its own database, and the only row it writes where it read is its verdict.
+    Every session here reaches the test's own database through its binding, and every engine the command makes is
+    held off a database named `openferment`, so a path that made its own engine from the configured address fails
+    here before it reaches a server's real database of that name."""
     import importlib
 
     # The module that makes every engine (db.make_engine), which `openferment_core.db.engine` names as a function.
@@ -1874,7 +1849,7 @@ def test_get_api_engines_lists_train_with_the_projects_trains_read_afresh(train_
     _saved(spec_of())
     kept_trains.keep_train(None, lambda _: spec_of(id="k-1", name="A model's train"), "a-model")
     t = {e["name"]: e for e in client.get("/api/engines").json()}["train"]
-    # A train run keeps every digit BioSTEAM gives, so it replays exactly.
+    # A train run stores every digit BioSTEAM gives, so it replays exactly.
     exact = {"rtol": 0.0, "atol": 0.0}
     assert [(x["id"], x["title"], x["kind"], x["configurations"], x["defaultConfiguration"], x["precision"])
             for x in t["things"]] == [
@@ -1918,9 +1893,8 @@ def test_a_trains_parameters_are_each_places_values_with_the_origins_their_resol
 
 def test_the_command_checking_a_project_with_no_database_address_says_so_and_exits_2(train_engines, monkeypatch,
                                                                                      capsys):
-    """alpha 2.2 D0.7: with --project, the copy's database is made on the
-    server the setting names, so none set is said in words naming it, and
-    nothing is made."""
+    """With --project, the copy's database is made on the server the setting names, so none set is said with a message
+    naming it, and nothing is made."""
     _saved(spec_of())
     monkeypatch.setenv("OPENFERMENT_DATABASE_URL", "")
     assert conform.main(["train", "--project", TEST_PROJECT]) == 2
@@ -1930,14 +1904,11 @@ def test_the_command_checking_a_project_with_no_database_address_says_so_and_exi
 
 def test_a_kept_trains_defaults_each_name_one_of_the_five_default_origins_by_every_path_that_keeps_one(
         train_engines, monkeypatch):
-    """alpha 2.2 D0.5: a train's own value is a person's (a typed value names
-    its person and day and no origin of its own), so the Builder's train holds
-    person-assumptions beside its class's and its records' defaults, and a
-    model's train, built through the tool, holds ids and words alone; neither
-    holds a model's estimate or a reading, and `parameters()` answers each
-    default with one of models.DEFAULT_ORIGINS, which the train engine's
-    mapping names whole. A value only a run sets is refused in words, should
-    a resolution ever hand one in."""
+    """A train's own value is a person's (a typed value names its person and day and no origin of its own), so the
+    Builder's train has person-assumptions alongside its class's and its records' defaults, and a model's train,
+    built through the tool, holds ids and words only; neither has a model's estimate or a reading, and
+    `parameters()` answers each default with one of models.DEFAULT_ORIGINS, which the train engine's mapping names
+    whole. A value only a run sets is refused with a message, should a resolution ever hand one in."""
     from openferment_core import pureos
     from openferment_core.models import DEFAULT_ORIGINS, BasisSource, ParameterSpec, ParameterValue, TrainSpec
     from test_pureos_build_tool import built, stand_in_pool
@@ -1951,8 +1922,8 @@ def test_a_kept_trains_defaults_each_name_one_of_the_five_default_origins_by_eve
     for key in ("inlet.broth_flow", "C1.split.Yeast", "F1.P", "F1.V"):
         assert (made[key].origin.kind, made[key].origin.by, made[key].origin.at) == ("person-assumption", TRAIN_BY,
                                                                                     TRAIN_AT), key
-    # A typed value naming an origin of its own is no train's: refused as a train, refused as the project's row (alpha
-    # 2.2 E.0b), and a row an earlier page kept holding one is no thing.
+    # A typed value naming its own origin is no train's: refused as a train, refused as the project's row, and a row
+    # an earlier page kept holding one is no thing.
     raw = spec_of().model_dump(mode="json")
     raw["units"][0]["params"]["split.Yeast"]["origin"] = "model-estimate"
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
@@ -1977,7 +1948,7 @@ def test_a_kept_trains_defaults_each_name_one_of_the_five_default_origins_by_eve
     assert kinds <= set(DEFAULT_ORIGINS) - {"person-assumption"} and "record" in kinds, kinds
     held, said = conform._origins(TRAIN, TRAIN.things())
     assert held, said
-    # A value only a run sets, handed in by hand, is refused in words: no default stands on it.
+    # A value only a run sets, handed in by hand, is refused with a message: no default is based on it.
     spec = ParameterSpec(key="V", label="A placeholder", symbol="", gloss="", dimension="", unit="",
                          group="parameters", sourceRule=["assumption"], boundsReason="none stated")
     for origin, source, words in (
@@ -2004,7 +1975,7 @@ def test_a_trains_run_is_one_row_at_every_door_and_the_same_request_twice_is_tha
     again = client.post("/api/pureos/train/run", json={"train": spec_of().model_dump(mode="json"), "by": "Grace Hopper"})
     assert again.status_code == 200 and again.json()["artifactId"] == run["artifactId"]
     assert [(r.id, r.by) for r in runs.listed("train")] == [(run["id"], "Ada Moreno")]
-    # A value set at the engine's door is converted at pureOS's: another basis, another row.
+    # A value set at the engine's interface is converted at pureOS's: another basis, another row.
     asked = {"thing": "t1", "by": "Ada Moreno", "inputs": [{"name": "F1.V", "quantity": person(0.2, unit="")}]}
     changed = client.post("/api/engines/train/run", json=asked)
     assert changed.status_code == 200, changed.text
@@ -2029,7 +2000,7 @@ def test_a_train_that_waits_is_refused_with_nothing_kept_and_the_workers_refusal
         {"name": "F1.Vee", "quantity": person(0.2, unit="")}]})
     assert stray.status_code == 422 and "unit F1 (flash) has no parameter 'Vee'; its parameters are" in (
         stray.json()["detail"])
-    # The engine's door refuses as pureOS's does: every refusal at once, a bad input beside a value that waits.
+    # The engine's interface refuses as pureOS's does: every refusal at once, a bad input alongside a value that waits.
     both = client.post("/api/engines/train/run", json={"thing": "t1", "inputs": [
         {"name": "D1.Vee", "quantity": person(0.2, unit="")}]}).json()["detail"]
     assert both.startswith("unit D1 (distillation) has no parameter 'Vee'") and "D1 (distillation): light_key waits" in both
@@ -2075,18 +2046,17 @@ def test_the_conform_command_checks_train_in_a_named_project_and_refuses_without
     held = conform.latest("train")
     assert held.ok and held.version == contract.version_string(TRAIN)
     assert conform.main(["train", "--project", "no-such-project"]) == 2
-    assert "holds no project 'no-such-project'" in capsys.readouterr().out
-    # An engine that declares no things_are is checked on a database of its own, with no --project.
+    assert "has no project 'no-such-project'" in capsys.readouterr().out
+    # An engine that declares no things_are is checked on its own database, with no --project.
     assert conform.main(["biosteam", "--project", TEST_PROJECT]) == 2
     assert ("the biosteam engine declares no things_are, so its things are checked in a project made for the checks "
-            "on a database of their own: python -m openferment_core.engine.conform biosteam, with no --project"
+            "on a separate database: python -m openferment_core.engine.conform biosteam, with no --project"
             in capsys.readouterr().out)
 
 
 def test_both_doors_refuse_a_trains_bad_inputs_together_by_place_in_one_set_of_words(train_engines):
-    """The engine's run route and pureOS's own route take a train's values
-    through one door (train_spec.converted): every bad name at once, each by
-    its place, in the same words, and nothing kept."""
+    """The engine's run route and pureOS's own route take a train's values through one interface
+    (train_spec.converted): every bad name at once, each by its place, in the same words, and nothing kept."""
     _saved(spec_of())
     client = TestClient(api.app)
     bad = [{"name": n, "quantity": person(0.2, unit="")} for n in ("Z9.V", "V", "F1.nonesuch")]
@@ -2104,9 +2074,8 @@ def test_both_doors_refuse_a_trains_bad_inputs_together_by_place_in_one_set_of_w
 
 @pytest.fixture
 def core_engines(train_engines, monkeypatch):
-    """A registry of the three engines core/pyproject.toml registers, over
-    test_train's stand-in worker and a project whose evidence pool holds no
-    record (the `kinetics_engines` and `train_engines` fixtures together)."""
+    """A registry of the three engines core/pyproject.toml registers, over test_train's stand-in worker and a project
+    whose evidence pool has no record (the `kinetics_engines` and `train_engines` fixtures together)."""
     from types import SimpleNamespace
 
     monkeypatch.setattr(registry, "entry_points", lambda: _points(("biosteam", BIOSTEAM_ENTRY),
@@ -2203,22 +2172,19 @@ def _changed(before: dict[str, list[str]], after: dict[str, list[str]]) -> list[
 
 
 CHECKS_BY = "conformance check of train"
-# test_train's STAND-IN flash, alone: a train of it stands on a stream that carries no cells.
+# test_train's STAND-IN flash, alone: a train of it is based on a stream that has no cells.
 FLASH = [{"id": "F1", "type": "flash", "params": {"P": typed(101325.0), "V": typed(0.1)},
           "outlets": {"vapour": "waste", "liquid": "onward"}}]
 
 
 def test_conform_in_a_project_checks_each_train_in_a_copy_and_a_persons_earlier_run_changes_nothing(
         train_engines, test_database, monkeypatch):
-    """The checks read the project and run on a copy of it in a database of
-    their own: each train the project holds is checked, all eight hold, and
-    the project holds the same rows, byte for byte, after them, beside the
-    verdict. A person of the project ran a train before the checks: its run
-    made afresh in the copy is the person's run's id, created by the checks,
-    and the person's row is as it was. The verdict kept gives counts and
-    names no project, train or run. With a value set (`--inputs`), the train
-    that lacks the value's place is left out, refused, and the train it fits
-    is checked with it."""
+    """The checks read the project and run on a copy of it in their own database: each train the project has is
+    checked, all eight hold, and the project has the same rows, byte for byte, after them, alongside the verdict. A
+    person of the project ran a train before the checks: its run made afresh in the copy is the person's run's id,
+    created by the checks, and the person's row is as it was. The verdict kept gives counts and names no project,
+    train or run. With a value set (`--inputs`), the train that lacks the value's place is left out, refused, and
+    the train it fits is checked with it."""
     _saved(spec_of())
     _saved(spec_of(id="t2", name="Another test train", units=FLASH))
     client = TestClient(api.app)
@@ -2270,11 +2236,10 @@ def test_conform_in_a_project_checks_each_train_in_a_copy_and_a_persons_earlier_
 
 def test_conform_in_a_project_lists_a_draft_and_a_train_that_waits_as_such_and_leaves_them_out(
         train_engines, test_database, monkeypatch):
-    """A saved draft with no unit and a train whose values wait for what no
-    source gives are listed in check 3's words, each as what it is with its
-    own words, and left out; every check holds on the train that runs. A
-    thing named is checked as named, and a train that waits then fails check
-    3 in its words. The project holds the same rows after either."""
+    """A saved draft with no unit and a train whose values wait for what no source gives are listed in check 3's words,
+    each as what it is with its own words, and left out; every check holds on the train that runs. A thing named is
+    checked as named, and a train that waits then fails check 3 in its words. The project has the same rows after
+    either."""
     _saved(spec_of(id="a0", name="A train that waits", units=[{"id": "D1", "type": "distillation"}]))
     _saved(spec_of(id="b0", name="A draft", units=[]))
     _saved(spec_of())
@@ -2288,7 +2253,7 @@ def test_conform_in_a_project_lists_a_draft_and_a_train_that_waits_as_such_and_l
     copied = three.index("copied, and the verdict alone written to the database they were read from")
     listed = three.index(f"; left out, 2 things, each with its words: (1) a0, {train_engine.WAITS}: unit D1 "
                          "(distillation): light_key waits")
-    assert copied < listed and three.endswith(f"; (2) b0, {train_engine.DRAFT}: a train holds at least one unit")
+    assert copied < listed and three.endswith(f"; (2) b0, {train_engine.DRAFT}: a train needs at least one unit")
     assert "(t1)" in v.checks[1].said and "a0" not in v.checks[1].said
     named = conform.in_project("train", TEST_PROJECT, by=CHECKS_BY, things=["a0"])
     assert not named.ok and "light_key waits" in named.checks[2].said and "left out" not in named.checks[2].said
@@ -2302,10 +2267,9 @@ def test_conform_in_a_project_that_holds_no_train_that_can_run_is_refused_in_wor
     _conform_here(test_database, monkeypatch)
     before = _every_row()
     with pytest.raises(conform.ConformRefused, match=re.escape(
-            "the project holds no thing of the train engine that can run as it stands; left out, 1 thing, each with "
-            f"its words: (1) b0, {train_engine.DRAFT}: a train holds at least one unit. Make one that runs; set the "
-            "values a waiting thing needs with --inputs <file>; or name one with --thing <id> to check it as it "
-            "stands")):
+            "this project has nothing for the train engine that can run as it is; left out, 1 thing, each with "
+            f"its words: (1) b0, {train_engine.DRAFT}: a train needs at least one unit. Make one that runs; set the "
+            "missing values with --inputs <file>; or name one with --thing <id> to check it as it is")):
         conform.in_project("train", TEST_PROJECT, by=CHECKS_BY)
     assert _changed(before, _every_row()) == [] and conform.latest("train") is None
 
@@ -2315,7 +2279,7 @@ def test_conform_in_a_project_that_holds_none_of_the_engines_things_says_what_th
     _conform_here(test_database, monkeypatch)
     before = _every_row()
     assert conform.main(["train", "--project", TEST_PROJECT]) == 2
-    assert capsys.readouterr().out.strip() == (f"✗ the project holds none of the train engine's things, which are "
+    assert capsys.readouterr().out.strip() == (f"✗ this project has none of the train engine's things, which are "
                                                f"{TRAIN.things_are}: make one there, then run the checks again")
     assert _changed(before, _every_row()) == [] and conform.latest("train") is None
 
@@ -2343,27 +2307,22 @@ def test_a_trains_rest_on_what_its_inlet_reads_the_pool_and_the_strains_and_unre
                                 "catalogue": {"kind": ["strain"]}, "depositions": None}
     said = {th.id: TRAIN.unready(th.id, []) for th in TRAIN.things()}
     assert said["r1"] is None and said["c1"] is None
-    assert said["b0"] == f"{train_engine.DRAFT}: a train holds at least one unit"
+    assert said["b0"] == f"{train_engine.DRAFT}: a train needs at least one unit"
     assert said["a0"].startswith(f"{train_engine.WAITS}: unit D1 (distillation): light_key waits (")
-    assert said["s1"].startswith(f"{train_engine.REFUSED}: there is no kept artifact {simulation} here")
+    assert said["s1"].startswith(f"{train_engine.REFUSED}: there is no saved artifact {simulation} here")
     assert runs.listed("train") == [] and not [c for c in train_engines.calls if c[0] == "train_run"]
 
 
 def test_the_copy_holds_every_row_a_trains_resolution_reads_and_resolves_each_train_as_the_project_does(
         train_engines, test_database, monkeypatch):
-    """A project whose trains rest on every kind of row a train's resolution
-    reads: records bound from the evidence pool (an extraction, a reviewer's
-    rejection of one of its candidates that moves what binds), a simulation
-    naming a strain of the catalogue, a person's earlier run of a train that
-    another train stands on, a scenario whose newest run belongs to it
-    through the scenario's own row, and a deposition whose reading a run of a
-    train sets (a measurement, looked up in the project's depositions). Every
-    table the resolution reads in the project is one the copy takes, and the
-    copy resolves each train as the project does: its parameters, and the
-    artifact a run of it computes (its id, its output and its provenance). A
-    copy that leaves out a table, or the rows of one that a train reads,
-    fails here. Every check then holds on each train, the train a second one
-    stands on among them."""
+    """A project whose trains depend on every kind of row a train's resolution reads: records bound from the evidence
+    pool (an extraction, a reviewer's rejection of one of its candidates that moves what binds), a simulation naming
+    a strain of the catalogue, a person's earlier run of a train that another train is based on, a scenario whose
+    newest run belongs to it through the scenario's own row, and a deposition whose reading a run of a train sets (a
+    measurement, looked up in the project's depositions). Every table the resolution reads in the project is one the
+    copy takes, and the copy resolves each train as the project does: its parameters, and the artifact a run of it
+    computes (its id, its output and its provenance). A copy that leaves out a table, or the rows of one that a
+    train reads, fails here. Every check then holds on each train, the train a second one is on among them."""
     from sqlalchemy import event
 
     from openferment_core import biorepo, catalogues, extract, project_state, projects
@@ -2376,7 +2335,7 @@ def test_the_copy_holds_every_row_a_trains_resolution_reads_and_resolves_each_tr
 
     monkeypatch.setattr(train_spec, "_pool", PROJECT_POOL)
     # test_train's STAND-IN step records, as an extraction the project keeps; a reviewer accepted the first and
-    # rejected the second, so the first alone binds the centrifuge's split.
+    # rejected the second, so only the first binds the centrifuge's split.
     found = [cand("cl1-Q1-00000001", "Q1", "step_recovery", 90.0, "%", "after centrifugation the broth kept"),
              cand("cl1-Q1-00000002", "Q1", "step_recovery", 80.0, "%", "after centrifugation the broth kept"),
              cand("cl1-Q1-00000003", "Q1", "step_recovery", 50.0, "%", "after the chromatography column")]
@@ -2389,7 +2348,7 @@ def test_the_copy_holds_every_row_a_trains_resolution_reads_and_resolves_each_tr
     simulation = "a0a0a0a0a0a0a0a2"
     keep(simulation, {**standin_simulation(False), "strain": STRAIN.id})
     # test_builder's STAND-IN runs of the scenario's flowsheet: one whose basis names the scenario, and a newer one
-    # kept before a basis named its scenario, which belongs to it through the scenario's row.
+    # saved before a basis named its scenario, which belongs to it through the scenario's row.
     _keep()
     newest = _keep("bbbbbbbbbbbbbbb3", scenario=None)
     plant_artifact(newest.model_copy(update={"createdAt": "2026-10-22T10:00:00Z"}))
@@ -2442,7 +2401,7 @@ def test_the_copy_holds_every_row_a_trains_resolution_reads_and_resolves_each_tr
     assert (bound["origin"]["kind"], bound["origin"]["ref"]) == ("record", "cl1-Q1-00000001")
     assert any(i.value == newest.id for i in train_spec._prepared(TRAIN._train("c1", None), [], None).basis
                if i.name == "inlet")
-    # The pool reads its documents' titles for its search alone, which no train's value or words read.
+    # The pool reads its documents' titles for its search only, which no train's value or words read.
     assert set(read) - {"documents_link"} <= set(TRAIN.rests_on()) | {"projects"}, sorted(set(read))
     assert {"trains", "artifacts", "candidates", "decisions", "catalogue", "scenarios", "depositions"} <= set(read)
     reading = here["t1, its vapour fraction measured"][3]
@@ -2477,8 +2436,8 @@ def test_ready_names_the_checks_that_failed_and_the_command_that_says_why(train_
 
 
 class _Unrested:
-    """An engine whose things are a project's own (`things_are`) and that
-    names nothing they rest on: it loads and runs, and no command checks it."""
+    """An engine whose things are a project's own (`things_are`) and that names nothing they depend on: it loads and
+    runs, and no command checks it."""
 
     name, worker, heavy = "unrested", None, ()
     things_are = "a project's placeholders"
@@ -2638,7 +2597,7 @@ def test_sigterm_ends_the_command_with_its_code_and_drops_the_checks_database(te
     assert not left, f"{name} was left on the server"
 
 
-# ── biosteam's scenario flowsheets (alpha 2.2 stage C, D6) ─────────────
+# ── biosteam's scenario flowsheets ─────────────
 
 from types import SimpleNamespace  # noqa: E402
 
@@ -2677,8 +2636,8 @@ def test_biosteam_lists_the_shelfs_scenario_flowsheets_beside_its_library_plants
     assert (flowsheet.kind, flowsheet.title, flowsheet.configurations, flowsheet.defaultConfiguration) == (
         "scenario", shelf.SHELF[SCENARIO_FLOWSHEET].title, [], None)
     assert (flowsheet.precision.rtol, flowsheet.precision.atol) == (0.0, 0.0), "a Proforma run replays identically"
-    # The shelf's retired reference entries are no thing (alpha 2.2 D8), and the composite waits for a scenario that
-    # names its parts.
+    # The shelf's retired reference entries are no thing, and the composite waits for a scenario that names its
+    # parts.
     assert not {"cornstover_benchmark", "corn_drygrind"} & set(things)
     assert shelf.COMPOSITE not in things
     listed = {e["name"]: e for e in TestClient(api.app).get("/api/engines").json()}
@@ -2697,7 +2656,7 @@ def test_a_scenario_flowsheets_parameters_are_what_a_scenario_of_it_binds(engine
         else:
             assert (p.value, p.origin) == (None, None) and "assumption" in p.sourceRule, key
     assert params["ethanol_purity"].origin.kind == "convention" and params["ethanol_purity"].origin.note
-    # The engine's route reads the same, and a configuration the flowsheet takes none of is refused in words.
+    # The engine's route reads the same, and a configuration the flowsheet takes none of is refused with a message.
     client = TestClient(api.app)
     served = client.get("/api/engines/biosteam/parameters", params={"thing": SCENARIO_FLOWSHEET}).json()
     assert [p["key"] for p in served] == list(params)
@@ -2727,14 +2686,14 @@ def test_a_scenario_flowsheets_run_through_the_engine_is_one_proforma_row_with_i
     assert run["status"] == "done" and run["provenance"] == "assumed" and run["sff"]["recordId"] == f"run-{run['id']}"
     assert {v["name"] for v in run["outputs"]["values"]} >= {"price.solvedPrice", "quantiles.p50"}
     # The same request again, at the engine or at Proforma's own route as an unsaved scenario named by the
-    # flowsheet's id, is the one row.
+    # flowsheet's id, is the only row.
     again = client.post("/api/engines/biosteam/run", json={"thing": SCENARIO_FLOWSHEET, "inputs": inputs,
                                                            "by": "Grace Hopper"}).json()["run"]
     routed = client.post("/api/proforma/run", json={"scenarioId": SCENARIO_FLOWSHEET, "flowsheet": SCENARIO_FLOWSHEET,
                                                     "inputs": inputs, "by": "Grace Hopper"})
     assert again == run and routed.status_code == 200 and routed.json()["artifactId"] == run["id"]
     assert [r.id for r in runs.listed("biosteam")] == [run["id"]]
-    # A value its input cannot take is refused before anything runs, and keeps nothing.
+    # A value its input cannot take is refused before anything runs, and saves nothing.
     wrong = [{**inputs[0], "quantity": {**inputs[0]["quantity"], "unit": "placeholder-unit"}}, inputs[1]]
     refused = client.post("/api/engines/biosteam/run", json={"thing": SCENARIO_FLOWSHEET, "inputs": wrong})
     assert refused.status_code == 422 and "plant_scale is set in 'placeholder-unit'" in refused.json()["detail"]
@@ -2743,7 +2702,7 @@ def test_a_scenario_flowsheets_run_through_the_engine_is_one_proforma_row_with_i
 
 def test_conformance_holds_on_a_scenario_flowsheet(engines, scenario_worker):
     """The eight checks on one of biosteam's scenario flowsheets, its values set as `--inputs` sets them, on the
-    stand-in evaluator (test_engines_sim.py makes them on the real worker, beside a library plant)."""
+    stand-in evaluator (test_engines_sim.py makes them on the real worker, alongside a library plant)."""
     biosteam = registry.get("biosteam")
     found = conform.checks(biosteam, by="conformance test", things=[SCENARIO_FLOWSHEET], entry=BIOSTEAM_ENTRY,
                            inputs=assumed_inputs(SCENARIO_ASSUMED))
@@ -2754,11 +2713,10 @@ def test_conformance_holds_on_a_scenario_flowsheet(engines, scenario_worker):
 
 
 def test_the_two_library_doors_are_one_path(engines, plant_worker):
-    """POST /api/library/{plant}/run takes typed inputs and runs through the
-    biosteam engine's own path (engine/biosteam.py `run_plant`): a value's
-    unit is checked before the plant is built at both doors, in one set of
-    words, and a plant that takes configurations, asked with none, runs in
-    its default at both, and at the tools' door, as one row."""
+    """POST /api/library/{plant}/run takes typed inputs and runs through the biosteam engine's own path
+    (engine/biosteam.py `run_plant`): a value's unit is checked before the plant is built at both interfaces, in one
+    set of words, and a plant that takes configurations, asked with none, runs in its default at both, and at the
+    tools' interface, as one row."""
     biosteam = registry.get("biosteam")
     client = TestClient(api.app)
     typed = given("stream.sugarcane.price", 2.0, unit="placeholder-unit").model_dump(mode="json", exclude_none=True)
@@ -2779,8 +2737,8 @@ def test_the_two_library_doors_are_one_path(engines, plant_worker):
     assert [r.id for r in runs.listed("biosteam")] == [run["id"]]
 
 
-# The things the biosteam engine lists of kind `scenario`, in a process of its own: before and after Proforma is
-# imported, with the engine imported first or second, and once conformance reads the engine as the service holds it.
+# The things the biosteam engine lists of kind `scenario`, in its own process: before and after Proforma is
+# imported, with the engine imported first or second, and once conformance reads the engine as the service has it.
 PROVIDED = """
 import json, sys
 from openferment_core import project_state
@@ -2809,13 +2767,11 @@ print(json.dumps({"listed": listed, "providers": list(biosteam._PROVIDERS)}))
 
 @pytest.mark.parametrize("order", ["engine first", "proforma first", "as served"])
 def test_the_engine_package_reaches_proforma_through_the_provider_proforma_registers(order):
-    """The plan's D6 amendment at C.4: engine/ imports no module above it, so
-    Proforma gives the biosteam engine its scenario flowsheets through the
-    provider it registers as it is imported (engine/biosteam.py `provide`),
-    whichever of the two is imported first; the engine alone lists none, and
-    conformance reads the engine as the service's app holds it, Proforma
-    imported (conform.as_served). The child reads no database: what it holds
-    to is the import order, on any host, with or without core/.env."""
+    """The plan's D6 amendment at C.4: engine/ imports no module above it, so Proforma gives the biosteam engine its
+    scenario flowsheets through the provider it registers as it is imported (engine/biosteam.py `provide`),
+    whichever of the two is imported first; only the engine lists none, and conformance reads the engine as the
+    service's app has it, Proforma imported (conform.as_served). The child reads no database: what it holds to is
+    the import order, on any host, with or without core/.env."""
     done = subprocess.run([sys.executable, "-c", PROVIDED, order], cwd=ROOT / "core", capture_output=True, text=True,
                           timeout=300)
     assert done.returncode == 0, done.stderr[-2000:]
@@ -2826,10 +2782,9 @@ def test_the_engine_package_reaches_proforma_through_the_provider_proforma_regis
 
 
 def test_a_plant_that_takes_configurations_is_read_in_its_default_at_every_parameters_door(engines, plant_worker):
-    """The plan's D6 amendment at C.4: a plant that takes configurations,
-    asked with none, is read in its default at every door that reads its
-    parameters, as every door runs it: the engine's route, the library's
-    route, the engine_parameters tool, and engine_plants' row says so."""
+    """The plan's D6 amendment at C.4: a plant that takes configurations, asked with none, is read in its default at
+    every interface that reads its parameters, as every interface runs it: the engine's route, the library's route,
+    the engine_parameters tool, and engine_plants' row says so."""
     biosteam = registry.get("biosteam")
     (cane,) = [t for t in biosteam.things() if t.id == "cane"]
     default = cane.defaultConfiguration
@@ -2851,10 +2806,9 @@ def test_a_plant_that_takes_configurations_is_read_in_its_default_at_every_param
 
 
 def test_an_unknown_thing_at_biosteams_door_is_refused_naming_the_engines_own_things(engines, scenario_worker):
-    """A thing neither on the library's shelf nor provided is refused in
-    words naming what the engine runs, the shelf's scenario flowsheets among
-    them, at the run route, the parameters route, the tools and check 7, and
-    keeps nothing; a subsystem the shelf holds is the library's to refuse."""
+    """A thing neither on the library's shelf nor provided is refused with a message naming what the engine runs, the
+    shelf's scenario flowsheets among them, at the run route, the parameters route, the tools and check 7, and saves
+    nothing; a subsystem the shelf holds is the library's to refuse."""
     biosteam = registry.get("biosteam")
     ids = [t.id for t in biosteam.things()]
     words = f"the biosteam engine runs no thing 'ethanol_glucose'; it runs {', '.join(ids)}"
@@ -2873,9 +2827,8 @@ def test_an_unknown_thing_at_biosteams_door_is_refused_naming_the_engines_own_th
 
 
 def test_a_scenario_flowsheets_refusal_keeps_its_words_whole_at_each_door(engines, scenario_worker):
-    """A refusal the scenario flowsheet's values meet at Proforma's door is
-    said whole at the engine's door, its closing quote kept, as Proforma's
-    own route says it."""
+    """A refusal the scenario flowsheet's values meet at Proforma's interface is said whole at the engine's interface,
+    its closing quote kept, as Proforma's own route says it."""
     inputs = [i.model_dump(mode="json", exclude_none=True) for i in assumed_inputs(SCENARIO_ASSUMED)]
     wrong = [{**inputs[0], "quantity": {**inputs[0]["quantity"], "unit": "placeholder-unit"}}, inputs[1]]
     words = "plant_scale is set in 'placeholder-unit', and the parameter's unit is 't yr-1'"
@@ -2890,11 +2843,9 @@ def test_a_scenario_flowsheets_refusal_keeps_its_words_whole_at_each_door(engine
 
 
 def test_a_scenario_flowsheet_whose_values_wait_is_refused_before_conformance_runs(engines, scenario_worker, capsys):
-    """A scenario flowsheet whose inputs wait for values (its parameters give
-    them no default) cannot run as it stands: biosteam's `unready` says so,
-    and the checks' command refuses it in words before anything is made, so
-    no failing verdict stands in for biosteam's; with its values set it is
-    ready, and a library plant always is."""
+    """A scenario flowsheet whose inputs wait for values (its parameters give them no default) cannot run as it is:
+    biosteam's `unready` says so, and the checks' command refuses it with a message before anything is made, so no
+    failing verdict stands in for biosteam's; with its values set it is ready, and a library plant always is."""
     biosteam = registry.get("biosteam")
     said = biosteam.unready(SCENARIO_FLOWSHEET, [])
     assert said == f"{SCENARIO_FLOWSHEET} waits for 2 values its parameters give no default, which a run sets: " \
@@ -2909,10 +2860,9 @@ def test_a_scenario_flowsheet_whose_values_wait_is_refused_before_conformance_ru
 
 
 def test_check_3_says_a_run_that_answers_no_output(engines, scenario_worker):
-    """A scenario flowsheet's run whose every case asks a yield above the
-    stand-in's theoretical is kept done with no price (test_proforma_ethanol's
-    case): the engine's route answers 200 with that row, its outputs.values
-    empty, and check 3 says the run answers no output."""
+    """A scenario flowsheet's run whose every case asks a yield above the stand-in's theoretical is kept done with no
+    price (test_proforma_ethanol's case): the engine's route returns 200 with that row, its outputs.values empty,
+    and check 3 says the run answers no output."""
     biosteam = registry.get("biosteam")
     above = standins.STANDIN_THEORETICAL * 1.2
     values = [InputAssumption(key=k, value=v, low=v, high=v, by="Ada Moreno", at=DAY, note="a STAND-IN for a test")

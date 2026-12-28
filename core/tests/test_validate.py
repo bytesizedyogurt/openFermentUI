@@ -1,4 +1,4 @@
-"""Validator tests (OF-BLD-007 §5, §10.5).
+"""Validator tests.
 
 Written and passing BEFORE the first API call. The validator is the Rule 1
 safety rail, and a safety rail you have not tested is a safety rail you are
@@ -58,7 +58,7 @@ def test_numbers_are_found_in_every_disguise(text):
         "Phosphorylation by CK2 in the E. coli system",
         "The CC-4350 background used throughout",
         "Elow47 before the UV mutagenesis step",
-        # OF-BLD-016 §3.2 — the yeast program's strains are identifiers the same way.
+        # The yeast program's strains are identifiers the same way.
         "Ethanol yield on glucose in cenpk113-7d under anaerobic batch conditions",
         "Ethanol yield on glucose in CEN.PK113-7D under anaerobic batch conditions",
         "Glucose uptake in S288C as modelled by iMM904 and Yeast9",
@@ -89,7 +89,7 @@ def test_an_unknown_provenance_class_is_treated_as_the_weakest():
     assert weakest_provenance(["gold", "something-new"]) == "assumed"
 
 
-# ── the paper's wording, resolved (OF-BLD-014 §2.1) ────────────────────
+# ── the paper's wording, resolved ────────────────────
 #
 # `core/tests/fixtures/resolvers.json` is not written by hand: `scripts/
 # export-unit-fixtures.ts` records what `normalizeStrain` and `carbonSourceId`
@@ -159,9 +159,9 @@ WORDING_SECTION = [
 
 @pytest.fixture(autouse=True)
 def _test_strains():
-    """Two fictional strains kept in the test project's strain catalogue with
-    their other names, which anchoring reads (validate.strain_id): the service
-    ships none, since strains arrive with a project (alpha 2.0, ADR-010)."""
+    """Two fictional strains saved in the test project's strain catalogue with their other
+    names, which anchoring reads (validate.strain_id): the service ships none, since
+    strains arrive with a project (alpha 2.0, ADR-010)."""
     from openferment_core import catalogues
 
     for sid, name, aliases in (("strain-ab12", "Test strain AB12", ["AB12", "AB12-3"]),
@@ -214,9 +214,8 @@ def test_resolving_the_organism_does_not_move_the_content_id():
 
 
 def test_a_strain_kept_with_an_alias_resolves_a_record_naming_that_alias():
-    # H14-02: anchoring reads the project's strain catalogue, and reads it
-    # afresh once a strain is kept, so a strain kept after an anchoring run
-    # resolves the next one.
+    # Anchoring reads the project's strain catalogue, and reads it afresh once a strain
+    # is kept, so a strain saved after an anchoring run resolves the next one.
     from openferment_core import catalogues, validate
 
     wording = "Testus organismus Ethanol Grey"
@@ -228,14 +227,14 @@ def test_a_strain_kept_with_an_alias_resolves_a_record_naming_that_alias():
     assert after.organism == "ethanol-grey", "the strain's id, which the strain page and the Hosts counts match on"
     assert after.organismText == wording
     assert validate.vocabulary()["strains"][wording.lower()] == "ethanol-grey"
-    # Its name alone, standing in a longer wording, resolves it too.
+    # Its name only, standing in a longer wording, resolves it too.
     assert _anchored("an Ethanol Grey culture").organism == "ethanol-grey"
 
 
 def test_a_candidate_written_by_hand_resolves_its_organism_inside_its_transaction(held_documents):
-    # The tool door's hand-written candidate anchors inside its transaction,
-    # on the database loop, where no read of the catalogue can run: the
-    # aliases a strain keep read again are held for it.
+    # The tool interface's hand-written candidate anchors inside its transaction, on
+    # the database loop, where no read of the catalogue can run: the aliases a strain
+    # keep read again are held for it.
     from openferment_core import catalogues, extract
 
     held_documents["W2"] = WORDING_SECTION
@@ -255,9 +254,9 @@ def test_a_candidate_written_by_hand_resolves_its_organism_inside_its_transactio
 
 
 def test_a_candidate_written_by_hand_after_a_restart_resolves_its_organism(held_documents):
-    # A restarted service holds no strain aliases until something reads them
-    # off the database loop. add_candidate reads them before its transaction,
-    # so a hand-written candidate naming a kept strain's alias resolves.
+    # A restarted service has no strain aliases until something reads them off the
+    # database loop. add_candidate reads them before its transaction, so a
+    # hand-written candidate naming a saved strain's alias resolves.
     from openferment_core import catalogues, db, extract, projects
 
     held_documents["W3"] = WORDING_SECTION
@@ -267,8 +266,8 @@ def test_a_candidate_written_by_hand_after_a_restart_resolves_its_organism(held_
     made, rule, detail = extract.add_candidate("W3", raw, who="A test fixture")
     assert made is not None, (rule, detail)
     assert made.organism == "strain-ab12" and made.organismText == "Testus organismus AB12"
-    # On the database loop with nothing held, the candidate is kept with its
-    # wording as the paper wrote it.
+    # On the database loop with nothing held, the candidate is saved with its wording
+    # as the paper wrote it.
     catalogues._ALIASES.changed()
     sections = extract.passages("W3")
     kept, rule, detail = db.run(extract._add_candidate(projects.current(), "W3", raw, sections, "A test fixture"))
@@ -336,9 +335,8 @@ def test_no_carbon_source_is_no_drop():
         assert out.accepted[0].carbonSource is None and out.field_drops == {"carbonSource": 0}
 
 
-# OF-BLD-014 §2.R: a drop counts once per candidate KEPT. An emission that
-# collapses into a duplicate, or is rejected, leaves no kept candidate to
-# have lost a field.
+# A drop counts once per candidate KEPT. An emission that collapses into a duplicate,
+# or is rejected, leaves no saved candidate to have lost a field.
 
 
 def _emission(carbon, confidence, value=15):
@@ -367,7 +365,7 @@ def test_a_rejected_emission_counts_no_field_drop():
     assert out.field_drops == {"carbonSource": 0}
 
 
-# ── the agent's plan (OF-BLD-014 §5.1) ─────────────────────────────────
+# ── the agent's plan ─────────────────────────────────
 # A stand-in pool and run: records, passages and evidence invented here.
 
 from openferment_core.models import BasisInput, BasisSource, ComputedBasis, Evidence, Passage

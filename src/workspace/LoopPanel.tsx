@@ -10,7 +10,7 @@ import { heat } from './loopLens';
 import { piped } from './loopPlan';
 import { useSheet } from './state';
 
-/** Opens a loop's own drawing. A unit selected stays selected when it stands on the loop. */
+/** Opens a loop's own drawing. A unit selected stays selected when it is on the loop. */
 export const openLoop = (loop: UtilityLoop, sel?: string | null) => {
   const s = useSheet.getState();
   const on = [loop.supplier, ...loop.users.map((u) => u.unitId)].some((id) => id && s.sel === unitRef(id));
@@ -121,7 +121,7 @@ function UserRow({ user, loop, sheet }: { user: LoopUser; loop: UtilityLoop; she
   );
 }
 
-/** The loops a unit stands on: its part of each one's load, or the loops it supplies. */
+/** The loops a unit is based on: its part of each one's load, or the loops it supplies. */
 export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   const here = useSheet((s) => s.scope.loop);
   const units = useSheet((s) => s.units);

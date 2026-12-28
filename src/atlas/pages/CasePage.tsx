@@ -1,4 +1,4 @@
-// A site's page: one question, what its documents answer, and everything the answer rests on.
+// A site's page: one question, what its documents answer, and everything the answer depends on.
 import { ArrowLeft, GitCompareArrows, MapPin, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
@@ -18,7 +18,7 @@ interface Open {
   facts: Asked[];
 }
 
-/** When what a statement rests on came out: the last of its documents, and whether one of them carries no date. */
+/** When what a statement depends on came out: the last of its documents, and whether one of them has no date. */
 function datedBy(site: ReferenceSite, asked: Asked[]): Dated {
   const of = (a: Asked): string | null => {
     if (typeof a === 'string') return a === OPERATOR ? site.operator.asOf : a === POSITION ? (sourceOf(site, site.position.source)?.date ?? null) : (site.facts.find((f) => f.key === a)?.date ?? null);
@@ -164,14 +164,14 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
               </Part>
             )}
 
-            <Part title="Conceptual pathway" note="A concept drawn from the documents. It gives the order of the steps and leaves out equipment, pipes and sizes. Select any part to read what it rests on.">
+            <Part title="Conceptual pathway" note="A concept drawn from the documents. It shows the order of the steps, without equipment, pipes or sizes. Select any part to see its source.">
               {/* One drawing on all of its documents: it is shown whole or held back whole. */}
               <AsOfDay all={[site]} of={() => datedBy(site, site.pathway.flatMap((s) => s.facts))} what="drawing">
                 {() => <Pathway site={site} open={open?.key.startsWith('step-') ? open.key.slice(5) : null} onOpen={(s) => show({ key: `step-${s.id}`, title: s.label, facts: s.facts })} />}
               </AsOfDay>
             </Part>
 
-            <Part title="What each statement is about" note="A figure for one of these says nothing about the others.">
+            <Part title="What each statement is about" note="A figure for one of these does not apply to the others.">
               <div className="space-y-5" data-testid="case-facts">
                 {ABOUT.filter((a) => site.facts.some((f) => f.about === a)).map((a) => (
                   <div key={a}>
@@ -246,7 +246,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
             </Part>
           </div>
 
-          <aside className={cx('at-side', open && 'is-open')} aria-label="The point, the model and what a statement rests on">
+          <aside className={cx('at-side', open && 'is-open')} aria-label="The point, the model and the sources">
             {open ? (
               <EvidencePanel box={panel} site={site} title={open.title} facts={open.facts} onClose={close} />
             ) : null}
@@ -325,7 +325,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
           </aside>
         </div>
       </div>
-      {open && <button type="button" className="at-scrim" aria-label="Close what this rests on" onClick={close} tabIndex={-1} />}
+      {open && <button type="button" className="at-scrim" aria-label="Close sources" onClick={close} tabIndex={-1} />}
     </div>
   );
 }

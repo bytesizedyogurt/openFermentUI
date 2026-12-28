@@ -1,4 +1,4 @@
-// What the app hands the first screen: the address it is at, and what a person has of their own.
+// What the app hands the first screen: the address it is at, and what their own person has.
 import type { ReactNode } from 'react';
 import type { ViewId } from '../chain/types';
 import type { MapPoint, MapRegion } from '../contract';
@@ -7,9 +7,9 @@ import type { MapPoint, MapRegion } from '../contract';
 export type Deep =
   | { at: 'ground' }
   /** The chain round the site on the map: where its feedstock comes from, its industry, where its products go. A product's tab
-   *  and what is opened over the view stand in the address too. */
+   *  and what is opened over the view are in the address too. */
   | { at: 'view'; view: ViewId; tab?: string; figure?: string }
-  /** The way down at the site, played (site/Tour.tsx). It stands at the address of each stop as it goes. */
+  /** The way down at the site, played (site/Tour.tsx). It is at the address of each stop as it goes. */
   | { at: 'tour' }
   | { at: 'board' }
   | { at: 'step'; step: string }
@@ -38,7 +38,7 @@ export interface OwnPlace {
   /** What there is to say or do about the project's place. It stands in the place's panel, or at the foot of the map while the project has none. */
   note?: ReactNode;
 }
-/** A study kept from one of the sites. Left out until the list has been read. */
+/** A study saved from one of the sites. Left out until the list has been read. */
 export interface LinkedStudy {
   id: string;
   name: string;

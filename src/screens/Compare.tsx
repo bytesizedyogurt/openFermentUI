@@ -1,4 +1,4 @@
-// Scenario comparison (OF-DES-001 §8.13; OF-BLD-019 §3.3, D1, D6).
+// Scenario comparison.
 //
 // Pinned BioSTEAM scenarios (kind 'biosteam', each the project's) side by
 // side from each one's NEWEST RUN ARTIFACT (its `lastRunId`, read at GET
@@ -10,7 +10,7 @@
 // with no run says so; scenarios on different flowsheets are compared under a
 // line saying their bases differ.
 //
-// Pins are the scenario's own (`pinned`, D6), kept with the project's scenarios.
+// Pins are the scenario's own (`pinned`, D6), saved with the project's scenarios.
 import { useEffect, useState } from 'react';
 import { Download, GitCompare, Pin } from 'lucide-react';
 import { useStore } from '@/store';
@@ -39,7 +39,7 @@ import {
   type RunView,
 } from '@/lib/proforma';
 
-/** The project's kept comparisons (GET /api/studies/comparisons), each opening its page; nothing while none is kept. */
+/** The project's kept comparisons (GET /api/studies/comparisons), each opening its page; nothing while none is saved. */
 function KeptComparisons() {
   const [kept, setKept] = useState<StudyComparison[] | null>(null);
   useEffect(() => {
@@ -77,7 +77,7 @@ export default function Compare() {
   if (pinned.length === 0) {
     return (
       <div>
-        <PageHeader eyebrow="BioRepo" title="Compare" subtitle="The project's kept comparisons, and the scenarios pinned to line up side by side." />
+        <PageHeader eyebrow="BioRepo" title="Compare" subtitle="The project's saved comparisons, and the scenarios pinned to line up side by side." />
         <OwnerTabs tabs={BIOREPO_TABS} />
         <KeptComparisons />
         <EmptyState
@@ -130,8 +130,8 @@ function inputWords(i: RunInput): string {
     case 'assumption':
       return `assumption by ${i.by ?? 'nobody named'}: ${i.value == null ? '' : fmt(i.value, 4)}${u}${i.low != null && i.high != null ? `, range ${range(i.low, i.high)}` : ''}`;
     case 'artifact':
-      // A fermOS fit's value with its range, and what the basis says of it
-      // (§7.R): the run took this input from a kept artifact.
+      // A fermOS fit's value with its range, and what the basis says about it:
+      // the run took this input from a saved artifact.
       return `artifact ${i.by ?? ''}${i.value != null ? `: ${typeof i.value === 'number' ? fmt(i.value, 4) + u : i.value}` : ''}${i.low != null && i.high != null ? `, range ${range(i.low, i.high)}` : ''}${i.note ? `; ${i.note}` : ''}`.trim();
     case 'absent':
       return i.note ?? 'not in this run\u2019s basis';
@@ -143,9 +143,9 @@ function inputWords(i: RunInput): string {
 function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
   const [shelf, setShelf] = useState<FlowsheetInfo[]>([]);
   const [arts, setArts] = useState<Record<string, Artifact | string>>({});
-  // Each scenario's newest run on the service (§3.R, findings 8 and 21): a
-  // run made in another browser, by the API or by Postdoc is compared too;
-  // the run this browser kept stands in only where the service holds none.
+  // Each scenario's newest run on the service: a run made in another browser, by
+  // the API or by Postdoc is compared too; the run this browser kept is in only
+  // where the service has none.
   const [served, setServed] = useState<Record<string, Artifact | null>>({});
   const scenarioIds = scenarios.map((s) => s.id).join('|');
   useEffect(() => {
@@ -187,15 +187,15 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
     const got = served[scenario.id] ?? (runId ? arts[runId] : undefined);
     const art = got && typeof got !== 'string' ? got : null;
     const view = art ? runViewOfArtifact(art) : null;
-    const problem = typeof got === 'string' ? got : art && !view ? `${runId} is not a scenario run: it was kept by ${art.tool}.` : null;
+    const problem = typeof got === 'string' ? got : art && !view ? `${runId} is not a scenario run. It was made by ${art.tool}.` : null;
     return { scenario, flowsheetId, flowsheet: shelf.find((f) => f.id === flowsheetId) ?? null, runId, view, problem, asked: scenario.id in served };
   });
 
   const flowsheets = [...new Set(columns.map((c) => c.flowsheetId))];
   const basisOf = (c: Column) => c.flowsheet?.priceBasis ?? 'on the basis its flowsheet states';
-  // Each column's inputs carry its own flowsheet's names (§3.R, finding 16):
-  // two flowsheets share keys (titre, yield, productivity), so with more
-  // than one flowsheet a row is the key, and each cell names its input.
+  // Each column's inputs have its own flowsheet's names: two flowsheets share
+  // keys (titre, yield, productivity), so with more than one flowsheet a row is
+  // the key, and each cell names its input.
   const several = flowsheets.length > 1;
   const inputsOf = (c: Column) => (c.view ? runInputs(c.view, c.flowsheet) : []);
   const rowLabel = (k: string) => {
@@ -339,7 +339,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
                         </div>
                       </Tick>
                     ) : (
-                      <span className="text-ink-soft">{c.view ? 'No sample of this run could be held, so it has no price.' : '—'}</span>
+                      <span className="text-ink-soft">{c.view ? 'No sample in this run solved, so it has no price.' : '—'}</span>
                     )}
                   </td>
                 );

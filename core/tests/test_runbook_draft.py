@@ -1,6 +1,5 @@
-"""Postdoc drafts a runbook, and the service writes every number
-(OF-BLD-014 §9.2). The pool is test_tools' stand-in fixture; the evidence
-items are built here. Nothing here is a measurement."""
+"""Postdoc drafts a runbook, and the service writes every number. The pool is test_tools'
+stand-in fixture; the evidence items are built here. Nothing here is a measurement."""
 from __future__ import annotations
 
 import pytest
@@ -71,9 +70,9 @@ def test_a_rejected_record_does_not_enter_the_range(pool):  # noqa: F811
 def test_words_with_a_number_and_unknown_ids_are_refused(pool):  # noqa: F811
     s = seen_with(ev("ev-c", 0.593, figure="ceiling"))
     item = [DraftItem(label="Yield ceiling", evidenceId="ev-c")]
-    with pytest.raises(runbook_draft.DraftRefused, match="title holds a number"):
+    with pytest.raises(runbook_draft.DraftRefused, match="title contains a number"):
         build(pool, s, item, title="Reach 8 g/L")
-    with pytest.raises(runbook_draft.DraftRefused, match="holds a number"):
+    with pytest.raises(runbook_draft.DraftRefused, match="contains a number"):
         build(pool, s, [DraftItem(label="Titre above 5 g/L", evidenceId="ev-c")])
     with pytest.raises(runbook_draft.DraftRefused, match="no product"):
         runbook_draft.build("t", "nothing", STRAIN, item, [], s, pool, {PRODUCT}, {STRAIN})

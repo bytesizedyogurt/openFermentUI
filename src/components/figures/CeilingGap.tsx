@@ -1,15 +1,14 @@
-// What was reported, beside the most a reaction network allows (OF-BLD-014
-// §6.1). An EvidenceStrip of a yield field with each computed ceiling as a
-// dotted rule labelled with its model. The distance between the points and
-// the rules is the figure's whole message, so it prints no derived
-// percentage. A point above a rule is ringed, for a reviewer to check its
-// basis.
+// What was reported, alongside the most a reaction network allows. An
+// EvidenceStrip of a yield field with each computed ceiling as a dotted rule
+// labelled with its model. The distance between the points and the rules is
+// the figure's whole message, so it prints no derived percentage. A point
+// above a rule is ringed, for a reviewer to check its basis.
 import type { ComputedBasis, Provenance } from '@/lib/studies';
 import type { ExtractionRecord } from '@/lib/review';
 import { EvidenceStrip, toTable as stripTable, type EvidenceStripProps } from './EvidenceStrip';
 import type { FigureTable } from './FigureFrame';
 
-/** The two fixed sentences every ceiling carries (§6.3). */
+/** The two fixed sentences every ceiling carries. */
 export const CEILING_NOTES = [
   'A ceiling from flux balance analysis: the most product this reaction network can make from this feed, under the constraints listed. It has no time axis and no vessel.',
   'A genome-scale ceiling uses every reaction in the full reconstruction, including routes a living cell may never run at pace. A reported yield above the line is marked for a reviewer to check its basis.',

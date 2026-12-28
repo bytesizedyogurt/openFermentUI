@@ -1,13 +1,12 @@
-"""The stage 3 gate over Sci RAG Kit's demo corpus (execution prompt §10 stage 3).
+"""The stage 3 gate over Sci RAG Kit's demo corpus.
 
-Marked `lit`: the five demo documents (core/tests/fixtures/kit-demo/, CC0,
-fictional) are embedded with FastEmbed's model, as the service embeds, and
-held by a project; a second project holds two of them. Over them: the corpus
-is stored once and linked by each project, a search finds the passage that
-answers each of the kit's seed questions with its citation, an answer cites
-the document its evidence stands in, an extraction anchors in a demo
-document's passage and a reviewer's decision on it is accepted, and each
-project sees its own documents alone.
+Marked `lit`: the five demo documents (core/tests/fixtures/kit-demo/, CC0, fictional)
+are embedded with FastEmbed's model, as the service embeds, and held by a project; a
+second project has two of them. Over them: the corpus is stored once and linked by each
+project, a search finds the passage that answers each of the kit's seed questions with
+its citation, an answer cites the document its evidence is in, an extraction anchors in
+a demo document's passage and a reviewer's decision on it is accepted, and each project
+sees its own documents only.
 
 The model is the kit's MockLLM where one is asked: no key, no spend. The kit's
 rows are committed in the session's database, so the corpus is embedded
@@ -33,7 +32,7 @@ pytestmark = pytest.mark.lit
 DEMO = Path(__file__).parent / "fixtures" / "kit-demo"
 HERE = "test-project"
 THERE = "other-project"
-# The second project holds these two alone.
+# The second project has these two only.
 THEIRS = ("Small-Scale Gasification of Walnut Shells and Orchard Chips",
           "Anaerobic Digestion of Crop Residues: A Working Primer")
 

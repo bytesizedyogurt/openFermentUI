@@ -1,4 +1,4 @@
-"""The unit engine agrees with the browser (OF-BLD-012 §5.3).
+"""The unit engine agrees with the browser.
 
 `core/tests/fixtures/units.json` is not written by hand. `scripts/
 export-unit-fixtures.ts` runs the TypeScript engine over a fixed set of inputs
@@ -131,7 +131,7 @@ def test_an_unknown_unit_is_an_error_not_a_guess():
 def test_every_ontology_field_has_a_canonical_unit_the_engine_knows():
     for field_id, d in tables()["ontology"].items():
         if d["categorical"]:
-            # A string carries no unit.
+            # A string has no unit.
             assert d["canonicalUnit"] == "", f"{field_id}: categorical, yet carries a unit"
             continue
         assert normalize(d["canonicalUnit"]) is not None, (
@@ -154,8 +154,8 @@ def test_to_canonical_refuses_across_families_with_the_reason():
 
 
 def test_to_canonical_refuses_a_categorical_field(monkeypatch):
-    # The record fields hold no categorical field at present (alpha 2.0,
-    # ADR-010), so the test hands the engine one of its own.
+    # The record fields have no categorical field at present (alpha 2.0, ADR-010),
+    # so the test hands the engine one of its own.
     from openferment_core import units
 
     real = units.tables()
@@ -193,8 +193,8 @@ def test_the_polymer_aliases_normalise_into_their_own_families():
 
 
 def test_the_fields_carry_no_range_and_the_four_families():
-    # alpha 2.0 (ADR-010): a field definition holds no plausibility range,
-    # and the casein and PHA programs' families left with their programs.
+    # alpha 2.0 (ADR-010): a field definition has no plausibility range, and the
+    # casein and PHA programs' families left with their programs.
     ontology = tables()["ontology"]
     assert ontology and not any("range" in d for d in ontology.values())
     assert {d["family"] for d in ontology.values()} == {"expression", "cultivation", "downstream", "kinetics"}
@@ -212,7 +212,7 @@ KINETICS = {
     "ethanol_lp_alpha": "g g⁻¹",
     "ethanol_lp_beta": "g g⁻¹ h⁻¹",
     "ethanol_mesp": "USD gal⁻¹",
-    # OF-BLD-020 §3.2: the oxygen and maintenance fields fermOS's simulations read.
+    # The oxygen and maintenance fields fermOS's simulations read.
     "maintenance_coefficient": "g g⁻¹ h⁻¹",
     "biomass_yield_oxygen": "g g⁻¹",
     "specific_oxygen_uptake": "mmol g⁻¹ h⁻¹",
@@ -295,11 +295,11 @@ def test_a_kinetic_value_anchors_on_its_sentence():
 
 
 # Definitions reach the extraction model verbatim (extract.ontology_for_prompt),
-# so a numeral in one is a number set in front of a model asked to find
-# numbers. Read by Rule 1's own detector for its digit form, a numeral outside
-# an identifier token: CK2 and cw15 are names. Its word numbers are not held
-# here, because "half" in a half-saturation constant and "first" in a
-# first-order rate are what those fields mean. Every field holds none.
+# so a numeral in one is a number set in front of a model asked to find numbers.
+# Read by Rule 1's own detector for its digit form, a numeral outside an
+# identifier token: CK2 and cw15 are names. Its word numbers are not held here,
+# because "half" in a half-saturation constant and "first" in a first-order rate
+# are what those fields mean. Every field has none.
 DEFINITIONS_WITH_NUMERALS: set[str] = set()
 
 
@@ -350,7 +350,7 @@ def test_a_percent_weight_per_volume_is_grams_per_hundred_millilitres():
 
 @pytest.mark.parametrize("raw", ["g/gal", "gal/g", "g/gmol", "gmol/g", "g gal-1", "gal g-1", "g/gallon", "gpm/gpm", "g/gpm"])
 def test_a_label_joined_to_its_gram_never_completes_a_unit_word(raw):
-    # H3-08: 'gal', 'gmol' and 'gpm' are units of their own; 0.45 g/gal is no yield.
+    # 'gal', 'gmol' and 'gpm' are their own units; 0.45 g/gal is no yield.
     assert normalize(raw) is None
     with pytest.raises(UnitError):
         convert(1.0, raw, "g g⁻¹")
@@ -358,7 +358,7 @@ def test_a_label_joined_to_its_gram_never_completes_a_unit_word(raw):
 
 @pytest.mark.parametrize("raw", ["Mg", "MG", "ML", "Mm", "MM", "S", "G", "MG/L", "G/L"])
 def test_a_letter_case_that_carries_an_si_prefix_is_never_folded(raw):
-    # H3-07: a megagram is no milligram, a siemens no second.
+    # A megagram is no milligram, a siemens no second.
     assert normalize(raw) is None
     with pytest.raises(UnitError):
         convert(1.0, raw, "kg")
@@ -370,5 +370,5 @@ def test_a_lone_m_is_the_molar_and_mm_the_millimolar():
 
 @pytest.mark.parametrize("greek, micro", [("\u03bcg/mL", "µg/mL"), ("\u03bcL", "µL"), ("\u03bcM", "µM")])
 def test_greek_mu_reads_as_the_micro_sign(greek, micro):
-    # H3-16: every micro key is spelled with U+00B5; a paper may write U+03BC.
+    # Every micro key is spelled with U+00B5; a paper may write U+03BC.
     assert normalize(greek) is not None and normalize(greek) == normalize(micro)

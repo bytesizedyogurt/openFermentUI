@@ -1,5 +1,5 @@
 /**
- * Guild's competence engine and its slice of the store (OF-BLD-013 §1.3).
+ * Guild's competence engine and its slice of the store.
  *
  *   pnpm check:guild
  *
@@ -15,24 +15,18 @@
  *      invented people the app never shows): every entry in it is one the
  *      service's rules would accept, and the people it was written to show
  *      at a level come out at that level;
- *   3. the store: writes made with the service down are kept and marked
- *      pending, the store holds no invented team of its own, and
- *      `syncGuild` posts people, then entries, then withdrawals, and drops
- *      what the service refuses; a reset of this browser's data keeps the
- *      project's skills and protocols, which the service keeps;
- *   4. a run (OF-BLD-013 §2): completing a step writes a run alone, a
- *      supervised run or a deviation, once per step, for whoever is the
- *      operator at the time.
+ *   3. the store: writes made with the service down are saved and marked pending, the store has no invented team of
+ *      its own, and `syncGuild` posts people, then entries, then withdrawals, and drops what the service refuses; a
+ *      reset of this browser's data keeps the project's skills and protocols, which the service keeps;
+ *   4. a run: completing a step writes a run alone, a supervised run or a deviation, once per step, for whoever is
+ *      the operator at the time.
  *
- * Parts 5 to 10 follow the same pattern for lessons, the path, what the
- * reviews found, practice, enforce mode, and checks (§5.4): the ranking on
- * the ladder team, what a person may see, and the service's moves. The
- * bench's rules are the service's (checks.py, core/tests/test_checks.py).
- * Part 12 holds a skill kept in the skill catalogue with no policy, which
- * Guild rates nobody on (alpha 2.2 E.12; competence.unrated on the service).
- * Part 13 holds a protocol's deposition after a reload: its record takes it
- * up again at its protocol's run, staged or running, or closes it (store
- * `benchOf`, `resumeDeposition`).
+ * Parts 5 to 10 follow the same pattern for lessons, the path, what the reviews found, practice, enforce mode, and
+ * checks: the ranking on the ladder team, what a person may see, and the service's moves. The bench's rules are the
+ * service's (checks.py, core/tests/test_checks.py). Part 12 has a skill saved in the skill catalogue with no policy,
+ * which Guild rates nobody on (competence.unrated on the service). Part 13 has a protocol's deposition after a
+ * reload: its record takes it up again at its protocol's run, staged or running, or closes it (store `benchOf`,
+ * `resumeDeposition`).
  *
  * Runs with no service and no network: the service is a stub `fetch` here.
  */
@@ -157,7 +151,7 @@ check('a prerequisite below Supervised holds a skill at Learning', held.level ==
 F.push(ev('p-ann', 'SK-OD', 'knowledge', '2026-09-01'), ev('p-ann', 'SK-DCW', 'knowledge', '2026-09-01'));
 check('with both prerequisites at Supervised it moves up', level(F, 'p-ann', 'SK-FACTOR').level === 2);
 
-// §3.1 — a lesson passed is knowledge nobody signed.
+// A lesson passed is knowledge nobody signed.
 const lessonPassed = (personId: string, skillId: string, ref: string) =>
   ev(personId, skillId, 'knowledge', '2026-09-03', { observerId: null, source: { kind: 'lesson', ref } });
 const K: GuildEvidence[] = [lessonPassed('p-tom', 'SK-DCW', 'l6-1')];
@@ -221,9 +215,8 @@ check('the sample lead is a lead and is added by nobody', sample.people.find((p)
 const s = () => useStore.getState();
 
 async function main() {
-  // The store holds the test skills and the protocols they tag: the authored
-  // catalogue left with the seed (ADR-010).
-  // A project is open: each project keeps its own ledger, and the store refuses a Guild write with none.
+  // The store has the test skills and the protocols they tag: the authored catalogue left with the seed (ADR-010). A
+  // project is open: each project stores its own ledger, and the store refuses a Guild write with none.
   useStore.setState({ serviceUp: false, skills: SKILLS, protocols: TEST_PROTOCOLS, projectId: 'check-guild' });
   const lead = await s().guildAddPerson({ name: 'Ada Lead', title: 'Lead', role: 'lead', joinedAt: '2026-01-01' });
   check('the first person is added by nobody and becomes who is signing', lead?.addedBy === null && s().guildActingId === lead?.id);
@@ -279,7 +272,7 @@ async function main() {
     posted,
   );
   check('afterwards the service ledger is the truth and nothing is pending', s().guild.people.length === 1 && s().guildPending.length === 0 && s().guildPendingWithdrawals.length === 0);
-  check('the refusal is said out loud', s().toasts.some((t) => t.kind === 'error' && /refused 1 Guild change/.test(t.text)));
+  check('the refusal is said out loud', s().toasts.some((t) => t.kind === 'error' && /rejected 1 Guild change/.test(t.text)));
 
   // With the service down, so the reset's own sync does not race what follows.
   useStore.setState({ serviceUp: false });
@@ -291,7 +284,7 @@ async function main() {
     [s().skills.length, s().protocols.length],
   );
 
-  // ── 4. a run writes to the ledger (OF-BLD-013 §2) ───────────────────
+  // ── 4. a run writes to the ledger ───────────────────
   useStore.setState({
     serviceUp: false,
     skills: SKILLS,
@@ -333,23 +326,22 @@ async function main() {
   await s().recordStepForGuild(seed, 's6');
   check('a step that needs no skill writes nothing', s().guild.evidence.length === untagged);
   check('every run entry is one the service would accept, as far as the browser can tell', s().guild.evidence.filter((e) => e.source.kind === 'deposition').every((e) => offlineRefusal(e, s().guild) === null));
-  // §5.5 — a held step can be skipped, and the skip goes on the operator's ledger.
+  // A held step can be skipped, and the skip goes on the operator's ledger.
   s().setRunOperator(runId, 'p-tom');
   const beforeSkip = s().guild.evidence.length;
   const skipped = await s().recordHeldSkipForGuild(runId, 'o6', 'Not applicable to this batch', 'held for a cosigner');
   const skipEntries = s().guild.evidence.slice(beforeSkip);
   check(
     'skipping a held step writes a deviation per skill it needs, with the reason and the hold',
-    skipped === skipEntries.length && skipped > 0 && skipEntries.every((e) => e.kind === 'deviation' && e.personId === 'p-tom' && e.observerId === null && /skipped while held \(held for a cosigner\)[\s\S]*Not applicable/.test(e.raw)),
+    skipped === skipEntries.length && skipped > 0 && skipEntries.every((e) => e.kind === 'deviation' && e.personId === 'p-tom' && e.observerId === null && /skipped while blocked \(held for a cosigner\)[\s\S]*Not applicable/.test(e.raw)),
     skipEntries.map((e) => e.raw),
   );
   check('and only once for the step', (await s().recordHeldSkipForGuild(runId, 'o6', 'again', 'held')) === 0);
   check('a held skip is an entry the service would accept', skipEntries.every((e) => offlineRefusal(e, s().guild) === null));
 
-  // ── 5. a lesson passed writes to the ledger (OF-BLD-013 §3.2) ───────
-  // The lessons are the project's lesson catalogue (alpha 2.2 E.12): two test
-  // entries on the test skills, the authored lessons having left with the seed
-  // (ADR-010). A lesson shows passed from the ledger alone.
+  // ── 5. a lesson passed writes to the ledger ───────
+  // The lessons are the project's lesson catalogue: two test entries on the test skills, the authored lessons having
+  // left with the seed (ADR-010). A lesson shows passed from the ledger only.
   const lessonOf = (id: string, name: string, skills: string[]): Lesson => ({
     kind: 'lesson',
     id,
@@ -410,7 +402,7 @@ async function main() {
     !('learnProgress' in s()) && !('completeLesson' in s()) && !('modules' in s()),
   );
 
-  // ── 6. a person's path (OF-BLD-013 §3.3) ────────────────────────────
+  // ── 6. a person's path ────────────────────────────
   const PATH_PEOPLE = [person('p-lead', 'lead'), person('p-ann'), person('p-tom')];
   const lessonsFor = { 'SK-OD': [{ id: 'l-a' }, { id: 'l-b' }] } as Record<string, { id: string }[]>;
   const stepFor = (entries: GuildEvidence[], skillId: string, extra: { soon?: string[]; today?: string } = {}) => {
@@ -460,7 +452,7 @@ async function main() {
   const firstRoutine = ranked.findIndex((i) => i.skill.criticality !== 'critical');
   check('then critical skills before the rest', firstRoutine > 0 && ranked.slice(firstRoutine).every((i) => i.skill.criticality !== 'critical'));
 
-  // ── 7. what the review found (OF-BLD-013 §3.4) ─────────────────────
+  // ── 7. what the review found ─────────────────────
   const R_PEOPLE = [person('p-lead', 'lead'), person('p-ann'), person('p-tom'), person('p-qa', 'auditor')];
   const reset7 = (extra: Partial<Parameters<typeof useStore.setState>[0]> = {}) =>
     useStore.setState({
@@ -511,7 +503,7 @@ async function main() {
   const o3entries = s().guild.evidence.filter((e) => e.source.stepId === 'o3');
   check(
     'a run alone the service refuses is kept as a deviation, so the step leaves its mark',
-    dev7 === 1 && o3entries.length === 1 && o3entries[0].kind === 'deviation' && /refused it as a run alone/.test(o3entries[0].raw),
+    dev7 === 1 && o3entries.length === 1 && o3entries[0].kind === 'deviation' && /rejected it as a run alone/.test(o3entries[0].raw),
     o3entries.map((e) => [e.kind, e.raw]),
   );
 
@@ -556,9 +548,9 @@ async function main() {
     s().guildPending,
   );
   {
-    // An owed change to a person the service holds is sent unless the service carries it: its copy says the same,
-    // or holds a change made at or after this one (the service keeps a change's own time, guild.py `_change_time`);
-    // a copy held as an add alone carries no change; an add the service holds is the service's (H7-01).
+    // An unsent change to a person the service has is sent unless the service carries it: its copy says the same, or
+    // has a change made at or after this one (the service stores a change's own time, guild.py `_change_time`); a
+    // copy held as an add alone has no change; an add the service has is the service's.
     const annThere = server7.people.find((x) => x.id === 'p-ann')!;
     const peopleThere = server7.people;
     const syncAnn = async (ann: GuildPerson) => {
@@ -574,11 +566,12 @@ async function main() {
     check('an owed change to a person the service holds an older copy of is sent', await syncAnn(changed('Senior', '2026-10-10T00:00:00Z')), posts7);
     server7.people = peopleThere.map((x) => (x.id === 'p-ann' ? { ...x, title: 'Principal', updatedBy: 'p-lead', updatedAt: '2026-10-11T00:00:00Z' } : x));
     check('an owed change older than the change the service holds is not sent over it', !(await syncAnn(changed('Senior', '2026-10-10T00:00:00Z'))), posts7);
-    // The service keeps a change's own time (guild.py `_change_time`): an earlier change sent first still reads as earlier.
+    // The service stores a change's own time (guild.py `_change_time`): an earlier change sent first still reads as
+    // earlier.
     server7.people = peopleThere.map((x) => (x.id === 'p-ann' ? { ...x, title: 'Senior', updatedBy: 'p-lead', updatedAt: '2026-10-10T10:00:00Z' } : x));
     check('an owed change made after the change the service holds is sent', await syncAnn(changed('Principal', '2026-10-10T10:05:00Z')), posts7);
     check('an owed add of a person the service already holds is not sent again', !(await syncAnn(changed('Other', null, null))), posts7);
-    // The service holds the person as an add alone, which arrived after the change was made: the change follows the add.
+    // The service has the person as an add only, which arrived after the change was made: the change follows the add.
     server7.people = peopleThere.map((x) => (x.id === 'p-ann' ? { ...x, title: 'First', updatedBy: null, updatedAt: null, addedAt: '2026-10-12T00:00:00Z' } : x));
     check('an owed change to a person the service holds as an add alone is sent', await syncAnn(changed('Senior', '2026-10-10T00:00:00Z')), posts7);
     // The service takes the change, then stops answering before the page reads the ledger again: the page shows the
@@ -629,7 +622,7 @@ async function main() {
   }
 
 
-  // ── 8. practice (OF-BLD-013 §4.3) ───────────────────────────────────
+  // ── 8. practice ───────────────────────────────────
   const closedSession = (personId: string | null, evidenceId: string | null): PracticeSession => ({
     id: 'pt-check-1',
     scenarioId: 'ps-check-1',
@@ -659,7 +652,7 @@ async function main() {
   await s().practiceClosed({ ...closedSession('p-tom', 'e-practice-from-service'), id: 'pt-check-2' }, 'A reading above the range');
   check('a session the service put on the ledger is fetched back', s().guild.evidence.some((e) => e.id === 'e-practice-from-service'));
 
-  // ── 9. enforce mode (OF-BLD-013 §5.1) ───────────────────────────────
+  // ── 9. enforce mode ───────────────────────────────
   const CIP = SKILL_BY_ID['SK-CIP'];
   check('SK-CIP is critical and SK-OD routine, as this part assumes', CIP.criticality === 'critical' && SKILL_BY_ID['SK-OD'].criticality === 'routine');
   check('a ledger with no policy reads with the default: routine advised, critical enforced', JSON.stringify(policyOf({})) === JSON.stringify(DEFAULT_POLICY) && DEFAULT_POLICY.criticalGate === 'enforce' && DEFAULT_POLICY.routineGate === 'advise');
@@ -704,7 +697,7 @@ async function main() {
   const audited = { ...ev('p-tom', 'SK-OD', 'witnessed', TODAY), observerId: 'p-qa' };
   check('the offline fallback refuses an auditor as observer', offlineRefusal(audited, ledger(R_PEOPLE))?.rule === 'authority');
 
-  // ── 10. checks: the queue and the bench (OF-BLD-013 §5.4) ───────────
+  // ── 10. checks: the queue and the bench ───────────
   //
   // The ranking runs in the engine, here on the ladder team built in memory;
   // every move on a check is a post to the service, whose rules decide it
@@ -751,7 +744,7 @@ async function main() {
   await s().loadChecks();
   check('an answer with no list of checks is no answer about checks', s().checks === null);
 
-  // ── 11. a check proposed on Home follows the check rules (OF-BLD-016 §1.R) ──
+  // ── 11. a check proposed on Home follows the check rules ──
   // A model's proposal to check a person shows where the check would: to the
   // lead and assessors, never to the person it names. Every other proposal
   // shows to everyone. (The sample team it once also hid from left the
@@ -774,7 +767,7 @@ async function main() {
     check('carrying out a check proposal needs who is acting, and a lock does not', needsActing(checkP) && !needsActing(lockP));
   }
 
-  // ── 12. a skill kept with no policy (alpha 2.2 E.12) ────────────────
+  // ── 12. a skill saved with no policy ────────────────
   // The skills are the project's skill catalogue, and an entry there may keep
   // no policy. Guild rates nobody on such a skill, as competence.py does
   // (competence.unrated), and competence-unrated.json holds the two equal.
@@ -894,7 +887,7 @@ async function main() {
     const was = protocol.versions.find((v) => (v.steps ?? []).length > 0) ?? protocol.versions[0];
     const steps = was.steps ?? [];
     const target = steps[steps.length - 1];
-    // A version that changes one step's skills alone, as the editor's skill picker makes one.
+    // A version that changes one step's skills only, as the editor's skill picker makes one.
     const skillsOnly = { ...was, version: `${was.version}.1`, steps: steps.map((st) => (st.id === target.id ? { ...st, skills: [...(st.skills ?? []), 'SK-PLACEHOLDER'] } : st)) };
     const diff = diffVersions(was, skillsOnly);
     const changed = diff.steps.filter((d) => d.kind === 'modified');

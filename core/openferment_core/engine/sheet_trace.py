@@ -116,7 +116,7 @@ class Draft:
     gap: TraceGap | None = None
     basis: list[tuple[str, str]] = field(default_factory=list)
     params: set[str] = field(default_factory=set)
-    # refs this value rests on beyond the operands listed
+    # refs this value depends on beyond the operands listed
     deps: set[str] = field(default_factory=set)
     # whether a scenario's inputs are looked for behind the operands
     follow: bool = True
@@ -563,8 +563,8 @@ MODELS = {"IdealMixture(include_excess_energies=False)": "ideal mixing with no e
 
 
 def model_words(name: str) -> str:
-    """A class of the simulator's as a reader says it: DortmundActivityCoefficients is "activity coefficients by the
-    Dortmund method", and one with no words of its own is spelled out. A name of another shape stays as the file writes it."""
+    """A class of the simulator's as a reader says it: DortmundActivityCoefficients is "activity coefficients by the Dortmund
+    method", and one with no words of its own is spelled out. A name of another shape stays as the file writes it."""
     m = _CLASS.fullmatch(name.strip())
     if name.strip() in MODELS or m is None:
         return MODELS.get(name.strip(), name)
@@ -589,7 +589,7 @@ def _property_basis(read: Read, s: Stream) -> list[tuple[str, str]]:
 
 
 def _given(read: Read, param: str, ref: str, words: str, query: str, default_words: str | None = None) -> Draft:
-    """A value that was put in: by whom, where the run says, and what stands behind it."""
+    """A value that was put in: by whom, where the run says, and what is behind it."""
     if param in read.params:
         spec, v = read.params[param]
         origin = _param_origin(read, param)
@@ -658,7 +658,7 @@ def _area_relation(read: Read, u: Unit, against: float, eta: float = 1.0) -> Rel
 
 
 def _outlet_held(read: Read, u: Unit) -> list[Op]:
-    """The outlet temperature a unit was told to hold, when its outlet stands at it."""
+    """The outlet temperature a unit was told to hold, when its outlet is at it."""
     ref = f"unit:{u.id}:input.T"
     v = read.values.get(ref)
     if v is None or len(u.outs) != 1 or not _near(number(v.value), read.streams[u.outs[0]].get("temperature", "K")):
@@ -1383,8 +1383,8 @@ def rests_on(read: Read, ref: str) -> set[str]:
 
 
 def follows(read: Read, ref: str, parent: str | None) -> bool:
-    """Whether what stands behind a value is looked through, met from `parent`. What a facility supplies rests on every
-    unit that draws on it, and stops the way, except where the facility gives that heat on and `parent` is what it gives."""
+    """Whether what is behind a value is looked through, met from `parent`. What a facility supplies depends on every unit
+    that draws on it, and stops the way, except where the facility gives that heat on and `parent` is what it gives."""
     if draft(read, ref).follow:
         return True
     node, _, agent = ref.partition(":utility.")
@@ -1393,9 +1393,8 @@ def follows(read: Read, ref: str, parent: str | None) -> bool:
 
 
 def inputs_of(read: Read, ref: str) -> set[str]:
-    """The run parameters a value rests on by steps that close: its own, and
-    those behind its operands. A stream's balance is not followed: it joins a
-    flow to its neighbours and says nothing of what set it."""
+    """The run parameters a value depends on by steps that close: its own, and those behind its operands. A stream's
+    balance is not followed: it joins a flow to its neighbours and says nothing about what set it."""
     out: set[str] = set()
     seen: set[str] = set()
     todo: list[tuple[str, str | None]] = [(ref, None)]

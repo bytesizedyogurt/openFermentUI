@@ -1,16 +1,12 @@
 """fermOS fits what a run measured, and simulates a run
 from its sources.
 
-THE RULE, AS OF-BLD-020 D1 AMENDS IT. A *fit* takes only a deposition's
-measured series: the page sends a deposition's own readings, the way
-Practice sends runs, and the service fits them and keeps the fit as an
-artifact. The project keeps its depositions as rows (project_state.py); a
-fit takes the readings the page sends, and each fit's basis says so (§7.R;
-its note is hashed into the fit's id, and keeps its alpha 1.0 words). A *simulation* (kinetics.py's model families) may take its
-parameters from records through the aggregate gate, a fit or forecast, a
-kept simulation, a named person's assumption or a stated convention, each
-named in its basis, and its provenance is basis_provenance over them
-(BINDING below).
+THE RULE, AS OF-BLD-020 D1 AMENDS IT. A *fit* takes only a deposition's measured series: the page sends a deposition's own
+readings, the way Practice sends runs, and the service fits them and keeps the fit as an artifact. The project stores its
+depositions as rows (project_state.py); a fit takes the readings the page sends, and each fit's basis says so (its note is
+hashed into the fit's id, and keeps its alpha 1.0 words). A *simulation* (kinetics.py's model families) may take its parameters
+from records through the aggregate gate, a fit or forecast, a saved simulation, a named person's assumption or a stated
+convention, each named in its basis, and its provenance is basis_provenance over them (BINDING below).
 
 GROWTH FIT. For a biomass series of four or more readings: least squares of
 ln X on t over every contiguous window of four or more readings. Among the
@@ -34,14 +30,14 @@ scaling each series' residuals by its range and the second by its own
 scatter from the first. The covariance comes from the Jacobian and the
 residual variance, the intervals from Student's t.
 
-THE NOISE ASSUMPTION. Each series scatters by a constant amount. Where an
-assay scatters in proportion to its reading, the intervals at the high end
-come out too narrow; the screen says so beside every interval.
+THE NOISE ASSUMPTION. Each series scatters by a constant amount. Where an assay scatters
+in proportion to its reading, the intervals at the high end come out too narrow; the
+screen says so alongside every interval.
 
-WHAT THE MODEL IS. It holds no nutrient: Xmax stands for whatever stopped
-growth in that run, so a fit describes that medium. It is `logistic_v0`
-(LOGISTIC), a fit family only: a kinetic fit names its model, and one kept
-before OF-BLD-020 names none and reads as logistic_v0.
+WHAT THE MODEL IS. It has no nutrient: Xmax stands for whatever stopped growth in that
+run, so a fit describes that medium. It is `logistic_v0` (LOGISTIC), a fit family only:
+a kinetic fit names its model, and one saved before OF-BLD-020 names none and reads as
+logistic_v0.
 
 A FAMILY FIT. `fit(..., family="batch_v1")` fits kinetics.py's batch family
 to the same series on least_squares (Family.fit), starting from the logistic
@@ -51,57 +47,50 @@ conventions named in the basis (no death, no maintenance, Ki and Pmax off,
 anaerobic). It keeps a `kinetic_fit` whose `model` is the family; with no
 biomass series μmax is reported unidentified.
 
-THE GAUGE. With no biomass series the
-scale of the cells is free: X0, Yx/s, α and β are known only together. The
-fit holds X0 at a gauge, X0_GAUGE, named as a convention in its basis, and
-keeps it among its parameters (identified false, said a gauge), so a
-simulation started from the fit starts from it and reproduces the run. A
-person who gives the run's own X0 in its place gets Yx/s multiplied and α
-and β divided by X0 over the gauge, each one's source saying so: the sugar
-and product are the fit's, the cells the person's scale. Each parameter the
-fit reports unidentified carries why (FitParam.unidentifiedBy), and every
-reader says that reason, never one the interval beside it contradicts.
+THE GAUGE. With no biomass series the scale of the cells is free: X0, Yx/s, α and β are
+known only together. The fit has X0 at a gauge, X0_GAUGE, named as a convention in its
+basis, and keeps it among its parameters (identified false, said a gauge), so a
+simulation started from the fit starts from it and reproduces the run. A person who
+gives the run's own X0 in its place gets Yx/s multiplied and α and β divided by X0 over
+the gauge, each one's source saying so: the sugar and product are the fit's, the cells
+the person's scale. Each parameter the fit reports unidentified carries why
+(FitParam.unidentifiedBy), and every reader says that reason, never one the interval
+alongside it contradicts.
 
-BINDING. `bind_parameters` gives each spec its value
-by its `sourceRule`, in order: the parameter of the fit a person chose (a
-`kinetic_fit` of the same family, or a `logistic_v0` fit or its forecast for
-what it carries: μ, α, β, the start values, and Yp/s through its forecast as
-`proforma.fit_info` reads it), with its interval and whether its run
-identified it; the records of each `record:<field>` entry in the evidence
-pool, through Proforma's aggregate gate and its statistic (binding.py, moved
-there from proforma.py) and units.py into the spec's unit, held to the strain
-chosen (its aliases) or to every strain, and to the sugar
-(kinetics.CARBON_RULE says which fields are held otherwise,
-kinetics.STRAIN_FREE which no strain sets, and kinetics.PRODUCT_OWN which are
-one product's own); a kept simulation's value when the request starts from
-one; then a named person's override, which wins over all of them
-(params.resolve); then the spec's stated convention. A parameter with none
-waits, and a run refuses naming it and the field that would bind it. Every
-record that is left out is counted and said: another strain or none, no
-carbon source or another one, a unit units.py cannot convert.
+BINDING. `bind_parameters` gives each spec its value by its `sourceRule`, in order: the
+parameter of the fit a person chose (a `kinetic_fit` of the same family, or a
+`logistic_v0` fit or its forecast for what it carries: μ, α, β, the start values, and
+Yp/s through its forecast as `proforma.fit_info` reads it), with its interval and
+whether its run identified it; the records of each `record:<field>` entry in the
+evidence pool, through Proforma's aggregate gate and its statistic (binding.py, moved
+there from proforma.py) and units.py into the spec's unit, held to the strain chosen
+(its aliases) or to every strain, and to the sugar (kinetics.CARBON_RULE says which
+fields are held otherwise, kinetics.STRAIN_FREE which no strain sets, and
+kinetics.PRODUCT_OWN which are one product's own); a saved simulation's value when the
+request starts from one; then a named person's override, which wins over all of them
+(params.resolve); then the spec's stated convention. A parameter with none waits, and a
+run refuses naming it and the field that would bind it. Every record that is left out is
+counted and said: another strain or none, no carbon source or another one, a unit
+units.py cannot convert.
 
-NAMED RECORDS. A request may bind a parameter to
-exactly the records it names (`recordsByParam`, spec key to record ids):
-what Postdoc's `fermos_simulate` sends, ids and never values. Each must be
-in the evidence pool, a record of a field the spec binds from, through the
-aggregate gate, and convert into the spec's unit; one
-that is not refuses the request, naming it and why. They bind ahead of a fit
-or a kept simulation (a person's override still wins), their value is the
-same statistic, the basis names each as a `record` input, and `<key> origin`
-says they were named (`NAMED`); `records of` speaks only of the records the
-rule found.
+NAMED RECORDS. A request may bind a parameter to exactly the records it names
+(`recordsByParam`, spec key to record ids): what Postdoc's `fermos_simulate` sends, ids
+and never values. Each must be in the evidence pool, a record of a field the spec binds
+from, through the aggregate gate, and convert into the spec's unit; one that is not
+refuses the request, naming it and why. They bind ahead of a fit or a saved simulation
+(a person's override still wins), their value is the same statistic, the basis names
+each as a `record` input, and `<key> origin` says they were named (`NAMED`); `records
+of` speaks only of the records the rule found.
 
-SIMULATION. `simulate(SimulationRequest)` binds a family's specs
-(bind_parameters), refuses in words naming every parameter that waits and
-what would bind it, integrates (kinetics.py), and keeps one
-`fermos.simulation` artifact (`SIMULATION`), and one runs row of the
-kinetics engine beside it (fermos_engine.py; alpha 2.2 D3): the parameters and start values
-with their sources, the time course by state, OUR(t), the end state, the
-hour the sugar runs out, the harvest, the mass balance, Yp/s beside the
-newest stored geneOS ceiling of the strain's host models (read, never
-clamped), and its flags. `harvest(artifact, hour)` reads one's broth at an
-hour from the series it keeps: never integrated
-again, nothing kept; pureOS's simulation inlet reads through it.
+SIMULATION. `simulate(SimulationRequest)` binds a family's specs (bind_parameters), refuses
+with a message naming every parameter that waits and what would bind it, integrates
+(kinetics.py), and keeps one `fermos.simulation` artifact (`SIMULATION`), and one runs row
+of the kinetics engine alongside it (fermos_engine.py): the parameters and start values
+with their sources, the time course by state, OUR(t), the end state, the hour the sugar
+runs out, the harvest, the mass balance, Yp/s alongside the newest stored geneOS ceiling of
+the strain's host models (read, never clamped), and its flags. `harvest(artifact, hour)`
+reads one's broth at an hour from the series it keeps: never integrated again, nothing
+kept; pureOS's simulation inlet reads through it.
 """
 from __future__ import annotations
 
@@ -150,15 +139,15 @@ from .models import (
 
 GROWTH, KINETIC = "growth_fit", "kinetic_fit"
 VERSION = "fermos-1"
-# A kinetic fit names its model since OF-BLD-020 §3.1, so its output changed
-# shape: one kept under fermos-1 is stale, and reads as logistic_v0.
+# A kinetic fit names its model, so its output changed shape: one saved under
+# fermos-1 is stale, and reads as logistic_v0.
 KINETIC_VERSION = "fermos-2"
 # The closed-form logistic fit below: a fit family only, not in
 # kinetics.FAMILIES.
 LOGISTIC = "logistic_v0"
 
-# Conventions (E.1): the shortest window a growth rate is read over, the
-# fewest readings a kinetic fit takes, and the interval's coverage.
+# Conventions: the shortest window a growth rate is read over, the fewest
+# readings a kinetic fit takes, and the interval's coverage.
 MIN_WINDOW = 4
 MIN_KINETIC = 5
 CONFIDENCE = 0.95
@@ -172,7 +161,7 @@ NOTES = [
 
 
 class FitRefused(ValueError):
-    """The request cannot be fitted, in words."""
+    """The request cannot be fitted, with the reason."""
 
 
 # ── the growth fit ─────────────────────────────────────────────────────
@@ -258,7 +247,7 @@ def kinetic_fit(series: list[FermosSeries], growth: GrowthFit | None = None) -> 
     if xb.max() <= 0:
         return KineticFit(reason="every biomass reading is at or below zero")
 
-    # 1. The biomass curve alone.
+    # 1. Only the biomass curve.
     x0_0 = max(float(xb[0]), float(xb.max()) * 1e-3, 1e-9)
     mu_0 = growth.mu.value if growth and growth.mu else max(math.log(max(xb.max(), x0_0 * 1.01) / x0_0) / max(np.ptp(tb), 1e-9), 1e-3)
     xmax_0 = float(xb.max()) * 1.05
@@ -354,7 +343,7 @@ def kinetic_fit(series: list[FermosSeries], growth: GrowthFit | None = None) -> 
                       series=[s for _, s in present])
 
 
-# ── artifacts (E.5) ────────────────────────────────────────────────────
+# ── artifacts ────────────────────────────────────────────────────
 
 
 def _inputs(deposition_id: str, series: list[FermosSeries]) -> list[BasisInput]:
@@ -400,7 +389,7 @@ artifacts.register(GROWTH, VERSION, _run_growth)
 artifacts.register(KINETIC, KINETIC_VERSION, _run_kinetic)
 
 
-# ── a kinetics family fitted to a run (OF-BLD-020 §3.1) ────────────────
+# ── a kinetics family fitted to a run ────────────────
 
 G_L = kinetics.G_L
 # The fit families: the logistic, and the kinetics families a deposition's
@@ -423,10 +412,10 @@ FIT_HELD = (
 # With no biomass series these scale with X0 (X → cX, Yx/s → cYx/s,
 # α → α/c, β → β/c leaves S and P unchanged when kd and m are held at zero).
 SCALED_WITH_X = ("yxs", "alpha", "beta")
-# What a simulation started from a family fit takes from it as the fit held
-# it (OF-BLD-020 §3.R, finding 4): every held term that shapes X, S or P, so
-# the simulation is the model that was fitted (with Pmax off, nothing waits
-# for one). Yx/o and mO shape only the oxygen uptake, which no fit reads.
+# What a simulation started from a family fit takes from it as the fit had it:
+# every held term that shapes X, S or P, so the simulation is the model that
+# was fitted (with Pmax off, nothing waits for one). Yx/o and mO shape only the
+# oxygen uptake, which no fit reads.
 HELD_INTO_SIMULATION = ("kd", "maintenance", "ki_substrate", "p_max", "n_inhibition")
 # The gauge X0 is held at when a run has no biomass series (a convention the
 # fit's basis names): one gram per litre, so a gauged Yx/s, α and β read as
@@ -450,11 +439,10 @@ NOT_IDENTIFIED = "its run did not identify it: "
 
 
 def unidentified_words(p: FitParam) -> str:
-    """Why a fit reports `p` unidentified, in words: the reasons the fit
-    kept (FitParam.unidentifiedBy); for a fit that kept none (a logistic
-    fit, or one kept before reasons were), its interval reaching zero when it
-    does, else that the fit gave no reason. Never a reason the interval
-    contradicts."""
+    """Why a fit reports `p` unidentified, in words: the reasons the fit kept
+    (FitParam.unidentifiedBy); for a fit that kept none (a logistic fit, or one saved
+    before reasons were), its interval reaching zero when it does, else that the fit
+    gave no reason. Never a reason the interval contradicts."""
     if p.unidentifiedBy:
         return "; ".join(X0_GAUGE_WORDS if r == "gauge" and p.name == "x0" else UNIDENTIFIED_WORDS[r]
                          for r in p.unidentifiedBy)
@@ -489,7 +477,7 @@ def _held_of(inputs: list[BasisInput]) -> dict[str, Any]:
 
 
 def _in_g_per_l(s: FermosSeries) -> FermosSeries:
-    """The series in g L⁻¹, through units.py, or the refusal in words."""
+    """The series in g L⁻¹, through units.py, or the refusal with a message."""
     try:
         points = [p.model_copy(update={"value": units.convert(float(p.value), s.unit, G_L)}) for p in s.points]
     except (TypeError, ValueError):
@@ -516,16 +504,14 @@ def _trapz(t: np.ndarray, y: np.ndarray) -> np.ndarray:
 
 def _batch_start(data: dict[str, tuple[np.ndarray, np.ndarray]],
                  gauge: float = X0_GAUGE) -> tuple[dict[str, float], list[str]]:
-    """Where a batch_v1 fit starts: the logistic fit's own first estimates,
-    read off the readings (kinetic_fit's steps 1 and 2), never its final
-    curve, which starts a Monod fit far off (on test_fermos' stand-in the
-    logistic's X0 came out 0.017 against 0.2, its μ 0.93 against 0.40).
-    X0, S0 and P0 are the first readings (D6); μmax the growth window's rate
-    (growth_fit); α and β by bounded linear least squares of P − P0 on X − X0
-    and ∫X; 1/Yx/s and 1/Yp/s the same of S0 − S on X − X0 and P − P0. Ks
-    has no estimator and starts at half the starting sugar. An estimate of
-    zero has no logarithm, and starts at RUN_OUT_SHARE of the most it could
-    be.
+    """Where a batch_v1 fit starts: the logistic fit's own first estimates, read off the
+    readings (kinetic_fit's steps 1 and 2), never its final curve, which starts a Monod
+    fit far off (on test_fermos' stand-in the logistic's X0 came out 0.017 against 0.2,
+    its μ 0.93 against 0.40). X0, S0 and P0 are the first readings; μmax the growth
+    window's rate (growth_fit); α and β by bounded linear least squares of P − P0 on X −
+    X0 and ∫X; 1/Yx/s and 1/Yp/s the same of S0 − S on X − X0 and P − P0. Ks has no
+    estimator and starts at half the starting sugar. An estimate of zero has no
+    logarithm, and starts at RUN_OUT_SHARE of the most it could be.
 
     With no biomass series X0 is the gauge (X0_GAUGE, or the one the fit's
     basis names); μmax is the
@@ -673,7 +659,7 @@ def series_by_role(fit_: KineticFit) -> dict[str, Any]:
     return {s.role: s for s in fit_.series if s.role}
 
 
-# ── the forecast (§7.3) ────────────────────────────────────────────────
+# ── the forecast ────────────────────────────────────────────────
 
 FORECAST = "growth_forecast"
 DRAWS = 200
@@ -696,7 +682,7 @@ def unidentified(fit_: KineticFit) -> str | None:
     names = [p.name for p in fit_.params]
     for name in ("mu", "Xmax"):
         p = param(fit_, name)
-        # Decided here from the numbers, never from a posted flag (§7.R): the
+        # Decided here from the numbers, never from a posted flag: the
         # interval's low end, and the covariance's own normal bound.
         k = names.index(name) if p else -1
         var = fit_.covariance[k][k] if p and k < len(fit_.covariance) and k < len(fit_.covariance[k]) else math.inf
@@ -769,7 +755,7 @@ def forecast(fit_: KineticFit, start: StartValues | None = None, duration_h: flo
                 sign = 1.0 if role == "product" else -1.0
                 y = q[k] + sign * (q[k + 1] * (x - q[0]) + q[k + 2] * integ)
             bare.append(y)
-            # A band for readings: each draw carries the series' own scatter.
+            # A band for readings: each draw has the series' own scatter.
             rows.append(y + rng.normal(0.0, scatter.get(role, 0.0), len(times)))
         curves[role] = np.array(rows)
         clean[role] = np.array(bare)
@@ -792,13 +778,13 @@ def forecast(fit_: KineticFit, start: StartValues | None = None, duration_h: flo
         finals.append({"role": role, "unit": unit, "low": float(lo[-1]), "median": float(md[-1]), "high": float(hi[-1])})
 
     yield_iv = None
-    # One mass concentration, however it is spelled ('g L-1', 'g/L'): the
-    # units engine's normal form decides (§5.R), never the raw strings.
+    # One mass concentration, however it is spelled ('g L-1', 'g/L'): the units
+    # engine's normal form decides, never the raw strings.
     if ("product" in curves and "substrate" in curves and "g" in roles["product"].unit
             and units.normalize(roles["product"].unit) is not None
             and units.normalize(roles["product"].unit) == units.normalize(roles["substrate"].unit)):
         # The process, not the readings: yield is taken from the draws before
-        # any reading scatter is added (§7.R).
+        # any reading scatter is added.
         p, sub = clean["product"][:, :end], clean["substrate"][:, :end]
         made = p[:, -1] - p[:, 0]
         used = sub[:, 0] - sub[:, -1]
@@ -815,15 +801,14 @@ def forecast(fit_: KineticFit, start: StartValues | None = None, duration_h: flo
 def _forecast_inputs(fit_artifact: str | None, fit_inline: KineticFit | None, start: dict[str, Override],
                      length: Override | None, duration_h: float | None,
                      start_units: dict[str, str] | None = None) -> list[BasisInput]:
-    """A forecast's basis: the fit it draws from, each start value a person
-    or a model set (`start`, by the fit's own name for it: `start X0`,
-    `start P0`, `start S0`, each in the unit of the fitted run's series,
-    `start_units`) and the length one set (`length`, `duration` in hours),
-    each written as every typed value is (basis.override_source: who set it,
-    the day it was set and what it rests on), so the forecast is assumed
-    (D3, E.2‴; alpha 2.2 D1's amendment at C.2). A length
-    the calling code asks for as its own setting (`duration_h`: a stand-in,
-    a fixed check), with nobody named for it, is a convention, as asked."""
+    """A forecast's basis: the fit it draws from, each start value a person or a model set
+    (`start`, by the fit's own name for it: `start X0`, `start P0`, `start S0`, each in
+    the unit of the fitted run's series, `start_units`) and the length one set
+    (`length`, `duration` in hours), each written as every typed value is
+    (basis.override_source: who set it, the day it was set and what it depends on), so
+    the forecast is assumed (D3, E.2‴; alpha 2.2 D1's amendment at C.2). A length the
+    calling code asks for as its own setting (`duration_h`: a stand-in, a fixed check),
+    with nobody named for it, is a convention, as asked."""
     inputs: list[BasisInput] = []
     if fit_artifact:
         inputs.append(BasisInput(name="kinetic fit", value=fit_artifact, unit="", source=BasisSource(kind="artifact", id=fit_artifact)))
@@ -855,21 +840,20 @@ def start_units(fit_: KineticFit) -> dict[str, str]:
 
 def _forecast_values(fit_id: str | None, fit_: KineticFit,
                      inputs: Sequence[EngineInput]) -> tuple[dict[str, Override], Override | None]:
-    """The start values and the length a forecast request sets: each a typed
-    quantity with its origin, keyed as the scope `fermos:forecast:<fit id>`
-    names it (FORECAST_KEYS and t_end), converted at fermOS's door into that
-    scope's Override (params.overrides_of, in its parameter's unit) and held
-    to the scope's rules as the panel's resolve holds it (params.checked).
-    The start values come back by the fit's own names (X0, S0, P0), with the
-    length beside them; `start_units` gives each start value's unit, its
-    series'. Refused in words (FitRefused): a value set on the sample run's
-    forecast, which starts from its own values, a start value for a series
-    the fit lacks, and a value its parameter cannot take."""
+    """The start values and the length a forecast request sets: each a typed quantity with
+    its origin, keyed as the scope `fermos:forecast:<fit id>` names it (FORECAST_KEYS
+    and t_end), converted at fermOS's interface into that scope's Override
+    (params.overrides_of, in its parameter's unit) and held to the scope's rules as the
+    panel's resolve holds it (params.checked). The start values come back by the fit's
+    own names (X0, S0, P0), with the length alongside them; `start_units` gives each
+    start value's unit, its series'. Refused with a message (FitRefused): a value set on
+    the sample run's forecast, which starts from its own values, a start value for a
+    series the fit lacks, and a value its parameter cannot take."""
     if not inputs:
         return {}, None
     if fit_id is None:
         raise FitRefused("the sample run's forecast starts from its own values and runs its own length; a start "
-                         "value or a length is set on a forecast of a kept fit (fitArtifactId)")
+                         "value or a length is set on a forecast of a saved fit (fitArtifactId)")
     roles = series_by_role(fit_)
     for key, name, role in FORECAST_KEYS:
         if any(i.name == key for i in inputs) and (role not in roles or param(fit_, name) is None):
@@ -906,30 +890,29 @@ artifacts.register(FORECAST, VERSION, _run_forecast)
 def forecast_run(*, fit_artifact: str | None = None, fit_inline: KineticFit | None = None,
                  inputs: Sequence[EngineInput] = (), sample: bool = False,
                  duration_h: float | None = None, by: str = "") -> ForecastResult:
-    """A band for the next run from a kept kinetic fit (`fit_artifact`), kept
-    as a `growth_forecast` artifact and as a run of the kinetics engine
-    (fermos_engine.keep_forecast: one runs row, its configuration the fit,
-    its created_by `by`, the person or the model asking), or from the sample
-    run's fit inline, kept nowhere. It starts from the fitted run's own
-    values and runs its own length unless the request sets others (`inputs`:
-    x0, s0, p0 and t_end of the scope `fermos:forecast:<fit id>`, each a
-    typed quantity with its origin, `_forecast_values`); a start value equal
-    to the run's own is no change. `duration_h` is a length the calling code
-    asks for as its own setting, a convention in the basis (a stand-in, a
-    fixed check); the route and the tools set a length as a typed value.
-    Refused in words (FitRefused); a refusal the draws raise is kept as the
-    run's receipt and raised again."""
+    """A band for the next run from a saved kinetic fit (`fit_artifact`), saved as a
+    `growth_forecast` artifact and as a run of the kinetics engine
+    (fermos_engine.keep_forecast: one runs row, its configuration the fit, its
+    created_by `by`, the person or the model asking), or from the sample run's fit
+    inline, kept nowhere. It starts from the fitted run's own values and runs its own
+    length unless the request sets others (`inputs`: x0, s0, p0 and t_end of the scope
+    `fermos:forecast:<fit id>`, each a typed quantity with its origin,
+    `_forecast_values`); a start value equal to the run's own is no change. `duration_h`
+    is a length the calling code asks for as its own setting, a convention in the basis
+    (a stand-in, a fixed check); the route and the tools set a length as a typed value.
+    Refused with a message (FitRefused); a refusal the draws raise is saved as the run's
+    receipt and raised again."""
     if not fit_artifact and fit_inline is None:
-        raise FitRefused("name a kept kinetic fit, or send the sample run's fit inline")
+        raise FitRefused("name a saved kinetic fit, or send the sample run's fit inline")
     if fit_artifact:
         try:
             art = artifacts.get(fit_artifact)
         except FileNotFoundError as e:
-            raise FitRefused(f"there is no kept fit {fit_artifact}") from e
+            raise FitRefused(f"there is no saved fit {fit_artifact}") from e
         if art.tool != KINETIC:
             raise FitRefused(f"{fit_artifact} is a {art.tool}, not a kinetic fit")
     # A starting value equal to the run's own is no change, and a start for a
-    # series the run lacks is refused (§7.R).
+    # series the run lacks is refused.
     source = KineticFit.model_validate(artifacts.get(fit_artifact).output) if fit_artifact else fit_inline
     start, length = _forecast_values(fit_artifact, source, inputs)
     if length is not None and duration_h is not None:
@@ -956,16 +939,16 @@ def forecast_run(*, fit_artifact: str | None = None, fit_inline: KineticFit | No
     return ForecastResult(**out, artifactId=None if sample else art.id, evidence=ev, sample=sample, notes=list(FORECAST_NOTES))
 
 
-# ── what a fit feeds a flowsheet (OF-BLD-019 §5.1, D10) ────────────────
+# ── what a fit feeds a flowsheet ────────────────
 #
-# A person sends a kept fit, or a kept forecast, to a Proforma scenario; the
-# binding (proforma.fit_info) reads what it gives from the forecast: titre
-# from the final product, yield from product made over sugar used (Yp/s),
-# and the batch time from the hour the median sugar runs out. A forecast is
-# read as it was kept; a kinetic fit is forecast here under the fitted run's
-# own starting values and length, seeded, exactly as `growth_forecast`
-# forecasts it, and that forecast is kept nowhere: the fit is the source the
-# scenario names. `batch_simulation` does not exist in this tree.
+# A person sends a saved fit, or a saved forecast, to a Proforma scenario; the
+# binding (proforma.fit_info) reads what it gives from the forecast: titre from
+# the final product, yield from product made over sugar used (Yp/s), and the
+# batch time from the hour the median sugar runs out. A forecast is read as it
+# was saved; a kinetic fit is forecast here under the fitted run's own starting
+# values and length, seeded, exactly as `growth_forecast` forecasts it, and
+# that forecast is kept nowhere: the fit is the source the scenario names.
+# `batch_simulation` does not exist in this tree.
 
 FEEDABLE = (KINETIC, FORECAST)
 # How a refusal names a parameter.
@@ -973,25 +956,25 @@ SYMBOL = {"mu": "μ", "Xmax": "Xmax"}
 
 
 def fit_of(art: Any) -> KineticFit:
-    """The kinetic fit a kept fermOS artifact rests on: a kinetic fit's own
-    output, or the fit a forecast's basis names. Refused in words when the
-    artifact is neither, or its fit is not on file."""
+    """The kinetic fit a saved fermOS artifact depends on: a kinetic fit's own output, or
+    the fit a forecast's basis names. Refused with a message when the artifact is
+    neither, or its fit is not on file."""
     if art.tool == KINETIC:
         return KineticFit.model_validate(art.output)
     if art.tool == FORECAST:
         try:
             return _fit_from(art.inputs)
         except (StopIteration, artifacts.ArtifactNotFound) as e:
-            raise FitRefused(f"the kinetic fit forecast {art.id} rests on is not on file") from e
+            raise FitRefused(f"the kinetic fit forecast {art.id} depends on is not on file") from e
         except artifacts.ArtifactDamaged as e:
-            # One damaged file refuses what rests on it, in words; it never
-            # takes the other fits down with it (§5.R).
-            raise FitRefused(f"the kinetic fit forecast {art.id} rests on cannot be read: {e}") from e
-    raise FitRefused(f"{art.id} is a {art.tool}, not a kinetic fit or a forecast fermOS keeps")
+            # One damaged file refuses what depends on it, in words; it never
+            # takes the other fits down with it.
+            raise FitRefused(f"the kinetic fit forecast {art.id} depends on cannot be read: {e}") from e
+    raise FitRefused(f"{art.id} is a {art.tool}, not a kinetic fit or a forecast saved by fermOS")
 
 
 def fit_artifact_of(art: Any) -> str | None:
-    """The kept kinetic fit an artifact is or rests on, by id."""
+    """The saved kinetic fit an artifact is or depends on, by id."""
     if art.tool == KINETIC:
         return art.id
     i = next((x for x in art.inputs if x.name == "kinetic fit" and x.source.kind == "artifact"), None)
@@ -999,7 +982,8 @@ def fit_artifact_of(art: Any) -> str | None:
 
 
 def deposition_of(art: Any) -> str | None:
-    """The run a fit was made on: its readings' deposition, through the fit a forecast rests on."""
+    """The run a fit was made on: its readings' deposition, through the fit a forecast
+    depends on."""
     found = next((x.source.id for x in art.inputs if x.source.kind == "deposition"), None)
     if found or art.tool != FORECAST:
         return found
@@ -1010,21 +994,21 @@ def deposition_of(art: Any) -> str | None:
         return None
 
 
-# The run-out hour (OF-BLD-019 §5.R). A forecast lays its GRID points over
-# the whole length asked and stops at the first point where its median sugar
-# is spent, which can lie a whole step past the hour the sugar runs out: a
-# forecast asked for 3000 h steps by about 30 h. Past that hour the curves
-# keep making product from sugar pushed below zero, so the titre, the yield
-# and the batch time a fit feeds would move with the length a person typed.
-# The hour is found instead by linear interpolation of the median sugar
-# between the last point with sugar left and the first without, on a grid
-# drawn again to the bracket's end until one step is at most RUN_OUT_STEP of
-# the hour (a grid to the bracket's end steps by about 1 % of it); then the
-# forecast is drawn again to that hour, with the same fit, starting values
-# and seed, and kept nowhere. The draws do not depend on the length, so each
-# redraw is the same DRAWS parameter sets. On test_proforma_fermos' stand-in
-# fit, forecasts asked to run from about one run-out to three hundred feed
-# batch times within 1 % of each other (STATE.md, §5.R).
+# The run-out hour. A forecast lays its GRID points over the whole length asked
+# and stops at the first point where its median sugar is spent, which can lie a
+# whole step past the hour the sugar runs out: a forecast asked for 3000 h
+# steps by about 30 h. Past that hour the curves keep making product from sugar
+# pushed below zero, so the titre, the yield and the batch time a fit feeds
+# would move with the length a person typed. The hour is found instead by
+# linear interpolation of the median sugar between the last point with sugar
+# left and the first without, on a grid drawn again to the bracket's end until
+# one step is at most RUN_OUT_STEP of the hour (a grid to the bracket's end
+# steps by about 1 % of it); then the forecast is drawn again to that hour,
+# with the same fit, starting values and seed, and kept nowhere. The draws do
+# not depend on the length, so each redraw is the same DRAWS parameter sets. On
+# test_proforma_fermos' stand-in fit, forecasts asked to run from about one
+# run-out to three hundred feed batch times within 1 % of each other
+# (STATE.md).
 RUN_OUT_STEP = 0.02
 RUN_OUT_PASSES = 8
 
@@ -1069,15 +1053,15 @@ def to_run_out(fit_: KineticFit, fc: dict[str, Any], start: StartValues | None =
 
 
 def forecast_for(art: Any) -> tuple[dict[str, Any], str]:
-    """The forecast an artifact feeds a flowsheet from, and how it was had, in
-    words. A kinetic fit whose μ or Xmax is not identified is refused naming
-    the parameter and what run would identify it. A forecast whose median
-    sugar runs out is drawn again to that hour (to_run_out), so what it feeds
-    does not depend on the length it was asked to run."""
+    """The forecast an artifact feeds a flowsheet from, and how it was had, with the
+    reason. A kinetic fit whose μ or Xmax is not identified is refused naming the
+    parameter and what run would identify it. A forecast whose median sugar runs out is
+    drawn again to that hour (to_run_out), so what it feeds does not depend on the
+    length it was asked to run."""
     fit_ = fit_of(art)
     _logistic_only(fit_)
     if fit_.reason or not fit_.params:
-        raise FitRefused(f"it holds no kinetic fit: {fit_.reason or 'no parameters'}")
+        raise FitRefused(f"it has no kinetic fit: {fit_.reason or 'no parameters'}")
     name = unidentified(fit_)
     if name:
         raise FitRefused(f"{SYMBOL[name]} ({name}) is not identified by the run it was fitted to (its interval "
@@ -1098,12 +1082,12 @@ def forecast_for(art: Any) -> tuple[dict[str, Any], str]:
 
 
 
-# ── simulation (OF-BLD-020 §3.1, D1, D5, E.2‴) ─────────────────────────
+# ── simulation (D1, D5, E.2‴) ─────────────────────────
 
 SIMULATION = "fermos.simulation"
-# 2 since OF-BLD-020 §6.R (seam-0): a simulation keeps its own harvest hour
-# among the hours of its series, so a batch run past the hour its sugar runs
-# out reads its broth there; a run kept under 1 names its own output still.
+# 2 (seam-0): a simulation keeps its own harvest hour among the hours of its
+# series, so a batch run past the hour its sugar runs out reads its broth
+# there; a run saved under version 1 names its own output still.
 SIMULATION_RUN = 2
 SIMULATION_STEM = f"kinetics {SIMULATION_RUN} · scipy {kinetics.versions()['scipy']}"
 OUR_UNIT = "g O2 L⁻¹ h⁻¹"
@@ -1112,9 +1096,9 @@ ANAEROBIC_NOTE = ("Yx/o is absent, so the culture is taken as anaerobic: it take
 START_GROUP = "Start values"
 SimulationRefused = kinetics.FamilyRefused
 # What a Proforma scenario may take its titre, yield and productivity from
-# (proforma.fit_info, GET /api/fermos/fits): a fit, a forecast, and a kept
-# simulation (OF-BLD-020 §3.3). A simulation binds no other simulation's
-# parameters through FEEDABLE: it starts from one (`simulation:<id>`).
+# (proforma.fit_info, GET /api/fermos/fits): a fit, a forecast, and a saved
+# simulation. A simulation binds no other simulation's parameters through
+# FEEDABLE: it starts from one (`simulation:<id>`).
 FEEDS_PROFORMA = (*FEEDABLE, SIMULATION)
 
 
@@ -1143,12 +1127,11 @@ def families() -> list[FamilyInfo]:
 
 
 def family_provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.Provided:
-    """The `fermos-family` scope (`fermos:family:<id>`): the family's specs,
-    bound as a simulation binds them (bind_parameters) from the request's
-    strain, product, sugar, fit, kept simulation and run-length preset over
-    the evidence pool; the values a person sets lie on
-    them (params.resolve), and a person's X0 rescales a gauged fit's Yx/s,
-    α and β here as in the run (§3.R), so the panel shows what runs."""
+    """The `fermos-family` scope (`fermos:family:<id>`): the family's specs, bound as a
+    simulation binds them (bind_parameters) from the request's strain, product, sugar,
+    fit, saved simulation and run-length preset over the evidence pool; the values a
+    person sets lie on them (params.resolve), and a person's X0 rescales a gauged fit's
+    Yx/s, α and β here as in the run, so the panel shows what runs."""
     (fid,) = ids
     fam = kinetics.FAMILIES.get(fid)
     if fam is None:
@@ -1168,8 +1151,8 @@ def family_provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.Pr
 
 
 def _unread_words(fam: kinetics.Family, specs: list[ParameterSpec], values: list[ParameterValue]) -> dict[str, str]:
-    """The keys the family's other values leave unread (`fam.irrelevant`, as
-    `_waiting` skips them), each with why: its spec's note (§3.R, finding 16)."""
+    """The keys the family's other values leave unread (`fam.irrelevant`, as `_waiting`
+    skips them), each with why: its spec's note."""
     spec_of = {s.key: s for s in specs}
     p: dict[str, Any] = {}
     for v in values:
@@ -1185,7 +1168,7 @@ def _family_static():
         yield f"fermos family {fid}", fam.specs()
 
 
-# ── a forecast's start values and length, in the panel (§3.3, E.1‴) ─────
+# ── a forecast's start values and length, in the panel (E.1‴) ─────
 #
 # A forecast of a logistic_v0 fit starts from the fitted run's own X0, S0 and
 # P0 and runs the run's own length unless a person names others. Those are
@@ -1239,17 +1222,17 @@ def _forecast_static():
 
 
 def forecast_provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.Provided:
-    """The `fermos-forecast` scope (`fermos:forecast:<kinetic fit id>`):
-    a logistic_v0 fit's start values and run length, each bound to the
-    fitted run's own, the values a person sets laid on them (params.resolve).
-    A fit not on file is a 404; a fit of a family, a forecast or another
-    artifact, or a fit that holds no parameters, a 422 in words."""
+    """The `fermos-forecast` scope (`fermos:forecast:<kinetic fit id>`): a logistic_v0
+    fit's start values and run length, each bound to the fitted run's own, the values a
+    person sets laid on them (params.resolve). A fit not on file is a 404; a fit of a
+    family, a forecast or another artifact, or a fit that has no parameters, a 422 with
+    a message."""
     (fit_id,) = ids
     try:
         art = artifacts.get(fit_id)
     except artifacts.ArtifactNotFound:
-        raise params.ScopeUnknown(f"there is no kept kinetic fit {fit_id}: fermOS keeps a fit when it fits a "
-                                  "deposited run") from None
+        raise params.ScopeUnknown(f"there is no saved kinetic fit {fit_id}: fermOS saves a fit "
+                                  "when it fits a deposited run") from None
     except artifacts.ArtifactDamaged as e:
         raise params.ParamRefused(f"fit {fit_id} cannot be read: {e}") from None
     if art.tool != KINETIC:
@@ -1260,7 +1243,7 @@ def forecast_provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.
                                   f"forecast: its start values and run length are {family_scope(fit_.model)}'s, "
                                   "started from the fit")
     if fit_.reason or not fit_.params:
-        raise params.ParamRefused(f"fit {fit_id} holds no kinetic fit: {fit_.reason or 'no parameters'}")
+        raise params.ParamRefused(f"fit {fit_id} has no kinetic fit: {fit_.reason or 'no parameters'}")
     roles = series_by_role(fit_)
     unit_of = {key: roles[role].unit for key, name, role in FORECAST_KEYS if role in roles and param(fit_, name)}
     sources: dict[str, dict[str, ParameterValue | None]] = {}
@@ -1284,10 +1267,10 @@ def forecast_provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.
 
 
 def _check_request(req: SimulationRequest) -> None:
-    """A request that cannot stand, refused in words, never ignored: a start
-    that is not records, a fit or simulation:<artifact id>; a start from a
-    fit, or a fit's run length, with no fit named; an id that is not one; a
-    sugar the carbon-source vocabulary does not hold."""
+    """A request that cannot stand, refused with a message, never ignored: a start that is
+    not records, a fit or simulation:<artifact id>; a start from a fit, or a fit's run
+    length, with no fit named; an id that is not one; a sugar the carbon-source
+    vocabulary does not hold."""
     start = req.startFrom or "records"
     if start not in ("records", "fit") and not start.startswith(SIM_PREFIX):
         raise SimulationRefused(f"a simulation starts from records, a fit or simulation:<artifact id>; "
@@ -1355,15 +1338,13 @@ def _source_words(v: ParameterValue) -> str:
 
 
 def run_refusal(fam: kinetics.Family, specs: list[ParameterSpec], values: list[ParameterValue]) -> str | None:
-    """What a simulation of these values would be refused for though
-    nothing waits, in the words the run
-    refuses with, or None when it would go ahead. One function for the run
-    (`simulate`), the panel's resolve (a 422) and `bind` (its `refused`, so
-    Simulate holds its button): a start value below zero names its key, its
-    value and where it came from (a logistic fit's P0 lands below zero on
-    noisy readings), and every other check is the family's own
-    (`_prepared`, `y0_of`, `check`), run before anything integrates. A value
-    that waits is said by `waiting`, not here."""
+    """What a simulation of these values would be refused for though nothing waits, in the
+    words the run refuses with, or None when it would go ahead. One function for the run
+    (`simulate`), the panel's resolve (a 422) and `bind` (its `refused`, so Simulate has
+    its button): a start value below zero names its key, its value and where it came
+    from (a logistic fit's P0 lands below zero on noisy readings), and every other check
+    is the family's own (`_prepared`, `y0_of`, `check`), run before anything integrates.
+    A value that waits is said by `waiting`, not here."""
     try:
         p, y0, t_end = _numbers(fam, specs, values)
     except SimulationRefused:
@@ -1387,9 +1368,9 @@ def run_refusal(fam: kinetics.Family, specs: list[ParameterSpec], values: list[P
 
 
 def _ceiling_inputs(req: SimulationRequest) -> tuple[list[BasisInput], list[str]]:
-    """The newest stored geneOS ceiling of each host model of the strain, on
-    the sugar, named in the basis (an artifact input, compared beside the
-    result, never a bound), or a convention input saying none is on file."""
+    """The newest stored geneOS ceiling of each host model of the strain, on the sugar,
+    named in the basis (an artifact input, compared alongside the result, never a
+    bound), or a convention input saying none is on file."""
     from . import geneos_models, proforma
 
     if not (req.strain and req.product and req.sugar):
@@ -1425,7 +1406,7 @@ def _solver_inputs() -> list[BasisInput]:
     ]
 
 
-# ── binding: a fit, the records, a kept simulation, a person (§3.2, D6) ─
+# ── binding: a fit, the records, a saved simulation, a person ─
 
 SIM_PREFIX = "simulation:"
 UNTIL_RUN_OUT_PRESET = "until-sugar-runs-out"
@@ -1436,18 +1417,18 @@ FIT_LENGTH = "fit-length"
 # has no parameter: in a family growth stops where the sugar, Pmax or the
 # second nutrient stops it. Yp/s comes through its forecast (fit_info).
 FROM_LOGISTIC = {"mu_max": "mu", "alpha": "alpha", "beta": "beta", "x0": "X0", "s0": "S0", "p0": "P0"}
-# A value bound to a fit or a kept simulation names that artifact as its
-# source; the basis says which it was, and whether the fit's run identified
-# it, in one `<key> origin` input beside it, so a simulation reads its
+# A value bound to a fit or a saved simulation names that artifact as its
+# source; the basis says which it was, and whether the fit's run identified it,
+# in one `<key> origin` input alongside it, so a simulation reads its
 # parameters back from its own basis and nothing else.
 ORIGIN = "origin"
 ORIGIN_WORDS = {"fit": True, "fit, not identified": False, "fit, identification not judged": None}
 ORIGIN_NOTE = ("where the value came from, as the binding chose it (OF-BLD-020 D6): a fit a person chose, and whether "
                "the run it was fitted to identified it (its interval excludes zero), or a kept simulation")
 RECORDS_OF = "records of"
-# The `<key> origin` word beside a value bound to the records a request named
-# for it (recordsByParam, OF-BLD-020 §3.4): those records alone bind it, and
-# `records of` says nothing of them.
+# The `<key> origin` word alongside a value bound to the records a request
+# named for it (recordsByParam): only those records bind it, and `records of`
+# says nothing about them.
 NAMED = "records named"
 NAMED_NOTE = ("where the value came from (OF-BLD-020 §3.4): the records the request named for it by id, each in the "
               "evidence pool, of a field it binds from, through the aggregate gate and units.py; no strain, sugar or "
@@ -1516,8 +1497,8 @@ class _Context:
 
 
 class _Bound:
-    """One field's records as a binding takes them: the kept ones with their
-    value in the spec's unit, and every one left out, counted by why."""
+    """One field's records as a binding takes them: the saved ones with their value in the
+    spec's unit, and every one left out, counted by why."""
 
     def __init__(self) -> None:
         self.kept: list[tuple[dict[str, Any], float]] = []
@@ -1576,8 +1557,8 @@ def _field_records(field: str, unit: str, ctx: _Context, pool: Any) -> _Bound:
 
 
 def _record_candidate(spec: ParameterSpec, entry: str, ctx: _Context, pool: Any) -> tuple[ParameterValue | None, str]:
-    """What one `record:<field>` entry binds for a spec, or why it binds
-    nothing, in words."""
+    """What one `record:<field>` entry binds for a spec, or why it binds nothing, with the
+    reason."""
     field = entry.split(":", 1)[1]
     own = kinetics.PRODUCT_OWN.get(field)
     if own and own != ctx.product:
@@ -1610,9 +1591,9 @@ def _record_candidate(spec: ParameterSpec, entry: str, ctx: _Context, pool: Any)
 
 
 def _record_fields(spec: ParameterSpec, ctx: _Context) -> tuple[list[str], list[str]]:
-    """The record fields a spec binds from for this product (a field one
-    product owns gives way to the product's own, kinetics.PRODUCT_FIELDS),
-    and why each field that cannot bind here does not, in words."""
+    """The record fields a spec binds from for this product (a field one product owns gives
+    way to the product's own, kinetics.PRODUCT_FIELDS), and why each field that cannot
+    bind here does not, with the reason."""
     fields, why = [], []
     for entry in spec.sourceRule:
         if not entry.startswith("record:"):
@@ -1668,7 +1649,7 @@ def _named_records(spec: ParameterSpec, ids: list[str], ctx: _Context, pool: Any
                                     f"binds from {' or '.join(fields)}")
         gate = binding.exclusion(r)
         if gate:
-            raise SimulationRefused(f"record {rid}, named for {spec.key}, is kept out by the aggregate gate: {gate}")
+            raise SimulationRefused(f"record {rid}, named for {spec.key}, is excluded from averages: {gate}")
         try:
             v = units.convert(float(r["value"]), r.get("unit") or spec.unit, spec.unit)
         except (TypeError, ValueError, KeyError) as e:
@@ -1705,33 +1686,30 @@ def _fit_art(fit_id: str) -> Any:
     try:
         art = artifacts.get(fit_id)
     except artifacts.ArtifactNotFound:
-        raise SimulationRefused(f"there is no kept fit {fit_id}: fermOS keeps a fit when it fits a deposited run, and "
+        raise SimulationRefused(f"there is no saved fit {fit_id}: fermOS saves a fit when it fits a deposited run, and "
                                 "a forecast when one is made from it") from None
     except artifacts.ArtifactDamaged as e:
         raise SimulationRefused(f"fit {fit_id} cannot be read: {e}") from None
     if art.tool not in FEEDABLE:
-        raise SimulationRefused(f"{fit_id} is a {art.tool}, not a kinetic fit or a forecast fermOS keeps")
+        raise SimulationRefused(f"{fit_id} is a {art.tool}, not a kinetic fit or a forecast saved by fermOS")
     return art
 
 
 def _fit_candidates(fit_id: str, fam: kinetics.Family, specs: dict[str, ParameterSpec], ctx: _Context,
                     preset: str,
                     x0: float | None = None) -> tuple[dict[str, ParameterValue], list[str]]:
-    """What a chosen fit gives each parameter it carries, in the spec's unit,
-    with its interval and whether its run identified it, and why not (the
-    reason the fit kept); and what it could not give, in words. A fit of
-    another family is refused.
+    """What a chosen fit gives each parameter it carries, in the spec's unit, with its
+    interval and whether its run identified it, and why not (the reason the fit kept);
+    and what it could not give, with the reason. A fit of another family is refused.
 
-    A forecast chosen as the fit gives what it
-    holds: the start values and length it was drawn under, each credited to
-    it with the person its basis names, and its Yp/s as kept; the rates it
-    took unchanged from the kinetic fit it rests on are credited to that fit.
-    A fit of the family's own model gives the terms it held as conventions
-    (HELD_INTO_SIMULATION) as it held them (finding 4), so a simulation
-    started from it is the model that was fitted. A fit of a run with no
-    biomass series gives its gauge as X0; `x0`, a person's X0 in its place,
-    rescales Yx/s, α and β from the gauge to that scale, each one's source
-    saying so (findings 0 and 8)."""
+    A forecast chosen as the fit gives what it holds: the start values and length it was
+    drawn under, each credited to it with the person its basis names, and its Yp/s as
+    kept; the rates it took unchanged from the kinetic fit it depends on are credited to
+    that fit. A fit of the family's own model gives the terms it held as conventions
+    (HELD_INTO_SIMULATION) as it held them, so a simulation started from it is the model
+    that was fitted. A fit of a run with no biomass series gives its gauge as X0; `x0`,
+    a person's X0 in its place, rescales Yx/s, α and β from the gauge to that scale,
+    each one's source saying so."""
     from . import proforma
 
     art = _fit_art(fit_id)
@@ -1740,18 +1718,18 @@ def _fit_candidates(fit_id: str, fam: kinetics.Family, specs: dict[str, Paramete
     except FitRefused as e:
         raise SimulationRefused(str(e)) from None
     if fit_.reason or not fit_.params:
-        raise SimulationRefused(f"fit {fit_id} holds no kinetic fit: {fit_.reason or 'no parameters'}")
+        raise SimulationRefused(f"fit {fit_id} has no kinetic fit: {fit_.reason or 'no parameters'}")
     model = fit_.model
     if model == fam.id:
         names = {k: k for k in specs}
     elif model == LOGISTIC:
         names = {k: n for k, n in FROM_LOGISTIC.items() if k in specs}
     else:
-        raise SimulationRefused(f"fit {fit_id} is of {model}; a {fam.id} simulation takes a fit of its own family or "
+        raise SimulationRefused(f"fit {fit_id} is of {model}; a {fam.id} simulation takes a fit of the same family or "
                                 f"a {LOGISTIC} fit")
     dep = deposition_of(art)
     what = f"{model} {art.tool} {fit_id}" + (f", fitted to deposition {dep}" if dep else "")
-    # A forecast holds its start values and length; its rates are its fit's.
+    # A forecast has its start values and length; its rates are its fit's.
     under = fit_artifact_of(art) if art.tool == FORECAST else None
     rates = (f"{model} {KINETIC} {under}, which forecast {fit_id} rests on"
              + (f", fitted to deposition {dep}" if dep else "")) if under else what
@@ -1800,7 +1778,7 @@ def _fit_candidates(fit_id: str, fam: kinetics.Family, specs: dict[str, Paramete
         gp = param(fit_, "x0")
         gauge = gp.value if gp is not None else X0_GAUGE
         if gp is None:
-            # A fit kept before it carried its gauge: family_fit held X0 at
+            # A fit saved before it carried its gauge: family_fit held X0 at
             # X0_GAUGE, the only gauge it has held.
             note = (f"X0 of {what}, held at the gauge family_fit holds, {_g(gauge)} {G_L} (the fit was kept before "
                     f"it carried it); {NOT_IDENTIFIED}{X0_GAUGE_WORDS}")
@@ -1878,14 +1856,14 @@ def _fit_candidates(fit_id: str, fam: kinetics.Family, specs: dict[str, Paramete
 
 
 def _simulation_candidates(sim_id: str, specs: dict[str, ParameterSpec]) -> tuple[dict[str, ParameterValue], list[str]]:
-    """A kept simulation's values for the keys this family shares with it:
-    each one it took from a fit, the records, another simulation or a named
-    person (a convention binds here as its spec says)."""
+    """A saved simulation's values for the keys this family shares with it: each one it
+    took from a fit, the records, another simulation or a named person (a convention
+    binds here as its spec says)."""
     art = kept_simulation(sim_id)
     fid = _named(art.inputs, "family")
     other = kinetics.family(str(fid.value)) if fid else None
     if other is None:
-        raise SimulationRefused(f"kept simulation {sim_id} names no family")
+        raise SimulationRefused(f"saved simulation {sim_id} names no family")
     out: dict[str, ParameterValue] = {}
     for v in _values_of(other.specs(), art.inputs):
         if v.key not in specs or v.origin in ("waiting", "convention") or v.value is None:
@@ -1899,10 +1877,10 @@ def _simulation_candidates(sim_id: str, specs: dict[str, ParameterSpec]) -> tupl
 
 
 def _persons_x0(fam: kinetics.Family, overrides: Iterable[Override]) -> float | None:
-    """The X0 a person gave among a request's values set on the family's
-    scope, when it is a number above zero: what a gauged fit's Yx/s, α and β
-    are rescaled to (§3.R). Anything else rescales nothing, and the
-    override's own check refuses it where it cannot stand."""
+    """The X0 a person gave among a request's values set on the family's scope, when it is
+    a number above zero: what a gauged fit's Yx/s, α and β are rescaled to. Anything
+    else rescales nothing, and the override's own check refuses it where it cannot
+    stand."""
     scope = family_scope(fam.id)
     x = next((o.value for o in overrides if o.key == "x0" and o.scope == scope), None)
     return float(x) if kinetics._finite(x) and x > 0 else None
@@ -1914,7 +1892,7 @@ class _Binding:
         self.sources: dict[str, dict[str, ParameterValue | None]] = sources
         self.notes: list[str] = notes
         self.ctx: _Context = ctx
-        # The keys bound to the records the request named for them (§3.4).
+        # The keys bound to the records the request named for them.
         self.named: frozenset[str] = frozenset(named)
 
 
@@ -1946,10 +1924,10 @@ def _bound(fam: kinetics.Family, req: SimulationRequest, pool: Any, overrides: I
     sources: dict[str, dict[str, ParameterValue | None]] = {}
     for spec in specs:
         if spec.key in named:
-            # Exactly these records bind it (§3.4): the first record entry of
-            # its sourceRule holds them, and nothing else is offered, so a
-            # fit or a kept simulation does not stand in their place; a
-            # person's override still wins (params.resolve).
+            # Exactly these records bind it: the first record entry of its
+            # sourceRule holds them, and nothing else is offered, so a fit or a
+            # saved simulation does not stand in their place; a person's
+            # override still wins (params.resolve).
             value = _named_records(spec, list(named[spec.key]), ctx, pool)
             entry = next(e for e in spec.sourceRule if e.startswith("record:"))
             set_aside = [w for w, there in (("the fit", spec.key in fits), ("the kept simulation", spec.key in kept))
@@ -1992,18 +1970,16 @@ def bind_parameters(family: str, strain: str | None, product: str | None, sugar:
                     simulation: str | None = None,
                     duration_preset: str = UNTIL_RUN_OUT_PRESET,
                     records_by_param: dict[str, list[str]] | None = None) -> tuple[list[ParameterValue], list[str]]:
-    """Each parameter of a family's specs with its value and source (D6): a
-    fit a person chose, the records through the aggregate gate, a kept
-    simulation (`simulation`, its artifact id), then a named person's
-    override (which wins over all of them), then the spec's convention; and
-    the keys that wait, as a run would refuse them (a key the request does
-    not read waits for nothing). A key in `records_by_param` is bound to
-    exactly the records named for it (§3.4), ahead of a fit or a kept
-    simulation. Starts no integration and keeps nothing. Refused in words
-    (SimulationRefused): a fit or simulation not on file, a fit of another
-    family, an id that is not one, an unknown family, a named record that is
-    not in the pool, of another field, kept out by the aggregate gate or in a
-    unit units.py does not convert."""
+    """Each parameter of a family's specs with its value and source: a fit a person chose,
+    the records through the aggregate gate, a saved simulation (`simulation`, its
+    artifact id), then a named person's override (which wins over all of them), then the
+    spec's convention; and the keys that wait, as a run would refuse them (a key the
+    request does not read waits for nothing). A key in `records_by_param` is bound to
+    exactly the records named for it, ahead of a fit or a saved simulation. Starts no
+    integration and saves nothing. Refused with a message (SimulationRefused): a fit or
+    simulation not on file, a fit of another family, an id that is not one, an unknown
+    family, a named record that is not in the pool, of another field, kept out by the
+    aggregate gate or in a unit units.py does not convert."""
     fam = kinetics.family(family)
     req = SimulationRequest(family=family, strain=strain, product=product, sugar=sugar,
                             fitArtifact=fit, startFrom=f"{SIM_PREFIX}{simulation}" if simulation else "records",
@@ -2036,10 +2012,10 @@ def _waiting(fam: kinetics.Family, specs: list[ParameterSpec], values: list[Para
 
 
 def bind(req: SimulationRequest, *, pool: Any = None) -> FermosBinding:
-    """GET /api/fermos/bind: a family's parameters bound for a strain,
-    product and sugar, from a fit or a kept simulation when one is named,
-    over the evidence pool; what waits; and the notes that
-    say what bound from where. Starts no integration and keeps nothing."""
+    """GET /api/fermos/bind: a family's parameters bound for a strain, product and sugar,
+    from a fit or a saved simulation when one is named, over the evidence pool; what
+    waits; and the notes that say what bound from where. Starts no integration and saves
+    nothing."""
     fam = kinetics.family(req.family)
     _check_request(req)
     overrides = overrides_of(fam, req.inputs)
@@ -2050,13 +2026,12 @@ def bind(req: SimulationRequest, *, pool: Any = None) -> FermosBinding:
 
 
 def overrides_of(fam: kinetics.Family, inputs: Iterable[EngineInput]) -> list[Override]:
-    """The values a simulation request sets, each a typed quantity with its
-    origin, as the Overrides of the family's scope `fermos:family:<id>` its
-    resolver takes (params.overrides_of, basis.override_of), each in its
-    parameter's unit: fermOS's door, where every value set is converted
-    once. A key the family lacks, a unit its parameter is not in and a value
-    no person or model is named for are refused in words
-    (SimulationRefused)."""
+    """The values a simulation request sets, each a typed quantity with its origin, as the
+    Overrides of the family's scope `fermos:family:<id>` its resolver takes
+    (params.overrides_of, basis.override_of), each in its parameter's unit: fermOS's
+    interface, where every value set is converted once. A key the family lacks, a unit
+    its parameter is not in and a value no person or model is named for are refused with
+    a message (SimulationRefused)."""
     try:
         return params.overrides_of(family_scope(fam.id), inputs, params.units_of(fam.specs()))
     except params.ParamRefused as e:
@@ -2064,9 +2039,9 @@ def overrides_of(fam: kinetics.Family, inputs: Iterable[EngineInput]) -> list[Ov
 
 
 def _binding_inputs(got: _Binding, values: list[ParameterValue]) -> list[BasisInput]:
-    """What the basis says of the binding beyond each value's own source:
-    whose records bound (when any did), and, beside each value bound to a fit
-    or a kept simulation, which it was (`<key> origin`)."""
+    """What the basis says about the binding beyond each value's own source: whose records
+    bound (when any did), and, alongside each value bound to a fit or a saved
+    simulation, which it was (`<key> origin`)."""
     out: list[BasisInput] = []
     if any(v.origin == "record" and v.key not in got.named for v in values):
         ctx = got.ctx
@@ -2090,18 +2065,16 @@ def _binding_inputs(got: _Binding, values: list[ParameterValue]) -> list[BasisIn
 
 
 def simulate(req: SimulationRequest, *, by_pool: Any = None) -> SimulationResult:
-    """One simulation, kept as a `fermos.simulation` artifact and as a run of
-    the kinetics engine (fermos_engine.keep_simulation: one runs row, its
-    thing the family, its created_by the request's `by`). The family's
-    specs bind as `bind_parameters` binds them (D6): a fit a person chose,
-    the records of the evidence pool (`by_pool`, else
-    evidence_pool.load), a kept simulation, a person's override (an
-    `assumption` by name, which wins), the spec's stated convention; a
-    parameter with none refuses the run naming it and the record field that
-    would bind it (SimulationRefused, a 422), and keeps nothing. A refusal
-    the integration raises is kept as the run's receipt and raised again.
-    The basis names every value's source, the records each one rests on,
-    and whose records they were."""
+    """One simulation, saved as a `fermos.simulation` artifact and as a run of the kinetics
+    engine (fermos_engine.keep_simulation: one runs row, its thing the family, its
+    created_by the request's `by`). The family's specs bind as `bind_parameters` binds
+    them: a fit a person chose, the records of the evidence pool (`by_pool`, else
+    evidence_pool.load), a saved simulation, a person's override (an `assumption` by
+    name, which wins), the spec's stated convention; a parameter with none refuses the
+    run naming it and the record field that would bind it (SimulationRefused, a 422),
+    and saves nothing. A refusal the integration raises is saved as the run's receipt
+    and raised again. The basis names every value's source, the records each one depends
+    on, and whose records they were."""
     fam = kinetics.family(req.family)
     if fam.socket:
         raise SimulationRefused(fam.refusal())
@@ -2135,11 +2108,10 @@ def result_of(art: Any) -> SimulationResult:
 
 
 def _values_of(specs: list[ParameterSpec], inputs: list[BasisInput]) -> list[ParameterValue]:
-    """Each spec's value read back from a simulation's basis: its input,
-    its low and high, the records behind it, and its origin from its
-    source (the inverse of params.basis_inputs), a fit's or a kept
-    simulation's from the `<key> origin` input beside it, with whether the
-    fit's run identified it. Reads the basis alone."""
+    """Each spec's value read back from a simulation's basis: its input, its low and high,
+    the records behind it, and its origin from its source (the inverse of
+    params.basis_inputs), a fit's or a saved simulation's from the `<key> origin` input
+    alongside it, with whether the fit's run identified it. Reads the basis only."""
     by_name: dict[str, BasisInput] = {i.name: i for i in inputs}
     out = []
     for spec in specs:
@@ -2223,18 +2195,17 @@ def _ceiling_block(inputs: list[BasisInput], yps: float | None, achieved: float 
 
 
 def _why_unidentified(v: ParameterValue) -> str:
-    """Why a value bound to a fit is unidentified, as its own source says it
-    (the binding wrote the fit's reason after NOT_IDENTIFIED): read from the
-    basis alone, as a simulation reads everything."""
+    """Why a value bound to a fit is unidentified, as its own source says it (the binding
+    wrote the fit's reason after NOT_IDENTIFIED): read from the basis only, as a
+    simulation reads everything."""
     said = (v.detail or "").partition(NOT_IDENTIFIED)[2]
     return said or "its source gives no reason"
 
 
 def _steady_state(fam: kinetics.ChemostatV1, p: dict[str, Any], traj: kinetics.Trajectory) -> SteadyState:
     """chemostat_v1's steady state with the service's numbers in its words: the culture's X, S, P and D·P, or
-    washout; whether washout is a second stable state; which one this run's
-    path reached by its end. A steady state the solver cannot find is a
-    refusal in words, never a 500 (finding 2)."""
+    washout; whether washout is a second stable state; which one this run's path reached by its end. A
+    steady state the solver cannot find is a refusal with a message, never a 500."""
     try:
         ss = fam.steady_state(p)
     except kinetics.FamilyRefused:
@@ -2278,12 +2249,12 @@ def _run_simulation(inputs, seed):
     fam, specs, values, p, traj = _trajectory(inputs)
     group = {s.key: s.group for s in specs}
     harvest_h = _harvest_hour(fam, traj)
-    # OF-BLD-020 §6.R (seam-0): the harvest hour is a kept point. A batch run
-    # past the hour its sugar runs out (a run length a person or a fit set)
-    # does not end there, and the display grid and the segment ends need not
-    # hold it, so it joins them: every reader of the broth at harvest (pureOS's
-    # inlet, the vessel, GET /api/fermos/harvest) then reads the state the
-    # titre and the residual sugar below describe, never a grid neighbour.
+    # The harvest hour is a saved point. A batch run past the hour its sugar
+    # runs out (a run length a person or a fit set) does not end there, and the
+    # display grid and the segment ends need not hold it, so it joins them:
+    # every reader of the broth at harvest (pureOS's inlet, the vessel, GET
+    # /api/fermos/harvest) then reads the state the titre and the residual
+    # sugar below describe, never a grid neighbour.
     times = np.array(sorted(set(traj.times().tolist()) | {float(harvest_h)}))
     Y = traj.sample(times)
     series = {"t": [float(t) for t in times], **{s: [float(x) for x in Y[kinetics.IX[s]]] for s in fam.states}}
@@ -2353,10 +2324,10 @@ def _run_simulation(inputs, seed):
 artifacts.register(SIMULATION, SIMULATION_STEM, _run_simulation, version_of=_simulation_version)
 
 
-# A kept vessel design replays on a service just started (OF-BLD-020 §8.R,
-# finding 1): `vessel` registers its tool when it is imported, and nothing
-# the service imports at start imports it, so this module, which the service
-# always imports, names the hook; the worker starts only when a replay runs.
+# A saved vessel design replays on a service just started: `vessel` registers
+# its tool when it is imported, and nothing the service imports at start
+# imports it, so this module, which the service always imports, names the hook;
+# the worker starts only when a replay runs.
 VESSEL_TOOL = "fermos.vessel"
 
 
@@ -2370,40 +2341,40 @@ artifacts.register_lazy(VESSEL_TOOL, _register_vessel)
 
 
 def kept_simulation(key: Any) -> Any:
-    """A kept simulation, by id or as given; refused in words otherwise."""
+    """A saved simulation, by id or as given; refused with a message otherwise."""
     if isinstance(key, str):
         try:
             art = artifacts.get(key)
         except artifacts.ArtifactNotFound:
-            raise SimulationRefused(f"there is no kept simulation {key}") from None
+            raise SimulationRefused(f"there is no saved simulation {key}") from None
         except artifacts.ArtifactDamaged as e:
-            # OF-BLD-020 §3.R (finding 9): in words, as a damaged fit is
-            # (_fit_art), never a bare 500 on bind or simulate.
-            raise SimulationRefused(f"kept simulation {key} cannot be read: {e}") from None
+            # In words, as a damaged fit is (_fit_art), never a bare 500 on
+            # bind or simulate.
+            raise SimulationRefused(f"saved simulation {key} cannot be read: {e}") from None
     else:
         art = key
     if art.tool != SIMULATION:
-        raise SimulationRefused(f"{art.id} is a {art.tool}, not a simulation fermOS keeps")
+        raise SimulationRefused(f"{art.id} is a {art.tool}, not a simulation saved by fermOS")
     return art
 
 
-# ── the harvest stream (OF-BLD-020 §6.2, D10) ──────────────────────────
+# ── the harvest stream ──────────────────────────
 #
-# The broth that leaves fermOS is the stream that enters pureOS. A kept
+# The broth that leaves fermOS is the stream that enters pureOS. A saved
 # simulation's broth at an hour is READ from the series its artifact keeps,
-# never integrated again (OF-BLD-019 D1: every reader reads the one
-# artifact). The artifact keeps its series on the display grid and every
-# segment's end (kinetics.Trajectory.times), not the solver's dense output,
-# so an hour that is not a kept point is read at the nearest kept point and
-# the read says so; nothing is interpolated between kept points, since only
-# the solver's own dense output could do that honestly. A batch run until
-# its sugar runs out ends at that hour, so its harvest is a kept point and
-# reads as its end state; since OF-BLD-020 §6.R (seam-0) every simulation
-# keeps its harvest hour among its hours (`_run_simulation`, version 2), so a
-# run that goes on past it reads its broth there too. A simulation kept
-# before, whose harvest hour is no kept point, is refused at its own harvest
-# hour in words (a grid neighbour is never handed back as the broth at its
-# harvest); a person's hour still reads the nearest kept point, said so.
+# never integrated again (every reader reads the one artifact). The artifact
+# stores its series on the display grid and every segment's end
+# (kinetics.Trajectory.times), not the solver's dense output, so an hour that
+# is not a saved point is read at the nearest kept point and the read says so;
+# nothing is interpolated between kept points, since only the solver's own
+# dense output could do that honestly. A batch run until its sugar runs out
+# ends at that hour, so its harvest is a saved point and reads as its end
+# state; (seam-0) every simulation keeps its harvest hour among its hours
+# (`_run_simulation`, version 2), so a run that goes on past it reads its broth
+# there too. A simulation saved before, whose harvest hour is no saved point,
+# is refused at its own harvest hour in words (a grid neighbour is never handed
+# back as the broth at its harvest); a person's hour still reads the nearest
+# kept point, said so.
 HARVEST_HOUR = "the simulation's harvest hour"
 PERSONS_HOUR = "a person's hour"
 # The state a train's inlet carries as its product: the product in the broth.
@@ -2415,8 +2386,8 @@ def _finite(x: Any) -> bool:
 
 
 def _no_broth_product(art: Any, family: str, fam: Any, kept: list[str]) -> str:
-    """Why a simulation keeps no product in the broth, in words naming what
-    it lacks and what it keeps."""
+    """Why a simulation has no product in the broth, with a message naming what it lacks
+    and what it keeps."""
     if fam is None:
         what = f"its family {family or 'unnamed'} is none fermOS has"
     else:
@@ -2426,14 +2397,13 @@ def _no_broth_product(art: Any, family: str, fam: Any, kept: list[str]) -> str:
 
 
 def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarvest:
-    """A kept simulation's broth at an hour (its id, or the artifact): its
-    own harvest hour when none is named (the hour its sugar runs out, else
-    its run's end), else the hour a person named, read from the series the
-    artifact keeps, each state in its unit. An artifact-free read: nothing
-    is integrated again and nothing is kept. Refused in words: an hour
-    outside the simulated span, a simulation that keeps no product series
-    in the broth (P), a file whose series cannot be read, and, at its own harvest hour, one kept
-    before that hour was a kept point."""
+    """A saved simulation's broth at an hour (its id, or the artifact): its own harvest hour when
+    none is named (the hour its sugar runs out, else its run's end), else the hour a person
+    named, read from the series the artifact keeps, each state in its unit. An artifact-free
+    read: nothing is integrated again and nothing is saved. Refused with a message: an hour
+    outside the simulated span, a simulation that has no product series in the broth (P), a file
+    whose series cannot be read, and, at its own harvest hour, one saved before that hour was a
+    saved point."""
     art = kept_simulation(simulation_artifact)
     o = art.output if isinstance(art.output, dict) else {}
     family = str(o.get("family") or "")
@@ -2442,7 +2412,7 @@ def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarves
     units_of = o.get("units") if isinstance(o.get("units"), dict) else {}
     t = series.get("t")
     if not (isinstance(t, list) and t and all(_finite(x) for x in t) and all(a <= b for a, b in zip(t, t[1:]))):
-        raise SimulationRefused(f"simulation {art.id} keeps no series of hours its broth can be read on")
+        raise SimulationRefused(f"simulation {art.id} has no time series to read its broth from")
     own = [s for s in (fam.states if fam is not None else ()) if s in series]
     kept = own + sorted(k for k in series if k != "t" and k not in own)
     for k in kept:
@@ -2453,7 +2423,7 @@ def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarves
         raise SimulationRefused(_no_broth_product(art, family, fam, kept))
     harvest_h = o.get("harvestH")
     if not _finite(harvest_h):
-        raise SimulationRefused(f"simulation {art.id} keeps no harvest hour (harvestH)")
+        raise SimulationRefused(f"simulation {art.id} has no harvest hour (harvestH)")
     start, end = float(t[0]), float(t[-1])
     if hour is None:
         asked, source = float(harvest_h), HARVEST_HOUR
@@ -2467,17 +2437,17 @@ def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarves
         asked, source, how = float(hour), PERSONS_HOUR, "an hour a person named"
         tol = kinetics.TIME_EPS * max(1.0, abs(asked))
         if not start - tol <= asked <= end + tol:
-            raise SimulationRefused(f"the hour {asked:.6g} h lies outside simulation {art.id}, which keeps its broth "
-                                    f"from {start:.6g} to {end:.6g} h")
+            raise SimulationRefused(f"the hour {asked:.6g} h lies outside simulation {art.id}, which has "
+                                    f"its broth from {start:.6g} to {end:.6g} h")
     k = min(range(len(t)), key=lambda i: (abs(float(t[i]) - asked), i))
     at = float(t[k])
     exact = abs(at - asked) <= kinetics.TIME_EPS * max(1.0, abs(asked))
     if source == HARVEST_HOUR and not exact:
         raise SimulationRefused(
-            f"simulation {art.id} keeps no point at its own harvest hour, {asked:.6g} h ({how}): it was kept by an "
-            f"earlier fermOS, before a simulation kept its harvest hour among its hours ({art.toolVersion}), so its broth "
+            f"simulation {art.id} has no point at its harvest hour, {asked:.6g} h ({how}): it was "
+            f"saved by an earlier fermOS that did not record the harvest hour ({art.toolVersion}), so its broth "
             f"at harvest is not on file and is not read from a neighbouring hour ({at:.6g} h); simulate it again in "
-            "fermOS → Simulate, and the run kept then holds its broth at harvest")
+            "fermOS → Simulate, and the new run will have it")
     read = (f"the kept point at {at:.6g} h, as the simulation keeps it" if exact else
             f"the nearest kept point, {at:.6g} h, to the hour asked, {asked:.6g} h: the simulation keeps its series on "
             f"{len(t)} hours, not the solver's own steps, so a broth between two of them is read at the nearer one, and "
@@ -2491,8 +2461,8 @@ def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarves
 
 
 def simulations() -> list[SimulationSummary]:
-    """The kept simulations, newest first. A file that does not read as a
-    simulation is skipped."""
+    """The saved simulations, newest first. A file that does not read as a simulation is
+    skipped."""
     out = []
     for a in artifacts.all_artifacts():
         if a.tool != SIMULATION:

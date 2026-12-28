@@ -1,16 +1,14 @@
 """Whole-file writes that land whole or not at all.
 
-The one file the service keeps on disk is a genome-scale model it fetched
-into models/ (geneos.py); the records themselves are kept in the database
-(ADR-001). `Path.write_bytes` truncates first and fills second, so a crash,
-a power cut or a full disk between the two would leave half a model file,
-whose hash is its pin.
+The one file the service keeps on disk is a genome-scale model it fetched into models/
+(geneos.py); the records themselves are saved in the database (ADR-001).
+`Path.write_bytes` truncates first and fills second, so a crash, a power cut or a full
+disk between the two would leave half a model file, whose hash is its pin.
 
-`write_bytes` here writes beside the target, flushes to disk, then renames
-over it, and `write_text` is the same for text. A rename within one
-directory is atomic, so the target holds either the old contents or the new
-ones, never a mixture, and a failed write leaves the old file exactly as it
-was and nothing beside it.
+`write_bytes` here writes alongside the target, flushes to disk, then renames over it,
+and `write_text` is the same for text. A rename within one directory is atomic, so the
+target holds either the old contents or the new ones, never a mixture, and a failed
+write leaves the old file exactly as it was and nothing alongside it.
 
 "Flushes to disk" has to mean the disk. On macOS, fsync hands the data to the
 drive, whose own cache can still lose it in a power cut; F_FULLFSYNC asks the
@@ -59,8 +57,8 @@ def write_text(path: Path, text: str) -> None:
 
 
 def write_bytes(path: Path, data: bytes) -> None:
-    """Replace `path` with `data` atomically, creating its folder: a file
-    kept as it was fetched (a model file, whose hash is its pin)."""
+    """Replace `path` with `data` atomically, creating its folder: a file saved as it was
+    fetched (a model file, whose hash is its pin)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         mode = path.stat().st_mode & 0o777

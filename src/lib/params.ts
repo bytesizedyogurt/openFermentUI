@@ -1,4 +1,4 @@
-// The browser's side of the parameter panel (OF-BLD-020 §2.1–§2.2, D2–D4).
+// The browser's side of the parameter panel.
 //
 // Two calls, neither of which keeps anything:
 //
@@ -6,32 +6,27 @@
 //        each value as the service binds it now, with its source
 //        (`ParamScope`);
 //   POST /api/params/{scope}/resolve   a person's overrides laid on, each sent
-//        as a typed quantity with its origin (`inputsOf`) and taken as an
-//        assumption by the person it names, bound as a run of the scope
-//        binds them (a refusal is the run's, in its words), with every value
-//        outside its bounds said in words and the basis inputs a run adds
+//        as a typed quantity with its origin (`inputsOf`) and taken as an assumption by the
+//        person it names, bound as a run of the scope binds them (a refusal is the run's, in
+//        its words), with every value outside its bounds said and the basis inputs a run adds
 //        for them (`ParamResolveResult`).
 //
-// A scope is `proforma:<scenario id>`, `fermos:family:<id>`,
-// `fermos:vessel:<simulation id>`, `fermos:forecast:<kinetic fit id>` or
-// `pureos:unit:<train>:<unit>` (with the train, OF-BLD-020 §5.3). What a call starts depends on the scope
-// (OF-BLD-020 §2.R, finding 7): a `proforma:` scope binds only and starts no
-// worker; a `fermos:vessel:` scope reads BioSTEAM's defaults through the
-// Proforma worker, once per process, so its first read on a cold service
-// starts that worker and waits for it. With the
-// service down these say so (ServiceDown), and a refusal comes back in the
-// service's words (ServiceRefused); nothing stands in for an answer (E.2). The
-// overrides themselves are the project's rows (`parameterOverrides`), and a
-// write the service has not acknowledged waits in the outbox.
+// A scope is `proforma:<scenario id>`, `fermos:family:<id>`, `fermos:vessel:<simulation id>`,
+// `fermos:forecast:<kinetic fit id>` or `pureos:unit:<train>:<unit>` (with the train). What a call starts
+// depends on the scope: a `proforma:` scope binds only and starts no worker; a `fermos:vessel:` scope
+// reads BioSTEAM's defaults through the Proforma worker, once per process, so its first read on a cold
+// service starts that worker and waits for it. With the service down these say so (ServiceDown), and a
+// refusal comes back in the service's words (ServiceRefused); nothing stands in for an answer. The
+// overrides themselves are the project's rows (`parameterOverrides`), and a write the service has not
+// acknowledged waits in the outbox.
 //
-// AN OVERRIDE BECOMES AN INPUT HERE ALONE (alpha 2.2 D2). The browser keeps a
-// person's change as an `Override`; every request that carries changes (the
-// resolve here, fermOS's bind, simulation, vessel and forecast, pureOS's train
-// run, Proforma's run) sends them as typed inputs through `inputsOf`, each in
-// the unit its parameter is in, and the service converts each back into that
-// Override at its door. A deposition's reading chosen on a Proforma
-// scenario's panel is kept in its own value and unit (`Override.unit`, alpha
-// 2.2 E.17) and goes so, and the service sets it in its parameter's unit.
+// AN OVERRIDE BECOMES AN INPUT HERE ALONE. The browser stores a person's change as an
+// `Override`; every request that carries changes (the resolve here, fermOS's bind, simulation,
+// vessel and forecast, pureOS's train run, Proforma's run) sends them as typed inputs through
+// `inputsOf`, each in the unit its parameter is in, and the service converts each back into
+// that Override at its interface. A deposition's reading chosen on a Proforma scenario's panel
+// is saved in its own value and unit (`Override.unit`) and goes so, and the service sets it in
+// its parameter's unit.
 import type { components } from '@/api/types.gen';
 import type { EngineInput } from './studies';
 import { ServiceDown, call } from './http';
@@ -43,10 +38,10 @@ export type ParameterSpec = S['ParameterSpec'];
 /** A parameter's value in one scope, with where it came from. */
 export type ParameterValue = S['ParameterValue'];
 /**
- * A person's change to one parameter of one scope, kept in the project's rows and sent with every request the scope
- * makes. The service serves a row as the page kept it, so a row kept before `origin` was written carries none, and it
- * reads as a person's assumption here as on the service (`inputsOf`). A deposition's reading a person chose holds the
- * reading's own value and `unit`; every other change holds its value in its parameter's unit and names none.
+ * A person's change to one parameter of one scope, saved in the project's rows and sent with every request the scope
+ * makes. The service serves a row as the page kept it, so a row saved before `origin` was written carries none, and
+ * it reads as a person's assumption here as on the service (`inputsOf`). A deposition's reading a person chose holds
+ * the reading's own value and `unit`; every other change has its value in its parameter's unit and names none.
  */
 export type Override = S['Override'];
 /** `GET /api/params/{scope}`: a scope's specs with their current values. */
@@ -60,12 +55,12 @@ export { ServiceDown as ParamsDown };
 /**
  * What a scope is asked with besides its name, the resolve's body without its inputs: a Proforma scenario names its
  * flowsheet (one not yet saved binds by it, ADR-014); host and fits bind as Proforma's binding does; a vessel scope
- * names the vessel type its design is (OF-BLD-020 §4.2); a family scope binds as a simulation binds (§3.3), by the
- * strain whose records bind (none: every strain the evidence pool holds), the product, the sugar, the fit a person
- * chose, where the simulation starts and the run-length preset; a Proforma scenario on `custom_train_v1` (§6.1) names
- * the vessel design and the train run it is built from; and pureOS's unit scope (§5.3) names the whole train the unit
- * belongs to, so its per-component keys expand over the train's chemicals and its records bind by its program and
- * product (`?train=` as JSON on the GET, `train` in the resolve's body), and the unit's catalogue type.
+ * names the vessel type its design is; a family scope binds as a simulation binds, by the strain whose records bind
+ * (none: every strain the evidence pool holds), the product, the sugar, the fit a person chose, where the simulation
+ * starts and the run-length preset; a Proforma scenario on `custom_train_v1` names the vessel design and the train
+ * run it is built from; and pureOS's unit scope names the whole train the unit belongs to, so its per-component keys
+ * expand over the train's chemicals and its records bind by its program and product (`?train=` as JSON on the GET,
+ * `train` in the resolve's body), and the unit's catalogue type.
  */
 export type ParamAsk = Omit<ParamResolveRequest, 'inputs'>;
 
@@ -146,7 +141,7 @@ function resolveRequest(overrides: Override[], specs: ParameterSpec[], ask: Para
   };
 }
 
-/** POST a person's overrides to their scope, each in the unit its spec names: the values with the overrides laid on, and every value outside its bounds, in words. */
+/** POST a person's overrides to their scope, each in the unit its spec names: the values with the overrides laid on, and every value outside its bounds, with the reason. */
 export const resolveParams = (scope: string, overrides: Override[], specs: ParameterSpec[], ask: ParamAsk = {}, signal?: AbortSignal) =>
   call<ParamResolveResult>(`${scopePath(scope)}/resolve`, {
     method: 'POST',
@@ -157,14 +152,14 @@ export const resolveParams = (scope: string, overrides: Override[], specs: Param
 
 /**
  * The readings a panel row's unit takes as the service listed them: `readings` null while it is asked, and `problem`
- * the service's words when it could not answer (alpha 2.2 E.17, ParameterRow's Readings).
+ * the service's words when it could not answer (ParameterRow's Readings).
  */
 type ReadingsListed = { readings: { ref: string }[] | null; problem: string | null };
 
 /**
  * Whether the reading a row is set to has left the readings the service lists for its unit: true only when the
  * service answered with a listing that names it nowhere. A listing still asked for, or one the service could not
- * give, says nothing of the reading, and the row then shows the service's words alone (alpha 2.2 E.debts).
+ * give, says nothing about the reading, and the row then shows only the service's words (alpha 2.2 E.debts).
  */
 export function readingLeftTheList(reading: Pick<Override, 'origin' | 'ref'> | null, listed: ReadingsListed | null): boolean {
   if (!reading || reading.origin !== 'measurement' || !listed || listed.problem !== null || listed.readings === null) return false;

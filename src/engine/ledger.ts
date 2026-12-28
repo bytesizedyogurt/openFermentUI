@@ -1,12 +1,11 @@
-// The prediction ledger (OF-BLD-014 §9.3). Every locked prediction across
-// runbooks, and what the runs reconciled against it measured. Read from the
-// store, never kept: the counts are computed here and nowhere else, so the
-// ledger page, Home's Predictions card and the checks agree.
+// The prediction ledger. Every locked prediction across runbooks, and what the runs reconciled
+// against it measured. Read from the store, never kept: the counts are computed here and
+// nowhere else, so the ledger page, Home's Predictions card and the checks agree.
 //
-// A prediction is TESTED once a reconciled run measured it and was not
-// recorded inconclusive: an inconclusive run is counted as a run, never as a
-// test of anything. The latest such run decides held or missed, through
-// `holds` in reconcile.ts, the one place that decides it for every kind.
+// A prediction is TESTED once a reconciled run measured it and was not recorded inconclusive:
+// an inconclusive run is counted as a run, never as a test of anything. The latest such run
+// decides held or missed, through `holds` in reconcile.ts, the only place that decides it for
+// every kind.
 import type { Deposition, Prediction, Runbook } from '@/lib/studies';
 import { holds } from './reconcile';
 

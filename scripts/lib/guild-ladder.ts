@@ -1,11 +1,11 @@
 // The ladder team: INVENTED PEOPLE, built in memory by check:guild and by
-// export-competence-fixtures, and never shown in the app (OF-BLD-016 §3.2:
-// it was Guild's "sample team" until the sample left the screens).
+// export-competence-fixtures, and never shown in the app (it was Guild's
+// "sample team" until the sample left the screens).
 //
-// HOW IT IS BUILT. A table says roughly where each person stands on each
+// HOW IT IS BUILT. A table says roughly where each person is based on each
 // skill; `sampleGuild` writes the entries that would put them there, dated
 // back from the day it is built. Nothing downstream reads the table:
-// `competenceOf` computes every level from the entries alone, which makes the
+// `competenceOf` computes every level from the entries only, which makes the
 // ladder a working test of the engine: every level, a suspension, a lapse and
 // a prerequisite holding a skill back.
 import type { Guild, GuildEvidence, GuildPerson } from '../../src/lib/guild';

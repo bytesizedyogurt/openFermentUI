@@ -1,15 +1,13 @@
-"""What a run's computation reports about itself (alpha 2.2 D0.1;
-docs/api/workers.md, `run`; docs/api/engines.md, The worker).
+"""What a run's computation reports about itself (docs/api/workers.md, `run`; docs/api/engines.md, The
+worker).
 
-A contract engine's worker may answer `diagnostics` beside its outputs: the
-time its computation took, the iterations it made, each a name, a finite
-number or words, and a unit. The service keeps them on the run's row, beside
-`durationMs`, and nowhere in the run's artifact, so the run's id, its output
-hash, its replay and every reader of `outputs.values` (comparisons, runbooks,
-evidence) stand as they stood: the pins hold. The same request asked again is
-the kept row with its first computation's diagnostics. A diagnostics answer
-outside that shape breaks the contract, and conformance check 3 holds the
-shape. Every value here is a placeholder in a placeholder unit.
+A contract engine's worker may answer `diagnostics` alongside its outputs: the time its computation took,
+the iterations it made, each a name, a finite number or words, and a unit. The service stores them on the
+run's row, alongside `durationMs`, and nowhere in the run's artifact, so the run's id, its output hash,
+its replay and every reader of `outputs.values` (comparisons, runbooks, evidence) stand as they were: the
+pins hold. The same request asked again is the saved row with its first computation's diagnostics. A
+diagnostics answer outside that shape breaks the contract, and conformance check 3 holds the shape. Every
+value here is a placeholder in a placeholder unit.
 """
 from __future__ import annotations
 
@@ -27,16 +25,16 @@ from test_engine_pins import PINS
 from test_engines import (SAMPLE_ENTRY, _forget, _points, _write_package, engines,  # noqa: F401  (the registry)
                           given)
 
-# What the stand-in worker reports beside the sample's outputs: a count of its
-# computations (which moves on every one, as a clock reading would) and words.
+# What the stand-in worker reports alongside the sample's outputs: a count of
+# its computations (which moves on every one, as a clock reading would) and
+# words.
 TIME = "time taken"
 WORDS = "a placeholder note"
 
 
 def reporting(monkeypatch, engine=SAMPLE) -> list[dict]:
-    """The engine's worker as it is, its `run` op answering diagnostics beside
-    its outputs: the count of run ops asked so far, in a placeholder unit, and
-    words. Answers the list of the run ops asked."""
+    """The engine's worker as it is, its `run` op answering diagnostics alongside its outputs: the count of
+    run ops asked so far, in a placeholder unit, and words. Answers the list of the run ops asked."""
     real = engine.call
     asked: list[dict] = []
 
@@ -58,13 +56,13 @@ def test_a_run_keeps_its_diagnostics_beside_its_outputs_and_its_artifact_and_pin
     assert [(d.name, d.value, d.unit) for d in run.diagnostics] == [(TIME, 1.0, "placeholder-ms"),
                                                                      (WORDS, "one way", "")]
     art = artifacts.get(run.artifactId)
-    # The artifact is the computation alone: the pin's id and output hash, bit for bit.
+    # The artifact is the computation only: the pin's id and output hash, bit for bit.
     assert (art.id, art.outputHash) == PINS["engine.sample"] and "diagnostics" not in art.output
     assert [v["name"] for v in run.outputs["values"]] == ["given a-parameter", "count"]
-    # A replay asks the run op again, whose diagnostics move, and compares the outputs alone.
+    # A replay asks the run op again, whose diagnostics move, and compares the outputs only.
     replayed = SAMPLE.replay(run)
     assert replayed.identical and replayed.differences == [] and len(asked) == 2
-    # The same request again is the kept row, its first computation's diagnostics, the run op left alone.
+    # The same request again is the saved row, its first computation's diagnostics, the run op left alone.
     again = SAMPLE.run("placeholder", None, [given("a-parameter", 2.5, note="a placeholder")], "Grace Hopper")
     assert again == run and len(asked) == 2
     served = TestClient(api.app).get(f"/api/runs/{run.id}").json()["run"]
@@ -129,7 +127,7 @@ def test_a_summary_names_as_many_diagnostics_as_its_room_holds_and_counts_them_a
     ([{"name": "n" * 201, "value": 1.0, "unit": "1"}], "a diagnostic whose name is blank or longer than 200"),
     ([{"name": TIME, "value": 1.0, "unit": "1"}, {"name": TIME, "value": 2.0, "unit": "1"}],
      "two diagnostics named 'time taken'"),
-    ([{"name": f"d{n}", "value": 1.0, "unit": "1"} for n in range(51)], "51 diagnostics, more than the 50 a run keeps"),
+    ([{"name": f"d{n}", "value": 1.0, "unit": "1"} for n in range(51)], "51 diagnostics, more than the 50 a run can have"),
     # A JSON integer past a float's range, which Python reads whole (alpha 2.2 D.0 review).
     ([{"name": TIME, "value": 10**400, "unit": "1"}], "a diagnostic whose number lies past a float's range"),
 ])
@@ -208,7 +206,7 @@ def test_a_diagnosed_block_hands_the_run_op_its_list_and_none_outside_it():
     assert contract._DIAGNOSED.get() is None
 
 
-# ── an engine of its own, through the worker protocol ──────────────────
+# ── its own engine, through the worker protocol ──────────────────
 
 WORKER = '''\
 """A placeholder engine's worker whose run reports the time it took."""
@@ -264,8 +262,8 @@ ENGINE = ('from openferment_core.engine import WorkerEngine\n'
 
 @pytest.fixture
 def reporting_engine(monkeypatch, tmp_path):
-    """An engine of its own in a package of its own, its worker a process of
-    its own speaking the protocol, registered through the group."""
+    """Its own engine in its own package, its worker its own process speaking the protocol, registered
+    through the group."""
     _write_package(tmp_path, {"a_reporting_engine/__init__.py": "", "a_reporting_engine/worker.py": WORKER,
                               "a_reporting_engine/engine.py": ENGINE})
     monkeypatch.syspath_prepend(str(tmp_path))

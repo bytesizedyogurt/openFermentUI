@@ -1,9 +1,8 @@
 """Whether one thing affected one value of a run (docs/api/sff.md, Influence;
 engine/sheet_influence.py), offline.
 
-The worker is a STAND-IN: test_runs.py's, with a plant of its own whose
-numbers follow the inputs a run sets, so that two runs differ where a real
-simulator's would. Every number is a PLACEHOLDER, round and invented, and
+The worker is a STAND-IN: test_runs.py's, with its own plant whose numbers follow the inputs a run sets, so
+that two runs differ where a real simulator's would. Every number is a PLACEHOLDER, round and invented, and
 every value a test expects is read back from the same files."""
 from __future__ import annotations
 
@@ -151,7 +150,7 @@ def test_a_component_is_used_through_the_property_package_and_one_no_stream_carr
 def test_a_chemicals_missing_run_changes_an_input_behind_the_stream_the_trace_names(worker):
     _, rid = made(price=0.06)
     got = ask(rid, "component:Two")
-    # J1 stands below the duty and carries it too; X1 fills the stream the trace of the duty names
+    # J1 is below the duty and carries it too; X1 fills the stream the trace of the duty names
     assert got.missing.startswith("A run with an input behind it changed alone") and "X1" in got.missing and "J1" not in got.missing
     assert "No input of the run sets how much of it there is" in got.steps[2].words
 
@@ -201,7 +200,7 @@ def test_a_unit_the_suppliers_total_leaves_out_is_not_said_to_stand_on_its_water
     beside = ask(rid, "unit:K2")
     assert beside.steps[0].standing == "unknown" and beside.verdict.standing == "unknown" and "does not say what supplies K2" in beside.steps[0].words
     assert ask(rid, "loop:cooling_water", "unit:K2:utility.cooling_water").steps[0].standing == "unknown"
-    # one it counts stands there
+    # one it counts is there
     assert ask(rid, "unit:K1").verdict.standing == "connected"
 
 
@@ -341,7 +340,7 @@ def test_a_run_read_as_built_beside_one_solved_again_shows_no_effect_however_far
     assert [r.runId for r in step.runs] == [built.id, changed.id] and step.runs[1].change.value
     # the pair as fields says which of the two leaves it open
     assert got.tested.moved == "unknown" and got.tested.leftOpen.startswith(f"Run {built.id[:6]} set nothing")
-    # the run that was solved again needs one more beside it, and its own value is no other one
+    # the run that was solved again needs one more alongside it, and its own value is no other one
     assert got.missing.startswith("One more run") and changed.id[:6] in got.missing and "both solved again" in got.missing
 
 
@@ -379,7 +378,7 @@ def test_the_pair_that_answers_for_a_unit_names_the_input_it_tried_and_where_the
         tried = got.tested
         assert (tried.input.ref, tried.moved, tried.leftOpen, tried.here, tried.why) == ("unit:E2:input.T", "yes", None, "pair", None)
         assert got.verdict.title == f"Yes: E2's heat duty moved with {tried.input.label}"
-        # the pair holds the values the two runs read and gave, and the same rows stand under the last rung
+        # the pair holds the values the two runs read and gave, and the same rows are under the last rung
         assert {(r.runId, r.setTo.value, r.gave.value) for r in tried.runs} == {(first.id, 302.0, value_of(one, DUTY)), (second.id, 304.0, value_of(two, DUTY))}
         assert tried.runs[1].against == tried.runs[0].runId and all(r in got.steps[2].runs for r in tried.runs)
     assert ask(three, "unit:E2").tested.here == "pair" and third.id in {r.runId for r in ask(three, "unit:E2").tested.runs}
@@ -547,7 +546,7 @@ def test_a_result_no_run_sets_names_the_input_behind_it(worker):
 def test_what_is_missing_asks_for_no_run_the_project_holds(worker):
     made(E2_T=305.0, X1_dT=6.0)
     _, rid = made(E2_T=310.0, X1_dT=6.0)
-    # done carries what E2 was told to reach, and the two runs above change that input alone
+    # done carries what E2 was told to reach, and the two runs above change that input only
     got = ask(rid, "stream:done:enthalpyFlow", "unit:W1:utility.cooling_water")
     assert got.missing.startswith("The effect of E2's temperature") and "Runs of this project already change that input alone" in got.missing
     assert ask(rid, "unit:E2:input.T", "unit:W1:utility.cooling_water").verdict.standing == "demonstrated"
@@ -561,7 +560,7 @@ def test_runs_of_another_project_are_no_evidence(worker, client):  # noqa: F811
     assert ask(one, "unit:E2:input.T").verdict.standing == "used"
 
 
-# ── what stands outside the plant ───────────────────────────────────────
+# ── what is outside the plant ───────────────────────────────────────
 
 
 def record(rid: str, kind: str, name: str) -> str:
@@ -589,7 +588,7 @@ def test_a_price_a_person_set_leaves_the_place_open_for_what_rests_on_it(worker)
     got = ask(rid, of, PRICE)
     assert got.verdict.standing == "unknown" and rungs(got) == ["unknown", "unknown", "unknown"]
     assert "feed's price" in got.verdict.words and "names no place" in got.verdict.words and "source" in got.missing
-    # the duty rests on no price, and the package's own price came from no person
+    # the duty depends on no price, and the package's own price came from no person
     assert ask(rid, of).verdict.standing == "excluded"
     _, built = made()
     assert ask(built, of, PRICE).verdict.standing == "excluded"

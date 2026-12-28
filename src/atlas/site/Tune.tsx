@@ -1,5 +1,5 @@
-// The tuning sheet: `?tune` in the address. A slider for each number of motion (src/lib/motion.ts), taken up at once and kept
-// in this browser alone. Copied, the numbers are what goes into the file.
+// The tuning sheet: `?tune` in the address. A slider for each number of motion (src/lib/motion.ts), taken up at once and
+// saved in this browser only. Copied, the numbers are what goes into the file.
 import { useState } from 'react';
 import { MOTION, SHIPPED, tune, type Motion, type Named } from '@/lib/motion';
 
@@ -35,7 +35,7 @@ export function Tune() {
   return (
     <section className="of-float st-tune" aria-label="Tuning sheet for motion" data-testid="tune">
       <h2>How things move</h2>
-      <p>Your preferences, kept in this browser.</p>
+      <p>Your preferences, saved in this browser.</p>
       {ROWS.map((row) => (
         <label key={row[0]}>
           <span>

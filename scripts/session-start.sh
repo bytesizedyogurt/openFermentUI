@@ -1,5 +1,5 @@
 #!/bin/bash
-# A session starts the same way each time (OF-BLD-014 §1.3).
+# A session starts the same way each time.
 #
 #   bash scripts/session-start.sh        pnpm session:start
 #

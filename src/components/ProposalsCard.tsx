@@ -1,4 +1,4 @@
-// What a model asked for at a gate, waiting for a person (OF-BLD-015 §7.4).
+// What a model asked for at a gate, waiting for a person.
 //
 // One card a proposal, one button each. The service runs the action in the
 // person's name where it can (a check asked for; an extraction once the
@@ -8,10 +8,10 @@
 // unsigned carry-out is what the gates exist to prevent.
 //
 // A Guild proposal is about a person, and shows only where the check rules
-// would show a check (OF-BLD-016 §1.R finding 9, `shownProposals`): to the
-// lead and assessors, never to the person it names. Its note is never drawn:
-// the service lists it without its words. Asking for a check needs who is
-// acting on Guild, because Guild knows people by id (finding 11).
+// would show a check (`shownProposals`): to the lead and assessors, never to
+// the person it names. Its note is never drawn: the service lists it without
+// its words. Asking for a check needs who is acting on Guild, because Guild
+// knows people by id.
 import { useEffect, useState } from 'react';
 import { Inbox } from 'lucide-react';
 import { useStore, reviewerName } from '@/store';

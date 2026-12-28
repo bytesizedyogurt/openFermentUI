@@ -1,10 +1,9 @@
-"""The coverage pass (OF-BLD-015 §7.1): before Postdoc's first turn, code
-sweeps every module store for what the question names.
+"""The coverage pass: before Postdoc's first turn, code sweeps every module store for what
+the question names.
 
-The module rows come from small stand-ins written here: fictional runbooks
-and a protocol through their own doors, and a host through the projection
-(alpha 2.0 deleted the seed that modules.json was projected from, ADR-010). The service's own stores are stand-ins, so nothing
-here reads a key, the network or this machine's data.
+The module rows come from small stand-ins written here: fictional runbooks and a protocol through their own interfaces, and a
+host through the projection (alpha 2.0 deleted the seed that modules.json was projected from, ADR-010). The service's own
+stores are stand-ins, so nothing here reads a key, the network or this machine's data.
 """
 from __future__ import annotations
 
@@ -89,7 +88,7 @@ def test_the_map_says_its_refs_are_for_reading_not_for_citing(pool):  # noqa: F8
     assert "not citable" in postdoc_agent.AGENT_SYSTEM
 
 
-# OF-BLD-016 §1.R — a follow-up is swept with the questions it follows.
+# A follow-up is swept with the questions it follows.
 FOLLOW_UP = "Which of those are locked, and why?"
 
 

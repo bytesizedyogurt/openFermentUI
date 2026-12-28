@@ -1,6 +1,6 @@
 // What a page lays on the ground in numbers: areas coloured in steps, dots and circles whose area is the number, stretches as
 // wide as it, circles of a true size, places. The map is given shares and words and knows nothing of what they count. Every
-// one of them is drawn to one scale inside its layer, and each may be pressed for what it rests on.
+// one of them is drawn to one scale inside its layer, and each may be pressed for what it depends on.
 import type { LatLon, MapCam, MapLayer, MapThing } from '../contract';
 import { MOTION, spring, still } from '@/lib/motion';
 import { unpack } from './ground';
@@ -15,7 +15,7 @@ const SMALLEST = { dots: 2.6, rounds: 3, bands: 1.6 };
 export const sizeOf = (as: 'dots' | 'rounds' | 'bands', share: number) => Math.max(SMALLEST[as], LARGEST[as] * (as === 'bands' ? share : Math.sqrt(share)));
 /** A layer at the edge of its height keeps what it does until the glass spans this much more or less. */
 const HOLDS = 1.05;
-/** A dot is named while so many stand on the glass, and an area while it is this wide on it, in px. */
+/** A dot is named while so many are on the glass, and an area while it is this wide on it, in px. */
 const NAMED = 40;
 const ROOMY = 62;
 
@@ -212,7 +212,7 @@ export class Shapes {
     ctx.restore();
     return moves;
   }
-  /** Everything that stands on the ground, over its lines. */
+  /** Everything that is on the ground, over its lines. */
   over(ctx: CanvasRenderingContext2D, g: Glass, inks: Inks, now: number, read: string | null) {
     const { cam, glass } = g;
     ctx.save();
@@ -289,7 +289,7 @@ export class Shapes {
     }
     ctx.restore();
   }
-  /** Where a thing stands on the glass, clear of others on its spot. */
+  /** Where a thing is on the glass, clear of others on its spot. */
   private spot(k: Kept, t: MapThing, g: Glass): Pt {
     const p = onGlass(placeOf(t.at), g.cam, g.glass);
     const by = k.aside.get(t.id);
@@ -353,7 +353,7 @@ export class Shapes {
       const p = onGlass(c, g.cam, g.glass);
       return l.rings.flatMap((r) => {
         const px = (r.km * 1000) / metresPer(c.y, g.cam.k);
-        // Two rings whose tops stand on each other are named once there is room between them.
+        // Two rings whose tops are on each other are named once there is room between them.
         return px > 34 ? [{ ...label(r.id, `${r.km} km`, r.short, { x: p.x, y: p.y - px }, 'on', true), else: { x: p.x, y: p.y + px } }] : [];
       });
     }
@@ -456,7 +456,7 @@ export class Shapes {
   names = (name: string): boolean => this.labels.some((l) => l.name === name);
 
   // ── a pointer ──────────────────────────────────────────────────────
-  /** What stands under a place on the glass, the smallest thing first. */
+  /** What is under a place on the glass, the smallest thing first. */
   at(p: Pt, g: Glass, slack = 4): Hit | null {
     const lit = [...this.kept.values()].filter((k) => k.lit.to);
     const says = (id: string): string => {

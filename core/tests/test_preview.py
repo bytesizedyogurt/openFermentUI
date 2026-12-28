@@ -45,7 +45,7 @@ def _free_port() -> int:
 
 
 class Mac:
-    """A folder as its ZIP is extracted, on a machine with a home of its own."""
+    """A folder as its ZIP is extracted, on a machine with its own home."""
 
     def __init__(self, tmp: Path) -> None:
         self.home = tmp / "home"

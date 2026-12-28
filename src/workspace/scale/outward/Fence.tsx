@@ -1,5 +1,5 @@
 // The plant's fence: what comes in, what leaves, and the power, fuel and steam it makes and uses, with the water that goes
-// round inside. The record holds no plot plan, so this is a schematic, and the one thing drawn to a scale is the width of
+// round inside. The record has no plot plan, so this is a schematic, and the one thing drawn to a scale is the width of
 // each flow, by mass.
 import { useMemo } from 'react';
 import type { FenceData, FenceStream, FenceUtility } from '@/lib/scales';
@@ -70,7 +70,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
   const fs = 12.5 * u;
   const { w } = size;
   const lead = { left: w * 0.345, right: w * 0.655 };
-  // Where a side is too narrow for a name and its flow in one line, the flow stands under the name.
+  // Where a side is too narrow for a name and its flow in one line, the flow is under the name.
   const under = lead.left - 20 * u < 180 * u;
   const pitch = (under ? 35 : 24) * u;
   const head = (under ? 22 : 26) * u;
@@ -82,7 +82,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
   const room = size.h - power - (d.closure ? (told ? 24 : 40) * u : 0);
   const sides = useMemo(() => {
     const total = (list: FenceStream[]) => list.reduce((n, x) => n + (x.mass ?? 0), 0);
-    // One width for a tonne on both sides, so the two can be set beside each other.
+    // One width for a tonne on both sides, so the two can be set alongside each other.
     const per = ((under ? 0.22 : 0.3) * size.h) / Math.max(total(d.feeds), total([...d.products, ...d.wastes]), 1e-9);
     const L = lay([{ side: 'feed', list: d.feeds }], per, pitch, head, room - head, head, under);
     const R = lay([{ side: 'product', list: d.products }, { side: 'waste', list: d.wastes }], per, pitch, 0, room, head, under);
@@ -127,7 +127,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
     const value = say(r.s);
     const [a, b] = inward ? [0, lead.left - 20 * u] : [lead.right + 20 * u, w];
     const shown = cutToFit(tag, fs, b - a - (under ? 4 * u : wide(value, fs * 0.96, true) + 10 * u));
-    // Which way it goes, beside its words, where the arrows stand in one column.
+    // Which way it goes, alongside its words, where the arrows are in one column.
     const [ax, s] = [inward ? lead.left - 9 * u : lead.right + 9 * u, 4.5 * u];
     return (
       <Pickable key={r.s.ref} id={r.s.ref} on={on} pick={pick} label={`${{ feed: 'Feed', product: 'Product', waste: 'Waste or vent' }[r.side]}: ${tag}, ${value}${r.s.words ? `. ${r.s.words}` : ''}`}>
@@ -175,7 +175,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
 
       <Pickable id="here" on={false} pick={() => here && go(here.id)} label={`${plantName(title)}. Go back to the sheet`}>
         <rect className="sc-ring" data-seat="" {...{ x: box.x, y: box.y, width: box.w, height: box.h }} rx={6} fill="rgb(var(--surface-1))" stroke={LINE} strokeWidth={1.6} />
-        {/* A box with room for a word a line holds the name alone. */}
+        {/* A box with room for a word a line holds the name only. */}
         {box.w > 80 && <Skyline x={box.x + box.w / 2} y={sides.mid + 8} w={Math.min(96, box.w * 0.8)} />}
         {named.map((row, i) => (
             <text key={i} x={box.x + box.w / 2} y={sides.mid + (box.w > 80 ? 30 : 13 - named.length * 8) + i * 16} textAnchor="middle" fontSize={13} fontWeight={600} fill={INK}>

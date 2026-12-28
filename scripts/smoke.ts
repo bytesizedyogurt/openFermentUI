@@ -1,14 +1,10 @@
 /**
- * The stage 1 smoke: the app starts and every rail entry opens (execution
- * prompt §10, stage 1 gate), and so do the screens beyond the rail that an
- * empty project opens too (`ALSO`: the studies of stage 5, Settings, the
- * catalogues' other tabs, the flowsheets, the protocols and the
- * depositions). The service runs with no model key whatever the shell or
- * core/.env holds, as the proof's does (an empty key stands over
- * core/.env's, which the service loads without overriding what is set), so
- * every screen opens with none, and Postdoc's says so in words; its empty
- * list of conversations says the service keeps each one with the project
- * (alpha 2.2 E.19).
+ * The stage 1 smoke: the app starts and every rail entry opens (stage 1 gate), and so do the screens beyond the rail
+ * that an empty project opens too (`ALSO`: the studies of stage 5, Settings, the catalogues' other tabs, the
+ * flowsheets, the protocols and the depositions). The service runs with no model key whatever the shell or core/.env
+ * holds, as the proof's does (an empty key is over core/.env's, which the service loads without overriding what is
+ * set), so every screen opens with none, and Postdoc's says so; its empty list of conversations says the service
+ * stores each one with the project.
  *
  * It runs the real service on loopback with dist/ mounted, so the page and its
  * /api calls share one origin the way the host serves them, and opens each
@@ -22,8 +18,8 @@
  * open inside it.
  *
  * The map comes before all of them (ADR-021): the bare address, a site, its case and a pair draw it with no rail, name
- * or dialog, and no way on until a project has been opened in this browser; a project's own map stands at its address,
- * and Resume then opens that project.
+ * or dialog, and no way on until a project has been opened in this browser; a project's own map is at its address, and
+ * Resume then opens that project.
  *
  *   pnpm build && pnpm smoke
  */
@@ -244,7 +240,7 @@ async function main(): Promise<number> {
           }
           const text = (await page.locator('#of-main').innerText().catch(() => '')).trim();
           if (text.length < MIN_TEXT) problems.push(`the main region drew ${text.length} characters`);
-          // The one project the service holds opens by itself, and the top bar names it.
+          // The one project the service has opens by itself, and the top bar names it.
           if (await page.locator('[data-testid="project-needed"]').count()) problems.push('no project is open');
           const open = (await page.locator('[data-testid="project-switch"]').innerText().catch(() => '')).trim();
           if (open !== PROJECT.name) problems.push(`the top bar names the project ${JSON.stringify(open)}, not ${PROJECT.name}`);

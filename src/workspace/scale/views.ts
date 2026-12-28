@@ -1,4 +1,4 @@
-// Every kind of view the stage can stand on, and where each one's glass opens.
+// Every kind of view the stage can are based on, and where each one's glass opens.
 import type { ScaleStop } from '@/lib/scales';
 import { INWARD } from './inward';
 import { metresOf } from './ladder';
@@ -27,7 +27,7 @@ export const worldOf = (stop: ScaleStop): string | null => {
 };
 export const sameWorld = (a: ScaleStop, b: ScaleStop): boolean => worldOf(a) !== null && worldOf(a) === worldOf(b);
 
-/** Where the glass stands on arriving at `next` with `span` metres across. Two views of one world keep the camera where it
+/** Where the glass is on arriving at `next` with `span` metres across. Two views of one world keep the camera where it
  *  is. Going wider, the new view opens round the point the closer one grew from; going closer, on the thing itself. */
 export function arrive(from: ScaleStop, next: ScaleStop, cam: ScaleCam, way: -1 | 1, glass: { w: number; h: number } | null = null): ScaleCam {
   const home = homeOf(next, glass);

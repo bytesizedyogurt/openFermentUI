@@ -1,4 +1,4 @@
-"""Intake against the real Europe PMC (OF-BLD-012 §5.5).
+"""Intake against the real Europe PMC.
 
 Marked `live`: needs the network and is excluded from `pnpm verify`. Run with
 `pnpm test:live`. No key is needed for this one — Europe PMC's open-access

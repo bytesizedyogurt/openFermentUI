@@ -1,6 +1,6 @@
-// What a person asks beside a figure on the map (ADR-024). A question is kept in this browser as it is raised, and moves into a
-// study of theirs when they say so: a row of the study's own project, which the map reads back with the study's place from any
-// browser. It leaves as a message the person sends themselves.
+// What a person asks alongside a figure on the map (ADR-024). A question is saved in this browser as it is raised, and moves
+// into a study of theirs when they say so: a row of the study's own project, which the map reads back with the study's place
+// from any browser. It leaves as a message the person sends themselves.
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { components } from '@/api/types.gen';
@@ -11,7 +11,7 @@ import { readStudyPlaces, useStudies } from './studyPlaces';
 
 export type FigureQuestion = components['schemas']['FigureQuestion'];
 export interface Raised extends FigureQuestion {
-  /** The study it is kept in. Left out while it is this browser's alone. */
+  /** The study it is saved in. Left out while it is this browser's only. */
   study?: { id: string; name: string };
 }
 
@@ -25,7 +25,7 @@ const read = (): FigureQuestion[] => {
   }
 };
 const useOwn = create<{ all: FigureQuestion[] }>(() => ({ all: typeof localStorage === 'undefined' ? [] : read() }));
-/** False where this browser keeps nothing: the question then stands until the page goes. */
+/** False where this browser saves nothing: the question then stands until the page goes. */
 function keep(all: FigureQuestion[]): boolean {
   useOwn.setState({ all });
   try {
@@ -46,7 +46,7 @@ export function useQuestions(subject: string): Raised[] {
     return [...own.filter((q) => !kept.some((k) => k.id === q.id)), ...kept].filter((q) => q.subject === subject).sort((a, b) => a.at.localeCompare(b.at));
   }, [own, places, subject]);
 }
-/** A question is signed with the name this browser holds, or as unnamed: it reaches nobody until its writer sends it. */
+/** A question is signed with the name this browser has, or as unnamed: it reaches nobody until its writer sends it. */
 export const raise = (q: Omit<FigureQuestion, 'id' | 'by' | 'at'>): boolean => keep([...useOwn.getState().all, { ...q, id: `q-${crypto.randomUUID()}`, by: reviewerName() || 'unnamed', at: new Date().toISOString() }]);
 
 export async function keepInStudy(q: FigureQuestion, project: string, by: string): Promise<void> {
@@ -66,7 +66,7 @@ export async function takeBack(q: Raised, by: string): Promise<void> {
 }
 
 // ── a message to send ────────────────────────────────────────────────
-/** The question as a message: what it asks, what it asks it of, and the address the figure stands at. Its writer's name stays out. */
+/** The question as a message: what it asks, what it asks it of, and the address the figure is at. Its writer's name stays out. */
 export const messageOf = (q: FigureQuestion, page: string, evidence: string[]): { title: string; body: string } => ({
   title: `${page}: ${q.words.split('\n')[0].slice(0, 90)}`,
   body: [q.words, '', `Asked of: ${q.about}`, `Page: ${page}`, `Address in openFerment: ${q.address}`, ...(evidence.length ? ['', 'It rests on:', ...evidence.map((e) => `- ${e}`)] : []), '', `Raised on ${q.at.slice(0, 10)}.`].join('\n'),

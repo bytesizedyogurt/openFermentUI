@@ -1,11 +1,10 @@
 """A runbook lock's digest (runbook_lock.py), held to the browser's own.
 
-`tests/fixtures/lock-digests.json` is written by `pnpm
-export:lock-fixtures` from src/engine/lock.ts; `pnpm test:core` regenerates
-it first, so the port is held to the browser's code as it stands. Each
-case's digest is reproduced from the case as JSON carries it, the numbers
-are written as JavaScript writes them, and a row is frozen under a digest
-only while its predictions and measures are the ones it froze.
+`tests/fixtures/lock-digests.json` is written by `pnpm export:lock-fixtures` from
+src/engine/lock.ts; `pnpm test:core` regenerates it first, so the port is held to the
+browser's code as it is. Each case's digest is reproduced from the case as JSON carries
+it, the numbers are written as JavaScript writes them, and a row is frozen under a
+digest only while its predictions and measures are the ones it froze.
 """
 from __future__ import annotations
 

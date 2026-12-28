@@ -1,4 +1,4 @@
-"""Only the owner's own pages may change anything (OF-BLD-012 §B.6).
+"""Only the owner's own pages may change anything.
 
 Through the app: a changing request blocked by the guard comes back 403 with
 the reason; one it lets through reaches the endpoint, which answers an empty

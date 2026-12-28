@@ -1,14 +1,11 @@
-// Paper reader (OF-DES-001 §8.4). The left pane renders the paper with every
-// extraction anchored to the exact quoted substring; the right rail lists the
-// same records. Selection is synchronised in both directions.
+// Paper reader. The left pane renders the paper with every extraction anchored to the exact quoted substring;
+// the right rail lists the same records. Selection is synchronised in both directions.
 //
-// SILENT DROPPING ENDS HERE (OF-BLD-012 §5.4). `locateSpans` finds each
-// record's quote with indexOf and, until this increment, a quote that failed
-// to anchor simply vanished from the text and sank to the bottom of the rail.
-// A section is the paper's own text, so a quote that is not in the paper is
-// exactly the record a reviewer needs to look at. So on a fetched paper the rail lists those
-// records under their own heading — pending verification — with a link to
-// the review card, and the count is in the heading where nobody can miss it.
+// SILENT DROPPING ENDS HERE. `locateSpans` finds each record's quote with indexOf and, until this increment, a
+// quote that failed to anchor simply vanished from the text and sank to the bottom of the rail. A section is
+// the paper's own text, so a quote that is not in the paper is exactly the record a reviewer needs to look at.
+// So on a fetched paper the rail lists those records under their own heading — pending verification — with a
+// link to the review card, and the count is in the heading where nobody can miss it.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
@@ -51,8 +48,7 @@ function locateSpans(text: string, recs: ExtractionRecord[]): Span[] {
   const found: Span[] = [];
   for (const r of recs) {
     if (!r.quote) continue;
-    // The way the service anchors (OF-BLD-012 §2.4 rule 2): normalised on
-    // both sides, then mapped back onto the paper's own characters.
+    // The way the service anchors: normalised on both sides, then mapped back onto the paper's own characters.
     const hit = locateQuote(text, r.quote);
     if (!hit) continue;
     found.push({ record: r, start: hit.start, end: hit.end });
@@ -70,10 +66,10 @@ function locateSpans(text: string, recs: ExtractionRecord[]): Span[] {
 }
 
 /**
- * Bring a rail row into view inside the rail's own list, the nearest way, and
- * move no other scroller. A row's scrollIntoView scrolls the page as well: beside
- * the sticky rail it stopped a deep link's scroll to the text at the paper's
- * top, and where the rail sits beneath the text it carried the page down to it.
+ * Bring a rail row into view inside the rail's own list, the nearest way, and move no other
+ * scroller. A row's scrollIntoView scrolls the page as well: alongside the sticky rail it
+ * stopped a deep link's scroll to the text at the paper's top, and where the rail sits beneath
+ * the text it carried the page down to it.
  */
 export function revealInList(
   list: { scrollTop: number; getBoundingClientRect(): { top: number; bottom: number } } | null,
@@ -123,11 +119,11 @@ export default function PaperReader({
   paperId: string;
   /** A record to select and scroll to. */
   spanId?: string;
-  /** A section to scroll to — the review card's link to where the extractor read (OF-BLD-012 §7.3). */
+  /** A section to scroll to — the review card's link to where the extractor read. */
   sectionId?: string;
   /**
-   * A sentence to find in that section and mark — BioRepo search's link to a
-   * passage (OF-BLD-014 §4.4). Found the way span location finds a quote.
+   * A sentence to find in that section and mark — BioRepo search's link to a passage. Found the
+   * way span location finds a quote.
    */
   quote?: string;
 }) {
@@ -202,8 +198,7 @@ export default function PaperReader({
     return m;
   }, [railRecords]);
 
-  // Deep link to a sentence (OF-BLD-014 §4.4): where it sits in its section,
-  // or null when the section's text does not hold it.
+  // Deep link to a sentence: where it sits in its section, or null when the section's text does not hold it.
   const quoted = useMemo(() => {
     if (!quote || !sectionId || !paper) return null;
     const section = paper.sections.find((s) => s.id === sectionId);
@@ -290,7 +285,7 @@ export default function PaperReader({
         <Card className="p-6">
           <EmptyState
             title="No such paper"
-            body={`${paperId} is not a document this project holds.`}
+            body={`${paperId} is not a document in this project.`}
             action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
             icon={<AlertTriangle size={22} />}
           />
@@ -556,8 +551,8 @@ export default function PaperReader({
                     The passage you opened
                   </p>
                 )}
-                {/* A passage with no heading of its own carries the document's
-                    title as one (literature/kit.py); the page's title says it already. */}
+                {/* A passage with no heading of its own has the document's title as one
+                    (literature/kit.py); the page's title says it already. */}
                 {s.heading !== paper.title && (
                   <h2 className="font-serif text-section-title font-semibold mb-1">{s.heading}</h2>
                 )}
@@ -690,7 +685,7 @@ export default function PaperReader({
               );
             })}
 
-            {/* §5.4 — the records the paper's own text does not contain. */}
+            {/* The records the paper's own text does not contain. */}
             {fullText && pending.length > 0 && (
               <section className="mt-3 pt-3 border-t border-line" aria-labelledby="pending-verification">
                 <h3

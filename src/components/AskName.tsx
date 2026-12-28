@@ -59,7 +59,7 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
         noValidate
         onSubmit={save}
         onKeyDown={(e) => {
-          // Its keys stay here: whatever stands under it waits as it was.
+          // Its keys stay here: whatever is under it waits as it was.
           e.stopPropagation();
           if (e.key === 'Escape') {
             e.preventDefault();

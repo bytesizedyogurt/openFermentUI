@@ -1,15 +1,15 @@
 """Intake: what a project reads, collected into Sci RAG Kit (ADR-002).
 
-A person names a paper, a report or a strain entry by its identifier, uploads
-a file or pastes text; `collect` hands it to the collector that serves it
+A person names a paper, a report or a strain entry by its identifier, uploads a file or
+pastes text; `collect` hands it to the collector that serves it
 (literature/collectors.py), stores it in the kit and links it to the project
-(literature/kit.py), and says what happened in words: stored, linked (the kit
-held the same text already), held (so did the project), or not collected and
-why. A failure is a result, never an exception: the Intake board renders it.
+(literature/kit.py), and says what happened in words: stored, linked (the kit had the
+same text already), held (so did the project), or not collected and why. A failure is a
+result, never an exception: the Intake board renders it.
 
-What the project holds is the kit's (`overlay_papers`): its passages, which
-extraction reads and every quote anchors to (extract.py), its citation and
-its licence. Nothing is cached beside it.
+What the project has is the kit's (`overlay_papers`): its passages, which extraction
+reads and every quote anchors to (extract.py), its citation and its licence. Nothing is
+cached alongside it.
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ __all__ = [
 ]
 
 _CORE = Path(__file__).parent.parent
-# Where the service keeps what it fetches that is not literature: the
+# Where the service stores what it fetches that is not literature: the
 # genome-scale models geneOS reads (geneos_models.py).
 DATA_DIR = _env_path("OPENFERMENT_DATA_DIR", _CORE / "data")
 
@@ -127,14 +127,13 @@ def paste(title: str, text: str, *, project_id: str, by: str, url: str = "", lic
     return store(collected, project_id=project_id, by=by, reason=reason)
 
 
-# ── what the project holds ─────────────────────────────────────────────
+# ── what the project has ─────────────────────────────────────────────
 
 
 def overlay_papers(project_id: str) -> dict[str, OverlayPaper]:
-    """Every document the project holds, as the overlay's `papers` (§2.1):
-    its passages as its sections, its citation, its licence as the source
-    stated it and its class, who served it, and what its kept extraction
-    found."""
+    """Every document the project has, as the overlay's `papers`: its passages as its
+    sections, its citation, its licence as the source stated it and its class, who
+    served it, and what its saved extraction found."""
     from . import extract
 
     sources = set(get_args(FetchSource))
@@ -165,8 +164,8 @@ def overlay_papers(project_id: str) -> dict[str, OverlayPaper]:
 
 
 def held(project_id: str | None = None) -> dict[str, dict[str, object]]:
-    """What the project holds, a line a document: its title, year, collector,
-    licence class and how many passages, for Intake's module rows."""
+    """What the project has, a line a document: its title, year, collector, licence class
+    and how many passages, for Intake's module rows."""
     from . import projects
 
     return {

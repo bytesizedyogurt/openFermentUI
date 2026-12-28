@@ -1,5 +1,5 @@
-// Public data on growing land and on one country's trade in fuel ethanol (ADR-023). This is the one door to the files beside
-// it, which scripts/atlas-land.py writes, and the map alone reads them: none of it reaches a record or a run.
+// Public data on growing land and on one country's trade in fuel ethanol (ADR-023). This is the only interface to the files
+// alongside it, which scripts/atlas-land.py writes, and only the map reads them: none of it reaches a record or a run.
 import type { Box } from '../base';
 
 /** One crop's land over a box, in cells of `step` degrees. A letter for the class, then how many cells it runs for in base
@@ -50,8 +50,8 @@ export const LAND: Land = {
     { crop: 'Oranges', box: [-63, -33, -33, -13], family: 'citrus', load: () => held(import('./region-b-oranges.json')) },
   ],
 };
-/** The land under a place: the crop its family takes in where one grows there, else the one of the ground it stands on. */
+/** The land under a place: the crop its family takes in where one grows there, else the one of the ground it is based on. */
 export const landOf = (land: Land, family: string | null, on: (b: Box) => boolean) => land.near.find((n) => n.family && n.family === family && on(n.box)) ?? land.near.find((n) => !n.family && on(n.box));
 export const trade: Load<Trade> = () => held(import('./trade.json'));
-/** What the map writes beside the land, from the files' own `about`. */
+/** What the map writes alongside the land, from the files' own `about`. */
 export const LAND_SAYS = { year: '2020', name: 'CROPGRIDS', credit: 'CC BY 4.0', url: 'https://doi.org/10.6084/m9.figshare.22491997.v9', classes: [1, 5, 15, 35] };

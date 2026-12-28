@@ -1,5 +1,5 @@
-"""The collectors: what openFerment fetches or is given, as Sci RAG Kit's
-corpus entries (ADR-002; execution prompt §8.2).
+"""The collectors: what openFerment fetches or is given, as Sci RAG Kit's corpus entries
+(ADR-002).
 
 FIVE COLLECTORS. A paper on Europe PMC is fetched as JATS XML, named by its
 PMCID, its DOI or its PMID (`europepmc`). A report on OSTI is fetched as its
@@ -17,9 +17,9 @@ one structure that says which number belongs to which condition. Every
 bar, and its Markdown is a pipe table, which the kit keeps as one block: a
 quote from it is a row, and a row is a fact.
 
-Failure is a result, not an exception. A split returns a `FetchResult` whose
-status is `failed:fetch` or `failed:parse` with a reason, and a collector
-raises `NotCollected` with that reason, which Intake shows as it stands.
+Failure is a result, not an exception. A split returns a `FetchResult` whose status is
+`failed:fetch` or `failed:parse` with a reason, and a collector raises `NotCollected`
+with that reason, which Intake shows as it is.
 
 Every source is treated as a colleague's server. At most two requests a
 second, a User-Agent that names the project and, when `OPENFERMENT_CONTACT` is
@@ -29,25 +29,24 @@ text exactly as the PDF library read it. An SGD strain entry is split by
 `split_sgd` into its description, its genotype and the references it cites,
 its markup removed and nothing added.
 
-A file named by its address is fetched with the same manners (`fetch_file`,
-alpha 2.2 D10 and its amendment at C.6): a public https address alone, its
-host read or resolved and checked before each request, the first and each
-redirect's, and the request sent to the address checked; a redirect followed
-to another such address alone; the bytes streamed and refused past the size
-its caller takes; the whole exchange held to a deadline. Its caller is the
-import of an SFF file by the address a person names (engine/sff.py
-`import_url`, through POST /api/flowsheets/import-url), which keeps the file
-as an uploaded one is kept.
+A file named by its address is fetched with the same manners (`fetch_file`, alpha 2.2
+D10 and its amendment at C.6): a public https address only, its host read or resolved
+and checked before each request, the first and each redirect's, and the request sent to
+the address checked; a redirect followed to another such address only; the bytes
+streamed and refused past the size its caller takes; the whole exchange held to a
+deadline. Its caller is the import of an SFF file by the address a person names
+(engine/sff.py `import_url`, through POST /api/flowsheets/import-url), which keeps the
+file as an uploaded one is saved.
 
 The licence is read from the source and mapped to the kit's classes
 (`licence_class`), failing closed: what is not plainly public domain or a
 Creative Commons licence is `unknown`, and the kit leaves `unknown` out of
 any scope that names classes.
 
-Fixture mode (`OPENFERMENT_FIXTURES=1`) reads XML from `tests/fixtures/jats/`
-(and a report from `osti/<id>.pdf` with its record at `osti/<id>.json`, a
-strain entry from `sgd/<id>.json` beside it) and refuses the network. It
-exists so the parsers and the collectors can be tested offline.
+Fixture mode (`OPENFERMENT_FIXTURES=1`) reads XML from `tests/fixtures/jats/` (and a
+report from `osti/<id>.pdf` with its record at `osti/<id>.json`, a strain entry from
+`sgd/<id>.json` alongside it) and refuses the network. It exists so the parsers and the
+collectors can be tested offline.
 """
 from __future__ import annotations
 
@@ -77,9 +76,9 @@ import httpx
 from ..models import FetchedSection, FetchLicense, FetchResult, FetchSource
 
 EUROPE_PMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
-# Where fixture mode reads from, overridable by environment and read once at
-# import, so a whole service can be pointed at a fixture directory without
-# touching anything fetched for real (§8.1).
+# Where fixture mode reads from, overridable by environment and read once at import,
+# so a whole service can be pointed at a fixture directory without touching anything
+# fetched for real.
 _CORE = Path(__file__).parent.parent.parent
 
 
@@ -97,8 +96,8 @@ def _env_path(name: str, default: Path) -> Path:
 FIXTURE_ROOT = _env_path("OPENFERMENT_FIXTURE_DIR", _CORE / "tests" / "fixtures")
 FIXTURE_DIR = FIXTURE_ROOT / "jats"
 TIMEOUT_S = 20.0
-# §11: at most two requests per second. Enforced here rather than remembered by
-# every caller, so the batch and a burst of UI clicks are held to the same rate.
+# At most two requests per second. Enforced here rather than remembered by every
+# caller, so the batch and a burst of UI clicks are held to the same rate.
 MIN_INTERVAL_S = 0.5
 
 XLINK = "{http://www.w3.org/1999/xlink}"
@@ -166,7 +165,7 @@ def _get(
     return last
 
 
-# ── a file by its address (alpha 2.2 D10) ──────────────────────────────
+# ── a file by its address ──────────────────────────────
 
 #: The redirects a fetch by address follows, each to another https address. A setting.
 MAX_REDIRECTS = 5
@@ -182,10 +181,9 @@ Resolve = Callable[[str, int], list[str]]
 
 
 class AddressRefused(ValueError):
-    """An address a fetch by address does not take, in words: one that is
-    not https, one that carries a user name or a password, one whose host is
-    or resolves to an address outside the public internet, or a redirect to
-    any of these."""
+    """An address a fetch by address does not take, in words: one that is not https, one
+    that has a user name or a password, one whose host is or resolves to an address
+    outside the public internet, or a redirect to any of these."""
 
 
 class TooLarge(ValueError):
@@ -193,7 +191,7 @@ class TooLarge(ValueError):
 
 
 class HostFailed(RuntimeError):
-    """The host could not be found or reached in time, or answered an error, in words."""
+    """The host could not be found or reached in time, or answered an error, with the reason."""
 
 
 @dataclass(frozen=True)
@@ -214,20 +212,20 @@ def _size(n: int) -> str:
 
 
 def https_address(url: str) -> str:
-    """`url` as a fetch by address takes it, its spaces trimmed: an https
-    address naming a host, with no user name or password in it (the record
-    keeps the address as its source). Refused in words otherwise."""
+    """`url` as a fetch by address takes it, its spaces trimmed: an https address naming a
+    host, with no user name or password in it (the record stores the address as its
+    source). Refused with a message otherwise."""
     asked = url.strip()
     try:
         parsed = httpx.URL(asked)
     except httpx.InvalidURL as e:
         raise AddressRefused(f"{asked!r} is not an address: {e}") from None
     if parsed.scheme != "https" or not parsed.host:
-        raise AddressRefused(f"{asked or 'an empty address'} is not an https address; a file is fetched from an "
-                             "https address alone")
+        raise AddressRefused(f"{asked or 'an empty address'} is not an https address; only https "
+                             "addresses are allowed")
     if parsed.userinfo:
-        raise AddressRefused(f"the address names a user or a password; a file is fetched from an address that names "
-                             f"neither, since the record keeps the address as its source ({parsed.host})")
+        raise AddressRefused(f"the address names a user or a password; remove them, because the "
+                             f"record saves the address as its source ({parsed.host})")
     return asked
 
 
@@ -292,12 +290,11 @@ def refused_class(address: IPAddress) -> str | None:
 
 
 def public_addresses(url: httpx.URL, resolve: Resolve) -> tuple[str, ...]:
-    """The addresses a fetch of `url` may connect to: its host read as an
-    address when it names one by its digits, else every address its name
-    resolves to, each a public one. Refused in words (AddressRefused) when
-    any is loopback, private, link-local, multicast, reserved, unspecified or
-    otherwise outside the public internet; HostFailed when the name resolves
-    to nothing."""
+    """The addresses a fetch of `url` may connect to: its host read as an address when it
+    names one by its digits, else every address its name resolves to, each a public one.
+    Refused with a message (AddressRefused) when any is loopback, private, link-local,
+    multicast, reserved, unspecified or otherwise outside the public internet;
+    HostFailed when the name resolves to nothing."""
     host = url.raw_host.decode("ascii")
     literal = _literal(host)
     if literal is not None:
@@ -325,7 +322,7 @@ def public_addresses(url: httpx.URL, resolve: Resolve) -> tuple[str, ...]:
             named = f"{host} is {why}"
         else:
             named = f"{host} reads as {_address_words(literal)}, {why}"
-        raise AddressRefused(f"{named}; a file is fetched from a public address alone")
+        raise AddressRefused(f"{named}; only public addresses are allowed")
     return tuple(dict.fromkeys(str(_v4(a)) for a in found))
 
 
@@ -403,15 +400,14 @@ async def _whole(response: httpx.Response, at: str, limit: int) -> bytes:
 
 
 def _redirect(at: str, following: httpx.URL) -> str:
-    """The address a redirect from `at` names, held to the rules the first
-    address is held to; refused in words otherwise."""
+    """The address a redirect from `at` names, held to the rules the first address is held
+    to; refused with a message otherwise."""
     if following.scheme != "https" or not following.host:
-        raise AddressRefused(f"{at} redirected to {following}, which is not an https address; a redirect is followed "
-                             "to another https address alone")
+        raise AddressRefused(f"{at} redirected to {following}, which is not an https address; only redirects "
+                             "to https addresses are followed")
     if following.userinfo:
-        raise AddressRefused(f"{at} redirected to an address that names a user or a password ({following.host}); a "
-                             "redirect is followed to an address that names neither, since the record keeps it as its "
-                             "source")
+        raise AddressRefused(f"{at} redirected to an address that names a user or a password ({following.host}); it "
+                             "is not followed, because the record would save that address as its source")
     return str(following)
 
 
@@ -452,19 +448,17 @@ async def _fetch(asked: str, limit: int, network: httpx.AsyncBaseTransport | Non
 
 def fetch_file(url: str, *, limit: int, transport: httpx.AsyncBaseTransport | None = None,
                resolve: Resolve | None = None) -> Fetched:
-    """The bytes a public https address serves, fetched with the project's
-    manners: the throttle before every request, the User-Agent, a timeout on
-    connecting and on each read (TIMEOUT_S), and one retry on a 5xx. Before
-    each request (the first and each redirect's), the host is read as an
-    address or resolved, and refused unless every address it names is a
-    public one (`public_addresses`); the request then goes to an address
-    that was checked, with no proxy (`_Pinned`). The whole exchange, from the
-    first resolution to the file's last byte, is held to FILE_TIMEOUT_S. The
-    body is streamed and refused past `limit` bytes before the rest is read;
-    a redirect is followed to another https address alone, at most
-    MAX_REDIRECTS times. In fixture mode the network is refused, as every
-    collector refuses it. `transport` stands in for the network and `resolve`
-    for the system's resolver in a test.
+    """The bytes a public https address serves, fetched with the project's manners: the
+    throttle before every request, the User-Agent, a timeout on connecting and on each
+    read (TIMEOUT_S), and one retry on a 5xx. Before each request (the first and each
+    redirect's), the host is read as an address or resolved, and refused unless every
+    address it names is a public one (`public_addresses`); the request then goes to an
+    address that was checked, with no proxy (`_Pinned`). The whole exchange, from the
+    first resolution to the file's last byte, is held to FILE_TIMEOUT_S. The body is
+    streamed and refused past `limit` bytes before the rest is read; a redirect is
+    followed to another https address only, at most MAX_REDIRECTS times. In fixture mode
+    the network is refused, as every collector refuses it. `transport` stands in for the
+    network and `resolve` for the system's resolver in a test.
 
     Raises AddressRefused, TooLarge, HostFailed (the host could not be
     found, reached or read in time, or answered an error) or NetworkRefused,
@@ -487,10 +481,9 @@ def fetch_file(url: str, *, limit: int, transport: httpx.AsyncBaseTransport | No
 
 
 def resolve_pmcid(paper: dict[str, Any]) -> str | None:
-    """The PMCID to fetch for a paper's identifiers: its own when it carries
-    one, else Europe PMC's answer for its DOI or PMID. None when there is no
-    open-access full text. The search is one request, made only when the
-    paper names no PMCID."""
+    """The PMCID to fetch for a paper's identifiers: its own when it has one, else Europe
+    PMC's answer for its DOI or PMID. None when there is no open-access full text. The
+    search is one request, made only when the paper names no PMCID."""
     pmcid = (paper.get("pmcid") or "").strip()
     if pmcid:
         return pmcid
@@ -555,20 +548,19 @@ _NOT_PROSE = {"table-wrap", "fig", "ref-list", "ack", "fn-group"}
 # or leak into a parent's paragraphs.
 _DROP = _NOT_PROSE | {"sec", "title", "label"}
 # Europe PMC serves the back matter inside <body>, as <sec sec-type=...>: of
-# the first 31 real fetches (OF-BLD-014 §1.5, 2026-10-14), 18 carried
-# fn-group and ref-list sections there, 15 ack, and others the data,
-# contributor and conflict statements. They are dropped as <ack>,
-# <fn-group> and <ref-list> are, with every section below them. A
-# supplementary section stays: its figure legends can hold values stated
-# nowhere else (C4).
+# the first 31 real fetches (2026-10-14), 18 carried fn-group and ref-list
+# sections there, 15 ack, and others the data, contributor and conflict
+# statements. They are dropped as <ack>, <fn-group> and <ref-list> are, with
+# every section below them. A supplementary section stays: its figure legends
+# can hold values stated nowhere else.
 _BACK_SEC_TYPES = {
     "ack", "fn-group", "ref-list", "associated-data", "data-availability", "data-availability-statement",
     "contrib-info", "COI-statement", "author-contributions", "glossary", "funding-information",
     "funding-statement",
 }
-# The same statements often carry no sec-type at all, only their title (ten
-# of the 31). A title is compared whole, so 'Funding of the pilot plant' is
-# a section of the paper and 'Funding' is not.
+# The same statements often have no sec-type at all, only their title (ten of
+# the 31). A title is compared whole, so 'Funding of the pilot plant' is a
+# section of the paper and 'Funding' is not.
 _BACK_TITLES = {
     "acknowledgements", "acknowledgments", "acknowledgement", "acknowledgment",
     "author contributions", "author contribution", "authors' contributions", "authors contributions",
@@ -607,7 +599,7 @@ _MARKISH = re.compile(r"[\d\s.,;:()\[\]\u2013\u2212-]+")
 _CITE_OPEN, _CITE_CLOSE = "\ue000", "\ue001"
 _CITE = "\ue000[^\ue001]*\ue001"
 _CITES = rf"(?:\[\s*{_CITE}(?:\s*[,;\u2013\u2014\u2212-]?\s*{_CITE})*\s*\]|\(\s*{_CITE}(?:\s*[,;\u2013\u2014\u2212-]?\s*{_CITE})*\s*\))"
-# A citation whose own text carries its brackets, as PLoS writes each one.
+# A citation whose own text has its brackets, as PLoS writes each one.
 _BRACKETED = r"\ue000\s*[\[(][\d\s,;\u2013\u2212-]+[\])]\s*\ue001"
 _UNCITE = (
     (re.compile(rf"(?<=\()\s*{_CITES}\s*[;,]\s*"), ""),          # '([13]; Fig. 4)'
@@ -724,23 +716,22 @@ def _math(el: ET.Element) -> str:
 
 
 def _tex(el: ET.Element) -> str:
-    """A <tex-math> formula, when no MathML stands beside it: the expression
-    alone, without the LaTeX document Europe PMC wraps it in."""
+    """A <tex-math> formula, when no MathML is alongside it: the expression only, without
+    the LaTeX document Europe PMC wraps it in."""
     src = "".join(el.itertext())
     m = re.search(r"\\begin\{document\}(.*?)\\end\{document\}", src, re.S)
     return (m.group(1) if m else src).replace("$", " ").strip()
 
 
 def _collect(el: ET.Element, parts: list[str], *, prose: bool, marks: frozenset[str] = frozenset()) -> None:
-    """Text in document order. <sup> and <sub> contribute their characters
-    inline, so L<sup>-1</sup> reads 'L-1' and CO<sub>2</sub> reads 'CO2', the
-    spellings §2.4's normalisation expects; a superscript on a number is a
-    power, '10^6' (`_sup`); a superscript that links to a citation or a
-    footnote is a mark (`_mark`). In prose mode, tables and figures nested
-    anywhere below are skipped: they are sections of their own, not this
-    paragraph. `marks` holds the footnote labels of the table being read.
-    A linked citation is held between `_CITE_OPEN` and `_CITE_CLOSE` until
-    `_text` settles it (`_uncite`)."""
+    """Text in document order. <sup> and <sub> contribute their characters inline, so
+    L<sup>-1</sup> reads 'L-1' and CO<sub>2</sub> reads 'CO2', the spellings §2.4's
+    normalisation expects; a superscript on a number is a power, '10^6' (`_sup`); a
+    superscript that links to a citation or a footnote is a mark (`_mark`). In prose
+    mode, tables and figures nested anywhere below are skipped: they are their own
+    sections, not this paragraph. `marks` holds the footnote labels of the table being
+    read. A linked citation is held between `_CITE_OPEN` and `_CITE_CLOSE` until `_text`
+    settles it (`_uncite`)."""
     if el.text:
         parts.append(el.text)
     for child in el:
@@ -802,12 +793,11 @@ def _text(el: ET.Element | None, *, prose: bool = False, marks: frozenset[str] =
 
 
 def _uncite(text: str) -> str:
-    """Drop every group of linked citations in brackets or parentheses,
-    '68% [10,56]' → '68%', with the separator a dropped group leaves inside
-    a parenthesis; a citation is never the paper's words, and a quote that
-    holds '[10,56]' holds 10 and 56 as numbers beside the value. A linked
-    citation outside such a group, 'as Lam et al. (2017) found', keeps its
-    text."""
+    """Drop every group of linked citations in brackets or parentheses, '68% [10,56]' →
+    '68%', with the separator a dropped group leaves inside a parenthesis; a citation is
+    never the paper's words, and a quote that holds '[10,56]' holds 10 and 56 as numbers
+    alongside the value. A linked citation outside such a group, 'as Lam et al. (2017)
+    found', keeps its text."""
     for pattern, replacement in _UNCITE:
         text = pattern.sub(replacement, text)
     return text
@@ -1077,8 +1067,8 @@ def split_jats(xml: str | bytes, *, paper_id: str = "", pmcid: str | None = None
     for wrap in wraps:
         notes, marks = _footnotes(wrap)
         caption = _caption(wrap)
-        # A table given only as an image has no rows; its caption still says
-        # what it is, and is kept as the table's text.
+        # A table given only as an image has no rows; its caption still says what
+        # it is, and is saved as the table's text.
         lines = _table_rows(wrap, marks) or ([caption] if caption else [])
         if lines:
             n += 1
@@ -1101,14 +1091,14 @@ def split_jats(xml: str | bytes, *, paper_id: str = "", pmcid: str | None = None
 
 # ── sources outside Europe PMC: OSTI and SGD ───────────────────────────
 
-# Every page of the Saccharomyces Genome Database carries a rel="license" link
-# to CC BY 4.0 whose image's alt text is 'Creative Commons License'; that link
-# and those words are a strain entry's licence.
+# Every page of the Saccharomyces Genome Database has a rel="license" link to CC
+# BY 4.0 whose image's alt text is 'Creative Commons License'; that link and
+# those words are a strain entry's licence.
 SGD_LICENCE = FetchLicense(href="http://creativecommons.org/licenses/by/4.0/", text="Creative Commons License")
 NO_LICENCE = "The source states no licence."
-# An NREL report says how it may be had in a sentence of its own, on its cover
-# and often on every page after. The first of these found, in this order, is
-# its licence text.
+# An NREL report says how it may be had in its own sentence, on its cover and
+# often on every page after. The first of these found, in this order, is its
+# licence text.
 _AVAILABILITY = (
     re.compile(r"This report is available at no cost\b.{0,300}?\.(?=\s|$)", re.S),
     re.compile(r"Available electronically at \S+"),
@@ -1169,9 +1159,9 @@ def fetch_pdf(url: str) -> bytes:
 
 
 def _report_licence(texts: list[str], source_url: str) -> FetchLicense:
-    """The report's own availability sentence, its words as extracted with
-    each run of white space read as one space, or `NO_LICENCE` when it holds
-    none. The href is the report's record on OSTI."""
+    """The report's own availability sentence, its words as extracted with each run of
+    white space read as one space, or `NO_LICENCE` when it has none. The href is the
+    report's record on OSTI."""
     osti_id = _last_segment(source_url)
     href = f"https://www.osti.gov/biblio/{osti_id}" if osti_id.isdigit() else (source_url or None)
     for pattern in _AVAILABILITY:
@@ -1259,13 +1249,12 @@ def split_sgd(text: str, *, paper_id: str = "") -> FetchResult:
     """An SGD strain entry's JSON → a FetchResult whose sections are the
     database's own words.
 
-    'abstract' is the entry's description and then its paragraph, a line
-    each; then `s1`, `s2`, … are its genotype and the references its
-    paragraph cites, one citation a line, each when the entry has it. Markup
-    is removed (`_html_words`) and nothing SGD did not write is added: the
-    assembly's figures, the links and the contigs are left out, because none
-    of them is a sentence. The licence is `SGD_LICENCE`. JSON that does not
-    parse, or an entry that holds none of these, is returned as
+    'abstract' is the entry's description and then its paragraph, a line each; then
+    `s1`, `s2`, … are its genotype and the references its paragraph cites, one citation
+    a line, each when the entry has it. Markup is removed (`_html_words`) and nothing
+    SGD did not write is added: the assembly's figures, the links and the contigs are
+    left out, because none of them is a sentence. The licence is `SGD_LICENCE`. JSON
+    that does not parse, or an entry that has none of these, is returned as
     `failed:parse` with the reason, never raised.
     """
     now = datetime.now(timezone.utc).isoformat()
@@ -1313,7 +1302,7 @@ def split_sgd(text: str, *, paper_id: str = "") -> FetchResult:
 
 @dataclass
 class Citation:
-    """What a source says of itself: enough for the kit's citation line."""
+    """What a source says about itself: enough for the kit's citation line."""
 
     title: str = ""
     authors: list[str] = field(default_factory=list)
@@ -1477,8 +1466,8 @@ class Collected:
     url: str | None = None
     sections: int = 0
     tables: int = 0
-    #: The class a person chose for what they uploaded or pasted, which
-    #: stands in place of one read from the licence.
+    #: The class a person chose for what they uploaded or pasted, which :
+    #replaces one read from the licence.
     stated_class: str | None = None
 
     @property
@@ -1486,8 +1475,8 @@ class Collected:
         return self.stated_class or licence_class(self.licence)
 
     def selection(self, reason: str = "") -> dict[str, Any]:
-        """What is kept on the project's link: what was asked for, from
-        where, the licence as the source stated it, and why."""
+        """What is saved on the project's link: what was asked for, from where, the licence
+        as the source stated it, and why."""
         return {
             "collector": self.collector,
             "identifier": self.identifier,
@@ -1592,7 +1581,7 @@ def osti_record(osti_id: str) -> dict[str, Any]:
         if response.status_code != 200:
             return {}
         found = response.json()
-    # The API answers with a list of one record.
+    # The API responds with a list of one record.
     if isinstance(found, list):
         found = found[0] if found else {}
     return found if isinstance(found, dict) else {}

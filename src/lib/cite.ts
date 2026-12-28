@@ -32,7 +32,7 @@ export function shortCite(paper: Named, max = 24): string {
   return `${first}${rest}${year}`;
 }
 
-/** The authors as one line, each author kept whole ("Last, First"), joined with semicolons. */
+/** The authors as one line, each author saved whole ("Last, First"), joined with semicolons. */
 export function authorsLine(authors: string[], max = 3): string {
   const shown = authors.slice(0, max).join('; ');
   return authors.length > max ? `${shown} et al.` : shown;

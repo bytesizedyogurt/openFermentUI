@@ -1,10 +1,10 @@
-"""The service answers a model on every JSON route (alpha 2.2 E.0a and E.0b;
-ADR-007, implementation notes): each route declares the model it writes and
-its handler returns that model, and the OpenAPI document lists every property
-of a schema the service only writes as required, so the browser's generated
-type reads each such field as one the service sends. A schema a request takes
-keeps Pydantic's own required list, and so does every schema served as kept:
-the runbook family and the rows a project keeps of its pages.
+"""The service returns a model on every JSON route (alpha 2.2 E.0a and E.0b; ADR-007,
+implementation notes): each route declares the model it writes and its handler returns
+that model, and the OpenAPI document lists every property of a schema the service only
+writes as required, so the browser's generated type reads each such field as one the
+service sends. A schema a request takes keeps Pydantic's own required list, and so does
+every schema served as kept: the runbook family and the rows a project stores of its
+pages.
 """
 from __future__ import annotations
 
@@ -26,9 +26,8 @@ from test_library import StandInWorker
 STREAMS = {("POST", "/api/ask/stream"), ("GET", "/api/events"), ("POST", "/api/literature/answer")}
 FILES = {("GET", "/api/flowsheets/{record_id}/file"), ("GET", "/api/studies/export")}
 # The routes that serve their rows as kept (`response_model_exclude_unset`):
-# the four that serve a runbook, and the project's state (E.0b); and the
-# audit log, its rows' null fields left out (`response_model_exclude_none`,
-# E.16).
+# the four that serve a runbook, and the project's state; and the audit log,
+# its rows' null fields left out (`response_model_exclude_none`, E.16).
 SERVED_AS_KEPT = {("GET", "/api/studies/runbooks"), ("POST", "/api/studies/runbooks"),
                   ("GET", "/api/studies/runbooks/{runbook_id}"), ("POST", "/api/studies/runbooks/{runbook_id}/lock"),
                   ("GET", "/api/state"), ("GET", "/api/audit")}
@@ -206,8 +205,8 @@ def test_the_rows_a_project_keeps_are_served_as_kept_and_keep_their_optional_fie
     assert rows <= api.AS_KEPT
     for name in rows:
         assert schemas[name].get("required", []) == pydantic_required(found[name]), name
-    # A row keeps the fields its model does not name; an override, a pin
-    # and a context record are pages' own, which write the fields named alone.
+    # A row stores the fields its model does not name; an override, a pin and a
+    # context record are pages' own, which write the fields named only.
     assert all(schemas[name].get("additionalProperties") is True for name in rows - named_alone)
     assert all("additionalProperties" not in schemas[name] for name in named_alone)
     assert {"id", "kind", "title", "flowsheetId", "refs", "by", "at"} == set(schemas["Pin"]["required"])
@@ -224,8 +223,8 @@ def test_the_rows_a_project_keeps_are_served_as_kept_and_keep_their_optional_fie
 
 
 def test_a_model_that_writes_itself_keeps_pydantics_required_list():
-    """Quantity's own serializer leaves its unset basis, range and origin out
-    of what it writes, so no model with a serializer of its own is marked."""
+    """Quantity's own serializer leaves its unset basis, range and origin out of what it
+    writes, so no model with its own serializer is marked."""
     doc = api.app.openapi()
     writes_itself = {n for n, m in classes().items() if m.__pydantic_decorators__.model_serializers}
     assert "Quantity" in writes_itself

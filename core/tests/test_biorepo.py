@@ -1,15 +1,14 @@
-"""biorepo.write — one write function and its refusals (OF-BLD-012 §2.3, §7.1–7.2).
+"""biorepo.write — one write function and its refusals (§7.1–7.2).
 
-Every rule that keeps a bad decision out of the project's decisions has a
-test that presents that decision and reads the refusal's rule. Then the paths a
-good decision takes: a candidate a reviewer accepted or rejected is copied
-beside the decision, a rejection reaches Witness as a false positive, and an
-accepted record survives a later extraction run that drops it. Offline: the
-papers are fictional documents linked to the test's project, the candidates
-the rules are tried on are planted in the project's extraction rows with the
-structure anchoring reads (a range the source states, a recorded absence),
-the structural JATS fixture stands in for T5's text, and the model call is
-stubbed.
+Every rule that keeps a bad decision out of the project's decisions has a test that
+presents that decision and reads the refusal's rule. Then the paths a good decision
+takes: a candidate a reviewer accepted or rejected is copied alongside the decision, a
+rejection reaches Witness as a false positive, and an accepted record survives a later
+extraction run that drops it. Offline: the papers are fictional documents linked to the
+test's project, the candidates the rules are tried on are planted in the project's
+extraction rows with the structure anchoring reads (a range the source states, a
+recorded absence), the structural JATS fixture stands in for T5's text, and the model
+call is stubbed.
 """
 from __future__ import annotations
 
@@ -76,7 +75,7 @@ PLANTED: dict[str, list[dict]] = {
     "T9": [{"id": "cl1-T9-00000001", "field": "final_biomass_density", "value": 3, "unit": "g L⁻¹",
             "quote": "the biomass reached 3 g/L by the end of the run"}],
 }
-# The documents the project holds; T9 is not one of them.
+# The documents the project has; T9 is not one of them.
 LINKED = ("T5", "T2", "T3", "T4")
 
 HELD: dict[str, list[dict]] = {}
@@ -135,9 +134,9 @@ def drop_candidates() -> None:
 
 
 def fetch_t5():
-    # The structural fixture's sections, and the passage the planted T5
-    # records cite, which holds their quotes as a kept candidate's paper does:
-    # a plain accept anchors the record's own quote again (round 3 of H3-01).
+    # The structural fixture's sections, and the passage the planted T5 records
+    # cite, which holds their quotes as a saved candidate's paper does: a plain
+    # accept anchors the record's own quote again (round 3 of H3-01).
     said = ", ".join(row["quote"] for row in PLANTED["T5"])
     HELD["T5"] = [
         {**p, "text": f"{p['text']} In our hands {said}."} if p["id"] == "s1" else p for p in structural_passages()
@@ -171,8 +170,7 @@ def fetch_saying(paper_id: str, record_id: str, sentence: str) -> None:
 
 
 def unfetched_record() -> str:
-    """A candidate on a document the project holds and this test has not
-    fetched the text of."""
+    """A candidate on a document the project has and this test has not fetched the text of."""
     return planted("cl1-T2-00000001")["id"]
 
 
@@ -231,9 +229,9 @@ def test_refuses_a_promotion_whose_quote_fails_anchoring():
 
 
 def test_gold_needs_a_quote_that_anchors_its_own_will_not_do_here():
-    # The candidate's quote is about colonies; the structural fixture
-    # standing in for T5's text says nothing of the kind. Gold means "this
-    # sentence in this paper says this number", so without one, it is refused.
+    # The candidate's quote is about colonies; the structural fixture standing
+    # in for T5's text says nothing about the kind. Gold means "this sentence
+    # in this paper says this number", so without one, it is refused.
     HELD["T5"] = structural_passages()
     planted("cl1-T5-00000001")
     with pytest.raises(biorepo.WriteRefused) as caught:
@@ -242,8 +240,8 @@ def test_gold_needs_a_quote_that_anchors_its_own_will_not_do_here():
 
 
 def test_refuses_any_decision_on_a_paper_the_project_does_not_hold():
-    # A decision stands on a text a reader can look up (§7.4): for a
-    # rejection as much as a promotion.
+    # A decision is based on a text a reader can look up: for a rejection as
+    # much as a promotion.
     rid = unheld_record()
     for status in ("rejected", "verified"):
         with pytest.raises(biorepo.WriteRefused) as caught:
@@ -265,8 +263,8 @@ def test_refuses_a_typed_value_whose_unit_does_not_convert():
     with pytest.raises(biorepo.WriteRefused) as caught:
         biorepo.write(decision("cl1-T5-00000001", "verified", corrected=Quantity(value=8.5, unit="g/L")))
     assert caught.value.rule == "unit"
-    # In a unit of the field AND in the record's sentence (§6.9: a typed
-    # number anchors like any other), it is stored — with the correction.
+    # In a unit of the field AND in the record's sentence (a typed number
+    # anchors like any other), it is stored — with the correction.
     rec = planted("cl1-T5-00000001")
     fetch_saying("T5", "cl1-T5-00000001", f"In our hands, {rec['quote']}.")
     stored = biorepo.write(decision("cl1-T5-00000001", "verified", corrected=Quantity(value=7, unit="d")))
@@ -274,7 +272,7 @@ def test_refuses_a_typed_value_whose_unit_does_not_convert():
 
 
 def test_both_typed_values_are_unit_checked_not_just_the_first():
-    # A decision may carry a gold value AND a correction. Rule 4 applies to
+    # A decision may have a gold value AND a correction. Rule 4 applies to
     # each: a correction in the field's unit does not launder a gold in
     # another, and the other way round. The message names which one failed.
     fetch_t5()
@@ -346,7 +344,7 @@ def test_a_rejected_candidate_is_a_false_positive_in_the_run(monkeypatch):
     fp = runs[0].falsePositives[0]
     assert fp.field == "titer_secreted" and fp.extracted == Quantity(value=7, unit="mg L⁻¹")
     assert fp.note == "a placeholder row, not a measurement"
-    # Still in the overlay's candidates, with its decision beside it, so the
+    # Still in the overlay's candidates, with its decision alongside it, so the
     # browser can show what was decided rather than a hole.
     overlay = Overlay.model_validate(TestClient(app).get("/api/biorepo/overlay").json())
     assert [c.id for c in overlay.candidates] == ["cl1-T5-276fbb61"]
@@ -357,8 +355,8 @@ def test_a_decided_candidate_outlives_its_extraction(monkeypatch):
     extract_t5(monkeypatch)
     biorepo.write(decision("cl1-T5-276fbb61", "verified"))
     drop_candidates()
-    # No run — the extraction is gone — but the record is still a record,
-    # kept with its decision, and a later decision about it still resolves.
+    # No run — the extraction is gone — but the record is still a record, saved
+    # with its decision, and a later decision about it still resolves.
     assert witness.runs() == []
     assert [c.id for c in biorepo.records()] == ["cl1-T5-276fbb61"]
     again = biorepo.write(decision("cl1-T5-276fbb61", "rejected", rejectReason="on reflection, a placeholder"))
@@ -399,7 +397,7 @@ def test_every_decision_and_every_undo_stays_a_row_and_the_newest_holds():
 def test_each_decision_leaves_the_record_as_the_next_version_of_its_row():
     # Alpha 2.1: `openferment.records` was written by no code. Each decision
     # now writes the record as it leaves it, and an undo the candidate as
-    # extracted; the newest version is the record as it stands.
+    # extracted; the newest version is the record as it is.
     fetch_t5()
     planted("cl1-T5-00000001")
     biorepo.write(decision("cl1-T5-00000001", "verified"))
@@ -438,7 +436,7 @@ def test_decisions_endpoint_stores_or_refuses_with_the_rule(client):
     assert empty.status_code == 422 and empty.json()["detail"].startswith("reviewer:")
 
 
-# ── the structure recorded about a value (OF-BLD-012.1 F1.3) ───────────
+# ── the structure recorded about a value  ───────────
 #
 # `write` builds the raw dict anchoring reads. Until F1.3 it passed the
 # value, the unit and the quote and nothing else, so a promotion on a record
@@ -493,8 +491,8 @@ def test_gold_on_a_value_derived_from_the_quote_still_refuses_with_a_reason():
 
 
 def test_a_verified_decision_labelled_gold_with_no_gold_value_is_kept_and_served_verified():
-    """Bug hunt P-02: the gold value alone makes a record gold; the label a
-    request carries is the browser's, and the service computes the class."""
+    """Bug hunt P-02: only the gold value makes a record gold; the label a request carries
+    is the browser's, and the service computes the class."""
     fetch_t5()
     planted("cl1-T5-00000003")
     stored = biorepo.write(decision("cl1-T5-00000003", "verified", provenance="gold"))
@@ -531,11 +529,11 @@ def test_the_check_endpoint_answers_ok_or_the_rule(client):
     )
     assert bad.status_code == 200, "a refusal is an answer, not an error"
     assert bad.json()["ok"] is False and bad.json()["rule"] == "fulltext"
-    assert "does not hold" in bad.json()["why"]
+    assert "does not have" in bad.json()["why"]
     assert biorepo.decisions() == {}, "asking must never write"
 
 
-# ── a decision is signed by a person (OF-BLD-012.1 F2) ─────────────────
+# ── a decision is signed by a person  ─────────────────
 
 
 @pytest.mark.parametrize("name", ["you", "me", "Reviewer", "USER", "test", "x", " "])
@@ -559,7 +557,7 @@ def test_a_named_reviewer_is_stored():
     assert biorepo.decisions()["cl1-T5-00000003"].reviewer == "Sean Creighton"
 
 
-# ── §6.9 — a typed number is held to the sentence like any other ────────
+# ── A typed number is held to the sentence like any other ────────
 
 
 def test_a_correction_with_no_quote_anchors_on_the_records_own_sentence():
@@ -590,8 +588,8 @@ def test_a_correction_on_an_unfetched_paper_is_refused_for_want_of_words():
 
 def test_an_undecided_decision_withdraws_the_one_it_replaces(monkeypatch):
     # An undo posts the record as it was before the decision: status
-    # 'unverified', nothing typed. That is a withdrawal, not a decision to
-    # keep — the file stored it as one, and the candidate copy beside it, so
+    # 'unverified', nothing typed. That is a withdrawal, not a decision to keep
+    # — the file stored it as one, and the candidate copy alongside it, so
     # Witness counted an undone rejection as decided on every checkout.
     extract_t5(monkeypatch)
     biorepo.write(decision("cl1-T5-276fbb61", "rejected", rejectReason="a placeholder row"))
@@ -616,7 +614,7 @@ def test_resolving_a_candidate_reads_its_own_papers_row_and_no_other(monkeypatch
     monkeypatch.setattr(extract, "all_cached", lambda: pytest.fail("scanned the whole cache"))
     stored = biorepo.write(decision("cl1-T5-276fbb61", "rejected", rejectReason="a placeholder row"))
     assert stored.recordId == "cl1-T5-276fbb61"
-    # Another paper's candidate is read from that paper's row alone.
+    # Another paper's candidate is read from that paper's row only.
     fetch_saying("T2", "cl1-T2-00000001", "Secretion improved, reaching a maximum of 15 mg/L.")
     assert biorepo.write(decision("cl1-T2-00000001", "verified")).status == "verified"
 

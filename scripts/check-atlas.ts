@@ -1,6 +1,6 @@
 /**
- * The first screen's regression: the map, the reference sites and a study kept from one, walked in a real Chromium on
- * the production build. Each file of scripts/atlas-cases/ keeps the cases of one part, as
+ * The first screen's regression: the map, the reference sites and a study saved from one, walked in a real Chromium
+ * on the production build. Each file of scripts/atlas-cases/ keeps the cases of one part, as
  *
  *   export const cases: Record<string, (page: Page) => Promise<string>>
  *

@@ -1,16 +1,14 @@
-"""The MCP server through a running service (alpha 2.2 D.0; docs/TOOLS.md).
+"""The MCP server through a running service (docs/TOOLS.md).
 
-`--service <origin>` names a running openFerment service on loopback, and the
-server sends every call there: a registry tool to `POST /api/tools/<name>`
-with the arguments as the client sent them, the project in
-X-OpenFerment-Project and the client's declared name in
-X-OpenFerment-Assistant; `ask_postdoc` and `get_artifact` to the service's own
-routes. An origin outside the loopback rule is refused in words, and so is
-whatever the service refuses. The tool door reads the header and runs the
-call in the model's lane under that name. The last test starts the real
-server over stdio against the app served on a free loopback port, with no
-database address in the server's environment. Every value here is a
-placeholder.
+`--service <origin>` names a running openFerment service on loopback, and the server
+sends every call there: a registry tool to `POST /api/tools/<name>` with the arguments
+as the client sent them, the project in X-OpenFerment-Project and the client's declared
+name in X-OpenFerment-Assistant; `ask_postdoc` and `get_artifact` to the service's own
+routes. An origin outside the loopback rule is refused with a message, and so is
+whatever the service refuses. The tool interface reads the header and runs the call in
+the model's lane under that name. The last test starts the real server over stdio
+against the app served on a free loopback port, with no database address in the server's
+environment. Every value here is a placeholder.
 """
 from __future__ import annotations
 
@@ -103,11 +101,11 @@ def test_an_origin_on_loopback_with_its_port_is_taken(given, origin):
     ("http://[::1]", "names no port"),
     ("http://127.0.0.1:0", "names no port"),
     ("http://127.0.0.1:70000", "is no address this server reads"),
-    ("http://127.0.0.1:8000/", "holds more than an origin"),
-    ("http://127.0.0.1:8000/api", "holds more than an origin"),
-    ("http://127.0.0.1:8000?x=1", "holds more than an origin"),
-    ("http://127.0.0.1:8000#top", "holds more than an origin"),
-    ("http://127.0.0.1:80\t00", "holds more than an origin"),
+    ("http://127.0.0.1:8000/", "has more than an origin"),
+    ("http://127.0.0.1:8000/api", "has more than an origin"),
+    ("http://127.0.0.1:8000?x=1", "has more than an origin"),
+    ("http://127.0.0.1:8000#top", "has more than an origin"),
+    ("http://127.0.0.1:80\t00", "has more than an origin"),
     ("http://placeholder@127.0.0.1:8000", "names a user or a password"),
 ])
 def test_an_origin_outside_the_rule_is_refused_in_words(given, words):
@@ -123,9 +121,9 @@ def test_an_origin_outside_the_rule_is_refused_in_words(given, words):
     "http://not-a-secret@example.com:8000",
 ])
 def test_a_password_in_a_refused_origin_is_never_repeated(given):
-    """However the password is written (a `/`, `?` or `#` in it among them),
-    the refusal says a user or a password stands there and repeats nothing
-    of the value: at the start, in the server's instructions, at every call."""
+    """However the password is written (a `/`, `?` or `#` in it among them), the refusal
+    says a user or a password is there and repeats nothing of the value: at the start,
+    in the server's instructions, at every call."""
     with pytest.raises(mcp_server.ServiceRefused) as refused:
         mcp_server.service_origin(given)
     assert "secret" not in str(refused.value) and "names a user or a password" in str(refused.value)
@@ -318,7 +316,7 @@ def test_through_a_service_the_server_reads_the_project_alone_from_core_env(monk
     assert os.environ[db.URL_SETTING] == held[db.URL_SETTING], "in its own process it reads the address too"
 
 
-# ── the tool door's assistant ─────────────────────────────────────────────
+# ── the tool interface's assistant ─────────────────────────────────────────────
 
 
 def test_the_tool_door_runs_a_named_assistant_in_the_models_lane():
@@ -343,9 +341,9 @@ def test_the_tool_door_runs_a_named_assistant_in_the_models_lane():
 
 
 def test_an_assistant_at_the_door_leaves_postdocs_entries_as_they_are():
-    """An assistant that declares Postdoc's model id is no Postdoc: an entry
-    Postdoc kept stays as it is, refused in words naming who kept it, and its
-    audit rows tell the two apart by their door."""
+    """An assistant that declares Postdoc's model id is no Postdoc: an entry Postdoc kept
+    stays as it is, refused with a message naming who kept it, and its audit rows tell
+    the two apart by their interface."""
     postdoc = tools.ToolContext(model="claude-placeholder-model")
     assert tools.run("catalogue_write", ENTRY, postdoc).error is None
     taken = TestClient(api.app).post("/api/tools/catalogue_write", json={**ENTRY, "name": "Taken over"},
@@ -394,7 +392,7 @@ def test_the_door_refuses_a_caller_named_twice_or_named_nobody():
     assert both.status_code == 422 and "names its caller twice" in both.json()["detail"]
     assert "'Ada Moreno' (?by=)" in both.json()["detail"] and "'example-test/0.1'" in both.json()["detail"]
     nobody = client.post("/api/tools/catalogue_write", json=ENTRY)
-    assert nobody.status_code == 422 and "this call names nobody" in nobody.json()["detail"]
+    assert nobody.status_code == 422 and "needs the caller's name" in nobody.json()["detail"]
     assert "?by=<their name>" in nobody.json()["detail"] and tools.ASSISTANT_HEADER in nobody.json()["detail"]
     blank = client.post("/api/tools/catalogue_write", json=ENTRY, headers={tools.ASSISTANT_HEADER: "\x01"})
     assert blank.status_code == 422 and f"{tools.ASSISTANT_HEADER} names nobody" in blank.json()["detail"]

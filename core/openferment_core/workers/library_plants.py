@@ -1,21 +1,16 @@
-"""The `biorefineries` package's plants, found by inspection and run whole
-(ADR-004; execution prompt §4.4, §8.4).
+"""The `biorefineries` package's plants, found by inspection and run whole (ADR-004).
 
-Imported by the Proforma worker alone (BioSTEAM and biorefineries are
-imported here). Its ops (`library_discover`, `library_parameters`,
-`library_run`, and `sff_export` for a library run) call these functions and
-hand them the worker's own `package_defaults()` and table readers.
+Imported by only the Proforma worker (BioSTEAM and biorefineries are imported here). Its ops (`library_discover`,
+`library_parameters`, `library_run`, and `sff_export` for a library run) call these functions and hand them the
+worker's own `package_defaults()` and table readers.
 
-DISCOVERY READS; IT BUILDS NOTHING. Every subpackage of the installed package
-is imported and read from its own namespace (`vars`), never by attribute
-access: some build their whole plant when a name is asked of them (LAOs). A
-plant's entry point is the first the package defines of `load`, a
-`Biorefinery` class and `create_system`. Read beside it: the entry's
-parameters; the configurations the package names (`configuration_names` in
-its namespace or a submodule's, else the package test's `configurations`);
-a ProcessModel's scenario fields with their defaults; the title of its
-README. The package's own test file is read by `ast`: which tests a plant
-has, and the names of its feedstock, product and TEA as the test finds them.
+DISCOVERY READS; IT BUILDS NOTHING. Every subpackage of the installed package is imported and read from its own
+namespace (`vars`), never by attribute access: some build their whole plant when a name is asked of them (LAOs). A
+plant's entry point is the first the package defines of `load`, a `Biorefinery` class and `create_system`. Read
+alongside it: the entry's parameters; the configurations the package names (`configuration_names` in its namespace
+or a submodule's, else the package test's `configurations`); a ProcessModel's scenario fields with their defaults;
+the title of its README. The package's own test file is read by `ast`: which tests a plant has, and the names of its
+feedstock, product and TEA as the test finds them.
 
 A BUILD IS FRESH. It runs inside `package_defaults()` and bypasses the
 package's caches: `cache={}` where the entry (or the class `load` hands its
@@ -25,11 +20,10 @@ after. What the package's own plant needs to build under the pinned BioSTEAM
 is a compatibility change, named in `COMPAT` with its reason and stated in
 every run's basis.
 
-THE PLANT'S PARTS ARE FOUND, NOT ASSUMED: by the names the package's test
-uses (`feedstocks_by_module`, `products_by_module`, the TEA names it tries),
-else from what the entry returned (a ProcessModel's `system`, `tea` and its
-scenario's feedstock and product streams), else the flowsheet's largest
-system that carries a TEA. Each part says how it was found.
+THE PLANT'S PARTS ARE FOUND, NOT ASSUMED: by the names the package's test uses (`feedstocks_by_module`,
+`products_by_module`, the TEA names it tries), else from what the entry returned (a ProcessModel's `system`, `tea`
+and its scenario's feedstock and product streams), else the flowsheet's largest system that has a TEA. Each part
+says how it was found.
 
 PARAMETERS are read back from the built objects, each with the accessor that
 sets it: the main feedstock's flow and every priced boundary stream's price;
@@ -70,8 +64,8 @@ COMPOSED = {"cellulosic_ethanol_v0": "openferment_core.flowsheets.cellulosic_eth
 NOT_PLANTS = {"tests"}
 
 
-# BioSTEAM writes a unit's name in its own colours, as terminal escapes; a
-# refusal carries the words alone.
+# BioSTEAM writes a unit's name in its own colours, as terminal escapes; a refusal has
+# the words only.
 _ESCAPES = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -535,8 +529,8 @@ def _set_path(obj: Any, path: str, value: Any) -> None:
 
 
 def writable(obj: Any, path: str) -> bool:
-    """Whether the attribute at an accessor path can be set: a property of
-    the object's class without a setter is computed, read back alone."""
+    """Whether the attribute at an accessor path can be set: a property of the object's class without a setter is
+    computed, read back only."""
     parts = path.split(".")
     try:
         for part in parts[:-1]:
@@ -866,11 +860,10 @@ def cases(plant: str, configuration: str | None, values: list[dict[str, Any]], *
 
 
 def check_builds(found: dict[str, Any], *, defaults: Callable[[], AbstractContextManager[None]]) -> dict[str, Any]:
-    """Each plant discovery found, built here in each configuration it names
-    (else its own), as a run would build it: its units and whether it is
-    priced, or the package's own error. Nothing it builds is kept. (How many
-    parameters a plant reads back is left out: the heating and cooling agents
-    its units name can follow what the worker built before.)"""
+    """Each plant discovery found, built here in each configuration it names (else its own), as a run would build it:
+    its units and whether it is priced, or the package's own error. Nothing it builds is saved. (How many parameters
+    a plant reads back is left out: the heating and cooling agents its units name can follow what the worker built
+    before.)"""
     for entry in found["plants"]:
         if entry.get("kind") not in ("plant", "flowsheet"):
             continue

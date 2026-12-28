@@ -1,11 +1,9 @@
-"""`pnpm check:tools` rule 2b and rule 6 (ADR-006, E.4‴), negative-tested (OF-BLD-019
-§6.R, review finding 17; OF-BLD-020 §3.4).
+"""`pnpm check:tools` rule 2b and rule 6 (ADR-006, E.4‴), negative-tested (review finding 17).
 
-Rule 2b holds every tool file other than `tools/writes.py` away from what
-keeps a Proforma run or writes an audit line: those writes go through
-writes.py, where rule 2 reads them. It caught two names, `proforma.run` and
-`audit.append`; `proforma.run_flowsheet(...)`, `artifacts.compute(proforma.RUN,
-…)` and `getattr(proforma, "run")` each kept a run past it.
+Rule 2b has every tool file other than `tools/writes.py` away from what keeps a Proforma run or
+writes an audit line: those writes go through writes.py, where rule 2 reads them. It caught two
+names, `proforma.run` and `audit.append`; `proforma.run_flowsheet(...)`,
+`artifacts.compute(proforma.RUN, …)` and `getattr(proforma, "run")` each saved a run past it.
 
 The check runs as verify runs it, on a copy of the package with one file
 planted under `tools/` per way of calling the store, and must name each
@@ -39,8 +37,8 @@ PLANTED = {
     # A function outside tools/ that keeps a run, reached from a tool file:
     # what keeps a run is followed through every function that calls it.
     "plant_wrapper.py": "from .. import plant_keeper\n\n\ndef f(req):\n    return plant_keeper.keep(req)\n",
-    # OF-BLD-020 §3.4: a simulation, a vessel and a train are kept runs too.
-    # fermos.simulate itself, past writes.run_simulation.
+    # A simulation, a vessel and a train are saved runs too. fermos.simulate itself, past
+    # writes.run_simulation.
     "plant_simulate.py": "from .. import fermos\n\n\ndef f(req):\n    return fermos.simulate(req)\n",
     # The artifact store asked for a simulation by the module's own constant.
     "plant_compute_simulation.py": "from .. import artifacts, fermos\n\n\ndef f():\n    return artifacts.compute(fermos.SIMULATION, [])\n",
@@ -49,17 +47,17 @@ PLANTED = {
     # A vessel and a train, the tool spelled out and the store's function aliased.
     "plant_compute_vessel.py": 'from ..artifacts import compute as keep\n\n\ndef f():\n    return keep("fermos.vessel", [])\n',
     "plant_compute_train.py": 'from .. import artifacts\n\n\ndef f():\n    return artifacts.compute("pureos.train_run", [])\n',
-    # OF-BLD-020 §3.R (finding 21): a module from the interpreter's table, and
-    # a module's names read as a dictionary, past every import.
+    # A module from the interpreter's table, and a module's names read as a dictionary, past every
+    # import.
     "plant_sysmodules.py": 'import sys\n\n\ndef f(req):\n    return sys.modules["openferment_core.fermos"].simulate(req)\n',
     "plant_vars.py": 'from .. import api\n\n\ndef f():\n    return vars(api)["artifacts"].compute("fermos.simulation", [])\n',
     "plant_globals.py": 'from .. import fermos\n\n\ndef f(req):\n    return globals()["fermos"].__dict__["simulate"](req)\n',
-    # OF-BLD-020 §5.4: the store of the trains a model built, and a train's run.
-    # The one write to the store, past writes.py's train functions.
+    # The store of the trains a model built, and a train's run. The one write to the store, past
+    # writes.py's train functions.
     "plant_keep_train.py": 'from ..pureos.kept import keep_train\n\n\ndef f(spec):\n    return keep_train(None, lambda _: spec, "m")\n',
     # The same, the store module aliased.
     "plant_kept_alias.py": 'from ..pureos import kept as k\n\n\ndef f(spec):\n    return k.keep_train(None, lambda _: spec, "m")\n',
-    # Alpha 2.2 D3: a kept forecast is a run of the kinetics engine, past writes.run_forecast.
+    # Alpha 2.2 D3: a saved forecast is a run of the kinetics engine, past writes.run_forecast.
     "plant_forecast.py": "from .. import fermos\n\n\ndef f(fit):\n    return fermos.forecast_run(fit_artifact=fit)\n",
     # The kinetics engine's keeper of a simulation, and the keeper of any run computed in the service's process.
     "plant_keep_simulation.py": ('from .. import fermos_engine\n\n\ndef f(basis):\n'
@@ -76,10 +74,9 @@ PLANTED = {
     "plant_train_wrapper.py": "from .. import plant_train_keeper\n\n\ndef f(spec):\n    return plant_train_keeper.keep(spec)\n",
     # A second writer of the same store, found by the table it names.
     "plant_store_wrapper.py": "from .. import plant_store\n\n\ndef f(text):\n    return plant_store.save(text)\n",
-    # OF-BLD-020 §5.R (finding 18): a tool file that writes the kept-train
-    # store itself, past keep_train's lock and the audit log (the store is a
-    # table since alpha 2.0, ADR-001). Through the row helper, by the
-    # store's own table and kind.
+    # A tool file that writes the kept-train store itself, past keep_train's lock and the audit log
+    # (the store is a table since alpha 2.0, ADR-001). Through the row helper, by the store's own
+    # table and kind.
     "plant_kept_direct.py": ("from ..db import models as t, rows\nfrom ..pureos import kept\n\n\n"
                              "async def f(s, spec):\n"
                              '    await rows.put(s, t.trains, "p", spec.id, {}, by="m", kind=kept.KIND)\n'),
@@ -105,13 +102,12 @@ PLANTED = {
 }
 # The function the last planted tool file reaches, outside tools/.
 KEEPER = "from . import proforma\n\n\ndef keep(req):\n    return proforma.run(req)\n"
-# OF-BLD-020 §5.4: what the train wrappers reach, outside tools/.
+# What the train wrappers reach, outside tools/.
 TRAIN_KEEPER = 'from .pureos import kept\n\n\ndef keep(spec):\n    return kept.keep_train(None, lambda _: spec, "m")\n'
 STORE = ('from .db import rows\n\nTABLE = "trains"\n\n\nasync def save(s, table, spec):\n'
          '    await rows.put(s, table, "p", spec.id, {}, by="m", kind="kept")\n')
-# OF-BLD-020 §5.R (finding 18): what the last planted tool file reaches, a
-# module that names no store table and writes the store through the store
-# module's constant.
+# What the last planted tool file reaches, a module that names no store table and writes the store
+# through the store module's constant.
 KEPT_HELPER = ("from .db import models as t, rows\nfrom .pureos import kept\n\n\nasync def save(s, spec):\n"
                '    await rows.put(s, getattr(t, kept.TABLE), "p", spec.id, {}, by="m", kind=kept.KIND)\n')
 
@@ -206,8 +202,8 @@ def test_rule_6_names_a_numeric_field_in_a_fermos_tools_input_and_lets_the_top_l
 
 
 
-# Rule 2 (OF-BLD-020 §5.4): writes.py names of the kept-train store its one
-# write function and nothing else callable; a read planted there is named.
+# Rule 2: writes.py names of the kept-train store its one write function and nothing else callable;
+# a read planted there is named.
 PLANTED_READ = "\n\ndef _planted_read():\n    from ..pureos import kept\n\n    return kept.read()\n"
 
 

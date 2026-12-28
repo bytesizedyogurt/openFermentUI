@@ -1,4 +1,4 @@
-"""The proof (execution prompt §9.1): an end-to-end path with nothing seeded.
+"""The proof: an end-to-end path with nothing seeded.
 
     pnpm prove                    every step: 1 to 10
     pnpm prove --steps 5,8        the steps named, after the steps they stand on
@@ -8,53 +8,48 @@
                                   model extracts a paper; step 6 asks the routed models; every step
                                   but the walk, unless --steps names it. It spends, under the cap
 
-The service runs on loopback as a host serves it (uvicorn, `openferment_core.api`), on a
-database of the proof's own, made on the tests' server (OPENFERMENT_TEST_DATABASE_URL) and
-dropped at the end, with a data directory of its own, removed at the end when every check
-holds and kept with the service's log when one fails: a proof touches no core/data/ and no
-other database. It runs without the model key and makes no model call, and in fixture mode,
-so its collectors refuse the network: step 3's extraction reads a stand-in's written response
-where it would call a model, and step 6 asks Postdoc through its evaluation's offline stand-in.
-Its last check reads the proof's own spend table: offline it holds no call. Every check prints ✓
-or ✗ with what it saw; the proof exits 1 when a check fails, 2 when it cannot start.
+The service runs on loopback as a host serves it (uvicorn, `openferment_core.api`), on a database of the proof's own,
+made on the tests' server (OPENFERMENT_TEST_DATABASE_URL) and dropped at the end, with its own data directory,
+removed at the end when every check holds and saved with the service's log when one fails: a proof touches no
+core/data/ and no other database. It runs without the model key and makes no model call, and in fixture mode, so its
+collectors refuse the network: step 3's extraction reads a stand-in's written response where it would call a model,
+and step 6 asks Postdoc through its evaluation's offline stand-in. Its last check reads the proof's own spend table:
+offline it has no call. Every check prints ✓ or ✗ with what it saw; the proof exits 1 when a check fails, 2 when it
+cannot start.
 
-Before its service starts, the proof installs every package directory under examples/engines/
-(one holding a pyproject.toml) into core's environment with `uv pip install -e`, each said with the
-engines its pyproject.toml registers, and every package core/uv.lock pins held at its locked
-version (the lock's versions are the install's constraints, so a package that would move one is
-refused in uv's words). A package that leads outside examples/engines/, one whose pyproject.toml
-cannot be read and one that fails to install each fail the proof in words; with none there one
-line says so. Step 9 runs the first thing of each of their engines on its own defaults from the
-Runs screen and step 10 checks each, as it checks every engine the service lists, with no value
-set: the proof names no example engine, so a builder's package is picked up with no change under
-scripts/. At its end, however it ends (a failure, Ctrl-C, SIGTERM), the proof leaves core's
-environment as it found it: each package it installed whose distribution was installed nowhere
-before is uninstalled, one installed before from the same directory stays, and one installed
-before from another directory is installed from there again, one line a package. With --keep the
-packages stay installed while the kept service runs, each said with the command that takes it out.
+Before its service starts, the proof installs every package directory under examples/engines/ (one holding a
+pyproject.toml) into core's environment with `uv pip install -e`, each said with the engines its pyproject.toml
+registers, and every package core/uv.lock pins held at its locked version (the lock's versions are the install's
+constraints, so a package that would move one is refused in uv's words). A package that leads outside
+examples/engines/, one whose pyproject.toml cannot be read and one that fails to install each fail the proof in
+words; with none there one line says so. Step 9 runs the first thing of each of their engines on its own defaults
+from the Runs screen and step 10 checks each, as it checks every engine the service lists, with no value set: the
+proof names no example engine, so a builder's package is picked up with no change under scripts/. At its end, however
+it ends (a failure, Ctrl-C, SIGTERM), the proof leaves core's environment as it found it: each package it installed
+whose distribution was installed nowhere before is uninstalled, one installed before from the same directory stays,
+and one installed before from another directory is installed from there again, one line a package. With --keep the
+packages stay installed while the saved service runs, each said with the command that takes it out.
 
     1  a fresh database, migrated to its head; `ready --offline` green
     2  a project made through the API
     3  Sci RAG Kit's demo corpus (five fictional documents, CC0) taken in through Intake's upload:
-       its documents, chunks and embeddings held by the project; a search in words for each of the
-       kit's seed questions answered by the passage that holds it, with its citation; a stand-in's
-       candidate extracted through the service and anchored to the stored text, its second,
-       quoting words the document does not hold, refused; a decision carrying a model's estimate
-       refused at the record store; a person's decision accepting the candidate, and the record in
-       BioRepo with its status, provenance and reviewer; the kit's own MCP server over stdio in the
-       project: its tools listed, the two graph tools among them, a graph tool refused in words
-       (no build has read the project's passages), and the corpus counted as the project's
+       its documents, chunks and embeddings held by the project; a search in words for each of the kit's seed
+       questions answered by the passage that holds it, with its citation; a stand-in's candidate extracted through
+       the service and anchored to the stored text, its second, quoting words the document does not hold, refused; a
+       decision carrying a model's estimate refused at the record store; a person's decision accepting the candidate,
+       and the record in BioRepo with its status, provenance and reviewer; the kit's own MCP server over stdio in the
+       project: its tools listed, the two graph tools among them, a graph tool refused with a message (no build has
+       read the project's passages), and the corpus counted as the project's
     4  the library's plants listed; the cellulosic ethanol reference plant (the package's
        cornstover) run and held to the package's own test within its tolerance, the two values
        the package's own test fails on this installation each held to what the package's code
        measures here (ADR-013); the run's tables, its parameters read back, its versions, and
        an SFF file that validates and scores
     5  openFerment's cellulosic ethanol flowsheet run on the library's own defaults, every
-       value `library-default`; A→B→A, the flowsheet replayed identical after another plant
-       ran; a scenario with one person's assumption and one model's estimate, run and
-       `assumed`; a comparison; a runbook made and locked under the browser's digest; the
-       export package (JSON, Markdown, SFF files, versions) opened by the standard library
-       alone, with every installed package off the path
+       value `library-default`; A→B→A, the flowsheet replayed identical after another plant ran; a scenario with one
+       person's assumption and one model's estimate, run and `assumed`; a comparison; a runbook made and locked under
+       the browser's digest; the export package (JSON, Markdown, SFF files, versions) opened by the standard library
+       only, with every installed package off the path
     6  Postdoc on the project, its evaluation set asked offline through the service's answer
        path with the evaluation's stand-in model: a run's selling price cited by evidence id; a
        scenario of a labelled estimate proposed, run and explained by the run's artifact id; a
@@ -65,55 +60,44 @@ packages stay installed while the kept service runs, each said with the command 
     8  the service stopped and started again: everything from 2 to 7 reloads from PostgreSQL,
        and the flowsheet's artifact replays within its tolerance
     9  the UI walk (scripts/walk.ts, Chromium): the map with no name asked (ADR-021), the projects, the
-       project at its own address, the map and back from its sheet, its
-       live trace, on its sheet a unit's duty pinned and looked at from outside (whether that view
-       mattered, in the service's words) and from within, its cooling loop drawn, and an alternative
-       run once, compared on the drawing against the two records and left again with the first
-       record unchanged (scripts/walk-view.ts, ADR-020), a document pasted in and searched, the flowsheet run's report and its SFF
-       graph, a scenario begun from that run, the plants Studies offers to run, the project's
-       SFF flowsheets, the catalogues screen keeping a placeholder strain in the proof's person's
-       name (added, edited, taken in again from a file through the screen, and read back as the
-       person's; the service then holds it as the strain catalogue's one entry, the person's keep
-       from that file), a placeholder lesson taken in from a file with its body and renamed on the
-       form, its body read back whole, a skill kept with no policy that its Guild page says so of
-       in words, a protocol kept after the page opened found at its address and its editor opened
-       by its address on a fresh load with the steps kept, geneOS's Hosts showing that strain's card
-       and its page with the other names its entry keeps, the conversation of step 6 with its
-       estimate marked, the runbook of step 5;
-       then a reading deposited at the bench on that locked runbook, the readings alone, by the
-       proof's person, in the unit of the scenario parameter step 5 sets, the placeholder the
-       person types; a scenario made from step 5's flowsheet run through NewScenarioDialog with
-       that reading chosen and nothing typed, and run; its run's page read: provenance measured,
-       the reading's origin linked to its deposition. The service then holds each as the walk
-       left it: the deposition, the reading with its depositor and time, the scenario resting
-       on the reading alone, and its run `measured` with the measurement among its inputs; then
-       a Proforma scenario made on the shelf's glucose-to-ethanol flowsheet through New scenario,
-       and on its parameter panel a parameter set to that same reading, chosen among those its row
-       offers, the row's chip measured and its words naming the reading as deposited; the service
-       then keeps the scenario's override in the reading's own value and unit, by its depositor at
-       the time it was taken, and a tool reading the kept scenario binds the reading from that row
-       with nothing left waiting for it and no refusal of the lookup (alpha 2.2 E.17); then,
-       for each engine a package under examples/engines/ registers, its first thing run on its own
-       defaults from the Runs screen (Studies' run card, the engine chosen), the run's page opened,
-       and its provenance, its outputs and its diagnostics read there as the service keeps them;
-       with no such package, one line says so and the walk checks nothing more
+       project at its own address, the map and back from its sheet, its live trace, on its sheet a unit's duty pinned and looked
+       at from outside (whether that view mattered, in the service's words) and from within, its cooling loop drawn, and an
+       alternative run once, compared on the drawing against the two records and left again with the first record unchanged
+       (scripts/walk-view.ts, ADR-020), a document pasted in and searched, the flowsheet run's report and its SFF graph, a
+       scenario begun from that run, the plants Studies offers to run, the project's SFF flowsheets, the catalogues screen keeping
+       a placeholder strain in the proof's person's name (added, edited, taken in again from a file through the screen, and read
+       back as the person's; the service then holds it as the strain catalogue's one entry, the person's keep from that file), a
+       placeholder lesson taken in from a file with its body and renamed on the form, its body read back whole, a skill saved with
+       no policy that its Guild page says so of in words, a protocol saved after the page opened found at its address and its
+       editor opened by its address on a fresh load with the steps kept, geneOS's Hosts showing that strain's card and its page
+       with the other names its entry keeps, the conversation of step 6 with its estimate marked, the runbook of step 5; then a
+       reading deposited at the bench on that locked runbook, the readings only, by the proof's person, in the unit of the
+       scenario parameter step 5 sets, the placeholder the person types; a scenario made from step 5's flowsheet run through
+       NewScenarioDialog with that reading chosen and nothing typed, and run; its run's page read: provenance measured, the
+       reading's origin linked to its deposition. The service then has each as the walk left it: the deposition, the reading with
+       its depositor and time, the scenario depending on the reading only, and its run `measured` with the measurement among its
+       inputs; then a Proforma scenario made on the shelf's glucose-to-ethanol flowsheet through New scenario, and on its
+       parameter panel a parameter set to that same reading, chosen among those its row offers, the row's chip measured and its
+       words naming the reading as deposited; the service then keeps the scenario's override in the reading's own value and unit,
+       by its depositor at the time it was taken, and a tool reading the saved scenario binds the reading from that row with
+       nothing left waiting for it and no refusal of the lookup; then, for each engine a package under examples/engines/
+       registers, its first thing run on its own defaults from the Runs screen (Studies' run card, the engine chosen), the run's
+       page opened, and its provenance, its outputs and its diagnostics read there as the service stores them; with no such
+       package, one line says so and the walk checks nothing more
    10  every engine of the entry-point group `openferment.engines` listed by the service with its
-       version and its worker's state, none with an error, every engine core/pyproject.toml registers
-       among them (biosteam, kinetics and train), and every engine the step sets values or a project
-       for; the eight conformance checks of docs/api/engines.md
-       made on each (`python -m openferment_core.engine.conform <name>`, on a scratch database of
-       its own; the kinetics engine's with `--inputs`, the placeholders its builder writes as the
-       proof's person's assumptions, each dated the proof's day; the train engine's with
-       `--project`, naming the proof's own project, which the checks read and copy into a database
-       of their own and check there, on a train made in the project first as a person makes one in
-       pureOS's Builder: step 4's cornstover run read into a train (`POST
-       /api/pureos/train/from-run`), its first units taken out while a check refuses its inlet as one
-       the chemical set cannot build, then the units whose values wait taken out with every unit
-       before them, the inlet the run's stream entering the first unit kept, checked and saved as the
-       project's row, read back as the proof's person's), each within its time (CONFORM_TIMEOUT_S),
-       the words of checks 3, 5 and 7 printed under each engine's line; the proof's project as it was
-       after every engine's checks (its runs, its trains and its artifacts); and each verdict kept in
-       the proof's database and listed, every core engine's among them
+       version and its worker's state, none with an error, every engine core/pyproject.toml registers among them
+       (biosteam, kinetics and train), and every engine the step sets values or a project for; the eight conformance
+       checks of docs/api/engines.md made on each (`python -m openferment_core.engine.conform <name>`, on its own
+       scratch database; the kinetics engine's with `--inputs`, the placeholders its builder writes as the proof's
+       person's assumptions, each dated the proof's day; the train engine's with `--project`, naming the proof's own
+       project, which the checks read and copy into their own database and check there, on a train made in the
+       project first as a person makes one in pureOS's Builder: step 4's cornstover run read into a train (`POST
+       /api/pureos/train/from-run`), its first units taken out while a check refuses its inlet as one the chemical
+       set cannot build, then the units whose values wait taken out with every unit before them, the inlet the run's
+       stream entering the first unit kept, checked and saved as the project's row, read back as the proof's
+       person's), each within its time (CONFORM_TIMEOUT_S), the words of checks 3, 5 and 7 printed under each
+       engine's line; the proof's project as it was after every engine's checks (its runs, its trains and its
+       artifacts); and each verdict saved in the proof's database and listed, every core engine's among them
 """
 from __future__ import annotations
 
@@ -152,15 +136,15 @@ OTHER_PLANT = "sugarcane"
 REFERENCE_FILE = "SF_BST_15"
 # The reading the walk deposits at the bench (step 9) on step 5's locked runbook: a placeholder the proof's person
 # types, in the unit of the scenario parameter step 5 sets, the unit the runbook's measure is in; and the parameter a
-# scenario then sets to that reading alone. The pairing is a placeholder chosen by unit: the service holds a reading's
-# unit to the parameter's, and which measure stands for which parameter is the scenario maker's choice (ADR-006's
-# note of 2026-11-03). The value measures nothing.
+# scenario then sets to that reading only. The pairing is a placeholder chosen by unit: the service holds a reading's
+# unit to the parameter's, and which measure stands for which parameter is the scenario maker's choice (ADR-006's note
+# of 2026-11-03). The value measures nothing.
 READING_PARAMETER = "stream.cornstover.price"
 READING_UNIT = "USD/kg"
 READING_VALUE = 1.0
 # The Proforma scenario's flowsheet and the parameter of it the walk sets on its parameter panel to that same reading
-# (step 9, alpha 2.2 E.17): a placeholder pairing chosen by unit, as the reading's own is. The parameter is
-# denominated in another spelling of the reading's unit, so the service sets the reading in it as a conversion.
+# (step 9): a placeholder pairing chosen by unit, as the reading's own is. The parameter is denominated in another
+# spelling of the reading's unit, so the service sets the reading in it as a conversion.
 PANEL_FLOWSHEET = "ethanol_glucose_v0"
 PANEL_PARAMETER = "glucose_price"
 # The placeholder strain the walk keeps on the catalogues screen (step 9): an id whose entry stands for no strain.
@@ -184,7 +168,7 @@ DEPARTURES = {
     (REFERENCE_PLANT, "units.get_electricity_consumption()"): 20.91491944732716,
 }
 DIGITS = 10
-# A step, and the steps it stands on.
+# A step, and the steps it is based on.
 STEPS: dict[int, tuple[int, ...]] = {1: (), 2: (1,), 3: (2,), 4: (2,), 5: (2,), 6: (2,), 7: (2,), 8: (2,), 9: (5, 6),
                                      10: (2, 4)}
 TITLES = {
@@ -236,7 +220,7 @@ SCI_RAG_TIMEOUT_S = 180.0
 EXAMPLES = ROOT / "examples" / "engines"
 ENGINE_GROUP = "openferment.engines"
 
-# Opens the export package with the standard library alone (run with -I -S, from a directory of its own).
+# Opens the export package with only the standard library (run with -I -S, from its own directory).
 READER = '''\
 import hashlib, json, sys, zipfile
 
@@ -282,7 +266,7 @@ class Proof:
     # Live: the key in core/.env, the network, the routed models (--live).
     live: bool = False
     # The day the proof began (UTC, YYYY-MM-DD): the day step 10's placeholders are dated. Step 5's person's
-    # assumption and model's estimate carry days of their own, written in the step.
+    # assumption and model's estimate have their own days, written in the step.
     day: str = ""
     failed: int = 0
     passed: int = 0
@@ -356,10 +340,9 @@ def environment(proof: Proof, port: int) -> dict[str, str]:
     """The service's environment: the proof's database and data directory, the toolkit's
     reference files fetched into it, and no model key."""
     env = {k: v for k, v in os.environ.items() if k not in ("OPENFERMENT_API_KEY", "ANTHROPIC_API_KEY")}
-    # Live, the service reads the key from core/.env as a host's does. Offline, an empty key stands over
-    # core/.env's (which the service loads without overriding what is set), the collectors refuse the
-    # network, and the extract route reads a written response from the proof's own fixtures (step 3)
-    # where it would call a model.
+    # Live, the service reads the key from core/.env as a host's does. Offline, an empty key is over core/.env's
+    # (which the service loads without overriding what is set), the collectors refuse the network, and the extract
+    # route reads a written response from the proof's own fixtures (step 3) where it would call a model.
     mode = {} if proof.live else {"ANTHROPIC_API_KEY": "", "OPENFERMENT_FIXTURES": "1",
                                   "OPENFERMENT_FIXTURE_DIR": str(proof.data_dir / "fixtures")}
     return {**env, **mode,
@@ -417,9 +400,9 @@ def within_digits(a: float, b: float, digits: int = DIGITS) -> bool:
     return abs(a - b) <= 10.0 ** (1 - digits) * max(abs(a), abs(b))
 
 
-# ── the example engines (alpha 2.2 D0.8, D0.8a) ─────────────────────────
+# ── the example engines ─────────────────────────
 
-# Where core's environment holds a distribution from, read by its own interpreter: null when it holds none, else its
+# Where core's environment has a distribution from, read by its own interpreter: null when it has none, else its
 # version and its direct_url.json (the directory an install named, and whether it was editable).
 HELD_FROM = """\
 import json, sys
@@ -469,7 +452,7 @@ def example_project(package: Path) -> tuple[str, list[str]]:
 
 
 def held_from(distribution: str, run: Callable[..., Any] = subprocess.run) -> dict[str, Any] | None:
-    """How core's environment holds `distribution` (HELD_FROM): None when it holds none."""
+    """How core's environment holds `distribution` (HELD_FROM): None when it has none."""
     done = run([sys.executable, "-c", HELD_FROM, distribution], cwd=CORE, text=True, capture_output=True, timeout=60)
     if done.returncode != 0:
         raise OSError(f"core's interpreter could not say whether it holds {distribution}: "
@@ -478,9 +461,9 @@ def held_from(distribution: str, run: Callable[..., Any] = subprocess.run) -> di
 
 
 def lock_constraints(path: Path, run: Callable[..., Any] = subprocess.run) -> None:
-    """core/uv.lock's versions written to `path` as an install's constraints (`uv export --frozen`), so an install
-    moves no package the lock pins: one whose dependencies would is refused in uv's words. OSError in words when
-    the lock cannot be read so."""
+    """core/uv.lock's versions written to `path` as an install's constraints (`uv export --frozen`), so an install moves
+    no package the lock pins: one whose dependencies would is refused in uv's words. OSError with a message when the
+    lock cannot be read so."""
     done = run(["uv", "export", "--frozen", "--all-extras", "--no-hashes", "--no-emit-project", "--quiet"], cwd=CORE,
                text=True, capture_output=True, timeout=120)
     if done.returncode != 0:
@@ -492,13 +475,13 @@ def lock_constraints(path: Path, run: Callable[..., Any] = subprocess.run) -> No
 
 def install_examples(proof: Proof, root: Path = EXAMPLES, run: Callable[..., Any] = subprocess.run,
                      constraints: Path | None = None) -> list[str]:
-    """Each package under examples/engines/ installed into core's environment (`uv pip install -e`, the
-    interpreter the proof runs on, every package core/uv.lock pins held at its locked version), before the service
-    starts: one check a package, naming the engines it registers. A package that leads outside examples/engines/
-    (a symbolic link elsewhere), a pyproject.toml that cannot be read, an install uv refuses and one that outlives
-    its time each fail in words, and the rest are installed; with none, one line saying so. Each package installed
-    is kept in `proof.installed` with how core's environment held its distribution before (leave_as_found). The
-    engines the installed packages register, for the walk (step 9)."""
+    """Each package under examples/engines/ installed into core's environment (`uv pip install -e`, the interpreter the
+    proof runs on, every package core/uv.lock pins held at its locked version), before the service starts: one check
+    a package, naming the engines it registers. A package that leads outside examples/engines/ (a symbolic link
+    elsewhere), a pyproject.toml that cannot be read, an install uv refuses and one that outlives its time each fail
+    in words, and the rest are installed; with none, one line saying so. Each package installed is saved in
+    `proof.installed` with how core's environment held its distribution before (leave_as_found). The engines the
+    installed packages register, for the walk (step 9)."""
     packages = example_packages(root)
     if not packages:
         print(f"  no package under {shown(root)}, so none is installed and no example engine is walked")
@@ -741,10 +724,10 @@ def step_3(proof: Proof) -> None:
                 f"a search in words for each of the kit's {len(asked)} seed questions: {found} answered by a passage "
                 "of the document that holds the answer in the top five, every hit with its passage id and citation")
 
-    # The extraction, offline: the service is in fixture mode, so the extract route reads the response the
-    # stand-in wrote for the document in place of a model's, and anchors it by its own rules. The demo corpus
-    # is about agricultural residues and holds no fermentation value: the field is chosen for the mechanics
-    # alone, and the record is the proof's, dropped with its database.
+    # The extraction, offline: the service is in fixture mode, so the extract route reads the response the stand-in
+    # wrote for the document in place of a model's, and anchors it by its own rules. The demo corpus is about
+    # agricultural residues and has no fermentation value: the field is chosen for the mechanics only, and the record
+    # is the proof's, dropped with its database.
     title, words = POLICY, "a target decision time of 120 days"
     document_id = docs[title]["documentId"]
     papers = api(proof, "GET", "/api/biorepo/overlay")["papers"]
@@ -786,9 +769,9 @@ def step_3(proof: Proof) -> None:
 
 
 def sci_rag_server(proof: Proof) -> None:
-    """The kit's own MCP server over stdio, as `.mcp.json` starts it, acting in the proof's project: its tools
-    listed with the two graph tools among them, a graph tool refused in words (no build has read the proof's
-    passages), and the corpus counted as the project's. It reads the store alone and asks no model."""
+    """The kit's own MCP server over stdio, as `.mcp.json` starts it, acting in the proof's project: its tools listed
+    with the two graph tools among them, a graph tool refused with a message (no build has read the proof's
+    passages), and the corpus counted as the project's. It reads only the store and asks no model."""
     import asyncio
 
     from mcp import ClientSession, StdioServerParameters
@@ -1074,24 +1057,24 @@ def step_9(proof: Proof) -> None:
 
 
 def catalogued_by_the_walk(proof: Proof) -> None:
-    """The strain the walk kept on the catalogues screen, read back through the API (alpha 2.2 E.8): the strain
-    catalogue's one entry, under WALK_STRAIN, a person's keep in the proof's person's name (no model's door), with
-    its other names and a file as its source, as the screen's file intake kept it last."""
+    """The strain the walk saved on the catalogues screen, read back through the API: the strain catalogue's one entry,
+    under WALK_STRAIN, a person's keep in the proof's person's name (no model's interface), with its other names and
+    a file as its source, as the screen's file intake kept it last."""
     held = api(proof, "GET", "/api/catalogues/strain")
     e = held[0] if len(held) == 1 else {}
     proof.check(e.get("id") == WALK_STRAIN and e.get("by") == PERSON and e.get("agent") == "person" and e.get("via") is None
                 and bool(e.get("aliases")) and str(e.get("source") or "").startswith("the file ") and bool(e.get("at")),
                 f"the walk's strain {e.get('id')}: kept by {e.get('by')} as a {e.get('agent')}'s keep at {e.get('at')}, its "
                 f"other names {', '.join(e.get('aliases') or [])}, from {e.get('source')}, the strain catalogue's one entry"
-                if e else f"the strain catalogue holds {len(held)} entries, and the walk kept one")
+                if e else f"the strain catalogue has {len(held)} entries, and the walk saved one")
 
 
 def measured_by_the_walk(proof: Proof, runbook: str) -> None:
-    """What the walk left on the service, read back through the API (alpha 2.2 C.5): the deposition it made at
-    the bench on `runbook` with no protocol's steps, closed, holding the one reading the proof's person typed and
-    read back; that reading listed as one a run takes in the parameter's unit, deposited by the person; the
-    scenario on step 5's flowsheet setting the parameter to that reading alone; and its run, `measured`, the
-    reading among its inputs as a measurement and every other input the library's default or a convention."""
+    """What the walk left on the service, read back through the API: the deposition it made at the bench on `runbook`
+    with no protocol's steps, closed, holding the one reading the proof's person typed and read back; that reading
+    listed as one a run takes in the parameter's unit, deposited by the person; the scenario on step 5's flowsheet
+    setting the parameter to that reading only; and its run, `measured`, the reading among its inputs as a
+    measurement and every other input the library's default or a convention."""
     deposited = [d for d in api(proof, "GET", "/api/state")["depositions"] if d.get("runbookId") == runbook]
     readings = [r for r in api(proof, "GET", f"/api/depositions/readings?unit={quote(READING_UNIT)}")
                 if r["runbookId"] == runbook]
@@ -1138,10 +1121,10 @@ def measured_by_the_walk(proof: Proof, runbook: str) -> None:
 
 
 def read_on_the_panel(proof: Proof, runbook: str, made: str) -> None:
-    """What the walk kept on a Proforma scenario's parameter panel, read back through the API (alpha 2.2 E.17): the
-    scenario it made and named, on PANEL_FLOWSHEET, whose scope's one override sets PANEL_PARAMETER to the walk's
-    reading in that reading's own value and unit (`Override.unit`), by its depositor at the time it was taken; and a
-    tool reading the kept scenario (`selling_price`, a read: no run is kept) binds the reading from that row, through
+    """What the walk saved on a Proforma scenario's parameter panel, read back through the API: the scenario it made and
+    named, on PANEL_FLOWSHEET, whose scope's one override sets PANEL_PARAMETER to the walk's reading in that
+    reading's own value and unit (`Override.unit`), by its depositor at the time it was taken; and a tool reading the
+    saved scenario (`selling_price`, a read: no run is saved) binds the reading from that row, through
     `project_state.run_request`, `proforma.inputs_of` and the lookup, with nothing left waiting for it and no refusal
     of the lookup's."""
     state = api(proof, "GET", "/api/state")
@@ -1239,9 +1222,9 @@ def make_train(proof: Proof) -> str:
 
 
 def registered_engines() -> list[str]:
-    """The engines core/pyproject.toml registers in the group `openferment.engines`: the core's own, each of
-    which step 10 requires listed with no error, conformed and held. An engine another package registers (stage
-    D's) is checked beside them once the service lists it."""
+    """The engines core/pyproject.toml registers in the group `openferment.engines`: the core's own, each of which step
+    10 requires listed with no error, conformed and held. An engine another package registers (stage D's) is checked
+    alongside them once the service lists it."""
     import tomllib
 
     project = tomllib.loads((CORE / "pyproject.toml").read_text(encoding="utf-8"))

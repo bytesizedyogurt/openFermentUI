@@ -20,7 +20,7 @@ changes nothing. Reads stay open: everything they return is literature and
 counts, and the app has to load before anything else can happen.
 
 A host this service answers to: an IP address, a name with no dot, a `.local`
-name (Bonjour), a `.ts.net` name (Tailscale's names for the owner's devices),
+name (Bonjour), a `.localhost` name, a `.ts.net` name (Tailscale's names for the owner's devices),
 or one listed in OPENFERMENT_ALLOWED_HOSTS. Each of these is answered by the
 owner's own network or by Tailscale; a rebinding attack needs a public domain
 whose DNS the attacker answers, and none of these is one.
@@ -92,11 +92,11 @@ def same_site(origin: str | None, host: str | None) -> bool:
 
 
 def key_refusal(headers: Mapping[str, str]) -> str | None:
-    """Why a request may not name its own Anthropic key (owner question 10;
-    llm.KEY_HEADER), or None when it may: one that reaches the service on its
-    own machine or the owner's tailnet, under a name the service answers to,
-    and never one through Tailscale Funnel from the public internet. Read or
-    change alike, since a key spends. The refusal never repeats the key."""
+    """Why a request may not name its own Anthropic key (llm.KEY_HEADER), or None when it
+    may: one that reaches the service on its own machine or the owner's tailnet, under a
+    name the service answers to, and never one through Tailscale Funnel from the public
+    internet. Read or change alike, since a key spends. The refusal never repeats the
+    key."""
     if FUNNEL in headers:
         return "a request through Tailscale Funnel comes from the public internet and may not name a key"
     host = hostname(headers.get("host"))
@@ -122,12 +122,12 @@ def refusal(method: str, headers: Mapping[str, str]) -> str | None:
         return None  # not a browser: curl, a script, the test client
     origin = headers.get("origin")
     # A proxy in front may present itself as Host and pass the address the
-    # browser used in X-Forwarded-Host. Both proxies that stand in front of
-    # this service set it themselves, overwriting whatever the request
-    # carried: Vite's dev proxy (vite.config.ts), and tailscale serve
-    # (ipn/ipnlocal/serve.go). A request straight to the service can carry
-    # any value, but a cross-site page could only add the header after a
-    # preflight, and this service approves none.
+    # browser used in X-Forwarded-Host. Both proxies that are in front of this
+    # service set it themselves, overwriting whatever the request carried:
+    # Vite's dev proxy (vite.config.ts), and tailscale serve
+    # (ipn/ipnlocal/serve.go). A request straight to the service can carry any
+    # value, but a cross-site page could only add the header after a preflight,
+    # and this service approves none.
     forwarded = headers.get("x-forwarded-host")
     if same_site(origin, headers.get("host")) or (
         forwarded and answers_to(hostname(forwarded)) and same_site(origin, forwarded)

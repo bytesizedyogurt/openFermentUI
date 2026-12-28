@@ -1,6 +1,6 @@
-// Where a place stands on the glass, and what a hand may do to it: Web Mercator, north up, as pure sums. A camera is the
-// middle of the glass on a world one wide, and how many pixels that world is wide. All of it is 64-bit arithmetic, which
-// holds a place to a millionth of a pixel at the closest scale.
+// Where a place is on the glass, and what a hand may do to it: Web Mercator, north up, as pure sums. A camera is
+// the middle of the glass on a world one wide, and how many pixels that world is wide. All of it is 64-bit arithmetic,
+// which holds a place to a millionth of a pixel at the closest scale.
 import type { LatLon, MapCam, MapPoint, MapRegion, Room } from '../contract';
 
 export interface Pt {
@@ -56,7 +56,7 @@ export const middleOf = (r: { x: number; y: number; w: number; h: number }): Pt 
 // ── limits ───────────────────────────────────────────────────────────
 /** The widest view: the world once across the glass. */
 export const widest = (glass: Size): number => Math.max(1, glass.w);
-/** A camera the map can stand at. The glass stays between the top and the foot of the world where the world is taller. */
+/** A camera the map can be at. The glass stays between the top and the foot of the world where the world is taller. */
 export function held(cam: MapCam, glass: Size): MapCam {
   const k = Math.max(widest(glass), cam.k);
   const half = glass.h / 2 / k;
@@ -80,7 +80,7 @@ export function groundAt(p: Pt, boxes: HeldBox[]): 'county' | 'region' | 'world'
   return kinds.includes('county') ? 'county' : kinds.includes('region') ? 'region' : 'world';
 }
 /** How closely the map may be looked at under one place, as a scale: what its lines bear, or three times across the circle
- *  a point may stand in where the place is near one. */
+ *  a point may be in where the place is near one. */
 export function closest(p: Pt, across: number, boxes: HeldBox[], points: MapPoint[], regions: MapRegion[] = []): number {
   let metres = SPAN[groundAt(p, boxes)];
   const near = (at: LatLon, span: number) => {
@@ -126,7 +126,7 @@ export function showing(places: Pt[], glass: Size, room: Room, least = 400_000, 
   const free = freeOf(glass, room);
   if (!places.length) return held({ x: 0.5, y: 0.42, k: widest(glass) }, glass);
   const pad = { x: Math.max(28, Math.min(130, free.w * 0.1)), y: Math.max(28, Math.min(80, free.h * 0.1)) };
-  // The scale stands at the foot of a map with room for one, and a place stands clear of it.
+  // The scale is at the foot of a map with room for one, and a place stands clear of it.
   const under = free.h < 280 ? pad.y : Math.max(pad.y, 70);
   const xs = [...new Set(places.map((p) => wrap(p.x)))].sort((a, b) => a - b);
   const ys = places.map((p) => p.y);

@@ -1,5 +1,5 @@
-// The ladder as one line from the markets of a plant to the inside of a unit: which stops it has, where a view stands on it, and what
-// lies one stop closer or wider. The rail draws it (Rail.tsx) and the tour goes along it.
+// The ladder as one line from the markets of a plant to the inside of a unit: which stops it has, where a view is based on it, and
+// what lies one stop closer or wider. The rail draws it (Rail.tsx) and the tour goes along it.
 import { create } from 'zustand';
 import type { ReferenceSite } from '../sites';
 import { cameByModel, cameByStep, MAP, mapUnder, out, placeAt, to, wayIn, type Place, type Way } from './ladder';
@@ -20,7 +20,7 @@ export function kmOfLevel(v: number): number {
   const i = v < 1 ? 0 : 1;
   return KM[i] * Math.pow(KM[i + 1] / KM[i], v - i);
 }
-/** Where a closer view stands, by its place on the ladder. The map stands where its ground says. */
+/** Where a closer view stands, by its place on the ladder. The map is where its ground says. */
 export const levelOf = (p: Place, km: number): number => (p.depth === 0 ? levelOfKm(km) : p.depth <= 3 ? p.depth + 1 : p.depth <= 5 ? AT.model : AT.unit);
 
 // ── the inside of the unit in hand ───────────────────────────────────
@@ -28,7 +28,7 @@ export const levelOf = (p: Place, km: number): number => (p.depth === 0 ? levelO
 export const useInside = create<{ n: number; i: number; open: ((i: number) => void) | null }>(() => ({ n: 0, i: 0, open: null }));
 
 // ── what lies one stop on ────────────────────────────────────────────
-/** The step to open where none was named: the one that rests on the most sources. */
+/** The step to open where none was named: the one that depends on the most sources. */
 export const chiefStep = (site: ReferenceSite) => site.pathway.filter((s) => s.role === 'step').reduce((a, b) => (sourcesOf(site, b) > sourcesOf(site, a) ? b : a));
 /** The unit to open where none was named: the first column drawn to its recorded height and width, else the first with any size. */
 export function chiefUnit(preview: Preview): string | null {

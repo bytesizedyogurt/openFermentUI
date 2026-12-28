@@ -5,8 +5,8 @@
 // changes a route. Two routines draw every sheet:
 //
 //   layered()   one area (or a small plant): units in columns along the flow,
-//               pipes at right angles, each vertical run on a track of its own,
-//               a stream that closes a recycle carried back over the top.
+//               pipes at right angles, each vertical run on its own track, a stream that closes a recycle carried
+//               back over the top.
 //   corridors() a plant of several areas: frames on a grid, the pipes between
 //               them in the corridors the frames leave.
 //
@@ -158,8 +158,8 @@ function tracks(spans: { lo: number; hi: number; key: number }[], clear = 6): { 
 type Run = { lo: number; hi: number; key: number; left: number[]; right: number[]; set: (t: number) => void };
 
 /**
- * A track for each run between two columns. Runs stand in the order that crosses fewest pipes, and one that would cross
- * another from a shared track, or run along its line, takes a track of its own.
+ * A track for each run between two columns. Runs are in the order that crosses fewest pipes, and one that would cross
+ * another from a shared track, or run along its line, takes its own track.
  */
 function turns(runs: Run[], clear = 6): { of: number[]; count: number } {
   const within = (y: number, r: Run) => y > r.lo + 0.5 && y < r.hi - 0.5;
@@ -209,9 +209,9 @@ export function tidy(points: Pt[]): Pt[] {
 }
 
 /**
- * One drawing. Units that pipes join form a group with columns of its own, and the groups are set out together in
- * the shape nearest `aspect`. `ported` keeps every group that reaches the drawing's edges in one stack with nothing beside
- * it, so its ties run out to the edge past nothing.
+ * One drawing. Units that pipes join form a group with its own columns, and the groups are set out together in the shape
+ * nearest `aspect`. `ported` keeps every group that reaches the drawing's edges in one stack with nothing alongside it, so
+ * its ties run out to the edge past nothing.
  */
 export function layered(nodes: LayoutNode[], edges: LayoutEdge[], opts: { aspect: number; ported?: boolean }): Layout {
   const root = new Map(nodes.map((n) => [n.id, n.id]));
@@ -228,7 +228,7 @@ export function layered(nodes: LayoutNode[], edges: LayoutEdge[], opts: { aspect
   for (const n of nodes) groups.set(find(n.id), [...(groups.get(find(n.id)) ?? []), n]);
   const laid = [...groups.values()].map((g) => columns(g, edges));
   if (laid.length === 1) return laid[0];
-  // The stack with ties keeps both sides clear for them, and the rest stands under it.
+  // The stack with ties keeps both sides clear for them, and the rest is under it.
   const first = tied.length ? [...groups.keys()].indexOf(find(tied[0].id)) : -1;
   const below = pack(laid.filter((_, i) => i !== first), opts.aspect);
   const at = first < 0 ? below : laid.map((_, i) => (i === first ? { x: 0, y: 0 } : { x: below[i > first ? i - 1 : i].x, y: below[i > first ? i - 1 : i].y + laid[first].h + GROUP_GAP }));
@@ -309,7 +309,7 @@ function columns(nodes: LayoutNode[], edgesIn: LayoutEdge[]): Layout {
     outs.set(e.from, [...(outs.get(e.from) ?? []), e]);
     ins.set(e.to, [...(ins.get(e.to) ?? []), e]);
   }
-  // A node nothing feeds stands beside what it feeds.
+  // A node nothing feeds is alongside what it feeds.
   for (const n of nodes)
     if (n.edge !== 'left' && !ins.has(n.id) && outs.has(n.id)) layer.set(n.id, Math.max(0, Math.min(...outs.get(n.id)!.map((e) => layer.get(e.to)!)) - 1));
   const leftPinned = nodes.some((n) => n.edge === 'left');
@@ -433,7 +433,7 @@ function columns(nodes: LayoutNode[], edgesIn: LayoutEdge[]): Layout {
   }
 
   // A long pipe's bends brought to one height where every column has the room.
-  /** The heights a bend may stand at between its neighbours. */
+  /** The heights a bend may be at between its neighbours. */
   const span = (it: Item): [number, number] => {
     const col = cols[it.layer];
     const above = col[it.order - 1];

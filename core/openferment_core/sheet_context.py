@@ -1,18 +1,15 @@
 """What a question points at on a flowsheet's sheet, read from the service's own record.
 
-A person asks with things selected on a sheet: units, streams, values, the
-trace that is open, the two ends of a probe (`AskContext`, refs alone).
-`resolve` reads each ref from the project's record (engine/sheet.py) and
-returns three things made of the same reading: the `TurnContext` the turn
-keeps, the `Evidence` a claim may cite, each value under
-`sheet:<record id>:<ref>`, and the block of words the model reads after its
-coverage map. No label or value the page holds is taken.
+A person asks with things selected on a sheet: units, streams, values, the trace that is open, the two ends of a
+probe (`AskContext`, refs only). `resolve` reads each ref from the project's record (engine/sheet.py) and returns
+three things made of the same reading: the `TurnContext` the turn keeps, the `Evidence` a claim may cite, each value
+under `sheet:<record id>:<ref>`, and the block of words the model reads after its coverage map. No label or value
+the page has is taken.
 
-A record the project does not hold is refused (`ContextUnknown`), and the
-question declines in words. A ref, a trace or a probe that does not resolve is
-said in `TurnContext.unresolved` and in the block, and the question goes on
-with the rest. The block holds every value a claim may cite, inside
-`MAX_BLOCK_CHARS`, and counts what does not fit.
+A record the project does not hold is refused (`ContextUnknown`), and the question declines in words. A ref, a
+trace or a probe that does not resolve is said in `TurnContext.unresolved` and in the block, and the question
+goes on with the rest. The block has every value a claim may cite, inside `MAX_BLOCK_CHARS`, and counts what does
+not fit.
 """
 from __future__ import annotations
 
@@ -48,7 +45,7 @@ _BREAKS = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]+")
 
 
 class ContextUnknown(ValueError):
-    """The question names a record the project does not hold, in words."""
+    """The question names a record the project does not hold, with the reason."""
 
 
 @dataclass(frozen=True)
@@ -103,7 +100,7 @@ class _Reading:
             self.values.setdefault(v.ref, (v, None))
 
     def held(self, ref: str) -> tuple[SheetValue, str | None] | None:
-        """The value a ref names and what it stands on; None when it names none."""
+        """The value a ref names and what it is based on; None when it names none."""
         if ref in self.values:
             return self.values[ref]
         if ref in self.asked or ref in self.units or ref in self.streams or ref in self.areas:
@@ -139,7 +136,7 @@ class _Reading:
         return f"{_plain(held[0].label)} of {self.name(held[1] or '')}" if held is not None else self.name(ref)
 
     def at(self, ref: str) -> ContextRef | None:
-        """The ref as the record states it; None when the record holds no such thing."""
+        """The ref as the record states it; None when the record has no such thing."""
         if ref in self.units or ref in self.streams:
             return ContextRef(ref=ref, label=self.label(ref), target=ref)
         if ref in self.areas:
@@ -150,7 +147,7 @@ class _Reading:
         return ContextRef(ref=ref, label=self.label(ref), value=held[0].value, unit=held[0].unit, target=held[1])
 
     def describe(self, ref: str) -> str:
-        """What a selected thing is, in a line of its own."""
+        """What a selected thing is, in its own line."""
         if (u := self.units.get(ref)) is not None:
             into = [s.key for s in self.sheet.streams if s.sink == u.id]
             out = [s.key for s in self.sheet.streams if s.source == u.id]
@@ -204,9 +201,8 @@ class _Block:
 
 
 def _provenance(record: SFFFlowsheet, sheet: FlowsheetSheet) -> Provenance:
-    """A run's file carries its run's mark; a reference file's values are the
-    engine's that wrote it, as `flowsheet_read` marks them; an imported file's
-    rest on nothing this project checked."""
+    """A run's file has its run's mark; a reference file's values are the engine's that wrote it, as `flowsheet_read`
+    marks them; an imported file's depend on nothing this project checked."""
     if record.origin == "run":
         return sheet.provenance or "unverified"
     return "computed" if record.origin == "library" else "unverified"
@@ -237,8 +233,8 @@ def _probe_lines(probe: ProbeResult) -> list[str]:
 
 
 def resolve(asked: AskContext, *, project_id: str) -> Pointed:
-    """What a question points at, read from the project's own record.
-    `ContextUnknown` when the project holds no such record."""
+    """What a question points at, read from the project's own record. `ContextUnknown` when the project has no such
+    record."""
     from .engine import sff, sheet as sheets
 
     rid = asked.flowsheetId
@@ -246,8 +242,8 @@ def resolve(asked: AskContext, *, project_id: str) -> Pointed:
         record = sff.get(rid, project_id=project_id)
         drawn = sheets.sheet(rid, project_id=project_id)
     except sff.FlowsheetNotFound as e:
-        raise ContextUnknown(f"The question points at the flowsheet {rid}, which this project does not hold, so there is "
-                             "nothing there to read. Open a flowsheet the project keeps and ask again.") from e
+        raise ContextUnknown(f"The question points at the flowsheet {rid}, which this project does not have, so there is "
+                             "nothing there to read. Open a flowsheet in this project and ask again.") from e
     def ask(ref: str) -> Any:
         try:
             return sheets.resolve(rid, ref, project_id=project_id)
@@ -314,8 +310,8 @@ def resolve(asked: AskContext, *, project_id: str) -> Pointed:
     if unresolved:
         block.say("Not found, and to be said if the question rests on it: " + "; ".join(unresolved) + ".", math.inf)
 
-    # The values, the ones pointed at themselves first, then what the open trace and relation rest on, then the rest
-    # of each selected unit and stream in turn, so that no one of them takes the room.
+    # The values, the ones pointed at themselves first, then what the open trace and relation depend on, then the
+    # rest of each selected unit and stream in turn, so that no one of them takes the room.
     pointed = [r.ref for r in refs if read.held(r.ref) is not None]
     if trace is not None:
         pointed += [trace.ref, *(c.ref for c in trace.contributors if c.ref)]

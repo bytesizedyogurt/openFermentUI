@@ -1,4 +1,4 @@
-"""Postdoc's conversations, kept under the project (execution prompt §4.8; ADR-008).
+"""Postdoc's conversations, saved under the project (ADR-008).
 
 A conversation is a row of `conversations` (its title, when it began, who began it); each
 of its turns a row of `turns`, in order (`seq`), holding the question, the loop's steps as
@@ -12,14 +12,13 @@ device or another caller asks in the same conversation. A turn is kept `running`
 begins and finished when the loop ends; one this process is not answering reads
 `interrupted`, as the service that was answering it stopped.
 
-The page writes its Live conversations through project_state as it always did; those writes
-land here (`merge`): a conversation it begins is kept, and a turn it holds that the service
-does not (asked while the service was away, in a browser before alpha 2.0) is kept as the
-page wrote it. A turn the service holds stays as the service kept it, unless it is `running`
-and nobody here is answering it (`_open`): the page may write the turn it is asking before
-the ask arrives, so the service takes over a page's running turn when it begins it, and a
-page's record of how a turn ended stands for one the service never received or stopped
-answering.
+The page writes its Live conversations through project_state as it always did; those writes land here
+(`merge`): a conversation it begins is kept, and a turn it holds that the service does not (asked
+while the service was away, in a browser before alpha 2.0) is saved as the page wrote it. A turn the
+service has stays as the service kept it, unless it is `running` and nobody here is answering it
+(`_open`): the page may write the turn it is asking before the ask arrives, so the service takes over
+a page's running turn when it begins it, and a page's record of how a turn ended stands for one the
+service never received or stopped answering.
 """
 from __future__ import annotations
 
@@ -47,7 +46,7 @@ _lock = threading.Lock()
 
 
 class ConversationRefused(ValueError):
-    """A conversation or a turn that cannot be kept, in words."""
+    """A conversation or a turn that cannot be kept, with the reason."""
 
 
 class ConversationNotFound(KeyError):
@@ -122,14 +121,13 @@ async def _get(project_id: str, cid: str) -> LiveConversation | None:
 def get(cid: str) -> LiveConversation:
     found = db.run(_get(projects.current(), cid))
     if found is None:
-        raise ConversationNotFound(f"the project holds no conversation {cid}")
+        raise ConversationNotFound(f"this project has no conversation {cid}")
     return found
 
 
 def _pointing(context: TurnContext | None) -> str | None:
-    """What an earlier question pointed at on a sheet, in one line, by
-    ref alone: a turn a page wrote carries the page's own labels, which are not
-    read here. None for a question that pointed at nothing."""
+    """What an earlier question pointed at on a sheet, in one line, by ref only: a turn a page wrote has
+    the page's own labels, which are not read here. None for a question that pointed at nothing."""
     if context is None:
         return None
     said = [f"[{r.ref}]" for r in context.refs]
@@ -166,7 +164,7 @@ def calls(cid: str, turn_id: str) -> list[ToolCallRecord]:
     """The tool calls one turn made, in order."""
     held = get(cid)
     if all(x.id != turn_id for x in held.turns):
-        raise ConversationNotFound(f"conversation {cid} holds no turn {turn_id}")
+        raise ConversationNotFound(f"conversation {cid} has no turn {turn_id}")
     return db.run(_calls(projects.current(), turn_id))
 
 
@@ -174,7 +172,7 @@ def calls(cid: str, turn_id: str) -> list[ToolCallRecord]:
 
 
 async def _started(s: AsyncSession, project_id: str, cid: str, title: str, started: str, by: str) -> None:
-    """The conversation kept when it is new, and its beginning audited, once."""
+    """The conversation saved when it is new, and its beginning audited, once."""
     if await rows.body(s, t.conversations, project_id, cid) is not None:
         return
     await rows.put(s, t.conversations, project_id, cid, {"id": cid, "title": title[:TITLE], "startedAt": started, "by": by},
@@ -191,7 +189,7 @@ async def _begin(project_id: str, cid: str, tid: str, question: str, by: str, co
         # This process marked the turn as being answered before it got here, so `_open` would not
         # see it: a held turn is the page's own `running` one, which the service takes over.
         if held is not None and not (held.conversation_id == cid and held.status == "running"):
-            raise ConversationRefused(f"the project holds a turn {tid} already; a turn is asked once")
+            raise ConversationRefused(f"this project has a turn {tid} already; a turn is asked once")
         # The page may have written the turn it is asking first, `running`: the service takes it over.
         seq = held.seq if held is not None else (await s.execute(select(func.coalesce(func.max(t.turns.c.seq), 0)).where(
             t.turns.c.project_id == project_id, t.turns.c.conversation_id == cid))).scalar() + 1
@@ -230,8 +228,8 @@ async def _call(project_id: str, turn_id: str, tool: str, args: dict[str, Any], 
 
 
 def called(turn_id: str, tool: str, args: dict[str, Any], result: ToolResult, *, by: str) -> list[str]:
-    """One tool call of a turn kept with what it answered the model and what it offered to
-    cite; the artifacts it produced or read."""
+    """One tool call of a turn saved with what it answered the model and what it offered to cite; the
+    artifacts it produced or read."""
     artifacts = _artifacts(result.evidence)
     kept = {"summary": result.summary, "error": result.error, "evidenceIds": [e.id for e in result.evidence],
             "recordIds": list(result.recordIds), "passageIds": [p.id for p in result.passages], "artifactIds": artifacts}
@@ -245,7 +243,7 @@ async def _finish(project_id: str, turn_id: str, change: dict[str, Any]) -> None
     async with db.session() as s:
         body = await rows.body(s, t.turns, project_id, turn_id, for_update=True)
         if body is None:
-            raise ConversationNotFound(f"the project holds no turn {turn_id}")
+            raise ConversationNotFound(f"this project has no turn {turn_id}")
         merged = {**body, **change}
         await s.execute(update(t.turns).where(t.turns.c.project_id == project_id, t.turns.c.id == turn_id)
                         .values(body=merged, status=merged["status"], updated_at=func.clock_timestamp()))
@@ -253,8 +251,8 @@ async def _finish(project_id: str, turn_id: str, change: dict[str, Any]) -> None
 
 def finish(turn_id: str, *, plan: AnswerPlan | None, steps: list[TraceStep], artifacts: list[str] | None = None,
            error: TurnError | None = None, stopped: bool = False) -> str:
-    """A turn kept as it ended: `answered` with its plan (a declined plan is an answer),
-    `stopped` when nobody was waiting, `failed` with the words why."""
+    """A turn saved as it ended: `answered` with its plan (a declined plan is an answer), `stopped` when
+    nobody was waiting, `failed` with the words why."""
     status = "failed" if error is not None else "stopped" if stopped else "answered"
     found = list(artifacts or [])
     for aid in _artifacts(plan.evidence if plan is not None else []):
@@ -292,9 +290,9 @@ async def _merge(project_id: str, page: LiveConversation, by: str) -> None:
 
 
 def merge(page: dict[str, Any], *, by: str) -> None:
-    """A Live conversation as the page holds it, laid onto what the service keeps: the
-    conversation begun when it is new, each turn the service does not hold kept as the page
-    wrote it, each it holds left as the service kept it."""
+    """A Live conversation as the page has it, laid onto what the service keeps: the conversation begun
+    when it is new, each turn the service does not hold saved as the page wrote it, each it holds left
+    as the service kept it."""
     try:
         conversation = LiveConversation.model_validate(page)
     except ValueError as e:

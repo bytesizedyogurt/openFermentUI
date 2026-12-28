@@ -1,34 +1,24 @@
-"""What a project keeps of the work done in its pages (execution prompt §5.5,
-stage 2; ADR-001, ADR-005).
+"""What a project stores of the work done in its pages (ADR-001, ADR-005).
 
-Depositions, measured evidence, runbooks adopted from a draft and every
-runbook's lock, the parameter panel's overrides, the fits chosen for a
-scenario's inputs, the scenarios made in Proforma, the trains built in
-pureOS's Builder, Postdoc's Live conversations, what people pinned on a
-flowsheet's sheet with the views they saved, and what stands round the plant
-(a site, a city, a watershed, the weather). Until stage 2 each was the
-browser's own, in IndexedDB, so two devices disagreed about one project. Each
-is now rows of its table under the project; a page loads them all from
-`GET /api/state` and writes one at a time, and the browser keeps only the
-writes the service has not yet acknowledged.
+Depositions, measured evidence, runbooks adopted from a draft and every runbook's lock, the parameter panel's
+overrides, the fits chosen for a scenario's inputs, the scenarios made in Proforma, the trains built in pureOS's
+Builder, Postdoc's Live conversations, what people pinned on a flowsheet's sheet with the views they saved, and what
+is around the plant (a site, a city, a watershed, the weather). Until stage 2 each was the browser's own, in
+IndexedDB, so two devices disagreed about one project. Each is now rows of its table under the project; a page loads
+them all from `GET /api/state` and writes one at a time, and the browser stores only the writes the service has not
+yet acknowledged.
 
-A row holds what the page sent, in the shape the page's generated types give
-it (`src/api/types.gen.ts`), and each kind has its model in models.py (alpha
-2.2 E.0b): a deposition, measured evidence, a runbook, a Proforma scenario,
-a train the Builder saved, an override, a lock, a Live conversation, a pin, a
-context record. What is
-checked here is what makes a row a row: a known kind, an id of the right
-shape that the value repeats, a value that reads as its kind's model, a size
-a page can send, and, once a runbook is locked, predictions and measures
-that are the ones its lock froze (runbook_lock.py computes the digest the
-page writes). The rules that act on the content run where they always ran.
+A row has what the page sent, in the shape the page's generated types give it (`src/api/types.gen.ts`), and each
+kind has its model in models.py: a deposition, measured evidence, a runbook, a Proforma scenario, a train the
+Builder saved, an override, a lock, a Live conversation, a pin, a context record. What is checked here is what makes
+a row a row: a known kind, an id of the right shape that the value repeats, a value that reads as its kind's model,
+a size a page can send, and, once a runbook is locked, predictions and measures that are the ones its lock froze
+(runbook_lock.py computes the digest the page writes). The rules that act on the content run where they always ran.
 
-`GET /api/state` answers a `ProjectState` (`state`): every row read as its
-kind's model one at a time, so a row kept before its kind had a model, and
-that does not read, is named in `refused` with why while the rest are
-served. A row is served as kept: a field the page left out stays out, and a
-deposition, measured evidence, a scenario and a saved train keep the fields
-their models do not name.
+`GET /api/state` answers a `ProjectState` (`state`): every row read as its kind's model one at a time, so a row
+saved before its kind had a model, and that does not read, is named in `refused` with why while the rest are served.
+A row is served as kept: a field the page left out stays out, and a deposition, measured evidence, a scenario and a
+saved train keep the fields their models do not name.
 
 What a person made, locked, measured or asked stays: a deposition, a
 measurement, a lock and a conversation are never taken back through here.
@@ -36,27 +26,21 @@ Making, locking and taking back are audited; the many saves of one deposition
 while it runs at the bench are the same row moving and are not, and every
 write a closed deposition accepts is.
 
-A deposition is the bench's record, and a run may rest on one of its
-readings (measurements.py), so a write to a kept deposition is held to what
-the bench does (`deposition_refusal`): readings and observations are
-appended, each kept as it was taken (a correction is a new reading, the
-bench's `amendEntry`), a read-back moves `confirmed` from false to true, the
-state moves from staged to running to closed, and a reconciliation stays as
-it was made. Closing stops new readings, new observations and new sample
-times. Every other change is refused in words.
+A deposition is the bench's record, and a run may depend on one of its readings (measurements.py), so a write to a
+saved deposition is held to what the bench does (`deposition_refusal`): readings and observations are appended, each
+saved as it was taken (a correction is a new reading, the bench's `amendEntry`), a read-back moves `confirmed` from
+false to true, the state moves from staged to running to closed, and a reconciliation stays as it was made. Closing
+stops new readings, new observations and new sample times. Every other change is refused with a message.
 
 A Live conversation is Postdoc's own record (postdoc/conversations.py),
 which a page's write is laid onto.
 
-A scope's overrides are one row a key, and two pages may hold one scope (a
-Proforma scenario's panel open in two tabs). A page's write names the rows it
-read beside the rows it sends (`base`), and the service lays the write on what
-it keeps key by key (`_merged`): a key the page set or took back is changed,
-a key the page left as it read it stays as the service keeps it, another
-page's among them, and a key another page changed since this page read it,
-which this page changed too, refuses the write in words, nothing kept (bug
-hunt H7-04). A write that names no rows replaces the scope whole, as every
-write did before.
+A scope's overrides are one row a key, and two pages may hold one scope (a Proforma scenario's panel open in two
+tabs). A page's write names the rows it read alongside the rows it sends (`base`), and the service lays the write on
+what it keeps key by key (`_merged`): a key the page set or took back is changed, a key the page left as it read it
+stays as the service stores it, another page's among them, and a key another page changed since this page read it,
+which this page changed too, refuses the write in words, nothing kept (bug hunt H7-04). A write that names no rows
+replaces the scope whole, as every write did before.
 """
 from __future__ import annotations
 
@@ -98,15 +82,15 @@ from .runbook_lock import frozen_as
 # An id as the pages make them, and an override scope (`pureos:unit:tr-1:inlet`).
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:|-]{0,199}$")
 MAX_BYTES = 2_000_000
-# Who a row's maker is when the page sent no name: a browser with no person
-# set in Settings (src/store.ts `decidedBy`). A reading kept under it names
-# nobody, and no run takes it as a measurement (measurements.py).
+# Who a row's maker is when the page sent no name: a browser with no person set in
+# Settings (src/store.ts `decidedBy`). A reading saved under it names nobody, and no run
+# takes it as a measurement (measurements.py).
 UNNAMED = "this browser"
-# The scopes whose overrides may keep a deposition's reading in its own value
-# and unit (`Override.unit`): a Proforma scenario's, whose parameter panel
-# offers readings (alpha 2.2 E.17). Every other scope keeps each value in its
-# parameter's unit, as pureOS's Builder lays a train's overrides into the
-# train it saves (src/lib/pureos.ts `trainSpecOf`).
+# The scopes whose overrides may keep a deposition's reading in its own value and
+# unit (`Override.unit`): a Proforma scenario's, whose parameter panel offers
+# readings. Every other scope keeps each value in its parameter's unit, as
+# pureOS's Builder lays a train's overrides into the train it saves
+# (src/lib/pureos.ts `trainSpecOf`).
 OWN_UNIT_SCOPE = "proforma:"
 
 # The stages a deposition moves through at the bench, in order (src/store.ts).
@@ -119,13 +103,12 @@ OBSERVATION_FIELDS = ("stepId", "at", "raw")
 
 
 class StateRefused(ValueError):
-    """A write that is not a row of its kind, in words."""
+    """A write that is not a row of its kind, with the reason."""
 
 
 def _non_finite(value: Any, path: str = "") -> list[str]:
-    """Where a number that is NaN, infinite or past a float's range stands
-    in a row a page sends (each as a path into it, `value` for the row
-    itself), anywhere in it."""
+    """Where a number that is NaN, infinite or past a float's range is in a row a page sends (each as a path into it,
+    `value` for the row itself), anywhere in it."""
     from .models import float_holds
 
     if isinstance(value, float) and not math.isfinite(value):
@@ -173,15 +156,14 @@ KINDS: dict[str, Kind] = {
 # record is what a person read at a source: no model's estimate enters them
 # (ADR-006).
 RECORD_KINDS = ("depositions", "measuredEvidence", "contexts")
-# Three kinds keep their own tables' shapes: a lock is (runbook, hash, when),
-# the overrides of one scope are one row per key, and a Live conversation is
-# Postdoc's own, kept as a conversation and its turns (postdoc/conversations.py):
-# a page's write is laid onto what the service keeps, and a load reads it back
-# whole.
+# Three kinds keep their own tables' shapes: a lock is (runbook, hash, when), the
+# overrides of one scope are one row per key, and a Live conversation is Postdoc's own,
+# saved as a conversation and its turns (postdoc/conversations.py): a page's write is
+# laid onto what the service keeps, and a load reads it back whole.
 LOCKS, OVERRIDES, CONVERSATIONS = "runbookLocks", "overrides", "conversations"
 NAMES = (*KINDS, LOCKS, OVERRIDES, CONVERSATIONS)
-# What a load carries beside the rows: who deposited each deposition, by id.
-# The service writes it from the rows' makers; no page sends it.
+# What a load carries alongside the rows: who deposited each deposition, by id. The
+# service writes it from the rows' makers; no page sends it.
 MAKERS = "depositedBy"
 
 # What each kind's row reads as (models.py), and the row in words. A write
@@ -225,32 +207,31 @@ def _said(e: ValidationError) -> str:
 
 
 def _reads_as(kind: str, value: Any, subject: str | None = None) -> None:
-    """Refuse in words a row that does not read as its kind's model; nothing
-    is kept."""
+    """Refuse with a message a row that does not read as its kind's model; nothing is saved."""
     reader, named = READERS[kind]
     try:
         reader.validate_python(value)
     except ValidationError as e:
         raise StateRefused(f"{subject or f'this {kind} row'} does not read as {named}: {_said(e)}; nothing was "
-                           "kept") from None
+                           "saved") from None
 
 
 def _checked(kind: str, item_id: str, value: Any) -> Any:
     if kind not in NAMES:
-        raise StateRefused(f"{kind!r} is not something a project keeps; it keeps {', '.join(NAMES)}")
+        raise StateRefused(f"{kind!r} can't be saved in a project. These can: {', '.join(NAMES)}")
     if not ID.match(item_id):
         raise StateRefused(f"{item_id!r} is not an id: letters, digits and . _ : | -, at most 200")
     infinite = _non_finite(value)
     if infinite:
-        # JSON carries finite numbers alone, and the database keeps JSON: a
-        # page's NaN or Infinity is refused in words, nothing kept (alpha 2.2 D.0).
+        # JSON carries finite numbers only, and the database keeps JSON: a page's NaN or
+        # Infinity is refused with a message, nothing kept.
         raise StateRefused(f"this {kind} row holds a number that is NaN, infinite or past a float's range at "
-                           f"{', '.join(infinite[:5])}; a row keeps finite numbers alone, so nothing was kept")
+                           f"{', '.join(infinite[:5])}; only finite numbers can be saved, so nothing was saved")
     try:
         json.dumps(value, ensure_ascii=False).encode()
     except UnicodeEncodeError:
         # Kept, it would stop every page's load: JSON's answer is UTF-8, which cannot carry it.
-        raise StateRefused(f"this {kind} row holds half of a character, which no text can carry; nothing was kept") from None
+        raise StateRefused(f"this {kind} row holds half of a character, which no text can carry; nothing was saved") from None
     if len(json.dumps(value)) > MAX_BYTES:
         raise StateRefused(f"this {kind} row is over {MAX_BYTES // 1_000_000} MB; a page sends less")
     if kind in RECORD_KINDS:
@@ -264,19 +245,19 @@ def _checked(kind: str, item_id: str, value: Any) -> Any:
             raise StateRefused(f"the overrides of {item_id} are a list, each naming this scope and its key")
         twice = _named_twice(value)
         if twice:
-            raise StateRefused(f"the overrides of {item_id} name {', '.join(twice)} more than once; a scope keeps one "
-                               "override a key, so nothing was kept")
+            raise StateRefused(f"the overrides of {item_id} name {', '.join(twice)} more than once; a scope "
+                               "has one override per key, so nothing was saved")
         for o in value:
             _reads_as(kind, o, f"the override of {o['key']} in {item_id}")
             if o.get("unit") is not None and not item_id.startswith(OWN_UNIT_SCOPE):
                 raise StateRefused(f"the override of {o['key']} in {item_id} keeps a reading in its own unit "
-                                   f"({o['unit']}), which a Proforma scenario's scope alone keeps "
-                                   f"({OWN_UNIT_SCOPE}<scenario id>): this scope keeps each value in its parameter's "
-                                   "unit, as a saved train keeps it; nothing was kept")
+                                   f"({o['unit']}), which only a Proforma scenario's scope can do "
+                                   f"({OWN_UNIT_SCOPE}<scenario id>): this scope saves each "
+                                   "value in its parameter's unit; nothing was saved")
         return value
     if kind == LOCKS:
         if not isinstance(value, dict) or not all(isinstance(value.get(k), str) and value[k] for k in ("lockedAt", "lockHash")):
-            raise StateRefused("a lock names when it was made (lockedAt) and the hash it holds (lockHash)")
+            raise StateRefused("a lock needs the time it was made (lockedAt) and its hash (lockHash)")
         try:
             datetime.fromisoformat(value["lockedAt"].replace("Z", "+00:00"))
         except ValueError:
@@ -303,9 +284,8 @@ def _listed(body: dict[str, Any], key: str) -> list[dict[str, Any]]:
 
 def _appended(item_id: str, what: str, before: list[dict[str, Any]], after: list[dict[str, Any]],
               fields: tuple[str, ...]) -> str | None:
-    """Why `after` is no append to `before`, a deposition's readings or its
-    observations: each kept one stays, in the order it was taken, with the
-    fields it was taken with; None when every one does."""
+    """Why `after` is no append to `before`, a deposition's readings or its observations: each saved one stays, in the
+    order it was taken, with the fields it was taken with; None when every one does."""
     held = [x.get("id") for x in before]
     sent = [x.get("id") for x in after]
     missing = [str(i) for i in held if i not in sent]
@@ -323,13 +303,11 @@ def _appended(item_id: str, what: str, before: list[dict[str, Any]], after: list
 
 
 def deposition_refusal(item_id: str, before: dict[str, Any], after: dict[str, Any]) -> str | None:
-    """Why a write of deposition `item_id` cannot stand over the row the
-    project keeps (`before`), in words; None when it can. The write may add
-    readings and observations while the deposition is open, confirm a
-    reading a person read back, give an open deposition's readings their
-    sample times, move its state forward, structure an observation, name
-    each series' role, and reconcile it once. Everything else of the record
-    stays as it was kept (the module's docstring)."""
+    """Why a write of deposition `item_id` cannot be over the row the project keeps (`before`), in words; None when it
+    can. The write may add readings and observations while the deposition is open, confirm a reading a person read
+    back, give an open deposition's readings their sample times, move its state forward, structure an observation,
+    name each series' role, and reconcile it once. Everything else of the record stays as it was kept (the module's
+    docstring)."""
     states = DEPOSITION_STATES
     was, now = before.get("state"), after.get("state")
     if was in states and (now not in states or states.index(now) < states.index(was)):
@@ -391,9 +369,8 @@ async def _pairs(s: AsyncSession, project_id: str, kind: Kind) -> list[tuple[str
 
 
 async def _rows_of(project_id: str) -> dict[str, Any]:
-    """What the project keeps of its pages as its tables hold it: each kind's
-    rows as (id, body), oldest first; the locks by runbook and the overrides
-    by scope; each Live conversation whole, as Postdoc keeps it; and who
+    """What the project stores of its pages as its tables have it: each kind's rows as (id, body), oldest first; the
+    locks by runbook and the overrides by scope; each Live conversation whole, as Postdoc keeps it; and who
     deposited each deposition."""
     out: dict[str, Any] = {}
     async with db.session() as s:
@@ -403,7 +380,7 @@ async def _rows_of(project_id: str) -> dict[str, Any]:
         out[OVERRIDES] = await _overrides(s, project_id)
     out[CONVERSATIONS] = [c.model_dump(mode="json") for c in await _conversations._listed(project_id)]
     # Who deposited each deposition (its row's maker, who first kept it): the
-    # person a measurement resting on one of its readings names.
+    # person a measurement depending on one of its readings names.
     out[MAKERS] = {str(body.get("id")): maker for body, maker in await _deposited(project_id, None)
                    if isinstance(body, dict) and body.get("id")}
     return out
@@ -413,27 +390,23 @@ async def _load(project_id: str) -> dict[str, Any]:
     held = await _rows_of(project_id)
     out = {**held, **{name: [body for _, body in held[name]] for name in KINDS}}
     # Fits and trains are keyed in the page by scenario and by train, the id
-    # each row is kept under.
+    # each row is saved under.
     out["fits"] = {rid: body.get("byInput") if isinstance(body, dict) else body for rid, body in held["fits"]}
     out["trains"] = dict(held["trains"])
     return out
 
 
 def load() -> dict[str, Any]:
-    """Everything the current project keeps of its pages, keyed as the page
-    keeps it, and who deposited each deposition (`depositedBy`): each row's
-    body as it was kept, what the service's own readers read."""
+    """Everything the current project stores of its pages, keyed as the page stores it, and who deposited each
+    deposition (`depositedBy`): each row's body as it was kept, what the service's own readers read."""
     return db.run(_load(projects.current()))
 
 
 def state() -> ProjectState:
-    """GET /api/state: everything the current project keeps of its pages,
-    each row read as its kind's model (READERS) one at a time. A row that
-    does not read, one kept before its kind had a model, is left out and
-    named in `refused` with why, so one row never stops the rest from
-    loading. A row read from what a page sent is served as kept (api.AS_KEPT);
-    a Live conversation, read from the whole of what Postdoc keeps, is
-    served whole."""
+    """GET /api/state: everything the current project stores of its pages, each row read as its kind's model (READERS)
+    one at a time. A row that does not read, one saved before its kind had a model, is left out and named in
+    `refused` with why, so one row never stops the rest from loading. A row read from what a page sent is served as
+    kept (api.AS_KEPT); a Live conversation, read from the whole of what Postdoc keeps, is served whole."""
     held = db.run(_rows_of(projects.current()))
     refused: list[RefusedRow] = []
 
@@ -525,7 +498,7 @@ def kept(kind: str) -> list[Any]:
     service's own readers see of a project's work: Proforma's scenarios, the
     fits chosen for them, and the module reads."""
     if kind not in KINDS:
-        raise StateRefused(f"{kind!r} is not a kind of row the project keeps; the kinds are {', '.join(KINDS)}")
+        raise StateRefused(f"{kind!r} is not a kind of row. The kinds are {', '.join(KINDS)}")
     return db.run(_kept(projects.current(), kind))
 
 
@@ -539,9 +512,8 @@ async def _deposited(project_id: str, deposition_id: str | None) -> list[tuple[d
 
 
 def deposited(deposition_id: str | None = None) -> list[tuple[dict[str, Any], str]]:
-    """The depositions the current project keeps, oldest first, each as its
-    page keeps it beside the person who deposited it (the row's maker, who
-    first kept it); with `deposition_id`, that one alone, or none. What a
+    """The depositions the current project keeps, oldest first, each as its page stores it alongside the person who
+    deposited it (the row's maker, who first kept it); with `deposition_id`, that one only, or none. What a
     measurement is looked up in (measurements.py)."""
     return db.run(_deposited(projects.current(), deposition_id))
 
@@ -561,15 +533,12 @@ def overrides_of(scope: str) -> list[dict[str, Any]]:
 
 
 def run_request(scenario: dict[str, Any], by: str = "") -> Any:
-    """A run of a Proforma scenario the project keeps, as its page sends it,
-    asked for by `by`: the flowsheet and the parts a composite is built
-    from, the values a person set on its page (the overrides the project
-    keeps for its scope, each sent as a typed input in its parameter's
-    unit, a reading in its own value and unit, proforma.inputs_of), and the
-    fermOS fits chosen for its inputs,
-    each read from the project's rows. No value is typed here. A kept
-    override that cannot be sent as an input (one that says no day, or
-    names no one) is refused in words (proforma.ScenarioRefused)."""
+    """A run of a Proforma scenario the project keeps, as its page sends it, asked for by `by`: the flowsheet and the
+    parts a composite is built from, the values a person set on its page (the overrides the project keeps for its
+    scope, each sent as a typed input in its parameter's unit, a reading in its own value and unit,
+    proforma.inputs_of), and the fermOS fits chosen for its inputs, each read from the project's rows. No value is
+    typed here. A saved override that cannot be sent as an input (one that says no day, or names no one) is refused
+    with a message (proforma.ScenarioRefused)."""
     from pydantic import ValidationError
 
     from . import proforma
@@ -581,7 +550,7 @@ def run_request(scenario: dict[str, Any], by: str = "") -> Any:
         inputs = proforma.inputs_of(scenario["modelId"], overrides)
     except ValidationError as e:
         said = "; ".join(str(err.get("msg", "")).removeprefix("Value error, ") for err in e.errors())
-        raise proforma.ScenarioRefused(f"a value kept for {sid} cannot be sent with its run: {said}") from None
+        raise proforma.ScenarioRefused(f"a saved value for {sid} cannot be sent with its run: {said}") from None
     fits = next((dict(f.get("byInput") or {}) for f in kept("fits") if f.get("id") == sid), {})
     return ProformaRunRequest(scenarioId=sid, flowsheet=scenario["modelId"], inputs=inputs, fits=fits,
                               vessel=scenario.get("vessel"), trainRun=scenario.get("trainRun"), by=by)
@@ -602,20 +571,19 @@ def _named_twice(listed: list[dict[str, Any]]) -> list[str]:
 
 
 def _read_base(item_id: str, base: Any) -> list[dict[str, Any]]:
-    """The rows of a scope a page's write says it read, each naming the scope
-    and its key once; refused in words when they do not. They are compared
-    with what the service keeps, and never kept themselves."""
+    """The rows of a scope a page's write says it read, each naming the scope and its key once; refused with a message
+    when they do not. They are compared with what the service keeps, and never kept themselves."""
     if not isinstance(base, list) or not all(isinstance(o, dict) and o.get("scope") == item_id and
                                              isinstance(o.get("key"), str) and o["key"] for o in base):
         raise StateRefused(f"the overrides this page read of {item_id} are a list, each naming this scope and its "
-                           "key; nothing was kept")
+                           "key; nothing was saved")
     if len(json.dumps(base)) > MAX_BYTES:
         raise StateRefused(f"the overrides this page read of {item_id} are over {MAX_BYTES // 1_000_000} MB; a page "
                            "sends less")
     twice = _named_twice(base)
     if twice:
         raise StateRefused(f"the overrides this page read of {item_id} name {', '.join(twice)} more than once; "
-                           "nothing was kept")
+                           "nothing was saved")
     return base
 
 
@@ -646,9 +614,8 @@ def _changed_since(key: str, o: dict[str, Any] | None) -> str:
 
 
 def _served(o: dict[str, Any]) -> dict[str, Any] | None:
-    """An override as a load serves it (`state`, api.AS_KEPT): read as its
-    model, the fields it was sent with alone; None for a row that does not
-    read, which a load leaves out."""
+    """An override as a load serves it (`state`, api.AS_KEPT): read as its model, the fields it was sent with only;
+    None for a row that does not read, which a load leaves out."""
     try:
         return READERS[OVERRIDES][0].validate_python(o).model_dump(mode="json", exclude_unset=True)
     except ValidationError:
@@ -681,9 +648,8 @@ def _merged(item_id: str, kept: list[dict[str, Any]], base: list[dict[str, Any]]
         elif there != now:
             clashes.append(_changed_since(key, held.get(key) if there is not None else None))
     if clashes:
-        raise StateRefused(f"the overrides of {item_id} changed since this page read them: {'; '.join(clashes)}; this "
-                           "page changed the same, so nothing in this write was kept, and the scope as the service "
-                           "keeps it is read again")
+        raise StateRefused(f"the overrides of {item_id} changed since this page read them: {'; '.join(clashes)}; so "
+                           "nothing here was saved. The latest values are loading again")
     return list(out.values())
 
 
@@ -700,15 +666,15 @@ async def _held(s: AsyncSession, kind: str, project_id: str, item_id: str) -> bo
 
 
 # What a row of a shared table is, by its kind column, when a page's kind does not read it: a study's scenario and a
-# train a model built share their tables with a page's (migration 0004; pureos/kept.py), each written by its own door.
+# train a model built share their tables with a page's (migration 0004; pureos/kept.py), each written by its own
+# interface.
 OTHER_KINDS = {("scenarios", "engine"): "a study's scenario, kept through the studies routes",
                ("trains", "kept"): "a train a model built, kept through pureOS's kept store"}
 
 
 async def _held_as_other(s: AsyncSession, kind: str, project_id: str, item_id: str) -> str | None:
-    """What the project keeps under `item_id` in this kind's table as another
-    kind, in words, when it keeps one; None when it keeps none (bug hunt
-    H5-03: the write would replace that row in place)."""
+    """What the project keeps under `item_id` in this kind's table as another kind, in words, when it keeps one; None
+    when it has none (bug hunt H5-03: the write would replace that row in place)."""
     k = KINDS.get(kind)
     if k is None or not k.where():
         return None
@@ -744,10 +710,9 @@ def _override_maker(o: dict[str, Any], by: str) -> str:
 
 
 def _readings_chosen(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The rows of a scope's overrides that set a parameter to a deposition's
-    reading the scope's rows before did not: a reading on a key that held
-    none, another reading, or the same reading chosen by another person. A
-    keep that moves a person's value beside a reading chooses nothing."""
+    """The rows of a scope's overrides that set a parameter to a deposition's reading the scope's rows before did not:
+    a reading on a key that held none, another reading, or the same reading chosen by another person. A keep that
+    moves a person's value alongside a reading chooses nothing."""
     held = {o.get("key"): o for o in before}
 
     def same(o: dict[str, Any]) -> bool:
@@ -772,12 +737,12 @@ async def _put(project_id: str, kind: str, item_id: str, value: Any, by: str,
             other = await _held_as_other(s, kind, project_id, item_id)
             if other:
                 raise StateRefused(f"the project keeps {item_id} as {other}; a {kind} row a page keeps cannot take its "
-                                   "id, so nothing was kept")
+                                   "id, so nothing was saved")
         if kind == "runbooks":
             frozen = await _frozen(s, project_id, item_id)
             if frozen is not None and not frozen_as(value, frozen):
-                raise StateRefused(f"{item_id} is locked: its predictions and measures are kept as they were frozen "
-                                   f"under {frozen}, and a change is a new runbook")
+                raise StateRefused(f"{item_id} is locked: its predictions and measures can't change. "
+                                   f"They were frozen under {frozen}. To change it, make a new runbook")
         closed = False
         if kind == "depositions" and existed:
             before = await _stored(s, project_id, item_id)
@@ -789,7 +754,7 @@ async def _put(project_id: str, kind: str, item_id: str, value: Any, by: str,
         chosen: list[dict[str, Any]] = []
         if kind == LOCKS:
             if existed:
-                raise StateRefused(f"{item_id} is locked already; a lock is kept as it was made")
+                raise StateRefused(f"{item_id} is already locked, and a lock can't change")
             await s.execute(insert(t.runbook_locks).values(
                 project_id=project_id, runbook_id=item_id, lock_hash=value["lockHash"],
                 locked_at=datetime.fromisoformat(value["lockedAt"].replace("Z", "+00:00")), created_by=by,
@@ -843,14 +808,13 @@ async def _put(project_id: str, kind: str, item_id: str, value: Any, by: str,
 
 
 def put(kind: str, item_id: str, value: Any, by: str, base: Any = None) -> Any:
-    """Keep one row, or refuse it in words; what was kept. A scope's
-    overrides sent with the rows the page read of the scope (`base`) are laid
-    on what the service keeps key by key, and what was kept is the scope as it
-    then holds; every other row is kept whole."""
+    """Keep one row, or refuse it with a message; what was saved. A scope's overrides sent with the rows the page read
+    of the scope (`base`) are laid on what the service keeps key by key, and what was kept is the scope as it then
+    holds; every other row is saved whole."""
     checked = _checked(kind, item_id, value)
     if base is not None and kind != OVERRIDES:
-        raise StateRefused(f"a write names the rows it read for a scope's overrides alone; a {kind} row is kept "
-                           "whole, so nothing was kept")
+        raise StateRefused(f"only a write of overrides lists the rows it read; a {kind} row "
+                           "is saved whole, so nothing was saved")
     read = _read_base(item_id, base) if base is not None else None
     if kind == CONVERSATIONS:
         try:
@@ -859,8 +823,8 @@ def put(kind: str, item_id: str, value: Any, by: str, base: Any = None) -> Any:
             raise StateRefused(str(e)) from None
         return checked
     kept = db.run(_put(projects.current(), kind, item_id, checked, (by or "").strip() or UNNAMED, read))
-    # The scope answered as a load serves it: a row kept before its kind had a model, that does not read, stays kept
-    # and unserved (`state`).
+    # The scope answered as a load serves it: a row saved before its kind had a model, that does not read, stays
+    # kept and unserved (`state`).
     return [row for o in kept if (row := _served(o)) is not None] if kind == OVERRIDES else kept
 
 
@@ -884,9 +848,9 @@ def remove(kind: str, item_id: str, by: str) -> None:
     """Take one row back, a person's own undo. A deposition, a measurement
     and a lock stay; taking back what is not held is nothing."""
     if kind not in NAMES:
-        raise StateRefused(f"{kind!r} is not something a project keeps; it keeps {', '.join(NAMES)}")
+        raise StateRefused(f"{kind!r} can't be saved in a project. These can: {', '.join(NAMES)}")
     if kind in (LOCKS, CONVERSATIONS) or (kind in KINDS and not KINDS[kind].removable):
-        raise StateRefused(f"a {kind[:-1] if kind.endswith('s') else kind} is kept as it was made, and never taken back")
+        raise StateRefused(f"a {kind[:-1] if kind.endswith('s') else kind} can't be changed or removed once saved")
     if not ID.match(item_id):
         raise StateRefused(f"{item_id!r} is not an id")
     db.run(_remove(projects.current(), kind, item_id, (by or "").strip() or UNNAMED))

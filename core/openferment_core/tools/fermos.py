@@ -1,43 +1,34 @@
 """fermOS's tools: `growth_forecast`, `fermos_simulate` and `fermos_vessel`.
 
-`growth_forecast`: a band for the next run, from a fitted one. Ids in: a
-kept kinetic fit's artifact id. The forecast runs under the fitted run's own
-starting values and length; one `Evidence` comes back with the hint
-`trajectory`. A fit whose growth rate or ceiling the run did not identify is
-refused, and the refusal says what run would identify it. It is a free
-write, the same forecast as `fermos_write`'s `forecast` (`tools/writes.py`'s
-`run_forecast`, the one call to `fermos.forecast_run`), audited with its
-caller as agent: the forecast is kept as a run of the kinetics engine in its
-caller's name (alpha 2.2 D3), as a simulation and a vessel design are.
+`growth_forecast`: a band for the next run, from a fitted one. Ids in: a saved kinetic fit's artifact
+id. The forecast runs under the fitted run's own starting values and length; one `Evidence` comes
+back with the hint `trajectory`. A fit whose growth rate or ceiling the run did not identify is
+refused, and the refusal says what run would identify it. It is a free write, the same forecast as
+`fermos_write`'s `forecast` (`tools/writes.py`'s `run_forecast`, the one call to
+`fermos.forecast_run`), audited with its caller as agent: the forecast is saved as a run of the
+kinetics engine in its caller's name, as a simulation and a vessel design are.
 
-`fermos_simulate` (D13): ids and words in, a kept simulation out. A model
-family's id, a strain, a product and a sugar by their ids, the records that
-bind a parameter by their ids (`recordsByParam`), a kept fit's artifact id,
-where to start (`records`, `fit` or `simulation:<artifact id>`) and a
-run-length preset. A number anywhere refuses the call, as the registry does
-for every tool, and no field of its schema is numeric (E.4‴, `check:tools`).
-It is a free write, the same run as `fermos_write`'s `simulate`
-(`tools/writes.py`'s `run_simulation`, the one call to `fermos.simulate`, so
-`check:tools` reads it there), at no gate, audited with the model as agent,
-and kept as a run of the kinetics engine in its caller's name (alpha 2.2
-D3). A person sets a value at fermOS → Simulate, so a parameter nothing
-binds waits here, and the call returns the refusal's words. It returns the simulation
-as one `Evidence` whose id is the artifact's, and a summary that names the
-family, what bound each parameter (in words and counts; the values are in
-the artifact) and the artifact id.
+`fermos_simulate`: ids and words in, a saved simulation out. A model family's id, a strain, a product
+and a sugar by their ids, the records that bind a parameter by their ids (`recordsByParam`), a saved
+fit's artifact id, where to start (`records`, `fit` or `simulation:<artifact id>`) and a run-length
+preset. A number anywhere refuses the call, as the registry does for every tool, and no field of its
+schema is numeric (E.4‴, `check:tools`). It is a free write, the same run as `fermos_write`'s
+`simulate` (`tools/writes.py`'s `run_simulation`, the one call to `fermos.simulate`, so `check:tools`
+reads it there), at no gate, audited with the model as agent, and saved as a run of the kinetics
+engine in its caller's name. A person sets a value at fermOS → Simulate, so a parameter nothing binds
+waits here, and the call returns the refusal's words. It returns the simulation as one `Evidence`
+whose id is the artifact's, and a summary that names the family, what bound each parameter (in words
+and counts; the values are in the artifact) and the artifact id.
 
-`fermos_vessel` (D7, D13): the vessel a kept simulation needs, designed on
-BioSTEAM. Ids and words in: a kept simulation's artifact id (or, anaerobic, a
-kept kinetic fit's), the vessel type (`stirred-tank` or `bubble-column`) and a
-kLa correlation by BioSTEAM's own name; every field is a string (E.4‴). It is
-a free write, offered loose like the module tools: it keeps one
-`fermos.vessel` artifact and its run of the kinetics engine through
-`writes.design_vessel`, the function `fermos_write`'s `design_vessel` runs,
-audited with the model as agent. A
-design needs a plant scale or one vessel's batch volume, which only a named
-person types (in fermOS → Vessel); the service holds none, so without one the
-tool returns the refusal's words. A design comes back as one `Evidence` whose
-id is the artifact's; its numbers are read from it, never stated by the model.
+`fermos_vessel`: the vessel a saved simulation needs, designed on BioSTEAM. Ids and words in: a saved
+simulation's artifact id (or, anaerobic, a saved kinetic fit's), the vessel type (`stirred-tank` or
+`bubble-column`) and a kLa correlation by BioSTEAM's own name; every field is a string (E.4‴). It is
+a free write, offered loose like the module tools: it keeps one `fermos.vessel` artifact and its run
+of the kinetics engine through `writes.design_vessel`, the function `fermos_write`'s `design_vessel`
+runs, audited with the model as agent. A design needs a plant scale or one vessel's batch volume,
+which only a named person types (in fermOS → Vessel); the service has none, so without one the tool
+returns the refusal's words. A design comes back as one `Evidence` whose id is the artifact's; its
+numbers are read from it, never stated by the model.
 """
 from __future__ import annotations
 
@@ -89,13 +80,13 @@ TOOL = register(
         ),
         input_model=GrowthForecastInput,
         run=_run,
-        # It keeps the forecast as a run of the kinetics engine, in its caller's name (alpha 2.2 D3).
+        # It keeps the forecast as a run of the kinetics engine, in its caller's name.
         writes=True,
     )
 )
 
 
-# ── fermos_simulate (OF-BLD-020 §3.4, D13) ────────────────────────────────
+# ── fermos_simulate ────────────────────────────────
 
 SIM_NAME = "fermos_simulate"
 
@@ -106,9 +97,8 @@ def _offered() -> list[str]:
 
 
 def _bindable(families: list[str]) -> str:
-    """The offered families' parameters a record can bind, each with its
-    fields and, when not every family has it, the families that do: what
-    recordsByParam takes, in words."""
+    """The offered families' parameters a record can bind, each with its fields and, when not every
+    family has it, the families that do: what recordsByParam takes, with the reason."""
     running = [f for f in families if not kinetics.FAMILIES[f].socket]
     keys: dict[str, tuple[str, list[str]]] = {}
     for fid in running:
@@ -187,7 +177,7 @@ SIMULATE_TOOL = register(
 )
 
 
-# ── fermos_vessel (OF-BLD-020 §4.2, D7, D13) ───────────────────────────────
+# ── fermos_vessel ───────────────────────────────
 
 VESSEL = "fermos_vessel"
 

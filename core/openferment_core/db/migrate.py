@@ -1,4 +1,4 @@
-"""Migrations, and whole databases made and removed (execution prompt §8.1).
+"""Migrations, and whole databases made and removed.
 
 `upgrade` brings a database to the newest `openferment` schema through our
 alembic history (`pnpm db:migrate`). `create`, `drop` and `reset` make and
@@ -50,7 +50,7 @@ def head() -> str:
 
     found = ScriptDirectory.from_config(config(URL.create("postgresql"))).get_current_head()
     if found is None:
-        raise RuntimeError("the alembic history holds no revision")
+        raise RuntimeError("the alembic history has no revision")
     return found
 
 

@@ -1,5 +1,5 @@
-// Postdoc beside the sheet. Each question wears the labels it was asked with and the run it belongs to, its answer points
-// back at the drawing, and everything else on the sheet works the same when Postdoc cannot answer.
+// Postdoc alongside the sheet. Each question wears the labels it was asked with and the run it belongs to, its answer
+// points back at the drawing, and everything else on the sheet works the same when Postdoc cannot answer.
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, CornerUpLeft, Pin as PinIcon, RotateCcw, X } from 'lucide-react';
 import { useStore } from '@/store';
@@ -127,7 +127,7 @@ function Turn({ t, sheet, known, talkId, cannot, busy }: { t: LiveTurn; sheet: F
       s.set({ pointed: [] });
       s.goTo(ref, { focus: true });
       if (targetOf(ref) !== ref) void s.investigate(ref);
-      // The answer stays open beside what it points at.
+      // The answer stays open alongside what it points at.
       s.set({ side: 'postdoc' });
     },
     [t.id],
@@ -194,7 +194,7 @@ function Turn({ t, sheet, known, talkId, cannot, busy }: { t: LiveTurn; sheet: F
   );
 }
 
-/** What a question went with and the run it belongs to, for good. Once the person has moved on, the way back stands beside it. */
+/** What a question went with and the run it belongs to, for good. Once the person has moved on, the way back is alongside it. */
 function AskedAbout({ t, sheet, here }: { t: LiveTurn; sheet: FlowsheetSheet; here: boolean }) {
   const s = useSheet();
   const c = t.context;
@@ -202,7 +202,7 @@ function AskedAbout({ t, sheet, here }: { t: LiveTurn; sheet: FlowsheetSheet; he
   const from = askedFrom.get(t.id);
   const say = (ref: string, label: string) => from?.words.get(ref) ?? (here ? named(sheet, ref) : label);
   const refs = c.refs.map((r) => ({ ref: r.ref, words: say(r.ref, r.label) }));
-  // What the question set beside a held result says where the person stood; the held result goes with them.
+  // What the question set alongside a held result says where the person stood; the held result goes with them.
   const about = refs.filter((r) => r.ref !== c.on).map((r) => targetOf(r.ref) ?? r.ref);
   const stood = about.length ? about : refs.map((r) => targetOf(r.ref) ?? r.ref);
   const now = [s.value, realRef(s.sel), s.probing?.a, s.probing?.b, ...s.region, s.scope.loop ? loopRef(s.scope.loop) : null].map((r) => (r ? (targetOf(r) ?? r) : null));

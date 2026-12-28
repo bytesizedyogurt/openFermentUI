@@ -1,12 +1,11 @@
-"""The replay of runs kept from two retired shelf entries (alpha 2.2 D8).
+"""The replay of runs saved from two retired shelf entries.
 
-Proforma's shelf held two hand-written reference entries, `cornstover_benchmark`
-and `corn_drygrind`, which retired at alpha 2.2 C.6: the library shelf's
-`cornstover` and `corn` run the same packages' plants (engine/library.py). The
-artifact tools their runs were kept under, `proforma.reference` and
-`proforma_benchmark`, stay registered, so an artifact a person kept replays
-through the code that computed it, held here and reached by the Proforma
-worker's two replay ops alone (docs/api/workers.md):
+Proforma's shelf held two hand-written reference entries, `cornstover_benchmark` and
+`corn_drygrind`, which retired at alpha 2.2 C.6: the library shelf's `cornstover` and
+`corn` run the same packages' plants (engine/library.py). The artifact tools their runs
+were saved under, `proforma.reference` and `proforma_benchmark`, stay registered, so an
+artifact a person kept replays through the code that computed it, held here and reached
+by the Proforma worker's two replay ops alone (docs/api/workers.md):
 
     replay_reference   a `proforma.reference` artifact: the plant its basis
                        names, built afresh inside the worker's
@@ -17,17 +16,16 @@ worker's two replay ops alone (docs/api/workers.md):
     replay_benchmark   a `proforma_benchmark` artifact: the corn stover plant
                        built afresh and its price solved as the package solves it
 
-`PLANTS` holds each entry's plant by the entry's id, each with `load()`,
-`parts(built)`, `outputs(built)` and, for the dry-grind corn plant, its
-`read_back(built)`. Nothing here is set by openFerment: every setting is the
-package's, read back after the run. The one change to a package is the corn
-plant's `_compat`, which its reference run's basis states as a convention
-(biorefineries 2.35.1's SimultaneousSaccharificationFermentation passes two
-inlets to `bst.BatchBioreactor`, which declares one fixed inlet in biosteam
-2.54.0; the unit takes them, as biosteam's own NRELEthanolFermentation
-declares, and no value of the package's changes).
+`PLANTS` has each entry's plant by the entry's id, each with `load()`, `parts(built)`,
+`outputs(built)` and, for the dry-grind corn plant, its `read_back(built)`. Nothing here
+is set by openFerment: every setting is the package's, read back after the run. The one
+change to a package is the corn plant's `_compat`, which its reference run's basis
+states as a convention (biorefineries 2.35.1's SimultaneousSaccharificationFermentation
+passes two inlets to `bst.BatchBioreactor`, which declares one fixed inlet in biosteam
+2.54.0; the unit takes them, as biosteam's own NRELEthanolFermentation declares, and no
+value of the package's changes).
 
-Imported by the Proforma worker alone (E.6).
+Imported by the Proforma worker only.
 """
 from __future__ import annotations
 
@@ -183,7 +181,7 @@ PLANTS: dict[str, Any] = {"cornstover_benchmark": Cornstover, "corn_drygrind": C
 
 
 def plant(entry: str) -> Any:
-    """The plant a retired entry's kept run replays, or KeyError in words."""
+    """The plant a retired entry's saved run replays, or KeyError in words."""
     if entry not in PLANTS:
         raise KeyError(f"{entry} is no retired reference entry whose kept runs replay here; they are "
                        f"{', '.join(PLANTS)}")
@@ -191,10 +189,10 @@ def plant(entry: str) -> Any:
 
 
 def benchmark() -> dict[str, Any]:
-    """A kept benchmark's computation: the corn stover plant built afresh
-    (`load=False`, `save=False`, so the package's own cache neither hands
-    back a plant an earlier call built nor keeps this one), its price solved
-    as the package solves it. The worker calls it inside `package_defaults()`."""
+    """A saved benchmark's computation: the corn stover plant built afresh (`load=False`,
+    `save=False`, so the package's own cache neither hands back a plant an earlier call
+    built nor keeps this one), its price solved as the package solves it. The worker
+    calls it inside `package_defaults()`."""
     from biorefineries import cornstover as cs
 
     br = cs.Biorefinery(load=False, save=False)

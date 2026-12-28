@@ -1,14 +1,14 @@
-// The plant with its areas closed. The areas on the way from feedstock to product stand in a row, folded where the
-// stage asks for it; the areas that serve them stand in the free places nearest to what they join. Feeds come in at a
+// The plant with its areas closed. The areas on the way from feedstock to product are in a row, folded where the
+// stage asks for it; the areas that serve them are in the free places nearest to what they join. Feeds come in at a
 // card's left, products leave at its right, a return runs over the top, and everything else runs in the lanes between
-// the rows. A place depends on connections and on the stage's shape alone, so two runs of one plant draw alike.
+// the rows. A place depends on connections and on the stage's shape only, so two runs of one plant draw alike.
 import type { FlowsheetSheet, SheetArea, SheetStream, SheetUnit } from '@/lib/sheet';
 import { EQUIPMENT, type EquipmentSymbol } from './Equipment';
 import { tidy, type Box, type Pt } from './layout';
 import type { Art, PlanNode, PlanPipe } from './plan';
 import { CHAR, LEADING, MONO, READING, endLines, endWidth, wrap } from './text';
 
-/** The least room a card and the ends beside it leave for words, as a text scale. */
+/** The least room a card and the ends alongside it leave for words, as a text scale. */
 export const LEAST_WORDS = 1.75;
 const CARD = { w: 280, h: 290 };
 /** From a card's edge to the end of a feed or a product. */
@@ -17,7 +17,7 @@ const LANE = 19;
 /** How far the last reading may stand past its card's edge: the first lane runs further off. */
 const EAVE = 22;
 
-/** What words take beside a card and inside it at text scale `t`. */
+/** What words take alongside a card and inside it at text scale `t`. */
 function roomFor(t: number) {
   /** How far a feed's or product's words reach over its pipe and under it, where a reading may stand. */
   const over = (x: Tie) => (linesOf(x).length * LEADING * t) / 2;
@@ -29,7 +29,7 @@ function roomFor(t: number) {
     head: Math.round(58 * t),
     /** At its foot for the name of the equipment it shows. */
     foot: Math.round(2 * LEADING * t + 14),
-    /** The heights the ends beside a card stand at, from the card's middle: `own` level with it, the others down on the way in and up on the way out, each clear of the one before. */
+    /** The heights the ends alongside a card are at, from the card's middle: `own` level with it, the others down on the way in and up on the way out, each clear of the one before. */
     slots(list: Tie[], side: 'in' | 'out', own: number): number[] {
       const out = new Array<number>(list.length).fill(0);
       let [y, last] = [0, own < 0 ? null : list[own]];
@@ -111,7 +111,7 @@ function lead(a: SheetArea, units: SheetUnit[]): SheetUnit {
   const count = (u: SheetUnit) => units.filter((x) => x.symbol === u.symbol).length;
   return units.find((u) => u.type === a.leading[0]) ?? units.reduce((x, y) => (count(y) > count(x) ? y : x));
 }
-/** It stands on the floor of its card, as large as the card lets it. */
+/** It is on the floor of its card, as large as the card lets it. */
 function artOf(symbol: EquipmentSymbol, room: Box): Omit<Art, 'foot'> {
   const e = EQUIPMENT[symbol];
   const k = Math.min(1.75, room.w / e.w, room.h / e.h);
@@ -131,7 +131,7 @@ interface Run {
   tie: Tie;
   out: Side;
   in: Side;
-  /** The lanes it runs in, by the row under each, and the gutter it changes rows in, at a place of its own there. */
+  /** The lanes it runs in, by the row under each, and the gutter it changes rows in, at its own place there. */
   lanes: number[];
   gutter: number | null;
   track: number;
@@ -140,7 +140,7 @@ interface Run {
   level: number[];
 }
 
-/** `wide` is the shape of the whole window, which says how many areas stand in a row; `aspect` is the shape of the room beside a side panel, which the cards fill; `T` is the text scale the drawing leaves room for. */
+/** `wide` is the shape of the whole window, which says how many areas are in a row; `aspect` is the shape of the room alongside a side panel, which the cards fill; `T` is the text scale the drawing leaves room for. */
 export function overview(sheet: FlowsheetSheet, ties: Tie[], wide: number, aspect: number, T: number): { nodes: PlanNode[]; pipes: PlanPipe[]; w: number; h: number } {
   const words = roomFor(T);
   const areaOf = new Map(sheet.units.map((u) => [u.id, u.area]));
@@ -267,7 +267,7 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], wide: number, aspec
     const c = Number(key.slice(key.indexOf(':') + 1));
     const sorted = [...list].sort((p, q) => p.toward - q.toward || Number(q.straight) - Number(p.straight) || p.tie.id.localeCompare(q.tie.id));
     const step = Math.min(46, (cardW * 0.8) / Math.max(1, sorted.length));
-    // What runs straight keeps to the middle of both cards; the others stand on the side they go to.
+    // What runs straight keeps to the middle of both cards; the others are on the side they go to.
     const mids = sorted.flatMap((p, i) => (p.straight ? [i] : []));
     const middle = mids.length ? (mids[0] + mids[mids.length - 1]) / 2 : (sorted.length - 1) / 2;
     // Many on one side would pass the card's corner, so all of them move over by what that takes.
@@ -343,7 +343,7 @@ export function overview(sheet: FlowsheetSheet, ties: Tie[], wide: number, aspec
     const b = box(id);
     const mid = b.y + b.h / 2;
     const stand = (list: Tie[], side: 'in' | 'out') => {
-      // The route's own feed or product runs level with it; the others stand below on the way in, above on the way out.
+      // The route's own feed or product runs level with it; the others are below on the way in, above on the way out.
       const taken = level.some((t) => (side === 'in' ? (t.to === id && box(t.from!).x < b.x) || (t.from === id && box(t.to!).x < b.x) : (t.from === id && box(t.to!).x > b.x) || (t.to === id && box(t.from!).x > b.x)));
       const own = taken ? -1 : list.findIndex((t) => t.main);
       const stands = words.slots(list, side, own);

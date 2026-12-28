@@ -1,5 +1,5 @@
-"""The collectors (ADR-002; execution prompt §8.2): an identifier, a file or
-pasted text, as a document for Sci RAG Kit with its citation and licence.
+"""The collectors (ADR-002): an identifier, a file or pasted text, as a document for Sci
+RAG Kit with its citation and licence.
 
 Offline: fixture mode refuses the network, and Europe PMC's answers are
 fixtures or stand-ins. The parsers' own rules are tested in test_intake.py

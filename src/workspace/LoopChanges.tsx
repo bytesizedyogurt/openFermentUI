@@ -1,6 +1,6 @@
 // A loop in the two runs of a comparison, as arithmetic: what each branch that moved puts on the loop in either run, the
-// others together, and the load they add up to. A load that stands the same can rest on branches that moved against each
-// other, so those are told whatever they come to. Everything is worked out at full precision and rounded only here.
+// others together, and the load they add up to. A load that stands the same can depend on branches that moved against
+// each other, so those are told whatever they come to. Everything is worked out at full precision and rounded only here.
 import { useMemo, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react';
 import { cx } from '@/components/ui';
@@ -60,7 +60,7 @@ export function LoopChanges({ c, change }: { c: Comparison; change: LoopChange }
     const others = [...new Map([...c.base.loops, ...c.other.loops].map((l) => [l.id, l])).values()];
     const apart = [p, q].map((l) => new Map((l?.users ?? []).flatMap((u) => (!u.counted && typeof u.duty.value === 'number' ? [[u.unitId, Math.abs(u.duty.value)] as const] : []))));
     return {
-      // A branch whose unit supplies a loop of its own passes that loop's load on.
+      // A branch whose unit supplies its own loop passes that loop's load on.
       supplied: change.branches.filter((b) => b.moved).flatMap((b) => others.filter((l) => l.supplier === b.unitId && l.id !== change.id).flatMap((loop) => {
         const its = loopChange(c, loop.id);
         return its?.moved ? [{ loop, its, by: b.unitId }] : [];
@@ -137,7 +137,7 @@ export function LoopChanges({ c, change }: { c: Comparison; change: LoopChange }
   );
 }
 
-/** Where a supplier's branch comes from: the load of the loop it supplies, one press away with both runs still beside each other. */
+/** Where a supplier's branch comes from: the load of the loop it supplies, one press away with both runs still alongside each other. */
 function Supplied({ loop, by, its, units }: { loop: UtilityLoop; by: string; its: LoopChange; units: Units }) {
   const heat = column([its.a ?? 0, its.b ?? 0], its.unit, units);
   const say = (n: number | null) => (n === null ? 'none' : heat.write(n));

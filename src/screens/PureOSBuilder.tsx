@@ -1,48 +1,35 @@
-// pureOS → Builder (OF-BLD-020 §5.3; D9, D10, D14, D15, E.1‴; Appendix 2 §B).
+// pureOS → Builder (D9, D10, D14, D15, E.1‴; Appendix 2 §B).
 //
 //     Which units does the product pass through, with what in hand, and
 //     what comes out of each?
 //
-// /pureos/build/:trainId opens a train the project saved; /pureos/build/new
-// (and /pureos/build) starts a fresh one, and `?from=<run artifact id>` starts
-// it from a kept run's units, read by the service (`POST
-// /api/pureos/train/from-run`): every unit the product passes through whose
-// BioSTEAM class is a catalogue type, its outlets routed as the run routed
-// them, and the units it left out with why. `?inlet=simulation:<id>` (fermOS
-// → Simulate's **Use as a train's inlet**) or `?inlet=scenario:<id>` starts
-// it with its inlet set (OF-BLD-020 §6.2).
+// /pureos/build/:trainId opens a train the project saved; /pureos/build/new (and /pureos/build) starts a fresh one,
+// and `?from=<run artifact id>` starts it from a saved run's units, read by the service (`POST
+// /api/pureos/train/from-run`): every unit the product passes through whose BioSTEAM class is a catalogue type, its
+// outlets routed as the run routed them, and the units it left out with why. `?inlet=simulation:<id>` (fermOS →
+// Simulate's **Use as a train's inlet**) or `?inlet=scenario:<id>` starts it with its inlet set.
 //
-// OF-BLD-020 §5.R. /pureos/build/<id> also opens a train pureOS's proposer
-// proposed in this session (the store's `proposedTrains`, under the id
-// **Propose a train** gave it): its units in order, what the rules miss above
-// the steps (`ProposalMissingList`) and each unit's reason beside its card
-// (`ProposalReasonLine`); Save keeps it as one of the project's trains.
-// `?copy=<id>` opens a copy of a train a model built (`GET
-// /api/pureos/trains-kept`, pureOS's **Made by Postdoc**) as a new train
-// that names the train it copies, and Save keeps it with the project; the
-// kept train stays the model's. Save moves a new train to its own address; what the page showed (its run, what it was read or copied
-// from, Price this in Proforma) is kept by train id in the store
-// (`builderShown`), so the page mounted at the new address shows it still.
+// /pureos/build/<id> also opens a train pureOS's proposer proposed in this session (the store's `proposedTrains`, under the id
+// **Propose a train** gave it): its units in order, what the rules miss above the steps (`ProposalMissingList`) and each unit's
+// reason alongside its card (`ProposalReasonLine`); Save keeps it as one of the project's trains. `?copy=<id>` opens a copy of a
+// train a model built (`GET /api/pureos/trains-kept`, pureOS's **Made by Postdoc**) as a new train that names the train it copies,
+// and Save keeps it with the project; the saved train stays the model's. Save moves a new train to its own address; what the page
+// showed (its run, what it was read or copied from, Price this in Proforma) is saved by train id in the store (`builderShown`), so
+// the page mounted at the new address shows it still.
 //
-// THE SEAM (OF-BLD-020 §6.2, D10). The inlet chooser lists the kept
-// simulations each with its broth at harvest, every state with its unit, as
-// the service reads it from the simulation's kept series (`GET
-// /api/fermos/harvest`; the chosen one at the hour the inlet's panel holds,
-// the simulation's own or a person's), and the newest run of every scenario
-// with the broth its flowsheet names on the shelf: such an inlet names the
-// scenario, so the service reads whichever run is newest when the train runs.
+// THE SEAM. The inlet chooser lists the saved simulations each with its broth at harvest, every state with its unit,
+// as the service reads it from the simulation's saved series (`GET /api/fermos/harvest`; the chosen one at the hour
+// the inlet's panel has, the simulation's own or a person's), and the newest run of every scenario with the broth its
+// flowsheet names on the shelf: such an inlet names the scenario, so the service reads whichever run is newest when
+// the train runs.
 //
-// A TRAIN IS DATA (D9). The page holds the train's structure: its name and
-// product (and the `program` its source gave it, the key the service reads
-// the train's chemical set by; a fresh train sends none); its inlet (a kept simulation's harvest, a kept run's
-// stream, or a composition typed under a reviewer name, D10); its units in
-// order, each a catalogue type with each outlet routed onward, to waste or
-// back to an earlier unit (a later unit is never offered). Every value a
-// person types is a parameter-panel override of the place's scope,
-// `pureos:unit:<train id>:<unit id | inlet>` (D3), kept with the project,
-// and laid into the train's params as it is sent (lib/pureos.trainSpecOf), so
-// the panel and the run read the same values. Save keeps the train whole in
-// `trainsMade`, with when and by whom.
+// A TRAIN IS DATA. The page has the train's structure: its name and product (and the `program` its source gave it,
+// the key the service reads the train's chemical set by; a fresh train sends none); its inlet (a saved simulation's
+// harvest, a saved run's stream, or a composition typed under a reviewer name, D10); its units in order, each a
+// catalogue type with each outlet routed onward, to waste or back to an earlier unit (a later unit is never offered).
+// Every value a person types is a parameter-panel override of the place's scope, `pureos:unit:<train id>:<unit id |
+// inlet>`, saved with the project, and laid into the train's params as it is sent (lib/pureos.trainSpecOf), so the
+// panel and the run read the same values. Save keeps the train whole in `trainsMade`, with when and by whom.
 //
 // THE SERVICE DECIDES. The palette is the catalogue the service serves (each
 // type with what it does, its inlets and outlets, what it needs, and *no cost
@@ -65,12 +52,10 @@
 // person's, and no numeric control is written here: every number is typed
 // in the parameter panel (E.1‴).
 //
-// **Price this in Proforma** (OF-BLD-020 §6.2) makes a scenario on
-// `custom_train_v1` through §6.1's helper (`scenarioFromVesselAndTrain`) from
-// the train run kept on the page and a vessel design the person chooses (the
-// one the inlet names, else one designed for the inlet's simulation, chosen
-// first), and opens it; while either is missing it says, in words, what it
-// needs and how one is made (Run here; fermOS → Vessel).
+// **Price this in Proforma** makes a scenario on `custom_train_v1` through §6.1's helper
+// (`scenarioFromVesselAndTrain`) from the train run saved on the page and a vessel design the person chooses (the one
+// the inlet names, else one designed for the inlet's simulation, chosen first), and opens it; while either is missing
+// it says, in words, what it needs and how one is made (Run here; fermOS → Vessel).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Download, Plus, Trash2 } from 'lucide-react';
 import { href, navigate, useRoute } from '@/router';
@@ -142,14 +127,14 @@ import { PurityByStream, RecoveryByUnit } from '@/components/figures';
 import { PUREOS_TABS } from '@/data/tabs';
 import { StreamTable } from './PureOSTrain';
 
-/** What Price this in Proforma does, said beside its choices (OF-BLD-020 §6.2). */
+/** What Price this in Proforma does, said alongside its choices. */
 const PRICE_TRAIN_WORDS =
-  'Proforma prices this train as the train of custom_train_v1: a fermenter rebuilt from a fermOS vessel design, its beer through the units of the train run kept here, priced with the TEA the shelf flowsheets use. The scenario is the project’s, saved with its other scenarios, and opens on its page, where it binds and says what waits.';
-/** What it needs while no train run is kept on the page. */
-const PRICE_NEEDS_RUN = 'A train run: Run this train first. Proforma prices a kept train run, and this page holds none yet.';
-/** What it needs while no vessel design is kept on the service, and how one is made. */
+  'Proforma prices this train as part of custom_train_v1: a fermenter rebuilt from a fermOS vessel design, its beer through the units of this train run, priced with the TEA the shelf flowsheets use. The scenario is saved in the project and opens on its own page, which lists anything still missing.';
+/** What it needs while no train run is saved on the page. */
+const PRICE_NEEDS_RUN = 'A train run: run this train first. Proforma needs a saved train run.';
+/** What it needs while no vessel design is saved on the service, and how one is made. */
 const PRICE_NEEDS_VESSEL =
-  'A vessel design: none is kept on this service yet. fermOS → Vessel designs one for a kept simulation (fermOS → Simulate keeps one); it is then listed here.';
+  'A vessel design: there is none yet. Make a simulation in fermOS → Simulate, then design a vessel for it in fermOS → Vessel. It will appear here.';
 
 /** How long the page waits after a change before asking the service what a run would refuse. */
 const CHECK_AFTER_MS = 400;
@@ -160,12 +145,10 @@ const problemOf = (e: unknown) =>
   e instanceof PureosDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof PureosRefused ? e.message : e instanceof Error ? e.message : String(e);
 
 /**
- * The project's BioSTEAM scenarios as this browser holds them, by id and
- * name: their newest runs are among the runs a train can take a stream of,
- * each listed once beside the service's (`runChoices`; alpha 2.2 D9).
- * Selected as the store holds them and filtered here, so a render never sees
- * a new list from the store's own snapshot (React's error 185, an endless
- * update).
+ * The project's BioSTEAM scenarios as this browser has them, by id and name: their newest runs are among the runs a
+ * train can take a stream of, each listed once alongside the service's (`runChoices`). Selected as the store has
+ * them and filtered here, so a render never sees a new list from the store's own snapshot (React's error 185, an
+ * endless update).
  */
 function useHeldScenarios(): { id: string; name: string }[] {
   const scenarios = useStore((s) => s.scenarios);
@@ -188,7 +171,7 @@ function freshTrain(product: string, inlet: TrainSpec['inlet'] | null = null): T
   };
 }
 
-/** The train's structure alone: what the page holds, the values living in the panel's overrides. */
+/** Only the train's structure: what the page has, the values living in the panel's overrides. */
 const structureOf = (t: TrainSpec): TrainSpec => ({
   ...t,
   inlet: { ...t.inlet, params: {} },
@@ -198,16 +181,16 @@ const structureOf = (t: TrainSpec): TrainSpec => ({
 export default function PureOSBuilder({ trainId }: { trainId: string }) {
   const route = useRoute();
   const fromRun = route.query.get('from');
-  // OF-BLD-020 §5.R: `?copy=<id>` opens a copy of a train a model built.
+  // `?copy=<id>` opens a copy of a train a model built.
   const copyFrom = trainId === NEW_TRAIN && !fromRun ? route.query.get('copy') : null;
-  // OF-BLD-020 §6.2: `?inlet=simulation:<id>` or `?inlet=scenario:<id>` sets a new train's inlet.
+  // `?inlet=simulation:<id>` or `?inlet=scenario:<id>` sets a new train's inlet.
   const inletFrom = trainId === NEW_TRAIN && !fromRun && !copyFrom ? inletOfQuery(route.query.get('inlet')) : null;
   const stateLoaded = useStore((s) => s.stateSeen !== null || s.stateProblem !== null);
   const saved = useStore((s) => (trainId !== NEW_TRAIN ? (s.trainsMade[trainId] ?? null) : null));
-  // OF-BLD-020 §5.R (findings 10, 31): a proposal this session kept under this id.
+  // A proposal this session saved under this id.
   const proposal = useStore((s) => (trainId !== NEW_TRAIN ? (s.proposedTrains[trainId] ?? null) : null));
   const proposedTrain = proposal?.train ?? null;
-  // What the page showed of this train before Save moved it here (finding 13).
+  // What the page showed of this train before Save moved it here.
   const shownHere = useStore((s) => (trainId !== NEW_TRAIN ? (s.builderShown[trainId] ?? null) : null));
   const showInBuilder = useStore((s) => s.showInBuilder);
   // The products this build has words for (lib/geneos.ts's PRODUCT_WORDS).
@@ -233,7 +216,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
     else if (!draft && proposedTrain) setDraft(structureOf(proposedTrain));
   }, [draft, saved, proposedTrain]);
 
-  // OF-BLD-020 §6.2: another `?inlet=` followed while a new train is open starts a fresh train with that inlet.
+  // Another `?inlet=` followed while a new train is open starts a fresh train with that inlet.
   const inletQuery = trainId === NEW_TRAIN && !fromRun ? route.query.get('inlet') : null;
   const seenInlet = useRef(inletQuery);
   useEffect(() => {
@@ -262,7 +245,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trainId, fromRun]);
 
-  // ?copy=<id>: a fresh train holding a copy of a train a model built, read from the service (OF-BLD-020 §5.R).
+  // ?copy=<id>: a fresh train holding a copy of a train a model built, read from the service.
   useEffect(() => {
     if (trainId !== NEW_TRAIN || !copyFrom) return;
     const ctrl = new AbortController();
@@ -271,7 +254,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
       .then((list) => {
         const kept = list.find((k) => k.spec.id === copyFrom) ?? null;
         if (!kept) {
-          setCopyInfo({ keptId: copyFrom, kept: null, problem: `No train ${copyFrom} built by a model is kept on this service: pureOS lists the ones it keeps under Made by Postdoc.` });
+          setCopyInfo({ keptId: copyFrom, kept: null, problem: `There is no train ${copyFrom} built by a model. pureOS lists those trains under Made by Postdoc.` });
           return;
         }
         const copy = structureOf({ ...kept.spec, id: timeId('tr'), name: `${kept.spec.name}, a copy` });
@@ -295,7 +278,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
       <PageHeader
         eyebrow="pureOS · Builder"
         title={draft?.name ?? trainId}
-        subtitle="A train, unit by unit: where its broth comes from, each unit from the catalogue with every parameter in hand and where its value comes from, and where each outlet goes. The service runs it on BioSTEAM and keeps the run; this page shows what comes back and computes nothing."
+        subtitle="A train, unit by unit: where its broth comes from, each unit with all its parameters and their sources, and where each outlet goes. The service runs it on BioSTEAM and saves the run."
       />
       <OwnerTabs tabs={PUREOS_TABS} />
 
@@ -383,7 +366,7 @@ function FromRunNote({ info }: { info: { artifactId: string; answer: TrainFromRu
   );
 }
 
-/** A copy of a train a model built, being read or read (OF-BLD-020 §5.R). */
+/** A copy of a train a model built, being read or read. */
 interface CopyInfo {
   keptId: string;
   kept: KeptTrain | null;
@@ -414,7 +397,7 @@ function CopyNote({ info }: { info: CopyInfo }) {
   );
 }
 
-/** What pureOS's proposer said of this train (OF-BLD-020 §7.2, §5.R): for what, and what its rules need and nothing holds. */
+/** What pureOS's proposer said of this train: for what, and what its rules need and nothing holds. */
 function ProposalNote({ proposal }: { proposal: TrainProposal }) {
   return (
     <section aria-label="The proposal" className="space-y-2" data-testid="builder-proposal" data-product={proposal.product} data-host={proposal.host}>
@@ -500,9 +483,8 @@ function Builder({
   }, [specKey]);
   const fresh = check && check.key === specKey ? check.answer : null;
 
-  // The run on the page, and whether Price this in Proforma is open, are kept
-  // by train id in the store (OF-BLD-020 §5.R, finding 13): Save moves a new
-  // train to its own address and the page there shows them still.
+  // The run on the page, and whether Price this in Proforma is open, are saved by train id in the store: Save moves a
+  // new train to its own address and the page there shows them still.
   const shownHere = useStore((s) => s.builderShown[draft.id] ?? null);
   const showInBuilder = useStore((s) => s.showInBuilder);
   const run = shownHere?.run ?? null;
@@ -598,10 +580,10 @@ function Builder({
             savedSame ? (
               `Saved in this project ${stamp(saved.savedAt)} by ${saved.by}.`
             ) : (
-              `Saved ${stamp(saved.savedAt)} by ${saved.by}; changed since. Save keeps it as it is now.`
+              `Saved ${stamp(saved.savedAt)} by ${saved.by}, and changed since. Press Save to save the changes.`
             )
           ) : (
-            'Not saved yet: Save keeps it with the project, with every value typed into its panels.'
+            'Not saved yet. Press Save to add it to the project, with every value typed into its panels.'
           )}
         </p>
         {pricing && <PriceInProforma run={run} spec={spec} changed={!!run && !sameTrain(run.spec, spec)} />}
@@ -647,11 +629,11 @@ function Builder({
           <span id="builder-run">Run</span>
         </SectionTitle>
         {checkProblem && <Callout kind="warn">{checkProblem}</Callout>}
-        {!fresh && !checkProblem && <p className="text-caption text-ink-soft">Asking the service what a run of this train would refuse…</p>}
+        {!fresh && !checkProblem && <p className="text-caption text-ink-soft">Checking whether this train can run…</p>}
         {fresh && !fresh.ok && (
           <div className="text-caption" data-testid="builder-waiting" data-count={fresh.refusals.length}>
             <p className="font-medium text-signal-warn">
-              {fresh.refusals.length === 1 ? 'One thing holds the run' : `${fresh.refusals.length} things hold the run`}, in the service&rsquo;s words:
+              {fresh.refusals.length === 1 ? 'One problem to fix before it can run' : `${fresh.refusals.length} problems to fix before it can run`}, in the service&rsquo;s words:
             </p>
             <ul className="ml-3 list-disc">
               {fresh.refusals.map((r) => (
@@ -684,11 +666,9 @@ function Builder({
 }
 
 /**
- * Price this in Proforma (OF-BLD-020 §6.2): a `custom_train_v1` scenario made
- * through §6.1's helper from the train run kept on the page and a vessel
- * design the person chooses, then opened; while either is missing it says
- * what it needs and how one is made. The browser makes the scenario and
- * computes nothing: its page binds it and says what waits.
+ * Price this in Proforma: a `custom_train_v1` scenario made through §6.1's helper from the train run saved on the
+ * page and a vessel design the person chooses, then opened; while either is missing it says what it needs and how one
+ * is made. The browser makes the scenario and computes nothing: its page binds it and says what waits.
  */
 function PriceInProforma({ run, spec, changed }: { run: TrainRun | null; spec: TrainSpec; changed: boolean }) {
   const [vessels, setVessels] = useState<VesselSummary[] | null>(null);
@@ -729,10 +709,10 @@ function PriceInProforma({ run, spec, changed }: { run: TrainRun | null; spec: T
         {PRICE_TRAIN_WORDS}
       </p>
       {problem && <p className="text-caption text-signal-warn">{problem}</p>}
-      {vessels === null && !problem && <p className="text-caption text-ink-soft">Asking the service for its kept vessel designs…</p>}
+      {vessels === null && !problem && <p className="text-caption text-ink-soft">Loading saved vessel designs…</p>}
       {needs.length > 0 && (
         <div className="text-caption" data-testid="builder-price-needs">
-          <p className="font-medium text-signal-warn">The scenario waits for:</p>
+          <p className="font-medium text-signal-warn">The scenario still needs:</p>
           <ul className="ml-3 list-disc space-y-0.5">
             {!run && <li data-need="run">{PRICE_NEEDS_RUN}</li>}
             {noVessel && (
@@ -752,7 +732,7 @@ function PriceInProforma({ run, spec, changed }: { run: TrainRun | null; spec: T
           <label className="text-caption text-ink-soft">
             <span className="block mb-0.5">Vessel design</span>
             <select className="input min-h-[44px] max-w-[520px]" aria-label="Vessel design to price with" data-testid="builder-price-vessel" value={vessel} onChange={(e) => setVessel(e.target.value)}>
-              <option value="">Choose a kept vessel design</option>
+              <option value="">Choose a saved vessel design</option>
               {vessels.map((v) => (
                 <option key={v.artifactId} value={v.artifactId}>
                   {vesselWords(v)}
@@ -900,7 +880,7 @@ function InletSection({
 }) {
   const inlet = draft.inlet;
   const [sims, setSims] = useState<SimulationSummary[] | null>(null);
-  // OF-BLD-020 §6.2: each kept simulation's broth at its own harvest hour, as the service reads it (or its words why not).
+  // Each saved simulation's broth at its own harvest hour, as the service reads it (or its words why not).
   const [harvests, setHarvests] = useState<Record<string, FermosHarvest | string>>({});
   const [vessels, setVessels] = useState<VesselSummary[]>([]);
   const [runs, setRuns] = useState<{ choices: RunChoice[]; problems: string[] } | null>(null);
@@ -944,7 +924,7 @@ function InletSection({
   const complete =
     inlet.kind === 'typed' || (inlet.kind === 'simulation' && !!inlet.ref) || (inlet.kind === 'run-stream' && !!inlet.ref && (!!inlet.streamId || byScenario));
   const ofSim = vessels.filter((v) => v.source === inlet.ref);
-  // The chosen simulation's broth at the hour the inlet's panel holds: its own harvest hour, or a person's.
+  // The chosen simulation's broth at the hour the inlet's panel has: its own harvest hour, or a person's.
   const typedHour = spec.inlet.params?.harvest_hour?.value;
   const hour = typeof typedHour === 'number' ? typedHour : null;
   const [chosen, setChosen] = useState<{ key: string; h: FermosHarvest | null; problem: string | null } | null>(null);
@@ -972,7 +952,7 @@ function InletSection({
           <select className="input min-h-[44px]" aria-label="Inlet kind" data-testid="builder-inlet-kind" value={inlet.kind} onChange={(e) => setKind(e.target.value as TrainSpec['inlet']['kind'])}>
             <option value="typed">Typed under your name, component by component</option>
             <option value="simulation">A kept fermOS simulation&rsquo;s harvest</option>
-            <option value="run-stream">A stream of a kept run</option>
+            <option value="run-stream">A stream of a saved run</option>
           </select>
         </label>
         {inlet.kind === 'simulation' && sims && (
@@ -1024,7 +1004,7 @@ function InletSection({
                     {chosenRun.scenarioId
                       ? chosenRun.broth
                         ? `its broth, ${chosenRun.broth}, as its flowsheet names it`
-                        : 'choose one: its flowsheet names no broth'
+                        : 'choose one: its flowsheet does not say which is the broth'
                       : 'choose one'}
                   </option>
                   {chosenRun.streams.map((s) => (
@@ -1050,7 +1030,7 @@ function InletSection({
             ? `its stream ${inlet.streamId}.`
             : chosenRun.broth
               ? `the broth its flowsheet names on the shelf, ${chosenRun.broth}.`
-              : 'a stream chosen here: its flowsheet names no broth.'}
+              : 'a stream chosen here: its flowsheet does not say which is the broth.'}
         </p>
       )}
       {inlet.kind === 'simulation' && sims && sims.length === 0 && (
@@ -1063,7 +1043,7 @@ function InletSection({
         </p>
       )}
       {inlet.kind === 'run-stream' && runs && runs.choices.length === 0 && (
-        <p className="text-caption mt-1">No run with a stream table is kept yet: run a scenario in Proforma, a reference run, or a train here.</p>
+        <p className="text-caption mt-1">No saved run has a stream table yet. Run a scenario in Proforma, a reference run, or a train here.</p>
       )}
       {runs && runs.problems.length > 0 && <p className="text-caption text-ink-soft mt-1">{runs.problems.join(' · ')}</p>}
       {problem && <Callout kind="warn">{problem}</Callout>}
@@ -1092,7 +1072,7 @@ function harvestLine(h: FermosHarvest | string | undefined): string {
   return `${h.states.map((x) => `${x.state} ${fmt(x.value, 4)} ${x.unit}`).join(', ')} at ${fmt(h.hour, 4)} h`;
 }
 
-/** The chosen simulation's broth at the inlet's hour, as the service read it from the kept series (OF-BLD-020 §6.2). */
+/** The chosen simulation's broth at the inlet's hour, as the service read it from the saved series. */
 function HarvestRead({ read }: { read: { h: FermosHarvest | null; problem: string | null } | null }) {
   if (!read) return <p className="text-caption text-ink-soft mt-1">Asking the service for the simulation&rsquo;s broth…</p>;
   if (!read.h)
@@ -1121,7 +1101,7 @@ function HarvestRead({ read }: { read: { h: FermosHarvest | null; problem: strin
   );
 }
 
-/** A stream's composition in words: its largest components and their kg/hr, as the run's table holds them. */
+/** A stream's composition in words: its largest components and their kg/hr, as the run's table has them. */
 function composition(s: StreamRow): string {
   const top = Object.entries(s.massFlows)
     .filter(([, v]) => v > 0)
@@ -1151,7 +1131,7 @@ function UnitCard({
   type: UnitType | null;
   spec: TrainSpec;
   refusals: string[];
-  /** The proposer's reason for this unit, when the train is a proposal (OF-BLD-020 §5.R). */
+  /** The proposer's reason for this unit, when the train is a proposal. */
   reason: ProposalReason | null;
   move: (by: -1 | 1) => void;
   remove: () => void;
@@ -1326,7 +1306,7 @@ function TypeDetails({ type }: { type: UnitType }) {
   );
 }
 
-/** Start a fresh train from a kept run's units, read by the service. */
+/** Start a fresh train from a saved run's units, read by the service. */
 function StartFromRun() {
   const held = useHeldScenarios();
   const [open, setOpen] = useState(false);
@@ -1361,7 +1341,7 @@ function StartFromRun() {
           <Button onClick={() => chosen && navigate(builderFromRunPath(chosen))} disabled={!chosen} className="min-h-[44px]" data-testid="builder-from-run-go">
             Read its train
           </Button>
-          {runs.choices.length === 0 && <p className="text-caption">No run with a stream table is kept yet.</p>}
+          {runs.choices.length === 0 && <p className="text-caption">No saved run has a stream table yet.</p>}
         </div>
       )}
     </details>
@@ -1476,7 +1456,7 @@ function RunResult({ run, changed }: { run: TrainRun; changed: boolean }) {
 
 function UnitTable({ run }: { run: TrainRun }) {
   const cost = new Map(run.costs.map((c) => [c.unit, c]));
-  // OF-BLD-020 §5.R (finding 16): the duties and the power in the units the run's table states (BioSTEAM's), never typed here.
+  // The duties and the power in the units the run's table states (BioSTEAM's), never typed here.
   const tableUnit = (key: string) => run.train.tableUnits[key] ?? 'unit not stated by the run';
   const headers = [
     'Unit',
@@ -1568,7 +1548,7 @@ function Utilities({ run }: { run: TrainRun }) {
           produced, over {u.group}.
         </p>
       ) : (
-        <p className="text-caption text-ink-soft">This run keeps no utility totals.</p>
+        <p className="text-caption text-ink-soft">This run has no utility totals.</p>
       )}
     </section>
   );

@@ -1,9 +1,9 @@
 """Proforma's flowsheets (the shelf).
 
-The flowsheet modules are imported by the Proforma worker alone: `biosteam`
-is imported in them and in workers/proforma_worker.py and nowhere else in
-the package (E.6; test_workers greps for it). This package's own import, and
-`shelf`, import no BioSTEAM, so the service serves the shelf without it.
+The flowsheet modules are imported by the Proforma worker only: `biosteam` is imported
+in them and in workers/proforma_worker.py and nowhere else in the package (E.6;
+test_workers greps for it). This package's own import, and `shelf`, import no BioSTEAM,
+so the service serves the shelf without it.
 
 KNOWN is the shelf's ids and the test-only toy's (shelf.py). A flowsheet
 module in KNOWN that is evaluated case by case exposes:
@@ -22,28 +22,24 @@ module in KNOWN that is evaluated case by case exposes:
               `basis_flow` (kg/hr the price is per) and `basis` (what that
               flow is, in words)
 
-The published plants of the `biorefineries` package are the library
-shelf's (engine/library.py), run whole on their package's own defaults; the
-two runs kept from the shelf's retired reference entries replay through
-workers/kept_references.py (alpha 2.2 D8).
+The published plants of the `biorefineries` package are the library shelf's
+(engine/library.py), run whole on their package's own defaults; the two runs saved from
+the shelf's retired reference entries replay through workers/kept_references.py.
 
-`vessel.py` is not a flowsheet on the shelf (it is not in KNOWN): it is
-fermOS's one vessel, designed afresh by the Proforma worker's `vessel_specs`
-and `vessel_design` ops, here because BioSTEAM is. Nor is
-`train.py`, pureOS's train (§5.2).
+`vessel.py` is not a flowsheet on the shelf (it is not in KNOWN): it is fermOS's one
+vessel, designed afresh by the Proforma worker's `vessel_specs` and `vessel_design` ops,
+here because BioSTEAM is. Nor is `train.py`, pureOS's train.
 
-A flowsheet built from a structure (OF-BLD-020 §6.1: `custom_train_v1`, a
-vessel design's fermenter and a train run's units, priced) sets
-`STRUCTURED = True` and exposes `build(structure, unit_class)` in place of
-`build()`: the worker hands it the structure the service read from the two
-kept artifacts, with its catalogue's class lookup, and keeps a built plant
+A flowsheet built from a structure (`custom_train_v1`, a vessel design's fermenter and a
+train run's units, priced) sets `STRUCTURED = True` and exposes `build(structure,
+unit_class)` in place of `build()`: the worker hands it the structure the service read
+from the two saved artifacts, with its catalogue's class lookup, and keeps a built plant
 per structure; `evaluate` and `parts` are as above.
 
-A scenario flowsheet prices every case on BioSTEAM's own default utility
-prices and plant cost index, set at the start of the case
-(`bst.process_tools.default_utilities()` and `default_CEPCI()`), and reads
-them back with `utility_settings(units)`: what its utility
-lines and every equipment cost rest on, never what an earlier plant left in
+A scenario flowsheet prices every case on BioSTEAM's own default utility prices and
+plant cost index, set at the start of the case (`bst.process_tools.default_utilities()`
+and `default_CEPCI()`), and reads them back with `utility_settings(units)`: what its
+utility lines and every equipment cost depend on, never what an earlier plant left in
 the worker.
 """
 from __future__ import annotations
@@ -64,11 +60,10 @@ def load(name: str) -> ModuleType:
 
 
 def utility_settings(units: Any) -> dict[str, float]:
-    """The plant cost index, the electricity price (USD per kWh), and for
-    each heating or cooling agent a unit used in the case, its regeneration
-    price (USD per kmol), heat transfer price (USD per kJ) and temperature
-    (K), read from BioSTEAM as the case left them. Called
-    by a flowsheet's `read_back`, in the Proforma worker alone: BioSTEAM is
+    """The plant cost index, the electricity price (USD per kWh), and for each heating or
+    cooling agent a unit used in the case, its regeneration price (USD per kmol), heat
+    transfer price (USD per kJ) and temperature (K), read from BioSTEAM as the case left
+    them. Called by a flowsheet's `read_back`, in the Proforma worker only: BioSTEAM is
     imported here only when it is called."""
     import biosteam as bst
 

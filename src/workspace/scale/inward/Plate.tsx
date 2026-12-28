@@ -1,5 +1,5 @@
 // A row of readings over a schematic, as a nameplate gives them: the service's own facts of the stop. A fact the sheet
-// holds a value for is written the way the sheet writes it, in the units a person chose there.
+// has a value for is written the way the sheet writes it, in the units a person chose there.
 import type { Units } from '../../format';
 import { valueAt } from '../../bits';
 import { useSheet } from '../../state';

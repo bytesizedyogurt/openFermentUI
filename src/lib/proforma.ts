@@ -1,11 +1,9 @@
-// The browser's side of Proforma's simulator (OF-BLD-014 §8.2).
+// The browser's side of Proforma's simulator.
 //
-// The simulator's status, the shelf's scenario flowsheets and their runs, and
-// the reference runs, which the library shelf's plants give (alpha 2.2 D8).
-// The service runs BioSTEAM and keeps every run as an artifact; with it down
-// this says so, and nothing stands in for a result (E.2). Shares lib/http.ts's
-// call. The shapes the service answers are generated from its models into
-// src/api/types.gen.ts (ADR-007); the sliders' grid (`ResultGrid`) is kept here.
+// The simulator's status, the shelf's scenario flowsheets and their runs, and the reference runs, which the library
+// shelf's plants give. The service runs BioSTEAM and keeps every run as an artifact; with it down this says so, and
+// nothing stands in for a result. Shares lib/http.ts's call. The shapes the service returns are generated from its
+// models into src/api/types.gen.ts (ADR-007); the sliders' grid (`ResultGrid`) is saved here.
 import type { components } from '@/api/types.gen';
 import { overrideEnds, useStore } from '@/store';
 import { ServiceDown, ServiceRefused, call } from './http';
@@ -19,7 +17,7 @@ type S = components['schemas'];
 
 /** `GET /api/proforma/status`: the simulator worker's state, with its error when it failed to start. */
 export type SimulatorStatus = S['SimulatorStatus'];
-/** A scenario made in Proforma, kept whole in the project's rows (`GET /api/state`, `scenarios`). */
+/** A scenario made in Proforma, saved whole in the project's rows (`GET /api/state`, `scenarios`). */
 export type Scenario = S['ProformaScenario'];
 /** A flowsheet on the shelf, with the inputs it declares and what it leaves out (`GET /api/proforma/shelf`). */
 export type FlowsheetInfo = S['FlowsheetInfo'];
@@ -32,21 +30,21 @@ export type ProformaRunResult = S['ProformaRunResult'];
 export type HistogramBin = S['HistogramBin'];
 export type InputSensitivity = S['InputSensitivity'];
 export type ProformaGrid = S['ProformaGrid'];
-/** A run's flowsheet and its tables, as a `proforma.run` artifact keeps them. */
+/** A run's flowsheet and its tables, as a `proforma.run` artifact stores them. */
 export type ProformaTables = S['ProformaTables'];
 export type StreamRow = S['StreamRow'];
 export type UnitRow = S['UnitRow'];
 export type UtilityDuties = S['UtilityDuties'];
 export type TeaBreakdown = S['TeaBreakdown'];
-/** A plant's package test (ADR-013), and one value of it held beside a run. */
+/** A plant's package test (ADR-013), and one value of it held alongside a run. */
 export type PackageRegression = S['PackageRegression'];
 export type RegressionCheck = S['RegressionCheck'];
-/** A scenario's yield beside the geneOS ceilings of its organism (`GET /api/proforma/ceiling-check`). */
+/** A scenario's yield alongside the geneOS ceilings of its organism (`GET /api/proforma/ceiling-check`). */
 export type CeilingCheck = S['CeilingCheck'];
 export type CeilingRow = S['CeilingRow'];
 /** A fermOS fit, forecast or simulation with what it can feed a flowsheet (`GET /api/fermos/fits`). */
 export type FermosFitInfo = S['FermosFitInfo'];
-/** A kept vessel design and a kept train run, as a scenario built from both names them. */
+/** A saved vessel design and a saved train run, as a scenario built from both names them. */
 export type VesselSummary = S['VesselSummary'];
 export type TrainSummary = S['TrainSummary'];
 
@@ -68,7 +66,7 @@ export interface ResultGrid {
   sensitivity: SensitivityRow[];
 }
 
-/** The worker's status in words, for the status line beside every Run (OF-BLD-019 §3.1). */
+/** The worker's status in words, for the status line alongside every Run. */
 export const SIMULATOR_SAYS: Record<SimulatorStatus['status'], string> = {
   cold: 'The simulator has not started on this service yet.',
   starting: 'The simulator is starting: importing BioSTEAM takes most of a minute.',
@@ -78,7 +76,7 @@ export const SIMULATOR_SAYS: Record<SimulatorStatus['status'], string> = {
 
 export const proformaStatus = (signal?: AbortSignal) => call<SimulatorStatus>('/api/proforma/status', { signal });
 
-// ── The shelf (OF-BLD-019 §2.1, D2) ─────────────────────────────────────
+// ── The shelf ─────────────────────────────────────
 
 /**
  * The flowsheets a scenario can name, as `GET /api/proforma/shelf` serves
@@ -86,18 +84,17 @@ export const proformaStatus = (signal?: AbortSignal) => call<SimulatorStatus>('/
  */
 export const proformaShelf = (signal?: AbortSignal) => call<FlowsheetInfo[]>('/api/proforma/shelf', { signal });
 
-// ── Reference runs (alpha 2.2 D8; OF-BLD-019 §2.2) ──────────────────────
+// ── Reference runs ──────────────────────
 
 /**
- * The plants of the library shelf Proforma's reference runs read: the corn
- * stover plant (the NREL 2011 design, the benchmark the shelf's retired entry
- * ran) and the dry-grind corn plant, each run whole on its package's own
- * values through the library's door (`GET /api/library`, `POST
- * /api/library/{plant}/run`) and held to its package's own test.
+ * The plants of the library shelf Proforma's reference runs read: the corn stover plant (the NREL 2011 design, the
+ * benchmark the shelf's retired entry ran) and the dry-grind corn plant, each run whole on its package's own values
+ * through the library's interface (`GET /api/library`, `POST /api/library/{plant}/run`) and held to its package's own
+ * test.
  */
 export const REFERENCE_PLANTS: readonly string[] = ['cornstover', 'corn'];
 
-/** Where a reference plant's page lives (OF-BLD-019 §3.3; 'reference' is reserved under /proforma). */
+/** Where a reference plant's page lives ('reference' is reserved under /proforma). */
 export const referencePath = (plant: string) => `/proforma/reference/${encodeURIComponent(plant)}`;
 
 /**
@@ -116,14 +113,14 @@ export const libraryRegression = (plant: string, signal?: AbortSignal) =>
 /** The origins of a value a run set for itself (the service's `basis.SET_ORIGINS`). */
 const SET_ORIGINS = new Set(['person-assumption', 'model-estimate', 'measurement']);
 
-/** Whether a kept engine run ran on its package's own values: it set no value of its own. */
+/** Whether a saved engine run ran on its package's own values: it set no value of its own. */
 const onOwnValues = (run: EngineRun): boolean => run.inputs.every((i) => !SET_ORIGINS.has(i.quantity.origin?.kind ?? ''));
 
 /**
  * A library plant's reference run among the project's runs (newest first, as `GET /api/runs` lists them): its newest
  * run that computed, on its package's own values, in the configuration a run of it takes when none is named
- * (`configuration`, the plant's default as `runnable` orders it: the library door runs a plant that takes
- * configurations in its default, and keeps the run under it). Null when the project keeps none.
+ * (`configuration`, the plant's default as `runnable` orders it: the library interface runs a plant that takes
+ * configurations in its default, and keeps the run under it). Null when the project has none.
  */
 export function referenceRunOf(plant: string, runs: EngineRun[], configuration: string | null = null): EngineRun | null {
   return (
@@ -139,19 +136,19 @@ export function referenceRunOf(plant: string, runs: EngineRun[], configuration: 
   );
 }
 
-// ── Runs kept from the retired reference entries (alpha 2.2 D8) ─────────
+// ── Runs saved from the retired reference entries ─────────
 
 /**
  * The library plant each of the shelf's retired reference entries built, by the entry's id (the service's
- * `proforma.RETIRED_PLANTS`): a run a person kept from an entry before it retired stays theirs, and the plant's page
+ * `proforma.RETIRED_PLANTS`): a run a person saved from an entry before it retired stays theirs, and the plant's page
  * lists it.
  */
 export const RETIRED_PLANTS: Readonly<Record<string, string>> = { cornstover_benchmark: 'cornstover', corn_drygrind: 'corn' };
 
-/** The tools a run kept from a retired entry was kept under: a reference run, and the benchmark. */
+/** The tools a run saved from a retired entry was saved under: a reference run, and the benchmark. */
 const KEPT_REFERENCE_TOOLS: readonly string[] = ['proforma.reference', 'proforma_benchmark'];
 
-/** The retired entry a kept run was made from: a reference run's flowsheet, the corn stover entry for the benchmark; null for any other artifact. */
+/** The retired entry a saved run was made from: a reference run's flowsheet, the corn stover entry for the benchmark; null for any other artifact. */
 export function retiredEntryOf(a: Artifact): string | null {
   if (a.tool === 'proforma_benchmark') return 'cornstover_benchmark';
   if (a.tool !== 'proforma.reference') return null;
@@ -159,14 +156,14 @@ export function retiredEntryOf(a: Artifact): string | null {
   return typeof named === 'string' && named in RETIRED_PLANTS ? named : null;
 }
 
-/** The runs kept from the retired entries that built `plant`, in the order given (the service's, newest first). */
+/** The runs saved from the retired entries that built `plant`, in the order given (the service's, newest first). */
 export const keptRunsOf = (plant: string, kept: Artifact[]): Artifact[] =>
   kept.filter((a) => {
     const entry = retiredEntryOf(a);
     return entry != null && RETIRED_PLANTS[entry] === plant;
   });
 
-/** The runs the project kept from the retired entries (`GET /api/biorepo/artifacts?tool=`), newest first. */
+/** The runs the project saved from the retired entries (`GET /api/biorepo/artifacts?tool=`), newest first. */
 export const keptReferenceRuns = (signal?: AbortSignal) =>
   call<Artifact[]>(`/api/biorepo/artifacts?${KEPT_REFERENCE_TOOLS.map((t) => `tool=${encodeURIComponent(t)}`).join('&')}`, { signal });
 
@@ -178,11 +175,9 @@ export const proformaArtifact = (id: string, signal?: AbortSignal) =>
 export type ScenarioRunsResponse = S['ScenarioRunsResponse'];
 
 /**
- * The newest run the service holds for a scenario (OF-BLD-019 §3.R,
- * findings 8 and 21): the `proforma.run` whose basis names it, made in any
- * browser, by Postdoc's run_flowsheet or by the API, the one pureOS and
- * selling_price read. Null when it holds none, or when the service predates
- * the read (the page then falls back to the run this browser kept).
+ * The newest run the service holds for a scenario: the `proforma.run` whose basis names it, made in any browser, by
+ * Postdoc's run_flowsheet or by the API, the one pureOS and selling_price read. Null when it has none, or when the
+ * service predates the read (the page then falls back to the run this browser kept).
  */
 export async function proformaNewestRun(scenarioId: string, signal?: AbortSignal): Promise<Artifact | null> {
   try {
@@ -195,13 +190,12 @@ export async function proformaNewestRun(scenarioId: string, signal?: AbortSignal
 }
 
 /**
- * Which run a reader shows: the service's newest when it answered with one
- * (it holds every run any browser made, this one's included), else the run
- * this browser kept.
+ * Which run a reader shows: the service's newest when it answered with one (it has every run any browser made, this
+ * one's included), else the run this browser kept.
  */
 export const newestRunId = (served: Artifact | null | undefined, kept: string | null | undefined): string | null => served?.id ?? kept ?? null;
 
-/** A time the service wrote (ISO, in UTC), as a date and a minute that say they are UTC (§3.R, finding 4). */
+/** A time the service wrote (ISO, in UTC), as a date and a minute that say they are UTC. */
 export const stamp = (iso: string) => `${iso.replace('T', ' ').slice(0, 16)} UTC`;
 
 /** Words with every ISO time in them written as `stamp` writes one: the day and the minute, UTC named where the time names it. */
@@ -212,9 +206,9 @@ export const stampsIn = (words: string) =>
 
 /**
  * A note as a page shows it, the build's own decision tags dropped: a leading `D8: `, and a parenthesis anywhere naming
- * a decision (`(D9)`, `(D5 as built, 4)`), a build document (`(OF-BLD-020 §3.2 added the field)`, `(Appendix 2 §A)`)
- * or a rule's constant (`(CARBON_RULE)`, `(kinetics.RUN_OUT_SHARE)`). A basis keeps the words whole, its id hashing
- * them, and so does a CSV; the full words stay in a title.
+ * a decision (`(D5 as built, 4)`), a build document (`(OF-BLD-020 §3.2 added the field)`) or a rule's constant
+ * (`(CARBON_RULE)`, `(kinetics.RUN_OUT_SHARE)`). A basis keeps the words whole, its id hashing them, and so does a CSV;
+ * the full words stay in a title.
  */
 const LEADING_TAG = /^D\d+:\s+/;
 const TAG = /\s*\((?:D\d+\b[^()]*|OF-[A-Z]+-\d+[^()]*|Appendix \d+[^()]*|(?:[a-z_]+\.)?[A-Z][A-Z0-9]*_[A-Z0-9_]+)\)/g;
@@ -237,7 +231,7 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 /**
  * A library run's price (a `library.run` artifact): the product's price its TEA solves at the package's rate of return
  * (`price.solvedPrice`, in the unit `price.units` names), else the product's price as the package sets it. Null when
- * the run holds neither (a plant that carries no TEA). The words say which it is; nothing is computed here.
+ * the run has neither (a plant that has no TEA). The words say which it is; nothing is computed here.
  */
 export function libraryPrice(art: Artifact): PriceRead | null {
   const price = rec<unknown>((art.output as Record<string, unknown>).price);
@@ -264,7 +258,7 @@ const sig = (v: number | null | undefined, n = 5): string => {
 /** A share as a percentage, for the relative difference and the tolerance. */
 const pct = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? '\u2014' : `${sig(v * 100, 2)} %`);
 
-/** One row of a package test held beside a run: the test's value, and what the run measured for its expression. */
+/** One row of a package test held alongside a run: the test's value, and what the run measured for its expression. */
 interface RegressionRow {
   expression: string;
   label: string;
@@ -276,7 +270,7 @@ interface RegressionRow {
   within: boolean | null;
 }
 
-/** The rows: the run's checks when it ran, else the package's values with nothing beside them. */
+/** The rows: the run's checks when it ran, else the package's values with nothing alongside them. */
 export function regressionRows(regression: PackageRegression | null, checks: RegressionCheck[], ran: boolean): RegressionRow[] {
   if (ran && checks.length) return checks.map((c) => ({ ...c }));
   return (regression?.values ?? []).map((v) => ({ ...v, measured: null, relDiff: null, within: null }));
@@ -315,18 +309,15 @@ export function runPrice(art: Artifact, shelf: FlowsheetInfo[]): PriceRead | nul
 }
 
 /**
- * How a scenario's inputs stand, for its card on the index. With the
- * service's binding (`GET /api/proforma/bind` for the scenario's flowsheet,
- * as its page asks), an input is
- * bound to records, assumed, or waiting; when the service could not be asked,
- * the shelf says which inputs can bind to records, and no more (OF-BLD-019
- * §2.R: the card once said four bound where the service bound three).
+ * How a scenario's inputs stand, for its card on the index. With the service's binding (`GET /api/proforma/bind` for
+ * the scenario's flowsheet, as its page asks), an input is bound to records, assumed, or waiting; when the service
+ * could not be asked, the shelf says which inputs can bind to records, and no more (the card once said four bound
+ * where the service bound three).
  */
 /**
- * Whether a basis source is a deposition's reading a run set (the service's
- * `basis.is_measurement`): a deposition naming one reading,
- * `<deposition id>/<entry id>`, its note saying when it was taken. A
- * deposition naming a whole series is the record a kinetic fit rests on.
+ * Whether a basis source is a deposition's reading a run set (the service's `basis.is_measurement`): a deposition
+ * naming one reading, `<deposition id>/<entry id>`, its note saying when it was taken. A deposition naming a whole
+ * series is the record a kinetic fit depends on.
  */
 export function isReading(source: BasisSource | null | undefined): boolean {
   return (
@@ -335,8 +326,8 @@ export function isReading(source: BasisSource | null | undefined): boolean {
 }
 
 /**
- * What binds an input the service read from a kept artifact with no fit chosen for it, in words: the vessel design a
- * custom_train_v1 scenario names (its source's note says so, composite.py), else a kept artifact.
+ * What binds an input the service read from a saved artifact with no fit chosen for it, in words: the vessel design a
+ * custom_train_v1 scenario names (its source's note says so, composite.py), else a saved artifact.
  */
 function keptBindingWords(source: BasisSource | null | undefined): string {
   return /vessel design/.test(source?.note ?? '') ? 'the vessel design' : 'a kept artifact';
@@ -349,15 +340,13 @@ interface InputCounts {
   /** Set to a deposition's reading: a value the service binds as a named one, its source the reading. */
   measured: number;
   /**
-   * Inputs a person chose a fermOS fit for in this project (OF-BLD-019 §5.1),
-   * counted from the choice: the index binds without the fits, so it says
-   * "with a fermOS fit chosen", never that the service bound one (§5.R).
+   * Inputs a person chose a fermOS fit for in this project, counted from the choice: the index binds without the
+   * fits, so it says "with a fermOS fit chosen", never that the service bound one.
    */
   computed: number;
   /**
-   * Inputs the service bound to a kept artifact with no fit chosen for them: a
-   * custom_train_v1 scenario's plant scale, read from the vessel design it
-   * names (`binding` 'artifact'), counted by what binds each (`keptBy`).
+   * Inputs the service bound to a saved artifact with no fit chosen for them: a custom_train_v1 scenario's plant
+   * scale, read from the vessel design it names (`binding` 'artifact'), counted by what binds each (`keptBy`).
    */
   kept: number;
   /** What binds each input counted in `kept`, in words and in the order met: "the vessel design", "a kept artifact". */
@@ -373,7 +362,7 @@ export function inputCounts(
   scenario: Scenario,
   info: ProformaScenarioInfo | null,
   shelf: FlowsheetInfo[],
-  /** The scenario's overrides (OF-BLD-020 D3): each wins over the records and any fit for its input. */
+  /** The scenario's overrides: each wins over the records and any fit for its input. */
   typedValues: { key: string; origin?: string }[],
   fits: Record<string, string> = {},
 ): InputCounts | null {
@@ -381,9 +370,8 @@ export function inputCounts(
   const read = new Set(typedValues.filter((a) => a.origin === 'measurement').map((a) => a.key));
   const flowsheet = shelf.find((f) => f.id === (scenario.flowsheetId ?? scenario.modelId));
   if (info) {
-    // The binding holds no convention (a run states it in its basis), and the
-    // scenario page lists it among the inputs, so the card counts it from the
-    // shelf as the page does (OF-BLD-020 §2.R, finding 16).
+    // The binding has no convention (a run states it in its basis), and the scenario page lists it among the inputs,
+    // so the card counts it from the shelf as the page does.
     const conventions = flowsheet ? flowsheet.inputs.filter((i) => i.kind === 'convention').length : 0;
     const c: InputCounts = { total: info.inputs.length + conventions, records: 0, measured: 0, computed: 0, kept: 0, keptBy: [], assumed: 0, conventions, waiting: 0, bound: true };
     for (const i of info.inputs) {
@@ -412,17 +400,16 @@ export function inputCounts(
   return c;
 }
 
-// ── The BioSTEAM scenario (§8.4), and the scenario run contract ─────────
+// ── The BioSTEAM scenario, and the scenario run contract ─────────
 //
 // OF-BLD-019 §3.2 is the browser's side of the contract §2.3 builds in the
 // service, names included:
 //
 //   (b) GET  /api/proforma/scenarios?host=  every BioSTEAM scenario the
 //       project keeps, bound (`ProformaScenarioInfo`, carrying its `flowsheet`);
-//   (c) GET  /api/proforma/bind?flowsheet=&host=  the same
-//       shape for a flowsheet, id and name empty: what a scenario (D6) shows
-//       as its inputs, the page's binding of every scenario of the project
-//       (alpha 2.2 D9); the toy or an unknown id is a refusal in words;
+//   (c) GET  /api/proforma/bind?flowsheet=&host=  the same shape for a flowsheet, id and name empty: what a scenario
+//       shows as its inputs, the page's binding of every scenario of the project; the toy or an unknown id is a
+//       refusal with a message;
 //   (d) POST /api/proforma/run  a scenario by its id and its flowsheet, bound
 //       as (c) binds it, with the request's overrides. Inputs that still wait
 //       are a 422 listing them.
@@ -430,9 +417,9 @@ export function inputCounts(
 /** What a binding is asked with: the host filter. */
 interface BindAsk {
   host: string | null;
-  /** The fermOS fits a person chose, by input key (OF-BLD-019 §5.1); sent to (c) alone. */
+  /** The fermOS fits a person chose, by input key; sent to (c) alone. */
   fits?: Record<string, string>;
-  /** OF-BLD-020 §6.1: a scenario on `custom_train_v1` names the vessel design and the train run it is built from. */
+  /** A scenario on `custom_train_v1` names the vessel design and the train run it is built from. */
   vessel?: string | null;
   trainRun?: string | null;
 }
@@ -455,8 +442,8 @@ export const proformaScenarios = (ask: BindAsk, signal?: AbortSignal) =>
 
 /**
  * (c) A flowsheet's inputs, bound as the service binds a scenario of it: the page's binding of every scenario, its
- * flowsheet named, so a scenario this browser has not yet saved binds as a kept one does (ADR-014). A service that
- * predates the endpoint says so in words.
+ * flowsheet named, so a scenario this browser has not yet saved binds as a saved one does (ADR-014). A service that
+ * predates the endpoint says so.
  */
 export async function proformaBind(flowsheet: string, ask: BindAsk, signal?: AbortSignal): Promise<ProformaScenarioInfo> {
   try {
@@ -470,13 +457,11 @@ export async function proformaBind(flowsheet: string, ask: BindAsk, signal?: Abo
 /** What the page posts to run a scenario: `ProformaRunRequest`, its flowsheet named. */
 interface RunAsk {
   scenarioId: string;
-  /** The scenario's flowsheet; the service holds a kept scenario to its own, and binds one not yet saved by it. */
+  /** The scenario's flowsheet; the service holds a saved scenario to its own, and binds one not yet saved by it. */
   flowsheet?: string | null;
   /**
-   * A person's changes in the parameter panel (OF-BLD-020 D3): the scope
-   * `proforma:<scenarioId>`'s overrides, each a named assumption that wins
-   * over the records and any fit for its input (`runOverrides`), sent as typed
-   * inputs (`runBody`).
+   * A person's changes in the parameter panel: the scope `proforma:<scenarioId>`'s overrides, each a named assumption
+   * that wins over the records and any fit for its input (`runOverrides`), sent as typed inputs (`runBody`).
    */
   overrides: Override[];
   /**
@@ -488,17 +473,16 @@ interface RunAsk {
   /** The person asking: the run's row is created by them. */
   by: string;
   host: string | null;
-  /** The fermOS fits a person chose, by input key (OF-BLD-019 §5.1). */
+  /** The fermOS fits a person chose, by input key. */
   fits?: Record<string, string>;
-  /** OF-BLD-020 §6.1: the vessel design and the train run a scenario on `custom_train_v1` is built from. */
+  /** The vessel design and the train run a scenario on `custom_train_v1` is built from. */
   vessel?: string | null;
   trainRun?: string | null;
 }
 
 /**
- * The overrides a run carries (OF-BLD-020 §2.2): the scenario's scope's
- * own, of the inputs its flowsheet takes; an override of an input the
- * flowsheet no longer takes stays with the project and is not sent.
+ * The overrides a run carries: the scenario's scope's own, of the inputs its flowsheet takes; an override of an input
+ * the flowsheet no longer takes stays with the project and is not sent.
  */
 function runOverrides(scoped: Override[], keys: string[]): Override[] {
   const takes = new Set(keys);
@@ -506,12 +490,10 @@ function runOverrides(scoped: Override[], keys: string[]): Override[] {
 }
 
 /**
- * The overrides a scenario's run carries (OF-BLD-020 §6.R, main-15/26): for
- * a scenario built from a vessel and a train (`composite`), every override
- * of its scope, its Finance group's included, whether or not the parameter
- * panel has answered (the service splits the finance from the inputs, and
- * refuses in words a key it does not take); for any other, the overrides of
- * the inputs its flowsheet takes, as before.
+ * The overrides a scenario's run carries (main-15/26): for a scenario built from a vessel and a train (`composite`),
+ * every override of its scope, its Finance group's included, whether or not the parameter panel has answered (the
+ * service splits the finance from the inputs, and refuses with a message a key it does not take); for any other, the
+ * overrides of the inputs its flowsheet takes, as before.
  */
 export function scenarioRunOverrides(
   scoped: Override[],
@@ -521,11 +503,11 @@ export function scenarioRunOverrides(
 }
 
 /**
- * The parameters a scenario's changes are sent in the units of: the panel's specs when it has answered (a
- * composite's Finance group among them), else the scenario's inputs as the service bound them, and the
- * flowsheet's inputs as the shelf states them for a key the binding lacks (`inputsOf` reads the last spec of a
- * key, so the bound inputs come last). A change to a key none of them names goes with no unit, and the service
- * refuses it in words; a composite's run waits for its panel, which names its Finance group's units.
+ * The parameters a scenario's changes are sent in the units of: the panel's specs when it has answered (a composite's
+ * Finance group among them), else the scenario's inputs as the service bound them, and the flowsheet's inputs as the
+ * shelf states them for a key the binding lacks (`inputsOf` reads the last spec of a key, so the bound inputs come
+ * last). A change to a key none of them names goes with no unit, and the service refuses it with a message; a
+ * composite's run waits for its panel, which names its Finance group's units.
  */
 export function runSpecs(
   panel: { specs: Pick<ParameterSpec, 'key' | 'unit'>[] } | null,
@@ -536,19 +518,17 @@ export function runSpecs(
 }
 
 /**
- * A request body as the service reads it, the fields `K` left to the defaults the service holds: the generated type
+ * A request body as the service reads it, the fields `K` left to the defaults the service has: the generated type
  * writes a field with a default as one every body carries, and a body that leaves it out takes the service's own.
  */
 type Body<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 
 /** The body `runProformaScenario` posts, as the service reads it (`ProformaRunRequest`); the service draws its own number of samples. */
 export function runBody(ask: RunAsk): Body<ProformaRunRequest, 'samples'> {
-  // `flowsheet` names the scenario's own (a kept scenario is held to it, one
-  // not yet saved binds by it, ADR-014), and `fits` goes only when a person
-  // chose one (OF-BLD-019 §2.3, §5.1). A person's values go as typed
-  // inputs (alpha 2.2 D2), each turned from its Override by params.ts's one
-  // function, in its parameter's unit; the service converts each back into
-  // that Override at its door and refuses any field the request does not name.
+  // `flowsheet` names the scenario's own (a saved scenario is held to it, one not yet saved binds by it, ADR-014),
+  // and `fits` goes only when a person chose one. A person's values go as typed inputs, each turned from its Override
+  // by params.ts's one function, in its parameter's unit; the service converts each back into that Override at its
+  // interface and refuses any field the request does not name.
   return {
     scenarioId: ask.scenarioId,
     inputs: inputsOf(ask.overrides, ask.specs),
@@ -557,12 +537,12 @@ export function runBody(ask: RunAsk): Body<ProformaRunRequest, 'samples'> {
     seed: 0,
     ...(ask.flowsheet ? { flowsheet: ask.flowsheet } : {}),
     ...(ask.fits && Object.keys(ask.fits).length > 0 ? { fits: ask.fits } : {}),
-    // OF-BLD-020 §6.1: a composite's parts.
+    // A composite's parts.
     ...(ask.vessel || ask.trainRun ? { vessel: ask.vessel ?? null, trainRun: ask.trainRun ?? null } : {}),
   };
 }
 
-/** (d) Run a scenario; the service keeps the run as one `proforma.run` artifact (D1). */
+/** (d) Run a scenario; the service stores the run as one `proforma.run` artifact. */
 export const runProformaScenario = (ask: RunAsk, signal?: AbortSignal) => {
   const body = runBody(ask);
   return call<ProformaRunResult>('/api/proforma/run', {
@@ -573,7 +553,7 @@ export const runProformaScenario = (ask: RunAsk, signal?: AbortSignal) => {
   });
 };
 
-// ── A fermOS fit feeds the fermenter (OF-BLD-019 §5.1, D10) ─────────────
+// ── A fermOS fit feeds the fermenter ─────────────
 //
 // The fits fermOS keeps, each with what it can feed a flowsheet's titre,
 // yield and productivity and why not, as the service computes them from the
@@ -596,35 +576,34 @@ export async function fermosFits(flowsheet: string, signal?: AbortSignal): Promi
 export const fitsFrom = (info: FermosFitInfo): Record<string, string> =>
   info.refused ? {} : Object.fromEntries(info.feeds.filter((f) => !f.refused && f.value != null).map((f) => [f.key, info.artifactId]));
 
-/** What a fermOS artifact is, in words. */
+/** What a fermOS artifact is, with the reason. */
 export const FIT_TOOL_WORDS: Record<string, string> = { kinetic_fit: 'kinetic fit', growth_forecast: 'forecast', 'fermos.simulation': 'simulation' };
 
 /** The scenario page a fit is sent to, with the fit to attach when it opens. */
 export const sendFitPath = (scenarioId: string, artifactId: string) =>
   `/proforma/scenario/${encodeURIComponent(scenarioId)}?fit=${encodeURIComponent(artifactId)}`;
 
-// ── The geneOS ceiling check (OF-BLD-019 §5.2, D11) ─────────────────────
+// ── The geneOS ceiling check ─────────────────────
 //
-// A scenario's fermenter yield beside the newest stored geneOS ceiling of
-// each shelf model of its organism, on its flowsheet's sugar, as the service
-// computes it on read. A flag, never a bound: nothing here computes a
-// number, and the binding and the run are untouched.
+// A scenario's fermenter yield alongside the newest stored geneOS ceiling of each shelf model of its organism, on its
+// flowsheet's sugar, as the service computes it on read. A flag, never a bound: nothing here computes a number, and
+// the binding and the run are untouched.
 
 /** What the check is asked with: the scenario as its page binds it. */
 interface CeilingAsk {
   scenarioId: string;
-  /** The scenario's flowsheet; the service holds a kept scenario to its own. */
+  /** The scenario's flowsheet; the service holds a saved scenario to its own. */
   flowsheet?: string | null;
   host: string | null;
-  /** The fermOS fits a person chose, by input key (§5.1). */
+  /** The fermOS fits a person chose, by input key. */
   fits?: Record<string, string>;
-  /** The yield's override, when a person typed one (OF-BLD-020 D3); the rest do not bear on the check. */
+  /** The yield's override, when a person typed one; the rest do not bear on the check. */
   overrides?: Override[];
   /** The parameters the yield's change is sent in the unit of (`runSpecs`); a key they lack goes with no unit. */
   specs?: Pick<ParameterSpec, 'key' | 'unit'>[];
 }
 
-/** The query `ceilingCheck` sends: the yield's change as a typed input in its unit (alpha 2.2 D2), as a run sends it. */
+/** The query `ceilingCheck` sends: the yield's change as a typed input in its unit, as a run sends it. */
 export function ceilingQuery(ask: CeilingAsk): URLSearchParams {
   const q = new URLSearchParams({ scenarioId: ask.scenarioId });
   if (ask.flowsheet) q.set('flowsheet', ask.flowsheet);
@@ -634,7 +613,7 @@ export function ceilingQuery(ask: CeilingAsk): URLSearchParams {
   return q;
 }
 
-/** `GET /api/proforma/ceiling-check`: a service that predates it says so in words. */
+/** `GET /api/proforma/ceiling-check`: a service that predates it says so. */
 export async function ceilingCheck(ask: CeilingAsk, signal?: AbortSignal): Promise<CeilingCheck> {
   const q = ceilingQuery(ask);
   try {
@@ -645,16 +624,15 @@ export async function ceilingCheck(ask: CeilingAsk, signal?: AbortSignal): Promi
   }
 }
 
-// ── One run, as every reader reads it (D1) ──────────────────────────────
+// ── One run, as every reader reads it ──────────────────────────────
 
-/** The tool every scenario run is kept under (proforma.RUN). */
+/** The tool every scenario run is saved under (proforma.RUN). */
 export const RUN_TOOL = 'proforma.run';
 
 /**
- * One run of a scenario, read from its `proforma.run` artifact, or from the
- * run's answer, which carries the same output: the price's samples, the
- * sensitivity, the base case and its tables. Nothing here is recomputed; a
- * run stored before the tables (OF-BLD-019 §2.1) reads with empty ones.
+ * One run of a scenario, read from its `proforma.run` artifact, or from the run's answer, which has the same output:
+ * the price's samples, the sensitivity, the base case and its tables. Nothing here is recomputed; a run stored before
+ * the tables reads with empty ones.
  */
 export interface RunView {
   artifactId: string;
@@ -772,14 +750,13 @@ export function runViewOfResult(r: ProformaRunResult): RunView {
   };
 }
 
-/** The tool every engine run of a library plant or a flowsheet is kept under (engine/library.py LIBRARY_RUN). */
+/** The tool every engine run of a library plant or a flowsheet is saved under (engine/library.py LIBRARY_RUN). */
 export const LIBRARY_RUN_TOOL = 'library.run';
 
 /**
- * An engine run in the shape a scenario run reads (execution prompt §7.4):
- * the same tables under the same keys, one case and no samples. Its base
- * price is the price the run's TEA solved for (`price.solvedPrice`, USD/kg,
- * BioSTEAM's), else the TEA's own product price; nothing is computed here.
+ * An engine run in the shape a scenario run reads: the same tables under the same keys, one case and no samples. Its
+ * base price is the price the run's TEA solved for (`price.solvedPrice`, USD/kg, BioSTEAM's), else the TEA's own
+ * product price; nothing is computed here.
  */
 export function runViewOfRun(art: Artifact): RunView | null {
   if (art.tool !== LIBRARY_RUN_TOOL) return null;
@@ -817,29 +794,24 @@ export interface RunInput {
 }
 
 /**
- * A fit-fed input's basis names: `<key> fit`, `<key> fit low`, `<key> fit high`
- * (proforma._FIT_NAME); and a composite's vessel-bound input's, `<key> vessel`
- * and its ends (proforma._VESSEL_NAME, OF-BLD-020 §6.1).
+ * A fit-fed input's basis names: `<key> fit`, `<key> fit low`, `<key> fit high` (proforma._FIT_NAME); and a
+ * composite's vessel-bound input's, `<key> vessel` and its ends (proforma._VESSEL_NAME).
  */
 const FIT_NAME = /^(\w+) (fit|vessel)(?: (low|high))?$/;
-/** What a composite run's basis carries of its parts (composite.PREFIXES): never an input of its own. */
+/** What a composite run's basis carries of its parts (composite.PREFIXES): never its own input. */
 const PART_PREFIXES = ['fermenter.', 'train.', 'finance.'];
 
 /**
- * Each input the run's flowsheet takes, as the run's basis names it (D1):
- * `<key> record` once per record, `<key>`, `<key> low` and `<key> high` for an
- * assumption, `<key>` alone for an artifact, a model or a convention, and
- * `<key> fit`, `<key> fit low` and `<key> fit high` for a fermOS fit (its
- * artifact, read as the input's source with the fit's range). The
- * range of a record-bound input is the lowest and highest record value the
- * basis lists; every other number is the basis's own.
+ * Each input the run's flowsheet takes, as the run's basis names it: `<key> record` once per record, `<key>`, `<key>
+ * low` and `<key> high` for an assumption, `<key>` alone for an artifact, a model or a convention, and `<key> fit`,
+ * `<key> fit low` and `<key> fit high` for a fermOS fit (its artifact, read as the input's source with the fit's
+ * range). The range of a record-bound input is the lowest and highest record value the basis lists; every other
+ * number is the basis's own.
  */
 export function runInputs(view: RunView, flowsheet: FlowsheetInfo | null, labels: Record<string, string> = {}): RunInput[] {
   const keys = (flowsheet?.inputs ?? []).map((i) => i.key);
-  // A run whose flowsheet the shelf no longer holds still names its inputs.
-  // An input a fermOS fit fed is named `<key> fit`, `<key> fit low` and
-  // `<key> fit high` (proforma._FIT_NAME, OF-BLD-019 §5.1): its key is the
-  // input's own, never `<key> fit` (§7.R).
+  // A run whose flowsheet the shelf no longer holds still names its inputs. An input a fermOS fit fed is named `<key>
+  // fit`, `<key> fit low` and `<key> fit high` (proforma._FIT_NAME): its key is the input's own, never `<key> fit`.
   for (const i of view.basis.inputs) {
     if (PART_PREFIXES.some((p) => i.name.startsWith(p))) continue;
     const fit = FIT_NAME.exec(i.name);
@@ -855,10 +827,9 @@ export function runInputs(view: RunView, flowsheet: FlowsheetInfo | null, labels
     if (fitted && !records.length) {
       const what = fitted.name.slice(key.length + 1);
       const part = (p: string) => num(view.basis.inputs.find((i) => i.name === `${key} ${what} ${p}` && i.source.kind === 'artifact')?.value);
-      // A productivity a fit or a simulation gave is its titre over its
-      // batch time: the basis names that hour, and so does the row. The
-      // words of each are the service's, chosen by the tool that kept the
-      // source (§8.R): a simulation is never called a fit here.
+      // A productivity a fit or a simulation gave is its titre over its batch time: the basis names that hour, and so
+      // does the row. The words of each are the service's, chosen by the tool that kept the source: a simulation is
+      // never called a fit here.
       const batch = view.basis.inputs.find((i) => i.name === 'fit batch time' && i.source.kind === 'artifact' && i.source.id === fitted.source.id);
       const hours = num(batch?.value);
       const notes = [
@@ -907,11 +878,10 @@ export function viewPrice(view: RunView, basis: string): PriceRead | null {
 export const baseCaseRefusal = (why: string) => why.replace(/^[A-Z][A-Za-z]*(Error|Exception|Infeasible)?: /, '');
 
 /**
- * D8's line, said when a run carries no diagram and no note of its own (a
- * run stored before the worker wrote one).
+ * D8's line, said when a run has no diagram and no note of its own (a run stored before the worker wrote one).
  */
 export const NO_DIAGRAM =
-  'This run keeps no diagram: Graphviz draws one on a host that has it (brew install graphviz on the Mini).';
+  'This run has no diagram. Install Graphviz on the server to draw one (brew install graphviz on the Mini).';
 
 /**
  * The diagram as an image source: an <img> never runs a script the SVG
@@ -928,7 +898,7 @@ export const INFEASIBLE_WORDS: Record<string, string> = {
   error: 'failed in the simulator',
 };
 
-/** An infeasible reason's words for the flowsheet that gave it: a composite's yield is its vessel reaction's (OF-BLD-020 §6.1). */
+/** An infeasible reason's words for the flowsheet that gave it: a composite's yield is its vessel reaction's. */
 export function infeasibleWords(reason: string, flowsheet: string | null): string {
   if (flowsheet === COMPOSITE_FLOWSHEET && reason === 'yield') return 'asked for a yield above what the vessel\u2019s reaction makes of the glucose';
   return INFEASIBLE_WORDS[reason] ?? reason;
@@ -953,20 +923,18 @@ export function asResultGrid(modelId: string, g: ProformaGrid): ResultGrid {
 }
 
 /**
- * The question a process modeller is asked about each input that rests on an
- * assumption, by flowsheet then input key (OF-BLD-019 §3.R, finding 5):
- * flowsheets share keys (titre, yield, productivity), so each asks its own.
- * A flowsheet with no question of its own for an input asks where it should
- * come from.
+ * The question a process modeller is asked about each input that depends on an assumption, by flowsheet then input
+ * key: flowsheets share keys (titre, yield, productivity), so each asks its own. A flowsheet with no question of its
+ * own for an input asks where it should come from.
  */
 const QUESTIONS: Record<string, Record<string, string>> = {
-  // OF-BLD-020 §6.1: a vessel and a train, priced. Its fermenter's inputs ask what the ethanol flowsheet's ask.
+  // A vessel and a train, priced. Its fermenter's inputs ask what the ethanol flowsheet's ask.
   custom_train_v1: {
     feed_glucose_conc:
       'What glucose concentration in the fermenter’s feed does this yeast tolerate at scale, before the sugar or the ethanol it makes slows the batch?',
     titre: 'What ethanol titre at harvest is credible for this strain on a glucose batch, before the ethanol stops the yeast?',
-    yield: 'What ethanol yield on glucose holds at scale, and does the vessel’s reaction, as its simulation built it, make that much of a gram of glucose?',
-    productivity: 'What volumetric productivity holds over a whole batch, and does the batch time it gives match the reacting time the vessel was designed for?',
+    yield: 'What ethanol yield on glucose is realistic at scale, and does the vessel’s reaction, as its simulation built it, make that much of a gram of glucose?',
+    productivity: 'What volumetric productivity is realistic over a whole batch, and does the batch time it gives match the reacting time the vessel was designed for?',
     plant_scale: 'What plant size, in ethanol fermented a year, is a sensible first commercial train, and was the vessel designed at it?',
     glucose_price: 'What does a kilogram of glucose cost delivered to the fermenter, from the sugar this plant would buy?',
   },
@@ -974,8 +942,8 @@ const QUESTIONS: Record<string, Record<string, string>> = {
     feed_glucose_conc:
       'What glucose concentration in the fermenter’s feed does this yeast tolerate at scale, before the sugar or the ethanol it makes slows the batch?',
     titre: 'What ethanol titre at harvest is credible for this strain on a glucose batch, before the ethanol stops the yeast?',
-    yield: 'What ethanol yield on glucose holds at scale, and how far below the theoretical yield do glycerol, cell mass and other by-products keep a real batch?',
-    productivity: 'What volumetric productivity holds over a whole batch, the lag and the slow finish included?',
+    yield: 'What ethanol yield on glucose is realistic at scale, and how far below the theoretical yield do glycerol, cell mass and other by-products keep a real batch?',
+    productivity: 'What volumetric productivity is realistic over a whole batch, the lag and the slow finish included?',
     plant_scale: 'What plant size, in ethanol fermented a year, is a sensible first commercial train for this process?',
     glucose_price: 'What does a kilogram of glucose cost delivered to the fermenter, from the sugar this plant would buy?',
   },
@@ -983,11 +951,11 @@ const QUESTIONS: Record<string, Record<string, string>> = {
 
 /**
  * A scenario's inputs as the service bound them, with the scope's overrides laid over every input they name, records
- * and fits included (OF-BLD-020 D3), as the service lays them on a run (`proforma._assume`): a person's value as their
- * assumption, its interval as the service reads it (`overrideEnds`); a model's estimate under its model; and a reading
- * deposited at the bench that a person chose as a named value is bound (alpha 2.2 E.17): one value held fixed, its
- * source the reading (`isReading`), its value the reading's own where its unit is the input's and none where the
- * service sets it in the input's unit. The scenario page binds by it, and the panel shows the service's own answer.
+ * and fits included, as the service lays them on a run (`proforma._assume`): a person's value as their assumption, its
+ * interval as the service reads it (`overrideEnds`); a model's estimate under its model; and a reading deposited at
+ * the bench that a person chose as a named value is bound: one value held fixed, its source the reading (`isReading`),
+ * its value the reading's own where its unit is the input's and none where the service sets it in the input's unit.
+ * The scenario page binds by it, and the panel shows the service's own answer.
  */
 export function laidOn(inputs: ScenarioInput[], overrides: Override[]): ScenarioInput[] {
   const by = new Map(overrides.filter((o) => typeof o.value === 'number').map((o) => [o.key, o]));
@@ -1029,10 +997,9 @@ export function laidOn(inputs: ScenarioInput[], overrides: Override[]): Scenario
 }
 
 /**
- * The inputs that rest on an assumption, ordered by how strongly they move
- * the price in the latest run (|Spearman ρ|), each with its flowsheet's
- * question; the flowsheet's omissions follow. Inputs absent from a run keep
- * input order.
+ * The inputs that depend on an assumption, ordered by how strongly they move the price in the latest run (|Spearman
+ * ρ|), each with its flowsheet's question; the flowsheet's omissions follow. Inputs absent from a run keep input
+ * order.
  */
 export function modellerQuestions(
   inputs: ScenarioInput[],
@@ -1050,11 +1017,10 @@ export function modellerQuestions(
     .map(({ n: _n, ...q }) => q);
 }
 
-// The line on the records a binding left out is the service's own now
-// (`params._input_sources`, with the flowsheet's feed in `params.feed_words`;
-// OF-BLD-020 §2.R, finding 15): no screen writes it, and test_params holds it.
+// The line on the records a binding left out is the service's own now (`params._input_sources`, with the flowsheet's
+// feed in `params.feed_words`): no screen writes it, and test_params holds it.
 
-// ── What a run read back, credited to whoever set it (§3.R, findings 6, 20) ──
+// ── What a run read back, credited to whoever set it ──
 //
 // A run's `readBack` holds both what the inputs leave to the package or to
 // BioSTEAM (the finance model, a unit's defaults, the run's conventions) and
@@ -1070,7 +1036,7 @@ export interface ReadBackRow {
   value: number | string;
   /**
    * 'setting': the package's, BioSTEAM's or a convention; 'case': set by this case's records and assumptions through BioSTEAM;
-   * 'person': a named person's assumption, as the run's basis names it (OF-BLD-020 §6.R); 'read': not known here.
+   * 'person': a named person's assumption, as the run's basis names it; 'read': not known here.
    */
   origin: 'setting' | 'case' | 'person' | 'read';
   /** Who set a 'person' row, as the run's basis names them: a reading's depositor where a person chose a reading. */
@@ -1080,12 +1046,10 @@ export interface ReadBackRow {
 }
 
 /**
- * A composite's read-back keys a person can set, and the basis input that
- * says who did (OF-BLD-020 §6.R, main-11/23): each `finance.<key>` is the
- * basis's own `finance.<key>` (a person's `assumption`, or the package's
- * `model`); a vessel-carried setting is the basis's `fermenter.<key>`, the
- * vessel design's value, which names the person when the design took theirs;
- * the operating hours follow the operating days of the finance.
+ * A composite's read-back keys a person can set, and the basis input that says who did (main-11/23): each
+ * `finance.<key>` is the basis's own `finance.<key>` (a person's `assumption`, or the package's `model`); a
+ * vessel-carried setting is the basis's `fermenter.<key>`, the vessel design's value, which names the person when the
+ * design took theirs; the operating hours follow the operating days of the finance.
  */
 const COMPOSITE_CREDIT: Record<string, string> = {
   vesselTauH: 'fermenter.tau',
@@ -1096,7 +1060,7 @@ const COMPOSITE_CREDIT: Record<string, string> = {
 };
 
 const READ_BACK: Record<string, { case: string[]; setting: string[] }> = {
-  // OF-BLD-020 §6.1: the composite's case, and what its vessel design, train run and the package set (`finance.*` too, below).
+  // The composite's case, and what its vessel design, train run and the package set (`finance.*` too, below).
   custom_train_v1: {
     case: [
       'fermenterConversion', 'batchTimeH', 'beerProductGPerL', 'glucoseFedKgPerH', 'waterFedKgPerH', 'productMassFraction', 'reactors',
@@ -1127,9 +1091,9 @@ export function readBackRows(readBack: Record<string, unknown>, flowsheet: Flows
       const d = declared.get(key);
       const label = d?.name ?? key;
       const unit = d?.unit ?? '';
-      // A composite's finance as its TEA held it (OF-BLD-020 §6.1): the package's, or a person's, named in the basis.
+      // A composite's finance as its TEA held it: the package's, or a person's, named in the basis.
       const finance = composite && key.startsWith('finance.');
-      // OF-BLD-020 §6.R (main-11/23): a value a named person set is theirs, read from the run's own basis.
+      // A value a named person set is theirs, read from the run's own basis.
       const credit = composite ? named.get(finance ? key : COMPOSITE_CREDIT[key] ?? '') : undefined;
       const by = credit?.source.by ?? null;
       if (by) return { key, label, unit, value, origin: 'person' as const, by, ...(credit?.source.kind === 'deposition' ? { reading: true } : {}) };
@@ -1139,10 +1103,9 @@ export function readBackRows(readBack: Record<string, unknown>, flowsheet: Flows
 }
 
 /**
- * Home's Pinned scenarios card, from what is pinned (§3.R, finding 2): Cost
- * model v0 and its modeled tick belong to the authored surfaces alone; a
- * BioSTEAM scenario is compared from its newest run, which carries its own
- * provenance, so the card puts no tick of its own on one.
+ * Home's Pinned scenarios card, from what is pinned: Cost model v0 and its modeled tick belong to the authored
+ * surfaces only; a BioSTEAM scenario is compared from its newest run, which has its own provenance, so the card puts
+ * no tick of its own on one.
  */
 export function pinnedCard(pinned: Scenario[]): { prov: Provenance | null; words: string } {
   const authored = pinned.filter((s) => s.kind !== 'biosteam').length;
@@ -1161,7 +1124,7 @@ export function questionsText(scenario: ProformaScenarioInfo, run: { sensitivity
   const lines = [
     `Questions for a process modeller: ${scenario.name} (${scenario.flowsheet})`,
     '',
-    'Inputs that rest on an assumption, the strongest mover first:',
+    'Inputs that depend on an assumption, largest effect first:',
     ...qs.map((q, i) => `${i + 1}. ${q.label}${q.rho == null ? '' : ` (Spearman rho ${q.rho.toFixed(2)})`}: ${q.question}`),
     '',
     'What the flowsheet leaves out:',
@@ -1172,19 +1135,17 @@ export function questionsText(scenario: ProformaScenarioInfo, run: { sensitivity
   return lines.join('\n') + '\n';
 }
 
-// ── A vessel and a train, priced (OF-BLD-020 §6.1, D11) ─────────────────
+// ── A vessel and a train, priced ─────────────────
 //
-// `custom_train_v1` is built from two kept artifacts a scenario names: a
-// fermOS vessel design (`fermos.vessel`) and a pureOS train run
-// (`pureos.train_run`). A scenario made on it keeps both (its row's
-// `vessel` and `trainRun`), and every binding, panel read,
-// ceiling check and run carries them. The service refuses a pair that cannot
-// stand, in its words; the browser computes nothing.
+// `custom_train_v1` is built from two saved artifacts a scenario names: a fermOS vessel design (`fermos.vessel`) and
+// a pureOS train run (`pureos.train_run`). A scenario made on it keeps both (its row's `vessel` and `trainRun`), and
+// every binding, panel read, ceiling check and run carries them. The service refuses a pair that cannot stand, in its
+// words; the browser computes nothing.
 
 /** The shelf flowsheet a vessel and a train become (flowsheets/shelf.COMPOSITE). */
 export const COMPOSITE_FLOWSHEET = 'custom_train_v1';
 
-/** Whether a shelf flowsheet is built from kept artifacts a scenario names (`builtFrom`). */
+/** Whether a shelf flowsheet is built from saved artifacts a scenario names (`builtFrom`). */
 export const builtFromParts = (f: Pick<FlowsheetInfo, 'builtFrom'> | null | undefined): boolean => Boolean(f?.builtFrom?.length);
 
 /** A scenario's parts, when it is built from a vessel and a train; else null. */
@@ -1198,11 +1159,11 @@ export const compositeVessels = (signal?: AbortSignal) => call<VesselSummary[]>(
 /** Every train run the service keeps (`GET /api/pureos/train-runs`), newest first. */
 export const compositeTrainRuns = (signal?: AbortSignal) => call<TrainSummary[]>('/api/pureos/train-runs', { signal });
 
-/** A kept vessel design in one line, for a chooser. */
+/** A saved vessel design in one line, for a chooser. */
 export const vesselWords = (v: VesselSummary) =>
   `BioSTEAM's ${v.unitClass}${v.vesselType ? `, ${v.vesselType.replace('-', ' ')}` : ''} · ${v.artifactId} · for ${v.sourceTool} ${v.source}`;
 
-/** A kept train run in one line, for a chooser. */
+/** A saved train run in one line, for a chooser. */
 export const trainRunWords = (t: TrainSummary) =>
   `${t.trainName ?? t.trainId ?? 'a train'} · ${t.unitCount} unit${t.unitCount === 1 ? '' : 's'}${t.product ? ` · ${t.product}` : ''} · ${t.artifactId}`;
 
@@ -1211,11 +1172,9 @@ export const vesselDesignPath = (artifactId: string) => `/biorepo/artifacts/${en
 export const trainRunPath = (artifactId: string) => `/pureos/train/${encodeURIComponent(artifactId)}`;
 
 /**
- * Make a scenario on `custom_train_v1` from a vessel design and a train run,
- * and return its id: what pureOS's
- * Builder's **Price this in Proforma** calls (OF-BLD-020 §6.2), and what the
- * New scenario dialog makes when both are chosen. One of the project's rows,
- * time-based id, not run; the scenario's page binds it and says what waits.
+ * Make a scenario on `custom_train_v1` from a vessel design and a train run, and return its id: what pureOS's
+ * Builder's **Price this in Proforma** calls, and what the New scenario dialog makes when both are chosen. One of the
+ * project's rows, time-based id, not run; the scenario's page binds it and says what waits.
  */
 export function scenarioFromVesselAndTrain(vesselId: string, trainRunId: string, name?: string): string {
   return useStore

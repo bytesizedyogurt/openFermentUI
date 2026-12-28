@@ -1,6 +1,6 @@
 // The map: the whole Earth down to a few hundred metres, drawn from files this application carries, with the points the
 // pages give it. Two fingers up and down, a wheel or a pinch magnify round the pointer; a drag and two fingers sideways
-// move. It knows no point by name, and no drawing of a plant ever stands on it.
+// move. It knows no point by name, and no drawing of a plant ever is based on it.
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as Press } from 'react';
 import { begins, Fingers, listen } from '@/lib/gesture';
 import type { AtlasMapProps } from './contract';
@@ -31,7 +31,7 @@ export function AtlasMap(props: AtlasMapProps) {
   useLayoutEffect(() => {
     const { offsetWidth: w, offsetHeight: h } = foot.current!;
     view.current?.footed(w, h);
-    // What floats over a narrow map stands above the words at its foot.
+    // What floats over a narrow map is above the words at its foot.
     root.current!.parentElement?.style.setProperty('--foot', `${h}px`);
   });
   const fars = useRef(new Map<string, HTMLDivElement>());
@@ -114,7 +114,7 @@ export function AtlasMap(props: AtlasMapProps) {
     const r = root.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
-  /** What a page laid under the pointer says its number beside it. */
+  /** What a page laid under the pointer says its number alongside it. */
   const hovers = (on: Element | null, at: Pt) => {
     const el = tip.current;
     if (!el) return;
@@ -221,7 +221,7 @@ export function AtlasMap(props: AtlasMapProps) {
     does[e.key]();
   };
 
-  // A far end says what it rests on under a pointer that rests on it, to a press and to Enter.
+  // A far end says what it depends on under a pointer that depends on it, to a press and to Enter.
   const [told, setTold] = useState<{ id: string; pressed: boolean } | null>(null);
   const tells = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(tells.current), []);
@@ -279,7 +279,7 @@ export function AtlasMap(props: AtlasMapProps) {
             e.currentTarget.querySelector('button')?.focus();
           }}
         >
-          <button type="button" aria-expanded={told?.id === r.id} aria-label={`${r.name}. ${r.says}. What this rests on`} onClick={() => setTold((t) => (t?.id === r.id && t.pressed ? null : { id: r.id, pressed: true }))}>
+          <button type="button" aria-expanded={told?.id === r.id} aria-label={`${r.name}. ${r.says}. Show the source`} onClick={() => setTold((t) => (t?.id === r.id && t.pressed ? null : { id: r.id, pressed: true }))}>
             <b>{r.name}</b>
             <span>{r.says}</span>
           </button>

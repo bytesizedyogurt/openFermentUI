@@ -1,4 +1,4 @@
-"""The documents a project holds, for Postdoc (alpha 2.0 stage 6; ADR-002).
+"""The documents a project has, for Postdoc (alpha 2.0 stage 6; ADR-002).
 
 `literature_sources` lists them as Intake does: each document's title, year,
 the collector that brought it, its licence class and how many passages the

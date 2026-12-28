@@ -1,18 +1,14 @@
 """Runbooks from a study (studies/runbooks.py; execution prompt §9.1 step 5),
 offline.
 
-The worker is test_comparisons.py's STAND-IN, its run answering a
-flowsheet's outputs in their units beside the price. A runbook made from an
-engine run predicts the outputs it names in the run's units, names the run
-as its basis and measures each at harvest; it is a row of the project's
-runbooks in the page's shape, read back as kept. Locked by the service, it
-holds the digest the browser's own code writes, a runbook the page made
-included, and from then on the store refuses a row whose predictions or
-measures differ. A second lock, a runbook with no prediction, a refused
-run, an output that is no number and an unknown run are refused in words.
-A run of any engine is predicted by its outputs.values (`values.<name>`):
-the contract's sample engine's, and a library run's, whose `price.<key>`
-and `outputs.<key>` keep their runbook ids and predictions.
+The worker is test_comparisons.py's STAND-IN, its run answering a flowsheet's outputs in their units alongside
+the price. A runbook made from an engine run predicts the outputs it names in the run's units, names the run as
+its basis and measures each at harvest; it is a row of the project's runbooks in the page's shape, read back as
+kept. Locked by the service, it holds the digest the browser's own code writes, a runbook the page made included,
+and from then on the store refuses a row whose predictions or measures differ. A second lock, a runbook with no
+prediction, a refused run, an output that is no number and an unknown run are refused with a message. A run of
+any engine is predicted by its outputs.values (`values.<name>`): the contract's sample engine's, and a library
+run's, whose `price.<key>` and `outputs.<key>` keep their runbook ids and predictions.
 """
 from __future__ import annotations
 
@@ -34,7 +30,7 @@ from test_project_state import kept_before_its_model
 from test_runbook_lock import cases
 from test_studies import asked
 
-# A runbook as the page keeps one (`Runbook`, models.py and src/lib/studies.ts).
+# A runbook as the page stores one (`Runbook`, models.py and src/lib/studies.ts).
 PAGE_ROW = {"id": "rb-1", "kind": "research", "title": "A person's runbook", "status": "draft", "stages": [], "note": "",
             "eta": None, "outputs": [], "productId": None, "progressPct": 0, "estCostUsd": None, "strainId": None,
             "predictions": [], "measurementSchema": [], "lockedAt": None, "lockHash": None}
@@ -93,7 +89,7 @@ def test_the_service_locks_a_runbook_under_the_digest_the_page_writes(worker):
     assert locked.lockHash == kept["lockHash"] == lock_hash(kept["predictions"], kept["measurementSchema"])
     assert project_state.load()["runbookLocks"] == {book.id: {"lockedAt": locked.lockedAt, "lockHash": locked.lockHash}}
     assert (("lock", book.id) in [(a.action, a.target) for a in audit.read()])
-    with pytest.raises(runbooks.RunbookRefused, match="locked already"):
+    with pytest.raises(runbooks.RunbookRefused, match="already locked"):
         runbooks.lock(book.id)
     revised = {**kept, "predictions": [{**kept["predictions"][0], "value": 0.05}, *kept["predictions"][1:]]}
     with pytest.raises(project_state.StateRefused, match="is locked"):
@@ -155,13 +151,13 @@ def test_what_cannot_be_a_runbook_or_locked_is_refused_in_words(worker, monkeypa
     shelved = {**PAGE_ROW, "id": "rb-2", "status": "shelved"}
     with pytest.raises(project_state.StateRefused, match="this runbooks row does not read as a runbook: status"):
         project_state.put("runbooks", "rb-2", shelved, "Ada Moreno")
-    # A row an earlier page kept, before a runbook's row was read as its model (alpha 2.2 E.0b), is refused where
-    # a study reads it.
+    # A row an earlier page kept, before a runbook's row was read as its model, is refused where a study reads
+    # it.
     kept_before_its_model("runbooks", "rb-2", shelved)
     with pytest.raises(runbooks.RunbookRefused, match="status"):
         runbooks.get("rb-2")
     kept_before_its_model("runbooks", "rb-study-000000000000", {**shelved, "id": "rb-study-000000000000"})
-    with pytest.raises(runbooks.RunbookRefused, match="rb-study-000000000000 is not kept in the runbook page's shape"):
+    with pytest.raises(runbooks.RunbookRefused, match="rb-study-000000000000 is not in the format the runbook page expects"):
         runbooks.listed()
 
 
@@ -180,14 +176,14 @@ def test_the_routes_make_read_list_and_lock_a_runbook_as_it_is_kept(worker):
     assert locked["lockHash"] == lock_hash(locked["predictions"], locked["measurementSchema"])
     assert client.get(f"/api/studies/runbooks/{rb['id']}").json() == locked
     again = client.post(f"/api/studies/runbooks/{rb['id']}/lock", json={})
-    assert again.status_code == 422 and "locked already" in again.json()["detail"]
+    assert again.status_code == 422 and "already locked" in again.json()["detail"]
     assert client.get("/api/studies/runbooks/rb-none").status_code == 404
     assert client.post("/api/studies/runbooks/rb-none/lock", json={}).status_code == 404
     assert client.post("/api/studies/runbooks", json={**body, "predict": []}).status_code == 422
     assert client.post("/api/studies/runbooks", json={**body, "runId": "0000000000000000"}).status_code == 422
 
 
-# ── a run of any engine (alpha 2.2 stage C, D3) ────────────────────────
+# ── a run of any engine ────────────────────────
 
 
 def test_a_runbook_predicts_any_engines_run_by_its_outputs_values(worker):

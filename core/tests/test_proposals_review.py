@@ -1,5 +1,5 @@
-"""Proposals held to the rules (OF-BLD-016 §1.R findings 2, 5, 8, 9, 11, 12
-and 13), on a throwaway data directory with no key and no network.
+"""Proposals held to the rules (5, 8, 9, 11, 12 and 13), on a throwaway data directory with
+no key and no network.
 
 A proposal's words reach Home and the model's next ask, so they hold to Rule 1
 like every other word on screen; a Guild proposal names nobody to someone the
@@ -81,7 +81,7 @@ def test_a_spend_proposals_why_holds_no_number(pool, store, monkeypatch):  # noq
     assert "budget" in p.why and find_number(p.why) is None and find_number(p.title) is None
 
 
-# ── finding 9: a Guild proposal names nobody ──────────────────────────────
+# ── A Guild proposal names nobody ──────────────────────────────
 
 
 ALEX = {"personId": "p-alex", "skillIds": "SK-OD"}
@@ -104,7 +104,7 @@ def test_a_guild_proposal_is_listed_without_its_words_and_kept_whole(pool, store
     assert "alex" not in shown and "lapsed" not in shown
     # The ids stay, as Guild's checks serve them, so the browser can hold shownTo.
     assert g.fields == ALEX
-    # Nothing else is redacted, and the store keeps what the model wrote.
+    # Nothing else is redacted, and the store stores what the model wrote.
     assert listed["runbooks"].note == "lock before the pilot run" and listed["runbooks"].target == "rb-brazzein"
     [kept] = [p for p in proposals.open_ones() if p.module == "guild"]
     assert kept.note == "Alex Moreno has lapsed on pipetting" and kept.target == "p-alex"
@@ -121,7 +121,7 @@ def test_home_read_names_nobody_on_a_guild_proposal(pool, store):  # noqa: F811
                               "home", words="lapsed") == []
 
 
-# ── finding 2: one open proposal of a kind per ask ────────────────────────
+# ── One open proposal of a kind per ask ────────────────────────
 
 
 def test_an_open_duplicate_in_the_same_ask_is_refused(pool, store):  # noqa: F811
@@ -150,7 +150,7 @@ def test_a_restart_does_not_propose_twice(pool, store, monkeypatch):  # noqa: F8
     assert [(p.action, p.target) for p in proposals.open_ones()] == [("lock", "rb-1")]
 
 
-# ── finding 11: a check is asked for in a Guild person's name ─────────────
+# ── A check is asked for in a Guild person's name ─────────────
 
 
 @pytest.fixture()
@@ -207,7 +207,7 @@ def test_the_routes_redact_a_guild_proposal_and_pass_the_acting_id(pool, ledger)
     assert "patrick" not in (ok.json()["note"] + (ok.json()["target"] or "")).lower()
 
 
-# ── finding 12: nothing is marked done that did not run ───────────────────
+# ── Nothing is marked done that did not run ───────────────────
 
 
 def test_the_model_may_never_record_a_check(pool, store):  # noqa: F811
@@ -226,7 +226,7 @@ def test_a_server_gate_with_no_server_action_is_never_marked_done(store):
     assert [(a.agent, a.state) for a in audit.read()] == [("model", "proposed")]
 
 
-# ── finding 13: the lock is not held while an action runs ─────────────────
+# ── The lock is not held while an action runs ─────────────────
 
 
 def _spend_proposal():

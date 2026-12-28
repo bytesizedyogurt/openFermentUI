@@ -1,7 +1,7 @@
-// Protocol scaling math (OF-DES-001 §8.11): quantities scale by declared
-// class, rounded to each material's precision spec so recipes stay pipettable.
-// A version is the project's (lib/protocols.ts, served whole): a material
-// list it keeps none of reads as empty, and a stock it keeps none of as null.
+// Protocol scaling math: quantities scale by declared class, rounded to each
+// material's precision spec so recipes stay pipettable. A version is the
+// project's (lib/protocols.ts, served whole): a material list it has none of
+// reads as empty, and a stock it has none of as null.
 import type { Material, ProtocolVersion, Step } from '@/lib/protocols';
 import { roundToPrecision, fmt } from './units';
 
@@ -57,7 +57,7 @@ export function materialsChecklist(version: ProtocolVersion, scale: number, titl
   const lines = [
     `# ${title} — materials at ${batchLabel(version, scale)}`,
     `# openFerment export`,
-    `# The protocol is the lab's own, as this version of it stands.`,
+    `# This version of the protocol was written by the lab.`,
     `# Amounts here are computed by scaling the base batch, not measured at this scale.`,
     '',
   ];

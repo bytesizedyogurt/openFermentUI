@@ -1,4 +1,4 @@
-"""The worker runner (OF-BLD-014 §3.4, E.6): start, timeout, crash, restart."""
+"""The worker runner: start, timeout, crash, restart."""
 from __future__ import annotations
 
 import io
@@ -99,10 +99,9 @@ def test_serve_answers_ping_and_times_each_response():
 
 
 def test_no_worker_starts_able_to_stop_in_a_debugger(monkeypatch):
-    """OF-BLD-020 §4.1: BioSTEAM 2.54.0's AeratedBioreactor answers a failure
-    of its bubble-column correlation with a bare `breakpoint()`, which would
-    open pdb on a worker's JSON channel and hang it. Every worker, the
-    Proforma worker first, starts with PYTHONBREAKPOINT=0."""
+    """BioSTEAM 2.54.0's AeratedBioreactor answers a failure of its bubble-column correlation with a bare
+    `breakpoint()`, which would open pdb on a worker's JSON channel and hang it. Every worker, the Proforma worker
+    first, starts with PYTHONBREAKPOINT=0."""
     import subprocess
 
     from openferment_core import workers
@@ -126,33 +125,30 @@ def test_no_worker_starts_able_to_stop_in_a_debugger(monkeypatch):
     assert workers.SimWorker is SimWorker
 
 
-# Part G, rule 8: cobra in the geneOS worker alone; biosteam in the Proforma
-# worker and flowsheets/ alone. Neither exists yet; this holds the line from
-# the first import on.
+# Part G, rule 8: cobra in the geneOS worker only; biosteam in the Proforma worker and flowsheets/ alone. Neither
+# exists yet; this holds the line from the first import on.
 PKG = Path(__file__).resolve().parent.parent / "openferment_core"
 ALLOWED = {
     "cobra": {"workers/geneos_worker.py"},
-    # OF-BLD-020 E.3‴, §5.1: pureOS's unit catalogue reads a class's defaults
-    # in functions that import BioSTEAM inside themselves and run in the worker
-    # (its module imports none at the top: held below), and the in-house units
-    # subclass `bst.Unit`, so the worker alone imports them (held below).
+    # PureOS's unit catalogue reads a class's defaults in functions that import BioSTEAM inside themselves and run
+    # in the worker (its module imports none at the top: held below), and the in-house units subclass `bst.Unit`,
+    # so only the worker imports them (held below).
     "biosteam": {"workers/proforma_worker.py", "pureos/catalogue.py", "pureos/inhouse.py",
                  # alpha 2.0 (ADR-004): the library plant runner, in the Proforma worker.
                  "workers/library_plants.py",
-                 # alpha 2.2 D8: the replay of runs kept from the shelf's retired reference
-                 # entries, reached by the Proforma worker's replay ops alone.
+                 # The replay of runs saved from the shelf's retired reference entries, reached by the Proforma
+                 # worker's replay ops only.
                  "workers/kept_references.py"},
-    # OF-BLD-019 §4.2: BioSTEAM's property engine, which the service reaches
-    # through the Proforma worker's `thermo_props` op and nowhere else.
+    # BioSTEAM's property engine, which the service reaches through the Proforma worker's `thermo_props` op and
+    # nowhere else.
     "thermosteam": {"workers/proforma_worker.py", "pureos/inhouse.py",
                     # alpha 2.0 (ADR-003): the SFF toolkit's writer is taught thermosteam's reactions and streams.
                     "workers/sff_toolkit.py"},
-    # OF-BLD-020 E.3‴: scipy in fermOS's kinetics and fits alone among the
-    # service's modules. The workers and the flowsheets they run may use it
-    # (worker side).
+    # Scipy in fermOS's kinetics and fits alone among the service's modules. The workers and the flowsheets they
+    # run may use it (worker side).
     "scipy": {"kinetics.py", "fermos.py"},
-    # alpha 2.0 (ADR-003): the vendored SFF toolkit imports BioSTEAM when it is
-    # imported, so it is imported in its worker module alone.
+    # alpha 2.0 (ADR-003): the vendored SFF toolkit imports BioSTEAM when it is imported, so it is imported in its
+    # worker module only.
     "pisces_sff": {"workers/sff_toolkit.py"},
 }
 # What runs in a worker's process, not the service's.
@@ -176,7 +172,7 @@ def test_heavy_libraries_are_imported_in_their_worker_alone(lib):
     assert offenders == [], f"{lib} is imported outside its worker: {offenders}"
 
 
-# ── pureOS's unit catalogue (OF-BLD-020 §5.1, E.3‴) ────────────────────
+# ── pureOS's unit catalogue (E.3‴) ────────────────────
 
 CORE = PKG.parent
 

@@ -17,7 +17,7 @@ export const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
 /** Whether two cameras show a drawing in one place, to the pixel. */
 export const near = (a: Camera, b: Camera) => Math.abs(a.k - b.k) <= 1e-4 * a.k && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
 /** Whether a drawing now at `c`, or on its way there, goes on being shown whole: it stands as it was `fitted`, or a
- *  comparison `begins` while it stands where a panel `pushed` it from that. One a person has moved since stays theirs. */
+ *  comparison `begins` while it is where a panel `pushed` it from that. One a person has moved since stays theirs. */
 export const staysWhole = (c: Camera, fitted: Camera | null, pushed: { from: Camera; to: Camera } | null, begins: boolean) =>
   !!fitted && (near(fitted, c) || (begins && !!pushed && near(pushed.to, c) && near(fitted, pushed.from)));
 /** The step the text scale takes at camera scale k: 1 at full size and larger as the drawing shrinks, so that words set
@@ -32,7 +32,7 @@ export function detailAt(k: number, was?: Detail): Detail {
   return was && (at(k * 1.1) === was || at(k / 1.1) === was) ? was : at(k);
 }
 
-/** Whether a plant with every unit open is so far off that words would cover it: a tag then shows for what is pointed at, selected or lit, and areas carry the names. */
+/** Whether a plant with every unit open is so far off that words would cover it: a tag then shows for what is pointed at, selected or lit, and areas have the names. */
 export const tooFar = (plan: Plan, scale: number) => plan.frames.length > 0 && Math.min(scale, plan.words) > 2.9;
 
 /** Under this height the free canvas is a strip: the drawing then fits its width and is panned, at no less than LEAST_K. */
@@ -47,12 +47,12 @@ let room: Box | null = null;
 export const roomIs = (box: Box | null) => {
   room = box;
 };
-/** The part of the drawing a camera shows there, in the drawing's own coordinates: what a pin keeps beside the camera. */
+/** The part of the drawing a camera shows there, in the drawing's own coordinates: what a pin keeps alongside the camera. */
 export const inSight = (c: Camera): Box | null => room && { x: (room.x - c.x) / c.k, y: (room.y - c.y) / c.k, w: room.w / c.k, h: room.h / c.k };
 
 const onGlass = (b: Box, c: Camera): Box => ({ x: b.x * c.k + c.x, y: b.y * c.k + c.y, w: b.w * c.k, h: b.h * c.k });
 
-/** Whether this is the free canvas a camera was kept in: the part it showed fills it again, to the pixel. */
+/** Whether this is the free canvas a camera was saved in: the part it showed fills it again, to the pixel. */
 export function sameRoom(c: Camera, part: Box, size: { w: number; h: number }, free: Insets): boolean {
   const [was, now] = [onGlass(part, c), freeBox(size, free)];
   return (['x', 'y', 'w', 'h'] as const).every((d) => Math.abs(was[d] - now[d]) <= 1);
@@ -68,7 +68,7 @@ export function fitTo(box: Box, size: { w: number; h: number }, free: Insets, pa
   return { k, x: free.left + pad + (w - box.w * k) / 2 - box.x * k, y: free.top + pad + (h - box.h * k) / 2 - box.y * k };
 }
 
-/** The same, clear of the panels that stand over the drawing: moved aside where there is slack, then made smaller. Where
+/** The same, clear of the panels that are over the drawing: moved aside where there is slack, then made smaller. Where
  *  no place clears them all, the first of them is cleared. */
 export function fitClear(plan: Plan, box: Box, size: { w: number; h: number }, free: Insets, over: Box[]): Camera {
   const first = fitTo(box, size, free);
@@ -119,7 +119,7 @@ export function leastClear(c: Camera, boxes: Box[], size: { w: number; h: number
   const all = freeBox(size, free);
   const things = over(c);
   // How far they may go along one side with all of them in the room, and the moves worth trying: none, the least that
-  // brings them in, and beside each thing in the way.
+  // brings them in, and alongside each thing in the way.
   const moves = (x: 'x' | 'y', w: 'w' | 'h') => {
     const from = all[x] + pad - Math.min(...at.map((b) => b[x]));
     const to = all[x] + all[w] - pad - Math.max(...at.map((b) => b[x] + b[w]));

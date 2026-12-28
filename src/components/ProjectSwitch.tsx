@@ -1,5 +1,5 @@
 // The project this page acts in (alpha 2.0, ADR-005): which one is open, the
-// others the service holds, and a new one. Every record, run, runbook and
+// others the service has, and a new one. Every record, run, runbook and
 // conversation the service keeps belongs to a project, and every call to the
 // service names the open one (lib/project.ts).
 import { useState, type FormEvent } from 'react';
@@ -8,7 +8,7 @@ import { useStore } from '@/store';
 import { askName } from '@/lib/askName';
 import { Popover, cx } from './ui';
 
-/** The projects held, the open one marked, and the form for a new one. */
+/** The projects had, the open one marked, and the form for a new one. */
 function ProjectChooser() {
   const projects = useStore((s) => s.projects);
   const problem = useStore((s) => s.projectsProblem);
@@ -110,7 +110,7 @@ export function ProjectSwitch() {
 }
 
 /**
- * Above every screen while the service holds projects and none is open: the
+ * Above every screen while the service has projects and none is open: the
  * screens that read the service then say what is missing rather than show a
  * project's work nobody chose.
  */

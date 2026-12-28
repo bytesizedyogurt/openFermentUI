@@ -1,11 +1,11 @@
-// Postdoc's loop, one line a step (OF-BLD-014 §5.4).
+// Postdoc's loop, one line a step.
 //
 // Every line is written by code in postdoc_agent.py from the tool's name, its
-// input and what it returned; the model writes none of it. A line opens to
-// the exact input the tool was given, so what was searched is checkable, and
-// a refused call reads as refused. The first line is the coverage pass
-// (OF-BLD-015 §7.1): code sweeping every module for what the question names,
-// opening to one line a module.
+// input and what it returned; the model writes none of it. A line opens to the
+// exact input the tool was given, so what was searched is checkable, and a
+// refused call reads as refused. The first line is the coverage pass: code
+// sweeping every module for what the question names, opening to one line a
+// module.
 import { AlertTriangle, CheckCircle2, Database, FileSearch, LayoutGrid, RefreshCw, Repeat, Wrench } from 'lucide-react';
 import type { StopReason, TraceStep } from '@/lib/postdoc';
 import { href } from '@/router';
@@ -15,7 +15,7 @@ const ICON: Record<string, typeof Database> = {
   search_passages: FileSearch,
 };
 
-/** Why the loop stopped, in words. */
+/** Why the loop stopped, with the reason. */
 export const STOPPED_WORDS: Record<StopReason, string> = {
   done: 'answered when it had what it needed',
   rounds: 'stopped at its round limit and answered from what it had',
@@ -28,7 +28,7 @@ function duration(ms: number): string {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
-/** Where a step's kept thing opens: a run's page, a comparison's page, or Studies for a scenario; null for a step that keeps none. */
+/** Where a step's kept thing opens: a run's page, a comparison's page, or Studies for a scenario; null for a step that has none. */
 export function keptLink(step: TraceStep): { to: string; words: string } | null {
   if (!step.ok || step.kind !== 'tool') return null;
   const run = /kept run ([0-9a-f]{16})\b/.exec(step.summary);

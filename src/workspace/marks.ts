@@ -13,7 +13,7 @@ export interface Marks {
   diff: Map<string, Badge>;
   /** By area, what differs on the equipment and the streams inside it: how much of it there is, and the first of it. */
   inside: Map<string, { n: number; tag: string; badge: Badge }>;
-  /** The side of a comparison on the sheet; null while one run stands alone. */
+  /** The side of a comparison on the sheet; null while one run is alone. */
   side: 'base' | 'other' | null;
   /** Inputs two compared runs were given differently, each as its two values. */
   set: Map<string, string[]>;
@@ -21,7 +21,7 @@ export interface Marks {
   /** Units that hold an input at a value no unit can have. */
   never: Set<string>;
   pinned: Set<string>;
-  /** Which of a probe's paths stands on the sheet. */
+  /** Which of a probe's paths is on the sheet. */
   pathShown: number;
 }
 
@@ -42,7 +42,7 @@ function badge(from: number, to: number, unit: string, units: Units): Badge | nu
   return { text, tone: 'plain', mark: up ? '▲' : '▼' };
 }
 
-/** A difference that stands over a unit: both readings, and the change in their own unit. `say` writes an amount. One
+/** A difference that is over a unit: both readings, and the change in their own unit. `say` writes an amount. One
  *  that a run has nothing of reads “none” there, and the change is the whole of the other's. */
 function between(from: number | null, to: number | null, say: (n: number) => Shown): Badge | null {
   if (from === null ? to === null : to !== null && !changed(from, to)) return null;
@@ -90,7 +90,7 @@ function loopDiffs(c: Comparison, id: string, lens: Lens, units: Units): Map<str
   return out;
 }
 
-/** The value a person had open when they compared, as both runs hold it: the thing it stands on and its two readings. Null where it is the same in both. */
+/** The value a person had open when they compared, as both runs have it: the thing it is on and its two readings. Null where it is the same in both. */
 export function askedOf(c: Comparison, units: Units): { ref: string; badge: Badge; heat: boolean } | null {
   const ref = targetOf(c.before.view.value);
   if (!ref || !samePlant(c)) return null;
@@ -150,7 +150,7 @@ function costDiffs(c: Comparison): [string, Badge][] {
     .map((x) => x.at);
 }
 
-/** The differences the lens can show beside equipment and pipes, from the baseline to the alternative, the largest first.
+/** The differences the lens can show alongside equipment and pipes, from the baseline to the alternative, the largest first.
  *  The plain drawing shows the heat that moved and the flows, and first what the person had open when they compared. */
 export function diffsOf(c: Comparison | null, lens: Lens, basis: FlowBasis, units: Units, loop?: string | null): Map<string, Badge> {
   if (!c || !samePlant(c)) return new Map();

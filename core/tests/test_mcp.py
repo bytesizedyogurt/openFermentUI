@@ -1,5 +1,4 @@
-"""The MCP server (OF-BLD-014 §10.1): outside assistants reach the same
-tools through the same rules."""
+"""The MCP server: outside assistants reach the same tools through the same rules."""
 from __future__ import annotations
 
 import asyncio
@@ -84,7 +83,7 @@ def test_u1_ask_postdoc_declines_in_words_when_the_loop_fails(monkeypatch):
     assert out["declined"].startswith("Postdoc could not run") and "the loop failed" in out["declined"]
 
 
-# ── OF-BLD-015 §7.5: the same registry, the reads and the writes, the gates ──
+# ── The same registry, the reads and the writes, the gates ──
 
 
 def test_the_server_counts_every_module_tool_with_its_marks_and_gates():
@@ -95,8 +94,8 @@ def test_the_server_counts_every_module_tool_with_its_marks_and_gates():
     names = [t.name for t in listed]
     reads = [f"{m}_read" for m in module_stores.MODULES]
     writes = [f"{m}_write" for m in module_stores.MODULES]
-    # The registry's whole list and the server's two: the count is derived,
-    # and test_tools.NAMES is the one literal list (OF-BLD-019 §6.1).
+    # The registry's whole list and the server's two: the count is derived, and
+    # test_tools.NAMES is the one literal list.
     assert len(names) == len(tools.WHITELIST) + len(mcp_server.EXTRA)
     assert {"thermo_props", "run_flowsheet", "stream_table", "fermos_simulate", "fermos_vessel",
             "pureos_build", "pureos_propose"} <= set(names)
@@ -123,7 +122,7 @@ def test_a_gated_write_through_the_server_is_a_proposal_not_a_write(store, monke
     assert "no write function" in refused["error"]
 
 
-# ── OF-BLD-019 §6.1: a flowsheet run and its stream table, with no change here ──
+# ── A flowsheet run and its stream table, with no change here ──
 
 
 def test_the_server_offers_run_flowsheet_and_stream_table_as_the_registry_does(store):
@@ -138,7 +137,7 @@ def test_the_server_offers_run_flowsheet_and_stream_table_as_the_registry_does(s
         assert through == json.loads(tools.run(name, args).model_dump_json(exclude_none=True)) and through["error"]
 
 
-# ── OF-BLD-020 §3.4: fermos_simulate, with no change here ──────────────────
+# ── Fermos_simulate, with no change here ──────────────────
 
 
 def test_the_server_offers_fermos_simulate_as_the_registry_does(store):
@@ -152,7 +151,7 @@ def test_the_server_offers_fermos_simulate_as_the_registry_does(store):
         assert through["error"]
 
 
-# ── OF-BLD-020 §5.4: pureos_build, with no change here ─────────────────────
+# ── Pureos_build, with no change here ─────────────────────
 
 
 def test_the_server_offers_pureos_build_as_the_registry_does(store):
@@ -166,7 +165,7 @@ def test_the_server_offers_pureos_build_as_the_registry_does(store):
         assert through == json.loads(tools.run("pureos_build", args).model_dump_json(exclude_none=True))
 
 
-# ── OF-BLD-020 §7.2: pureos_propose, with no change here ───────────────────
+# ── Pureos_propose, with no change here ───────────────────
 
 
 def test_the_server_offers_pureos_propose_as_the_registry_does(store):
@@ -207,9 +206,8 @@ def test_a_server_started_in_no_project_says_how_to_start_it_in_one(monkeypatch)
 
 
 def test_a_project_its_store_does_not_hold_is_said_at_every_call(monkeypatch):
-    """Alpha 2.2 D.0 (B5): in its own process the server checks the project
-    at its first call, and while the database lacks it every call says so,
-    naming the project, with nothing read or made."""
+    """Alpha 2.2 D.0: in its own process the server checks the project at its first call, and while the
+    database lacks it every call says so, naming the project, with nothing read or made."""
     from openferment_core import catalogues, projects
     from openferment_core.models import ProjectCreate
 
@@ -268,7 +266,7 @@ def test_a_clients_writes_are_marked_with_the_name_it_declares(monkeypatch):
         line = next(a for a in audit.read() if a.target == "strain/placeholder-strain")
     assert row.by == "example-agent/0.1" and "over MCP" in (row.source or "") and row.agent == "model"
     assert (line.agent, line.who) == ("model", "example-agent/0.1")
-    # Alpha 2.2 D.0: another caller's write leaves this entry as it is, in words naming who kept it.
+    # Alpha 2.2 D.0: another caller's write leaves this entry as it is, with a message naming who kept it.
     taken = asyncio.run(write(None))["error"]
     assert taken.startswith("catalogue_write refused:") and "kept by example-agent/0.1" in taken
     entry = {**entry, "id": "placeholder-strain-2"}

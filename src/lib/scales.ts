@@ -13,7 +13,7 @@ export type ScaleStop = S['ScaleStop'];
 export type ScalePathKey = ScaleStop['path'];
 export type ScaleView = ScaleStop['view'];
 /** Whose the picture is: this project's record, a record a person kept about the setting, a general reference that
- *  stands apart from the project, or a typical structure with no specimen behind it. */
+ *  is apart from the project, or a typical structure with no specimen behind it. */
 export type ScaleStanding = ScaleStop['standing'];
 export type ScaleSpan = S['ScaleSpan'];
 export type ScaleFeature = S['ScaleFeature'];

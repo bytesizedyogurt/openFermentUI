@@ -1,13 +1,11 @@
-"""guild.py — the competence ledger and its rules (OF-BLD-013 §1.2, §2.1, §3.1).
+"""guild.py — the competence ledger and its rules.
 
-Every rule that keeps a bad write off the ledger has a test that presents
-that write and reads the refusal's rule. Then what a good write leaves behind:
-the entry as sent, stamped by the service, kept whole in its row; a
-withdrawal that keeps the entry; a dry run that writes nothing; writers at
-once on separate connections, every one landing; and the four endpoints,
-which answer with the same rules over HTTP. The skills are the frozen
-projection conftest.py points Guild at. Every test runs in its own
-rolled-back transaction, in the test project.
+Every rule that keeps a bad write off the ledger has a test that presents that write and
+reads the refusal's rule. Then what a good write leaves behind: the entry as sent, stamped by
+the service, saved whole in its row; a withdrawal that keeps the entry; a dry run that writes
+nothing; writers at once on separate connections, every one landing; and the four endpoints,
+which answer with the same rules over HTTP. The skills are the frozen projection conftest.py
+points Guild at. Every test runs in its own rolled-back transaction, in the test project.
 """
 from __future__ import annotations
 
@@ -112,9 +110,9 @@ def test_a_change_is_made_by_a_lead_and_keeps_what_was_first_written():
 
 
 def test_a_change_keeps_the_time_it_was_made():
-    """A page that held a change offline sends it later; the service keeps the
-    change's own time, so a page comparing its owed copy against the service's
-    reads the two changes in the order they were made (H7-01)."""
+    """A page that held a change offline sends it later; the service stores the change's own
+    time, so a page comparing its owed copy against the service's reads the two changes in
+    the order they were made."""
     team()
     made = "2026-06-02T10:00:00.123Z"
     change = person("p-patrick", "Patrick Mugisha", title="Operator", updatedBy="p-sean", updatedAt=made)
@@ -122,9 +120,9 @@ def test_a_change_keeps_the_time_it_was_made():
 
 
 def test_an_add_that_carries_a_change_keeps_the_change_and_its_time():
-    """A person added and then changed while the service was away arrives as one
-    add: the change keeps its maker and time, so an earlier change another page
-    sends later is kept back, and a change made after it is written (H7-01)."""
+    """A person added and then changed while the service was away arrives as one add: the change
+    keeps its maker and time, so an earlier change another page sends later is kept back, and
+    a change made after it is written."""
     team()
     added_and_changed = person("p-ann", "Ann Uwase", title="Principal", updatedBy="p-sean", updatedAt="2026-06-02T09:10:00.000Z")
     stored = guild.write_person(added_and_changed)
@@ -133,7 +131,7 @@ def test_an_add_that_carries_a_change_keeps_the_change_and_its_time():
     assert guild.write_person(earlier).title == "Principal"
     later = added_and_changed.model_copy(update={"title": "Head", "updatedAt": "2026-06-02T09:20:00.000Z"})
     assert guild.write_person(later).title == "Head"
-    # An add that names no change, or a change by someone who is not a lead, keeps no change.
+    # An add that names no change, or a change by someone who is not a lead, has no change.
     plain = guild.write_person(person("p-bea", "Bea Mukamana"))
     assert plain.updatedBy is None and plain.updatedAt is None
     by_member = guild.write_person(person("p-cal", "Cal Nkusi", updatedBy="p-patrick", updatedAt="2026-06-02T09:00:00.000Z"))
@@ -150,8 +148,8 @@ def test_the_first_lead_added_with_an_offline_change_to_inactive_stays_active():
 
 
 def test_a_change_made_before_the_one_the_ledger_holds_leaves_it_as_it_is():
-    """Two pages sync at once, each owing a change of one person: the change
-    made later stands whichever arrives last (H7-01)."""
+    """Two pages sync at once, each owing a change of one person: the change made later stands
+    whichever arrives last."""
     team()
     later = person("p-patrick", "Patrick Mugisha", title="Principal", updatedBy="p-sean", updatedAt="2026-06-02T10:05:00.000Z")
     earlier = later.model_copy(update={"title": "Senior", "updatedAt": "2026-06-02T10:00:00.000Z"})
@@ -364,11 +362,10 @@ def committed(test_database):
 
 
 def test_writers_on_separate_connections_take_turns_and_an_entry_id_lands_once(committed, monkeypatch):
-    """Eight writers post the same entry id, each on a connection of its own.
-    Each one, having read the ledger, waits until all eight have read it (or a
-    moment has passed): with no lock all eight would pass the duplicate rule
-    on the same empty ledger. Under the lock one entry lands and the other
-    seven are refused as duplicates."""
+    """Eight writers post the same entry id, each on its own connection. Each one, having read
+    the ledger, waits until all eight have read it (or a moment has passed): with no lock all
+    eight would pass the duplicate rule on the same empty ledger. Under the lock one entry
+    lands and the other seven are refused as duplicates."""
     team()
     real = guild.read_in
     seen = {"reads": 0}
@@ -441,7 +438,7 @@ def test_the_endpoints():
     assert [e["id"] for e in ledger["evidence"]] == ["e-desig-eric-od", "e-check-1"]
 
 
-# ── runs from Deposition (OF-BLD-013 §2) ───────────────────────────────
+# ── runs from Deposition ───────────────────────────────
 
 
 def run(eid: str, person_id: str, kind: str, observer: str | None = None, step: str = "o4", **extra) -> GuildEvidence:
@@ -504,7 +501,7 @@ def test_a_lapsed_cosigner_does_not_hold_the_skill():
         guild.write_evidence(entry(f"e-old-s{i}", "p-grace", kind="supervised", raw="Beside them", at=long_ago))
     guild.write_evidence(entry("e-old-w", "p-grace", kind="witnessed", at=long_ago))
     why = refused("authority", guild.write_evidence, run("e-run-0001", "p-patrick", "supervised", observer="p-grace"))
-    assert "does not hold" in why
+    assert "is not qualified" in why
 
 
 def test_a_run_names_its_step_and_the_step_needs_the_skill():
@@ -515,7 +512,7 @@ def test_a_run_names_its_step_and_the_step_needs_the_skill():
     refused("source", guild.write_evidence, entry("e-run-0003", "p-eric", kind="independent", observer=None))
 
 
-# ── lessons from Primer (OF-BLD-013 §3.1) ──────────────────────────────
+# ── lessons from Primer ──────────────────────────────
 
 
 def lesson(eid: str, person_id: str, skill: str = "SK-OD", ref: str = "l6-1", **extra) -> GuildEvidence:
@@ -570,7 +567,7 @@ def test_a_lesson_puts_someone_at_learning_and_no_further():
     assert level() == 2
 
 
-# ── what the review found (OF-BLD-013 §3.4) ────────────────────────────
+# ── what the review found ────────────────────────────
 
 
 def test_an_auditor_signs_nothing_whatever_they_held_before():
@@ -613,7 +610,7 @@ def test_the_sample_team_passes_the_service_rules():
     assert len(guild.read().evidence) == len(case["evidence"])
 
 
-# ── the lead's policy (OF-BLD-013 §5.1) ────────────────────────────────
+# ── the lead's policy ────────────────────────────────
 
 from openferment_core.models import GuildPolicy  # noqa: E402
 

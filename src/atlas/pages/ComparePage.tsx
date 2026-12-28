@@ -7,7 +7,7 @@ import { Quantity, Sourced } from './Evidence';
 import { NO_MODEL, at, go } from './words';
 import { to } from '../site/ladder';
 
-const NOTHING = 'Nothing given in the documents read';
+const NOTHING = 'Not stated in the documents read';
 
 export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: ReferenceSite; onChange: (kept: ReferenceSite) => void }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
       {dated(site, f)}
     </span>
   );
-  /** One of the two lines that sum a site up, over the documents it rests on, each named once. */
+  /** One of the two lines that sum a site up, over the documents it depends on, each named once. */
   const line = (site: ReferenceSite, words: string, rests: string[]) => {
     const facts = rests.map((k) => factOf(site, k)!);
     return cell(
@@ -126,7 +126,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
         <h1 className="sr-only">
           {a.name} beside {b.name}
         </h1>
-        <div role="table" aria-label={`${a.name} beside ${b.name}`} className="mt-3">
+        <div role="table" aria-label={`${a.name} and ${b.name}`} className="mt-3">
           <div className="at-pair at-pair-head" role="row">
             <div role="cell" className="at-pair-label" />
             {sites.map((s, i) => (

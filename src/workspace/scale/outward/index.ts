@@ -1,4 +1,4 @@
-// The outward views: the plant's fence, what stands round the plant, and the general reference beyond it. Every one takes
+// The outward views: the plant's fence, what is around the plant, and the general reference beyond it. Every one takes
 // the plant as the origin of its metres.
 import { createElement } from 'react';
 import type { ContextData, ScaleStop } from '@/lib/scales';
@@ -11,9 +11,9 @@ import { Globe, globeSite } from './Globe';
 import { Sun } from './Sun';
 import { Weather } from './Weather';
 
-/** Maps drawn round the plant's own site share its ground with each other, and with a globe that stands over it. */
+/** Maps drawn round the plant's own site share its ground with each other, and with a globe that is over it. */
 const ground = (stop: ScaleStop) => ((stop.data as ContextData).site ? 'ground' : null);
-/** A record with no size: the weather beside the run's own temperatures, and any other on a card. */
+/** A record with no size: the weather alongside the run's own temperatures, and any other on a card. */
 const unsized: ScaleViewSpec['schematic'] = (p) => createElement((p.stop.data as ContextData).record.kind === 'weather' ? Weather : Card, p);
 /** The one place the closer views grow from, the plant's, with what counts as bare paper in this view. */
 const towardsPlant =

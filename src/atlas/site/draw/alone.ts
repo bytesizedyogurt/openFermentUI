@@ -1,4 +1,4 @@
-// Whether a person asked for recorded sizes alone: then nothing is drawn to a size that a drawing rule worked out.
+// Whether a person asked for recorded sizes only: then nothing is drawn to a size that a drawing rule worked out.
 import { create } from 'zustand';
 import type { Preview } from '../previews';
 

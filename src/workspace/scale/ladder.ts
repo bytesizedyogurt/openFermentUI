@@ -1,7 +1,7 @@
-// The rules that decide which view stands on the glass at which size. Pure functions, held by scripts/check-state.ts.
+// The rules that decide which view is on the glass at which size. Pure functions, held by scripts/check-state.ts.
 //
-// A ladder's stops stand on one line, the widest first: the outward stops, the sheet, then the stops of one inward path.
-// Sizes are metres. A stop with no span is a schematic, which has a magnification and no length.
+// A ladder's stops are on one line, the widest first: the outward stops, the sheet, then the stops of one inward
+// path. Sizes are metres. A stop with no span is a schematic, which has a magnification and no length.
 import type { ScaleLadder, ScalePathKey, ScaleStop } from '@/lib/scales';
 
 /** A view gives way a little past the middle between two sizes, and takes back a little short of it. */
@@ -9,7 +9,7 @@ export const LAG = 1.3;
 /** How far a schematic is magnified before the next view takes over, and how small it gets before the wider one does. */
 export const SCHEMATIC_IN = 2.6;
 export const SCHEMATIC_OUT = 0.45;
-/** What a metric view is shrunk or grown by, from its own size, before a schematic beside it takes over. */
+/** What a metric view is shrunk or grown by, from its own size, before a schematic alongside it takes over. */
 export const TO_SCHEMATIC = 6;
 /** The smallest and the widest glass a held view goes to, in metres. */
 export const LEAST = 1e-11;
@@ -19,13 +19,13 @@ const INWARD: ScalePathKey[] = ['construction', 'contents', 'calculation'];
 
 export const metresOf = (s: ScaleStop): number | null => (s.span && s.span.metres > 0 ? s.span.metres : null);
 
-/** The inward path a person goes down when the open path looks outward: the first the record holds. */
+/** The inward path a person goes down when the open path looks outward: the first the record has. */
 export function inwardPath(ladder: ScaleLadder, path: ScalePathKey): ScalePathKey | null {
   if (path !== 'site') return path;
   return INWARD.find((k) => ladder.stops.some((s) => s.path === k && s.direction === 'in')) ?? null;
 }
 
-/** Every stop a person can reach on `path`, the widest first. The sheet stands between the outward and the inward ones. */
+/** Every stop a person can reach on `path`, the widest first. The sheet is between the outward and the inward ones. */
 export function routeOf(ladder: ScaleLadder, path: ScalePathKey): ScaleStop[] {
   const inward = inwardPath(ladder, path);
   return [
@@ -41,7 +41,7 @@ export const hasPath = (ladder: ScaleLadder, path: ScalePathKey): boolean =>
 
 /** Why a path is closed, in the service's words. */
 export const whyNot = (ladder: ScaleLadder, path: ScalePathKey): string | null =>
-  hasPath(ladder, path) ? null : (ladder.skipped.find((s) => s.path === path)?.why ?? 'This record holds nothing on this path.');
+  hasPath(ladder, path) ? null : (ladder.skipped.find((s) => s.path === path)?.why ?? 'This record has nothing on this path.');
 
 /** The next stop on the route: -1 is wider, 1 is closer. */
 export function beside(route: ScaleStop[], id: string, way: -1 | 1): ScaleStop | null {
@@ -49,7 +49,7 @@ export function beside(route: ScaleStop[], id: string, way: -1 | 1): ScaleStop |
   return i < 0 ? null : (route[i + way] ?? null);
 }
 
-/** The map lies past the plant's fence. It is a screen of its own (src/atlas), so the service names it on no ladder. */
+/** The map lies past the plant's fence. It is its own screen (src/atlas), so the service names it on no ladder. */
 export const MAP: ScaleStop = {
   id: 'the-map', path: 'site', direction: 'out', view: 'map', label: 'The map', standing: 'context', ref: null, parent: null, span: null, features: [], resolution: null,
   facts: [], source: '', sourceUrl: null, date: null, scope: null, words: '', data: {} as ScaleStop['data'],
@@ -80,7 +80,7 @@ export function edgeSpan(route: ScaleStop[], id: string, way: -1 | 1): number | 
   const i = route.findIndex((s) => s.id === id);
   const here = route[i] && metresOf(route[i]);
   if (!here || !route[i + way]) return null;
-  // A view without a size stands between two that have one, so the next size on that side sets where this one gives way.
+  // A view without a size is between two that have one, so the next size on that side sets where this one gives way.
   const beyond = (way < 0 ? route.slice(0, i).reverse() : route.slice(i + 1)).filter((s) => s.direction === route[i].direction);
   const other = beyond.map(metresOf).find((m) => m !== null) ?? null;
   if (other === null) {
@@ -118,7 +118,7 @@ export function nearness(route: ScaleStop[], id: string, at: { span: number } | 
   return here && edge ? share(at.span, here, edge) : 0;
 }
 
-/** The limits a view's glass keeps to. At the end of a path the smallest thing the view draws still stands on the glass,
+/** The limits a view's glass keeps to. At the end of a path the smallest thing the view draws still is on the glass,
  *  since nothing smaller is held; at the widest view there is a little room round it. */
 export function boundsFor(route: ScaleStop[], id: string, auto: boolean): { least: number; most: number } {
   if (!auto) return { least: LEAST, most: MOST };
@@ -132,7 +132,7 @@ export function boundsFor(route: ScaleStop[], id: string, auto: boolean): { leas
 }
 
 /** Where a change of path lands: the stop of the new path within a power of ten of the glass, which then stays as it is
- *  (`near`), else the path's own first view, the one beside the sheet. */
+ *  (`near`), else the path's own first view, the one alongside the sheet. */
 export function landing(ladder: ScaleLadder, path: ScalePathKey, span: number | null): { stop: ScaleStop; near: boolean } | null {
   const own = ladder.stops.filter((s) => s.path === path && s.direction !== 'here');
   if (!own.length) return null;
@@ -221,7 +221,7 @@ export function rulerRange(ladder: ScaleLadder, span: number | null): { low: num
   return { low: Math.floor(Math.min(-3, ...logs.map((l) => l - 0.4))), high: Math.ceil(Math.max(6, ...logs.map((l) => l + 0.4))) };
 }
 
-/** Push labels apart until none stands on another, keeping their order and each as near its own place as it can. */
+/** Push labels apart until none is based on another, keeping their order and each as near its own place as it can. */
 export function spread(at: number[], pitch: number, low: number, high: number): number[] {
   const order = at.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
   // Runs of touching labels centre on the mean of the places they want.

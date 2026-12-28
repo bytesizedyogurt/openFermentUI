@@ -1,6 +1,6 @@
-// One table component powers Library, Extract, and assumption lists
-// (OF-DES-001 §7.6): sticky header, facets, sort, column show/hide, bulk
-// actions, keyboard row navigation, CSV export, virtualization > 200 rows.
+// One table component powers Library, Extract, and assumption lists: sticky
+// header, facets, sort, column show/hide, bulk actions, keyboard row
+// navigation, CSV export, virtualization > 200 rows.
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Columns3, Download, Search, X, ChevronRight } from 'lucide-react';
 import { exportCSV } from '@/lib/csv';
@@ -10,13 +10,13 @@ import type { ProvKind } from './Provenance';
 export interface Column<T> {
   key: string;
   header: string;
-  /** Unit lives in the header, never in the cell (§7.6). */
+  /** Unit lives in the header, never in the cell. */
   headerUnit?: string;
   width?: string;
   numeric?: boolean;
   sortable?: boolean;
   defaultHidden?: boolean;
-  /** Priority 1 = keep at narrow widths; higher sheds first (§9.4). */
+  /** Priority 1 = keep at narrow widths; higher sheds first. */
   priority?: number;
   render: (row: T) => ReactNode;
   value: (row: T) => string | number;

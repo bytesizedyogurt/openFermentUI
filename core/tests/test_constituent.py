@@ -291,7 +291,8 @@ def test_without_the_packages_the_file_still_answers(toolkit, monkeypatch):  # n
 
 
 def test_the_packages_are_read_without_coolprop_and_without_the_simulator():
-    """Their tables hold the fits, so the slow library stays out, and BioSTEAM and thermosteam with it."""
+    """Their tables have the fits, so the slow library stays out, and BioSTEAM and
+    thermosteam with it."""
     code = ("import sys\nfrom openferment_core.engine import constituent as c\nc._load()\n"
             "print([m for m in ('CoolProp', 'biosteam', 'thermosteam', 'biorefineries') if m in sys.modules], c.pure('64-17-5', 46.0, 300.0).volume is not None)")
     said = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=True).stdout

@@ -122,7 +122,7 @@ export function metric(m: number): string {
   return `${num(v, Math.abs(v) >= 100 ? 3 : Math.abs(v) >= 1 ? 4 : 3)} ${unit}`;
 }
 
-/** The record's own figure, and the metres beside it when the record measures in another unit. */
+/** The record's own figure, and the metres alongside it when the record measures in another unit. */
 export function lengthWords(l: Len): { first: string; second: string | null } {
   const inMetres = metric(l.metres);
   if (l.value === null) return { first: inMetres, second: null };

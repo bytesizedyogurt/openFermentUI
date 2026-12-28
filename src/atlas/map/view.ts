@@ -1,5 +1,5 @@
-// The map as it stands: one camera, whoever moves it. A hand moves it at once and exactly; a flight, a key and a button move
-// it along one path that any hand may stop at the frame on the glass. Nothing else moves it. React draws the words and the
+// The map as it is: one camera, whoever moves it. A hand moves it at once and exactly; a flight, a key and a button move it
+// along one path that any hand may stop at the frame on the glass. Nothing else moves it. React draws the words and the
 // points; this places them, and paints the ground, once a frame.
 import type { AtlasMapProps, LatLon, MapCam, MapPoint, MapReach, MapTrade, Room } from '../contract';
 import { HELD, world, type Held } from '../base';
@@ -14,7 +14,7 @@ import { Shapes, type Glass, type Hit } from './shapes';
 import { apart, meets, placeTags, placeWords, sideBox, stepAside, wordBox, type Box, type GroundWord, type Side } from './place';
 import { boxHolds, closest, flight, framed, freeOf, held, leastMove, metresPer, middleOf, onGlass, panBy, placeOf, putAt, scaleBar, scaleFor, showing, stepOf, toEarth, toMap, underGlass, widest, within, zoomTo, type Flight, type Pt, type Size } from './project';
 
-/** What React shows beside the drawing; it changes seldom. */
+/** What React shows alongside the drawing; it changes seldom. */
 export interface Said {
   /** What the ground under the glass was drawn from. */
   cover: string;
@@ -93,7 +93,7 @@ export class MapView {
   private moved = false;
   private gone = false;
   private pressure = new Pressure();
-  /** A hand that comes in from outside goes through a site's door at once. One that came back out pushes again. */
+  /** A hand that comes in from outside goes through a site's interface at once. One that came back out pushes again. */
   private armed = true;
   private endTimer: ReturnType<typeof setTimeout> | undefined;
   private said: Said = SILENT;
@@ -129,7 +129,7 @@ export class MapView {
     this.rested = this.cam;
     world()
       .then((m) => this.add('world', m.default as Ground))
-      .catch(() => this.say({ cover: 'The drawing of the land did not load. The points stand where they belong.' }));
+      .catch(() => this.say({ cover: 'The map background did not load. The points are in the right places.' }));
     shape()
       .then((m) => {
         const { relief, ports } = m.default as Shape;
@@ -313,7 +313,7 @@ export class MapView {
     this.move = null;
     this.coast = null;
   }
-  /** Where a pointer rests on the map, which is what a push would go into. */
+  /** Where a pointer depends on the map, which is what a push would go into. */
   pointer: Pt | null = null;
   points(at: Pt | null) {
     this.pointer = at;
@@ -331,7 +331,7 @@ export class MapView {
     this.coast = { from: performance.now(), ...v, gone: { x: 0, y: 0 } };
     this.draw();
   }
-  /** The hand has let go: what it held past an end comes back, and a door it stood in opens or closes. */
+  /** The hand has let go: what it held past an end comes back, and an interface it stood in opens or closes. */
   private lift() {
     clearTimeout(this.lifts);
     if (this.past && this.past.back === null) {
@@ -417,7 +417,7 @@ export class MapView {
     return by >= 1 ? Math.min(from * by, Math.max(from, this.closestAt(ground))) : Math.max(from * by, widest(this.glass));
   }
 
-  // ── a site's own door ──────────────────────────────────────────────
+  // ── a site's own interface ──────────────────────────────────────────────
   /** The ground across the free map, in km. */
   across = (cam = this.cam) => (metresPer(underGlass(middleOf(this.free), cam, this.glass).y, cam.k) * this.free.w) / 1000;
   /** The site a hand at a place on the glass means: the nearest within a third of the free map. */
@@ -431,9 +431,10 @@ export class MapView {
     }
     return best?.p ?? null;
   }
-  /** A zoom near a site takes the hand into its door, or back out of it. Coming in from outside, the door opens over the
-   *  band of ground that lies before it, with the map still moving under the hand; from inside the band it takes a push of
-   *  its own. True where the hand is in a door. */
+  /** A zoom near a site takes the hand into its interface, or back out of it. Coming in from outside, the interface
+   * opens over the
+   *  band of ground that lies before it, with the map still moving under the hand; from inside the band it takes its own
+   *  push. True where the hand is in an interface. */
   private towards(at: Pt, ln: number, turn: Turn, before: number): boolean {
     const door = this.props.door;
     if (!door) return false;
@@ -495,7 +496,7 @@ export class MapView {
     this.props.onEnter?.(id);
   }
 
-  // ── a move of its own, asked for ───────────────────────────────────
+  // ── its own move, asked for ───────────────────────────────────
   private fly(to: MapCam, by: string, frame?: string, most = Infinity, km?: number) {
     if (!most || still()) {
       this.move = null;
@@ -532,7 +533,7 @@ export class MapView {
     this.ask(to);
     this.fly(to, 'around', undefined, glide ? undefined : 0);
   }
-  /** A point at a width of ground, in km: over some ms in the middle of the free map, or at once where it stands on the glass. */
+  /** A point at a width of ground, in km: over some ms in the middle of the free map, or at once where it is on the glass. */
   near(id: string, km: number, ms: number) {
     const p = this.point(id);
     if (!p) return;
@@ -638,7 +639,7 @@ export class MapView {
         const k = t >= 1 ? k1 : k0 * Math.pow(k1 / k0, t * (2 - t));
         this.stand({ x: ground.x - (at.x - this.glass.w / 2) / k, y: ground.y - (at.y - this.glass.h / 2) / k, k }, m.by, { at, ground });
       } else this.stand(m.path.at(Math.max(0, t)), m.by);
-      // A flight that ends beside a site leaves its door for a push: nothing opens that nobody asked for.
+      // A flight that ends alongside a site leaves its interface for a push: nothing opens that nobody asked for.
       if (t >= 1 && this.props.door && this.across() <= this.props.door.board.closes) this.armed = false;
       if (t >= 1 && m.frame) this.framed = { id: m.frame, cam: this.cam, at: t0, km: m.km };
     }
@@ -692,7 +693,7 @@ export class MapView {
     return past.y ? { ...c, y: c.y - soft(past.y, this.glass.h) / c.k } : c;
   }
 
-  /** The circles a point may stand in, and those a person keeps round a study, to their own size. */
+  /** The circles a point may be in, and those a person keeps round a study, to their own size. */
   private rounds() {
     const { ctx, dpr } = this;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -726,11 +727,11 @@ export class MapView {
 
   private crop: string | null = null;
   private lanes: { of: MapTrade; paths: Pt[][] } | null = null;
-  /** How strong a country's trade stands: from the height of the world alone. */
+  /** How strong a country's trade stands: from the height of the world only. */
   private get trading() {
     return this.props.trade ? Math.max(0, Math.min(1, 5.4 - stepOf(this.cam.k))) : 0;
   }
-  /** One country's trade, in a dotted line of its own that no plant's arc has: three widths, by one source's volumes. */
+  /** One country's trade, in its own dotted line that no plant's arc has: three widths, by one source's volumes. */
   private trades() {
     const of = this.props.trade;
     const share = this.trading;
@@ -810,7 +811,7 @@ export class MapView {
       el.style.transform = `translate(${at.x}px, ${at.y}px)`;
       let w = this.farWide.get(r.id);
       if (!w) this.farWide.set(r.id, (w = el.firstElementChild!.getBoundingClientRect().width));
-      // Its words stand on the far side of the arc where they fit and meet nothing, else under the dot or over it.
+      // Its words are on the far side of the arc where they fit and meet nothing, else under the dot or over it.
       type Stands = 'beside' | 'under' | 'over';
       const box = (side: 'left' | 'right', stands: Stands): Box => ({ x: side === 'left' ? at.x - w! : at.x - 12, y: at.y + { beside: -18, under: 6, over: -42 }[stands], w: w! + 12, h: 36 });
       const far: ('left' | 'right')[] = at.x < own[i].x ? ['left', 'right'] : ['right', 'left'];
@@ -818,7 +819,7 @@ export class MapView {
       const inside = (b: Box) => b.x > this.free.x && b.x + b.w < this.free.x + this.free.w;
       const cost = (v: (typeof ways)[number], n: number) => (inside(v.box) ? 0 : 100) + taken.filter((t) => meets(t, v.box, 1)).length * 10 + (v.side === far[1] && v.stands === 'beside' ? 5 : 0) + n * 0.1;
       const best = ways.map((v, n) => ({ v, c: cost(v, n) })).reduce((a, b) => (b.c < a.c ? b : a)).v;
-      // Beside an open card there may be no such place, and then the dot stands alone.
+      // Alongside an open card there may be no such place, and then the dot is alone.
       if (card && meets(card, best.box, 1)) {
         delete el.dataset.on;
         continue;
@@ -929,7 +930,7 @@ export class MapView {
         if (at.x < -40 || at.y < -20 || at.x > glass.w + 40 || at.y > glass.h + 20) continue;
         const of = word.of!;
         if (of.kind !== 'world' && !here.includes(of)) continue;
-        // A town a closer sheet holds is named by that sheet.
+        // A town a closer sheet has is named by that sheet.
         if (word.kind !== 'country' && word.kind !== 'state' && word.kind !== 'port' && here.some((s) => s !== of && ORDER[s.kind] > ORDER[of.kind] && inBox(s, word.at))) continue;
         const [w, h] = [this.width(word), 15];
         // A name the edge of the free map would cut waits until it is whole.
@@ -1015,7 +1016,7 @@ export class MapView {
     const held = !!mine && this.isFree(mine);
     const card = door && across <= door.card.closes && across > 24 ? (carded ?? (across <= door.card.opens && by && this.isFree(by) ? by : null)) : null;
     this.say({
-      cover: base ? `${base}${finest ? '. This map holds no finer detail here.' : ''}` : this.sheets.length ? '' : this.said.cover,
+      cover: base ? `${base}${finest ? '. This map has no more detail here.' : ''}` : this.sheets.length ? '' : this.said.cover,
       credit: ['Made with Natural Earth', ...(county ? [county.credit] : [])].join(' · '),
       closer: door ? (by && across <= door.board.closes ? { id: by.id, label: door.label(by.id) } : null) : this.entrance(),
       card: card && card.id !== this.props.selected && !held ? card.id : null,

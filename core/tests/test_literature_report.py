@@ -1,13 +1,12 @@
-"""A project's retrieval lanes (literature/report.py; ADR-002, Implementation F):
-the ground truth built by code from the project's kept candidates, retrieval
-under two rules inside the project's scope, the judge's relevance and the
-answers graded for grounding, each call counted under its own tally, and a
-committed report that holds numbers alone.
+"""A project's retrieval lanes (literature/report.py; ADR-002, Implementation F): the
+ground truth built by code from the project's kept candidates, retrieval under two rules
+inside the project's scope, the judge's relevance and the answers graded for grounding,
+each call counted under its own tally, and a committed report that holds numbers only.
 
-Offline: the kit embeds with its local embedder (conftest), and every model is
-a stand-in installed as the kit's client, by role. Every text a test writes is
-a placeholder carrying a tag of its own, since the kit's rows are committed in
-the session's database.
+Offline: the kit embeds with its local embedder (conftest), and every model is a
+stand-in installed as the kit's client, by role. Every text a test writes is a
+placeholder carrying its own tag, since the kit's rows are committed in the session's
+database.
 """
 from __future__ import annotations
 
@@ -151,8 +150,8 @@ def models():
 
 @pytest.fixture
 def corpus(tmp_path, two_projects):
-    """Two documents of this project and one of the other's, the other's
-    holding this project's words too, with candidates kept for each."""
+    """Two documents of this project and one of the other's, the other's holding this
+    project's words too, with candidates saved for each."""
     tag = _tag()
     n = SimpleNamespace(tag=tag, said=f"the placeholder reading {tag} stood at its mark",
                         also=f"the placeholder count {tag} was taken", far=f"the far reading {tag} was noted",
@@ -345,7 +344,7 @@ def test_writing_a_part_keeps_the_demo_and_reads_an_old_shaped_json_as_the_demo(
     assert md.startswith("# Literature retrieval report\n\nThe demo's words.\n") and md.count(report.PROJECTS_MARK) == 1
     assert md.index("`p-one`") < md.index("`p-two`")
     assert report.read(out) == (demo, held["projects"])
-    # The demo's run keeps the projects' parts: _save with new demo words and payload.
+    # The demo's run stores the projects' parts: _save with new demo words and payload.
     report._save(out, "# Literature retrieval report\n\nNew demo words.\n", {"kind": "retrieval"}, held["projects"])
     again = out.with_suffix(".md").read_text()
     assert again.startswith("# Literature retrieval report\n\nNew demo words.\n") and "`p-two`" in again

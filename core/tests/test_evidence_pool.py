@@ -1,4 +1,4 @@
-"""The evidence pool (OF-BLD-014 §3.4; OF-BLD-007 §10.3): what Postdoc may cite.
+"""The evidence pool: what Postdoc may cite.
 
 Retrieval decides answer quality, and a bad retrieval is invisible downstream:
 the model gets the wrong records, writes a confident answer citing them, every
@@ -103,7 +103,7 @@ def test_a_question_the_pool_does_not_cover_finds_nothing(pool):
 
 
 def test_a_lone_single_term_hit_is_not_evidence(pool):
-    # The pool holds nothing about brazzein; one record shares the word
+    # The pool has nothing about brazzein; one record shares the word
     # "knockout" with the question, and a single coincidental word match is a
     # coincidence the model would cite.
     assert pool.search("What brazzein output was reported for the knockout?") == []
@@ -188,7 +188,7 @@ def test_a_decision_is_the_provenance_its_kind_gives():
 
 def test_the_project_pool_reads_its_candidates_its_decisions_and_its_documents_titles(monkeypatch):
     # The extractor's row for T4, a decision on one of its candidates, and a
-    # copy kept with a decision whose extraction is gone (T9's row was
+    # copy saved with a decision whose extraction is gone (T9's row was
     # replaced), all read from the project's tables.
     extract._persist(ExtractResponse(paperId="T4", extractedAt=AT, candidates=[CANDIDATES[-1]], audit=[],
                                      usage=Usage(), calls=0))

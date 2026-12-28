@@ -1,5 +1,5 @@
 // The conceptual pathway of a site: what goes in, what is done to it, what comes out, in order. Every element opens the
-// facts behind it. What serves the plant as a whole stands under the row, with no arrow. It is a drawing of what the
+// facts behind it. What serves the plant as a whole is under the row, with no arrow. It is a drawing of what the
 // documents say, with no equipment, pipe or size in it.
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react';
 import type { PathwayStep, ReferenceSite } from '../sites';

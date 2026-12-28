@@ -1,12 +1,12 @@
-"""What a person asked beside a figure on the map, as a table of its own (project_state.py).
+"""What a person asked alongside a figure on the map, as its own table (project_state.py).
 
 Revision ID: 0013
 Revises: 0012
 Create Date: 2026-12-27
 
-A question names the figure it stands beside and holds the person's own words
-(ADR-024). Each is a row of `questions`, kept whole by its id, as the page
-sends it. No run reads one.
+A question names the figure it is alongside and holds the person's own words (ADR-024).
+Each is a row of `questions`, saved whole by its id, as the page sends it. No run reads
+one.
 """
 from __future__ import annotations
 

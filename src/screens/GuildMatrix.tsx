@@ -1,8 +1,8 @@
-// Guild · Matrix (OF-BLD-013 §1.4). People by skills: the training matrix a
-// regulated plant keeps on paper, computed from the ledger instead of typed
-// into it. Pick a protocol and the columns narrow to the skills its steps
-// need, and a last column says who can run it alone, who needs a cosigner
-// somewhere, and who cannot run it yet. A cell opens the sign-off sheet.
+// Guild · Matrix. People by skills: the training matrix a regulated plant
+// keeps on paper, computed from the ledger instead of typed into it. Pick a
+// protocol and the columns narrow to the skills its steps need, and a last
+// column says who can run it only, who needs a cosigner somewhere, and who
+// cannot run it yet. A cell opens the sign-off sheet.
 import { useMemo, useState } from 'react';
 import { ChevronDown, Users } from 'lucide-react';
 import { familyGroups, familyOf } from '@/data/skillFamilies';
@@ -20,7 +20,7 @@ const VERDICT = {
   blocked: { dot: 'bg-signal-error', text: 'Cannot run it yet' },
 } as const;
 
-/** The current version's steps, or the first version's; none where the protocol keeps no version that names a step. */
+/** The current version's steps, or the first version's; none where the protocol has no version that names a step. */
 const stepsOf = (p: Protocol) => (p.versions.find((v) => v.version === p.currentVersion) ?? p.versions[0])?.steps ?? [];
 
 /** Protocols whose current version tags at least one step. */
@@ -48,7 +48,7 @@ export default function GuildMatrix() {
   const header = (
     <GuildHeader
       title="Matrix"
-      subtitle="Who holds which skill, computed from what assessors have signed. Pick a protocol to see who can run it."
+      subtitle="Who has which skill, computed from what assessors have signed. Pick a protocol to see who can run it."
     />
   );
 
@@ -207,7 +207,7 @@ export default function GuildMatrix() {
               </tbody>
               <tfoot>
                 <tr className="border-t border-line">
-                  <td className="sticky left-0 z-10 bg-surface-1 px-4 py-2 text-caption text-ink-soft">Run it alone today</td>
+                  <td className="sticky left-0 z-10 bg-surface-1 px-4 py-2 text-caption text-ink-soft">Can run it alone today</td>
                   {flat.map((s) => {
                     const n = ctx.members.filter((m) => statusOf(ctx.status, m.id, s.id).effective >= 3).length;
                     return (

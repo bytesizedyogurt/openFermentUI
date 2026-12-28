@@ -1,9 +1,9 @@
-// The browser's side of Guild's ledger (OF-BLD-013 §1.3).
+// The browser's side of Guild's ledger.
 //
 // Five calls, no key: read the ledger, add or change a person, append an
 // entry, ask whether an entry would be kept, withdraw an entry. The rules live
 // in `core/openferment_core/guild.py` and the browser asks them; when the
-// service is down, the store keeps what was made here in the Durable tier and
+// service is down, the store stores what was made here in the Durable tier and
 // posts it the next time the service answers.
 //
 // `offlineRefusal` below is the OFFLINE FALLBACK and says so: the few rules a
@@ -33,17 +33,17 @@ export type GuildRole = GuildPerson['role'];
 /** `POST /api/guild/check`: whether the service would keep an entry, and the rule of Guild's it would refuse it under. */
 export type EvidenceCheck = S['EvidenceCheck'];
 export type GuildEvidence = S['GuildEvidence'];
-/** What an entry rests on: a sign-off, the lead, a run at the bench, a lesson, a practice session or a check. */
+/** What an entry depends on: a sign-off, the lead, a run at the bench, a lesson, a practice session or a check. */
 export type EvidenceSource = S['EvidenceSource'];
 /** `POST /api/guild/withdraw`: an entry taken back, by whom, when and why; the entry stays on the ledger, marked. */
 export type GuildWithdrawal = S['GuildWithdrawal'];
 /**
- * The lead's choices for the team (OF-BLD-013 §5.1). In advise mode the
- * run-mode gate warns and records a deviation; in enforce mode it holds the
- * step until a cosigner is recorded, or someone qualified takes over.
+ * The lead's choices for the team. In advise mode the run-mode gate warns and
+ * records a deviation; in enforce mode it holds the step until a cosigner is
+ * recorded, or someone qualified takes over.
  */
 export type GuildPolicy = S['GuildPolicy'];
-/** Whether the gate holds a step or only warns. */
+/** Whether the gate has a step or only warns. */
 export type GateMode = GuildPolicy['routineGate'];
 
 /** The service stored nothing and said which rule held. Not an outage. */
@@ -131,35 +131,35 @@ export function newEvidenceId(now: number = Date.now()): string {
 
 /**
  * OFFLINE FALLBACK. Whether the service would certainly refuse this entry,
- * judged from the ledger the browser holds: the rules a sign-off sheet needs
- * to say why its button is grey. The service's answer replaces this one
- * whenever the service is up.
+ * judged from the ledger the browser has: the rules a sign-off sheet needs to
+ * say why its button is grey. The service's answer replaces this one whenever
+ * the service is up.
  */
 export function offlineRefusal(e: GuildEvidence, ledger: Guild): { rule: string; why: string } | null {
   const people = new Map(ledger.people.map((p) => [p.id, p]));
   const person = people.get(e.personId);
   if (!person || !person.active) return { rule: 'person', why: 'pick someone who is active on the ledger' };
-  if (person.role === 'auditor') return { rule: 'role', why: `${person.name} is an auditor and holds no skills` };
+  if (person.role === 'auditor') return { rule: 'role', why: `${person.name} is an auditor and has no skills` };
   if (e.source.kind === 'lesson' || e.source.kind === 'scenario') {
     // Primer's own record of a lesson passed or a practice session closed;
     // which lessons count toward which skills, and which sessions closed, are
     // the service's questions.
-    if (e.observerId) return { rule: 'observer', why: 'Primer records this with nobody watching, so it names no observer' };
+    if (e.observerId) return { rule: 'observer', why: 'Nobody watches a Primer lesson, so it can\u2019t have an observer' };
     const again = ledger.evidence.some(
       (x) => x.id !== e.id && x.source.kind === 'scenario' && e.source.kind === 'scenario' && x.source.ref === e.source.ref && !x.withdrawnAt,
     );
-    return again ? { rule: 'duplicate', why: 'this practice session already stands behind an entry' } : null;
+    return again ? { rule: 'duplicate', why: 'this practice session is already used by another entry' } : null;
   }
   if (e.source.kind === 'deposition' && (e.kind === 'independent' || e.kind === 'deviation')) {
     // The operator's own record of a run. Whether they hold the skill is the
     // service's question; the gate only writes `independent` when they do.
-    return e.observerId ? { rule: 'observer', why: 'an operator\u2019s own record of a run names no observer' } : null;
+    return e.observerId ? { rule: 'observer', why: 'an operator\u2019s own record of a run can\u2019t have an observer' } : null;
   }
   const observer = people.get(e.observerId ?? '');
   if (!observer || !observer.active)
     return { rule: 'observer', why: 'choose who you are with Acting as; a sign-off needs a named observer' };
   if (observer.id === person.id) return { rule: 'observer', why: 'nobody signs off their own work' };
-  if (observer.role === 'auditor') return { rule: 'authority', why: `${observer.name} is an auditor and signs nothing` };
+  if (observer.role === 'auditor') return { rule: 'authority', why: `${observer.name} is an auditor and can\u2019t sign` };
   if (e.kind === 'designation') {
     if (observer.role !== 'lead') return { rule: 'authority', why: 'only the lead designates assessors' };
   } else if (e.source.kind === 'deposition') {
@@ -174,7 +174,7 @@ export function offlineRefusal(e: GuildEvidence, ledger: Guild): { rule: string;
         !x.withdrawnAt,
     );
     if (!designated)
-      return { rule: 'authority', why: `${observer.name} holds no assessor designation on this skill` };
+      return { rule: 'authority', why: `${observer.name} is not an assessor for this skill` };
   }
   if (e.raw.trim().length < 2) return { rule: 'note', why: 'write what you saw; an empty note cannot be audited' };
   return null;

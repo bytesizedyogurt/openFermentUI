@@ -1,35 +1,27 @@
-"""The library shelf and the project's engine runs, for Postdoc (alpha 2.0
-stage 6; execution prompt §4.6, §9.1 step 6; ADR-004, ADR-006).
+"""The library shelf and the project's engine runs, for Postdoc (alpha 2.0 stage 6; §9.1 step 6; ADR-004,
+ADR-006).
 
-`engine_plants` lists what the shelf runs: the `biorefineries` plants with an
-entry point and openFerment's own flowsheets, each with its configurations,
-then the shelf's flowsheets a Proforma scenario runs (the biosteam engine's
-things of kind `scenario`, alpha 2.2 D6); or, named, another engine's
-things. Beside them it lists every engine registered here (`engines`), each
-with its version, its worker's state, its last conformance verdict and the
-ids of the project's runs it made, newest first, so one read says which
-engines there are and which run came from each.
-`engine_parameters` gives one plant's parameters as the package builds it
-(the Proforma worker reads them): each key with its unit and the library's
-default, the values a scenario sets are set against. `engine_run` runs a plant
-at the library's defaults, or a study's scenario, as an engine run
-(engine/runs.py) through `writes.run_engine`, which keeps it audited as its
-caller's; `engine_report` reads a kept run back.
+`engine_plants` lists what the shelf runs: the `biorefineries` plants with an entry point and openFerment's
+own flowsheets, each with its configurations, then the shelf's flowsheets a Proforma scenario runs (the
+biosteam engine's things of kind `scenario`); or, named, another engine's things. Alongside them it lists
+every engine registered here (`engines`), each with its version, its worker's state, its last conformance
+verdict and the ids of the project's runs it made, newest first, so one read says which engines there are
+and which run came from each. `engine_parameters` gives one plant's parameters as the package builds it
+(the Proforma worker reads them): each key with its unit and the library's default, the values a scenario
+sets are set against. `engine_run` runs a plant at the library's defaults, or a study's scenario, as an
+engine run (engine/runs.py) through `writes.run_engine`, which keeps it audited as its caller's;
+`engine_report` reads a saved run back.
 
-A RUN'S EVIDENCE. Each number its price block and its flowsheet's own outputs
-hold, in its unit, and each line of its TEA breakdown, per unit of the price's
-basis and per year, is one Evidence whose id is `<artifact id>:<block>.<key>`;
-each output of a contract engine's run, of a kinetics run, of a train run
-and of a Proforma scenario's run (its outputs.values) is one whose id is
-`<artifact id>:values.<name>`. Each one's
-basis is the run's artifact, its provenance the artifact's
-(`assumed` when a value the run set is a person's assumption or a model's
-estimate, `measured` when the values it set are deposited readings beside
-records and defaults). `engine_report` also gives, by words, the parameters
-the run read back from the plant (`<artifact id>:parameters.<key>`), each
-with its origin: computed where the package set it, assumed where a person
-or a model did, measured where a deposition's reading did. A claim cites
-those ids, and a value a claim states is read from one by its id.
+A RUN'S EVIDENCE. Each number its price block and its flowsheet's own outputs hold, in its unit, and each
+line of its TEA breakdown, per unit of the price's basis and per year, is one Evidence whose id is
+`<artifact id>:<block>.<key>`; each output of a contract engine's run, of a kinetics run, of a train run
+and of a Proforma scenario's run (its outputs.values) is one whose id is `<artifact id>:values.<name>`.
+Each one's basis is the run's artifact, its provenance the artifact's (`assumed` when a value the run set
+is a person's assumption or a model's estimate, `measured` when the values it set are deposited readings
+alongside records and defaults). `engine_report` also gives, by words, the parameters the run read back
+from the plant (`<artifact id>:parameters.<key>`), each with its origin: computed where the package set it,
+assumed where a person or a model did, measured where a deposition's reading did. A claim cites those ids,
+and a value a claim states is read from one by its id.
 """
 from __future__ import annotations
 
@@ -60,11 +52,9 @@ PRICE_WORDS = {
 }
 
 
-# The unit of a price number the run's own block leaves blank: an internal
-# rate of return is a share a year, written as a fraction, so a claim citing
-# it carries a unit beside its USD/kg neighbours. The run's output is kept as
-# it was kept (its blank unit is part of its output hash); its evidence names
-# the unit.
+# The unit of a price number the run's own block leaves blank: an internal rate of return is a share a
+# year, written as a fraction, so a claim citing it has a unit alongside its USD/kg neighbours. The run's
+# output is saved as it was kept (its blank unit is part of its output hash); its evidence names the unit.
 BLANK_UNITS = {"IRR": "fraction"}
 
 
@@ -73,8 +63,7 @@ def _number(x: Any) -> bool:
 
 
 def run_evidence(report: RunReport) -> list[Evidence]:
-    """A kept run's numbers as evidence a claim may cite, each in its unit,
-    on the run's artifact."""
+    """A saved run's numbers as evidence a claim may cite, each in its unit, on the run's artifact."""
     art, run = report.artifact, report.run
     if art is None:
         return []
@@ -135,10 +124,9 @@ ORIGIN_PROVENANCE = {"assumption": "assumed", "model-estimate": "assumed", "meas
 
 
 def parameter_evidence(report: RunReport, words: str, limit: int) -> list[Evidence]:
-    """The parameters a kept run read back from the plant whose key, label or
-    group hold every one of `words`, as evidence on the run's artifact: computed
-    where the package set the value, assumed where a person or a model did,
-    measured where a deposition's reading did."""
+    """The parameters a saved run read back from the plant whose key, label or group hold every one of
+    `words`, as evidence on the run's artifact: computed where the package set the value, assumed where a
+    person or a model did, measured where a deposition's reading did."""
     art, run = report.artifact, report.run
     held = report.parameters
     if hasattr(held, "model_dump"):
@@ -196,9 +184,9 @@ def diagnostics_said(run: Any) -> dict[str, Any] | None:
 
 
 def run_result(report: RunReport, *, state: str = "open") -> ToolResult:
-    """A kept run in a tool's words: the engine and the artifact tool that
-    made it, what ran, on what values, and its numbers as evidence ids; a
-    run whose engine reports diagnostics names them too (`diagnostics_said`)."""
+    """A saved run in a tool's words: the engine and the artifact tool that made it, what ran, on what values,
+    and its numbers as evidence ids; a run whose engine reports diagnostics names them too
+    (`diagnostics_said`)."""
     run = report.run
     if run.status == "refused":
         return ToolResult(summary={"runId": run.id, "engine": run.engine, "tool": run.tool, "plant": run.plant,
@@ -284,16 +272,16 @@ def engines_listed() -> list[dict[str, Any]]:
 
 
 def registered_names() -> list[str]:
-    """Every engine name the registry holds here, in name order, an engine
-    set aside among them (engine/registry.py): what `engine_plants` lists,
-    for a reader outside the engine package (Postdoc's question 13)."""
+    """Every engine name the registry has here, in name order, an engine set aside among them
+    (engine/registry.py): what `engine_plants` lists, for a reader outside the engine package (Postdoc's
+    question 13)."""
     from ..engine import registry
 
     return registry.names()
 
 
 def _registered(tool: str, name: str) -> tuple[Any, ToolResult | None]:
-    """The registered engine named, or the tool's refusal in words."""
+    """The registered engine named, or the tool's refusal with a message."""
     from ..engine import registry
 
     try:
@@ -322,9 +310,8 @@ def _plants(inp: EnginePlantsInput, ctx: ToolContext) -> ToolResult:
         return ToolResult(summary={"engine": engine.name, "matched": len(rows), "plants": rows[: inp.limit],
                                    "engines": engines_listed()})
     shelf = library.shelf()
-    # Each plant as the engine runs it (engine/biosteam.py): the
-    # configurations it built in here, and the one a run takes when none is
-    # named, at every door.
+    # Each plant as the engine runs it (engine/biosteam.py): the configurations it built in here, and
+    # the one a run takes when none is named, at every interface.
     things = {th.id: th for th in engine.things()}
     rows = []
     for p in shelf.plants:
@@ -338,8 +325,8 @@ def _plants(inp: EnginePlantsInput, ctx: ToolContext) -> ToolResult:
                      "defaultConfiguration": th.defaultConfiguration,
                      "requiresConfiguration": bool(th.configurations) and th.defaultConfiguration is None,
                      "composedFrom": p.composedFrom})
-    # The things the engine's providers give it (alpha 2.2 D6): the shelf's
-    # flowsheets a Proforma scenario runs, a run of one a scenario's run.
+    # The things the engine's providers give it: the shelf's flowsheets a Proforma scenario runs, a run
+    # of one a scenario's run.
     held = {p.id for p in shelf.plants}
     rows += [{"plant": th.id, "kind": th.kind, "title": th.title, "configurations": th.configurations,
               "defaultConfiguration": th.defaultConfiguration} for th in things.values()

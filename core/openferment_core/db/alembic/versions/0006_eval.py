@@ -1,4 +1,4 @@
-"""Postdoc's evaluation set as tables (execution prompt §10 stage 6.4; ADR-008).
+"""Postdoc's evaluation set as tables (ADR-008).
 
 Revision ID: 0006
 Revises: 0005

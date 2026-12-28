@@ -1,12 +1,11 @@
 """Units — the engine's tables and the record fields.
 
-The four tables — the unit definitions, the alias map, the per-family SI
-twin, and the refusals that carry a reason — live in `schema/units.json`, and
-the record fields in `schema/fields.yaml` (alpha 2.0 moved both out of the
-TypeScript seed's projection, ADR-010). `src/engine/units.ts` runs the same
-tables in the browser until the client takes its conversions from the
-service (stage 7); the fixture `scripts/export-unit-fixtures.ts` records from
-it and `tests/test_units.py` asserts against pair by pair.
+The four tables — the unit definitions, the alias map, the per-family SI twin, and the
+refusals that have a reason — live in `schema/units.json`, and the record fields in
+`schema/fields.yaml` (alpha 2.0 moved both out of the TypeScript seed's projection,
+ADR-010). `src/engine/units.ts` runs the same tables in the browser until the client
+takes its conversions from the service; the fixture `scripts/export-unit-fixtures.ts`
+records from it and `tests/test_units.py` asserts against pair by pair.
 
 THE FUNCTIONS MIRROR THE TYPESCRIPT LINE FOR LINE, including the order of
 operations in `convert` and the sequence of replacements in `_strip`. That is
@@ -42,9 +41,8 @@ FIELDS = SCHEMA / "fields.yaml"
 class UnitError(ValueError):
     """A conversion the engine will not do.
 
-    `reason` is the recorded explanation when the pair is one of the refusals
-    the browser also explains (OF-COR-001 §17 Rule 2), and None when the
-    refusal is plain dimensional analysis.
+    `reason` is the recorded explanation when the pair is one of the refusals the
+    browser also explains, and None when the refusal is plain dimensional analysis.
     """
 
     def __init__(self, message: str, reason: str | None = None) -> None:
@@ -59,9 +57,9 @@ class UnitError(ValueError):
 def tables(path: str | None = None) -> dict[str, Any]:
     """The unit tables and the record fields.
 
-    With no path, the schema files this package ships. A path names a JSON
-    file holding `units` and `ontology` (a list of fields) in one, which is
-    how a test hands the engine a table of its own.
+    With no path, the schema files this package ships. A path names a JSON file holding
+    `units` and `ontology` (a list of fields) in one, which is how a test hands the
+    engine its own table.
     """
     if path:
         raw = json.loads(Path(path).read_text())
@@ -103,22 +101,22 @@ _WS = re.compile(r"\s+")
 
 # Grams per gram with each gram labelled by what it weighs: g EtOH/g glucose,
 # gx/g, gDW gglucose⁻¹, g biomass [g glucose]⁻¹. The browser's
-# LABELLED_MASS_RATIO in src/engine/units.ts, pattern for pattern; read
-# against the stripped spelling, after every key has missed.
-# A label joined to its gram never completes a unit word: 'gal', 'gallon',
-# 'gmol' and 'gpm' are units of their own, so 'g/gal' is no yield (bug hunt
-# H3-08) and normalises to nothing, as 'g/furlong' does.
+# LABELLED_MASS_RATIO in src/engine/units.ts, pattern for pattern; read against
+# the stripped spelling, after every key has missed. A label joined to its gram
+# never completes a unit word: 'gal', 'gallon', 'gmol' and 'gpm' are their own
+# units, so 'g/gal' is no yield (bug hunt H3-08) and normalises to nothing, as
+# 'g/furlong' does.
 _LABELLED_GRAM = r"g(?!(?:al(?:lon)?s?|mol|pm)(?![a-z]))(?:\s*[a-z]+)?"
 LABELLED_MASS_RATIO = (
     re.compile(rf"^{_LABELLED_GRAM}\s*/\s*{_LABELLED_GRAM}$"),
     re.compile(rf"^{_LABELLED_GRAM}(?:\s*\[\s*|\s+){_LABELLED_GRAM}\s*\]?\s*-1$"),
 )
 
-# A spelling's letter case carries an SI prefix or symbol where a run of one
-# or two letters starts with M, G, T, P or S: Mg is a megagram, ML a
-# megalitre, S a siemens, G a giga (bug hunt H3-07). The case-blind steps
-# never fold such a run onto a lower-case key, and the spelling normalises to
-# nothing; a lone M is the molar the aliases read. The browser's CASE_CARRIES.
+# A spelling's letter case has an SI prefix or symbol where a run of one or two
+# letters starts with M, G, T, P or S: Mg is a megagram, ML a megalitre, S a
+# siemens, G a giga (bug hunt H3-07). The case-blind steps never fold such a
+# run onto a lower-case key, and the spelling normalises to nothing; a lone M
+# is the molar the aliases read. The browser's CASE_CARRIES.
 _CASE_CARRIES = re.compile(r"(?<![A-Za-zµ])(?!M(?![A-Za-z]))[MGTPS][A-Za-z]?(?![A-Za-z])")
 # Greek small mu (U+03BC) is the micro sign (U+00B5) every key and alias is
 # spelled with (bug hunt H3-16); folded before any lookup, as in the browser.
@@ -134,15 +132,14 @@ def _strip(s: str) -> str:
 def normalize(raw: str) -> str | None:
     """The table key for a unit as somebody wrote it, or None.
 
-    Five attempts, in the browser's order: the exact key; the alias as typed;
-    the alias lower-cased; a superscript-blind, middot-blind, case-blind
-    comparison against every key; and last, grams per gram with each gram
-    labelled (LABELLED_MASS_RATIO). The order matters — 'mm' is a
-    key (millimetres) and is found first, while 'mM' misses the key, misses
-    the alias as typed, and reaches millimolar through the lower-cased alias.
-    Greek mu reads as the micro sign first, and a spelling whose case carries
-    an SI prefix or symbol ('Mg', 'ML', 'S') stops before the case-blind
-    steps (`_CASE_CARRIES`).
+    Five attempts, in the browser's order: the exact key; the alias as typed; the alias
+    lower-cased; a superscript-blind, middot-blind, case-blind comparison against every
+    key; and last, grams per gram with each gram labelled (LABELLED_MASS_RATIO). The
+    order matters — 'mm' is a key (millimetres) and is found first, while 'mM' misses
+    the key, misses the alias as typed, and reaches millimolar through the lower-cased
+    alias. Greek mu reads as the micro sign first, and a spelling whose case has an SI
+    prefix or symbol ('Mg', 'ML', 'S') stops before the case-blind steps
+    (`_CASE_CARRIES`).
     """
     t = raw.strip().replace(*_MU)
     table = tables()["table"]

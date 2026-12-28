@@ -1,4 +1,4 @@
-// What stands on the glass while the service is asked for a view: the thing it is of, and the way to stay where one is.
+// What is on the glass while the service is asked for a view: the thing it is of, and the way to stay where one is.
 import { useRef } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useReturnedFocus } from '../keepFocus';

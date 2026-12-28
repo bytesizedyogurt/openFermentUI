@@ -1,5 +1,5 @@
-// What a utility loop's drawing holds beside its units and its lines: its load, what each header carries, and what the
-// drawing rests on. Every reading here is a value that can be traced; loopSays.ts says which stand and where.
+// What a utility loop's drawing holds alongside its units and its lines: its load, what each header carries, and what
+// the drawing depends on. Every reading here is a value that can be traced; loopSays.ts says which stand and where.
 import { memo } from 'react';
 import { cx } from '@/components/ui';
 import { PinMark } from './Drawing';

@@ -10,7 +10,7 @@
 import type { components } from '@/api/types.gen';
 import { lastProject, rememberProject } from './durable';
 
-/** A project the service holds (`GET /api/projects`): its id, name and description, and who made it and when. */
+/** A project the service has (`GET /api/projects`): its id, name and description, and who made it and when. */
 export type Project = components['schemas']['Project'];
 
 export const PROJECT_HEADER = 'X-OpenFerment-Project';
@@ -53,10 +53,10 @@ const UNSCOPED = ['/api/health', '/api/projects', '/api/places'];
 
 // A page whose project is not the one this browser remembers learns from the
 // project list (the store's loadProjects) which one it acts in: the address's
-// when the service holds it, else the one remembered, else the only one held.
-// Its first calls wait for that, so a screen that asks the service as it
-// mounts names the project the page settles on. The remembered project, or a
-// run outside a browser, settles at once.
+// when the service has it, else the one remembered, else the only one held. Its
+// first calls wait for that, so a screen that asks the service as it mounts names
+// the project the page settles on. The remembered project, or a run outside a
+// browser, settles at once.
 let settle: () => void = () => {};
 const settled: Promise<void> =
   (open !== null && open === remembered) || typeof window === 'undefined'
@@ -75,7 +75,7 @@ export function openProjectId(): string | null {
 
 /**
  * Open `id` (null closes it) and remember it in this browser. A project the page settled on by itself, the only one
- * the service holds, is opened with `remember` false: what a browser goes on with is a project someone opened in it.
+ * the service has, is opened with `remember` false: what a browser goes on with is a project someone opened in it.
  */
 export function setOpenProjectId(id: string | null, remember = true): void {
   open = id;

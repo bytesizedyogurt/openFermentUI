@@ -1,13 +1,13 @@
-// The strain catalogue (OF-DES-001 §8.9) — geneOS's Hosts view since
-// OF-BLD-011 §7.3, because choosing a chassis is a genetic design decision
-// rather than a reactor one. An honest account of how much of the corpus
-// actually stands behind each strain: each card counts its papers, verified
-// records, protocols and scenarios, and says plainly when a class is empty.
+// The strain catalogue — geneOS's Hosts view, because choosing a chassis is a
+// genetic design decision rather than a reactor one. An honest account of how
+// much of the corpus actually is behind each strain: each card counts its
+// papers, verified records, protocols and scenarios, and says plainly when a
+// class is empty.
 //
 // The catalogue is the project's strain catalogue, which the store reads
-// through lib/catalogues.ts (alpha 2.2 E.9): each card names a strain as its
-// entry does, its species, its name, the other names papers give it and its
-// note, and a strain is kept on the Catalogues screen.
+// through lib/catalogues.ts: each card names a strain as its entry does, its
+// species, its name, the other names papers give it and its note, and a strain
+// is saved on the Catalogues screen.
 import { useMemo, useState } from 'react';
 import { ArrowRight, ClipboardList, FlaskConical, LineChart, BookOpen, ShieldCheck } from 'lucide-react';
 import type { Strain } from '@/lib/catalogues';
@@ -340,7 +340,7 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
             <EmptyState
               icon={<FlaskConical size={22} />}
               title="No strain is on file yet"
-              body="The project's strain catalogue holds no strain yet. Each strain kept there gets a card here, counting the papers, records, protocols and scenarios that stand behind it."
+              body="This project's strain catalogue is empty. Each strain you add gets a card here, with counts of its papers, records, protocols and scenarios."
               action={<LinkButton to="/catalogues">Keep a strain on the Catalogues screen</LinkButton>}
             />
           </Card>

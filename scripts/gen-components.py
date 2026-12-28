@@ -1,8 +1,8 @@
-"""`pnpm gen:components`: write COMPONENTS.md from the package map (execution prompt §7.2,
-§10 stage 8.3). The map is the one `core/tests/test_boundaries.py` enforces: what each package
-may import, what it must never import, and each documented exception with its reason. What a
-package and a module own is the first paragraph of its own docstring; the client's folders are
-listed from `src/`. `--check` writes nothing and fails when the file differs from the map."""
+"""`pnpm gen:components`: write COMPONENTS.md from the package map. The map is the one
+`core/tests/test_boundaries.py` enforces: what each package may import, what it must never
+import, and each documented exception with its reason. What a package and a module own is the
+first paragraph of its own docstring; the client's folders are listed from `src/`. `--check`
+writes nothing and fails when the file differs from the map."""
 from __future__ import annotations
 
 import ast

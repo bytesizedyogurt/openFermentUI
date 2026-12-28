@@ -22,17 +22,17 @@ from typing import Any
 # more, up to MAX_TOKENS, as the question's budget has left to pay for
 # (postdoc_agent._turn_tokens). Alpha 2.1 raised the ceiling from 8,000: asked
 # on Opus at effort high which of a project's 22 documents report an ethanol
-# titre, the answer ran out of room after 17 tool calls
-# (docs/reports/live-questions-2026-11.md). A turn pays for what it writes.
+# titre, the answer ran out of room after 17 tool calls. A turn pays for what
+# it writes.
 MIN_TOKENS = 8000
 MAX_TOKENS = 32000
 # The ceiling by the plan route's effort, where the effort thinks past
 # MAX_TOKENS. Alpha 2.2 F.2g: asked on Opus at effort max, each of four
 # questions spent its 24 tool calls and the answer then ran out of room at
-# 32,000 tokens, its thinking spending the turn (ADR-008, Implementation 16).
-# At max a turn may write 128,000 tokens, the output ceiling of every model
-# the routes name (Opus 5.5, Sonnet 5.5 and Haiku 5.5, a streamed call);
-# the question's budget still bounds each turn (postdoc_agent._turn_tokens).
+# 32,000 tokens, its thinking spending the turn (ADR-008). At max a turn may
+# write 128,000 tokens, the output ceiling of every model the routes name (Opus
+# 5.5, Sonnet 5.5 and Haiku 5.5, a streamed call); the question's budget still
+# bounds each turn (postdoc_agent._turn_tokens).
 ROOM = {"xhigh": 64_000, "max": 128_000}
 
 
@@ -150,7 +150,7 @@ TOOL = {
 
 
 def evidence_payload(records: list[dict[str, Any]], papers) -> list[dict[str, Any]]:
-    """Records as structured JSON, not prose (§6).
+    """Records as structured JSON, not prose.
 
     Trimmed to what a claim needs. The BM25 score and matched terms are dropped:
     they are retrieval diagnostics, and handing the model its own ranking invites
@@ -165,9 +165,9 @@ def evidence_payload(records: list[dict[str, Any]], papers) -> list[dict[str, An
                 "paperId": r["paperId"],
                 "paperTitle": paper.get("title"),
                 "year": paper.get("year"),
-                # Whether the section text is the document's own: every
-                # document the project holds is full text (intake.py), and the
-                # model is told which it has.
+                # Whether the section text is the document's own: every document
+                # the project has is full text (intake.py), and the model is
+                # told which it has.
                 "textSource": paper.get("textSource"),
                 "measurement": r.get("fieldLabel"),
                 "value": r.get("value"),

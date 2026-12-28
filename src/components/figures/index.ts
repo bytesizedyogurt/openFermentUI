@@ -1,5 +1,5 @@
-// The figure system (OF-BLD-014 E.8). Every chart this build adds is made
-// from these; `pnpm check:figures` holds the grammar.
+// The figure system. Every chart this build adds is made from these; `pnpm
+// check:figures` holds the grammar.
 export { ENCODING, NEVER_EVIDENCE, pointKey, type MarkStyle } from './encoding';
 export { FigureFrame, Mark, EncodingLegend, lineStroke, type FigureTable } from './FigureFrame';
 export { EvidenceStrip, stripPoints, median, type EvidenceStripProps, type StripRule } from './EvidenceStrip';

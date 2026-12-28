@@ -1,7 +1,7 @@
-// Protocol library (OF-DES-001 §8.10) — a filterable card grid over the
-// store's protocols, with a table view for scanning. Filter state lives in
-// this screen rather than inside DataTable, so switching between card and
-// table view preserves exactly what the user has narrowed to.
+// Protocol library — a filterable card grid over the store's protocols, with a
+// table view for scanning. Filter state lives in this screen rather than
+// inside DataTable, so switching between card and table view preserves exactly
+// what the user has narrowed to.
 import { useMemo, useState } from 'react';
 import {
   Beaker,
@@ -150,9 +150,8 @@ export function capabilityReason(key: CapabilityKey, c: Capabilities): string {
 // ── Derived provenance ─────────────────────────────────────────────────
 
 /**
- * The strongest provenance among a set of cited records and papers. Anything
- * citing nothing at all has no literature ancestry, so it falls to 'assumed' —
- * modeled, not measured — and gets the dashed tick (§20).
+ * The strongest provenance among a set of cited records and papers. Anything citing nothing at all has no literature
+ * ancestry, so it falls to 'assumed' — modeled, not measured — and gets the dashed tick.
  */
 export function provenanceFromRefs(
   recordIds: Iterable<string>,
@@ -405,7 +404,7 @@ function ProtocolCard({ row, strains }: { row: ProtoRow; strains: Strain[] }) {
 
 // ── Begin a protocol (ADR-017) ─────────────────────────────────────────
 
-/** A protocol's id, as the service holds one: a letter or a digit first, then letters, digits, '.', '_' or '-'. */
+/** A protocol's id, as the service has one: a letter or a digit first, then letters, digits, '.', '_' or '-'. */
 const PROTOCOL_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 
 /**
@@ -1029,7 +1028,7 @@ export default function Protocols() {
               onOpen={(r) => navigate(`/runbooks/protocols/${r.protocol.id}`)}
               searchOf={undefined}
               exportName="openferment-protocols"
-              exportNote="CSV exports carry the corpus disclosure header, which states what each provenance class means. Capability columns are computed from protocol content."
+              exportNote="CSV exports start with a header that explains each provenance class. Capability columns are computed from protocol content."
               emptyTitle="Nothing matches these filters"
               emptyBody="Clear a filter above to widen the view."
               maxHeight="calc(100vh - 300px)"

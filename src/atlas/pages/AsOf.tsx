@@ -1,4 +1,4 @@
-// A case as it stood on a day: the days its documents came out on a line, a hand that moves along it, and what each part of
+// A case as it was on a day: the days its documents came out on a line, a hand that moves along it, and what each part of
 // the page holds back.
 import { ChevronLeft, ChevronRight, Clock, Link2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -93,9 +93,9 @@ function Control({ documents, day, asked }: { documents: Document[]; day: string
         )}
       </div>
       <p className="ch-soft" data-testid="asof-count">
-        {out.length} of {plural(documents.length, 'document')} had come out{undated ? `, and ${undated} ${undated === 1 ? 'carries' : 'carry'} no date` : ''}.{last ? ` The newest then: ${last.title}, ${dateWord(last.date)}.` : ''}
+        {out.length} of {plural(documents.length, 'document')} had come out{undated ? `, and ${undated} ${undated === 1 ? 'has' : 'have'} no date` : ''}.{last ? ` The newest then: ${last.title}, ${dateWord(last.date)}.` : ''}
       </p>
-      {day && <p className="ch-soft">What came later is held back until you ask for it. The ground, the process board and the general model stay as they are today.</p>}
+      {day && <p className="ch-soft">Later information is hidden until you ask for it. The map, the process board and the general model stay as they are today.</p>}
     </section>
   );
 }
@@ -126,7 +126,7 @@ export function useAsked(): { day: string | null; ask: () => void } {
 /** Said on what a person opened, where it came out after the day. */
 export const After = ({ day, date, children }: { day: string; date: string | null; children?: ReactNode }) => (
   <p className="ch-supposes" data-testid="came-after">
-    <b>{date ? `It came out after ${dateWord(day)}.` : 'It rests on a page without a date.'}</b> {date ? `The newest thing it rests on is of ${dateWord(date)}.` : 'Nobody can say whether it stood on the day you chose.'} {children}
+    <b>{date ? `It came out after ${dateWord(day)}.` : 'It comes from a page without a date.'}</b> {date ? `Its newest source is dated ${dateWord(date)}.` : 'Nobody can say whether it stood on the day you chose.'} {children}
   </p>
 );
 /** A list as of the day, with what it holds back under it. */

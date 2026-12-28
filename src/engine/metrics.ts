@@ -1,6 +1,6 @@
-// Validation metrics (OF-DES-001 §8.8): P/R/F1 of an extractor run against the
-// values reviewers typed (a gold value or a correction), as witness.py scores
-// it, recomputed live from the service's run.
+// Validation metrics: P/R/F1 of an extractor run against the values reviewers
+// typed (a gold value or a correction), as witness.py scores it, recomputed
+// live from the service's run.
 import type { ExtractionRecord, RunOutput } from '@/lib/review';
 
 export interface FieldMetrics {

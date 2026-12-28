@@ -1,24 +1,21 @@
-"""The sheet of a flowsheet record: a kept SFF file as the workspace draws and
-reads it, from the record alone. Nothing here starts a worker or simulates.
+"""The sheet of a flowsheet record: a kept SFF file as the workspace draws and reads it, from the record only. Nothing
+here starts a worker or simulates.
 
-`sheet` reads a record's file, in either style it may be written in (SFF 0.2.4
-with one unit per quantity, SFF 0.0.3 with a unit beside each number), into
-units, streams, areas, recycles, a main route and every value the file states,
-each under a ref (docs/api/sff.md). For a file a run wrote it adds the run's
-outputs and says which values a scenario may set. `trace` (engine/sheet_trace.py)
-says where one value comes from, and `probe` (engine/sheet_probe.py) how two
-things on the sheet relate. The heating and cooling loops the units share are
-read by engine/sheet_loops.py, and engine/sheet_influence.py says whether one
-thing affected one value of a run. `resolve` reads any ref as a label, a value
-and the unit, stream or loop it stands on.
+`sheet` reads a record's file, in either style it may be written in (SFF 0.2.4 with one unit per quantity, SFF 0.0.3
+with a unit alongside each number), into units, streams, areas, recycles, a main route and every value the file
+states, each under a ref (docs/api/sff.md). For a file a run wrote it adds the run's outputs and says which values a
+scenario may set. `trace` (engine/sheet_trace.py) says where one value comes from, and `probe` (engine/sheet_probe.py)
+how two things on the sheet relate. The heating and cooling loops the units share are read by engine/sheet_loops.py,
+and engine/sheet_influence.py says whether one thing affected one value of a run. `resolve` reads any ref as a label,
+a value and the unit, stream or loop it is based on.
 
     GET /api/flowsheets/{id}/sheet
     GET /api/flowsheets/{id}/trace?ref=
     GET /api/flowsheets/{id}/probe?a=&b=
     GET /api/flowsheets/{id}/influence?of=&on=
 
-A record's file never changes under one hash, so what was read of it is kept
-in this process, keyed by the project, the record, the file's hash and the run.
+A record's file never changes under one hash, so what was read of it is saved in this process, keyed by the project,
+the record, the file's hash and the run.
 """
 from __future__ import annotations
 
@@ -47,12 +44,11 @@ from .sheet_symbols import symbol_of
 BOUNDARY = sff.BOUNDARY
 SITE = "site"
 KEPT = 24
-# How a sheet writes heat, for a reader who meets the numbers alone.
+# How a sheet writes heat, for a reader who meets the numbers only.
 SIGNS = ("A heat utility is written as the heat its agent gives the unit: positive when the unit takes heat, negative when it gives "
          "heat up. What heat integration saves is written with that sign turned round, and a file from another simulator may write amounts "
          "with no sign: the label says which way the heat goes. A heat duty is positive when heat is added to the process.")
-# The two spellings files use for one unit, brought to one for arithmetic alone;
-# a value keeps the file's own spelling.
+# The two spellings files use for one unit, brought to one for arithmetic only; a value keeps the file's own spelling.
 _SAME_UNIT = {"kg/h": "kg/hr", "kJ/h": "kJ/hr", "kmol/h": "kmol/hr", "m3/h": "m3/hr", "m^3/hr": "m3/hr",
               "$/kg": "USD/kg", "$/kWh": "USD/kWh", "ft2": "ft^2", "kW/m2/K": "kW/m^2/K"}
 # How many kJ/hr one of a unit of heat in a time is. Every duty is added up in kJ/hr; a value keeps the file's own unit.
@@ -72,7 +68,7 @@ _INPUT_LABELS = {"T": "Temperature", "P": "Pressure", "V": "Volume", "tau": "Res
                  "x_bot": "Light key in the bottoms", "V_wf": "Working share of the volume",
                  "kW_per_m3": "Agitation power per volume", "N_shells": "Shells", "N": "Number of vessels", "tau_0": "Cleaning and unloading time"}
 _RUN_LABELS = {
-    "price.solvedPrice": "Solved selling price", "price.packagePrice": "Product price the package holds",
+    "price.solvedPrice": "Solved selling price", "price.packagePrice": "Product price in the package",
     "price.IRR": "Internal rate of return", "price.sales": "Sales in a year", "price.material_cost": "Material cost in a year",
     "price.utility_cost": "Utility cost in a year", "price.installed_equipment_cost": "Installed equipment cost",
     "price.TCI": "Total capital investment", "price.FCI": "Fixed capital investment",
@@ -81,7 +77,7 @@ _RUN_LABELS = {
     "outputs.mespUsdPerKg": "Least selling price, per kg", "outputs.mespUsdPerGal": "Least selling price, per gallon",
     "outputs.ethanolKgPerH": "Ethanol product flow", "outputs.dryFeedKgPerH": "Dry feedstock flow",
     "outputs.ethanolKgPerKgDryFeed": "Ethanol yield on dry feedstock",
-    "outputs.ethanolDensityKgPerGal": "Ethanol density the package holds",
+    "outputs.ethanolDensityKgPerGal": "Ethanol density in the package",
 }
 _LEADING = ["price.solvedPrice", "outputs.ethanolKgPerH", "price.installed_equipment_cost", "price.TCI",
             "outputs.ethanolKgPerKgDryFeed", "outputs.dryFeedKgPerH", "price.feedstockKgPerH"]
@@ -90,13 +86,13 @@ _QUOTED = re.compile(r"'([^']*)'|\"([^\"]*)\"")
 
 
 class RefRefused(ValueError):
-    """The ref names nothing on this sheet, in words."""
+    """The ref names nothing on this sheet, with the reason."""
 
 
 @dataclass(frozen=True)
 class Resolved:
-    """What a ref names: its label, its value where it has one, and the unit,
-    stream or loop it stands on (None for a run's output that stands on none)."""
+    """What a ref names: its label, its value where it has one, and the unit, stream or loop it is based on (None for a
+    run's output that is based on none)."""
 
     ref: str
     label: str
@@ -223,7 +219,7 @@ class Unit:
     @property
     def network(self) -> bool:
         """Whether this is BioSTEAM's heat exchanger network, whose utilities are the new demand less the units' own
-        (hensmith/_heat_exchanger_network.py), so that a demand it takes away stands with the sign turned round."""
+        (hensmith/_heat_exchanger_network.py), so that a demand it takes away is with the sign turned round."""
         return self.cls == "HeatExchangerNetwork"
 
 
@@ -535,8 +531,8 @@ def _vapour_share(cls: str) -> str | None:
 
 
 def _counted(read: Read, u: Unit, key: str, value: Any, stated: str, param: ParameterSpec | None, *, bare: str) -> tuple[str, UnitBasis | None]:
-    """An input's unit and what it rests on: the file's own, else what BioSTEAM's source counts that class's input in
-    (workers/design_inputs.py) for a file BioSTEAM wrote, `bare` saying first what the file holds, else what the run's
+    """An input's unit and what it depends on: the file's own, else what BioSTEAM's source counts that class's input in
+    (workers/design_inputs.py) for a file BioSTEAM wrote, `bare` saying first what the file has, else what the run's
     list of parameters gives. A file another simulator wrote claims no unit it leaves out."""
     if stated:
         return stated, UnitBasis(source="file", words="The file writes this unit beside the value.")
@@ -549,7 +545,7 @@ def _counted(read: Read, u: Unit, key: str, value: Any, stated: str, param: Para
 
 def _impossible(read: Read, u: Unit, key: str, label: str, value: Any, unit: str) -> str | None:
     """What an input BioSTEAM was given would have to be, in words with its name, when no unit of its class can have the
-    value the record holds. A value in a unit the file states itself is held to nothing: the limits are in the engine's."""
+    value the record has. A value in a unit the file states itself is held to nothing: the limits are in the engine's."""
     n, known = number(value), design_inputs.held(key, u.cls)
     if n is None or not read.biosteam or unit != ((known.unit or "") if known is not None else unit):
         return None
@@ -568,7 +564,7 @@ def _cost_unit(read_doc: dict[str, Any]) -> tuple[str, str | None]:
 
 
 def _param_input(key: str) -> tuple[str, str] | None:
-    """The unit a run parameter stands on, and the input key it reads as."""
+    """The unit a run parameter is based on, and the input key it reads as."""
     head, _, rest = key.partition(".")
     if head not in ("unit", "rxn") or "." not in rest:
         return None
@@ -586,7 +582,7 @@ def _called(spec: ParameterSpec) -> ParameterSpec:
 def _heat_utility(read: Read, u: Unit, agent: str, n: float, unit: str, made: bool) -> tuple[str, str]:
     """One heating or cooling utility a file writes on a unit, taken into the unit's heat: its label and its note.
 
-    BioSTEAM writes the heat an agent gives a unit, under a sign, in either of the two fields, and what stands among the
+    BioSTEAM writes the heat an agent gives a unit, under a sign, in either of the two fields, and what is among the
     things a unit makes is zero or below. A positive number there is an amount given out, and in a file another simulator
     wrote a positive number for cooling among the things a unit uses is an amount used."""
     name, hot, why = humanised(agent), read.heating(agent), None
@@ -675,7 +671,8 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             if mass is not None:
                 read.molar_mass[c["id"]] = mass
 
-    # Two units may share an id. Each has its own place here, and the streams, which say the id alone, stand on the first.
+    # Two units may share an id. Each has its own place here, and the streams, which say the id only, are based on the
+    # first.
     raw_units = {i: u for i, u in enumerate(_list(doc.get("units"))) if isinstance(u, dict) and isinstance(u.get("id"), str)}
     taken, places = {u["id"] for u in raw_units.values()}, {}
     for i, u in raw_units.items():
@@ -931,7 +928,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
 
 
 def _per_gallon(price: object, density: object, gallon: object) -> bool:
-    """Whether a price for a gallon is the price for a kilogram again, through the density the run holds."""
+    """Whether a price for a gallon is the price for a kilogram again, through the density the run has."""
     held = [x for x in (price, density, gallon) if isinstance(x, (int, float)) and not isinstance(x, bool)]
     return len(held) == 3 and math.isclose(held[0] * held[1], held[2], rel_tol=1e-6)
 
@@ -989,7 +986,7 @@ def read(record_id: str, *, project_id: str) -> tuple[Read, str | None]:
     of the scenario its run was asked for by, which a person may change."""
     head = db.run(_head(project_id, record_id)) if "\0" not in record_id else None
     if head is None:
-        raise sff.FlowsheetNotFound(f"the project holds no flowsheet {record_id}")
+        raise sff.FlowsheetNotFound(f"this project has no flowsheet {record_id}")
     sha, run_id, body, title = head
     key = (project_id, record_id, sha, run_id or "", "run" if body else "", str((body or {}).get("scenarioId")))
     with _LOCK:
@@ -1011,8 +1008,8 @@ def read(record_id: str, *, project_id: str) -> tuple[Read, str | None]:
 
 
 def _split(rest: str, known: dict[str, Any]) -> tuple[str, str] | None:
-    """An id the sheet holds and what follows it, `rest` being `<id>[:<more>]`; an id may hold a colon,
-    so the longest one the sheet holds is taken."""
+    """An id the sheet has and what follows it, `rest` being `<id>[:<more>]`; an id may hold a colon, so the longest one
+    the sheet has is taken."""
     if rest in known:
         return rest, ""
     at = rest.rfind(":")
@@ -1024,7 +1021,7 @@ def _split(rest: str, known: dict[str, Any]) -> tuple[str, str] | None:
 
 
 def find(held: Read, ref: str) -> Resolved:
-    """What a ref names on this sheet; RefRefused in words when nothing does."""
+    """What a ref names on this sheet; RefRefused with a message when nothing does."""
     kind, _, rest = ref.partition(":")
     if kind == "unit":
         got = _split(rest, held.units)
@@ -1061,7 +1058,7 @@ def find(held: Read, ref: str) -> Resolved:
     if kind == "run":
         v = held.values.get(ref)
         if v is None:
-            raise RefRefused(f"no run output {rest!r} stands beside this record")
+            raise RefRefused(f"no run output {rest!r} is saved with this record")
         at = None
         if rest in ("price.solvedPrice", "price.packagePrice", "price.sales", "outputs.mespUsdPerKg", "outputs.mespUsdPerGal",
                     "outputs.ethanolKgPerH"):
@@ -1080,7 +1077,7 @@ def find(held: Read, ref: str) -> Resolved:
 
 
 def _find_loop(held: Read, ref: str, rest: str) -> Resolved:
-    """A loop, or one of its values. The flow through one unit stands on that unit."""
+    """A loop, or one of its values. The flow through one unit is on that unit."""
     got = _split(rest, held.loops)
     if got is None:
         raise RefRefused(f"the sheet has no heating or cooling loop {rest.partition(':')[0]!r}")
@@ -1103,7 +1100,7 @@ def sheet(record_id: str, *, project_id: str) -> FlowsheetSheet:
 
 
 def resolve(record_id: str, ref: str, *, project_id: str) -> Resolved:
-    """What a ref names on a kept record's sheet."""
+    """What a ref names on a saved record's sheet."""
     return find(read(record_id, project_id=project_id)[0], ref)
 
 

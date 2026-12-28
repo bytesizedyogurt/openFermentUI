@@ -1,6 +1,6 @@
-// A pointer and fingers on a view with a camera of its own: a drag moves it, two fingers magnify it, a press presses. The
-// frame round the view (SiteStage.tsx) hears the pinch, so an end is pushed through the same way as with a wheel. A drag let
-// go in motion coasts and slows, until a hand touches the view again.
+// A pointer and fingers on a view with its own camera: a drag moves it, two fingers magnify it, a press presses. The frame
+// round the view (SiteStage.tsx) hears the pinch, so an end is pushed through the same way as with a wheel. A drag let go in
+// motion coasts and slows, until a hand touches the view again.
 import { useEffect, useRef, type PointerEvent, type RefObject } from 'react';
 import { begins, Fingers } from '@/lib/gesture';
 import { coasted, frames, Speed, STANDS, still } from '@/lib/motion';
@@ -29,7 +29,7 @@ export function useFingers(box: RefObject<HTMLElement>, pan: (dx: number, dy: nu
   useEffect(() => {
     const el = box.current;
     el?.addEventListener('wheel', halt, { passive: true });
-    // A press anywhere, on a stop beside the drawing or with a key, is the hand's next word.
+    // A press anywhere, on a stop alongside the drawing or with a key, is the hand's next word.
     const kinds = ['pointerdown', 'keydown'] as const;
     kinds.forEach((k) => window.addEventListener(k, halt, { capture: true, passive: true }));
     return () => {

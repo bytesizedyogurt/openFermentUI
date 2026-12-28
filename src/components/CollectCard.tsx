@@ -1,11 +1,11 @@
 // Add to this project (ADR-002): a paper, a report or a strain entry by its
-// identifier, a file, or pasted text, collected into the open project's
-// corpus in Sci RAG Kit; and the documents the project holds.
+// identifier, a file, or pasted text, collected into the open project's corpus
+// in Sci RAG Kit; and the documents the project has.
 //
-// Every addition is signed with the person's name and kept
-// on the project's link with the reason given, so the list can say who
-// brought each document in and why. Not collected is shown as the service
-// said it, reason and all; nothing is retried behind the reader's back.
+// Every addition is signed with the person's name and saved on the project's
+// link with the reason given, so the list can say who brought each document in
+// and why. Not collected is shown as the service said it, reason and all;
+// nothing is retried behind the reader's back.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ClipboardPaste, FileUp, Link2, Loader2 } from 'lucide-react';
 import { useStore } from '@/store';
@@ -43,7 +43,7 @@ function said(e: unknown): string {
   return e instanceof IntakeDown ? `${e.message} ${e.remedy}` : String(e instanceof Error ? e.message : e);
 }
 
-/** How many of the project's documents this card lists, newest first: the column beside it lists them all. */
+/** How many of the project's documents this card lists, newest first: the column alongside it lists them all. */
 const NEWEST = 5;
 
 export function CollectCard() {

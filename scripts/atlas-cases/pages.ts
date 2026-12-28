@@ -85,7 +85,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       for (const s of SITES) need((await faint(page, s.id)) !== names.includes(s.name), `${words}: ${s.name} is ${names.includes(s.name) ? 'faint' : 'lit'} on the map`);
       said.push(words);
     }
-    // By the keyboard alone: down, Enter, and the search is spent.
+    // By the keyboard only: down, Enter, and the search is spent.
     await field.fill('sugarcane');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
@@ -196,7 +196,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         for (const [side, site] of [a, b].entries()) {
           need(of('Operator')!.cells[side].words.includes(`as of ${dateWord(site.operator.asOf)}`), `${site.name}: no date for its operator`);
           const state = site.facts.find((f) => f.state);
-          need(of('State of the unit')!.cells[side].words.includes(state ? state.state! : 'Nothing given in the documents read'), `${site.name}: its state is missing`);
+          need(of('State of the unit')!.cells[side].words.includes(state ? state.state! : 'Not stated in the documents read'), `${site.name}: its state is missing`);
         }
         for (const [w, h] of [[1024, 640], [390, 844], [1280, 800]]) {
           await page.setViewportSize({ width: w, height: h });
@@ -440,7 +440,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'the map and a study say that the service is out of reach as it goes, keep what they show, and stop saying it as it returns';
   },
 
-  /** The ways back that stand on a page, and the two zoom buttons, each pressed. */
+  /** The ways back that are on a page, and the two zoom buttons, each pressed. */
   async 'ways-back'(page) {
     await onMap(page);
     const k = () => t(page, 'atlas-map').evaluate((e) => Number((e as HTMLElement).dataset.cam!.split(',')[2]));

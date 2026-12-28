@@ -210,7 +210,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
 
   'touch-holds': async (page) => {
-    // Two fingers that come to rest on the glass still hold the view between the two, and it goes to an end as they leave.
+    // Two fingers that come to depend on the glass still hold the view between the two, and it goes to an end as they
+    // leave.
     const p = await overStep(page);
     const cdp = await page.context().newCDPSession(page);
     const points = (d: number) => [{ x: p.x - d, y: p.y, id: 0 }, { x: p.x + d, y: p.y, id: 1 }];
@@ -374,7 +375,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
 
   'no-blank': async (page) => {
     await built(page, 'corn');
-    // On the way down some view with words or a drawing in it stands on the glass in every frame.
+    // On the way down some view with words or a drawing in it is on the glass in every frame.
     await open(page, '/site/jewell/board');
     await page.locator(FERMENT).waitFor();
     await watch(page, `() => Math.max(0, ...[...document.querySelectorAll('.st-view')].map((v) => (v.innerText.trim().length > 20 || v.querySelector('svg, canvas') ? Number(getComputedStyle(v).opacity) : 0)))`);

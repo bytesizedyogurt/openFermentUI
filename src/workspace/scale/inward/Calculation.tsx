@@ -21,7 +21,7 @@ interface Value {
   text: string | null;
 }
 
-/** What a value rests on, once it is asked for. */
+/** What a value depends on, once it is asked for. */
 interface Behind {
   relation: string | null;
   /** The relation with its numbers in place, and how it closes on the recorded value. */
@@ -35,11 +35,11 @@ interface Behind {
 /** One word each, said in full where the value opens. */
 const STANDS: Record<Value['standing'], string> = { derived: 'checked', recorded: 'recorded', solved: 'solved', given: 'input', listed: '' };
 const ENDS: Record<Value['standing'], string> = {
-  derived: 'The record gives nothing further behind this value.',
-  recorded: 'The simulator recorded this value. The record gives nothing further behind it.',
-  solved: 'The simulator solved for this value. The record gives nothing further behind it.',
+  derived: 'The record has nothing more about this value.',
+  recorded: 'The simulator recorded this value. The record has nothing more about it.',
+  solved: 'The simulator solved for this value. The record has nothing more about it.',
   given: 'An input to the run. The path ends here.',
-  listed: 'The relation takes this one as it stands. The path ends here.',
+  listed: 'The relation uses this value directly. The path ends here.',
 };
 
 const [CARD, CARD_H, SPACE] = [218, 50, 9];
@@ -101,7 +101,7 @@ export function Calculation(p: Schematic) {
     const trace = t && typeof t !== 'string' ? t : null;
     let values = edges.filter((e) => e.target === v.id).flatMap((e) => nodes.get(str(e.source) ?? '') ?? []);
     if (!values.length && trace) values = trace.contributors.map((c, i) => nodes.get(c.ref ?? '') ?? { id: c.ref ?? `${v.id}|${c.label}|${i}`, ref: c.ref, label: c.label, value: c.value, unit: c.unit, standing: 'listed', text: null });
-    // A value the file states once may stand behind itself under its own name.
+    // A value the file states once may be behind itself under its own name.
     values = values.filter((x) => x.id !== v.id && !(x.standing === 'listed' && same(x, v)));
     const signs = new Map<string, 1 | -1>();
     const terms = trace ? termsOf(trace) : null;
@@ -138,7 +138,7 @@ export function Calculation(p: Schematic) {
     return wrap(reading ? 'Reading the record.' : (c.behind?.ends ?? ENDS[v.standing]), 12, CARD - 22, 6);
   };
 
-  // As many levels as stay legible stand on the glass, the deepest among them; the values before them make a trail.
+  // As many levels as stay legible are on the glass, the deepest among them; the values before them make a trail.
   const { w, h } = p.size;
   const widthFrom = (b: number) => CARD + (columns.length - 1 - b) * LEVEL;
   let base = 0;
@@ -154,7 +154,7 @@ export function Calculation(p: Schematic) {
   const k = Math.max(0.55, Math.min(1.2, w / width, (h - over) / Math.max(...shown.map(tallOf))));
   const [W, H] = [w / k, (h - over) / k];
   const right = Math.min(W, (W + width) / 2);
-  // Each column stands round the value it opened from. `ys` is the middle of a card's own two lines, where the lines meet it.
+  // Each column is around the value it opened from. `ys` is the middle of a card's own two lines, where the lines meet it.
   const places = shown.reduce<{ x: number; ys: number[] }[]>((done, c, i) => {
     const from = done[i - 1];
     const mid = from ? from.ys[shown[i - 1].values.indexOf(shown[i - 1].open!)] : H * 0.46;

@@ -20,10 +20,9 @@ draft is refused whole, never repaired, when:
   steps       a named step does not exist, or none of them needs the skill
   skill       the skill is not one Guild holds
 
-Every scenario and every session is a row of the project's `practice_scenarios`
-and `practice_sessions` (ADR-001). A session holds a person's own words: the
-file it was kept in never entered git, and the row stays in the project's
-database.
+Every scenario and every session is a row of the project's `practice_scenarios` and
+`practice_sessions` (ADR-001). A session has a person's own words: the file it was saved
+in never entered git, and the row stays in the project's database.
 """
 from __future__ import annotations
 
@@ -71,8 +70,8 @@ DRAFT_TOKENS = 8000
 MARKER = re.compile(r"\[v(\d+)\]")
 
 # What validate.find_number lets through and a bench conversation reaches for:
-# a pH written as an identifier (pH7, pH-7), a dilution or magnification
-# (x10, ×10), and multiplying words. Checked here, beside find_number, so
+# a pH written as an identifier (pH7, pH-7), a dilution or magnification (x10,
+# ×10), and multiplying words. Checked here, alongside find_number, so
 # Postdoc's claims keep the validator they were tuned against.
 PRACTICE_QUANTITY = re.compile(
     r"(?<![A-Za-z])(?:pH\s*-?\s*\d|[x×]\s?\d|double[sd]?|triple[sd]?|quadruple[sd]?|halve[sd]?|single)(?![a-z])",
@@ -83,9 +82,9 @@ PRACTICE_QUANTITY = re.compile(
 class PracticeRefused(ValueError):
     """What the model wrote was discarded, and `rule` says why.
 
-    `why` goes to the browser and never quotes what the model wrote: a
-    refusal that repeated a number the model invented would put it on screen
-    after all. `detail` names it, for the service's log alone."""
+    `why` goes to the browser and never quotes what the model wrote: a refusal that
+    repeated a number the model invented would put it on screen after all. `detail`
+    names it, for the service's log only."""
 
     def __init__(self, rule: str, why: str, usage: Usage | None = None, detail: str | None = None):
         assert rule in RULES, rule
@@ -111,9 +110,9 @@ Ask = Callable[..., llm.Result]
 # ── the store ──────────────────────────────────────────────────────────
 #
 # A session's answer and the tutor's reply are written under the project's
-# practice lock (`db.lock`), which stands where the file's write lock stood.
-# No model call runs while it is held: a draft and a tutor's turn are asked
-# first, and only what passed is written.
+# practice lock (`db.lock`), which is where the file's write lock stood. No
+# model call runs while it is held: a draft and a tutor's turn are asked first,
+# and only what passed is written.
 
 
 def _body(model: PracticeScenario | PracticeSession) -> dict[str, Any]:
@@ -179,7 +178,7 @@ async def _keep_answer(
 
 
 async def _keep_link(pid: str, held: PracticeSession) -> None:
-    """The ledger entry's id on a session the project holds."""
+    """The ledger entry's id on a session the project has."""
     async with db.session() as s:
         await db.lock(s, "practice", pid)
         if await rows.body(s, t.practice_sessions, pid, held.id, for_update=True) is not None:
@@ -323,7 +322,7 @@ def check_text(field: str, text: str, evidence: int, usage: Usage | None = None)
     if hit:
         raise PracticeRefused(
             "quantity",
-            f"the {field} states a number of its own; a value reaches the trainee through the evidence pane",
+            f"the {field} states a number of its own; show values in the evidence pane instead",
             usage,
             detail=f"the {field} says {hit!r}",
         )
@@ -369,9 +368,9 @@ def validate_draft(
         raise PracticeRefused("shape", "a draft needs a title, a situation and a prompt", usage)
     cited = raw.get("evidence") or []
     if not cited:
-        raise PracticeRefused("shape", "the evidence pane is empty; a scenario shows what it rests on", usage)
+        raise PracticeRefused("shape", "the evidence pane is empty. Add the evidence the scenario uses", usage)
     if len(cited) > MAX_EVIDENCE:
-        raise PracticeRefused("shape", f"the evidence pane holds more than {MAX_EVIDENCE} items", usage)
+        raise PracticeRefused("shape", f"the evidence pane has more than {MAX_EVIDENCE} items", usage)
     refs = [str(c.get("ref") or "") for c in cited]
     if len(set(refs)) != len(refs):
         raise PracticeRefused("shape", "a source is cited twice in the evidence pane", usage)
@@ -484,7 +483,7 @@ DRAFT_SCHEMA: dict[str, Any] = {
 def _skill(skill_id: str) -> dict[str, Any]:
     known = guild.skills()
     if skill_id not in known:
-        raise PracticeRefused("skill", f"{skill_id!r} is not a skill Guild holds (none ship with alpha 2.0)")
+        raise PracticeRefused("skill", f"{skill_id!r} is not in this project's skill catalogue. Add it on the Catalogues screen")
     return known[skill_id]
 
 
@@ -536,7 +535,7 @@ def draft(request: PracticeDraftRequest, *, ask: Ask | None = None) -> PracticeS
     return scenario
 
 
-# ── the tutor (§4.2) ───────────────────────────────────────────────────
+# ── the tutor ───────────────────────────────────────────────────
 #
 # A session is held here, turn by turn: the trainee's answer and the tutor's
 # reply are kept together or not at all. A reply is refused, and the answer
@@ -628,7 +627,7 @@ def _learner(person_id: str | None) -> None:
         return
     p = next((x for x in guild.read().people if x.id == person_id), None)
     if p is None or not p.active or p.role == "auditor":
-        raise PracticeRefused("session", f"{person_id!r} is not an active person on Guild's ledger who can hold skills")
+        raise PracticeRefused("session", f"{person_id!r} is not an active person on Guild's ledger who can have skills")
 
 
 def _tutor_payload(sc: PracticeScenario, held: PracticeSession, answer: str, last: bool) -> str:
@@ -693,10 +692,10 @@ def validate_turn(
 
 
 def _record(held: PracticeSession, sc: PracticeScenario) -> str | None:
-    """Practice on the learner's ledger, when there is a learner. The id of the
-    entry, or None when there is none or the ledger could not take it. An
-    entry already standing on this session is the entry: the session was
-    written, and its link to the entry lost, before the ledger was asked."""
+    """Practice on the learner's ledger, when there is a learner. The id of the entry, or
+    None when there is none or the ledger could not take it. An entry already based on
+    this session is the entry: the session was written, and its link to the entry lost,
+    before the ledger was asked."""
     if held.personId is None or held.closedAt is None:
         return None
     standing = next(
@@ -738,8 +737,8 @@ def _link(held: PracticeSession, sc: PracticeScenario) -> PracticeSession:
 
 
 def record(session_id: str) -> PracticeSession:
-    """Ask the ledger again for a closed session it has no entry for. Asking
-    twice leaves one entry: the ledger keeps one per session."""
+    """Ask the ledger again for a closed session it has no entry for. Asking twice leaves
+    one entry: the ledger stores one per session."""
     held = session(session_id)
     if held is None:
         raise PracticeRefused("session", f"{session_id!r} is not a practice session")

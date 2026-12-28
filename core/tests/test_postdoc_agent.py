@@ -1,4 +1,4 @@
-"""Postdoc's bounded loop (OF-BLD-014 §5.2), offline.
+"""Postdoc's bounded loop, offline.
 
 The model is a stand-in scripted as a list of turns; the pool is test_tools'
 stand-in fixture, and the passages are STAND-IN text built here, not a
@@ -39,9 +39,9 @@ def passages_found(monkeypatch):
 
 
 class Script:
-    """A stand-in for `llm.converse`: each call takes the next entry. An entry
-    is a list of tool calls (name, input), a final plan (a dict), or an
-    exception to raise. Every call's arguments are kept."""
+    """A stand-in for `llm.converse`: each call takes the next entry. An entry is a list of
+    tool calls (name, input), a final plan (a dict), or an exception to raise. Every call's
+    arguments are saved."""
 
     def __init__(self, *turns):
         self.turns = list(turns)
@@ -258,10 +258,9 @@ def test_wall_time_ends_the_loop(pool):  # noqa: F811
 
 @pytest.fixture()
 def two_models(monkeypatch):
-    """A chain of two rungs, whatever this machine's core/.env names. A
-    restart needs a second model to go to; a session whose primary and
-    fallback name one model would otherwise test no restart at all
-    (OF-BLD-016 §1.R)."""
+    """A chain of two rungs, whatever this machine's core/.env names. A restart needs a second
+    model to go to; a session whose primary and fallback name one model would otherwise test
+    no restart at all."""
     monkeypatch.setenv("OPENFERMENT_MODEL", llm.DEFAULT_PRIMARY)
     monkeypatch.setenv("OPENFERMENT_FALLBACK_MODEL", llm.DEFAULT_FALLBACK)
     chain = llm.chain("answer")
@@ -466,8 +465,8 @@ def test_a_follow_up_reads_only_the_last_few_turns(pool):  # noqa: F811
 
 
 def test_one_run_sweeps_first_offers_every_tool_and_opens_with_the_earlier_turns(pool):  # noqa: F811
-    """OF-BLD-016 §1.2: the merge keeps Phase 7's coverage pass and module
-    tools and the yeast tree's prior-turn opening, all three on one run."""
+    """The merge keeps Phase 7's coverage pass and module tools and the yeast tree's prior-turn
+    opening, all three on one run."""
     earlier = PriorTurn(question="Which hosts make ethanol?", claims=["Wild-type yeast ferments glucose to ethanol."])
     script = Script(plan(claim(support="unsupported")))
     out = postdoc_agent.ask("And which models sit on their pages?", converse=script,
@@ -490,7 +489,7 @@ def test_one_run_sweeps_first_offers_every_tool_and_opens_with_the_earlier_turns
     assert cmap["text"].startswith("COVERAGE MAP")
 
 
-# ── a flowsheet run is cited like any computed value (OF-BLD-019 §6.1) ──
+# ── a flowsheet run is cited like any computed value ──
 
 
 def _scenario_run(scenario_id: str):
@@ -505,7 +504,7 @@ def _scenario_run(scenario_id: str):
 
 def test_a_claim_citing_the_run_the_loops_stream_table_returned_is_kept_and_one_never_returned_is_dropped(
         proforma_store):  # noqa: F811
-    # Two scenario runs are kept; the loop reads one of them, and no tool returns the other.
+    # Two scenario runs are saved; the loop reads one of them, and no tool returns the other.
     aid = _scenario_run("sc-test-one").id
     other = _scenario_run("sc-test-two").id
     script = Script(
@@ -539,7 +538,7 @@ def test_a_claim_citing_a_run_stream_table_read_is_kept(proforma_store, monkeypa
     assert step.summary.startswith(f"Read the stream table of run {art.id} · ")
 
 
-# ── a simulation is cited by its artifact, never by its numbers (OF-BLD-020 §3.4) ──
+# ── a simulation is cited by its artifact, never by its numbers ──
 
 
 def test_a_stand_in_run_asks_for_a_simulation_cites_its_artifact_and_a_claim_stating_the_titre_is_dropped(
@@ -584,7 +583,7 @@ def test_the_prompt_says_a_simulations_numbers_are_read_from_its_artifact():
     assert "its artifact id" in rule
 
 
-# ── a train is built, run and cited by its artifact (OF-BLD-020 §5.4) ──
+# ── a train is built, run and cited by its artifact ──
 
 
 @pytest.fixture()
@@ -608,8 +607,8 @@ def train_inlet(tmp_path, monkeypatch):
 
 
 class Turns(Script):
-    """A Script whose entries may be functions of the conversation so far,
-    for ids a tool made during the run (a kept train's, its run's)."""
+    """A Script whose entries may be functions of the conversation so far, for ids a tool made
+    during the run (a saved train's, its run's)."""
 
     def __call__(self, **kw):
         if self.turns and callable(self.turns[0]):
@@ -665,9 +664,9 @@ def test_the_prompt_says_a_trains_numbers_are_read_from_its_artifact():
 
 
 def test_a_train_changed_between_two_runs_is_run_again_never_served_from_the_cache(train_inlet):
-    """The same input twice (run the train) after the train changed is a new
-    run of the train as it stands: pureos_build is never served from the
-    per-question cache (postdoc_agent.UNCACHED, OF-BLD-020 §5.4)."""
+    """The same input twice (run the train) after the train changed is a new run of the train
+    as it is: pureos_build is never served from the per-question cache
+    (postdoc_agent.UNCACHED)."""
     inlet, pool_ = train_inlet
     made: dict = {}
 
@@ -697,12 +696,11 @@ def test_a_train_changed_between_two_runs_is_run_again_never_served_from_the_cac
 
 
 def test_a_read_after_the_model_changed_its_train_reads_the_train_as_it_stands_now(train_inlet):
-    """OF-BLD-020 §5.R (finding 21): the store a question reads is read once
-    (`ToolContext.stores`, the coverage sweep before round one) and each read
-    is cached by its input, so a train the model changed, or a run it made,
-    read again in the same question came back as it stood before. A
-    successful pureos_build or pureos_write forgets what the reads cached of
-    the trains and the kept runs, so the next read reads them afresh."""
+    """The store a question reads is read once (`ToolContext.stores`, the coverage sweep before
+    round one) and each read is cached by its input, so a train the model changed, or a run
+    it made, read again in the same question came back as it was before. A successful
+    pureos_build or pureos_write forgets what the reads cached of the trains and the saved
+    runs, so the next read reads them afresh."""
     inlet, pool_ = train_inlet
     made: dict = {}
 

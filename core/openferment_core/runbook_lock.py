@@ -1,12 +1,10 @@
 """A runbook lock's digest, as the browser writes it (src/engine/lock.ts).
 
-A lock freezes a runbook's predictions and measures under a digest of
-them, so a later reader can tell whether what they read is what was frozen. The browser computes it in `runbookLockHash`; the
-service computes the same digest here, over the row as the project keeps
-it, so a runbook the service locks reads as intact on the runbook's page
-and a row sent after a lock can be checked against it (project_state.py).
-test_runbook_lock.py holds this port to digests the browser's own code
-wrote (`pnpm export:lock-fixtures`).
+A lock freezes a runbook's predictions and measures under a digest of them, so a later reader can tell whether what they read
+is what was frozen. The browser computes it in `runbookLockHash`; the service computes the same digest here, over the row as
+the project stores it, so a runbook the service locks reads as intact on the runbook's page and a row sent after a lock can
+be checked against it (project_state.py). test_runbook_lock.py holds this port to digests the browser's own code wrote (`pnpm
+export:lock-fixtures`).
 
 The digest is FNV-1a, 32 bits, twice: over the canonical text from offset
 2166136261, and over the text with its length appended from 2166136243,
@@ -26,7 +24,7 @@ from typing import Any
 # FNV-1a, 32 bits: lock.ts's two offsets and the prime.
 OFFSET, OFFSET_2, PRIME = 2166136261, 2166136243, 16777619
 # A prediction's fields the canonical form appends only when one of them is
-# present (OF-BLD-014 §9.1): a point with none serialises as it did before.
+# present: a point with none serialises as it did before.
 OPTIONAL = ("kind", "interval", "artifactId", "recordIds")
 
 
@@ -74,11 +72,10 @@ def _js(value: Any) -> str:
 
 
 def canonical(predictions: list[dict[str, Any]], schema: list[dict[str, Any]]) -> str:
-    """lock.ts's canonical text over the predictions and measures as the
-    row keeps them. A field the row leaves out and a field it keeps as null
-    differ where lock.ts tells `undefined` from `null` (the optional four);
-    elsewhere a field left out is written null, as JSON.stringify writes
-    `undefined` inside an array."""
+    """lock.ts's canonical text over the predictions and measures as the row stores them. A
+    field the row leaves out and a field it keeps as null differ where lock.ts tells
+    `undefined` from `null` (the optional four); elsewhere a field left out is written
+    null, as JSON.stringify writes `undefined` inside an array."""
     p = []
     for x in predictions:
         base = [x.get(k) for k in ("id", "label", "value", "unit", "confidence", "basis")]

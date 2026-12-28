@@ -1,18 +1,18 @@
-// The component architecture (OF-BLD-006 §2, with §2.2 reversed): the named
-// components in their layers, as Settings → Architecture shows them. The
-// package map of the code is COMPONENTS.md, written from the boundary rules.
+// The component architecture (with §2.2 reversed): the named components in their
+// layers, as Settings → Architecture shows them. The package map of the code is
+// COMPONENTS.md, written from the boundary rules.
 //
 // §2.2 SAID THE OPPOSITE AND WAS WRONG. It held that these names were for
-// building the system and that a user should see "Ask" rather than "Postdoc".
-// The users here are researchers who acquire domain vocabulary constantly and
-// will use this daily: a precise name learned once beats a generic one re-read
+// building the system and that a user should see "Ask" rather than "Postdoc". The
+// users here are researchers who acquire domain vocabulary constantly and will
+// use this daily: a precise name learned once beats a generic one re-read
 // forever. So the component names ARE the user-facing vocabulary, `surfacedAs`
 // now records where each one is read rather than what it hides behind, and
-// `src/data/nav.ts` carries the descriptors, aliases and redirects that make a
-// coined word learnable instead of hostile.
+// `src/data/nav.ts` has the descriptors, aliases and redirects that make a coined
+// word learnable instead of hostile.
 //
 // Attribution tags survive the reversal unchanged. Naming the surface you are
-// standing on and naming the component that did a particular piece of work are
+// based on and naming the component that did a particular piece of work are
 // different jobs, and `ComponentTag` still does the second one.
 import type { ComponentName } from '@/components/ComponentTag';
 
@@ -42,10 +42,10 @@ export interface ComponentDef {
   name: ComponentName;
   layer: ComponentLayer;
   /**
-   * Which destination owns this (OF-BLD-008 §8). A destination owns itself.
-   * Internal machinery — Audit, Witness, Common Seal, Deposition — is not a
-   * destination and names the one it lives inside, so that "where does this
-   * live" has an answer for every component.
+   * Which destination owns this. A destination owns itself. Internal machinery —
+   * Audit, Witness, Common Seal, Deposition — is not a destination and names the
+   * one it lives inside, so that "where does this live" has an answer for every
+   * component.
    */
   owner: Destination;
   /** Where the code is, or `[]` when the component is not built. */
@@ -77,7 +77,7 @@ export const LAYERS: { id: ComponentLayer; blurb: string }[] = [
   },
   {
     id: 'Keeping it honest',
-    blurb: 'The components whose job is to refuse. Nothing in this layer produces an answer; everything in it decides whether an answer may be used.',
+    blurb: 'The components that decide whether an answer may be used. They never produce one.',
   },
   {
     id: 'People and permissions',
@@ -94,8 +94,8 @@ export const COMPONENTS: ComponentDef[] = [
     name: 'Postdoc',
     owner: 'Postdoc',
     layer: 'The agent',
-    // OF-BLD-014 §3.4 — the tools its loop calls, and what it may cite.
-    // §5.2 — the bounded loop itself, and the validator its plan answers to.
+    // The tools its loop calls, and what it may cite. §5.2 — the bounded loop
+    // itself, and the validator its plan answers to.
     livesIn: [
       'src/lib/postdoc.ts',
       'src/screens/Postdoc.tsx',
@@ -103,8 +103,8 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/postdoc/',
       'core/openferment_core/llm.py',
       'core/openferment_core/validate.py',
-      // OF-BLD-015 §7.1–§7.4 — the module stores it sweeps and reads, the
-      // audit log its writes land in, and the proposals its gates make.
+      // The module stores it sweeps and reads, the audit log its writes land in,
+      // and the proposals its gates make.
       'core/openferment_core/module_stores.py',
       'core/openferment_core/tools/',
       'core/openferment_core/audit.py',
@@ -134,8 +134,8 @@ export const COMPONENTS: ComponentDef[] = [
     name: 'BioRepo',
     owner: 'BioRepo',
     layer: 'Evidence in',
-    // OF-BLD-012 §2.3 — one write function for a project's review decisions.
-    // OF-BLD-014 §3.2 — and what the service computed, kept and replayable.
+    // One write function for a project's review decisions. OF-BLD-014 §3.2 — and
+    // what the service computed, kept and replayable.
     livesIn: [
       'src/screens/BioRepo.tsx',
       'core/openferment_core/biorepo.py',
@@ -143,25 +143,24 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/artifacts.py',
       // Search over the project's documents (Sci RAG Kit, alpha 2.0 stage 3).
       'src/screens/BioRepoSearch.tsx',
-      // OF-BLD-014 §6.1 — one figure grammar for drawing evidence.
+      // One figure grammar for drawing evidence.
       'src/components/figures/',
     ],
     surfacedAs: 'the rail, /biorepo',
     role: 'The project\u2019s records and the decisions on them, what was computed from them, and search over its documents',
   },
   {
-    // alpha 2.2 E.8 — the catalogues screen over the project's catalogue rows.
+    // The catalogues screen over the project's catalogue rows.
     name: 'Catalogues',
     owner: 'Catalogues',
     layer: 'Evidence in',
     livesIn: ['src/screens/Catalogues.tsx', 'src/lib/catalogues.ts', 'core/openferment_core/catalogues.py'],
     surfacedAs: 'the rail, /catalogues',
-    role: 'The strains and their other names, the products, the skills and the lessons a project keeps, each entry in its keeper\u2019s name, read by geneOS, pureOS, ProtParam, Guild and Primer',
+    role: 'The strains and their other names, the products, the skills and the lessons in a project, each with the name of the person who saved it. geneOS, pureOS, ProtParam, Guild and Primer read them',
   },
   {
-    // OF-BLD-011 §2 — the first of the three stages. The strain catalogue and
-    // its pages moved here from fermOS, because choosing a chassis is a
-    // genetic design decision.
+    // The first of the three stages. The strain catalogue and its pages moved
+    // here from fermOS, because choosing a chassis is a genetic design decision.
     name: 'geneOS',
     owner: 'geneOS',
     layer: 'Computing',
@@ -169,7 +168,7 @@ export const COMPONENTS: ComponentDef[] = [
       'src/screens/GeneOS.tsx',
       'src/screens/Organisms.tsx',
       'src/screens/StrainPage.tsx',
-      // OF-BLD-014 §6.2–§6.4 — flux balance analysis on a shelf of published models.
+      // Flux balance analysis on a shelf of published models.
       'src/screens/GeneOSModel.tsx',
       'core/openferment_core/geneos.py',
       'core/openferment_core/workers/geneos_worker.py',
@@ -178,16 +177,16 @@ export const COMPONENTS: ComponentDef[] = [
     role: 'The organism as an engineered system — host, parts, pathway, model, strain design',
   },
   {
-    // OF-BLD-011 §3 — the reactor. The catalogue it used to hold went to
-    // geneOS. OF-BLD-014 Phase 7 built its kinetics from depositions;
-    // OF-BLD-020 Phase 3 its model families (operating mode) and §4.2 its
-    // transport and scale (the vessel on BioSTEAM); control is not built.
+    // The reactor. The catalogue it used to hold went to geneOS. OF-BLD-014 Phase
+    // 7 built its kinetics from depositions; OF-BLD-020 Phase 3 its model
+    // families (operating mode) and §4.2 its transport and scale (the vessel on
+    // BioSTEAM); control is not built.
     name: 'fermOS',
     owner: 'fermOS',
     layer: 'Computing',
-    // OF-BLD-014 Phase 7 — fits and forecasts from depositions; OF-BLD-020
-    // §3.3 — simulations of a model family, every parameter with its source;
-    // §4.2 — the vessel BioSTEAM designs for a kept simulation.
+    // Fits and forecasts from depositions; OF-BLD-020 §3.3 — simulations of a
+    // model family, every parameter with its source; §4.2 — the vessel BioSTEAM
+    // designs for a saved simulation.
     livesIn: [
       'src/screens/FermOS.tsx',
       'src/screens/FermOSForecast.tsx',
@@ -220,11 +219,11 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/flowsheets/',
     ],
     surfacedAs: 'the rail, /proforma',
-    role: 'Scenario economics on BioSTEAM: the library\u2019s plants and openFerment\u2019s flowsheets through one adapter, each run kept with its SFF file, and studies of scenarios, comparisons and runbooks',
+    role: 'Scenario economics on BioSTEAM: library plants and openFerment flowsheets, each run saved with its SFF file, and studies of scenarios, comparisons and runbooks',
   },
   {
-    // OF-BLD-020 §5 — trains of BioSTEAM's units (and the in-house ones it
-    // lacks), each parameter bound with its source, run in the Proforma worker.
+    // Trains of BioSTEAM's units (and the in-house ones it lacks), each parameter
+    // bound with its source, run in the Proforma worker.
     name: 'pureOS',
     owner: 'pureOS',
     layer: 'Computing',
@@ -239,10 +238,10 @@ export const COMPONENTS: ComponentDef[] = [
     role: 'Downstream — harvest, capture, polish, recovery: a train of units, each parameter with its source',
   },
   {
-    // §3 — Primer moved. It named the unit engine; it now names the Learn
-    // section: an introductory text, and a bio pun that earns its place.
-    // The unit engine is unnamed until it gets a name of its own, which is
-    // better than leaving it wearing one that belongs to something else.
+    // Primer moved. It named the unit engine; it now names the Learn section: an
+    // introductory text, and a bio pun that earns its place. The unit engine is
+    // unnamed until it gets its own name, which is better than leaving it wearing
+    // one that belongs to something else.
     name: 'Primer',
     owner: 'Primer',
     layer: 'Keeping it honest',
@@ -260,16 +259,16 @@ export const COMPONENTS: ComponentDef[] = [
     name: 'Audit',
     owner: 'BioRepo',
     layer: 'Keeping it honest',
-    // OF-BLD-014 §3.1 — a computed value's provenance follows from its basis.
+    // A computed value's provenance follows from its basis.
     livesIn: ['src/components/Provenance.tsx', 'aggregateExclusion() in src/store.ts', 'core/openferment_core/basis.py'],
     surfacedAs: 'provenance ticks and their labels',
-    role: 'Provenance, and what is held out of aggregates',
+    role: 'Provenance, and what is left out of averages',
   },
   {
     name: 'Witness',
     owner: 'BioRepo',
     layer: 'Keeping it honest',
-    // OF-BLD-012 §6.2 — match_run scores the run that ran; the screen renders it.
+    // Match_run scores the run that ran; the screen renders it.
     livesIn: [
       'src/screens/Witness.tsx',
       'src/engine/metrics.ts',
@@ -324,7 +323,7 @@ export const COMPONENTS: ComponentDef[] = [
 ];
 
 /**
- * Code that sits in a layer without a name of its own.
+ * Code that sits in a layer without its own name.
  *
  * §3 moved Primer off the unit engine and onto the Learn screens. The engine
  * is not renamed on the spot: it is listed here as what it is until somebody
@@ -342,21 +341,21 @@ export const UNNAMED: {
     what: 'the unit engine',
     layer: 'Keeping it honest',
     livesIn: ['core/openferment_core/units.py', 'src/engine/units.ts', 'src/engine/scale.ts'],
-    role: 'Units, conversion, scaling, and refusals that carry their reason',
+    role: 'Units, conversion and scaling, with a reason for every rejected conversion',
   },
   {
-    // ADR-001 — PostgreSQL is the one store.
+    // ADR-001 — PostgreSQL is the only store.
     what: 'the store',
     layer: 'Evidence in',
     livesIn: ['core/openferment_core/db/', 'core/openferment_core/projects/', 'core/openferment_core/migrations.py'],
     role: 'PostgreSQL: every project\u2019s documents, records, decisions, runs, studies and conversations',
   },
   {
-    // OF-BLD-014 §3.4 — heavy simulators run in their own processes.
+    // Heavy simulators run in their own processes.
     what: 'the worker runner',
     layer: 'Computing',
     livesIn: ['core/openferment_core/workers/'],
-    role: 'Runs a simulator in a process of its own, kept warm, restarted on a timeout or a crash',
+    role: 'Runs a simulator in a separate process, kept ready, and restarts it after a timeout or a crash',
   },
 ];
 

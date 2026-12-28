@@ -1,12 +1,12 @@
-"""What stands round a plant, as a person keeps it, as a table of its own (project_state.py).
+"""What is around a plant, as a person keeps it, as its own table (project_state.py).
 
 Revision ID: 0012
 Revises: 0011
 Create Date: 2026-12-25
 
-A context record says where a plant stands, or what is round it: a site, a
-district, a city, a watershed, the weather, a region, each with its source.
-Each is a row of `contexts`, kept whole by its id, as the page sends it.
+A context record says where a plant stands, or what is round it: a site, a district, a
+city, a watershed, the weather, a region, each with its source. Each is a row of
+`contexts`, saved whole by its id, as the page sends it.
 """
 from __future__ import annotations
 

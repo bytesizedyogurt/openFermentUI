@@ -1,4 +1,4 @@
-"""Practice against the real model (OF-BLD-013 §4).
+"""Practice against the real model.
 
 Marked `live`: needs a key and spends money, one draft call per test.
 Excluded from `pnpm verify`; run with `pnpm test:live`. Prints what each call

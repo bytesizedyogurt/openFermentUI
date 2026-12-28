@@ -6,11 +6,11 @@ OpenAPI document the service writes from these models (`docs/api/openapi.json`
 and `src/api/types.gen.ts`, `pnpm gen:api`; ADR-007), and verify fails the
 build when either file drifts from them (`gen:api --check`).
 
-THE PLAN IS NOT A TRANSCRIPT. The scripted path this replaces replayed prose a
-human wrote. A plan is a set of claims, each one a sentence with no number in
-it and a list of records it rests on. The browser renders the value from the
-record, never from the model's text — which is what makes the model
-structurally incapable of originating a quantity (§5).
+THE PLAN IS NOT A TRANSCRIPT. The scripted path this replaces replayed prose a human
+wrote. A plan is a set of claims, each one a sentence with no number in it and a list of
+records it depends on. The browser renders the value from the record, never from the
+model's text — which is what makes the model structurally incapable of originating a
+quantity.
 """
 from __future__ import annotations
 
@@ -39,10 +39,9 @@ Provenance = Literal[
 ]
 
 # The same order as PROVENANCE_RANK in src/store.ts, member for member;
-# `check:plan` parses both and fails on any difference (OF-BLD-014 §3.1, E.4).
-# `computed` follows every experimental class, because no experiment stands
-# behind it, and precedes `unverified`, because anyone can reproduce it from
-# its basis.
+# `check:plan` parses both and fails on any difference. `computed` follows every
+# experimental class, because no experiment is behind it, and precedes
+# `unverified`, because anyone can reproduce it from its basis.
 PROVENANCE_ORDER: list[str] = [
     "measured",
     "gold",
@@ -77,7 +76,7 @@ Support = Literal["direct", "inferred", "unsupported"]
 
 
 class Claim(BaseModel):
-    """One assertion, and everything it rests on."""
+    """One assertion, and everything it depends on."""
 
     id: str
     text: str = Field(
@@ -92,19 +91,19 @@ class Claim(BaseModel):
     # Computed server-side as the weakest of the cited records, never chosen by
     # the model. A model that grades its own evidence grades it generously.
     provenance: Provenance = "unverified"
-    # OF-BLD-014 §5.1: sentences the claim quotes, each checked verbatim
-    # against its passage, and computed values it rests on, by evidence id.
+    # Sentences the claim quotes, each checked verbatim against its passage, and
+    # computed values it depends on, by evidence id.
     passages: list[PassageRef] = Field(default_factory=list)
     evidenceIds: list[str] = Field(default_factory=list)
-    # OF-BLD-015 §7.2: module rows it rests on, as `<module>/<kind>/<id>`,
-    # each returned by a module's read tool in this run.
+    # Module rows it depends on, as `<module>/<kind>/<id>`, each returned by a
+    # module's read tool in this run.
     moduleRefs: list[str] = Field(default_factory=list)
-    # ADR-006: the numbers it states, each typed with its origin; its text holds none.
+    # ADR-006: the numbers it states, each typed with its origin; its text has none.
     values: list[ClaimValue] = Field(default_factory=list)
 
 
 class PassageRef(BaseModel):
-    """A sentence a claim quotes, and the passage it stands in."""
+    """A sentence a claim quotes, and the passage it is in."""
 
     passageId: str
     quote: str
@@ -130,8 +129,8 @@ class TraceStep(BaseModel):
 class Usage(BaseModel):
     inputTokens: int = 0
     outputTokens: int = 0
-    # Prompt tokens read from and written to the prompt cache (OF-BLD-014
-    # §3.3). `inputTokens` excludes both, as the API reports it.
+    # Prompt tokens read from and written to the prompt cache. `inputTokens` excludes
+    # both, as the API reports it.
     cacheReadTokens: int = 0
     cacheWriteTokens: int = 0
     # Computed from the response's own token counts, not estimated. Surfaced in
@@ -143,14 +142,14 @@ class Usage(BaseModel):
     models: list[str] = Field(default_factory=list)
 
 
-# ── Coverage (OF-BLD-015 §7.1) ─────────────────────────────────────────
+# ── Coverage ─────────────────────────────────────────
 #
 # Before Postdoc's first turn, code sweeps every module store for what the
 # question names, so Postdoc never calls a thing absent that a screen shows.
 
-# The one state every module row reads as (OF-BLD-015 §7.2). It is computed
-# in `module_stores.py` from the module's own word (a record's provenance, a
-# runbook's status and lock, a check's state), never chosen by a model.
+# The one state every module row reads as. It is computed in `module_stores.py` from
+# the module's own word (a record's provenance, a runbook's status and lock, a check's
+# state), never chosen by a model.
 ModuleState = Literal["open", "fenced", "approved", "locked", "proposed", "retired"]
 ModuleName = Literal["runbooks", "geneos", "fermos", "pureos", "proforma", "biorepo", "guild", "primer", "intake",
                      "home"]
@@ -177,9 +176,10 @@ class ModuleCoverage(BaseModel):
     hits: list[CoverageHit] = Field(default_factory=list)
     # The question names the module itself ("what is open in Runbooks").
     named: bool = False
-    # Set when a read leaves part of the module out (module_stores.PARTIAL), in words.
+    # Set when a read leaves part of the module out (module_stores.PARTIAL), with the
+    # reason.
     partial: str | None = None
-    # Set when the module's store could not be read, in words.
+    # Set when the module's store could not be read, with the reason.
     error: str | None = None
 
 
@@ -206,8 +206,8 @@ class ModuleRow(BaseModel):
 
 
 class ModuleRead(BaseModel):
-    """What a module's read tool (`<module>_read`) answers as
-    its summary, beside the rows themselves on the result's `rows`."""
+    """What a module's read tool (`<module>_read`) answers as its summary, alongside the
+    rows themselves on the result's `rows`."""
 
     module: str = Field(description="The module, by the name the rail gives it (BioRepo, fermOS).")
     count: int = Field(description="How many of the module's rows the read matches, every one.")
@@ -225,14 +225,13 @@ class ModuleRead(BaseModel):
 
 
 class AuditEntry(BaseModel):
-    """One row of the audit table: a write a model, an MCP
-    client or a named person made, a proposal a person carried out or
-    dismissed, or a request that named its own key. `agent` is `model` for a
-    model's or an assistant's write and `person` for a person's; `who` names
-    it, an MCP client by its `<name>/<version>`. A row of the model's lane
-    names the door its write came in by in `detail.via`: `postdoc` (Postdoc's
-    loop), `mcp` (the MCP server in its own process) or `http` (the tool
-    door's X-OpenFerment-Assistant header)."""
+    """One row of the audit table: a write a model, an MCP client or a named person made, a
+    proposal a person carried out or dismissed, or a request that named its own key.
+    `agent` is `model` for a model's or an assistant's write and `person` for a
+    person's; `who` names it, an MCP client by its `<name>/<version>`. A row of the
+    model's lane names the interface its write came in by in `detail.via`: `postdoc`
+    (Postdoc's loop), `mcp` (the MCP server in its own process) or `http` (the tool
+    interface's X-OpenFerment-Assistant header)."""
 
     at: str = Field(description="When the row was written, ISO 8601 in UTC (`+00:00`).")
     agent: Literal["model", "person"]
@@ -265,7 +264,7 @@ class AuditRow(AuditEntry):
 
     id: str = Field(description=(
         "The row's id, a string of digits, the id the answer of the write that made it names (a tool's `auditIds`)."))
-    # Every row the log serves holds its detail, `{}` for a write that names nothing more.
+    # Every row the log serves has its detail, `{}` for a write that names nothing more.
     detail: dict[str, Any] = Field(description=AuditEntry.model_fields["detail"].description)
 
 
@@ -312,9 +311,9 @@ class ProposalAction(BaseModel):
 
     person: str
     reason: str = ""
-    # The Guild person id the browser is acting as: a check is asked for by a
-    # person on Guild, which knows people by id, never by the reviewer name
-    # (OF-BLD-016 §1.R finding 11). None when nobody is chosen.
+    # The Guild person id the browser is acting as: a check is asked for by a person on
+    # Guild, which knows people by id, never by the reviewer name. None when nobody is
+    # chosen.
     actingId: str | None = None
 
 
@@ -344,23 +343,23 @@ class AnswerPlan(BaseModel):
     rejected: int = 0
     rejectionReasons: list[str] = Field(default_factory=list)
 
-    # OF-BLD-014 §5.1: what the agent's claims may cite beyond records — the
-    # computed values and the passages its tools returned and its claims
-    # cite — and how the loop ran and why it stopped.
+    # What the agent's claims may cite beyond records — the computed values and the
+    # passages its tools returned and its claims cite — and how the loop ran and why it
+    # stopped.
     evidence: list[Evidence] = Field(default_factory=list)
     passages: list[Passage] = Field(default_factory=list)
     trace: list[TraceStep] = Field(default_factory=list)
     stopped: StopReason = "done"
-    # OF-BLD-015 §7.1: the modules swept before the first turn, and what each
-    # held. The answer's footer reads it; null when no sweep ran.
+    # The modules swept before the first turn, and what each held. The answer's footer
+    # reads it; null when no sweep ran.
     coverage: CoverageMap | None = None
-    # OF-BLD-015 §7.2: the module rows the claims cite.
+    # The module rows the claims cite.
     rows: list[ModuleRow] = Field(default_factory=list)
-    # OF-BLD-014 §9.2: a runbook the agent drafted, its numbers written by the
-    # service (runbook_draft.py), for a person to adopt and lock.
+    # A runbook the agent drafted, its numbers written by the service (runbook_draft.py),
+    # for a person to adopt and lock.
     runbookDraft: "RunbookDraft | None" = None
     # The conversation and the turn the service kept this answer as
-    # (postdoc/conversations.py); None when none was kept.
+    # (postdoc/conversations.py); None when none was saved.
     conversationId: str | None = None
     turnId: str | None = None
     # What the person was pointing at on a flowsheet's sheet when they asked,
@@ -381,10 +380,9 @@ class ProbePair(BaseModel):
 
 
 class AskContext(BaseModel):
-    """What the person is pointing at as they ask: the flowsheet record, the
-    refs selected on its sheet, the value whose trace is open and the probe
-    whose answer is. Refs alone: the service reads every label and value from
-    its own record."""
+    """What the person is pointing at as they ask: the flowsheet record, the refs selected
+    on its sheet, the value whose trace is open and the probe whose answer is. Refs
+    only: the service reads every label and value from its own record."""
 
     flowsheetId: str = Field(min_length=1, max_length=200)
     refs: list[Annotated[str, Field(min_length=1, max_length=400)]] = Field(default_factory=list, max_length=12)
@@ -393,9 +391,9 @@ class AskContext(BaseModel):
 
 
 class ContextRef(BaseModel):
-    """One thing pointed at, as the record states it: a value with its unit,
-    or a unit, a stream or an area, which holds no value of its own.
-    `target` is the unit or the stream it stands on."""
+    """One thing pointed at, as the record states it: a value with its unit, or a unit, a
+    stream or an area, which has no value of its own. `target` is the unit or the stream
+    it is based on."""
 
     ref: str
     label: str
@@ -405,9 +403,9 @@ class ContextRef(BaseModel):
 
 
 class TurnContext(BaseModel):
-    """What a question was pointing at, resolved from the service's own
-    record and kept with its turn. `trace` and `probe` are the ones that
-    resolved; `unresolved` says in words what did not."""
+    """What a question was pointing at, resolved from the service's own record and saved
+    with its turn. `trace` and `probe` are the ones that resolved; `unresolved` says
+    what did not."""
 
     flowsheetId: str
     runId: str | None = None
@@ -419,7 +417,7 @@ class TurnContext(BaseModel):
 
 
 def weakest_provenance(provenances: list[str]) -> str:
-    """The weakest class among cited records — provenance propagation (§3).
+    """The weakest class among cited records — provenance propagation.
 
     A claim is worth exactly as much as its worst evidence. Citing one gold
     record and one industry estimate does not make a claim gold; it makes it an
@@ -439,13 +437,12 @@ def weakest_provenance(provenances: list[str]) -> str:
 
 
 class PriorTurn(BaseModel):
-    """One earlier turn of the conversation a follow-up belongs to, in words:
-    the question as the person asked it, and the claims' text, the gaps and
-    the decline of the plan that answered it. The validator already held each
-    of these to Rule 1; the loop drops any that still holds a number. No
-    value or quote travels: a follow-up searches again before it cites.
-    `context` is one line naming what the question pointed at on a sheet, by
-    ref, so "this one" in a later question can be read."""
+    """One earlier turn of the conversation a follow-up belongs to, in words: the question
+    as the person asked it, and the claims' text, the gaps and the decline of the plan
+    that answered it. The validator already held each of these to Rule 1; the loop drops
+    any that still has a number. No value or quote travels: a follow-up searches again
+    before it cites. `context` is one line naming what the question pointed at on a
+    sheet, by ref, so "this one" in a later question can be read."""
 
     question: str
     context: str | None = None
@@ -461,7 +458,7 @@ class AskRequest(BaseModel):
     # keeps reads the service's history, and this is not read.
     history: list[PriorTurn] = Field(default_factory=list)
     # The conversation this question continues or starts, and the turn it is,
-    # by the ids the page made (or the service makes them): the service keeps
+    # by the ids the page made (or the service makes them): the service stores
     # the turn under them (postdoc/conversations.py).
     conversationId: str | None = Field(default=None, max_length=200)
     turnId: str | None = Field(default=None, max_length=200)
@@ -480,12 +477,11 @@ class TurnError(BaseModel):
 
 
 class LiveTurn(BaseModel):
-    """One turn of a Postdoc conversation (the browser's `LiveTurn`,
-    src/lib/postdoc.ts): the question, its loop's steps, the validated plan or
-    the failure in words, and its status. The service keeps it
-    (postdoc/conversations.py) with who asked and the artifacts its tool calls
-    produced; a turn the service was answering when it stopped reads
-    `interrupted`."""
+    """One turn of a Postdoc conversation (the browser's `LiveTurn`, src/lib/postdoc.ts):
+    the question, its loop's steps, the validated plan or the failure in words, and its
+    status. The service stores it (postdoc/conversations.py) with who asked and the
+    artifacts its tool calls produced; a turn the service was answering when it stopped
+    reads `interrupted`."""
 
     id: str
     question: str
@@ -529,7 +525,7 @@ class ToolCallRecord(BaseModel):
     at: str
 
 
-# ── Intake (OF-BLD-012 §2.5, §5) ────────────────────────────────────────
+# ── Intake ────────────────────────────────────────
 
 
 class FetchedSection(BaseModel):
@@ -541,10 +537,10 @@ class FetchedSection(BaseModel):
 
 
 class FetchLicense(BaseModel):
-    """What the JATS <license> element said, or what an OSTI report or an SGD
-    strain entry states of itself. Stored beside every fetched text, because
-    Europe PMC's open-access subset spans several licences and the text is
-    kept local partly on that account (§2.2)."""
+    """What the JATS <license> element said, or what an OSTI report or an SGD strain entry
+    states of itself. Stored alongside every fetched text, because Europe PMC's
+    open-access subset spans several licences and the text is kept local partly on that
+    account."""
 
     href: str | None = None
     text: str | None = None
@@ -580,11 +576,11 @@ CollectStatus = Literal["ingested", "linked", "held", "failed"]
 
 
 class CollectOutcome(BaseModel):
-    """What Intake did with one document (ADR-002): `ingested`, stored in the
-    kit for the first time; `linked`, the kit held the same text already and
-    the project now holds it too; `held`, the project held it before;
-    `failed`, nothing stored, and `reason` says why. `transient` marks a
-    failure that was the network's condition, worth asking again."""
+    """What Intake did with one document (ADR-002): `ingested`, stored in the kit for the
+    first time; `linked`, the kit had the same text already and the project now holds it
+    too; `held`, the project had it before; `failed`, nothing stored, and `reason` says
+    why. `transient` marks a failure that was the network's condition, worth asking
+    again."""
 
     status: CollectStatus
     documentId: str | None = None
@@ -624,7 +620,7 @@ class PasteRequest(BaseModel):
 
 
 class LiteratureDocument(BaseModel):
-    """One document a project holds (GET /api/literature/documents)."""
+    """One document a project has (GET /api/literature/documents)."""
 
     documentId: str
     title: str
@@ -709,11 +705,10 @@ class ExtractionSummary(BaseModel):
 
 
 class OverlayPaper(BaseModel):
-    """One document the project holds, as the overlay carries it (§2.1;
-    ADR-002): its passages in the kit as its sections, its citation, its
-    licence and who served it, and what its kept extraction found. The
-    browser makes a paper of it, which BioRepo, the review card, the reader
-    and Witness read."""
+    """One document the project has, as the overlay carries it (ADR-002): its passages in
+    the kit as its sections, its citation, its licence and who served it, and what its
+    saved extraction found. The browser makes a paper of it, which BioRepo, the review
+    card, the reader and Witness read."""
 
     ingest: str
     textSource: Literal["full-text"]
@@ -738,19 +733,18 @@ class OverlayPaper(BaseModel):
 
 
 class Overlay(BaseModel):
-    """GET /api/biorepo/overlay (§2.1). The browser's store applies it in one
-    action when it arrives; a project's records reach the page through it.
+    """GET /api/biorepo/overlay. The browser's store applies it in one action when it
+    arrives; a project's records reach the page through it.
 
-    `papers`, the documents the project holds in the kit (ADR-002); `runs`
-    and `candidates` recomputed from the project's candidates against the
-    values reviewers typed by `witness.py` (§6.2); `records` from the
-    project's decisions (§7).
+    `papers`, the documents the project has in the kit (ADR-002); `runs` and
+    `candidates` recomputed from the project's candidates against the values reviewers
+    typed by `witness.py`; `records` from the project's decisions.
 
-    `candidates` and `runs` are a LIST OR NULL. The service
-    always sends the full list, so an empty list means the extractor produced
-    nothing and the store drops what it had. `None` means "not supplied" and
-    the store keeps what it had — nothing here sends it, and it exists so that
-    "empty" and "unknown" can never be the same value again."""
+    `candidates` and `runs` are a LIST OR NULL. The service always sends the full list,
+    so an empty list means the extractor produced nothing and the store drops what it
+    had. `None` means "not supplied" and the store stores what it had — nothing here
+    sends it, and it exists so that "empty" and "unknown" can never be the same value
+    again."""
 
     papers: dict[str, OverlayPaper] = Field(default_factory=dict)
     records: dict[str, "ReviewDecision"] = Field(default_factory=dict)
@@ -758,7 +752,7 @@ class Overlay(BaseModel):
     runs: list["ExtractRun"] | None = Field(default_factory=list)
 
 
-# ── Extraction and review (OF-BLD-012 §2.5, §6, §7) ──────────────────────
+# ── Extraction and review ──────────────────────
 
 RecordStatus = Literal["unverified", "verified", "rejected"]
 # The browser names it `ExtractorRun` too (src/lib/review.ts). 'claude-1' is the
@@ -780,12 +774,12 @@ class AuditEvent(BaseModel):
     model_config = {"populate_by_name": True}
 
 
-# ── typed quantities with origins (ADR-006; execution prompt §4.6) ─────
+# ── typed quantities with origins (ADR-006) ─────
 #
-# Every number a model, a person or a library supplies enters as a
-# `Quantity` with an `Origin`. Provenance is computed from origins by code
-# (`basis.basis_provenance`), never set by a model or a person. A model's
-# number is an estimate: its origin names the model, whatever rests on it is
+# Every number a model, a person or a library supplies enters as a `Quantity`
+# with an `Origin`. Provenance is computed from origins by code
+# (`basis.basis_provenance`), never set by a model or a person. A model's number
+# is an estimate: its origin names the model, whatever depends on it is
 # `assumed`, it is never averaged into evidence, and no record store takes it
 # (`basis.refuse_estimates`).
 
@@ -817,7 +811,7 @@ class Origin(BaseModel):
     # The day it was typed, the moment it was estimated, or the time the
     # reading was taken.
     at: str | None = None
-    # What it rests on, in words.
+    # What it depends on, with the reason.
     note: str | None = None
 
     @model_validator(mode="after")
@@ -836,11 +830,10 @@ class Origin(BaseModel):
 
 
 def _reading_may_wait(value: Any, handler: Any, info: ValidationInfo) -> Any:
-    """A request form's quantity (EngineInput, ScenarioValue, a tool's
-    quantity): one whose origin is a measurement is validated with the
-    context that lets its reading's time and its depositor wait for the
-    service, which fills both from the deposition (measurements.py); every
-    other quantity is validated as it stands."""
+    """A request form's quantity (EngineInput, ScenarioValue, a tool's quantity): one whose
+    origin is a measurement is validated with the context that lets its reading's time
+    and its depositor wait for the service, which fills both from the deposition
+    (measurements.py); every other quantity is validated as it is."""
     origin = value.get("origin") if isinstance(value, dict) else None
     if isinstance(origin, dict) and origin.get("kind") == "measurement":
         return Quantity.model_validate(value, context={**(info.context or {}), READING_TO_FILL: True})
@@ -848,10 +841,10 @@ def _reading_may_wait(value: Any, handler: Any, info: ValidationInfo) -> Any:
 
 
 class Quantity(BaseModel):
-    """A value and its unit; a categorical field carries a string value. A
-    number a model, a person or a library supplies carries its origin
-    (ADR-006); a value code derives from another (the SI form of a record's
-    value) carries none, the thing it was derived from being its source."""
+    """A value and its unit; a categorical field has a string value. A number a model, a
+    person or a library supplies has its origin (ADR-006); a value code derives from
+    another (the SI form of a record's value) carries none, the thing it was derived
+    from being its source."""
 
     value: float | str
     unit: str
@@ -886,11 +879,10 @@ class RunInput(BaseModel):
 
 
 def non_finite(q: Quantity) -> str | None:
-    """Which of a quantity's numbers is NaN or infinite, in words (`its value
-    is NaN`, `its high is infinite`); None when each is finite. A JSON
-    request can carry either (Python reads `NaN`, `Infinity` and a number
-    past a float's range), and every door that takes a run's values refuses
-    one before anything computes (alpha 2.2 D0.6)."""
+    """Which of a quantity's numbers is NaN or infinite, in words (`its value is NaN`, `its
+    high is infinite`); None when each is finite. A JSON request can carry either
+    (Python reads `NaN`, `Infinity` and a number past a float's range), and every
+    interface that takes a run's values refuses one before anything computes."""
     for k in ("value", "low", "high"):
         v = getattr(q, k)
         if isinstance(v, float) and not math.isfinite(v):
@@ -911,24 +903,22 @@ def float_holds(n: int) -> bool:
     return abs(n) < FLOAT_EDGE
 
 
-# What a quantity and its origin hold, and nothing beside: a request that
+# What a quantity and its origin hold, and nothing alongside: a request that
 # carries any other field, a number among them, is refused (docs/api/engines.md).
 QUANTITY_FIELDS = frozenset({"value", "unit", "basis", "low", "high", "origin"})
 ORIGIN_FIELDS = frozenset({"kind", "ref", "by", "at", "note"})
 
 
 class EngineInput(RunInput):
-    """A value a run sets: a parameter's key and a typed quantity in that
-    parameter's unit (the shape a run's inputs have), carrying the person or
-    the model that set it and the day it was set (`origin.at`), as an
-    Override and a scenario's value carry theirs; or a reading a person
-    deposited at the bench (a `measurement`, its `ref` the reading's
-    `<deposition id>/<entry id>`), its value and unit the reading's own,
-    which the service looks up in the project's depositions before anything
-    runs, filling the reading's time and its depositor where the request
-    leaves them out (measurements.py). It holds those fields alone, and a
-    value, low or high that is true or false is refused, as an Override
-    refuses one."""
+    """A value a run sets: a parameter's key and a typed quantity in that parameter's unit
+    (the shape a run's inputs have), carrying the person or the model that set it and
+    the day it was set (`origin.at`), as an Override and a scenario's value carry
+    theirs; or a reading a person deposited at the bench (a `measurement`, its `ref` the
+    reading's `<deposition id>/<entry id>`), its value and unit the reading's own, which
+    the service looks up in the project's depositions before anything runs, filling the
+    reading's time and its depositor where the request leaves them out
+    (measurements.py). It holds those fields only, and a value, low or high that is true
+    or false is refused, as an Override refuses one."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -991,18 +981,18 @@ class Range(BaseModel):
     high: float
 
 
-# How §2.4 rule 3 found the value in the sentence (OF-BLD-012.1 F1.2).
-# Computed by the anchoring rules; never set by a model or a reviewer.
+# How §2.4 rule 3 found the value in the sentence. Computed by the anchoring rules;
+# never set by a model or a reviewer.
 ValueBasis = Literal[
     "exact", "converted", "range-midpoint", "range-low", "range-high", "negation"
 ]
 
 
 class Candidate(BaseModel):
-    """An extraction the anchoring rules accepted (§2.4), before any human has
-    looked at it. Mirrors the browser's ExtractionRecord minus the four fields
-    review owns — audit, gold, corrected, reviewer — because a candidate has
-    no review history yet and must not be able to claim one.
+    """An extraction the anchoring rules accepted, before any human has looked at it.
+    Mirrors the browser's ExtractionRecord minus the four fields review owns — audit,
+    gold, corrected, reviewer — because a candidate has no review history yet and must
+    not be able to claim one.
 
     Provenance and status are fixed at 'unverified' by construction. The model
     does not get a slot to set either.
@@ -1019,14 +1009,14 @@ class Candidate(BaseModel):
     confidence: float = 0.0
     status: RecordStatus = "unverified"
     provenance: Provenance = "unverified"
-    # OF-BLD-014 §2.1. `organism` is the strain id when anchoring resolved the
-    # extractor's wording to one (`validate.strain_id`), the wording otherwise;
+    # `organism` is the strain id when anchoring resolved the extractor's
+    # wording to one (`validate.strain_id`), the wording otherwise;
     # `organismText` keeps the wording when it was resolved.
     organism: str | None = None
     organismText: str | None = None
     # What the cells were fed, in the paper's words. Kept only when the words
-    # stand in the cited section and carry no number; dropped otherwise, with
-    # the candidate kept and the drop counted (`ExtractResponse.fieldDrops`).
+    # are in the cited section and have no number; dropped otherwise, with the
+    # candidate kept and the drop counted (`ExtractResponse.fieldDrops`).
     carbonSource: str | None = None
     componentTag: str | None = None
     goldOnly: bool | None = None
@@ -1043,11 +1033,11 @@ class Candidate(BaseModel):
     valueBasis: ValueBasis | None = None
 
 
-# The rules `biorepo.write` refuses a decision under (OF-BLD-012.1 §2.3),
-# `biorepo.RULES` in this order: no such record, no reviewer named, no full
-# text to verify against, a quote that fails anchoring, a paper with no
-# identifier, a value that does not convert into its field's unit, a status
-# the decision cannot hold, and a model's estimate (ADR-006).
+# The rules `biorepo.write` refuses a decision under, `biorepo.RULES` in this
+# order: no such record, no reviewer named, no full text to verify against, a
+# quote that fails anchoring, a paper with no identifier, a value that does not
+# convert into its field's unit, a status the decision cannot hold, and a
+# model's estimate (ADR-006).
 DecisionRule = Literal["record", "reviewer", "fulltext", "quote", "paper", "unit", "status", "estimate"]
 
 
@@ -1081,12 +1071,10 @@ class EvidenceCheck(BaseModel):
 
 
 class DroppedCandidate(BaseModel):
-    """A candidate anchoring refused (§2.4), kept beside the survivors so the
-    run can be scored honestly (§6.2): a candidate whose value agreed with a
-    value a reviewer typed and whose quote failed is a `span_error` in
-    Witness — the extractor
-    produced it, and dropping it from BioRepo does not undo that. Never enters
-    BioRepo; never repaired."""
+    """A candidate anchoring refused, kept alongside the survivors so the run can be scored
+    honestly: a candidate whose value agreed with a value a reviewer typed and whose
+    quote failed is a `span_error` in Witness — the extractor produced it, and dropping
+    it from BioRepo does not undo that. Never enters BioRepo; never repaired."""
 
     paperId: str
     sectionId: str
@@ -1098,7 +1086,7 @@ class DroppedCandidate(BaseModel):
 
 
 class ExtractRunResult(BaseModel):
-    """One reference, a value a reviewer typed, scored against a run (§6.2)."""
+    """One reference, a value a reviewer typed, scored against a run."""
 
     goldRecordId: str
     outcome: Outcome
@@ -1106,7 +1094,7 @@ class ExtractRunResult(BaseModel):
 
 
 class ExtractRunFalsePositive(BaseModel):
-    """A candidate a reviewer rejected — the only way one gets here (§6.2)."""
+    """A candidate a reviewer rejected — the only way one gets here."""
 
     id: str
     paperId: str
@@ -1126,7 +1114,7 @@ class ExtractRun(BaseModel):
 
 
 class ReviewDecision(BaseModel):
-    """What a reviewer decided about one record (§7.1).
+    """What a reviewer decided about one record.
 
     The first six fields are exactly the browser's DurableReviewDecision — the
     shape the Durable tier already persists — so a decision made offline and a
@@ -1148,17 +1136,16 @@ class ReviewDecision(BaseModel):
 
 
 class BioRepo(BaseModel):
-    """A project's standing review decisions (§2.2, §7.1), as `biorepo.read`
-    replays them from the decision rows: human decisions and the short quotes
-    that anchor them. This IS the project's records growing.
+    """A project's standing review decisions, as `biorepo.read` replays them from the
+    decision rows: human decisions and the short quotes that anchor them. This IS the
+    project's records growing.
 
-    `decisions` is keyed by recordId. `records` holds the candidates those
-    decisions were made about — accepted ones, which are new records, and
-    rejected ones, which Witness lists as false positives — kept with each
-    decision, because a later extraction run replaces the candidates and a
-    decision about a candidate nobody can see any more would be a decision
-    about nothing. The copy keeps the candidate's own status; the decision
-    is the authority.
+    `decisions` is keyed by recordId. `records` holds the candidates those decisions
+    were made about — accepted ones, which are new records, and rejected ones, which
+    Witness lists as false positives — saved with each decision, because a later
+    extraction run replaces the candidates and a decision about a candidate nobody can
+    see any more would be a decision about nothing. The copy keeps the candidate's own
+    status; the decision is the authority.
     """
 
     version: Literal[1] = 1
@@ -1167,14 +1154,12 @@ class BioRepo(BaseModel):
 
 
 class ExtractResponse(BaseModel):
-    """What one extraction produced (§6.1, §6.3), and what
-    `candidates/{paperId}.json` holds.
+    """What one extraction produced, and what `candidates/{paperId}.json` holds.
 
-    `candidates` are the survivors of anchoring. `audit` is the event every
-    one of them shares — the Candidate model carries none (§2.5), so it lives
-    beside them here and is copied onto a record at promotion (§7).
-    `rejectionReasons` is keyed by anchoring rule; a rising count is the
-    signal that the prompt has drifted."""
+    `candidates` are the survivors of anchoring. `audit` is the event every one of them
+    shares — the Candidate model carries none, so it lives alongside them here and is
+    copied onto a record at promotion. `rejectionReasons` is keyed by anchoring rule; a
+    rising count is the signal that the prompt has drifted."""
 
     paperId: str
     run: ExtractorRun = "claude-1"
@@ -1187,20 +1172,19 @@ class ExtractResponse(BaseModel):
     dropped: list[DroppedCandidate] = Field(default_factory=list)
     usage: Usage = Field(default_factory=Usage)
     notes: list[str] = Field(default_factory=list)
-    # How many model calls this took, and which sections still would not fit
-    # (OF-BLD-012.1 F8). One call is the ordinary case; more means the paper
-    # was halved because the response hit the token limit. `truncatedSections`
-    # is what even splitting could not reach — the honest gap in this paper's
-    # extraction, rather than a silent zero.
+    # How many model calls this took, and which sections still would not fit. One call
+    # is the ordinary case; more means the paper was halved because the response hit
+    # the token limit. `truncatedSections` is what even splitting could not reach —
+    # the honest gap in this paper's extraction, rather than a silent zero.
     calls: int = 1
     truncatedSections: list[str] = Field(default_factory=list)
-    # Fields anchoring removed from a candidate it KEPT, by reason (OF-BLD-014
-    # §2.1). Not rejections, and not in `rejected`: the candidate is in
-    # `candidates` without the field. Today the one reason is `carbonSource`.
+    # Fields anchoring removed from a candidate it KEPT, by reason. Not
+    # rejections, and not in `rejected`: the candidate is in `candidates`
+    # without the field. Today the one reason is `carbonSource`.
     fieldDrops: dict[str, int] = Field(default_factory=dict)
 
 
-# ── Guild (OF-BLD-013) ───────────────────────────────────────────────────
+# ── Guild ───────────────────────────────────────────────────
 #
 # Who may verify, extended from records to the people running protocol steps.
 # The ledger is the project's rows of `guild_people` and `guild_evidence`,
@@ -1311,14 +1295,14 @@ class Guild(BaseModel):
     policy: GuildPolicy = Field(default_factory=GuildPolicy)
 
 
-# ── Practice (OF-BLD-013 §4) ────────────────────────────────────────────
+# ── Practice ────────────────────────────────────────────
 #
 # A practice scenario is drafted by the model from protocol steps and bench
-# runs, and a tutor questions the trainee's reasoning in short turns. The
-# model writes words and cites sources; every value a trainee sees is copied
-# by the service from the source it cites, so no quantity in a scenario comes
-# from model weights. The project's rows hold the scenarios and the
-# sessions (ADR-001), never the repository: a session is a person's own words.
+# runs, and a tutor questions the trainee's reasoning in short turns. The model
+# writes words and cites sources; every value a trainee sees is copied by the
+# service from the source it cites, so no quantity in a scenario comes from
+# model weights. The project's rows have the scenarios and the sessions
+# (ADR-001), never the repository: a session is a person's own words.
 
 PracticeSourceKind = Literal["step", "material", "entry", "observation"]
 PracticeMove = Literal["why", "change", "next", "close"]
@@ -1398,9 +1382,8 @@ class PracticeDepositionObservation(BaseModel):
 
 
 class PracticeDeposition(BaseModel):
-    """A Deposition as the page sends it for drafting: the project keeps its
-    depositions as rows (project_state.py), and a draft reads the ones the
-    page sends."""
+    """A Deposition as the page sends it for drafting: the project stores its depositions
+    as rows (project_state.py), and a draft reads the ones the page sends."""
 
     id: str
     protocolId: str
@@ -1461,7 +1444,7 @@ class Practice(BaseModel):
     sessions: list[PracticeSession] = Field(default_factory=list)
 
 
-# ── Checks (OF-BLD-013 §5) ──────────────────────────────────────────────
+# ── Checks ──────────────────────────────────────────────
 #
 # A check is proposed by fixed rules over the ledger (checks.py, mirroring
 # src/engine/checks.ts), or asked for by the person or an assessor, then
@@ -1483,7 +1466,7 @@ class CheckReason(BaseModel):
 
 class CheckCriterion(BaseModel):
     """One of a skill's mastery criteria, by its place in the skill's list
-    (Guild's skills; none ship with alpha 2.0)."""
+    (from the project's skill catalogue)."""
 
     skillId: str
     index: int
@@ -1569,15 +1552,15 @@ class CheckRecord(BaseModel):
     notes: list[CheckNote]
 
 
-# ── computed values (OF-BLD-014 §3.1, E.4) ─────────────────────────────
+# ── computed values ─────────────────────────────
 #
 # A number no paper states: a converted value, a yield ceiling, a fitted rate,
-# a price. It carries the calculation that produced it, and every input names
-# where it came from. Its provenance is `basis.basis_provenance(...)`, never a
+# a price. It has the calculation that produced it, and every input names where
+# it came from. Its provenance is `basis.basis_provenance(...)`, never a
 # model's or a person's choice.
 
 # `assumption` is a named person's value (ADR-006's person-assumption);
-# `model-estimate` a model's, its id in `by`. Either makes whatever rests on
+# `model-estimate` a model's, its id in `by`. Either makes whatever depends on
 # it `assumed`.
 BasisSourceKind = Literal["record", "deposition", "artifact", "model", "convention", "assumption", "model-estimate"]
 
@@ -1586,7 +1569,7 @@ class BasisSource(BaseModel):
     kind: BasisSourceKind
     # The record, deposition, artifact or model file the input was read from.
     id: str | None = None
-    # What the convention is, or what the assumption rests on.
+    # What the convention is, or what the assumption depends on.
     note: str | None = None
     # The named person, for an assumption; the model's id, for an estimate.
     by: str | None = None
@@ -1625,7 +1608,7 @@ class Evidence(BaseModel):
     figure: str | None = None
 
 
-# ── artifacts (OF-BLD-014 §3.2, E.5) ───────────────────────────────────
+# ── artifacts ───────────────────────────────────
 
 
 class Artifact(BaseModel):
@@ -1679,7 +1662,7 @@ class ReplayResult(BaseModel):
     withinTolerance: bool = False
 
 
-# ── tools (OF-BLD-014 §3.4, E.6) ───────────────────────────────────────
+# ── tools ───────────────────────────────────────
 
 
 class ToolInfo(BaseModel):
@@ -1691,8 +1674,8 @@ class ToolInfo(BaseModel):
 
 
 class ToolResult(BaseModel):
-    """What a tool returns to whoever called it: Postdoc's loop, the HTTP
-    endpoint or the MCP server (E.6)."""
+    """What a tool returns to whoever called it: Postdoc's loop, the HTTP endpoint or the
+    MCP server."""
 
     # What the model reads; at most 9,000 characters as JSON.
     summary: dict[str, Any] = Field(default_factory=dict)
@@ -1700,27 +1683,27 @@ class ToolResult(BaseModel):
     evidence: list[Evidence] = Field(default_factory=list)
     # Records a plan may cite.
     recordIds: list[str] = Field(default_factory=list)
-    # Passages a plan may quote (OF-BLD-014 §5.2).
+    # Passages a plan may quote.
     passages: list[Passage] = Field(default_factory=list)
-    # A refusal or an unavailable tool, in words.
+    # A refusal or an unavailable tool, with the reason.
     error: str | None = None
-    # What the tool spent on models (a search lane that calls one), charged
-    # to the question that called it (OF-BLD-014 §5.R).
+    # What the tool spent on models (a search lane that calls one), charged to the
+    # question that called it.
     usage: Usage = Field(default_factory=Usage)
-    # A runbook draft the service assembled (OF-BLD-014 §9.2, E.6).
+    # A runbook draft the service assembled.
     draft: "RunbookDraft | None" = None
-    # Module rows a plan may cite (OF-BLD-015 §7.2).
+    # Module rows a plan may cite.
     rows: list[ModuleRow] = Field(default_factory=list)
-    # The whole of what a summary cuts to the cap, for the HTTP endpoint and
-    # the MCP server: a model reads `summary` alone (OF-BLD-019 §6.1:
-    # `stream_table`'s whole stream table). Nothing here is citable.
+    # The whole of what a summary cuts to the cap, for the HTTP endpoint and the MCP
+    # server: a model reads `summary` alone (`stream_table`'s whole stream table).
+    # Nothing here is citable.
     data: dict[str, Any] | None = None
     auditIds: list[str] = Field(default_factory=list, description=(
         "The audit rows the call wrote, oldest first, each by the id `GET /api/audit` serves it under: the row of "
         "each thing a write kept, and of the proposal a gated write made. A read writes none."))
 
 
-# ── geneOS (OF-BLD-014 §6.3) ───────────────────────────────────────────
+# ── geneOS ───────────────────────────────────────────
 
 
 class GeneosModelInfo(BaseModel):
@@ -1763,7 +1746,7 @@ class GeneosResult(BaseModel):
     output: dict[str, Any] = Field(default_factory=dict)
 
 
-# ── fermOS (OF-BLD-014 §7.2) ───────────────────────────────────────────
+# ── fermOS ───────────────────────────────────────────
 
 SeriesRole = Literal["biomass", "product", "substrate"]
 
@@ -1789,10 +1772,10 @@ class FermosSeries(BaseModel):
 class FermosFitRequest(BaseModel):
     depositionId: str
     series: list[FermosSeries]
-    # The sample run: computed inline, kept nowhere (§7.4).
+    # The sample run: computed inline, kept nowhere.
     sample: bool = False
-    # The model fitted (OF-BLD-020 §3.1): the closed-form logistic,
-    # `logistic_v0`, as before, or a kinetics family by id (`batch_v1`).
+    # The model fitted: the closed-form logistic, `logistic_v0`, as before, or a kinetics
+    # family by id (`batch_v1`).
     family: str = "logistic_v0"
 
 
@@ -1808,11 +1791,10 @@ class FitParam(BaseModel):
     # includes zero, so the run cannot tell it from nothing.
     identified: bool | None = None
     indistinguishableFromZero: bool | None = None
-    # Why a kinetics family's fit reports it unidentified (OF-BLD-020 §3.R,
-    # finding 3), in the order a reader names them: the run's lack of a
-    # biomass series held X0 at a gauge it scales with ("gauge"), μmax by rule
-    # ("rule"), the optimizer's budget ("budget"), the Jacobian's null space
-    # ("null-space"), the interval reaching zero ("interval"). Left out of a
+    # Why a kinetics family's fit reports it unidentified, in the order a reader names
+    # them: the run's lack of a biomass series held X0 at a gauge it scales with
+    # ("gauge"), μmax by rule ("rule"), the optimizer's budget ("budget"), the Jacobian's
+    # null space ("null-space"), the interval reaching zero ("interval"). Left out of a
     # parameter it does not apply to, so a logistic fit's file is unchanged.
     unidentifiedBy: list[Literal["gauge", "rule", "budget", "null-space", "interval"]] | None = Field(
         default=None, exclude_if=lambda v: v is None)
@@ -1850,11 +1832,11 @@ class KineticFit(BaseModel):
     covariance: list[list[float]] = Field(default_factory=list)
     series: list[FermosSeries] = Field(default_factory=list)
     reason: str | None = None
-    # The model fitted. A fit kept before OF-BLD-020 holds no `model` and
-    # reads as `logistic_v0`, which it is.
+    # The model fitted. A fit saved before OF-BLD-020 has no `model` and reads as
+    # `logistic_v0`, which it is.
     model: str = "logistic_v0"
-    # What the fit says of itself in words: the terms it held, a parameter
-    # reported unidentified by rule, the optimizer's passes.
+    # What the fit says about itself in words: the terms it held, a parameter reported
+    # unidentified by rule, the optimizer's passes.
     notes: list[str] = Field(default_factory=list)
 
 
@@ -1889,10 +1871,10 @@ class ForecastRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    # A kept kinetic fit, or the fit itself inline for the sample run.
+    # A saved kinetic fit, or the fit itself inline for the sample run.
     fitArtifactId: str | None = None
     fit: KineticFit | None = None
-    # The start values and the length a person or a model sets (alpha 2.2 D2).
+    # The start values and the length a person or a model sets.
     inputs: list[EngineInput] = Field(default_factory=list)
     # The person or the model asking.
     by: str = Field(default="", max_length=200)
@@ -1933,7 +1915,7 @@ class ForecastResult(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
-# ── passages (OF-BLD-014 §4.1) ─────────────────────────────────────────
+# ── passages ─────────────────────────────────────────
 
 PassageKind = Literal["abstract", "prose", "table", "figure"]
 
@@ -1953,7 +1935,7 @@ class Passage(BaseModel):
     end: int
 
 
-# ── Proforma's BioSTEAM scenario (OF-BLD-014 §8.3) ──────────────────────
+# ── Proforma's BioSTEAM scenario ──────────────────────
 
 
 class BoundRecord(BaseModel):
@@ -1971,10 +1953,10 @@ class ScenarioInput(BaseModel):
     key: str
     label: str
     unit: str
-    # 'records': the median and range of bound records; 'assumption': a named
-    # person typed it; 'artifact': a fermOS fit or forecast a person chose
-    # computes it (OF-BLD-019 §5.1, D10), its source naming the artifact;
-    # 'waiting': none of these yet, so the scenario cannot run.
+    # 'records': the median and range of bound records; 'assumption': a named person
+    # typed it; 'artifact': a fermOS fit or forecast a person chose computes it, its
+    # source naming the artifact; 'waiting': none of these yet, so the scenario cannot
+    # run.
     binding: Literal["records", "assumption", "artifact", "waiting"]
     value: float | None = None
     low: float | None = None
@@ -2023,57 +2005,55 @@ class ProformaScenarioInfo(BaseModel):
     waiting: list[str] = Field(default_factory=list)
     leavesOut: list[str] = Field(default_factory=list)
     priceBasis: str
-    # The words a kept scenario's binding was refused in (a part of a
-    # custom_train_v1 scenario that cannot stand, or a flowsheet the shelf no
-    # longer holds), its inputs then empty; None for a scenario that binds.
+    # The words a saved scenario's binding was refused in (a part of a custom_train_v1
+    # scenario that cannot stand, or a flowsheet the shelf no longer holds), its inputs
+    # then empty; None for a scenario that binds.
     refused: str | None = None
 
 
 class ProformaRunRequest(BaseModel):
-    """POST /api/proforma/run. It holds these fields alone: a field it does
-    not name is refused."""
+    """POST /api/proforma/run. It holds these fields only: a field it does not name is
+    refused."""
 
     model_config = ConfigDict(extra="forbid")
 
     scenarioId: str
-    # The values a person or a model sets (alpha 2.2 D2): each an input's key
-    # of the scenario's flowsheet, or a key of the Finance group of a
-    # flowsheet built from a vessel and a train, with a typed quantity in that
-    # parameter's unit and its origin; its low and high are the range the
-    # run's samples draw over. Proforma converts each at its door into the
-    # Override of `proforma:<scenarioId>` its binding takes
-    # (proforma.overrides_of): a named assumption that wins over the records
-    # and any fermOS fit for its input, and that the run's basis names with
-    # the person. The page sends the scenario's own, which the project keeps
-    # (project_state.py); `project_state.run_request` reads them for a run
-    # Postdoc makes.
+    # The values a person or a model sets: each an input's key of the
+    # scenario's flowsheet, or a key of the Finance group of a flowsheet built
+    # from a vessel and a train, with a typed quantity in that parameter's unit
+    # and its origin; its low and high are the range the run's samples draw
+    # over. Proforma converts each at its interface into the Override of
+    # `proforma:<scenarioId>` its binding takes (proforma.overrides_of): a
+    # named assumption that wins over the records and any fermOS fit for its
+    # input, and that the run's basis names with the person. The page sends the
+    # scenario's own, which the project keeps (project_state.py);
+    # `project_state.run_request` reads them for a run Postdoc makes.
     inputs: list[EngineInput] = Field(default_factory=list)
     # The person or the model asking: the run's row is created by them.
     by: str = Field(default="", max_length=200)
     host: str | None = None
     seed: int = 0
-    # How many Latin hypercube samples the run draws (OF-BLD-019 D7). The
-    # default is proforma.SAMPLES, held equal by test_proforma, and
-    # proforma.run refuses more than proforma.MAX_SAMPLES, in words.
+    # How many Latin hypercube samples the run draws. The default is proforma.SAMPLES,
+    # held equal by test_proforma, and proforma.run refuses more than
+    # proforma.MAX_SAMPLES, with the reason.
     samples: int = 500
-    # The shelf flowsheet the scenario runs (OF-BLD-019 §2.3, D6): a scenario
-    # the project keeps runs its own and needs none (another is refused); a
-    # scenario not yet saved runs this one, bound as
-    # GET /api/proforma/bind binds it. The toy or an id the shelf does not
-    # hold is refused in words.
+    # The shelf flowsheet the scenario runs: a scenario the project keeps runs
+    # its own and needs none (another is refused); a scenario not yet saved
+    # runs this one, bound as GET /api/proforma/bind binds it. The toy or an id
+    # the shelf does not hold is refused with a message.
     flowsheet: str | None = None
     # The fermOS fits a person chose, by input key: titre, yield and
-    # productivity, each the id of a kept `kinetic_fit` or `growth_forecast`
-    # artifact (OF-BLD-019 §5.1, D10). The service computes each value from
-    # the artifact; a model never picks one. A fit that cannot feed an input
-    # is refused in words naming the parameter.
+    # productivity, each the id of a saved `kinetic_fit` or `growth_forecast`
+    # artifact. The service computes each value from the artifact; a model
+    # never picks one. A fit that cannot feed an input is refused with a
+    # message naming the parameter.
     fits: dict[str, str] = Field(default_factory=dict)
-    # OF-BLD-020 §6.1 (D11): what a scenario on `custom_train_v1` is built
-    # from, as the scenario keeps them: the kept
-    # `fermos.vessel` design its fermenter is rebuilt from, and the kept
-    # `pureos.train_run` whose units follow it. Both are needed for that
-    # flowsheet and refused for any other; each refused in words when it is
-    # not on file, is another tool's, is damaged, or is of another program.
+    # What a scenario on `custom_train_v1` is built from, as the scenario keeps
+    # them: the saved `fermos.vessel` design its fermenter is rebuilt from, and
+    # the saved `pureos.train_run` whose units follow it. Both are needed for
+    # that flowsheet and refused for any other; each refused with a message
+    # when it is not on file, is another tool's, is damaged, or is of another
+    # program.
     vessel: str | None = None
     trainRun: str | None = None
 
@@ -2124,9 +2104,9 @@ class ProformaRunResult(BaseModel):
     leavesOut: list[str]
     priceBasis: str
     evidence: Evidence
-    # OF-BLD-019 §2.1 (D1): the base case's tables, as the one run artifact
-    # holds them; `ProformaTables` says what each is. All defaulted, so a run
-    # stored before them still reads.
+    # The base case's tables, as the one run artifact has them;
+    # `ProformaTables` says what each is. All defaulted, so a run stored before
+    # them still reads.
     flowsheet: str | None = None
     tablesSource: str | None = None
     tea: TeaBreakdown | None = None
@@ -2139,20 +2119,20 @@ class ProformaRunResult(BaseModel):
     tableUnits: dict[str, str] = Field(default_factory=dict)
 
 
-# ── A fermOS fit feeds the fermenter (OF-BLD-019 §5.1, D10) ─────────────
+# ── A fermOS fit feeds the fermenter ─────────────
 
 
 class FitFeed(BaseModel):
-    """What one fermOS artifact gives one input of a flowsheet: the value in
-    the input's unit, with the 5th and 95th percentile of the forecast's band
-    for readings, or why it gives nothing, in words naming the parameter."""
+    """What one fermOS artifact gives one input of a flowsheet: the value in the input's
+    unit, with the 5th and 95th percentile of the forecast's band for readings, or why
+    it gives nothing, with a message naming the parameter."""
 
     key: str
     unit: str
     value: float | None = None
     low: float | None = None
     high: float | None = None
-    # How the value is computed from the artifact, in words.
+    # How the value is computed from the artifact, with the reason.
     derivation: str
     # Why it gives nothing; None when it gives the value.
     refused: str | None = None
@@ -2169,8 +2149,8 @@ class FermosFitInfo(BaseModel):
     provenance: Provenance
     createdAt: str
     flowsheet: str
-    # The run the fit was made on, and the kinetic fit a forecast rests on
-    # (a kinetic fit's own id for a fit).
+    # The run the fit was made on, and the kinetic fit a forecast depends on (a
+    # kinetic fit's own id for a fit).
     depositionId: str | None = None
     fitArtifactId: str | None = None
     # The product and sugar series, by the labels the run gave them.
@@ -2180,17 +2160,17 @@ class FermosFitInfo(BaseModel):
     # median sugar runs out, or a simulation's harvest hour.
     batchTimeH: float | None = None
     # How that hour was found, in words chosen by the tool that kept it (a
-    # forecast's grid or a simulation's harvest, OF-BLD-020 §8.R): what the
-    # run's `fit batch time` input and the page say of it.
+    # forecast's grid or a simulation's harvest): what the run's `fit batch
+    # time` input and the page say of it.
     batchTimeNote: str | None = None
     feeds: list[FitFeed] = Field(default_factory=list)
-    # Words printed beside it, such as a product series that names no product.
+    # Words printed alongside it, such as a product series that names no product.
     flags: list[str] = Field(default_factory=list)
-    # Why it feeds nothing at all, in words.
+    # Why it feeds nothing at all, with the reason.
     refused: str | None = None
 
 
-# ── The geneOS ceiling check (OF-BLD-019 §5.2, D11) ─────────────────────
+# ── The geneOS ceiling check ─────────────────────
 #
 # A scenario's fermenter yield read against the newest stored geneOS
 # ceiling of each shelf model of its organism, on its flowsheet's sugar.
@@ -2202,8 +2182,8 @@ class FermosFitInfo(BaseModel):
 
 
 class CeilingRow(BaseModel):
-    """One stored ceiling beside the scenario's yield, both on the ceiling's
-    own footing, grams of product per gram of sugar and mol per mol."""
+    """One stored ceiling alongside the scenario's yield, both on the ceiling's own
+    footing, grams of product per gram of sugar and mol per mol."""
 
     modelId: str
     # The model as geneOS's shelf names it, and as the ceiling's basis names it.
@@ -2218,12 +2198,12 @@ class CeilingRow(BaseModel):
     product: str
     substrate: str
     # The newest stored `geneos.ceiling` of this model, product and sugar, and
-    # how many older ones it stands in front of.
+    # how many older ones it is in front of.
     artifactId: str
     provenance: Provenance
     createdAt: str
     older: int = 0
-    # The ceiling as its artifact holds it.
+    # The ceiling as its artifact has it.
     ceilingGPerG: float
     ceilingMolPerMol: float | None = None
     # The product and sugar conventions the ceiling's basis names, in its words.
@@ -2245,8 +2225,8 @@ class CeilingRow(BaseModel):
 
 
 class CeilingCheck(BaseModel):
-    """GET /api/proforma/ceiling-check: one scenario's fermenter yield beside
-    every stored ceiling of its organism's shelf models on its sugar."""
+    """GET /api/proforma/ceiling-check: one scenario's fermenter yield alongside every
+    stored ceiling of its organism's shelf models on its sugar."""
 
     scenarioId: str
     flowsheet: str
@@ -2270,8 +2250,8 @@ class CeilingCheck(BaseModel):
     yieldUnit: str
     yieldSource: BasisSource | None = None
     # The tool of the artifact a yield bound to one came from ('kinetic_fit',
-    # 'growth_forecast', 'fermos.simulation'), so the page names it as what
-    # it is (§8.R); None for any other binding.
+    # 'growth_forecast', 'fermos.simulation'), so the page names it as what it
+    # is; None for any other binding.
     yieldTool: str | None = None
     yieldRecords: int = 0
     yieldWords: str
@@ -2285,22 +2265,21 @@ class CeilingCheck(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
-# ── Proforma's shelf and the run's tables (OF-BLD-019 §2.1) ─────────────
+# ── Proforma's shelf and the run's tables ─────────────
 #
 # The shelf is data (flowsheets/shelf.py, D2). A run is one `proforma.run`
-# artifact (D1) holding the price, the sensitivity and, for its base case,
-# every table below, each read by the Proforma worker from BioSTEAM's own
-# objects; nothing recomputes them on read. Units are BioSTEAM's: a
-# stream's T in K and P in Pa, flows in kg/hr, a unit's duties in kJ/hr and
-# its power in kW, costs in USD, annual amounts in USD/yr; `tableUnits` in
-# the artifact names them, and UtilityDuties carries each unit as the
-# UnitGroup states it.
+# artifact holding the price, the sensitivity and, for its base case, every table
+# below, each read by the Proforma worker from BioSTEAM's own objects; nothing
+# recomputes them on read. Units are BioSTEAM's: a stream's T in K and P in Pa,
+# flows in kg/hr, a unit's duties in kJ/hr and its power in kW, costs in USD,
+# annual amounts in USD/yr; `tableUnits` in the artifact names them, and
+# UtilityDuties carries each unit as the UnitGroup states it.
 
 
 class FlowsheetInput(BaseModel):
-    """One input a shelf flowsheet takes. It names the ontology fields whose
-    records bind it; with none, a named person's assumption or a stated
-    convention sets it. The file of the flowsheet holds no value for it."""
+    """One input a shelf flowsheet takes. It names the ontology fields whose records bind
+    it; with none, a named person's assumption or a stated convention sets it. The file
+    of the flowsheet has no value for it."""
 
     key: str
     name: str
@@ -2331,25 +2310,25 @@ class FlowsheetInfo(BaseModel):
     leavesOut: list[str] = Field(default_factory=list)
     # The inputs a run's grid walks, for the sliders; none, no grid.
     gridInputs: list[str] = Field(default_factory=list)
-    # OF-BLD-020 §6.1 (D11): the kept artifacts a scenario on this flowsheet
-    # names besides the flowsheet, by tool, in the order the flowsheet builds
-    # on them (`custom_train_v1`: a `fermos.vessel` design and a
-    # `pureos.train_run`); empty for a flowsheet that is whole on its own.
+    # The saved artifacts a scenario on this flowsheet names besides the
+    # flowsheet, by tool, in the order the flowsheet builds on them
+    # (`custom_train_v1`: a `fermos.vessel` design and a `pureos.train_run`);
+    # empty for a flowsheet that is whole on its own.
     builtFrom: list[str] = Field(default_factory=list)
-    # OF-BLD-020 §6.2 (D10): the stream the flowsheet names as its fermenter's
-    # broth (its beer), by the id its run's stream table gives it: what a
-    # train's inlet takes from a scenario's newest run. None: it names none,
-    # and such an inlet names its stream.
+    # The stream the flowsheet names as its fermenter's broth (its beer), by the
+    # id its run's stream table gives it: what a train's inlet takes from a
+    # scenario's newest run. None: it names none, and such an inlet names its
+    # stream.
     brothStream: str | None = None
 
 
-# ── A plant held to its package's own test (OF-BLD-019 §2.2; ADR-013) ──────
+# ── A plant held to its package's own test (ADR-013) ──────
 #
-# A library plant run whole on its package's defaults (engine/library.py) is
-# set beside the values its package's own test asserts, as this installation
-# computed them. The test's values come from the installed test file,
-# parsed, with the file and test named; a `proforma.reference` artifact kept
-# from the shelf's retired reference entries holds the same (alpha 2.2 D8).
+# A library plant run whole on its package's defaults (engine/library.py) is set
+# alongside the values its package's own test asserts, as this installation
+# computed them. The test's values come from the installed test file, parsed,
+# with the file and test named; a `proforma.reference` artifact saved from the
+# shelf's retired reference entries holds the same.
 
 
 class RegressionValue(BaseModel):
@@ -2375,7 +2354,7 @@ class PackageRegression(BaseModel):
 
 
 class RegressionCheck(BaseModel):
-    """One of the package test's values beside what this installation computed."""
+    """One of the package test's values alongside what this installation computed."""
 
     expression: str
     label: str
@@ -2401,9 +2380,9 @@ class StreamRow(BaseModel):
     T: float
     P: float
     massFlow: float
-    # Mass flow by component, the components that flow alone.
+    # Mass flow by component, the components that flow only.
     massFlows: dict[str, float] = Field(default_factory=dict)
-    # USD/kg, when the stream carries a price.
+    # USD/kg, when the stream has a price.
     price: float | None = None
 
 
@@ -2449,7 +2428,7 @@ class TeaLine(BaseModel):
     label: str
     usdPerYear: float
     perUnit: float | None = None
-    # Which attribute or method of the TEA object it is read from, in words.
+    # Which attribute or method of the TEA object it is read from, with the reason.
     reads: str
 
 
@@ -2499,8 +2478,8 @@ class ProformaTables(BaseModel):
     streams: list[StreamRow] = Field(default_factory=list)
     units: list[UnitRow] = Field(default_factory=list)
     utilities: UtilityDuties | None = None
-    # SVG text when Graphviz's dot is on the path (D8); else None, the words
-    # why, and the units in run order.
+    # SVG text when Graphviz's dot is on the path; else None, the words why,
+    # and the units in run order.
     diagram: str | None = None
     diagramNote: str | None = None
     unitOrder: list[str] = Field(default_factory=list)
@@ -2527,14 +2506,14 @@ class SimulatorStatus(BaseModel):
     error: str | None
 
 
-# ── pureOS reads the train (OF-BLD-019 §4.1, D1) ────────────────────────
+# ── pureOS reads the train ────────────────────────
 #
 # A train is read from one `proforma.run` artifact's stream and unit tables
 # (pureos.train_of) and never typed: the product is the component the run's
 # price is per, else the largest component of its product stream, and every
-# mass below is that component's kg/hr in the run's base case. A unit's
-# outlets that lead on toward the product stream (directly, through later
-# units, or round a recycle) carry the product onward; the others lose it.
+# mass below is that component's kg/hr in the run's base case. A unit's outlets
+# that lead on toward the product stream (directly, through later units, or
+# round a recycle) have the product onward; the others lose it.
 
 
 class TrainUnit(BaseModel):
@@ -2574,7 +2553,7 @@ class Train(BaseModel):
     and `pureos_read`."""
 
     # The scenario the run belongs to (the basis's `scenario`, else the one
-    # kept scenario whose modelId is the run's flowsheet); None when no
+    # saved scenario whose modelId is the run's flowsheet); None when no
     # scenario claims it, and the train is then known by its artifact id.
     scenarioId: str | None = None
     scenarioName: str | None = None
@@ -2587,7 +2566,7 @@ class Train(BaseModel):
     # The stream the run's TEA prices, and the component traced through it.
     productStream: str | None = None
     product: str | None = None
-    # How the product was read from the run, in words.
+    # How the product was read from the run, with the reason.
     productBasis: str
     # The product's kg/hr in the product stream, the sum of every unit's
     # productLost, and productOut over the two together.
@@ -2600,9 +2579,9 @@ class Train(BaseModel):
     # How many runs of this scenario are on file; the newest is read.
     runs: int = 1
     note: str | None = None
-    # OF-BLD-020 §5.2: the artifact a train is read from, a Proforma run or
-    # a `pureos.train_run`, and for a train run the train it ran (its id and
-    # name as the project keeps it, D9); None for a Proforma run.
+    # The artifact a train is read from, a Proforma run or a
+    # `pureos.train_run`, and for a train run the train it ran (its id and name
+    # as the project stores it, D9); None for a Proforma run.
     tool: str = "proforma.run"
     trainId: str | None = None
     trainName: str | None = None
@@ -2623,13 +2602,13 @@ class TrainSummary(BaseModel):
     overallRecovery: float | None = None
     runs: int = 1
     note: str | None = None
-    # As Train's (OF-BLD-020 §5.2).
+    # As Train's.
     tool: str = "proforma.run"
     trainId: str | None = None
     trainName: str | None = None
 
 
-# ── thermosteam answers property questions (OF-BLD-019 §4.2, D9) ───────
+# ── thermosteam answers property questions ───────
 #
 # A question names a mixture already on file, never a number: a stream of a
 # Proforma run (its artifact id and the stream's id), or a preset the service
@@ -2650,8 +2629,8 @@ class ThermoPropsRequest(BaseModel):
 
 
 class ThermoProps(BaseModel):
-    """What a `thermo_props` artifact holds (its `output`): thermosteam's
-    answer for one mixture, every number the library's, in its units."""
+    """What a `thermo_props` artifact has (its `output`): thermosteam's answer for one
+    mixture, every number the library's, in its units."""
 
     # stream, ethanol-water-azeotrope or beer-at-titre-of.
     kind: str
@@ -2681,7 +2660,7 @@ class ThermoProps(BaseModel):
     vapourAtBubble: dict[str, float] | None = None
     # The library's units for each key above.
     units: dict[str, str] = Field(default_factory=dict)
-    # A preset's solve: what was found, and how, in words.
+    # A preset's solve: what was found, and how, with the reason.
     solved: dict[str, Any] | None = None
     # A property the library could not compute, with its reason; and what
     # the mixture leaves out.
@@ -2689,24 +2668,23 @@ class ThermoProps(BaseModel):
 
 
 class ThermoPropsStored(BaseModel):
-    """GET /api/thermo/props: the answer stored for the same question, its
-    artifact with what the artifact holds, or both None when nobody has
-    asked it here."""
+    """GET /api/thermo/props: the answer stored for the same question, its artifact with
+    what the artifact has, or both None when nobody has asked it here."""
 
     artifact: Artifact | None
     props: ThermoProps | None
 
 
 class ThermoPropsAnswer(BaseModel):
-    """POST /api/thermo/props: thermosteam's answer to the question, its
-    artifact beside what the artifact holds, read as `ThermoProps`, the same
-    pair a later GET reads back as `ThermoPropsStored`."""
+    """POST /api/thermo/props: thermosteam's answer to the question, its artifact alongside
+    what the artifact has, read as `ThermoProps`, the same pair a later GET reads back
+    as `ThermoPropsStored`."""
 
     artifact: Artifact
     props: ThermoProps
 
 
-# ── a product's properties (OF-BLD-020 §7.1, D12) ───────────────────────
+# ── a product's properties ───────────────────────
 #
 # What pureOS's proposer reads about a product: from its sequence, through
 # Biopython's ProtParam (protparam.py, one `protparam` artifact), and from its
@@ -2725,8 +2703,8 @@ class ProductPropertyRequest(BaseModel):
 
 
 class ProtParam(BaseModel):
-    """What a `protparam` artifact holds (its `output`): Biopython's
-    ProtParam on one sequence, every number the library's."""
+    """What a `protparam` artifact has (its `output`): Biopython's ProtParam on one
+    sequence, every number the library's."""
 
     # "the sequence of product <id>", "the sequence of record <id>".
     subject: str
@@ -2746,16 +2724,16 @@ class ProtParam(BaseModel):
     gravy: float
     # The unit of each key above ("" for none).
     units: dict[str, str] = Field(default_factory=dict)
-    # How the library computes each, in words.
+    # How the library computes each, with the reason.
     how: dict[str, str] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
 
 
 class Volatility(BaseModel):
-    """What a `volatility` artifact holds (its `output`): thermosteam's
-    normal boiling points for a product's chemical and its partner (water),
-    and whether the library's own vapour-liquid equilibrium gives the pair a
-    minimum-boiling azeotrope, every number the library's."""
+    """What a `volatility` artifact has (its `output`): thermosteam's normal boiling points
+    for a product's chemical and its partner (water), and whether the library's own
+    vapour-liquid equilibrium gives the pair a minimum-boiling azeotrope, every number
+    the library's."""
 
     product: str
     # The library's own name for the product, and the partner it is asked with.
@@ -2767,7 +2745,7 @@ class Volatility(BaseModel):
     P: float
     # "given", or "thermosteam's Stream default".
     PSource: str
-    # The library's normal boiling point (Tb) of each; null when it holds none.
+    # The library's normal boiling point (Tb) of each; null when it has none.
     boilingPoint: float | None = None
     partnerBoilingPoint: float | None = None
     # Which of the two boils lower, the one whose mole fraction is scanned.
@@ -2796,13 +2774,12 @@ class StoredAnswer(BaseModel):
     artifact: Artifact | None
 
 
-# ── Runbook drafts (OF-BLD-014 §9.2) ────────────────────────────────────
+# ── Runbook drafts ────────────────────────────────────
 
 
 class Prediction(BaseModel):
-    """What a runbook predicts before the run: a labelled value in its unit,
-    with its confidence and its basis (§9.1; the browser's `Prediction`,
-    src/lib/studies.ts)."""
+    """What a runbook predicts before the run: a labelled value in its unit, with its
+    confidence and its basis (the browser's `Prediction`, src/lib/studies.ts)."""
 
     id: str
     label: str
@@ -2861,7 +2838,7 @@ class RunbookDraft(BaseModel):
     measures: list[Measure]
 
 
-# ── Runbooks (OF-BLD-006 §3) ────────────────────────────────────────────
+# ── Runbooks ────────────────────────────────────────────
 
 RunbookKind = Literal["industrial", "research"]
 RunbookStatus = Literal["draft", "running", "complete", "awaiting_budget", "cache_hit", "needs_review",
@@ -2905,22 +2882,21 @@ class Runbook(BaseModel):
     lockHash: str | None = None
 
 
-# ── One parameter panel (OF-BLD-020 §2.1, D2–D4) ────────────────────────
+# ── One parameter panel (D2–D4) ────────────────────────
 #
 # Every model family, vessel design, catalogue unit and shelf flowsheet
 # declares its parameters once, in Python, as `ParameterSpec`s; the service
-# resolves each to a `ParameterValue` naming where its value came from, in
-# the order its `sourceRule` gives. A person's change is an `Override`: a
-# named assumption the project keeps (D3) and a run carries, which the
-# basis names as an `assumption`, so the result's provenance is `assumed`.
-# Bounds are conventions with a written reason (D4): a value outside them
-# is kept and flagged in words, never clamped. `params.py` holds the rules.
+# resolves each to a `ParameterValue` naming where its value came from, in the
+# order its `sourceRule` gives. A person's change is an `Override`: a named
+# assumption the project keeps and a run carries, which the basis names as an
+# `assumption`, so the result's provenance is `assumed`. Bounds are conventions
+# with a written reason: a value outside them is saved and flagged in words,
+# never clamped. `params.py` holds the rules.
 
 # The chip a value shows: finer than BasisSource.kind, because a fit and a
 # simulation are both artifacts and a library's default is a model source.
 # `not-read`: a parameter the request's other choices leave unread (a
-# fed-batch's mu_set under a constant feed), which waits for nothing
-# (OF-BLD-020 §3.R, finding 16).
+# fed-batch's mu_set under a constant feed), which waits for nothing.
 # `assumption` is a person's value set by an Override, `model-estimate` a
 # model's (ADR-006), `measurement` a reading a person deposited at the bench.
 ParamOrigin = Literal["fit", "record", "artifact", "simulation", "assumption", "model-estimate", "measurement",
@@ -2935,13 +2911,12 @@ SOURCE_RULE_ENTRIES = ("fit", "artifact", "simulation", "assumption", "conventio
 
 
 class UnitBasis(BaseModel):
-    """What the unit beside an input rests on. `file`: the record's file writes
-    it beside the value. `engine`: the engine's own source states what it
-    counts the input in, and `evidence` is the phrase that says so with the
-    file it stands in, while a record the engine wrote holds a bare number.
-    `open`: the engine's own words leave the unit unsettled, so none is given
-    and `words` say why. `noun` stands where a unit would for a number that
-    has none: `of the tray spacing`, `shells`."""
+    """What the unit alongside an input depends on. `file`: the record's file writes it
+    alongside the value. `engine`: the engine's own source states what it counts the
+    input in, and `evidence` is the phrase that says so with the file it is in, while a
+    record the engine wrote has a bare number. `open`: the engine's own words leave the
+    unit unsettled, so none is given and `words` say why. `noun` is where a unit would
+    for a number that has none: `of the tray spacing`, `shells`."""
 
     source: Literal["file", "engine", "open"]
     words: str
@@ -2950,13 +2925,13 @@ class UnitBasis(BaseModel):
 
 
 class ValueLimits(BaseModel):
-    """What a value has to be to be one of the input's at all, in the
-    parameter's own unit: what its engine refuses, and what the quantity's
-    meaning rules out. A value outside is refused before anything runs, and one
-    a record kept is named where it is read. A spec's `min` and `max` are its
-    customary bounds, and a value past those is flagged and runs. `words`
-    finish “it has to be …”, and `why` says what makes it so. `customary` is a
-    range the engine's own source gives and holds no value to, in words."""
+    """What a value has to be to be one of the input's at all, in the parameter's own unit:
+    what its engine refuses, and what the quantity's meaning rules out. A value outside
+    is refused before anything runs, and one a record kept is named where it is read. A
+    spec's `min` and `max` are its customary bounds, and a value past those is flagged
+    and runs. `words` finish “it has to be …”, and `why` says what makes it so.
+    `customary` is a range the engine's own source gives and has no value to, with the
+    reason."""
 
     above: float | None = None
     atLeast: float | None = None
@@ -2983,7 +2958,7 @@ class ParameterSpec(BaseModel):
     dimension: str
     # Empty for a share, a dimensionless number or a choice.
     unit: str
-    # What that unit rests on, where the engine's own source was read for it.
+    # What that unit depends on, where the engine's own source was read for it.
     unitBasis: UnitBasis | None = None
     min: float | None = None
     max: float | None = None
@@ -2996,8 +2971,8 @@ class ParameterSpec(BaseModel):
     # wins over all of them.
     sourceRule: list[str]
     note: str | None = None
-    # Required (D4): a physical limit, an ontology plausibility range, or
-    # the library's validity range, said in words.
+    # Required: a physical limit, an ontology plausibility range, or the
+    # library's validity range, said.
     boundsReason: str
     # A parameter chosen from words (a feed profile, a kLa method, a vessel
     # material); None for a number.
@@ -3021,7 +2996,7 @@ class ParameterSpec(BaseModel):
         for entry in v:
             if entry in SOURCE_RULE_ENTRIES or (entry.startswith("record:") and entry[len("record:"):].strip()):
                 continue
-            raise ValueError(f"{entry!r} is not a source: a rule holds fit, record:<field id>, artifact, simulation, "
+            raise ValueError(f"{entry!r} is not a source: a rule can use fit, record:<field id>, artifact, simulation, "
                              "assumption, convention or library-default")
         return v
 
@@ -3048,25 +3023,23 @@ class ParameterValue(BaseModel):
     # Words: how many records and their range, or why it waits and which
     # field would bind it.
     detail: str | None = None
-    # The warning in words when the value lies outside the bounds; the value
-    # is kept, never clamped.
+    # The warning with a message when the value lies outside the bounds; the
+    # value is kept, never clamped.
     outOfBounds: str | None = None
 
 
 class Override(BaseModel):
-    """A change to one parameter of one scope for a run (D3): a named
-    person's assumption, a model's estimate (ADR-006), `by` naming the
-    person or the model, or a deposition's reading (a measurement), `by` the
-    person who deposited it, `at` the time it was taken and `ref` the
-    reading, `<deposition id>/<entry id>`.
+    """A change to one parameter of one scope for a run: a named person's assumption, a
+    model's estimate (ADR-006), `by` naming the person or the model, or a deposition's
+    reading (a measurement), `by` the person who deposited it, `at` the time it was
+    taken and `ref` the reading, `<deposition id>/<entry id>`.
 
-    Its value is in its parameter's own unit, as a person's assumption, a
-    model's estimate and every Override a resolver takes are, and `unit`
-    stays empty. A reading a page keeps (a Proforma scenario's parameter
-    panel) names its own unit: its value and `unit` are the reading's as
-    deposited, which the door it is sent to sets in the parameter's unit
-    (measurements.py), the conversion stated in the value's note. It names
-    the person who chose it for the parameter in `chosenBy`, the row's maker
+    Its value is in its parameter's own unit, as a person's assumption, a model's
+    estimate and every Override a resolver takes are, and `unit` stays empty. A reading
+    a page keeps (a Proforma scenario's parameter panel) names its own unit: its value
+    and `unit` are the reading's as deposited, which the interface it is sent to sets in
+    the parameter's unit (measurements.py), the conversion stated in the value's note.
+    It names the person who chose it for the parameter in `chosenBy`, the row's maker
     (project_state.py), `by` staying its depositor."""
 
     scope: str
@@ -3080,11 +3053,11 @@ class Override(BaseModel):
     origin: OverrideOrigin = "person-assumption"
     # The reading a measurement is; None for a person's or a model's value.
     ref: str | None = None
-    # The unit a reading's own value is in, as deposited, when a page keeps a
+    # The unit a reading's own value is in, as deposited, when a page stores a
     # reading so; None for a value in its parameter's own unit, as a person's
     # assumption, a model's estimate and every Override a resolver takes are.
     unit: str | None = None
-    # Who set the parameter to a deposition's reading, when a page keeps one
+    # Who set the parameter to a deposition's reading, when a page stores one
     # (a Proforma scenario's panel, the reviewer who chose it): the row's
     # maker. None for a person's or a model's value, whose `by` names who set
     # it, and for every Override a resolver takes.
@@ -3093,8 +3066,8 @@ class Override(BaseModel):
     @field_validator("value", "low", "high", mode="before")
     @classmethod
     def _no_true_or_false(cls, v: Any) -> Any:
-        # OF-BLD-020 §2.R (finding 6): pydantic reads a JSON true or false as
-        # 1.0 or 0.0 before any check sees it, a number nobody typed.
+        # Pydantic reads a JSON true or false as 1.0 or 0.0 before any check
+        # sees it, a number nobody typed.
         if isinstance(v, bool):
             raise ValueError("an override's value, low and high are numbers or words, never true or false")
         return v
@@ -3128,22 +3101,21 @@ class ParamScope(BaseModel):
     # The keys with no source yet.
     waiting: list[str]
     notes: list[str] = Field(default_factory=list)
-    # The keys a kept run holds at a value outside their limits, each with
-    # what it would have to be, in words with its name: no request sets one
-    # now, and a run kept before may hold one. It stands here, beside the
-    # values, since a computation's kept output writes its values as they are.
+    # The keys a saved run holds at a value outside their limits, each with what it
+    # would have to be, in words with its name: no request sets one now, and a run
+    # saved before may hold one. It stands here, alongside the values, since a
+    # computation's kept output writes its values as they are.
     impossible: dict[str, str] = Field(default_factory=dict)
 
 
 class ParamResolveRequest(BaseModel):
-    """POST /api/params/{scope}/resolve. Runs nothing. It holds these
-    fields alone: a field it does not name is refused."""
+    """POST /api/params/{scope}/resolve. Runs nothing. It holds these fields only: a field
+    it does not name is refused."""
 
     model_config = ConfigDict(extra="forbid")
 
     # The values a person or a model sets, each a parameter's key and a typed
-    # quantity in its unit with its origin, laid on the scope the route names
-    # (alpha 2.2 D2).
+    # quantity in its unit with its origin, laid on the scope the route names.
     inputs: list[EngineInput] = Field(default_factory=list)
     # The shelf flowsheet a Proforma scenario not yet saved runs, as
     # ProformaRunRequest.flowsheet names it; a scenario the project keeps
@@ -3154,33 +3126,31 @@ class ParamResolveRequest(BaseModel):
     # The fermOS fits a person chose, by parameter key (artifact ids), as
     # ProformaRunRequest.fits carries them.
     fits: dict[str, str] = Field(default_factory=dict)
-    # fermOS's vessel scope (OF-BLD-020 §4.1): the aerated design a scope is
-    # for; None is BioSTEAM's own default design. An anaerobic design takes none.
+    # fermOS's vessel scope: the aerated design a scope is for; None is
+    # BioSTEAM's own default design. An anaerobic design takes none.
     vesselType: Literal["stirred-tank", "bubble-column"] | None = None
-    # fermOS's family scope (OF-BLD-020 §3.2), bound as a simulation binds:
-    # the strain whose records bind (None: every strain the evidence pool
-    # holds), the product, the sugar the records must name, the fit a person
-    # chose, where the simulation starts (`records`, `fit` or
-    # `simulation:<artifact id>`), and the run-length preset.
+    # fermOS's family scope, bound as a simulation binds: the strain whose
+    # records bind (None: every strain the evidence pool holds), the product,
+    # the sugar the records must name, the fit a person chose, where the
+    # simulation starts (`records`, `fit` or `simulation:<artifact id>`), and
+    # the run-length preset.
     strain: str | None = None
     product: str | None = None
     sugar: str | None = None
     fit: str | None = None
     startFrom: str | None = None
     durationPreset: Literal["until-sugar-runs-out", "fit-length"] | None = None
-    # pureOS's unit scope (OF-BLD-020 §5.1): the catalogue id of the unit's
-    # type, when no train is sent; with a train it must agree with the unit's.
+    # pureOS's unit scope: the catalogue id of the unit's type, when no train
+    # is sent; with a train it must agree with the unit's.
     unitType: str | None = None
-    # pureOS's unit scope (§5.2): the whole train, as the project keeps it
-    # (D9), so the unit's per-component keys expand over the train's
-    # chemicals and its records bind from the evidence pool by field; the
-    # scope `pureos:unit:<train id>:inlet` is the train's inlet. A resolve
-    # lays on its `inputs` alone, so a page sends a unit's typed values among
-    # them.
+    # pureOS's unit scope: the whole train, as the project stores it, so the
+    # unit's per-component keys expand over the train's chemicals and its
+    # records bind from the evidence pool by field; the scope
+    # `pureos:unit:<train id>:inlet` is the train's inlet. A resolve lays on
+    # its `inputs` only, so a page sends a unit's typed values among them.
     train: TrainSpec | None = None
-    # A Proforma scenario on `custom_train_v1` (OF-BLD-020 §6.1): the kept
-    # vessel design and train run it is built from, as ProformaRunRequest
-    # carries them.
+    # A Proforma scenario on `custom_train_v1`: the saved vessel design and
+    # train run it is built from, as ProformaRunRequest carries them.
     vessel: str | None = None
     trainRun: str | None = None
 
@@ -3190,28 +3160,28 @@ class ParamResolveResult(BaseModel):
     values: list[ParameterValue]
     waiting: list[str]
     # What the overrides would add to a run's basis, each an `assumption`
-    # naming the person and what it rests on: the inputs a run of the scope
+    # naming the person and what it depends on: the inputs a run of the scope
     # writes for them, built by the function the run builds them with (a
     # Proforma scope's value, low and high, and the line saying the run read
-    # overrides; OF-BLD-020 §2.R).
+    # overrides).
     basisInputs: list[BasisInput]
-    # A value outside its bounds, in words.
+    # A value outside its bounds, with the reason.
     warnings: list[str]
-    # What the scope's provider says of its values (as ParamScope.notes).
+    # What the scope's provider says about its values (as ParamScope.notes).
     notes: list[str] = Field(default_factory=list)
 
 
-# ── fermOS's vessel on BioSTEAM (OF-BLD-020 §4.1, D7) ──────────────────
+# ── fermOS's vessel on BioSTEAM ──────────────────
 #
-# A vessel is designed for a kept simulation (or, anaerobic only, a kinetic
+# A vessel is designed for a saved simulation (or, anaerobic only, a kinetic
 # fit or forecast) in the Proforma worker: BioSTEAM's AeratedBioreactor or
 # NRELAnaerobicBatchBioreactor, every design parameter a ParameterValue with
 # its source, and one `fermos.vessel` artifact.
 
 
 class VesselRequest(BaseModel):
-    """POST /api/fermos/vessel. Exactly one of `simulation` and `fit`. It
-    holds these fields alone: a field it does not name is refused."""
+    """POST /api/fermos/vessel. Exactly one of `simulation` and `fit`. It holds these
+    fields only: a field it does not name is refused."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -3220,17 +3190,17 @@ class VesselRequest(BaseModel):
     # A `kinetic_fit` or `growth_forecast` artifact id, read through
     # proforma.fit_info for titre, yield and batch time: anaerobic only.
     fit: str | None = None
-    # The aerated design; None is BioSTEAM's own default. An anaerobic
-    # design takes none. A person's override of `design` in the panel says
-    # the same in BioSTEAM's words, and the two must agree (§4.2).
+    # The aerated design; None is BioSTEAM's own default. An anaerobic design takes
+    # none. A person's override of `design` in the panel says the same in BioSTEAM's
+    # words, and the two must agree.
     vesselType: Literal["stirred-tank", "bubble-column"] | None = None
-    # A kLa correlation by the name BioSTEAM registers it ('Riet', 'Dewes'),
-    # one its class runs for the design; a convention of this request, as
-    # fermos_vessel names it (OF-BLD-020 §4.2, D13). None is the class's own.
+    # A kLa correlation by the name BioSTEAM registers it ('Riet', 'Dewes'), one its
+    # class runs for the design; a convention of this request, as fermos_vessel names
+    # it. None is the class's own.
     klaMethod: str | None = None
-    # The values a person or a model sets, each a design parameter's key and
-    # a typed quantity in its unit with its origin, laid on the scope
-    # `fermos:vessel:<simulation or fit id>` (alpha 2.2 D2).
+    # The values a person or a model sets, each a design parameter's key and a typed
+    # quantity in its unit with its origin, laid on the scope
+    # `fermos:vessel:<simulation or fit id>`.
     inputs: list[EngineInput] = Field(default_factory=list)
     # The person or the model asking.
     by: str = Field(default="", max_length=200)
@@ -3248,8 +3218,8 @@ class VesselDesignRow(BaseModel):
 
 
 class VesselOxygen(BaseModel):
-    """The oxygen balance over the batch: the simulated uptake against the
-    transfer the vessel BioSTEAM sized gives (D7)."""
+    """The oxygen balance over the batch: the simulated uptake against the transfer the
+    vessel BioSTEAM sized gives."""
 
     # Hours, and the simulated uptake at each, in `unit`.
     t: list[float]
@@ -3283,32 +3253,31 @@ class VesselOxygen(BaseModel):
     drivingForce: float | None = None
     # The reaction's oxygen as its yields balance it, kmol h⁻¹.
     reactionO2KmolPerH: float | None = None
-    # OF-BLD-020 §4.R. The oxygen the vessel's reaction consumes as designed
-    # (after the scale), kmol h⁻¹; the oxygen the simulation took up, per
-    # hour of the plant (the trapezoid integral of its uptake over the batch
-    # to harvest, times each vessel's working volume and the vessels, over
-    # the cycle), kmol h⁻¹; and the floor at or below which BioSTEAM's
-    # AeratedBioreactor sizes no air, read from its code, kmol h⁻¹.
+    # The oxygen the vessel's reaction consumes as designed (after the scale), kmol
+    # h⁻¹; the oxygen the simulation took up, per hour of the plant (the trapezoid
+    # integral of its uptake over the batch to harvest, times each vessel's working
+    # volume and the vessels, over the cycle), kmol h⁻¹; and the floor at or below
+    # which BioSTEAM's AeratedBioreactor sizes no air, read from its code, kmol h⁻¹.
     scaledO2KmolPerH: float | None = None
     simulatedO2KmolPerH: float | None = None
     floorKmolPerH: float | None = None
 
 
 class VesselHeat(BaseModel):
-    """The vessel's duty as BioSTEAM found it, beside a cross-check from the
-    oxygen the simulation took up at a stated convention (D7, §4.R)."""
+    """The vessel's duty as BioSTEAM found it, alongside a cross-check from the oxygen the
+    simulation took up at a stated convention."""
 
     bst: float
     convention: float | None = None
     conventionNote: str
     unit: str = "kJ/hr"
-    # OF-BLD-020 §4.R. How BioSTEAM found `bst`: 'heats-of-formation' (the
-    # enthalpy and heats of formation out less in) or 'forced-per-oxygen'
-    # (a person's Q_O2_consumption times the oxygen the vessel consumed,
-    # `consumedKmolPerH`, kmol h⁻¹); None on a design kept before §4.R.
+    # How BioSTEAM found `bst`: 'heats-of-formation' (the enthalpy and heats of
+    # formation out less in) or 'forced-per-oxygen' (a person's Q_O2_consumption
+    # times the oxygen the vessel consumed, `consumedKmolPerH`, kmol h⁻¹); None on
+    # a design saved before §4.R.
     method: str | None = None
     consumedKmolPerH: float | None = None
-    # The oxygen the convention's estimate rests on, kmol h⁻¹: the
+    # The oxygen the convention's estimate depends on, kmol h⁻¹: the
     # simulation's (VesselOxygen.simulatedO2KmolPerH).
     oxygenKmolPerH: float | None = None
     # BioSTEAM's duty in words: which way it was found, and whose heat per
@@ -3357,7 +3326,7 @@ class VesselDesign(BaseModel):
     oxygenNote: str | None = None
     heat: VesselHeat
     cost: VesselCost
-    # Every design parameter with its source (D2).
+    # Every design parameter with its source.
     parameters: list[ParameterValue]
     # What the unit held when it was simulated, read back.
     used: dict[str, float | str | bool | None]
@@ -3367,14 +3336,14 @@ class VesselDesign(BaseModel):
     reaction: dict[str, Any]
     flags: list[str] = Field(default_factory=list)
     versions: dict[str, str]
-    # The design as one citable value with its basis (OF-BLD-020 §4.2): its
-    # id is the artifact's, as fermos_vessel returns it to Postdoc; the
-    # screen reads the basis from it.
+    # The design as one citable value with its basis: its id is the artifact's,
+    # as fermos_vessel returns it to Postdoc; the screen reads the basis from
+    # it.
     evidence: Evidence
 
 
 class VesselSummary(BaseModel):
-    """GET /api/fermos/vessels: one kept `fermos.vessel` artifact."""
+    """GET /api/fermos/vessels: one saved `fermos.vessel` artifact."""
 
     artifactId: str
     provenance: Provenance
@@ -3388,7 +3357,7 @@ class VesselSummary(BaseModel):
     installed: float | None = None
 
 
-# ── fermOS simulates (OF-BLD-020 §3.1, D1, D5) ─────────────────────────
+# ── fermOS simulates ─────────────────────────
 #
 # A model family (kinetics.py) is code with its equations in its docstring
 # and its parameters declared as ParameterSpecs; a simulation resolves them
@@ -3418,8 +3387,8 @@ class FamilyInfo(BaseModel):
 
 
 class SimulationRequest(BaseModel):
-    """POST /api/fermos/simulate. It holds these fields alone: a field it
-    does not name is refused."""
+    """POST /api/fermos/simulate. It holds these fields only: a field it does not name is
+    refused."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -3429,7 +3398,7 @@ class SimulationRequest(BaseModel):
     sugar: str | None = None
     # The values a person or a model sets, each a parameter's key and a typed
     # quantity in its unit with its origin, laid on the scope
-    # `fermos:family:<family>` (alpha 2.2 D2).
+    # `fermos:family:<family>`.
     inputs: list[EngineInput] = Field(default_factory=list)
     # The person or the model asking.
     by: str = Field(default="", max_length=200)
@@ -3437,29 +3406,28 @@ class SimulationRequest(BaseModel):
     # `records`, `fit`, or `simulation:<artifact id>`.
     startFrom: str = "records"
     durationPreset: Literal["until-sugar-runs-out", "fit-length"] = "until-sugar-runs-out"
-    # A parameter bound to exactly these records of the evidence pool, by
-    # spec key (OF-BLD-020 §3.4, D13): each must be in the pool, carry a
-    # field the parameter binds from, pass the aggregate gate and convert
-    # into its unit, or the request is refused in words. Ids, never values.
+    # A parameter bound to exactly these records of the evidence pool, by spec
+    # key: each must be in the pool, have a field the parameter binds from,
+    # pass the aggregate gate and convert into its unit, or the request is
+    # refused with a message. Ids, never values.
     recordsByParam: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class FermosBinding(BaseModel):
-    """GET /api/fermos/bind: a family's parameters bound
-    for a strain, product and sugar from a fit, the records, a kept
-    simulation and the conventions, starting no integration."""
+    """GET /api/fermos/bind: a family's parameters bound for a strain, product and sugar
+    from a fit, the records, a saved simulation and the conventions, starting no
+    integration."""
 
     values: list[ParameterValue]
     # The keys a simulation would refuse for, each named with the field that
     # would bind it in its value's detail.
     waiting: list[str]
-    # What the family would refuse these values for though nothing waits (a
-    # start value below zero, a yield of zero, a run length of none), in the
-    # words the run refuses with (OF-BLD-020 §8.R, findings 12 and 14);
-    # None when a run would go ahead.
+    # What the family would refuse these values for though nothing waits (a start
+    # value below zero, a yield of zero, a run length of none), in the words the
+    # run refuses with; None when a run would go ahead.
     refused: str | None = None
     # What bound from where: the evidence pool's papers, whose records, the sugar,
-    # the fit and the kept simulation, and what they could not give.
+    # the fit and the saved simulation, and what they could not give.
     notes: list[str] = Field(default_factory=list)
 
 
@@ -3484,8 +3452,8 @@ class MassBalance(BaseModel):
 
 
 class SimulationCeilingRow(BaseModel):
-    """Yp/s beside the newest stored geneOS ceiling of one host model on
-    the sugar, read and never clamped."""
+    """Yp/s alongside the newest stored geneOS ceiling of one host model on the sugar, read
+    and never clamped."""
 
     modelId: str
     modelName: str
@@ -3526,11 +3494,11 @@ class SteadyState(BaseModel):
     # D·P at the steady state, g L⁻¹ h⁻¹; None at washout.
     productivity: float | None = None
     words: str
-    # OF-BLD-020 §3.R (finding 1): the most μ(S, P = 0) − kd reaches over S
-    # from 0 to Sf, at or above which no culture holds; whether a culture
-    # holds and washout is stable too (D ≥ dWashout), so a run reaches one or
-    # the other by where it starts; and which one this run's path reached
-    # by its end (None: still on its way to one).
+    # The most μ(S, P = 0) − kd reaches over S from 0 to Sf, at or above which
+    # no culture holds; whether a culture holds and washout is stable too (D ≥
+    # dWashout), so a run reaches one or the other by where it starts; and
+    # which one this run's path reached by its end (None: still on its way to
+    # one).
     dWashoutMax: float | None = None
     bistable: bool = False
     reached: Literal["culture", "washout"] | None = None
@@ -3572,7 +3540,7 @@ class SimulationResult(BaseModel):
 
 
 class SimulationSummary(BaseModel):
-    """GET /api/fermos/simulations: one kept simulation, newest first."""
+    """GET /api/fermos/simulations: one saved simulation, newest first."""
 
     artifactId: str
     family: str
@@ -3586,11 +3554,11 @@ class SimulationSummary(BaseModel):
     provenance: Provenance
 
 
-# ── The harvest stream (OF-BLD-020 §6.2, D10) ───────────────────────────
+# ── The harvest stream ───────────────────────────
 #
-# A kept simulation's broth at an hour, read from the series the artifact
-# keeps (fermos.harvest): nothing is integrated again and nothing is kept.
-# The broth that leaves fermOS is the stream that enters pureOS: a train's
+# A saved simulation's broth at an hour, read from the series the artifact
+# keeps (fermos.harvest): nothing is integrated again and nothing is saved. The
+# broth that leaves fermOS is the stream that enters pureOS: a train's
 # simulation inlet reads its composition through the same read.
 
 HarvestHourSource = Literal["the simulation's harvest hour", "a person's hour"]
@@ -3606,7 +3574,7 @@ class HarvestState(BaseModel):
 
 
 class FermosHarvest(BaseModel):
-    """GET /api/fermos/harvest: a kept simulation's broth at an hour."""
+    """GET /api/fermos/harvest: a saved simulation's broth at an hour."""
 
     artifactId: str
     family: str
@@ -3620,23 +3588,23 @@ class FermosHarvest(BaseModel):
     # Why that hour, in words (the hour its sugar runs out, its run's end, an
     # hour a person named).
     how: str
-    # The kept point the states are read at, and whether it is the hour asked.
+    # The saved point the states are read at, and whether it is the hour asked.
     hour: float
     exact: bool
-    # How the states were read, in words: the kept point at the hour, or the
-    # nearest kept point to it (the artifact keeps its series on a grid, not
-    # the solver's dense output, and nothing is integrated again).
+    # How the states were read, in words: the saved point at the hour, or the
+    # nearest kept point to it (the artifact stores its series on a grid, not the
+    # solver's dense output, and nothing is integrated again).
     read: str
     # The simulation's own harvest hour, and the last hour it keeps.
     harvestH: float
     runEndH: float
     # Every state the simulation keeps a series of, in its family's order.
     states: list[HarvestState]
-    # What the family does not model is absent from the broth, in words.
+    # What the family does not model is absent from the broth, with the reason.
     absent: str
 
 
-# ── pureOS's unit catalogue (OF-BLD-020 §5.1, D8) ──────────────────────
+# ── pureOS's unit catalogue ──────────────────────
 #
 # Each entry is one unit type a train can hold: a BioSTEAM class, or one of
 # the three in-house `bst.Unit` subclasses BioSTEAM lacks, with every
@@ -3651,7 +3619,7 @@ UnitStage = Literal["harvest", "disruption", "clarification", "concentration", "
 
 
 class UnitPort(BaseModel):
-    """One inlet or outlet of a catalogue unit, in words."""
+    """One inlet or outlet of a catalogue unit, with the reason."""
 
     side: Literal["in", "out"]
     index: int
@@ -3660,7 +3628,7 @@ class UnitPort(BaseModel):
     # An outlet the product goes on by, by default; a train may route another.
     onward: bool = False
     # An inlet's stream: from the unit before ("upstream"), one the train
-    # supplies beside the line ("side": a solvent), or one the unit sizes
+    # supplies alongside the line ("side": a solvent), or one the unit sizes
     # itself ("unit": a buffer, air, fuel). None for an outlet.
     source: Literal["upstream", "side", "unit"] | None = None
     # Takes any number of streams here, which the class mixes.
@@ -3668,8 +3636,8 @@ class UnitPort(BaseModel):
 
 
 class NotOffered(BaseModel):
-    """A parameter the class's constructor takes that the panel does not
-    offer, and why, in words."""
+    """A parameter the class's constructor takes that the panel does not offer, and why,
+    with the reason."""
 
     name: str
     why: str
@@ -3688,7 +3656,7 @@ class UnitType(BaseModel):
 
     id: str
     name: str
-    # What it does, in words.
+    # What it does, with the reason.
     line: str
     stage: UnitStage
     biosteamClass: str | None = None
@@ -3699,7 +3667,7 @@ class UnitType(BaseModel):
     notes: list[str] = Field(default_factory=list)
     notOffered: list[NotOffered] = Field(default_factory=list)
     needs: list[UnitNeed] = Field(default_factory=list)
-    # The vocabulary ids it stands for beside its own (cell disruption:
+    # The vocabulary ids it stands for alongside its own (cell disruption:
     # homogenisation and bead milling; chromatography: one per mode).
     maps: list[str] = Field(default_factory=list)
     specCount: int
@@ -3741,14 +3709,14 @@ class UnitSpecs(BaseModel):
     params: list[UnitParamMap]
     notOffered: list[NotOffered]
     needs: list[UnitNeed]
-    # The chemicals a chemical-valued parameter chooses from: the yeast
-    # program's set, until a train names its own (§5.2).
+    # The chemicals a chemical-valued parameter chooses from: the yeast program's
+    # set, until a train names its own.
     chemicals: list[str] = Field(default_factory=list)
     versions: dict[str, str] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
 
 
-# ── pureOS builds the train (OF-BLD-020 §5.2, D9, D10, E.2‴) ──────────
+# ── pureOS builds the train (D9, D10, E.2‴) ──────────
 #
 # A train is data: an inlet, then units in order, each a catalogue type with
 # the values a person typed (Override-shaped, D3), the records named for a
@@ -3760,9 +3728,8 @@ class UnitSpecs(BaseModel):
 
 
 class TrainParam(BaseModel):
-    """A value a person typed for one parameter of a train's unit or inlet:
-    an Override without its scope and key, which its place in the train
-    names (D3, D9)."""
+    """A value a person typed for one parameter of a train's unit or inlet: an Override
+    without its scope and key, which its place in the train names."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -3782,21 +3749,20 @@ class TrainParam(BaseModel):
 
 
 class TrainInlet(BaseModel):
-    """Where the broth a train takes comes from (D10): a kept fermOS
-    simulation's harvest, a stream of a kept run, or a composition typed
-    under a person's name."""
+    """Where the broth a train takes comes from: a saved fermOS simulation's harvest, a
+    stream of a saved run, or a composition typed under a person's name."""
 
     model_config = ConfigDict(extra="forbid")
 
     kind: Literal["simulation", "run-stream", "typed"]
-    # The artifact: a `fermos.simulation`, or a `proforma.run`, `library.run`
-    # or `pureos.train_run` whose stream is the inlet (or a `proforma.reference`
-    # kept from a retired reference entry); None for a typed inlet.
+    # The artifact: a `fermos.simulation`, or a `proforma.run`, `library.run` or
+    # `pureos.train_run` whose stream is the inlet (or a `proforma.reference` saved
+    # from a retired reference entry); None for a typed inlet.
     ref: str | None = None
-    # The stream of that run (run-stream alone).
+    # The stream of that run (run-stream only).
     streamId: str | None = None
     # A `fermos.vessel` design of the simulation, whose working volume, vessels
-    # and cycle time give the broth flow (simulation alone).
+    # and cycle time give the broth flow (simulation only).
     vessel: str | None = None
     # The inlet's own values a person typed, by key (broth_flow,
     # harvest_hour, conc.<chemical>, T, P): scope `pureos:unit:<train>:inlet`.
@@ -3815,7 +3781,7 @@ class TrainUnitReadFrom(BaseModel):
 
 
 class TrainUnitSpec(BaseModel):
-    """One unit of a train, in order (D9)."""
+    """One unit of a train, in order."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -3839,9 +3805,8 @@ class TrainUnitSpec(BaseModel):
 
 
 class TrainSpec(BaseModel):
-    """A train as data (D9): the project keeps a person's train as a row
-    (pureOS's Builder), and the page sends it whole with a run; the service
-    keeps the runs."""
+    """A train as data: the project stores a person's train as a row (pureOS's Builder),
+    and the page sends it whole with a run; the service stores the runs."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -3861,23 +3826,22 @@ class TrainValidation(BaseModel):
 
     ok: bool
     refusals: list[str] = Field(default_factory=list)
-    # The same refusals by the place they belong to: a unit's id, `inlet`,
-    # or `train` for the train as a whole (§5.3: the Builder shows a unit's
-    # on its card).
+    # The same refusals by the place they belong to: a unit's id, `inlet`, or `train`
+    # for the train as a whole (the Builder shows a unit's on its card).
     places: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class TrainRunRequest(BaseModel):
-    """POST /api/pureos/train/run and POST /api/pureos/train/check. It holds
-    these fields alone: a field it does not name is refused."""
+    """POST /api/pureos/train/run and POST /api/pureos/train/check. It holds these fields
+    only: a field it does not name is refused."""
 
     model_config = ConfigDict(extra="forbid")
 
     train: TrainSpec
     # The values a person or a model sets in a unit's or the inlet's panel,
     # each named `<unit id>.<key>` or `inlet.<key>` with a typed quantity in
-    # that parameter's unit and its origin (alpha 2.2 D2). pureOS converts
-    # each into the Override of `pureos:unit:<train id>:<unit id | inlet>`
+    # that parameter's unit and its origin. pureOS converts each into the
+    # Override of `pureos:unit:<train id>:<unit id | inlet>`
     # (train_spec.overrides_of), laid over the values the train carries: an
     # input replaces the train's value of its key.
     inputs: list[EngineInput] = Field(default_factory=list)
@@ -3919,8 +3883,8 @@ class TrainUnitCost(BaseModel):
     unit: str
     type: str
     unitClass: str
-    # Whether the catalogue's class carries a cost model (the in-house
-    # units do not).
+    # Whether the catalogue's class has a cost model (the in-house units do
+    # not).
     costModel: bool
     purchaseCost: float | None = None
     installedCost: float | None = None
@@ -3930,7 +3894,7 @@ class TrainUnitCost(BaseModel):
 
 
 class TrainInletRead(BaseModel):
-    """What a train run's inlet was and where it came from (D10)."""
+    """What a train run's inlet was and where it came from."""
 
     kind: Literal["simulation", "run-stream", "typed"]
     ref: str | None = None
@@ -3951,14 +3915,13 @@ class TrainInletRead(BaseModel):
     T: float
     P: float
     phase: str
-    # What the simulation's family does not model, in words.
+    # What the simulation's family does not model, with the reason.
     absent: str | None = None
     notes: list[str] = Field(default_factory=list)
 
 
 class TrainUnitParameters(BaseModel):
-    """One unit's parameters as its run's basis holds them, each with its
-    source."""
+    """One unit's parameters as its run's basis has them, each with its source."""
 
     unit: str
     type: str
@@ -3981,10 +3944,10 @@ class TrainRun(BaseModel):
     notes: list[str] = Field(default_factory=list)
     flags: list[str] = Field(default_factory=list)
     basis: ComputedBasis
-    # The run's own tables beside the train (OF-BLD-020 §5.3), as
-    # proforma.tables_of reads them: the unit table (duties and power), the
-    # utilities, the diagram (SVG text when Graphviz drew it) or the words
-    # why not and the units in run order.
+    # The run's own tables alongside the train, as proforma.tables_of reads
+    # them: the unit table (duties and power), the utilities, the diagram (SVG
+    # text when Graphviz drew it) or the words why not and the units in run
+    # order.
     units: list[UnitRow] = Field(default_factory=list)
     utilities: UtilityDuties | None = None
     diagram: str | None = None
@@ -3999,14 +3962,14 @@ class TrainFromRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # A `proforma.run`, `library.run` or `pureos.train_run` artifact (or a
-    # `proforma.reference` kept from a retired reference entry).
+    # `proforma.reference` saved from a retired reference entry).
     artifactId: str
     # The id the train takes; by default `from-<artifact id>`.
     trainId: str | None = None
 
 
 class TrainUnmapped(BaseModel):
-    """A unit of the run the train does not take, and why, in words."""
+    """A unit of the run the train does not take, and why, with the reason."""
 
     unitId: str
     unitClass: str
@@ -4014,11 +3977,10 @@ class TrainUnmapped(BaseModel):
 
 
 class TrainFromRun(BaseModel):
-    """A run's train as data: every unit on the product's path whose class is
-    a catalogue type, in run order, each outlet routed as the run routed it;
-    the units it does not take; what it says of itself; and the refusals
-    its structure meets (validate's), which a person settles in the
-    Builder."""
+    """A run's train as data: every unit on the product's path whose class is a catalogue
+    type, in run order, each outlet routed as the run routed it; the units it does not
+    take; what it says about itself; and the refusals its structure meets (validate's),
+    which a person settles in the Builder."""
 
     train: TrainSpec
     unmapped: list[TrainUnmapped] = Field(default_factory=list)
@@ -4026,18 +3988,18 @@ class TrainFromRun(BaseModel):
     refusals: list[str] = Field(default_factory=list)
 
 
-# ── a train a model built (OF-BLD-020 §5.4) ──────────────────────────────
+# ── a train a model built ──────────────────────────────
 #
-# A person's trains are the project's rows the Builder keeps (D9; stage 2). A
-# model building a train across tool calls, and an outside assistant over MCP
-# (which has no ask), needs the service to hold its draft too: rows of the
-# `trains` table marked `kept`, written through `pureos.kept.keep_train` alone.
+# A person's trains are the project's rows the Builder keeps. A model building
+# a train across tool calls, and an outside assistant over MCP (which has no
+# ask), needs the service to hold its draft too: rows of the `trains` table
+# marked `kept`, written through `pureos.kept.keep_train` alone.
 
 
 class KeptTrain(BaseModel):
-    """A train a model built with `pureos_build` or `pureos_write`, kept by
-    the service with who made it and when: the train as data (D9). Its runs
-    are `pureos.train_run` artifacts, found by the train's id."""
+    """A train a model built with `pureos_build` or `pureos_write`, saved by the service
+    with who made it and when: the train as data. Its runs are `pureos.train_run`
+    artifacts, found by the train's id."""
 
     spec: TrainSpec
     # A model, always: a person's trains live in their browser.
@@ -4058,7 +4020,7 @@ class KeptTrains(BaseModel):
     trains: list[KeptTrain] = Field(default_factory=list)
 
 
-# ── pureOS proposes a train (OF-BLD-020 §7.2, D12) ──────────────────────
+# ── pureOS proposes a train ──────────────────────
 #
 # pureos/proposer.py reads a product's class and the properties its class's
 # rule splits on (thermosteam's volatility, ProtParam on its sequence, where
@@ -4077,15 +4039,15 @@ class ProposeRequest(BaseModel):
     product: str
     # A geneOS host (strain) id: the cells the product is made in.
     host: str
-    # A kept fermOS simulation's artifact id, or a kept run's id and one of its
+    # A saved fermOS simulation's artifact id, or a saved run's id and one of its
     # streams as `<artifact id>/<stream id>`; none, and the inlet is typed.
     inletRef: str | None = None
 
 
 class ProposalReason(BaseModel):
-    """Why one unit of a proposal is there: the rule, the property it read,
-    the artifact that holds that property (None when the products
-    catalogue states it), and the words, which carry no number."""
+    """Why one unit of a proposal is there: the rule, the property it read, the artifact
+    that holds that property (None when the products catalogue states it), and the
+    words, which have no number."""
 
     unitId: str
     rule: str
@@ -4157,7 +4119,7 @@ class ProjectCreate(BaseModel):
 # Claim and AnswerPlan name Passage and Evidence, which are defined further
 # down; resolve the names now that every model exists.
 Claim.model_rebuild()
-# ParamResolveRequest names TrainSpec, defined further down (OF-BLD-020 §5.2).
+# ParamResolveRequest names TrainSpec, defined further down.
 ParamResolveRequest.model_rebuild()
 AnswerPlan.model_rebuild()
 ToolResult.model_rebuild()
@@ -4165,11 +4127,11 @@ ToolResult.model_rebuild()
 
 # ── SFF flowsheet records (alpha 2.0, ADR-003; engine/sff.py) ─────────────
 #
-# A flowsheet travels in and out as an SFF file (the PISCES Standard
-# Flowsheet Format). A record holds the file, what the vendored toolkit said
-# of it, the graph the UI draws, and where it came from. Every field below
-# the file is computed: the toolkit's verdicts in the worker, the graph and
-# the origin from the file itself.
+# A flowsheet travels in and out as an SFF file (the PISCES Standard Flowsheet
+# Format). A record has the file, what the vendored toolkit said of it, the
+# graph the UI draws, and where it came from. Every field below the file is
+# computed: the toolkit's verdicts in the worker, the graph and the origin from
+# the file itself.
 
 SFFOrigin = Literal["run", "library", "imported"]
 
@@ -4284,13 +4246,12 @@ class SFFGraph(BaseModel):
 class SFFFlowsheet(BaseModel):
     """An SFF flowsheet record (GET /api/flowsheets/{id}).
 
-    `origin` is computed: `run` for a run of this project exported by
-    openFerment; `library` for a file whose sha256 is one of the toolkit's
-    reference flowsheets at the pinned commit, whichever door it came
-    through; `imported` for any other file. `sffVersion` is what the file
-    declares; `validation.schemaVersion` is the schema it was checked
-    against. `url` is the https address a file fetched by its address came
-    from (POST /api/flowsheets/import-url), None for every other door.
+    `origin` is computed: `run` for a run of this project exported by openFerment;
+    `library` for a file whose sha256 is one of the toolkit's reference flowsheets at
+    the pinned commit, whichever interface it came through; `imported` for any other
+    file. `sffVersion` is what the file declares; `validation.schemaVersion` is the
+    schema it was checked against. `url` is the https address a file fetched by its
+    address came from (POST /api/flowsheets/import-url), None for every other interface.
     `graph` is left out of a listing."""
 
     id: str
@@ -4316,9 +4277,9 @@ class SFFFlowsheet(BaseModel):
 
 
 class SFFLibraryEntry(BaseModel):
-    """One of the toolkit's reference flowsheets at the pinned commit
-    (GET /api/flowsheets/library): what the manifest says of it, and whether
-    this machine has fetched it."""
+    """One of the toolkit's reference flowsheets at the pinned commit (GET
+    /api/flowsheets/library): what the manifest says about it, and whether this machine
+    has fetched it."""
 
     id: str
     title: str
@@ -4346,9 +4307,9 @@ class SFFLibraryImport(BaseModel):
 
 
 class SFFUrlImport(BaseModel):
-    """POST /api/flowsheets/import-url: the public https address of an SFF
-    file to fetch and keep in the project, kept whole as the record's
-    source, query included, and the person who names it."""
+    """POST /api/flowsheets/import-url: the public https address of an SFF file to fetch
+    and keep in the project, saved whole as the record's source, query included, and the
+    person who names it."""
 
     url: str = Field(min_length=1, max_length=2048)
     by: str = Field(min_length=1, max_length=200)
@@ -4358,8 +4319,8 @@ class SFFUrlImport(BaseModel):
 #
 # What the workspace draws and reads of a kept SFF file: its units, streams,
 # areas and recycles with every value the file states, and two questions
-# answered from that record alone: where a value comes from (the trace), and
-# how two things on the sheet relate (the probe).
+# answered from that record only: where a value comes from (the trace), and how
+# two things on the sheet relate (the probe).
 #
 # One grammar of refs names a thing everywhere: `unit:<id>`,
 # `unit:<id>:<group>.<key>`, `stream:<key>`, `stream:<key>:<field>`,
@@ -4389,7 +4350,7 @@ class SheetValue(BaseModel):
     note: str | None = None
     settable: str | None = None
     # On an input: what it would have to be, in words with its name, when the
-    # record holds a value no unit of its class can have.
+    # record has a value no unit of its class can have.
     impossible: str | None = None
     # On a result: the ref of the one it says again in another unit, so a list
     # of results says the quantity once.
@@ -4535,9 +4496,9 @@ class SheetComponent(BaseModel):
 
 
 class SheetFinding(BaseModel):
-    """A validator's finding, placed on the units and streams its words name,
-    or the sheet's own (`INPUT-LIMITS`): an input the record holds at a value
-    no unit of its class can have."""
+    """A validator's finding, placed on the units and streams its words name, or the
+    sheet's own (`INPUT-LIMITS`): an input the record has at a value no unit of its
+    class can have."""
 
     severity: str
     status: str
@@ -4597,9 +4558,9 @@ class UtilityLoop(BaseModel):
 
 
 class FlowsheetSheet(BaseModel):
-    """GET /api/flowsheets/{id}/sheet: a kept record as the workspace draws
-    and reads it. `runId`, `plant`, `scenarioId`, `provenance` and `results`
-    are the run's, null and empty for a file no run wrote."""
+    """GET /api/flowsheets/{id}/sheet: a saved record as the workspace draws and reads it.
+    `runId`, `plant`, `scenarioId`, `provenance` and `results` are the run's, null and
+    empty for a file no run wrote."""
 
     recordId: str
     title: str
@@ -4679,9 +4640,9 @@ class TraceUse(BaseModel):
 
 
 class TraceSettable(BaseModel):
-    """A run parameter a scenario may set. `relation` is `input` when the
-    traced value rests on it by a verified step or it is the parameter
-    itself, `same-unit` when it only stands on the same unit or stream."""
+    """A run parameter a scenario may set. `relation` is `input` when the traced value
+    depends on it by a verified step or it is the parameter itself, `same-unit` when it
+    only is on the same unit or stream."""
 
     key: str
     label: str
@@ -4736,7 +4697,7 @@ class ValueTrace(BaseModel):
 
 
 class ProbeEnd(BaseModel):
-    """One end of a probe: what was named, and the unit or stream it stands on."""
+    """One end of a probe: what was named, and the unit or stream it is based on."""
 
     ref: str
     label: str
@@ -4771,8 +4732,8 @@ class ProbeBranch(BaseModel):
 
 
 class ProbeShared(BaseModel):
-    """Something both ends rest on: a utility agent, a value the run set, or
-    a feed. Two equal numbers are never one."""
+    """Something both ends depend on: a utility agent, a value the run set, or a feed. Two
+    equal numbers are never one."""
 
     label: str
     value: bool | float | str | None = None
@@ -4790,7 +4751,7 @@ class ProbeFollowUp(BaseModel):
 
 
 class ProbeLoop(BaseModel):
-    """The heating or cooling loop both ends stand on."""
+    """The heating or cooling loop both ends are based on."""
 
     id: str
     label: str
@@ -4835,17 +4796,16 @@ class InfluenceEnd(BaseModel):
 
 
 class InfluenceQuantity(BaseModel):
-    """A value with its unit, as one run holds it."""
+    """A value with its unit, as one run has it."""
 
     value: bool | float | str | None = None
     unit: str = ""
 
 
 class InfluenceRun(BaseModel):
-    """One run of a demonstration: what it set the input to and what it gave
-    for the value asked of. `against` names the run it is set beside and
-    `change` is what it gave minus what that run gave; both are null for the
-    run the others are set beside."""
+    """One run of a demonstration: what it set the input to and what it gave for the value
+    asked of. `against` names the run it is set alongside and `change` is what it gave
+    minus what that run gave; both are null for the run the others are set alongside."""
 
     runId: str
     recordId: str | None = None
@@ -4857,11 +4817,10 @@ class InfluenceRun(BaseModel):
 
 
 class InfluenceStep(BaseModel):
-    """One rung of the answer. `connected`: the streams, a loop or a trace
-    lead from one to the other. `used`: the model read it for this value.
-    `demonstrated`: two comparable runs differ in it alone. `standing` is
-    `yes` or `no` when the record settles the rung and `unknown` when it
-    does not."""
+    """One rung of the answer. `connected`: the streams, a loop or a trace lead from one to
+    the other. `used`: the model read it for this value. `demonstrated`: two comparable
+    runs differ in it only. `standing` is `yes` or `no` when the record settles the rung
+    and `unknown` when it does not."""
 
     kind: Literal["connected", "used", "demonstrated"]
     standing: Literal["yes", "no", "unknown"]
@@ -4935,7 +4894,7 @@ class ScaleSpan(BaseModel):
 
 
 class ScaleFeature(BaseModel):
-    """A size inside a stop, with its ref where the sheet holds the value."""
+    """A size inside a stop, with its ref where the sheet has the value."""
 
     key: str
     label: str
@@ -4960,15 +4919,15 @@ class ScaleFact(BaseModel):
 
 
 class ScaleSaid(BaseModel):
-    """A word or a count the record states, and the value it stands in."""
+    """A word or a count the record states, and the value it is in."""
 
     value: str
     ref: str | None = None
 
 
 class ScaleLength(BaseModel):
-    """A length in metres beside the figure and the unit it is read from.
-    `words` say how a length the file leaves without a unit got one."""
+    """A length in metres alongside the figure and the unit it is read from. `words` say
+    how a length the file leaves without a unit got one."""
 
     metres: float
     value: float
@@ -5106,9 +5065,9 @@ class FenceUtility(BaseModel):
 
 
 class FenceClosure(BaseModel):
-    """The mass entering the plant against the mass leaving it, added up here
-    from the file's streams. `off` is their distance over the mass in, and
-    `unitId` the unit most of it stands at, where one accounts for it."""
+    """The mass entering the plant against the mass leaving it, added up here from the
+    file's streams. `off` is their distance over the mass in, and `unitId` the unit most
+    of it is at, where one accounts for it."""
 
     massIn: float
     massOut: float
@@ -5120,8 +5079,8 @@ class FenceClosure(BaseModel):
 
 
 class FenceData(BaseModel):
-    """What crosses the plant boundary on this record, largest first on each
-    side. The record holds no plot plan, so the fence has no length."""
+    """What crosses the plant boundary on this record, largest first on each side. The
+    record has no plot plan, so the fence has no length."""
 
     view: Literal["fence"] = "fence"
     feeds: list[FenceStream] = Field(default_factory=list)
@@ -5252,12 +5211,11 @@ class MolecularSize(BaseModel):
 
 
 class Constituent(BaseModel):
-    """GET /api/flowsheets/{id}/constituent: one component of a record's file.
-    `formula` and `molarMass` (g/mol) are the file's, and `registryId` is a CAS
-    number, the file's or the one it was found by. The structure and the
-    properties come from the `chemicals` and `thermo` data packages, for a
-    name or a registry number whose formula and molar mass are the file's
-    own; `missing` says in words what could not be given."""
+    """GET /api/flowsheets/{id}/constituent: one component of a record's file. `formula`
+    and `molarMass` (g/mol) are the file's, and `registryId` is a CAS number, the file's
+    or the one it was found by. The structure and the properties come from the
+    `chemicals` and `thermo` data packages, for a name or a registry number whose
+    formula and molar mass are the file's own; `missing` says what could not be given."""
 
     id: str
     name: str | None = None
@@ -5307,8 +5265,8 @@ class CalculationEdge(BaseModel):
 
 
 class CalculationData(BaseModel):
-    """A value's trace followed inward, each value once. `cut` is true when
-    more stands behind the last values than is drawn."""
+    """A value's trace followed inward, each value once. `cut` is true when more is behind
+    the last values than is drawn."""
 
     view: Literal["calculation"] = "calculation"
     ref: str
@@ -5323,12 +5281,11 @@ ScaleData = Annotated[
 
 
 class ScaleStop(BaseModel):
-    """One view of a ladder. `standing` says whose picture it is: this
-    project's own `record`, a `context` record a person kept, a general
-    `reference` independent of the project, or a `representative` structure
-    typical of a material the record names. `ref` names it for a question of influence
-    where the thing has a name; `parent` is the stop beside it on the way back
-    to the sheet."""
+    """One view of a ladder. `standing` says whose picture it is: this project's own
+    `record`, a `context` record a person kept, a general `reference` independent of the
+    project, or a `representative` structure typical of a material the record names.
+    `ref` names it for a question of influence where the thing has a name; `parent` is
+    the stop alongside it on the way back to the sheet."""
 
     id: str
     path: ScalePathKey
@@ -5435,11 +5392,10 @@ class LibraryBuild(BaseModel):
 
 
 class LibraryPlant(BaseModel):
-    """One subpackage of the installed `biorefineries` (GET /api/library):
-    a plant with an entry point, a package of subsystem factories alone, or
-    one that offers neither; or one of openFerment's own flowsheets
-    (`flowsheet`), composed from a package's factories by its recipe and run
-    through the same adapter."""
+    """One subpackage of the installed `biorefineries` (GET /api/library): a plant with an
+    entry point, a package of subsystem factories only, or one that offers neither; or
+    one of openFerment's own flowsheets (`flowsheet`), composed from a package's
+    factories by its recipe and run through the same adapter."""
 
     id: str
     module: str
@@ -5555,23 +5511,22 @@ class LibraryPreview(BaseModel):
 
 
 class LibraryRunRequest(BaseModel):
-    """POST /api/library/{plant}/run: the configuration (None: the plant's
-    default, as the biosteam engine names it), the values set for the run,
-    and who asks for the run. It holds these fields alone: a field it does
-    not name is refused."""
+    """POST /api/library/{plant}/run: the configuration (None: the plant's default, as the
+    biosteam engine names it), the values set for the run, and who asks for the run. It
+    holds these fields only: a field it does not name is refused."""
 
     model_config = ConfigDict(extra="forbid")
 
     configuration: str | None = Field(default=None, max_length=40)
     # The values a person or a model sets, each a parameter's key and a typed
-    # quantity in its unit with its origin (alpha 2.2 D2), checked and
-    # converted as the biosteam engine's own run checks and converts them
-    # (engine/biosteam.py `run_plant`).
+    # quantity in its unit with its origin, checked and converted as the
+    # biosteam engine's own run checks and converts them (engine/biosteam.py
+    # `run_plant`).
     inputs: list[EngineInput] = Field(default_factory=list)
     by: str = Field(default="", max_length=200)
 
 
-# ── engine runs (execution prompt §7.4; engine/runs.py) ─────────────────
+# ── engine runs (engine/runs.py) ─────────────────
 
 RunStatus = Literal["done", "refused"]
 
@@ -5594,12 +5549,11 @@ MAX_DIAGNOSTIC_NAME = 200
 
 
 class RunDiagnostic(BaseModel):
-    """A value a run's computation reports about itself, the time it took or
-    the iterations it made, as a contract engine's worker answers it beside
-    its outputs (docs/api/workers.md, `run`): a name, a finite number or
-    words, and a unit. The run keeps it beside its outputs; its artifact,
-    its replay and every reader of `outputs.values` leave it out, so a
-    replay compares the outputs alone."""
+    """A value a run's computation reports about itself, the time it took or the iterations
+    it made, as a contract engine's worker returns it alongside its outputs
+    (docs/api/workers.md, `run`): a name, a finite number or words, and a unit. The run
+    stores it alongside its outputs; its artifact, its replay and every reader of
+    `outputs.values` leave it out, so a replay compares the outputs only."""
 
     name: str = Field(min_length=1, max_length=MAX_DIAGNOSTIC_NAME)
     value: float | str
@@ -5622,8 +5576,8 @@ class EngineRun(BaseModel):
 
     # Its computation's id: the artifact id of its basis.
     id: str
-    # The engine that ran it (docs/api/engines.md), the `runs.engine` column's
-    # value; a row kept before engines were registered was BioSTEAM's.
+    # The engine that ran it (docs/api/engines.md), the `runs.engine` column's value; a row
+    # saved before engines were registered was BioSTEAM's.
     engine: str = "biosteam"
     # What the engine ran: a plant or flowsheet for BioSTEAM, one of the
     # engine's things for any other.
@@ -5636,9 +5590,9 @@ class EngineRun(BaseModel):
     # The artifact's, computed on its basis; None for a refused run.
     provenance: Provenance | None = None
     artifactId: str | None = None
-    # `values`, each output a typed quantity whose origin is the run's
-    # artifact (engine/runs.py `values_of`); a library run's price, a
-    # flowsheet's own outputs and how the package's test held it beside them.
+    # `values`, each output a typed quantity whose origin is the run's artifact
+    # (engine/runs.py `values_of`); a library run's price, a flowsheet's own
+    # outputs and how the package's test held it alongside them.
     outputs: dict[str, Any] = Field(default_factory=dict)
     versions: dict[str, str] = Field(default_factory=dict)
     sff: RunSFF | None = None
@@ -5651,11 +5605,11 @@ class EngineRun(BaseModel):
     by: str
     at: str
     durationMs: int | None = None
-    # What its computation reported about itself (the time it took, the
-    # iterations it made), as its engine's worker answered it beside the
-    # outputs, kept from the computation that made the row. They stand on
-    # the run beside its outputs, and a replay compares the outputs alone.
-    # Empty for a run whose engine reports none, the core's three among them.
+    # What its computation reported about itself (the time it took, the iterations it
+    # made), as its engine's worker answered it alongside the outputs, saved from the
+    # computation that made the row. They are on the run alongside its outputs, and a
+    # replay compares the outputs only. Empty for a run whose engine reports none, the
+    # core's three among them.
     diagnostics: list[RunDiagnostic] = Field(default_factory=list)
 
 
@@ -5670,15 +5624,15 @@ class RunReport(BaseModel):
     parameters: ParamScope | None = None
 
 
-# ── engines (alpha 2.2 stage B; docs/api/engines.md, ADR-015) ──────────
-# The shapes an engine's things, parameters and run values have, and what the
-# service says of each engine it found. A number travels only inside a
-# Quantity, with its origin (ADR-006).
+# ── engines (docs/api/engines.md, ADR-015) ──────────
+# The shapes an engine's things, parameters and run values have, and what the service says
+# about each engine it found. A number travels only inside a Quantity, with its origin
+# (ADR-006).
 
 ENGINE_NAME = r"^[a-z][a-z0-9-]{0,39}$"
 ENGINE_NAME_MAX = 40
 THING_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
-# The longest name a thing's configuration may have, at every door: the
+# The longest name a thing's configuration may have, at every interface: the
 # route, the tools and the thing's own list.
 CONFIGURATION_MAX = 80
 ConfigurationName = Annotated[str, Field(min_length=1, max_length=CONFIGURATION_MAX)]
@@ -5686,10 +5640,10 @@ ConfigurationName = Annotated[str, Field(min_length=1, max_length=CONFIGURATION_
 # (`EngineThing.configurationTitles`): an output's or a diagnostic's longest name.
 CONFIGURATION_TITLE_MAX = MAX_DIAGNOSTIC_NAME
 ConfigurationTitle = Annotated[str, Field(min_length=1, max_length=CONFIGURATION_TITLE_MAX)]
-# What a thing's default may rest on (`EngineParameter.origin`): a package's
-# own value or a stated convention, and for a thing the project holds, a
-# record, an artifact or a person's typed value. A model's estimate reaches a
-# run as a value the run sets (ADR-006); a default rests on one of these five.
+# What a thing's default may depend on (`EngineParameter.origin`): a package's
+# own value or a stated convention, and for a thing the project has, a record,
+# an artifact or a person's typed value. A model's estimate reaches a run as a
+# value the run sets (ADR-006); a default depends on one of these five.
 DEFAULT_ORIGINS = ("library-default", "convention", "record", "artifact", "person-assumption")
 # The source-rule entry a default's origin stands for, when a parameter names
 # no rule of its own; a record's names the field it binds from
@@ -5720,8 +5674,8 @@ class EngineThing(BaseModel):
     # Words a person reads for a configuration, by its name (the kinetics
     # engine's: the kind of artifact the configuration names and when the
     # project kept it). {} when the engine gives none, left out or null, and a
-    # configuration with no title is read by its name. A run, its basis, its
-    # id and its replay name a configuration by its name alone.
+    # configuration with no title is read by its name. A run, its basis, its id
+    # and its replay name a configuration by its name only.
     configurationTitles: dict[str, ConfigurationTitle] = Field(default_factory=dict, description=(
         "Words a person reads for a configuration, by its name: each key one of `configurations`, each title 1 to "
         f"{CONFIGURATION_TITLE_MAX} characters. A configuration with no title is read by its name; `{{}}` when the "
@@ -5757,26 +5711,23 @@ class EngineThing(BaseModel):
 
 
 class EngineParameter(ParameterSpec):
-    """One parameter a thing takes: a `ParameterSpec` (the panel's shape,
-    its bounds with their written reason) with its default value and where
-    the default comes from, `library-default` naming the package it was read
-    from or a `convention` saying what the setting is. A thing the project
-    holds (the train engine's trains) has defaults the project holds too: a
-    `record` naming the records that bound it, an `artifact` naming the
-    run, simulation or design it was read from, or a `person-assumption`
-    naming the person who typed it into the thing. A parameter with no
-    default has `value` and `origin` null: a run sets it, the engine binds it
-    from what the project holds (the kinetics engine binds a family's
-    parameter from the project's records), or the thing fills it itself when
-    a run leaves it unset, which its `note` then says with the reason (the
-    train engine's: a value the unit's class decides at run time, a component
-    the inlet does not carry, a split left to the class). A run that leaves
-    unset a parameter none of these gives is refused in words, keeping
-    nothing. The panel's fields an
-    engine may leave unset default here; `sourceRule` is the rule entry the
-    origin's kind stands for (`assumption` for a person's), and `assumption`
-    (a run's value) for a parameter with no default; a record's default
-    names its field in the rule (`record:<field id>`)."""
+    """One parameter a thing takes: a `ParameterSpec` (the panel's shape, its bounds with
+    their written reason) with its default value and where the default comes from,
+    `library-default` naming the package it was read from or a `convention` saying what
+    the setting is. A thing the project has (the train engine's trains) has defaults the
+    project has too: a `record` naming the records that bound it, an `artifact` naming
+    the run, simulation or design it was read from, or a `person-assumption` naming the
+    person who typed it into the thing. A parameter with no default has `value` and
+    `origin` null: a run sets it, the engine binds it from what the project has (the
+    kinetics engine binds a family's parameter from the project's records), or the thing
+    fills it itself when a run leaves it unset, which its `note` then says with the
+    reason (the train engine's: a value the unit's class decides at run time, a
+    component the inlet does not carry, a split left to the class). A run that leaves
+    unset a parameter none of these gives is refused with a message, keeping nothing.
+    The panel's fields an engine may leave unset default here; `sourceRule` is the rule
+    entry the origin's kind stands for (`assumption` for a person's), and `assumption`
+    (a run's value) for a parameter with no default; a record's default names its field
+    in the rule (`record:<field id>`)."""
 
     key: str = Field(min_length=1, max_length=200)
     symbol: str = ""
@@ -5818,9 +5769,9 @@ class EngineParameter(ParameterSpec):
 
 
 class EngineRunRequest(BaseModel):
-    """POST /api/engines/{name}/run: one thing, in one configuration, with
-    the values a person or a model sets, and nothing beside: a field it does
-    not name, a stray number among them, is refused."""
+    """POST /api/engines/{name}/run: one thing, in one configuration, with the values a
+    person or a model sets, and nothing alongside: a field it does not name, a stray
+    number among them, is refused."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -5851,9 +5802,9 @@ class EngineConformance(BaseModel):
 
 
 class Refusal(BaseModel):
-    """The body of a refusal the service answers in words: a 404 for what is
-    not here, a 422 for what cannot be run, a 503 for an engine or a worker
-    that cannot answer (the engine routes declare each)."""
+    """The body of a refusal the service responds with a message: a 404 for what is not
+    here, a 422 for what cannot be run, a 503 for an engine or a worker that cannot
+    answer (the engine routes declare each)."""
 
     detail: str
 
@@ -5895,7 +5846,7 @@ class EngineInfo(BaseModel):
     error: str | None = None
 
 
-# ── studies (execution prompt §7.2, §9.1 step 5; studies/) ──────────────
+# ── studies (§9.1 step 5; studies/) ──────────────
 
 
 class ScenarioValue(BaseModel):
@@ -5931,20 +5882,19 @@ class ScenarioValue(BaseModel):
 
 
 class DepositionReading(BaseModel):
-    """GET /api/depositions/readings: one reading a run may take as a
-    measurement (measurements.py): an entry of one of the project's
-    depositions that a person confirmed and that stands for its measure,
-    with the runbook and the measure it was recorded against, the person
-    who deposited it and the time it was taken. Asked with a unit, a reading
-    whose unit is that unit or converts into it, its value in that unit
-    beside its own. A scenario's value names it as `{"value": value, "unit":
+    """GET /api/depositions/readings: one reading a run may take as a measurement
+    (measurements.py): an entry of one of the project's depositions that a person
+    confirmed and that stands for its measure, with the runbook and the measure it was
+    recorded against, the person who deposited it and the time it was taken. Asked with
+    a unit, a reading whose unit is that unit or converts into it, its value in that
+    unit alongside its own. A scenario's value names it as `{"value": value, "unit":
     unit, "origin": {"kind": "measurement", "ref": ref}}`."""
 
     # What a measurement names: `<deposition id>/<entry id>`.
     ref: str
     depositionId: str
     entryId: str
-    # The runbook the deposition tests, and its title as the project keeps it.
+    # The runbook the deposition tests, and its title as the project stores it.
     runbookId: str | None = None
     runbook: str | None = None
     # The measure of the runbook's schema the reading is of, and its label.
@@ -5997,17 +5947,15 @@ ScenarioRunState = Literal["running", "done", "refused", "failed", "none"]
 
 
 class ScenarioRunRead(BaseModel):
-    """GET /api/studies/scenarios/{id}/run-state: what became of the
-    scenario's run, as the service can say it now, for a page that asked for
-    the run and lost the answer. It is this scenario's alone: a run of any
-    other scenario stays out."""
+    """GET /api/studies/scenarios/{id}/run-state: what became of the scenario's run, as the
+    service can say it now, for a page that asked for the run and lost the answer. It is
+    this scenario's only: a run of any other scenario stays out."""
 
     scenarioId: str
-    # `running`: an ask for the run is under way in the service's process.
-    # `done`: the project keeps the run. `refused`: the values were refused,
-    # by the plant as it solved or before anything ran. `failed`: the last ask
-    # this process saw failed and kept no run. `none`: the project keeps no
-    # run of the scenario and none is under way.
+    # `running`: an ask for the run is under way in the service's process. `done`: the
+    # project stores the run. `refused`: the values were refused, by the plant as it solved
+    # or before anything ran. `failed`: the last ask this process saw failed and saved no
+    # run. `none`: the project stores no run of the scenario and none is under way.
     state: ScenarioRunState
     # The run the project keeps, done or the receipt of a refusal.
     runId: str | None = None
@@ -6075,15 +6023,15 @@ class RunbookCreate(BaseModel):
     by: str = Field(default="", max_length=200)
 
 
-# ── What a project keeps of its pages (project_state.py; alpha 2.2 E.0b) ─
+# ── What a project stores of its pages (project_state.py) ─
 #
-# Each kind of row a page writes through `PUT /api/state/{kind}/{id}`, in the
-# shape the page's generated types give it (src/api/types.gen.ts, written
-# from these models). A row keeps every field the page sent, those named here
-# and any other (`extra="allow"`), and `GET /api/state` serves it as kept
-# (`response_model_exclude_unset`, api.AS_KEPT): a field the page left out
-# stays out of the answer. A field a row may leave out defaults to None or to
-# an empty collection, so the generated type names it as one a row may lack.
+# Each kind of row a page writes through `PUT /api/state/{kind}/{id}`, in the shape the
+# page's generated types give it (src/api/types.gen.ts, written from these models). A
+# row stores every field the page sent, those named here and any other
+# (`extra="allow"`), and `GET /api/state` serves it as kept
+# (`response_model_exclude_unset`, api.AS_KEPT): a field the page left out stays out of
+# the answer. A field a row may leave out defaults to None or to an empty collection, so
+# the generated type names it as one a row may lack.
 
 
 class DepositionEntry(BaseModel):
@@ -6108,9 +6056,9 @@ class DepositionEntry(BaseModel):
 
 
 class DepositionObservation(BaseModel):
-    """Something the operator reported that fits no measure (one of a
-    deposition's `observations`): the words kept as they were said,
-    and a structured reading of them, None until a person adds one."""
+    """Something the operator reported that fits no measure (one of a deposition's
+    `observations`): the words saved as they were said, and a structured reading of
+    them, None until a person adds one."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -6122,8 +6070,8 @@ class DepositionObservation(BaseModel):
 
 
 class ReconciliationDelta(BaseModel):
-    """One prediction of a runbook beside the reading that tests it, in the
-    measure's unit, and the change in percent."""
+    """One prediction of a runbook alongside the reading that tests it, in the measure's
+    unit, and the change in percent."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -6135,8 +6083,8 @@ class ReconciliationDelta(BaseModel):
 
 
 class Reconciliation(BaseModel):
-    """A deposition's readings set beside the runbook's predictions (a
-    deposition's `reconciliation`), made once and kept as it was made."""
+    """A deposition's readings set alongside the runbook's predictions (a deposition's
+    `reconciliation`), made once and saved as it was made."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -6160,8 +6108,8 @@ class Deposition(BaseModel):
 
     id: str
     runbookId: str
-    # The protocol whose steps the bench walks; None for readings taken
-    # against the runbook's measures alone.
+    # The protocol whose steps the bench walks; None for readings taken against the
+    # runbook's measures only.
     protocolId: str | None
     operatorId: str | None
     startedAt: str
@@ -6189,10 +6137,9 @@ class MeasuredConditions(BaseModel):
 
 
 class MeasuredEvidence(BaseModel):
-    """A measured value a reconciliation released (the browser's
-    `MeasuredEvidence`, src/lib/studies.ts): evidence about the run that
-    produced it, kept with its conditions and the run's deviations, and
-    linked to the prediction it tests."""
+    """A measured value a reconciliation released (the browser's `MeasuredEvidence`,
+    src/lib/studies.ts): evidence about the run that produced it, saved with its
+    conditions and the run's deviations, and linked to the prediction it tests."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -6214,11 +6161,10 @@ class MeasuredEvidence(BaseModel):
 
 class ProformaScenario(BaseModel):
     """A scenario a person made in Proforma (the browser's `Scenario`,
-    src/lib/proforma.ts): the shelf flowsheet it runs (`modelId`), its name,
-    whether it is pinned, and, on `custom_train_v1`, the kept vessel design
-    and train run it is built from. A row an earlier page wrote keeps the
-    fields it carried beside these, alpha 1.0's `dims`, `point` and
-    `assumptions` among them."""
+    src/lib/proforma.ts): the shelf flowsheet it runs (`modelId`), its name, whether it
+    is pinned, and, on `custom_train_v1`, the saved vessel design and train run it is
+    built from. A row an earlier page wrote keeps the fields it carried alongside these,
+    alpha 1.0's `dims`, `point` and `assumptions` among them."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -6235,7 +6181,7 @@ class ProformaScenario(BaseModel):
     lastRunId: str | None = None
     createdAt: str | None = None
     # What a scenario on `custom_train_v1` is built from, by artifact id: a
-    # kept `fermos.vessel` design and a kept `pureos.train_run`.
+    # saved `fermos.vessel` design and a saved `pureos.train_run`.
     vessel: str | None = None
     trainRun: str | None = None
 
@@ -6253,8 +6199,8 @@ class TrainMade(BaseModel):
 
 
 class RunbookLock(BaseModel):
-    """A runbook's lock as the project keeps it: when its predictions and
-    measures were frozen, and their digest (runbook_lock.py)."""
+    """A runbook's lock as the project stores it: when its predictions and measures were
+    frozen, and their digest (runbook_lock.py)."""
 
     lockedAt: str
     lockHash: str
@@ -6270,11 +6216,11 @@ class PinBox(BaseModel):
 
 
 class PinCamera(BaseModel):
-    """Where a sheet was looked at from: its offset and its scale, the size of
-    the drawing they were taken over (`of`, which a window of another shape
-    changes), whether the drawing was fitted `whole`, and the part of it in
-    sight between the panels (`box`), which a canvas of another size shows
-    again. A camera kept before `box` was has none."""
+    """Where a sheet was looked at from: its offset and its scale, the size of the drawing
+    they were taken over (`of`, which a window of another shape changes), whether the
+    drawing was fitted `whole`, and the part of it in sight between the panels (`box`),
+    which a canvas of another size shows again. A camera saved before `box` was has
+    none."""
 
     x: float
     y: float
@@ -6285,12 +6231,11 @@ class PinCamera(BaseModel):
 
 
 class Pin(BaseModel):
-    """Something a person kept from a flowsheet's sheet: a `pin` (what was
-    pointed at, with the question it answers and a note) or a `view` (how the
-    sheet was looked at: its lens, its area, its grouping, its utility loop,
-    its camera). It names things by ref and copies no value: opening one reads
-    the record again. `excerpt` holds words kept from an answer, whose turn it
-    names."""
+    """Something a person saved from a flowsheet's sheet: a `pin` (what was pointed at,
+    with the question it answers and a note) or a `view` (how the sheet was looked at:
+    its lens, its area, its grouping, its utility loop, its camera). It names things by
+    ref and copies no value: opening one reads the record again. `excerpt` holds words
+    saved from an answer, whose turn it names."""
 
     id: str
     kind: Literal["pin", "view"]
@@ -6303,26 +6248,26 @@ class Pin(BaseModel):
     lens: str | None = None
     area: str | None = None
     grouped: bool | None = None
-    # The utility loop its drawing showed, by its agent's id. A pin kept before
-    # this field was leaves it out and names its loop by the bare ref
+    # The utility loop its drawing showed, by its agent's id. A pin saved
+    # before this field was leaves it out and names its loop by the bare ref
     # `loop:<id>` among its refs, which every pin on a loop still lists.
     loop: str | None = None
     camera: PinCamera | None = None
     trace: str | None = None
     probe: ProbePair | None = None
-    # The record this one is set beside.
+    # The record this one is set alongside.
     compareTo: str | None = None
     conversationId: str | None = None
     turnId: str | None = None
     excerpt: str | None = None
-    # Where an excerpt kept from a paper stands: its document and passage.
+    # Where an excerpt saved from a paper stands: its document and passage.
     documentId: str | None = None
     passageId: str | None = None
     by: str
     at: str
 
 
-# What stands round a plant, as a person keeps it (project_state.py, kind
+# What is around a plant, as a person keeps it (project_state.py, kind
 # `contexts`; read by engine/scales.py).
 
 # The units a length is written in here, each in metres and exact by its
@@ -6373,20 +6318,19 @@ class ContextReading(BaseModel):
 
 
 class SiteReference(BaseModel):
-    """The reference site a study was started from, and the edition of the
-    application's directory it was read in (ADR-021). The directory belongs to
-    the page: the service keeps the two words and looks neither up."""
+    """The reference site a study was started from, and the edition of the application's
+    directory it was read in (ADR-021). The directory belongs to the page: the service
+    stores the two words and looks neither up."""
 
     site: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
     edition: str = Field(min_length=1, max_length=40, pattern=r"\S")
 
 
 class ContextRecord(BaseModel):
-    """Something that stands round a plant, as a person keeps it from a
-    source they name: its site, a district, a city, a watershed, the weather,
-    a region. `standing` is the person's word: `verified` when they checked
-    it is this plant's, `assumed` when a study takes it for one. A person
-    alone keeps one, and no run reads one."""
+    """Something that is around a plant, as a person keeps it from a source they name: its
+    site, a district, a city, a watershed, the weather, a region. `standing` is the
+    person's word: `verified` when they checked it is this plant's, `assumed` when a
+    study takes it for one. A person alone keeps one, and no run reads one."""
 
     id: str = Field(min_length=1, max_length=200)
     kind: ContextKind
@@ -6399,7 +6343,7 @@ class ContextRecord(BaseModel):
     sourceUrl: str | None = Field(default=None, max_length=2000)
     # The date the source carries, as it writes it.
     date: str | None = Field(default=None, max_length=100)
-    # The ground the record speaks for, in words.
+    # The ground the record speaks for, with the reason.
     scope: str | None = Field(default=None, max_length=1000)
     readings: list[ContextReading] = Field(default_factory=list, max_length=60)
     note: str | None = Field(default=None, max_length=4000)
@@ -6413,7 +6357,7 @@ class ContextRecord(BaseModel):
     @classmethod
     def _says_something(cls, v: str) -> str:
         if not v.strip():
-            raise ValueError("a context record has a name, names its source and says who kept it")
+            raise ValueError("a context record needs a name, a source and the person saving it")
         return v
 
     @field_validator("sourceUrl")
@@ -6437,10 +6381,9 @@ class ContextRecord(BaseModel):
 
 
 class FigureQuestion(BaseModel):
-    """A question a person raised beside a figure on the map (ADR-024): the
-    page it was raised on, the figure by its key there, how the figure read
-    at that moment, and the question in their words. It is a person's note,
-    and no run reads one."""
+    """A question a person raised alongside a figure on the map (ADR-024): the page it was
+    raised on, the figure by its key there, how the figure read at that moment, and the
+    question in their words. It is a person's note, and no run reads one."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -6464,10 +6407,10 @@ class FigureQuestion(BaseModel):
 
 
 class StudyPlace(BaseModel):
-    """GET /api/places: where one project's study stands, from the site record
-    a person kept in it (`ContextRecord`): the project, the record, its
-    coordinates, whether a person verified the place or assumed it, and the
-    reference site it was started from, with the questions the study keeps."""
+    """GET /api/places: where one project's study stands, from the site record a person
+    saved in it (`ContextRecord`): the project, the record, its coordinates, whether a
+    person verified the place or assumed it, and the reference site it was started from,
+    with the questions the study keeps."""
 
     projectId: str
     projectName: str
@@ -6482,8 +6425,8 @@ class StudyPlace(BaseModel):
 
 
 class RefusedRow(BaseModel):
-    """A row the project keeps that does not read as its kind: the kind, the
-    id the page wrote it under, and why, in words."""
+    """A row the project keeps that does not read as its kind: the kind, the id the page
+    wrote it under, and why, with the reason."""
 
     kind: str
     id: str
@@ -6491,10 +6434,10 @@ class RefusedRow(BaseModel):
 
 
 class ProjectState(BaseModel):
-    """GET /api/state: everything the project keeps of the work done in its
-    pages, keyed as the page keeps it (src/lib/projectState.ts), each row read
-    as its kind's model. A row that does not read is named in `refused` with
-    why, and every other row is served beside it."""
+    """GET /api/state: everything the project stores of the work done in its pages, keyed
+    as the page stores it (src/lib/projectState.ts), each row read as its kind's model.
+    A row that does not read is named in `refused` with why, and every other row is
+    served alongside it."""
 
     depositions: list[Deposition]
     measuredEvidence: list[MeasuredEvidence]
@@ -6514,9 +6457,9 @@ class ProjectState(BaseModel):
     conversations: list[LiveConversation]
     # What people pinned on a flowsheet's sheet, and the views they saved.
     pins: list[Pin]
-    # What stands round the plant, as a person keeps it.
+    # What is around the plant, as a person keeps it.
     contexts: list[ContextRecord]
-    # What a person asked beside a figure on the map.
+    # What a person asked alongside a figure on the map.
     questions: list[FigureQuestion]
     # Who deposited each deposition, by id: its row's maker, which no page sends.
     depositedBy: dict[str, str]
@@ -6535,21 +6478,21 @@ class StateKept(BaseModel):
 
 
 class StateTakenBack(BaseModel):
-    """DELETE /api/state/{kind}/{id}: the row a person took back, by its kind
-    and id; `removed` says the project holds no such row now."""
+    """DELETE /api/state/{kind}/{id}: the row a person took back, by its kind and id;
+    `removed` says the project has no such row now."""
 
     kind: str
     id: str
     removed: bool
 
 
-# ── A project's protocols (protocols.py; alpha 2.2 E.12a, ADR-017) ──────
+# ── A project's protocols (protocols.py; ADR-017) ──────
 #
-# A protocol as the lab writes it, kept whole as a row of `protocols`
-# (migration 0010) and served whole: its own fields, written when it is made,
-# and its versions, each kept as it was kept and never replaced. Its numbers
-# are what the protocol says, written for its base batch (an amount, a stock's
-# concentration, a timer, the minutes a run takes); a material that rests on a
+# A protocol as the lab writes it, saved whole as a row of `protocols` (migration
+# 0010) and served whole: its own fields, written when it is made, and its
+# versions, each saved as it was saved and never replaced. Its numbers are what
+# the protocol says, written for its base batch (an amount, a stock's
+# concentration, a timer, the minutes a run takes); a material that depends on a
 # record names the record by its id.
 
 ProtocolCategory = Literal["media", "culture", "analytics", "harvest", "fermentation", "sop"]
@@ -6557,8 +6500,8 @@ ProtocolCategory = Literal["media", "culture", "analytics", "harvest", "fermenta
 # volume, with the biomass, or not at all.
 ScalingClass = Literal["per_batch_volume", "fixed", "per_unit_biomass"]
 # A protocol's id, a version's and a step's: a letter or a digit first, then
-# letters, digits, '.', '_' or '-'. Practice names a step as
-# "<protocol>:<step>", so neither holds a colon.
+# letters, digits, '.', '_' or '-'. Practice names a step as "<protocol>:<step>",
+# so neither has a colon.
 PROTOCOL_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
 PART_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$"
 # A step's placeholders: a material's amount at the batch's scale, and the
@@ -6585,7 +6528,7 @@ class Material(BaseModel):
     # stays one the bench can measure; 0 rounds nothing.
     precision: FiniteFloat = Field(ge=0)
     stock: MaterialStock | None = None
-    # The record the amount rests on, by its id.
+    # The record the amount depends on, by its id.
     sourceRecordId: str | None = Field(default=None, max_length=120)
 
     @field_validator("name")
@@ -6611,7 +6554,7 @@ class Step(BaseModel):
     multiCheck: list[str] = Field(default_factory=list, max_length=40)
     # Why the step is done as written.
     note: str | None = Field(default=None, max_length=2000)
-    # The records and papers the step rests on, by id.
+    # The records and papers the step depends on, by id.
     refs: list[str] = Field(default_factory=list, max_length=40)
     # The skills a person needs to do the step, by their ids in the project's
     # skill catalogue, which a keep holds them to: Guild's matrix and the
@@ -6648,7 +6591,7 @@ class EstMinutes(BaseModel):
 
 
 class ProtocolReference(BaseModel):
-    """A paper or a record the version rests on, by id, with what it gives."""
+    """A paper or a record the version depends on, by id, with what it gives."""
 
     paperId: str | None = Field(default=None, max_length=120)
     recordId: str | None = Field(default=None, max_length=120)
@@ -6656,13 +6599,13 @@ class ProtocolReference(BaseModel):
 
 
 class ProtocolVersion(BaseModel):
-    """One version of a protocol, kept as it was kept: its base batch, its
-    materials, equipment and safety notes, its steps, the minutes a run takes
-    and what it rests on. The service writes who kept it (`by`) and when
-    (`at`, ISO 8601 in UTC) over what a version sends."""
+    """One version of a protocol, saved as it was kept: its base batch, its materials,
+    equipment and safety notes, its steps, the minutes a run takes and what it depends
+    on. The service writes who kept it (`by`) and when (`at`, ISO 8601 in UTC) over what
+    a version sends."""
 
     version: str = Field(pattern=PART_ID)
-    # What changed from the version before, in words.
+    # What changed from the version before, with the reason.
     changelog: str | None = Field(default=None, max_length=4000)
     baseBatch: BaseBatch
     materials: list[Material] = Field(default_factory=list, max_length=200)
@@ -6704,13 +6647,13 @@ class Protocol(BaseModel):
     id: str = Field(pattern=PROTOCOL_ID)
     title: str = Field(min_length=1, max_length=200)
     category: ProtocolCategory
-    # The organisms it is written for, in words.
+    # The organisms it is written for, with the reason.
     organisms: list[str] = Field(default_factory=list, max_length=40)
     bsl: Literal[1, 2]
     purpose: str = Field(default="", max_length=4000)
     versions: list[ProtocolVersion] = Field(min_length=1, max_length=200)
     currentVersion: str
-    # Where the protocol comes from, in words.
+    # Where the protocol comes from, with the reason.
     provenanceNote: str = Field(default="", max_length=2000)
 
     @model_validator(mode="after")
@@ -6718,7 +6661,7 @@ class Protocol(BaseModel):
         held = [v.version for v in self.versions]
         twice = sorted({v for v in held if held.count(v) > 1})
         if twice:
-            raise ValueError(f"{self.id} holds version {twice[0]} twice; a version is kept once")
+            raise ValueError(f"{self.id} has version {twice[0]} twice; each version can be saved once")
         if self.currentVersion not in held:
             raise ValueError(f"{self.id}'s current version {self.currentVersion!r} is none of its versions "
                              f"({', '.join(held)})")
@@ -6734,9 +6677,9 @@ class ProtocolKeep(BaseModel):
 
 
 class ProtocolVersionKeep(BaseModel):
-    """POST /api/protocols/{id}/versions: a new version of a protocol the
-    project keeps, under a version of its own, and the name of the person who
-    keeps it; it becomes the protocol's current version."""
+    """POST /api/protocols/{id}/versions: a new version of a protocol the project keeps,
+    under its own version, and the name of the person who keeps it; it becomes the
+    protocol's current version."""
 
     version: ProtocolVersion
     by: str = ""

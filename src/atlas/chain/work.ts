@@ -276,7 +276,7 @@ export class Book {
     return this.chain.statements.find((s) => s.key === key) ?? fail(`no statement ${key}`);
   }
   words(s: Statement): Extract<Read, { from: 'words' }> {
-    const source = this.chain.sources.find((x) => x.id === s.source) ?? this.site.sources.find((x) => x.id === s.source) ?? fail(`${s.key} names no source we hold: ${s.source}`);
+    const source = this.chain.sources.find((x) => x.id === s.source) ?? this.site.sources.find((x) => x.id === s.source) ?? fail(`${s.key} has no source: ${s.source}`);
     return { from: 'words', says: s.says, of: s.of, quote: s.quote, translated: s.translated, asWritten: '', source, locator: s.locator, date: s.date, opened: !!source.readOn };
   }
   /** What a key names: a statement of the chain, or a fact of the directory. */

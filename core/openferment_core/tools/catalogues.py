@@ -1,19 +1,17 @@
-"""A project's catalogues, for Postdoc (alpha 2.1 stage D, debt 1; catalogues.py).
+"""A project's catalogues, for Postdoc (catalogues.py).
 
-`catalogue_read` lists the strains, the products, Guild's skills or Primer's
-lessons the project keeps, narrowed by words. `catalogue_write` keeps one
-entry, marked as its caller's (`by` is the model's id or the client's name)
-and audited as its write, through `writes.keep_catalogue`. A model's write
-replaces an entry it kept itself under the same name through the same kind
-of door (Postdoc's loop, or an outside assistant's) and is refused in words
-over any other keeper's (alpha 2.2 D.0, catalogues.keep); nothing here takes
-an entry out. A catalogue holds names and words, never a measured value, and
-a skill's policy (its numbers) is a person's to write on the catalogues
-screen, so `catalogue_write` keeps a skill with none (alpha 2.2 E.8). A
-lesson's body (its minutes, blocks and checkpoint) is a person's to write
-there too: `catalogue_write` keeps a lesson with none, and `catalogue_read`
-lists a lesson with its body left to the catalogues screen and Primer
-(alpha 2.2 E.12a, ADR-018).
+`catalogue_read` lists the strains, the products, Guild's skills or Primer's lessons the
+project keeps, narrowed by words. `catalogue_write` keeps one entry, marked as its
+caller's (`by` is the model's id or the client's name) and audited as its write, through
+`writes.keep_catalogue`. A model's write replaces an entry it kept itself under the same
+name through the same kind of interface (Postdoc's loop, or an outside assistant's) and
+is refused with a message over any other keeper's (catalogues.keep); nothing here takes
+an entry out. A catalogue has names and words, never a measured value, and a skill's
+policy (its numbers) is a person's to write on the catalogues screen, so
+`catalogue_write` keeps a skill with none. A lesson's body (its minutes, blocks and
+checkpoint) is a person's to write there too: `catalogue_write` keeps a lesson with
+none, and `catalogue_read` lists a lesson with its body left to the catalogues screen
+and Primer (ADR-018).
 """
 from __future__ import annotations
 

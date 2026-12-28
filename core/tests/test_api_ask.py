@@ -1,9 +1,8 @@
-"""`POST /api/ask` and `POST /api/ask/stream` (OF-BLD-014 §5.3), offline.
+"""`POST /api/ask` and `POST /api/ask/stream`, offline.
 
-The model is test_postdoc_agent's scripted stand-in and the pool is
-test_tools' stand-in fixture. The stream's first event names the
-conversation and the turn the service keeps the question as
-(test_conversations.py holds what is kept).
+The model is test_postdoc_agent's scripted stand-in and the pool is test_tools' stand-in
+fixture. The stream's first event names the conversation and the turn the service stores
+the question as (test_conversations.py has what is saved).
 """
 from __future__ import annotations
 

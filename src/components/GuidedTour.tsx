@@ -1,9 +1,9 @@
-// Guided tour (OF-DES-001 §8.1, §19 fallback narrator). Six stops through
-// the platform. Every stop opens a route that exists (OF-BLD-016 §3.2).
+// Guided tour (§19 fallback narrator). Six stops through the platform. Every
+// stop opens a route that exists.
 //
 // It is also the first place a new reader meets the vocabulary, so every stop
-// names the surface it is standing on. Six stops is six names learned in
-// context — which is the only way a coined word ever sticks.
+// names the surface it is based on. Six stops is six names learned in context
+// — which is the only way a coined word ever sticks.
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, ArrowLeft, X } from 'lucide-react';
@@ -13,7 +13,7 @@ import { goSheet } from './Shell';
 
 interface Stop {
   route: string;
-  /** The surface this stop is standing on, named. */
+  /** The surface this stop is based on, named. */
   surface: string;
   title: string;
   body: string;
@@ -24,7 +24,7 @@ const STOPS: Stop[] = [
     route: '/',
     surface: 'Sheet',
     title: 'The plant first',
-    body: 'A project opens on its plant as a drawing. Select equipment or a stream and the inspector opens beside it; select a value to see what it rests on. Probe says how two things are related, and Utilities opens each steam and cooling loop. Try a change on a run and compare the two on the same drawing. All of it reads the record, with or without Postdoc.',
+    body: 'A project opens on a drawing of its plant. Select equipment or a stream to open its details. Select a value to see where it comes from. Probe shows how two things are related. Utilities opens each steam and cooling loop. Try a change on a run and compare the two on the same drawing. All of it works with or without Postdoc.',
   },
   {
     route: '/postdoc',
@@ -36,7 +36,7 @@ const STOPS: Stop[] = [
     route: '/biorepo/search',
     surface: 'BioRepo · Search',
     title: 'Evidence in context',
-    body: 'BioRepo holds the project’s records and search over its documents. Search finds passages in the papers’ own words; open a hit and the reader marks the sentence in its passage, beside every extraction anchored to that paper. A chip’s promise is kept the same way: it resolves to a source span.',
+    body: 'BioRepo has the project’s records and searches its documents. Open a search result to see the sentence marked in its passage, next to every value extracted from that paper. Citation chips work the same way: each one opens its source passage.',
   },
   {
     route: '/guild',
@@ -47,14 +47,14 @@ const STOPS: Stop[] = [
   {
     route: '/geneos/model',
     surface: 'geneOS · Model',
-    title: 'A ceiling computed, beside what was reported',
-    body: 'geneOS runs flux balance analysis on published reaction networks: the most product each network can make from a sugar, kept as an artifact with its basis, and drawn beside every reported yield of that product. A yield above a ceiling is ringed for a reviewer to check. With the service down the page says so, and nothing stands in for a result.',
+    title: 'A computed ceiling next to the reported values',
+    body: 'geneOS runs flux balance analysis on published reaction networks. It finds the most product each network can make from a sugar, saves the result, and draws it next to every reported yield. A yield above the ceiling is circled for a reviewer to check. If the service is down, the page says so.',
   },
   {
     route: '/biorepo/witness',
     surface: 'BioRepo · Witness',
     title: 'How we know, and how we’re honest when we’re wrong',
-    body: 'Witness asks whether it reproduces. It scores the extractor\'s run against the values reviewers typed on the documents the project holds, and lists the values the extractor found that no reviewer has typed. A metric it has not earned is not displayed: with no run, it says so and shows no figure.',
+    body: 'Witness checks whether extraction can be repeated. It scores the extractor\'s run against values that reviewers typed, and lists the values no reviewer has typed. With no run to score, it shows no figure.',
   },
 ];
 
