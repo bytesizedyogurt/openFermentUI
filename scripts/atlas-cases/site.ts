@@ -697,7 +697,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.getByTestId('step-fact').first().waitFor();
     await page.getByTestId('site-closer').click();
     await page.getByTestId('model-stage').getByTestId('model-wait').waitFor();
-    say(/out of reach/.test(await page.getByTestId('model-stage').innerText()), 'the model does not say why it waits');
+    say(/not responding/.test(await page.getByTestId('model-stage').innerText()), 'the model does not say why it waits');
     await page.unroute('**/api/**');
     return 'with no service the card, the board and the steps open whole, and the model says what it waits for';
   },

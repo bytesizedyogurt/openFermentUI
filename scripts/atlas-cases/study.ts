@@ -249,7 +249,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     // The name was given in this browser a moment ago, and this window may have read it already.
     await t(other, 'ask-name').or(t(other, 'study-problem')).first().waitFor();
     if (await t(other, 'ask-name').isVisible()) await sign(other);
-    await t(other, 'study-problem').getByText(/has a place already: First place/).waitFor();
+    await t(other, 'study-problem').getByText(/already has a place: First place/).waitFor();
     const first = await siteOf(page, id);
     need(first.name === 'First place', `the second window wrote over it: ${first.name}`);
     await other.close();
