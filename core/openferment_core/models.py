@@ -1468,7 +1468,7 @@ class CheckReason(BaseModel):
 
 class CheckCriterion(BaseModel):
     """One of a skill's mastery criteria, by its place in the skill's list
-    (Guild's skills; none ship with alpha 2.0)."""
+    (from the project's skill catalogue)."""
 
     skillId: str
     index: int
@@ -6364,7 +6364,7 @@ class ContextRecord(BaseModel):
     @classmethod
     def _says_something(cls, v: str) -> str:
         if not v.strip():
-            raise ValueError("a context record has a name, names its source and says who kept it")
+            raise ValueError("a context record needs a name, a source and the person saving it")
         return v
 
     @field_validator("sourceUrl")
@@ -6668,7 +6668,7 @@ class Protocol(BaseModel):
         held = [v.version for v in self.versions]
         twice = sorted({v for v in held if held.count(v) > 1})
         if twice:
-            raise ValueError(f"{self.id} holds version {twice[0]} twice; a version is kept once")
+            raise ValueError(f"{self.id} has version {twice[0]} twice; each version can be saved once")
         if self.currentVersion not in held:
             raise ValueError(f"{self.id}'s current version {self.currentVersion!r} is none of its versions "
                              f"({', '.join(held)})")

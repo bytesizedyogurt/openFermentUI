@@ -150,7 +150,7 @@ def _held_to_rule_one(*, title: str, why: str, note: str, target: str | None, fi
     words += [("title", title), ("why", why)]
     for name, text in words:
         if (n := find_number(text or "")) is not None:
-            raise ProposalRefused(f"the {name} holds a number ({n!r}); a proposal's words carry ids and words, and every "
+            raise ProposalRefused(f"the {name} contains a number ({n!r}); a proposal's words carry ids and words, and every "
                                   "number on screen comes from a source")
     if target and len(target.split()) != 1:
         raise ProposalRefused(f"the target {target!r} is not an id: name the one id or ref the action is on, or none")

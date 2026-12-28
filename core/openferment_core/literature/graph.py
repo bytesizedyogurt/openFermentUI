@@ -188,7 +188,7 @@ async def build(project_id: str, *, llm: LLMClient, batch_size: int = 10, limit:
     `GRAPH_LOCK`. `stop` is read after
     each batch, and words from it end the build there (`Built.stopped`)."""
     if batch_size < 1:
-        raise ValueError("a batch holds one chunk at least")
+        raise ValueError("a batch needs at least one chunk")
     rows = await pending(project_id, rebuild=rebuild, limit=limit)
     cut = list(batches(rows, batch_size=batch_size))
     built = Built(chunks_pending=len(rows))
@@ -212,7 +212,7 @@ def batches(rows: Sequence[Row[tuple[str, str, str]]], *,
     a document's chunks stand together in the kit's order, and a batch ends
     where its document ends."""
     if batch_size < 1:
-        raise ValueError("a batch holds one chunk at least")
+        raise ValueError("a batch needs at least one chunk")
     for _, same in itertools.groupby(rows, key=lambda row: row[1]):
         held = list(same)
         for start in range(0, len(held), batch_size):

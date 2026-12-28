@@ -109,7 +109,7 @@ def _artifact(aid: str, tool: str, what: str, how: str) -> Artifact:
     try:
         art = artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise _refused(f"there is no kept artifact {aid} here for {what}: {how}") from None
+        raise _refused(f"there is no saved artifact {aid} here for {what}: {how}") from None
     except artifacts.ArtifactDamaged as e:
         raise _refused(f"{what}, {e}") from None
     if art.tool != tool:
@@ -124,7 +124,7 @@ def parts_of(vessel: str | None, train_run: str | None) -> Parts:
 
     missing = [w for w, x in (("vessel design (vessel)", vessel), ("train run (trainRun)", train_run)) if not x]
     if missing:
-        raise _refused(f"{FLOWSHEET} is built from a kept vessel design (a {VESSEL_TOOL} artifact) and a kept train run "
+        raise _refused(f"{FLOWSHEET} is built from a saved vessel design (a {VESSEL_TOOL} artifact) and a saved train run "
                        f"(a {TRAIN_TOOL} artifact), named by the scenario; this names no {' and no '.join(missing)}. "
                        f"{_HOW_VESSEL}; {_HOW_TRAIN}")
     v = _artifact(str(vessel), VESSEL_TOOL, "the vessel design", _HOW_VESSEL)
@@ -137,7 +137,7 @@ def parts_of(vessel: str | None, train_run: str | None) -> Parts:
         said = (f"is built on the chemical set {tp}, which pureOS does not hold" if tp
                 else "names no chemical set it was built on")
         raise _refused(f"train run {t.id} {said}: {FLOWSHEET} is built on "
-                       f"{', '.join(train_spec.PROGRAM_CHEMICALS.values())}, so it takes a train run of that set alone")
+                       f"{', '.join(train_spec.PROGRAM_CHEMICALS.values())}, so it only takes a train run of that set")
     one = _batch_volume(v)
     if one is not None:
         raise _refused(one)
@@ -214,7 +214,7 @@ def fermenter_of(art: Artifact) -> dict[str, Any]:
     reaction = o.get("reaction") or {}
     oxygen = o.get("oxygen") or {}
     if aerobic and not reaction.get("stoichiometry"):
-        raise _refused(f"vessel design {art.id} keeps no reaction stoichiometry to rebuild its fermenter from")
+        raise _refused(f"vessel design {art.id} has no reaction stoichiometry, so its fermenter can't be rebuilt")
     design = given.get("vessel type")
     if not o.get("unitClass") or not o.get("unitId") or "tau" not in given:
         raise _refused(f"vessel design {art.id} keeps no unit class, unit id or reacting time to rebuild its fermenter "
@@ -557,7 +557,7 @@ def structure_of(inputs: list[BasisInput]) -> dict[str, Any]:
     try:
         v, t = artifacts.get(str(vessel_id.value)), artifacts.get(str(train_id.value))
     except artifacts.ArtifactNotFound as e:
-        raise _refused(f"there is no kept artifact {e.args[0]} here, which this run is built from") from None
+        raise _refused(f"there is no saved artifact {e.args[0]} here, which this run is built from") from None
     except artifacts.ArtifactDamaged as e:
         raise _refused(str(e)) from None
     finance = {i.name[len(FINANCE):]: i.value for i in inputs

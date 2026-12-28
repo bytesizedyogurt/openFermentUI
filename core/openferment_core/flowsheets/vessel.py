@@ -326,7 +326,7 @@ def _feed(conc: dict[str, float], F_vol: float, T: float) -> Any:
         if v:
             s.imass[k] = v  # kg in one cubic metre of the mixture: g per litre
     if s.F_vol >= 1:
-        raise Refused("the start of the batch holds more than a litre of solids and solutes in a litre of broth, by "
+        raise Refused("the start of the batch has more than a litre of solids and solutes in a litre of broth, by "
                       "thermosteam's volumes")
 
     def gap(w: float) -> float:

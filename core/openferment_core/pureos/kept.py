@@ -71,11 +71,11 @@ def keep_train(train_id: str | None, change: Callable[[TrainSpec | None], TrainS
     from the Builder). A refusal from `change` (any ValueError) leaves the store as it was.
     Returns the train as kept."""
     if agent != "model":
-        raise KeptTrainRefused("a kept train is a model's: a person's trains are the project's rows, saved from "
+        raise KeptTrainRefused("a saved train belongs to the model that made it: a person's trains are the project's rows, saved from "
                                "pureOS's Builder, and travel with a run")
     who = (by or "").strip()
     if not who:
-        raise KeptTrainRefused("a kept train names the model that made it")
+        raise KeptTrainRefused("a saved train needs the name of the model that made it")
     return db.run(_keep(projects.current(), train_id, change, who, effort=effort or None, ask_id=ask_id or None))
 
 
@@ -89,18 +89,18 @@ async def _keep(project_id: str, train_id: str | None, change: Callable[[TrainSp
         if train_id is None:
             spec = change(None)
             if any(k.spec.id == spec.id for k in store.trains):
-                raise KeptTrainRefused(f"a kept train is already named {spec.id}")
+                raise KeptTrainRefused(f"a saved train already has the name {spec.id}")
             if await rows.body(s, t.trains, project_id, spec.id) is not None:
                 raise KeptTrainRefused(f"a train is already named {spec.id} in this project")
             kept = KeptTrain(spec=spec, agent="model", madeBy=who, effort=effort, askId=ask_id, at=at, updatedAt=at)
         else:
             current = next((k for k in store.trains if k.spec.id == train_id), None)
             if current is None:
-                raise KeptTrainRefused(f"there is no kept train {train_id} here; pureos_read lists the trains a model "
+                raise KeptTrainRefused(f"there is no saved train {train_id} here; pureos_read lists the trains a model "
                                        "built (kind train)")
             spec = change(current.spec)
             if spec.id != train_id:
-                raise KeptTrainRefused(f"a change keeps the train's id, {train_id}")
+                raise KeptTrainRefused(f"a change can't alter the train's id, {train_id}")
             kept = current.model_copy(update={"spec": spec, "updatedAt": at})
         await rows.put(s, t.trains, project_id, kept.spec.id, kept.model_dump(mode="json"), by=who, kind=KIND)
     return kept

@@ -55,7 +55,7 @@ def current() -> str:
         value = os.environ.get(ENV, "").strip() or None
     if not value:
         raise ProjectRequired(
-            f"This names no project. A request sends the {HEADER} header (or ?{QUERY}= on an event "
+            f"No project was given. A request sends the {HEADER} header (or ?{QUERY}= on an event "
             f"stream); a command sets {ENV}."
         )
     return str(value)

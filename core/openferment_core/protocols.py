@@ -74,10 +74,10 @@ def _keeper(by: str | None) -> str:
 
     who = caller_name(by or "")
     if not who:
-        raise ProtocolRefused("a protocol is kept in a person's name, and this keep names nobody")
+        raise ProtocolRefused("enter your name before saving a protocol")
     why = reviewer_refusal(who)
     if why:
-        raise ProtocolRefused(f"a protocol is kept in a person's name: {why}")
+        raise ProtocolRefused(f"a protocol needs a person's name: {why}")
     return who
 
 
@@ -121,7 +121,7 @@ def _within(protocol: Protocol) -> None:
     size = len(json.dumps(protocol.model_dump(mode="json")))
     if size > MAX_BYTES:
         raise ProtocolRefused(f"protocol {protocol.id} with every version it keeps comes to {size:,} bytes as its row "
-                              f"keeps it, over the {MAX_BYTES:,} a protocol may hold, so nothing was kept")
+                              f"keeps it, over the {MAX_BYTES:,} a protocol may hold, so nothing was saved")
 
 
 # ── the store ──────────────────────────────────────────────────────────
@@ -148,11 +148,11 @@ def get(protocol_id: str) -> Protocol:
     that id, or keeps a row under it that no longer reads as a protocol, said."""
     body = db.run(_one(projects.current(), protocol_id))
     if body is None:
-        raise ProtocolNotFound(f"the project keeps no protocol {protocol_id}")
+        raise ProtocolNotFound(f"this project has no protocol {protocol_id}")
     try:
         return _read(body)
     except ValidationError as e:
-        raise ProtocolNotFound(f"the project keeps a row under {protocol_id} that no longer reads as a protocol "
+        raise ProtocolNotFound(f"this project has a row under {protocol_id} that no longer reads as a protocol "
                                f"({first_error(e)}), so every read leaves it out") from None
 
 
@@ -166,7 +166,7 @@ async def _make(project_id: str, protocol: Protocol, who: str) -> Protocol:
         # never both land.
         await db.lock(s, "protocols", project_id)
         if await rows.body(s, t.protocols, project_id, protocol.id) is not None:
-            raise ProtocolRefused(f"the project keeps a protocol {protocol.id} already; a protocol is made once, and a "
+            raise ProtocolRefused(f"this project already has a protocol {protocol.id} already; a protocol is made once, and a "
                                   f"new version of it is kept at /api/protocols/{protocol.id}/versions")
         await rows.put(s, t.protocols, project_id, protocol.id, protocol.model_dump(mode="json"), by=who)
         await audit.add(project_id, agent="person", who=who, module="runbooks", action="keep_protocol", state="kept",
@@ -191,11 +191,11 @@ async def _add(project_id: str, protocol_id: str, version: ProtocolVersion, who:
         await db.lock(s, "protocols", project_id)
         body = await rows.body(s, t.protocols, project_id, protocol_id, for_update=True)
         if body is None:
-            raise ProtocolNotFound(f"the project keeps no protocol {protocol_id}")
+            raise ProtocolNotFound(f"this project has no protocol {protocol_id}")
         try:
             held = _read(body)
         except ValidationError as e:
-            raise ProtocolRefused(f"the project keeps a row under {protocol_id} that no longer reads as a protocol "
+            raise ProtocolRefused(f"this project has a row under {protocol_id} that no longer reads as a protocol "
                                   f"({first_error(e)}), so no version is added to it") from None
         if any(v.version == version.version for v in held.versions):
             raise ProtocolRefused(f"version {version.version} of {protocol_id} is kept as it was kept; a change is a "

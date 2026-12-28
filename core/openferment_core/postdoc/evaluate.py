@@ -783,7 +783,7 @@ def _picked(suite: str, only: list[str] | None) -> list[EvalQuestion]:
         raise Refused(f"no question is named; the suite {suite} holds {_listed(ids, suite)}")
     unknown = [x for x in only if x not in ids]
     if unknown:
-        raise Refused(f"the suite {suite} in this project holds no question {', '.join(unknown)}; "
+        raise Refused(f"the suite {suite} in this project has no question {', '.join(unknown)}; "
                       f"it holds {_listed(ids, suite)}")
     return [q for q in held if q.id in only]
 

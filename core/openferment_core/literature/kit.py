@@ -525,7 +525,7 @@ class ProjectService(RagService):
                       include_compression: bool | None = None) -> AsyncIterator[Any]:
         if api_key_override:
             raise ApiError(403, "own_model_key_refused", "A model key of the caller's own is not accepted",
-                           "The model is reached through openFerment's llm.py alone.")
+                           "Call the model only through openFerment's llm.py.")
         base = self.scope_from(
             license_classes, sources, year_min=year_min, year_max=year_max, authors=authors,
             journals=journals, exclude_dois=exclude_dois, exclude_retracted=True,

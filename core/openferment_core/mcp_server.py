@@ -156,7 +156,7 @@ def service_origin(raw: str) -> str:
         raise ServiceRefused(f"--service {given!r} is no http:// or https:// address: give it as {shape}")
     if parts.hostname not in LOOPBACK:
         raise ServiceRefused(f"--service {given!r} names the host {parts.hostname!r}. The service binds loopback, and "
-                             "this server sends to 127.0.0.1, [::1] or localhost alone")
+                             "this server sends only to 127.0.0.1, [::1] or localhost")
     if not port:
         raise ServiceRefused(f"--service {given!r} names no port: give the port the service listens on, as {shape}")
     host = {"::1": "[::1]", "localhost": "127.0.0.1"}.get(parts.hostname, parts.hostname)

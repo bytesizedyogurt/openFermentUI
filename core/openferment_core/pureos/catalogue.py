@@ -891,7 +891,7 @@ def entry(type_id: str) -> Entry:
     try:
         return BY_ID[type_id]
     except KeyError:
-        raise CatalogueUnknown(f"there is no unit type {type_id!r} in pureOS's catalogue; it holds "
+        raise CatalogueUnknown(f"there is no unit type {type_id!r} in pureOS's catalogue; it has "
                                f"{', '.join(BY_ID)}") from None
 
 

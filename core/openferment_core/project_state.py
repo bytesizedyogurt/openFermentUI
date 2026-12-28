@@ -221,7 +221,7 @@ def _reads_as(kind: str, value: Any, subject: str | None = None) -> None:
 
 def _checked(kind: str, item_id: str, value: Any) -> Any:
     if kind not in NAMES:
-        raise StateRefused(f"{kind!r} is not something a project keeps; it keeps {', '.join(NAMES)}")
+        raise StateRefused(f"{kind!r} can't be saved in a project. These can: {', '.join(NAMES)}")
     if not ID.match(item_id):
         raise StateRefused(f"{item_id!r} is not an id: letters, digits and . _ : | -, at most 200")
     infinite = _non_finite(value)
@@ -229,12 +229,12 @@ def _checked(kind: str, item_id: str, value: Any) -> Any:
         # JSON carries finite numbers only, and the database keeps JSON: a page's NaN or
         # Infinity is refused with a message, nothing kept.
         raise StateRefused(f"this {kind} row holds a number that is NaN, infinite or past a float's range at "
-                           f"{', '.join(infinite[:5])}; a row keeps finite numbers alone, so nothing was kept")
+                           f"{', '.join(infinite[:5])}; only finite numbers can be saved, so nothing was saved")
     try:
         json.dumps(value, ensure_ascii=False).encode()
     except UnicodeEncodeError:
         # Kept, it would stop every page's load: JSON's answer is UTF-8, which cannot carry it.
-        raise StateRefused(f"this {kind} row holds half of a character, which no text can carry; nothing was kept") from None
+        raise StateRefused(f"this {kind} row holds half of a character, which no text can carry; nothing was saved") from None
     if len(json.dumps(value)) > MAX_BYTES:
         raise StateRefused(f"this {kind} row is over {MAX_BYTES // 1_000_000} MB; a page sends less")
     if kind in RECORD_KINDS:
@@ -249,18 +249,18 @@ def _checked(kind: str, item_id: str, value: Any) -> Any:
         twice = _named_twice(value)
         if twice:
             raise StateRefused(f"the overrides of {item_id} name {', '.join(twice)} more than once; a scope keeps one "
-                               "override a key, so nothing was kept")
+                               "override a key, so nothing was saved")
         for o in value:
             _reads_as(kind, o, f"the override of {o['key']} in {item_id}")
             if o.get("unit") is not None and not item_id.startswith(OWN_UNIT_SCOPE):
                 raise StateRefused(f"the override of {o['key']} in {item_id} keeps a reading in its own unit "
                                    f"({o['unit']}), which a Proforma scenario's scope alone keeps "
                                    f"({OWN_UNIT_SCOPE}<scenario id>): this scope keeps each value in its parameter's "
-                                   "unit, as a saved train keeps it; nothing was kept")
+                                   "unit, as a saved train keeps it; nothing was saved")
         return value
     if kind == LOCKS:
         if not isinstance(value, dict) or not all(isinstance(value.get(k), str) and value[k] for k in ("lockedAt", "lockHash")):
-            raise StateRefused("a lock names when it was made (lockedAt) and the hash it holds (lockHash)")
+            raise StateRefused("a lock needs the time it was made (lockedAt) and its hash (lockHash)")
         try:
             datetime.fromisoformat(value["lockedAt"].replace("Z", "+00:00"))
         except ValueError:
@@ -501,7 +501,7 @@ def kept(kind: str) -> list[Any]:
     service's own readers see of a project's work: Proforma's scenarios, the
     fits chosen for them, and the module reads."""
     if kind not in KINDS:
-        raise StateRefused(f"{kind!r} is not a kind of row the project keeps; the kinds are {', '.join(KINDS)}")
+        raise StateRefused(f"{kind!r} is not a kind of row. The kinds are {', '.join(KINDS)}")
     return db.run(_kept(projects.current(), kind))
 
 
@@ -579,14 +579,14 @@ def _read_base(item_id: str, base: Any) -> list[dict[str, Any]]:
     if not isinstance(base, list) or not all(isinstance(o, dict) and o.get("scope") == item_id and
                                              isinstance(o.get("key"), str) and o["key"] for o in base):
         raise StateRefused(f"the overrides this page read of {item_id} are a list, each naming this scope and its "
-                           "key; nothing was kept")
+                           "key; nothing was saved")
     if len(json.dumps(base)) > MAX_BYTES:
         raise StateRefused(f"the overrides this page read of {item_id} are over {MAX_BYTES // 1_000_000} MB; a page "
                            "sends less")
     twice = _named_twice(base)
     if twice:
         raise StateRefused(f"the overrides this page read of {item_id} name {', '.join(twice)} more than once; "
-                           "nothing was kept")
+                           "nothing was saved")
     return base
 
 
@@ -742,7 +742,7 @@ async def _put(project_id: str, kind: str, item_id: str, value: Any, by: str,
             other = await _held_as_other(s, kind, project_id, item_id)
             if other:
                 raise StateRefused(f"the project keeps {item_id} as {other}; a {kind} row a page keeps cannot take its "
-                                   "id, so nothing was kept")
+                                   "id, so nothing was saved")
         if kind == "runbooks":
             frozen = await _frozen(s, project_id, item_id)
             if frozen is not None and not frozen_as(value, frozen):
@@ -759,7 +759,7 @@ async def _put(project_id: str, kind: str, item_id: str, value: Any, by: str,
         chosen: list[dict[str, Any]] = []
         if kind == LOCKS:
             if existed:
-                raise StateRefused(f"{item_id} is locked already; a lock is kept as it was made")
+                raise StateRefused(f"{item_id} is already locked, and a lock can't change")
             await s.execute(insert(t.runbook_locks).values(
                 project_id=project_id, runbook_id=item_id, lock_hash=value["lockHash"],
                 locked_at=datetime.fromisoformat(value["lockedAt"].replace("Z", "+00:00")), created_by=by,
@@ -819,7 +819,7 @@ def put(kind: str, item_id: str, value: Any, by: str, base: Any = None) -> Any:
     checked = _checked(kind, item_id, value)
     if base is not None and kind != OVERRIDES:
         raise StateRefused(f"a write names the rows it read for a scope's overrides alone; a {kind} row is kept "
-                           "whole, so nothing was kept")
+                           "whole, so nothing was saved")
     read = _read_base(item_id, base) if base is not None else None
     if kind == CONVERSATIONS:
         try:
@@ -853,9 +853,9 @@ def remove(kind: str, item_id: str, by: str) -> None:
     """Take one row back, a person's own undo. A deposition, a measurement
     and a lock stay; taking back what is not held is nothing."""
     if kind not in NAMES:
-        raise StateRefused(f"{kind!r} is not something a project keeps; it keeps {', '.join(NAMES)}")
+        raise StateRefused(f"{kind!r} can't be saved in a project. These can: {', '.join(NAMES)}")
     if kind in (LOCKS, CONVERSATIONS) or (kind in KINDS and not KINDS[kind].removable):
-        raise StateRefused(f"a {kind[:-1] if kind.endswith('s') else kind} is kept as it was made, and never taken back")
+        raise StateRefused(f"a {kind[:-1] if kind.endswith('s') else kind} can't be changed or removed once saved")
     if not ID.match(item_id):
         raise StateRefused(f"{item_id!r} is not an id")
     db.run(_remove(projects.current(), kind, item_id, (by or "").strip() or UNNAMED))

@@ -843,7 +843,7 @@ def fermos_harvest(simulation: str, hour: float | None = None) -> FermosHarvest:
     try:
         art = artifacts.get(simulation)
     except artifacts.ArtifactNotFound:
-        raise HTTPException(status_code=404, detail=f"there is no kept simulation {simulation} here: fermOS → "
+        raise HTTPException(status_code=404, detail=f"there is no saved simulation {simulation} here: fermOS → "
                                                     "Simulate keeps one") from None
     except artifacts.ArtifactDamaged as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
@@ -1066,7 +1066,7 @@ def flowsheets_export(request: SFFExportRequest) -> SFFFlowsheet:
     try:
         art = artifacts.get(request.artifactId)
     except artifacts.ArtifactNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no run {request.artifactId}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no run {request.artifactId}") from e
     try:
         if art.tool == train_spec.TRAIN_RUN:
             return train_spec.export_sff(art, project_id=projects.current(), by=request.by)
@@ -1092,7 +1092,7 @@ def flowsheets_record(record_id: str) -> SFFFlowsheet:
     try:
         return sff.get(record_id, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
 
 
 @app.get("/api/flowsheets/{record_id}/file")
@@ -1105,7 +1105,7 @@ def flowsheets_file(record_id: str):
     try:
         text = sff.document(record_id, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
     return Response(content=text.encode("utf-8"), media_type="application/json",
                     headers={"Content-Disposition": f'attachment; filename="{record_id}.sff.json"'})
 
@@ -1121,7 +1121,7 @@ def flowsheets_sheet(record_id: str) -> FlowsheetSheet:
     try:
         return sheet.sheet(record_id, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
 
 
 @app.get("/api/flowsheets/{record_id}/trace", response_model=ValueTrace)
@@ -1134,7 +1134,7 @@ def flowsheets_trace(record_id: str, ref: str = Query(max_length=400)) -> ValueT
     try:
         return sheet.trace(record_id, ref, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
     except sheet.RefRefused as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
@@ -1148,7 +1148,7 @@ def flowsheets_probe(record_id: str, a: str = Query(max_length=400), b: str = Qu
     try:
         return sheet.probe(record_id, a, b, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
     except sheet.RefRefused as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
@@ -1165,7 +1165,7 @@ def flowsheets_influence(record_id: str, of: str = Query(max_length=400), on: st
     try:
         return sheet.influence(record_id, of, on, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
     except sheet.RefRefused as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
@@ -1185,7 +1185,7 @@ def flowsheets_scales(record_id: str, ref: str = Query("", max_length=400)) -> S
     try:
         return scales.scales(record_id, ref, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
     except sheet.RefRefused as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
@@ -1204,7 +1204,7 @@ def flowsheets_constituent(record_id: str, component: str = Query(max_length=200
     try:
         return constituent.constituent_of(record_id, component, stream, project_id=projects.current())
     except sff.FlowsheetNotFound as e:
-        raise HTTPException(status_code=404, detail=f"the project holds no flowsheet {record_id}") from e
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
     except sheet.RefRefused as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
@@ -1281,7 +1281,7 @@ def catalogue_keep(kind: str, asked: CatalogueKeep) -> CatalogueEntry:
     kind = _catalogue_kind(kind)
     if asked.entry.kind != kind:
         raise HTTPException(status_code=422, detail=f"the entry names its kind as {asked.entry.kind}, and this is the "
-                                                    f"{kind} catalogue: an entry is kept at "
+                                                    f"{kind} catalogue: save an entry at "
                                                     f"/api/catalogues/{asked.entry.kind}")
     try:
         return catalogues.keep(asked.entry, by=asked.by)
@@ -2613,8 +2613,8 @@ def _run_with_tables(artifact_id: str) -> Artifact:
         raise HTTPException(status_code=409, detail=str(e)) from None
     if art.tool not in proforma.TABLE_TOOLS:
         raise HTTPException(status_code=422, detail=(
-            f"{artifact_id} is a {art.tool} artifact; a run's tables are held by a Proforma run ({proforma.RUN}), a "
-            f"library plant's run ({_library.LIBRARY_RUN}) and a run kept from a retired reference entry "
+            f"{artifact_id} is a {art.tool} artifact; only a Proforma run has tables ({proforma.RUN}), a "
+            f"library plant's run ({_library.LIBRARY_RUN}) and a run saved from a retired reference entry "
             f"({proforma.REFERENCE})"))
     return art
 

@@ -353,7 +353,7 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
         except extract.ExtractUnavailable as e:
             raise WriteRefused(
                 "fulltext",
-                f"{decision.recordId} is on {paper_id}, whose text this project does not hold — "
+                f"{decision.recordId} is on {paper_id}, whose text this project does not have — "
                 + ("a promotion" if _is_promotion(decision) else "a typed value")
                 + " has to anchor in the document's own words, and there are none here",
             ) from e

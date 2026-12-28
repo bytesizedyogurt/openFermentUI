@@ -985,7 +985,7 @@ def read(record_id: str, *, project_id: str) -> tuple[Read, str | None]:
     of the scenario its run was asked for by, which a person may change."""
     head = db.run(_head(project_id, record_id)) if "\0" not in record_id else None
     if head is None:
-        raise sff.FlowsheetNotFound(f"the project holds no flowsheet {record_id}")
+        raise sff.FlowsheetNotFound(f"this project has no flowsheet {record_id}")
     sha, run_id, body, title = head
     key = (project_id, record_id, sha, run_id or "", "run" if body else "", str((body or {}).get("scenarioId")))
     with _LOCK:
@@ -1057,7 +1057,7 @@ def find(held: Read, ref: str) -> Resolved:
     if kind == "run":
         v = held.values.get(ref)
         if v is None:
-            raise RefRefused(f"no run output {rest!r} stands beside this record")
+            raise RefRefused(f"no run output {rest!r} is saved with this record")
         at = None
         if rest in ("price.solvedPrice", "price.packagePrice", "price.sales", "outputs.mespUsdPerKg", "outputs.mespUsdPerGal",
                     "outputs.ethanolKgPerH"):

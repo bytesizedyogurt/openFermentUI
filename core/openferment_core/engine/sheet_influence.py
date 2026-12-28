@@ -238,7 +238,7 @@ def _asked(read: Read, of: str, project_id: str) -> Asked:
     if kind == "context":
         body = _context(project_id, rest)
         if body is None:
-            raise RefRefused(f"the project keeps no context record {rest!r}")
+            raise RefRefused(f"this project has no context record {rest!r}")
         name = str(body.get("name") or rest)
         return Asked(InfluenceEnd(ref=of, label=name), name, outside=_KIND_OF.get(str(body.get("kind")), "place"), names=(rest, name))
     if kind == "reference":
@@ -1281,7 +1281,7 @@ def influenced(record_id: str, of: str, on: str, *, project_id: str) -> Influenc
     at = find(held, on)
     if on == at.target:
         first = next((v for v in (f"{on}:derived.duty", f"{on}:massFlow", f"{on}:load") if v in held.values), None)
-        raise RefRefused(f"{at.label} holds several values, and the question is asked of one" + (f": {first} is one of them" if first else ""))
+        raise RefRefused(f"{at.label} has several values. Ask about one of them" + (f": {first} is one of them" if first else ""))
     if at.value is None:
         raise RefRefused(f"the record states no value for {at.label}")
     if "\0" in of:

@@ -189,7 +189,7 @@ class CheckpointQuestion(BaseModel):
                                  "choice")
         else:
             if self.answer is None:
-                raise ValueError(f"numeric question {self.id} holds its answer: a value, a unit and a tolerance")
+                raise ValueError(f"numeric question {self.id} needs an answer with a value, a unit and a tolerance")
             if self.options or self.answerIndex is not None:
                 raise ValueError(f"options and an answer's index belong to a multiple-choice question, and {self.id} "
                                  "is numeric")
@@ -261,7 +261,7 @@ class CatalogueEntry(BaseModel):
     def _an_id(cls, v: str) -> str:
         if not ENTRY_ID.fullmatch(v):
             shown = v if len(v) <= 90 else f"{v[:90]}…"
-            raise ValueError(f"an entry's id starts with a letter or a digit, then holds letters, digits, '.', '_', "
+            raise ValueError(f"an entry's id starts with a letter or a digit, then has letters, digits, '.', '_', "
                              f"':' or '-', at most 80 characters in all, and {shown!r} does not")
         return v
 
@@ -293,7 +293,7 @@ class CatalogueEntry(BaseModel):
             seq = "".join(self.sequence.split()).upper()
             bad = sorted(set(seq) - RESIDUES)
             if not seq or bad:
-                raise ValueError(f"a protein's sequence is written in the twenty residues' letters; it holds {''.join(bad) or 'nothing'}")
+                raise ValueError(f"a protein's sequence is written in the twenty residues' letters; it has {''.join(bad) or 'nothing'}")
             if not (self.sequenceSource or "").strip():
                 raise ValueError("a sequence enters with where it was read (sequenceSource)")
             self.sequence = seq
@@ -304,7 +304,7 @@ class CatalogueEntry(BaseModel):
         asked = [q.id for q in self.checkpoint]
         twice = sorted({q for q in asked if asked.count(q) > 1})
         if twice:
-            raise ValueError(f"a lesson's checkpoint asks question {twice[0]} twice; each question has an id of its own")
+            raise ValueError(f"a lesson's checkpoint asks question {twice[0]} twice; each question needs a different id")
         if (self.aliases or self.species or self.program) and self.kind != "strain":
             raise ValueError("a species, a chemical set and other names belong to a strain")
         if self.location is not None and self.kind != "product":
@@ -479,7 +479,7 @@ def keep(entry: CatalogueEntry, *, by: str, agent: Literal["model", "person"] = 
     `audited=False`."""
     who = _name(by)
     if not who:
-        raise CatalogueRefused("a catalogue entry is kept in a person's or a model's name")
+        raise CatalogueRefused("a catalogue entry needs the name of the person or model saving it")
     through = (via or "postdoc") if agent == "model" else None
     kept = entry.model_copy(update={"by": who, "at": _now(), "agent": agent, "via": through})
     db.run(_keep(projects.current(), [kept], {} if audited and agent == "person" else None))
@@ -534,7 +534,7 @@ def _rows_of(data: bytes, filename: str) -> list[dict[str, Any]]:
             raise CatalogueRefused(f"{filename} is not JSON: {e}") from None
         found = loaded.get("entries") if isinstance(loaded, dict) else loaded
         if not isinstance(found, list) or not all(isinstance(r, dict) for r in found):
-            raise CatalogueRefused(f"{filename} holds no list of entries (a list of objects, or one under 'entries')")
+            raise CatalogueRefused(f"{filename} has no list of entries (a list of objects, or one under 'entries')")
         return found
     reader = csv.DictReader(io.StringIO(text))
     if not reader.fieldnames or "id" not in reader.fieldnames or "name" not in reader.fieldnames:

@@ -643,7 +643,7 @@ def _read_inputs(path: str) -> list[EngineInput]:
     """The values a checked run sets, from a JSON list of EngineInputs."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(raw, list):
-        raise ConformRefused(f"{path} holds no JSON list of inputs")
+        raise ConformRefused(f"{path} has no JSON list of inputs")
     return [EngineInput.model_validate(i) for i in raw]
 
 
@@ -804,7 +804,7 @@ def _resting(engine: Any, project_id: str) -> dict[str, list[dict[str, Any]]]:
     if not callable(asked):
         raise ConformRefused(unrested(engine) or (
             f"the {engine.name} engine declares no things_are, so its things are checked in a project made for the "
-            f"checks on a database of their own: python -m openferment_core.engine.conform {engine.name}, with no "
+            f"checks on a separate database: python -m openferment_core.engine.conform {engine.name}, with no "
             "--project"))
     with projects.using(project_id):
         named = asked()
@@ -906,13 +906,13 @@ def _checkable(engine: Any, things: list[str] | None, inputs: list[EngineInput])
         else:
             chosen.append(th.id)
     if not chosen and not left:
-        raise ConformRefused(f"the project holds none of the {engine.name} engine's things, which are "
+        raise ConformRefused(f"this project has none of the {engine.name} engine's things, which are "
                              f"{getattr(engine, 'things_are', None) or 'what it lists in a project'}: make one there, "
                              "then run the checks again")
     if not chosen:
-        raise ConformRefused(f"the project holds no thing of the {engine.name} engine that can run as it stands; "
-                             f"{_listed(left)}. Make one that runs; set the values a waiting thing needs with --inputs "
-                             "<file>; or name one with --thing <id> to check it as it stands")
+        raise ConformRefused(f"this project has nothing for the {engine.name} engine that can run as it is; "
+                             f"{_listed(left)}. Make one that runs; set the missing values with --inputs "
+                             "<file>; or name one with --thing <id> to check it as it is")
     return chosen, left
 
 
@@ -960,7 +960,7 @@ def in_project(name: str, project_id: str, *, by: str, things: list[str] | None 
     except Exception as e:  # a server that does not answer, said with the setting that names it
         raise _unanswered(_configured(), e, f"read project {project_id!r} from its database") from None
     if held is None:
-        raise ConformRefused(f"database {_configured().database or ''!r} holds no project {project_id!r}: name a "
+        raise ConformRefused(f"database {_configured().database or ''!r} has no project {project_id!r}: name a "
                              "project it holds")
     engine = registry.get(name)
     entry = registry.found()[name].entry

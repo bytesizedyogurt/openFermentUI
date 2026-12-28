@@ -174,7 +174,7 @@ def _engine_name(engine: Any) -> str:
     from . import registry
 
     if name not in registry.found():
-        raise ValueError(f"no engine named {name!r} is registered here, so no run is kept under it; the engines are "
+        raise ValueError(f"no engine named {name!r} is registered here, so no run can be saved under it; the engines are "
                          f"{', '.join(registry.names()) or 'none'}")
     return name
 
@@ -315,7 +315,7 @@ async def _listed(project_id: str, engine: str | None = None) -> list[EngineRun]
 def get(run_id: str) -> EngineRun:
     found = db.run(_get(projects.current(), run_id))
     if found is None:
-        raise RunNotFound(f"the project holds no run {run_id}")
+        raise RunNotFound(f"this project has no run {run_id}")
     return found
 
 
@@ -505,7 +505,7 @@ def keep_run(engine: Any, thing: str, configuration: str | None, *, tool: str, v
         raise ValueError("a run that computed is kept with its SFF record, or with the words for why its engine "
                          "wrote none: one of the two")
     if art is None and (flowsheet is not None or sff_refused is not None):
-        raise ValueError("a receipt keeps no SFF file: the engine refused the values, and nothing was computed "
+        raise ValueError("a refused run has no SFF file: the engine refused the values, and nothing was computed "
                          "to write one for")
     name = _engine_name(engine)
     project_id = projects.current()
@@ -978,4 +978,4 @@ def run_with(engine: Any, thing: str, configuration: str | None, inputs: Sequenc
     try:
         return report(str(getattr(kept, "id", "") or ""))
     except RunNotFound:
-        raise EngineBroken(f"the {engine.name} engine kept no row for its run") from None
+        raise EngineBroken(f"the {engine.name} engine saved no row for its run") from None

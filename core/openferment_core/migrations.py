@@ -53,7 +53,7 @@ def upgrade(url: URL | str | None = None) -> None:
 def kit_head() -> str:
     found = ScriptDirectory.from_config(_kit_config(URL.create("postgresql"))).get_current_head()
     if found is None:
-        raise RuntimeError("the kit's alembic history holds no revision")
+        raise RuntimeError("the kit's alembic history has no revision")
     return found
 
 

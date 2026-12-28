@@ -179,7 +179,7 @@ def _row(art: Artifact, sid: str):
     if row is None:
         have = ", ".join(s.id for s in t.streams[:12]) + (" and more" if len(t.streams) > 12 else "")
         raise ThermoNotFound(f"run {art.id} has no stream {sid!r}" + (f"; its streams are {have}" if have else
-                                                                       "; it kept no stream table"))
+                                                                       "; it has no stream table"))
     if not any(v > 0 for v in row.massFlows.values()):
         raise ThermoRefused(f"stream {sid} of run {art.id} carries nothing in the run's base case")
     if row.phase not in ("l", "g", "s"):
@@ -199,7 +199,7 @@ def _record(rid: str, pool: Any) -> dict[str, Any]:
         raise ThermoRefused(f"record {rid} is a {r.get('field')}, not an ethanol titre ({TITRE_FIELD}); "
                             f"{BEER} reads a titre")
     if not isinstance(r.get("value"), (int, float)) or isinstance(r.get("value"), bool):
-        raise ThermoRefused(f"record {rid} holds no number to read")
+        raise ThermoRefused(f"record {rid} has no number to read")
     unit = r.get("unit") or units.field(TITRE_FIELD)["canonicalUnit"]
     try:
         units.convert(float(r["value"]), unit, KG_M3)

@@ -121,7 +121,7 @@ async def _get(project_id: str, cid: str) -> LiveConversation | None:
 def get(cid: str) -> LiveConversation:
     found = db.run(_get(projects.current(), cid))
     if found is None:
-        raise ConversationNotFound(f"the project holds no conversation {cid}")
+        raise ConversationNotFound(f"this project has no conversation {cid}")
     return found
 
 
@@ -243,7 +243,7 @@ async def _finish(project_id: str, turn_id: str, change: dict[str, Any]) -> None
     async with db.session() as s:
         body = await rows.body(s, t.turns, project_id, turn_id, for_update=True)
         if body is None:
-            raise ConversationNotFound(f"the project holds no turn {turn_id}")
+            raise ConversationNotFound(f"this project has no turn {turn_id}")
         merged = {**body, **change}
         await s.execute(update(t.turns).where(t.turns.c.project_id == project_id, t.turns.c.id == turn_id)
                         .values(body=merged, status=merged["status"], updated_at=func.clock_timestamp()))

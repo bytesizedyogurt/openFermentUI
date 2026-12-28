@@ -322,7 +322,7 @@ def check_text(field: str, text: str, evidence: int, usage: Usage | None = None)
     if hit:
         raise PracticeRefused(
             "quantity",
-            f"the {field} states a number of its own; a value reaches the trainee through the evidence pane",
+            f"the {field} states a number of its own; show values in the evidence pane instead",
             usage,
             detail=f"the {field} says {hit!r}",
         )
@@ -368,9 +368,9 @@ def validate_draft(
         raise PracticeRefused("shape", "a draft needs a title, a situation and a prompt", usage)
     cited = raw.get("evidence") or []
     if not cited:
-        raise PracticeRefused("shape", "the evidence pane is empty; a scenario shows what it rests on", usage)
+        raise PracticeRefused("shape", "the evidence pane is empty. Add the evidence the scenario uses", usage)
     if len(cited) > MAX_EVIDENCE:
-        raise PracticeRefused("shape", f"the evidence pane holds more than {MAX_EVIDENCE} items", usage)
+        raise PracticeRefused("shape", f"the evidence pane has more than {MAX_EVIDENCE} items", usage)
     refs = [str(c.get("ref") or "") for c in cited]
     if len(set(refs)) != len(refs):
         raise PracticeRefused("shape", "a source is cited twice in the evidence pane", usage)
@@ -483,7 +483,7 @@ DRAFT_SCHEMA: dict[str, Any] = {
 def _skill(skill_id: str) -> dict[str, Any]:
     known = guild.skills()
     if skill_id not in known:
-        raise PracticeRefused("skill", f"{skill_id!r} is not a skill Guild holds (none ship with alpha 2.0)")
+        raise PracticeRefused("skill", f"{skill_id!r} is not in this project's skill catalogue. Add it on the Catalogues screen")
     return known[skill_id]
 
 
@@ -627,7 +627,7 @@ def _learner(person_id: str | None) -> None:
         return
     p = next((x for x in guild.read().people if x.id == person_id), None)
     if p is None or not p.active or p.role == "auditor":
-        raise PracticeRefused("session", f"{person_id!r} is not an active person on Guild's ledger who can hold skills")
+        raise PracticeRefused("session", f"{person_id!r} is not an active person on Guild's ledger who can have skills")
 
 
 def _tutor_payload(sc: PracticeScenario, held: PracticeSession, answer: str, last: bool) -> str:

@@ -209,7 +209,7 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
     try:
         art = artifacts.get(artifact_id)
     except artifacts.ArtifactNotFound:
-        raise RunNotOnFile(f"there is no kept artifact {artifact_id} here: a train is read from a kept run (a Proforma "
+        raise RunNotOnFile(f"there is no saved artifact {artifact_id} here: a train is read from a saved run (a Proforma "
                            "run, a library plant's run or a pureOS train run)") from None
     if art.tool not in RUN_TOOLS:
         raise TrainRefused(f"artifact {art.id} is a {art.tool} artifact; a train is read from a run ("

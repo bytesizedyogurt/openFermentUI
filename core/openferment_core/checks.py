@@ -314,12 +314,12 @@ def request(asked: CheckRequest) -> Check:
     known = guild.skills()
     person = _person(ledger, asked.personId)
     if person is None or person.role == "auditor":
-        raise CheckRefused("person", f"{asked.personId!r} is not an active person who can hold skills")
+        raise CheckRefused("person", f"{asked.personId!r} is not an active person who can have skills")
     if not asked.skillIds or any(s not in known for s in asked.skillIds):
-        raise CheckRefused("skill", "a check names the skills it is for, from the skills Guild holds")
+        raise CheckRefused("skill", "choose at least one skill for the check, from this project's skill catalogue")
     no_policy = [why for s in asked.skillIds if (why := unrated(known[s]))]
     if no_policy:
-        raise CheckRefused("skill", f"{no_policy[0]}: a check of it waits until its catalogue entry holds its policy")
+        raise CheckRefused("skill", f"{no_policy[0]}: it can't be checked until its catalogue entry has a policy")
     if asked.by != asked.personId and not any(_assessor(ledger, asked.by, s) for s in asked.skillIds):
         raise CheckRefused("authority", "a check is asked for by the person, or by an assessor on one of its skills")
     return db.run(_request(projects.current(), ledger, asked))
@@ -378,7 +378,7 @@ async def _schedule(project_id: str, ledger: Guild, check_id: str, asked: CheckS
 def dismiss(check_id: str, d: CheckDismiss) -> Check:
     ledger = guild.read()
     if len(d.reason.strip()) < 2:
-        raise CheckRefused("note", "a dismissal says why; it is kept for the audit trail")
+        raise CheckRefused("note", "give a reason for the dismissal. It is saved in the audit trail")
     made = db.run(_dismiss(projects.current(), ledger, check_id, d))
     log.info("checks: %s dismissed by %s: %s", made.id, d.by, made.dismissReason)
     return made

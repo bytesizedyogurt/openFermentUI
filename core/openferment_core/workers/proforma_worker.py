@@ -800,7 +800,7 @@ def _titre(th: Any, solute: str, solvent: str, kg_m3: float, T: float, P: float,
         nxt = kg_m3 / rho
         if not 0.0 <= nxt < 1.0:
             raise Refused(f"a titre of {kg_m3:g} kg/m^3 is not below the density thermosteam gives the mixture "
-                          f"({rho:g} kg/m^3), so no {solvent}–{solute} mixture holds it")
+                          f"({rho:g} kg/m^3), so no {solvent}–{solute} mixture has it")
         if abs(nxt - w) <= TITRE_TOLERANCE:
             return nxt, {"kind": "titre", "solute": solute, "solvent": solvent, "kgPerM3": kg_m3, "iterations": n,
                          "how": "the mass fraction at which the solute per volume of the mixture, at the mixture's "
@@ -863,7 +863,7 @@ def thermo_props(components: dict[str, float], T: float | None = None, P: float 
     P_from = "given" if P is not None else "thermosteam's Stream default"
     T, P, phase = float(T if T is not None else T0), float(P if P is not None else P0), str(phase or phase0)
     if phase not in ("l", "g", "s"):
-        raise Refused(f"a mixture in phases {phase!r} keeps no split by phase here; thermosteam is asked about one phase, "
+        raise Refused(f"a mixture in phases {phase!r} has no split by phase here; thermosteam is asked about one phase, "
                       "l, g or s, and not asked to guess the split")
     names = [n for n, v in components.items() if v and float(v) > 0]
     if solve and solve.get("kind") == "titre":

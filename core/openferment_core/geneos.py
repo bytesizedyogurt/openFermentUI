@@ -57,7 +57,7 @@ def model_args(model_id: str, *, allow_toy: bool = False) -> dict[str, Any]:
         return {"modelId": TOY}
     entry = shelf.SHELF.get(model_id)
     if entry is None:
-        raise GeneosUnavailable(f"there is no model {model_id} on the shelf; it holds {', '.join(shelf.SHELF)}")
+        raise GeneosUnavailable(f"there is no model {model_id} on the shelf; it has {', '.join(shelf.SHELF)}")
     why = shelf.available(entry)
     if why:
         raise GeneosUnavailable(why)

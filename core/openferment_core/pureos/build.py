@@ -82,7 +82,7 @@ def _artifact(aid: str, what: str) -> Artifact:
     try:
         return artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise BuildRefused(f"there is no kept artifact {aid} here, which {what} names") from None
+        raise BuildRefused(f"there is no saved artifact {aid} here, which {what} names") from None
     except artifacts.ArtifactDamaged as e:
         raise BuildRefused(f"artifact {aid}, which {what} names, cannot be read: {e}") from None
 
@@ -93,41 +93,41 @@ def inlet_of(inlet_ref: str) -> tuple[TrainInlet, Artifact, Artifact | None]:
     ref = (inlet_ref or "").strip()
     aid, sep, stream = ref.partition(STREAM_SEP)
     if not aid:
-        raise BuildRefused("name the inlet by the artifact it is read from: a kept simulation's artifact id (its harvest), "
-                           "a kept vessel design's (the harvest of its simulation, its broth flow read from the design), "
-                           f"or a kept run's stream as <artifact id>{STREAM_SEP}<stream id>")
+        raise BuildRefused("name the inlet by the artifact it is read from: a saved simulation's artifact id (its harvest), "
+                           "a saved vessel design's (the harvest of its simulation, its broth flow read from the design), "
+                           f"or a saved run's stream as <artifact id>{STREAM_SEP}<stream id>")
     if not ARTIFACT_ID.fullmatch(aid):
         raise BuildRefused(f"{aid!r} is not an artifact id (sixteen hex digits); fermos_read lists the simulations and "
                            "vessel designs, proforma_read and pureos_read the runs")
     art = _artifact(aid, "inletRef")
     if art.tool == train_spec.SIMULATION:
         if sep:
-            raise BuildRefused(f"{aid} is a kept simulation, whose harvest is the inlet: it names no stream")
+            raise BuildRefused(f"{aid} is a saved simulation, whose harvest is the inlet: it names no stream")
         return TrainInlet(kind="simulation", ref=aid), art, art
     if art.tool == train_spec.VESSEL:
         if sep:
-            raise BuildRefused(f"{aid} is a kept vessel design, whose simulation's harvest is the inlet: it names no "
+            raise BuildRefused(f"{aid} is a saved vessel design, whose simulation's harvest is the inlet: it names no "
                                "stream")
         o = art.output if isinstance(art.output, dict) else {}
         source, tool = str(o.get("source") or ""), str(o.get("sourceTool") or "")
         if tool != train_spec.SIMULATION or not source:
             raise BuildRefused(f"vessel design {aid} was designed for {tool or 'an artifact'} {source or ''}".rstrip()
-                               + ", not a kept simulation: a train's inlet is a simulation's harvest, a vessel design's "
-                               "simulation, or a stream of a kept run")
+                               + ", not a saved simulation: a train's inlet is a simulation's harvest, a vessel design's "
+                               "simulation, or a stream of a saved run")
         sim = _artifact(source, f"vessel design {aid}")
         return TrainInlet(kind="simulation", ref=source, vessel=aid), art, sim
     if art.tool in train_spec.STREAM_TOOLS:
         from .. import proforma
 
         if not stream:
-            raise BuildRefused(f"{aid} is a kept run ({art.tool}): name its stream as {aid}{STREAM_SEP}<stream id>; "
+            raise BuildRefused(f"{aid} is a saved run ({art.tool}): name its stream as {aid}{STREAM_SEP}<stream id>; "
                                "stream_table lists a Proforma run's streams, and pureos_read names a train run's product "
                                "stream")
         ids = [s.id for s in proforma.tables_of(art).streams]
         if stream not in ids:
-            raise BuildRefused(f"run {aid}'s stream table holds no stream {stream!r}; stream_table lists its streams")
+            raise BuildRefused(f"run {aid}'s stream table has no stream {stream!r}; stream_table lists its streams")
         return TrainInlet(kind="run-stream", ref=aid, streamId=stream), art, None
-    raise BuildRefused(f"artifact {aid} is a {art.tool} artifact; a train's inlet is a kept simulation's harvest "
+    raise BuildRefused(f"artifact {aid} is a {art.tool} artifact; a train's inlet is a saved simulation's harvest "
                        f"({train_spec.SIMULATION}), a vessel design's simulation ({train_spec.VESSEL}), or a stream of a "
                        f"kept run ({', '.join(train_spec.STREAM_TOOLS)})")
 
@@ -296,7 +296,7 @@ def kept_or_refuse(train_id: str) -> KeptTrain:
                            "built (kind train)")
     k = kept.kept_train(tid)
     if k is None:
-        raise BuildRefused(f"there is no kept train {tid} here; pureos_read lists the trains a model built (kind train)")
+        raise BuildRefused(f"there is no saved train {tid} here; pureos_read lists the trains a model built (kind train)")
     return k
 
 

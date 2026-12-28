@@ -87,7 +87,7 @@ def study() -> dict[str, Any]:
     pid = projects.current()
     project = projects.get(pid)
     if project is None:
-        raise ExportRefused(f"the database holds no project {pid}")
+        raise ExportRefused(f"the database has no project {pid}")
     reports = [runs.report(r.id) for r in reversed(runs.listed())]
     compared = [comparisons.get(c.id) for c in reversed(comparisons.listed())]
     artifacts: dict[str, Any] = {}

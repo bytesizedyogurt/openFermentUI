@@ -126,13 +126,13 @@ def reading(ref: str) -> tuple[dict[str, Any], dict[str, Any], str]:
     deposition_id, _, entry_id = ref.strip().partition("/")
     held = project_state.deposited(deposition_id)
     if not held:
-        raise MeasurementRefused(f"the project holds no deposition {deposition_id}, so it holds no reading {ref}")
+        raise MeasurementRefused(f"this project has no deposition {deposition_id}, so it has no reading {ref}")
     body, maker = held[0]
     entries = [e for e in body.get("entries") or [] if isinstance(e, dict)]
     entry = next((e for e in entries if e.get("id") == entry_id), None)
     if entry is None:
         n = len(entries)
-        raise MeasurementRefused(f"deposition {deposition_id} holds no reading {entry_id}; it holds {n} "
+        raise MeasurementRefused(f"deposition {deposition_id} holds no reading {entry_id}; it has {n} "
                                  f"reading{'s' if n != 1 else ''}")
     return body, entry, (maker or "").strip()
 
@@ -173,7 +173,7 @@ def _held_to_rules(value: EngineInput, unit: str, deposition: dict[str, Any], en
         raise MeasurementRefused(f"{name}: reading {ref} {why}")
     own, own_unit = entry.get("value"), entry.get("unit")
     if not _number(own) or not isinstance(own_unit, str):
-        raise MeasurementRefused(f"{name}: reading {ref} holds no number in a unit")
+        raise MeasurementRefused(f"{name}: reading {ref} has no number with a unit")
     carried = [k for k in ("low", "high", "basis") if getattr(q, k) is not None]
     if carried:
         raise MeasurementRefused(f"{name}: a measurement is its reading's one value, and this quantity also carries "
@@ -184,7 +184,7 @@ def _held_to_rules(value: EngineInput, unit: str, deposition: dict[str, Any], en
     taken = entry.get("at")
     when = _time(taken)
     if when is None:
-        raise MeasurementRefused(f"{name}: reading {ref} names no time it was taken")
+        raise MeasurementRefused(f"{name}: reading {ref} does not say when it was taken")
     if (origin.by or "").strip() and origin.by.strip() != maker:
         raise MeasurementRefused(f"{name}: reading {ref} was deposited by {maker or 'nobody named'}, and the value "
                                  f"sent names {origin.by.strip()}")

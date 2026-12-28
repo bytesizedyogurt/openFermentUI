@@ -39,7 +39,7 @@ class DraftRefused(ValueError):
 def _no_number(what: str, text: str) -> None:
     hit = find_number(text)
     if hit:
-        raise DraftRefused(f"{what} holds a number ({hit!r}); the service writes every number")
+        raise DraftRefused(f"{what} contains a number ({hit!r}); the service writes every number")
 
 
 def _gate(record: dict[str, Any]) -> bool:

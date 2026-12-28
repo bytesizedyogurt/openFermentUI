@@ -142,14 +142,14 @@ def _valid(rid: str, row: dict[str, Any]) -> Runbook:
         return Runbook.model_validate(row)
     except ValidationError as e:
         problem = e.errors()[0]
-        raise RunbookRefused(f"{rid} is not kept in the runbook page's shape ({'.'.join(map(str, problem['loc']))}: "
+        raise RunbookRefused(f"{rid} is not in the format the runbook page expects ({'.'.join(map(str, problem['loc']))}: "
                              f"{problem['msg']})") from None
 
 
 def _read(rid: str) -> tuple[dict[str, Any], Runbook]:
     row = _held(rid)
     if row is None:
-        raise RunbookNotFound(f"the project holds no runbook {rid}")
+        raise RunbookNotFound(f"this project has no runbook {rid}")
     return row, _valid(rid, row)
 
 
@@ -172,7 +172,7 @@ def lock(rid: str, *, by: str = "") -> Runbook:
     runbook is locked already or predicts nothing."""
     row, book = _read(rid)
     if book.lockedAt:
-        raise RunbookRefused(f"{rid} is locked already; a lock is kept as it was made, and a change is a new runbook")
+        raise RunbookRefused(f"{rid} is already locked. To change it, make a new runbook")
     if not book.predictions:
         raise RunbookRefused(f"{rid} predicts nothing, so it has made no claim to lock")
     # Over the row as kept, which the page hashes when it reads the lock.

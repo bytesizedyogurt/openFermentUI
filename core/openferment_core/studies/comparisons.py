@@ -325,7 +325,7 @@ def make(asked: ComparisonCreate) -> ComparisonReport:
 def get(cid: str) -> ComparisonReport:
     found = db.run(_get(projects.current(), cid))
     if found is None:
-        raise ComparisonNotFound(f"the project holds no comparison {cid}")
+        raise ComparisonNotFound(f"this project has no comparison {cid}")
     return ComparisonReport(comparison=found, artifact=artifacts.get(found.artifactId))
 
 

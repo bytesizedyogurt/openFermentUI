@@ -765,7 +765,7 @@ def plant_of(art) -> dict[str, Any]:
     if art.tool in (REFERENCE, BENCHMARK):
         entry = str(_named(art.inputs, "flowsheet") or "cornstover_benchmark")
         plant = RETIRED_PLANTS.get(entry, "cornstover")
-        raise ScenarioRefused(f"{art.tool} artifact {art.id} is a run kept from a reference entry that retired from "
+        raise ScenarioRefused(f"{art.tool} artifact {art.id} is a run saved from a reference entry that retired from "
                               f"Proforma's shelf at alpha 2.2: it replays as kept, and its SFF file is the library "
                               f"plant {plant}'s to write (run {plant} with POST /api/library/{plant}/run, which keeps "
                               "that run's file)")
@@ -1025,7 +1025,7 @@ def evidence_of(art):
 
     q = art.output["quantiles"]
     if not q:
-        raise ScenarioRefused("this run has no sample the flowsheet could hold, so it has no price to cite")
+        raise ScenarioRefused("no sample in this run solved, so it has no price to cite")
     # The scenario and flowsheet the run's basis names.
     flowsheet = str(_named(art.inputs, "flowsheet") or "")
     scenario_id = _named(art.inputs, "scenario") or flowsheet
@@ -1174,7 +1174,7 @@ def flowsheet_of(scenario_id: str, flowsheet: str | None = None) -> str:
             raise ScenarioRefused(f"{scenario_id} runs {own}, not {flowsheet}")
         return own
     if not flowsheet:
-        raise ScenarioRefused(f"there is no kept scenario {scenario_id}; the BioSTEAM scenarios this project keeps are "
+        raise ScenarioRefused(f"there is no saved scenario {scenario_id}; this project's BioSTEAM scenarios are "
                               f"{', '.join(held) or 'none'}, and a scenario not yet saved names the flowsheet it runs")
     return runnable(flowsheet).id
 
@@ -1484,7 +1484,7 @@ def _thing_parts(flowsheet: str, configuration: str | None) -> tuple[str | None,
         said = f"{cfg!r} is none of them" if cfg is not None else "none was named"
         raise ScenarioRefused(f"{flowsheet} runs in a configuration naming the vessel design and the train run a "
                               f"scenario of it the project keeps is built from: "
-                              f"{'; '.join(held) or 'the project keeps no such scenario'}; {said}")
+                              f"{'; '.join(held) or 'this project has no such scenario'}; {said}")
     vessel, train_run = _PARTS.fullmatch(cfg).groups()
     return vessel, train_run
 
@@ -1895,7 +1895,7 @@ def apply_fits(inputs: list, fits: dict[str, str], flowsheet: str) -> list:
             try:
                 infos[aid] = fit_info(artifacts.get(aid), flowsheet)
             except artifacts.ArtifactNotFound:
-                raise ScenarioRefused(f"there is no kept artifact {aid}: fermOS keeps a fit when it fits a deposited "
+                raise ScenarioRefused(f"there is no saved artifact {aid}: fermOS keeps a fit when it fits a deposited "
                                       "run, and a forecast when one is made from it") from None
             except artifacts.ArtifactDamaged as e:
                 raise ScenarioRefused(str(e)) from None

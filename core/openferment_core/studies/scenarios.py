@@ -192,7 +192,7 @@ def make(asked: ScenarioCreate) -> StudyScenario:
 def get(sid: str) -> StudyScenario:
     found = db.run(_get(projects.current(), sid))
     if found is None:
-        raise ScenarioNotFound(f"the project holds no scenario {sid}")
+        raise ScenarioNotFound(f"this project has no scenario {sid}")
     return found
 
 

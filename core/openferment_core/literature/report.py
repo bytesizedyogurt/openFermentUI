@@ -491,7 +491,7 @@ def grades(payload: Any, n: int) -> list[int]:
     ValueError in words for an answer that does not grade each one."""
     listed = payload.get("grades") if isinstance(payload, dict) else None
     if not isinstance(listed, list):
-        raise ValueError("the judge's answer holds no list of grades")
+        raise ValueError("the judge's answer has no list of grades")
     by: dict[int, int] = {}
     for g in listed:
         if isinstance(g, dict) and isinstance(g.get("passage"), int) and isinstance(g.get("relevance"), int | float):

@@ -323,7 +323,7 @@ def public_addresses(url: httpx.URL, resolve: Resolve) -> tuple[str, ...]:
             named = f"{host} is {why}"
         else:
             named = f"{host} reads as {_address_words(literal)}, {why}"
-        raise AddressRefused(f"{named}; a file is fetched from a public address alone")
+        raise AddressRefused(f"{named}; only public addresses are allowed")
     return tuple(dict.fromkeys(str(_v4(a)) for a in found))
 
 

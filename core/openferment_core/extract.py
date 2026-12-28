@@ -565,10 +565,10 @@ def passages(document_id: str) -> list[dict[str, Any]]:
         held = kit.passages(document_id, project_id=projects.current())
     except ApiError as e:
         raise NothingToAnchor(
-            f"this project holds no document {document_id}. Collect it first — there is nothing to anchor to."
+            f"this project has no document {document_id}. Collect it first — there is nothing to anchor to."
         ) from e
     if not held.sections:
-        raise NothingToAnchor(f"{document_id} holds no text — there is nothing to anchor to.")
+        raise NothingToAnchor(f"{document_id} has no text, so no value can be linked to it.")
     return held.sections
 
 
@@ -591,7 +591,7 @@ def extract_paper(paper_id: str, *, force: bool = False) -> ExtractResponse:
         # every record missed and could never be re-run without --force.
         raise ExtractTruncated(
             f"{paper_id}: the model's response hit the token limit over every section, "
-            f"even split {MAX_SPLIT_DEPTH} deep, or held no candidates in the expected form; nothing kept, "
+            f"even split {MAX_SPLIT_DEPTH} deep, or had no candidates in the expected form; nothing kept, "
             f"nothing cached (${got.usage.costUsd:.4f} spent over {got.calls} calls)."
         )
     if got.truncatedSections:

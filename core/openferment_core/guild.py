@@ -433,7 +433,7 @@ def _precheck(
     if not EVIDENCE_ID.match(entry.id):
         raise GuildRefused("duplicate", f"{entry.id!r} is not an entry id (e- and 4 to 64 letters, digits or hyphens)")
     if entry.skillId not in known:
-        raise GuildRefused("skill", f"{entry.skillId!r} is not a skill Guild holds (none ship with alpha 2.0)")
+        raise GuildRefused("skill", f"{entry.skillId!r} is not in this project's skill catalogue. Add it on the Catalogues screen")
 
     kind = entry.kind
     src = entry.source.kind
@@ -444,7 +444,7 @@ def _precheck(
             f"this one says {src!r}",
         )
     if not entry.source.ref.strip():
-        raise GuildRefused("source", "a sign-off names what it rests on: a protocol id or a training record")
+        raise GuildRefused("source", "a sign-off needs evidence: a protocol id or a training record")
     if src == "deposition" and not entry.source.stepId:
         raise GuildRefused("source", "an entry from a run names the protocol step it was recorded at")
     if entry.source.stepId:
@@ -584,7 +584,7 @@ def _admit(
     if person is None or not person.active:
         raise GuildRefused("person", f"{entry.personId!r} is not an active person on the ledger")
     if person.role == "auditor":
-        raise GuildRefused("role", f"{person.name} is an auditor; an auditor reads the ledger and holds no skills")
+        raise GuildRefused("role", f"{person.name} is an auditor; an auditor reads the ledger and has no skills")
     skill_name = known[entry.skillId]["name"]
     # Why nobody holds the skill whatever the ledger says, when its catalogue entry has no policy.
     no_policy = unrated(known[entry.skillId])
@@ -648,7 +648,7 @@ def _admit(
         elif not _assessor_on(ledger, observer.id, entry.skillId):
             raise GuildRefused(
                 "authority",
-                f"{observer.name} holds no assessor designation on {skill_name}, so cannot sign it off",
+                f"{observer.name} is not an assessor for {skill_name}, so cannot sign it off",
             )
 
     stored = entry.model_copy(

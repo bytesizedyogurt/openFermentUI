@@ -236,7 +236,7 @@ class TrainEngine:
         held = {spec.id: spec for _, spec, _ in _trains()}
         if thing_id not in held:
             raise EngineRefused(f"the {NAME} engine runs no thing {thing_id!r}; it runs "
-                                f"{', '.join(held) or 'nothing: the project holds no train'}")
+                                f"{', '.join(held) or 'nothing: this project has no train'}")
         cfg = (configuration or "").strip() or None
         if cfg is not None:
             raise EngineRefused(f"{thing_id} takes no configuration, and {cfg!r} was named")

@@ -372,5 +372,5 @@ def info(flowsheet_id: str, *, allow_toy: bool = False) -> FlowsheetInfo:
         if allow_toy:
             return TEST_ONLY[flowsheet_id]
         raise NotOnShelf(f"{flowsheet_id} is a STAND-IN for tests and is not on the shelf; "
-                         f"the shelf holds {', '.join(SHELF)}")
-    raise NotOnShelf(f"there is no flowsheet {flowsheet_id} on the shelf; it holds {', '.join(SHELF)}")
+                         f"the shelf has {', '.join(SHELF)}")
+    raise NotOnShelf(f"there is no flowsheet {flowsheet_id} on the shelf; it has {', '.join(SHELF)}")

@@ -50,7 +50,7 @@ def head() -> str:
 
     found = ScriptDirectory.from_config(config(URL.create("postgresql"))).get_current_head()
     if found is None:
-        raise RuntimeError("the alembic history holds no revision")
+        raise RuntimeError("the alembic history has no revision")
     return found
 
 

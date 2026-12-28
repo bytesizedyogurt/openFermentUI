@@ -243,8 +243,8 @@ def resolve(asked: AskContext, *, project_id: str) -> Pointed:
         record = sff.get(rid, project_id=project_id)
         drawn = sheets.sheet(rid, project_id=project_id)
     except sff.FlowsheetNotFound as e:
-        raise ContextUnknown(f"The question points at the flowsheet {rid}, which this project does not hold, so there is "
-                             "nothing there to read. Open a flowsheet the project keeps and ask again.") from e
+        raise ContextUnknown(f"The question points at the flowsheet {rid}, which this project does not have, so there is "
+                             "nothing there to read. Open a flowsheet in this project and ask again.") from e
     def ask(ref: str) -> Any:
         try:
             return sheets.resolve(rid, ref, project_id=project_id)

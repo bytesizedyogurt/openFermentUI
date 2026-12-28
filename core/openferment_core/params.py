@@ -700,7 +700,7 @@ def _proforma(ids: tuple[str, ...], req: ParamResolveRequest) -> Provided:
     (scenario_id,) = ids
     held = {s["id"]: s for s in proforma.held_scenarios()}
     if scenario_id not in held and not req.flowsheet:
-        raise ScopeUnknown(f"there is no scenario {scenario_id}: the scenarios this project keeps are "
+        raise ScopeUnknown(f"there is no scenario {scenario_id}: this project's scenarios are "
                            f"{', '.join(held) or 'none'}, and a scenario not yet saved names the shelf flowsheet "
                            "it runs (?flowsheet=)")
     from . import composite

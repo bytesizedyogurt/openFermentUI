@@ -853,7 +853,7 @@ def _forecast_values(fit_id: str | None, fit_: KineticFit,
         return {}, None
     if fit_id is None:
         raise FitRefused("the sample run's forecast starts from its own values and runs its own length; a start "
-                         "value or a length is set on a forecast of a kept fit (fitArtifactId)")
+                         "value or a length is set on a forecast of a saved fit (fitArtifactId)")
     roles = series_by_role(fit_)
     for key, name, role in FORECAST_KEYS:
         if any(i.name == key for i in inputs) and (role not in roles or param(fit_, name) is None):
@@ -903,12 +903,12 @@ def forecast_run(*, fit_artifact: str | None = None, fit_inline: KineticFit | No
     Refused in words (FitRefused); a refusal the draws raise is kept as the run's
     receipt and raised again."""
     if not fit_artifact and fit_inline is None:
-        raise FitRefused("name a kept kinetic fit, or send the sample run's fit inline")
+        raise FitRefused("name a saved kinetic fit, or send the sample run's fit inline")
     if fit_artifact:
         try:
             art = artifacts.get(fit_artifact)
         except FileNotFoundError as e:
-            raise FitRefused(f"there is no kept fit {fit_artifact}") from e
+            raise FitRefused(f"there is no saved fit {fit_artifact}") from e
         if art.tool != KINETIC:
             raise FitRefused(f"{fit_artifact} is a {art.tool}, not a kinetic fit")
     # A starting value equal to the run's own is no change, and a start for a
@@ -965,12 +965,12 @@ def fit_of(art: Any) -> KineticFit:
         try:
             return _fit_from(art.inputs)
         except (StopIteration, artifacts.ArtifactNotFound) as e:
-            raise FitRefused(f"the kinetic fit forecast {art.id} rests on is not on file") from e
+            raise FitRefused(f"the kinetic fit forecast {art.id} depends on is not on file") from e
         except artifacts.ArtifactDamaged as e:
             # One damaged file refuses what depends on it, in words; it never
             # takes the other fits down with it.
-            raise FitRefused(f"the kinetic fit forecast {art.id} rests on cannot be read: {e}") from e
-    raise FitRefused(f"{art.id} is a {art.tool}, not a kinetic fit or a forecast fermOS keeps")
+            raise FitRefused(f"the kinetic fit forecast {art.id} depends on cannot be read: {e}") from e
+    raise FitRefused(f"{art.id} is a {art.tool}, not a kinetic fit or a forecast saved by fermOS")
 
 
 def fit_artifact_of(art: Any) -> str | None:
@@ -1061,7 +1061,7 @@ def forecast_for(art: Any) -> tuple[dict[str, Any], str]:
     fit_ = fit_of(art)
     _logistic_only(fit_)
     if fit_.reason or not fit_.params:
-        raise FitRefused(f"it holds no kinetic fit: {fit_.reason or 'no parameters'}")
+        raise FitRefused(f"it has no kinetic fit: {fit_.reason or 'no parameters'}")
     name = unidentified(fit_)
     if name:
         raise FitRefused(f"{SYMBOL[name]} ({name}) is not identified by the run it was fitted to (its interval "
@@ -1231,7 +1231,7 @@ def forecast_provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.
     try:
         art = artifacts.get(fit_id)
     except artifacts.ArtifactNotFound:
-        raise params.ScopeUnknown(f"there is no kept kinetic fit {fit_id}: fermOS keeps a fit when it fits a "
+        raise params.ScopeUnknown(f"there is no saved kinetic fit {fit_id}: fermOS keeps a fit when it fits a "
                                   "deposited run") from None
     except artifacts.ArtifactDamaged as e:
         raise params.ParamRefused(f"fit {fit_id} cannot be read: {e}") from None
@@ -1243,7 +1243,7 @@ def forecast_provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.
                                   f"forecast: its start values and run length are {family_scope(fit_.model)}'s, "
                                   "started from the fit")
     if fit_.reason or not fit_.params:
-        raise params.ParamRefused(f"fit {fit_id} holds no kinetic fit: {fit_.reason or 'no parameters'}")
+        raise params.ParamRefused(f"fit {fit_id} has no kinetic fit: {fit_.reason or 'no parameters'}")
     roles = series_by_role(fit_)
     unit_of = {key: roles[role].unit for key, name, role in FORECAST_KEYS if role in roles and param(fit_, name)}
     sources: dict[str, dict[str, ParameterValue | None]] = {}
@@ -1651,7 +1651,7 @@ def _named_records(spec: ParameterSpec, ids: list[str], ctx: _Context, pool: Any
                                     f"binds from {' or '.join(fields)}")
         gate = binding.exclusion(r)
         if gate:
-            raise SimulationRefused(f"record {rid}, named for {spec.key}, is kept out by the aggregate gate: {gate}")
+            raise SimulationRefused(f"record {rid}, named for {spec.key}, is excluded from averages: {gate}")
         try:
             v = units.convert(float(r["value"]), r.get("unit") or spec.unit, spec.unit)
         except (TypeError, ValueError, KeyError) as e:
@@ -1688,12 +1688,12 @@ def _fit_art(fit_id: str) -> Any:
     try:
         art = artifacts.get(fit_id)
     except artifacts.ArtifactNotFound:
-        raise SimulationRefused(f"there is no kept fit {fit_id}: fermOS keeps a fit when it fits a deposited run, and "
+        raise SimulationRefused(f"there is no saved fit {fit_id}: fermOS saves a fit when it fits a deposited run, and "
                                 "a forecast when one is made from it") from None
     except artifacts.ArtifactDamaged as e:
         raise SimulationRefused(f"fit {fit_id} cannot be read: {e}") from None
     if art.tool not in FEEDABLE:
-        raise SimulationRefused(f"{fit_id} is a {art.tool}, not a kinetic fit or a forecast fermOS keeps")
+        raise SimulationRefused(f"{fit_id} is a {art.tool}, not a kinetic fit or a forecast saved by fermOS")
     return art
 
 
@@ -1720,7 +1720,7 @@ def _fit_candidates(fit_id: str, fam: kinetics.Family, specs: dict[str, Paramete
     except FitRefused as e:
         raise SimulationRefused(str(e)) from None
     if fit_.reason or not fit_.params:
-        raise SimulationRefused(f"fit {fit_id} holds no kinetic fit: {fit_.reason or 'no parameters'}")
+        raise SimulationRefused(f"fit {fit_id} has no kinetic fit: {fit_.reason or 'no parameters'}")
     model = fit_.model
     if model == fam.id:
         names = {k: k for k in specs}
@@ -1865,7 +1865,7 @@ def _simulation_candidates(sim_id: str, specs: dict[str, ParameterSpec]) -> tupl
     fid = _named(art.inputs, "family")
     other = kinetics.family(str(fid.value)) if fid else None
     if other is None:
-        raise SimulationRefused(f"kept simulation {sim_id} names no family")
+        raise SimulationRefused(f"saved simulation {sim_id} names no family")
     out: dict[str, ParameterValue] = {}
     for v in _values_of(other.specs(), art.inputs):
         if v.key not in specs or v.origin in ("waiting", "convention") or v.value is None:
@@ -2348,15 +2348,15 @@ def kept_simulation(key: Any) -> Any:
         try:
             art = artifacts.get(key)
         except artifacts.ArtifactNotFound:
-            raise SimulationRefused(f"there is no kept simulation {key}") from None
+            raise SimulationRefused(f"there is no saved simulation {key}") from None
         except artifacts.ArtifactDamaged as e:
             # In words, as a damaged fit is (_fit_art), never a bare 500 on
             # bind or simulate.
-            raise SimulationRefused(f"kept simulation {key} cannot be read: {e}") from None
+            raise SimulationRefused(f"saved simulation {key} cannot be read: {e}") from None
     else:
         art = key
     if art.tool != SIMULATION:
-        raise SimulationRefused(f"{art.id} is a {art.tool}, not a simulation fermOS keeps")
+        raise SimulationRefused(f"{art.id} is a {art.tool}, not a simulation saved by fermOS")
     return art
 
 
@@ -2414,7 +2414,7 @@ def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarves
     units_of = o.get("units") if isinstance(o.get("units"), dict) else {}
     t = series.get("t")
     if not (isinstance(t, list) and t and all(_finite(x) for x in t) and all(a <= b for a, b in zip(t, t[1:]))):
-        raise SimulationRefused(f"simulation {art.id} keeps no series of hours its broth can be read on")
+        raise SimulationRefused(f"simulation {art.id} has no time series to read its broth from")
     own = [s for s in (fam.states if fam is not None else ()) if s in series]
     kept = own + sorted(k for k in series if k != "t" and k not in own)
     for k in kept:
@@ -2425,7 +2425,7 @@ def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarves
         raise SimulationRefused(_no_broth_product(art, family, fam, kept))
     harvest_h = o.get("harvestH")
     if not _finite(harvest_h):
-        raise SimulationRefused(f"simulation {art.id} keeps no harvest hour (harvestH)")
+        raise SimulationRefused(f"simulation {art.id} has no harvest hour (harvestH)")
     start, end = float(t[0]), float(t[-1])
     if hour is None:
         asked, source = float(harvest_h), HARVEST_HOUR
@@ -2446,7 +2446,7 @@ def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarves
     exact = abs(at - asked) <= kinetics.TIME_EPS * max(1.0, abs(asked))
     if source == HARVEST_HOUR and not exact:
         raise SimulationRefused(
-            f"simulation {art.id} keeps no point at its own harvest hour, {asked:.6g} h ({how}): it was kept by an "
+            f"simulation {art.id} has no point at its harvest hour, {asked:.6g} h ({how}): it was kept by an "
             f"earlier fermOS, before a simulation kept its harvest hour among its hours ({art.toolVersion}), so its broth "
             f"at harvest is not on file and is not read from a neighbouring hour ({at:.6g} h); simulate it again in "
             "fermOS → Simulate, and the run kept then holds its broth at harvest")

@@ -170,7 +170,7 @@ def _by_key(values: Any) -> dict[str, Any]:
 
 def _number(x: Any, what: str) -> float:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
-        raise VesselRefused(f"the simulation holds no number for {what}")
+        raise VesselRefused(f"the simulation has no number for {what}")
     return float(x)
 
 
@@ -221,7 +221,7 @@ def simulation_inputs(art: Artifact) -> dict[str, Any]:
     t, value = list(our.get("t") or []), list(our.get("value") or [])
     unit = our.get("unit")
     if unit is not None and unit not in OUR_UNITS:
-        raise VesselRefused(f"simulation {art.id} keeps its oxygen uptake in {unit}; the vessel reads {OUR_UNIT}")
+        raise VesselRefused(f"simulation {art.id} has its oxygen uptake in {unit}; the vessel reads {OUR_UNIT}")
     if len(t) != len(value):
         raise VesselRefused(f"simulation {art.id}'s oxygen uptake has {len(value)} values at {len(t)} hours")
     end_t = end.get("t")
@@ -344,7 +344,7 @@ def _source_of(aid: str) -> tuple[Artifact, dict[str, Any]]:
         art = artifacts.get(aid)
     except artifacts.ArtifactNotFound:
         raise VesselNotFound(f"no artifact {aid!r} is on file here: a vessel is designed for a fermOS simulation "
-                             "(fermOS → Simulate keeps one) or, anaerobic, a kinetic fit or forecast") from None
+                             "(make one in fermOS → Simulate) or, anaerobic, a kinetic fit or forecast") from None
     if art.tool == SIMULATION:
         return art, simulation_inputs(art)
     if art.tool in FIT_TOOLS:

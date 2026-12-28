@@ -180,7 +180,7 @@ def chemical_set(program: str | None) -> str:
     if len(PROGRAM_CHEMICALS) == 1:
         (only,) = PROGRAM_CHEMICALS
         return only
-    raise TrainRefused(f"pureOS holds the chemical sets {', '.join(PROGRAM_CHEMICALS)}; a train names the one it "
+    raise TrainRefused(f"pureOS has the chemical sets {', '.join(PROGRAM_CHEMICALS)}; a train names the one it "
                        f"builds on, and {program!r} is none of them")
 
 
@@ -502,7 +502,7 @@ def _artifact(aid: str, what: str) -> Artifact:
     try:
         return artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise TrainRefused(f"there is no kept artifact {aid} here, which the train names as its {what}") from None
+        raise TrainRefused(f"there is no saved artifact {aid} here, which the train names as its {what}") from None
 
 
 def _spec(key: str, label: str, gloss: str, dimension: str, unit: str, rule: list[str],
@@ -589,8 +589,8 @@ def _scenario_run(scenario: str, stream_id: str | None) -> tuple[Artifact, str, 
 
     run = proforma.latest_run(scenario)
     if run is None:
-        raise TrainRefused(f"there is no kept artifact or scenario run {scenario} here, which the train names as its "
-                           "inlet: a run-stream inlet names a kept run by its artifact id, or a scenario whose newest "
+        raise TrainRefused(f"there is no saved artifact or scenario run {scenario} here, which the train names as its "
+                           "inlet: a run-stream inlet names a saved run by its artifact id, or a scenario whose newest "
                            "run is read (Proforma keeps a scenario's runs when it runs)")
     tables = proforma.tables_of(run)
     ids = [s.id for s in tables.streams]
@@ -598,7 +598,7 @@ def _scenario_run(scenario: str, stream_id: str | None) -> tuple[Artifact, str, 
     where = f"run {run.id}, the newest run of scenario {scenario} on file"
     if stream_id:
         if stream_id not in ids:
-            raise TrainRefused(f"{where}, holds no stream {stream_id}; its streams are {held}")
+            raise TrainRefused(f"{where}, has no stream {stream_id}; its streams are {held}")
         return run, stream_id, ("a scenario's newest run", f"stream {stream_id} of {where}, as the train names it")
     flowsheet = tables.flowsheet
     try:
@@ -609,7 +609,7 @@ def _scenario_run(scenario: str, stream_id: str | None) -> tuple[Artifact, str, 
         raise TrainRefused(f"{where}, is of {flowsheet or 'a flowsheet its basis does not name'}, whose shelf entry names "
                            f"no broth stream: name the stream the train takes, one of {held}")
     if broth not in ids:
-        raise TrainRefused(f"{flowsheet} names {broth} as its broth, and {where} holds no stream {broth}; its streams "
+        raise TrainRefused(f"{flowsheet} names {broth} as its broth, and {where} has no stream {broth}; its streams "
                            f"are {held}")
     return run, broth, ("a scenario's newest run", f"stream {broth} of {where}: the stream {flowsheet} names as its "
                                                    "broth, read from its shelf entry")
@@ -627,7 +627,7 @@ def _inlet_read(spec: TrainSpec) -> _InletRead:
         art = _artifact(inlet.ref or "", "inlet")
         if art.tool != SIMULATION:
             raise TrainRefused(f"artifact {art.id} is a {art.tool} artifact, not a fermOS simulation ({SIMULATION}): a "
-                               "simulation inlet is a kept simulation's harvest")
+                               "simulation inlet is a saved simulation's harvest")
         o = art.output or {}
         family = kinetics.FAMILIES.get(str(o.get("family") or ""))
         if family is None or family.product_state() != "P":
@@ -709,7 +709,7 @@ def _inlet_read(spec: TrainSpec) -> _InletRead:
             art, stream_id, source = _scenario_run(inlet.ref or "", inlet.streamId)
         row = next((s for s in proforma.tables_of(art).streams if s.id == stream_id), None)
         if row is None:
-            raise TrainRefused(f"run {art.id}'s stream table holds no stream {stream_id}")
+            raise TrainRefused(f"run {art.id}'s stream table has no stream {stream_id}")
         if len(row.phase) != 1:
             raise TrainRefused(f"stream {row.id} of run {art.id} is in phases {row.phase!r}; its table keeps no split "
                                "by phase, so it is not an inlet here")

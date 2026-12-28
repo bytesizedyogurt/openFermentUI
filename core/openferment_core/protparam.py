@@ -142,8 +142,8 @@ def check(sequence: Any) -> str:
     if bad:
         said = "; ".join(f"{ch!r} at {_where(at)}" for ch, at in bad.items())
         raise ProtParamRefused(
-            f"the sequence holds letters outside the twenty standard amino acids ({''.join(sorted(letters))}, upper "
-            f"case): {said}. ProtParam computes from those twenty alone, so nothing is computed and no letter is "
+            f"the sequence has letters outside the twenty standard amino acids ({''.join(sorted(letters))}, upper "
+            f"case): {said}. ProtParam uses only those twenty, so nothing is computed and no letter is "
             "dropped, upper-cased or read as another")
     return sequence
 

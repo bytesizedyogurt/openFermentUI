@@ -242,12 +242,12 @@ def _inlet(product: str, inlet_ref: str | None) -> tuple[TrainInlet, str]:
                                           "composition wait for a person in the Builder.")
     aid, sep, stream = ref.partition(STREAM_SEP)
     if not AID.fullmatch(aid):
-        raise ProposeRefused(f"an inlet is a kept artifact's id (sixteen hex letters and digits), or a kept run's id "
+        raise ProposeRefused(f"an inlet is a saved artifact's id (sixteen hex letters and digits), or a saved run's id "
                              f"and one of its streams as <artifact id>{STREAM_SEP}<stream id>; {ref!r} is neither")
     try:
         art = artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise ProposeRefused(f"there is no kept artifact {aid} here to take as the train's inlet") from None
+        raise ProposeRefused(f"there is no saved artifact {aid} here to take as the train's inlet") from None
     try:
         if art.tool == SIMULATION:
             if sep:
@@ -261,13 +261,13 @@ def _inlet(product: str, inlet_ref: str | None) -> tuple[TrainInlet, str]:
             if not stream:
                 raise ProposeRefused(f"run {aid} has a stream table: name the stream as {aid}{STREAM_SEP}<stream id>")
             if not any(s.id == stream for s in proforma.tables_of(art).streams):
-                raise ProposeRefused(f"run {aid}'s stream table holds no stream {stream}")
+                raise ProposeRefused(f"run {aid}'s stream table has no stream {stream}")
             return TrainInlet(kind="run-stream", ref=aid, streamId=stream), (
                 f"The inlet is stream {stream} of run {aid}, as its stream table holds it.")
     except train_spec.TrainRefused as e:
         raise ProposeRefused(str(e)) from None
-    raise ProposeRefused(f"artifact {aid} is a {art.tool} artifact: an inlet is a kept fermOS simulation's harvest "
-                         f"({SIMULATION}) or a stream of a kept run ({', '.join(train_spec.STREAM_TOOLS)})")
+    raise ProposeRefused(f"artifact {aid} is a {art.tool} artifact: an inlet is a saved fermOS simulation's harvest "
+                         f"({SIMULATION}) or a stream of a saved run ({', '.join(train_spec.STREAM_TOOLS)})")
 
 
 # ── the properties (§7.1's functions keep their artifacts) ─────────────
