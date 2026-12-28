@@ -8,6 +8,12 @@ session continues from this file and `git log` alone.
 
 ## Resume
 
+**Awaiting the owner's choice: the frame after IGASE** (28 December 2026, in answer to the owner's note of 27 December on the
+interface; planning only). `docs/UI-REFORM-PLAN.md` holds three suggestions with four sketches in `docs/ui-reform/`: one frame
+with two homes (the Continuum and a Directory of softwares), a tool that opens on the thing in hand, and a record that goes with
+the thing. Its section 5 lists the eight decisions the owner takes. Nothing of it is built. A build begins with decision record
+ADR-025, as the plan's Appendix C says. The plan stands on `claude/ui-reform`, which carries the launcher's mend beneath it.
+
 **Newest work: the industry map, merged into `main` as #20** (27 December 2026, the owner's word "yes to all, execute the plan
 in its entirety", which answers the nine decisions of `docs/INDUSTRY-MAP-PLAN.md` §9). Each plant gains four views that
 speak of its industry: Supply, Industry, Markets and Water. Public tables and quoted statements fill them, five marks say whose word a
