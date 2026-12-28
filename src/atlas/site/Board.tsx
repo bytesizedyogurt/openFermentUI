@@ -130,7 +130,7 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
   );
 }
 
-/** The equipment's shades, once in the page however many drawings stand on it. */
+/** The equipment's shades, once in the page however many drawings are based on it. */
 export const EquipmentDefsOnce = () => (
   <svg width={0} height={0} className="absolute" aria-hidden>
     <defs>

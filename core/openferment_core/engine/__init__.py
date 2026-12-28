@@ -22,8 +22,8 @@ first, and SFF as the flowsheet record.
                 run with a person's values, priced, kept, held to the
                 package's own test
     runs        every engine's runs on the `runs` table: a run's inputs
-                with their origins, its artifact, its SFF file written and
-                checked, its status (a refusal kept as a receipt)
+                with their origins, its artifact, its SFF file written and checked, its
+                status (a refusal saved as a receipt)
     sample      the contract's own sample engine, for its tests; no entry
                 point registers it
 
@@ -55,8 +55,8 @@ class EngineBroken(RuntimeError):
     """An engine that broke its contract: its worker answered outside the protocol (a
     result key missing, outputs that are no list of names, values and units, two outputs
     of one name, a number that is NaN or infinite, a flowsheet that is no JSON object),
-    or its own `run` kept no row. Said in the service's words, with no runs row kept;
-    the routes answer it 503. A break in the `run` op keeps nothing, so the next ask
+    or its own `run` saved no row. Said in the service's words, with no runs row kept;
+    the routes answer it 503. A break in the `run` op saves nothing, so the next ask
     after the engine is fixed computes afresh; a break in `sff_export` comes after the
     run's artifact is kept, so the next ask answers the computation from that artifact
     and asks for the file again."""

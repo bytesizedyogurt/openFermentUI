@@ -1,4 +1,4 @@
-// A stream cut open: a length of pipe whose window holds its constituents, each as large as its share. A schematic: the
+// A stream cut open: a length of pipe whose window has its constituents, each as large as its share. A schematic: the
 // record gives a stream its flow and its state, and no pipe.
 import { useEffect, useId, useRef, useState } from 'react';
 import { streamRef, type FlowsheetSheet } from '@/lib/sheet';

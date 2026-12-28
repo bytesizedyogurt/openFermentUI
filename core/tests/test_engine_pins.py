@@ -60,12 +60,12 @@ D1's amendment at C.4 (the Proforma run): the pin was captured through the older
 basis carried no line saying where its values came from, while every run a person made through the parameter
 panel sent overrides and carried `assumptions read from: overrides`. At C.4 the older field retired, and a
 run's values sent as inputs base as the panel's overrides based them, that line included, so a run a person
-makes through the panel keeps its id. The pin's values therefore gained the line and the id the panel's
+makes through the panel stores its id. The pin's values therefore gained the line and the id the panel's
 overrides gave them at b6a85d0, and its output hash held; the pin names both ids and that decision, and the
 basis the older field built still gives ed33c02's id.
 
 One pin was captured at C.1 itself: a comparison of two runs of the sample engine. From C.1 on, a comparison
-that holds a run of an engine alongside BioSTEAM's library reads its outputs.values, at the version `study
+that has a run of an engine alongside BioSTEAM's library reads its outputs.values, at the version `study
 comparison 2`; on the same basis at `study comparison 1`, its id is the one ed33c02 gave it
 (ED33C02_SAMPLE_COMPARISON).
 
@@ -264,7 +264,7 @@ def test_a_growth_forecast_and_the_fit_it_rests_on_hold_their_pins(no_records):
 
 @pytest.fixture
 def vessel_worker(monkeypatch):
-    """test_vessel's stand-in simulation kept under its id, and its stand-in worker."""
+    """test_vessel's stand-in simulation saved under its id, and its stand-in worker."""
     keep(AEROBIC_ID, standin_simulation(True))
     w = VesselWorker()
     monkeypatch.setattr(proforma, "call", w)
@@ -324,7 +324,7 @@ def test_a_proforma_run_on_the_stand_in_evaluator_holds_its_pin(evaluator):
     converted at Proforma's interface into the Overrides of the scenario's scope, give the pin's artifact;
     the same request's Overrides, laid on by the binding and based as the panel's overrides were, the line
     saying so written out here word for word, give its basis; and that basis less the line, the older
-    field's, gives ed33c02's id (D1's amendment at C.4). The run is kept as one row of the biosteam engine."""
+    field's, gives ed33c02's id (D1's amendment at C.4). The run is saved as one row of the biosteam engine."""
     from openferment_core.models import BasisInput, BasisSource
 
     inputs = assumed_inputs(ASSUMED)

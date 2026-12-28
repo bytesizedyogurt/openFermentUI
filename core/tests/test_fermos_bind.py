@@ -320,7 +320,7 @@ def test_yps_binds_from_a_fit_with_its_interval_and_identified_and_the_fit_comes
     v, _ = bind(pool, fit=fit_id, preset="fit-length")
     assert v["t_end"].origin == "fit" and v["t_end"].value == TIMES[-1]
     # A fit of another family is refused with a message.
-    with pytest.raises(fermos.SimulationRefused, match="takes a fit of its own family or a logistic_v0 fit"):
+    with pytest.raises(fermos.SimulationRefused, match="takes a fit of the same family or a logistic_v0 fit"):
         fermos.bind_parameters("fedbatch_v1", None, "ethanol", "glucose", pool, [], fit_id)
 
 
@@ -407,7 +407,7 @@ def test_the_bind_endpoint_and_the_family_scope_bind_alike(client):
         assert r.status_code == status and words in r.json()["detail"], (params_, r.json())
     bad = client.get(f"/api/params/{SCOPE}", params={"fit": "0123456789abcdef"})
     assert bad.status_code == 422 and "there is no saved fit" in bad.json()["detail"]
-    # A binding keeps nothing.
+    # A binding saves nothing.
     assert artifacts.all_artifacts() == []
 
 
@@ -469,8 +469,8 @@ def test_a_simulation_on_named_records_names_them_in_its_basis_and_says_they_wer
 @pytest.mark.parametrize("named, words", [
     ({"mu_max": ["nowhere"]}, "record nowhere, named for mu_max, is not in the evidence pool:"),
     ({"mu_max": ["ks1"]}, "record ks1 is a record of monod_ks"),
-    ({"mu_max": ["mu-rej"]}, "is kept out by the aggregate gate: rejected"),
-    ({"mu_max": ["mu-est"]}, "is kept out by the aggregate gate: industry-estimate"),
+    ({"mu_max": ["mu-rej"]}, "is excluded from averages: rejected"),
+    ({"mu_max": ["mu-est"]}, "is excluded from averages: industry-estimate"),
     ({"mu_max": ["mu-bad"]}, "record mu-bad, named for mu_max, is in 'g/L', which units.py does not convert into h⁻¹"),
     ({"yps": ["yp1"]}, "yps (product yield on substrate) binds from no record field here"),
     ({"p0": ["s01"]}, "p0 (product at the start) binds from no record field here"),

@@ -1,5 +1,5 @@
-// What the map says of a site from the height of its region: what it takes and makes, how much, and the steps between. It
-// unfolds on the way down: each step gains its name, and then the two ends their figures.
+// What the map says about a site from the height of its region: what it takes and makes, how much, and the steps between.
+// It unfolds on the way down: each step gains its name, and then the two ends their figures.
 import { ArrowRight } from 'lucide-react';
 import { still } from '@/lib/motion';
 import { plural } from '@/workspace/format';

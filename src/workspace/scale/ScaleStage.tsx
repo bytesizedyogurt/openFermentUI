@@ -248,7 +248,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
     if (ready) useScale.getState().sized({ w: clear.w, h: clear.h });
   }, [ready, clear.w, clear.h]);
   const middle = useMemo(() => ({ x: clear.x + clear.w / 2, y: clear.y + clear.h / 2 }), [clear]);
-  /** The glass that puts the view where its thing stands on the sheet: what opens as the stage comes up. */
+  /** The glass that puts the view where its thing is based on the sheet: what opens as the stage comes up. */
   const seat = (): Pick<Shown, 'cam' | 'flat'> | null => {
     const el = glass.current;
     const [at, drawn] = [seatOf(stop.direction === 'out' ? null : ladder.focus?.ref ?? null), el && drawnOn(el)];

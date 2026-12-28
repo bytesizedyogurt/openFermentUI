@@ -394,7 +394,7 @@ def counted(spent: list[dict[str, Any]]) -> dict[str, Any]:
 
 @contextlib.contextmanager
 def _counted_into(tally: Tally, into: list[dict[str, Any]]) -> Iterator[None]:
-    """Its own tally around the calls made within, each kept in `into`."""
+    """Its own tally around the calls made within, each saved in `into`."""
     with tally() as spent:
         try:
             yield
@@ -632,11 +632,10 @@ def _truth(built: Truth) -> dict[str, Any]:
 
 async def lanes(project_id: str, *, judge: bool = False, limit: int | None = None,
                 configs: tuple[str, ...] = PROJECT_CONFIGS, tally: Tally, stop: Stop) -> dict[str, Any]:
-    """A project's run, whole: its ground truth (`truth`), the retrieval lane
-    over `configs`, and with `judge` the judge's relevance and the answer
-    lane. Refused in words for a configuration that does not stay inside a
-    project and for a project whose candidates build no question. Runs on the
-    database loop."""
+    """A project's run, whole: its ground truth (`truth`), the retrieval lane over
+    `configs`, and with `judge` the judge's relevance and the answer lane. Refused with
+    a message for a configuration that does not stay inside a project and for a project
+    whose candidates build no question. Runs on the database loop."""
     outside = [c for c in configs if c not in PROJECT_CONFIGS]
     if outside:
         raise Refused(f"{', '.join(outside)}: a project's run takes {', '.join(PROJECT_CONFIGS)} alone, the kit's "

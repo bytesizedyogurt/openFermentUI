@@ -18,7 +18,7 @@ type S = components['schemas'];
 
 /** `GET /api/health`: the service answering, the model a call goes to and the one it falls back to, and whether the service has a key. */
 export type Health = S['Health'];
-/** What `POST /api/ask` and `/api/ask/stream` take: the question, who asks, and the conversation and turn it is kept as. */
+/** What `POST /api/ask` and `/api/ask/stream` take: the question, who asks, and the conversation and turn it is saved as. */
 export type AskRequest = S['AskRequest'];
 /** What a person points at on a flowsheet's sheet as they ask: the record and refs of its sheet, no label or value. */
 export type AskContext = S['AskContext'] & HeldRef;
@@ -36,7 +36,7 @@ export interface ProposedChange {
   /** The parameter's key in the run. */
   key: string;
   label: string;
-  /** What it stands on, on the sheet. */
+  /** What it is based on, on the sheet. */
   target: string | null;
   base: { value: number; unit: string };
   value: number | null;
@@ -46,7 +46,7 @@ export interface ProposedChange {
 }
 /** An earlier turn sent with a follow-up asked outside a conversation the service keeps: the question and the plan's words. */
 export type PriorTurn = S['PriorTurn'];
-/** The validated answer (models.py `AnswerPlan`): claims whose words hold no number, each with what it depends on. */
+/** The validated answer (models.py `AnswerPlan`): claims whose words have no number, each with what it depends on. */
 export type AnswerPlan = S['AnswerPlan'] & { changes?: ProposedChange[] };
 /** The tokens a plan took, the share the prompt cache served, its cost and the models that answered. */
 type AnswerPlanUsage = S['Usage'];

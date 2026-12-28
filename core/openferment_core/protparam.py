@@ -18,7 +18,7 @@ A SEQUENCE IS NAMED, NEVER TYPED BY A MODEL. A product entry has its own chain
 the products catalogue (`products()`); the endpoints take a product id, and
 `protparam()` takes a sequence only from a caller that names its source. No store has a
 products catalogue yet and none is invented, so every product's properties are missing:
-`ProtParamMissing`, a 404 in words.
+`ProtParamMissing`, a 404 with a message.
 
 REFUSED WHOLE. A sequence holding anything but the twenty standard amino acids'
 one-letter codes (the library's own `protein_letters`), in upper case, is refused with a

@@ -89,8 +89,8 @@ BEER_LEAVES_OUT = ("the beer here is water and ethanol at the record's titre: it
                    "CO2 are not in it")
 # The version that ends the library's words in an answer (`thermosteam 0.54.2`,
 # as the worker writes them): a label leaves it out, since the basis's `library`
-# input carries it and a label is what a claim may copy word for word, which
-# holds no number.
+# input carries it and a label is what a claim may copy word for word, which has
+# no number.
 _TRAILING_VERSION = re.compile(r"\s+v?\d[\w.+!-]*$")
 
 
@@ -183,8 +183,8 @@ def _row(art: Artifact, sid: str):
     if not any(v > 0 for v in row.massFlows.values()):
         raise ThermoRefused(f"stream {sid} of run {art.id} carries nothing in the run's base case")
     if row.phase not in ("l", "g", "s"):
-        raise ThermoRefused(f"stream {sid} of run {art.id} is in phases {row.phase!r}, and the stream table keeps no "
-                            "split by phase; thermosteam is asked about one phase and not asked to guess the split")
+        raise ThermoRefused(f"stream {sid} of run {art.id} is in phases {row.phase!r}, and the stream table "
+                            "has no split by phase; thermosteam is asked about one phase and not asked to guess the split")
     return row, t.tableUnits
 
 
@@ -193,8 +193,8 @@ def _record(rid: str, pool: Any) -> dict[str, Any]:
 
     r = pool.record(rid) if pool is not None else None
     if r is None:
-        raise ThermoNotFound(f"no record {rid!r} is in the evidence pool this reads: an ethanol titre extracted from a "
-                             "paper the project holds and anchored to its sentence fills this")
+        raise ThermoNotFound(f"no record {rid!r} is in the evidence pool this reads: an ethanol titre extracted from "
+                             "a paper in this project and anchored to its sentence fills this")
     if r.get("field") != TITRE_FIELD:
         raise ThermoRefused(f"record {rid} is a {r.get('field')}, not an ethanol titre ({TITRE_FIELD}); "
                             f"{BEER} reads a titre")

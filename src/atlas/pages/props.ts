@@ -38,7 +38,7 @@ export interface OwnPlace {
   /** What there is to say or do about the project's place. It stands in the place's panel, or at the foot of the map while the project has none. */
   note?: ReactNode;
 }
-/** A study kept from one of the sites. Left out until the list has been read. */
+/** A study saved from one of the sites. Left out until the list has been read. */
 export interface LinkedStudy {
   id: string;
   name: string;

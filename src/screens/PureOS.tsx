@@ -149,8 +149,8 @@ function TrainsOnFile() {
 const TRAIN_RUN_TOOL = 'pureos.train_run';
 
 /**
- * The trains built in pureOS's Builder: the project's `trainsMade`, each with when and by whom
- * it was saved, and the newest run the service keeps of it.
+ * The trains built in pureOS's Builder: the project's `trainsMade`, each with when and by whom it
+ * was saved, and the newest run the service stores of it.
  */
 function TrainsBuiltHere({ runs, problem }: { runs: TrainSummary[] | null; problem: string | null }) {
   const made = useStore((s) => s.trainsMade);
@@ -208,9 +208,9 @@ function TrainsBuiltHere({ runs, problem }: { runs: TrainSummary[] | null; probl
 }
 
 /**
- * The trains a model built, kept on the service: each with its name, product, units, the model
- * that made it and when, and its newest run on the service (joined by the run's `trainId`).
- * Open a copy opens one in the Builder as a new train, which Save keeps with the project.
+ * The trains a model built, saved on the service: each with its name, product, units, the model
+ * that made it and when, and its newest run on the service (joined by the run's `trainId`). Open
+ * a copy opens one in the Builder as a new train, which Save keeps with the project.
  */
 function TrainsMadeByPostdoc({ runs, problem: runsProblem }: { runs: TrainSummary[] | null; problem: string | null }) {
   const [kept, setKept] = useState<KeptTrain[] | null>(null);
@@ -358,7 +358,7 @@ export default function PureOS() {
     if (focus) document.getElementById(`op-${focus}`)?.scrollIntoView({ block: 'center' });
   }, [focus]);
   // The products on file, as the project's product catalogue stores them: the proposer proposes a train for a
-  // product kept with its class.
+  // product saved with its class.
   const products = useStore((s) => s.products);
   const classed = products.filter((p) => p.category != null).length;
 

@@ -24,7 +24,8 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
   const stop = stopOf(s);
   if (!s.ladder || !stop) return null;
   const record = contextOf(stop);
-  // What stands on this project's own record is read here in the units of the sheet; a cited reference stands as its source writes it.
+  // What is based on this project's own record is read here in the units of the sheet; a cited reference stands as
+  // its source writes it.
   const ours = stop.standing === 'record' || !!stop.ref?.startsWith('component:');
   const read = (text: string) => (ours ? inUnits(text, units) : text);
   // A saved record's readings, its standing and its note have their own places in this panel.
@@ -212,13 +213,13 @@ function Fact({ f, title, show }: { f: ScaleFact; /** The figure as the record w
 /** More letters than fit alongside a label. */
 const LONG = 26;
 const sentences = (words: string) => words.split(/(?<=\.)\s/);
-/** What the source says of every size alike, such as how their unit was proved: said once, under them all. */
+/** What the source says about every size alike, such as how their unit was proved: said once, under them all. */
 function shared(features: ScaleFeature[]): string | null {
   const tails = features.map((f) => sentences(f.words).slice(1).join(' '));
   return tails.length > 1 && tails[0] && tails.every((t) => t === tails[0]) ? tails[0] : null;
 }
 
-/** A size in this view, to mark on the glass and the ruler. What the source says of it goes under it where it is a sentence. */
+/** A size in this view, to mark on the glass and the ruler. What the source says about it goes under it where it is a sentence. */
 function Size({ f, proof, on, pick }: { f: ScaleFeature; proof: string | null; on: boolean; pick: () => void }) {
   const own = proof ? f.words.slice(0, -proof.length) : f.words;
   const long = own.trim().length > LONG;

@@ -10,10 +10,10 @@
 //                and passes it in as `data`, with what it binds by (a
 //                scenario made in a browser names its flowsheet; host, fits);
 //   the person   types a value, a low, a high and what it rests on: each
-//                change is an `Override` under the person's name, at now, kept in the open project's rows
+//                change is an `Override` under the person's name, at now, saved in the open project's rows
 //                (`setOverride`; lib/projectState.ts); Reset to source drops it (`clearOverride`). On a panel
 //                that offers readings (a Proforma scenario's, `readings`) the person may also choose a reading
-//                deposited at the bench for a row: it is kept as the override in the reading's own value and
+//                deposited at the bench for a row: it is saved as the override in the reading's own value and
 //                unit (`Override.unit`), its depositor and the time it was taken, with the person's words on why
 //                it stands for the parameter, and the service sets it in the parameter's unit each time it is
 //                sent. With no name given yet, the first change kept asks for one (lib/askName.ts);
@@ -118,7 +118,7 @@ function groupOrder(specs: ParameterSpec[], groups: string[] = []): string[] {
   return [...groups.filter((g) => present.includes(g)), ...present.filter((g) => !groups.includes(g))];
 }
 
-/** The time an override is kept at: now, to the second, in UTC. */
+/** The time an override is saved at: now, to the second, in UTC. */
 const nowStamp = () => `${new Date().toISOString().slice(0, 19)}Z`;
 
 export function ParameterPanel({ scope, data, request, onChange, onResolved, onRefused, groups, readOnly, recordsOf, unitSpecs, readings = false }: ParameterPanelProps) {
@@ -189,7 +189,7 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
     onChange?.(useStore.getState().parameterOverrides[scope] ?? []);
   };
   // A reading chosen for a row: its own value and unit, its depositor and the time it was taken, as the service listed
-  // it, kept in the reviewer's name with the project's rows (`chosenBy`, the row's maker on the service, and its
+  // it, saved in the reviewer's name with the project's rows (`chosenBy`, the row's maker on the service, and its
   // audit row); the service looks it up again and sets it in the parameter's unit each time it is sent.
   const read = async (spec: ParameterSpec, r: ChosenReading, note: string | null) => {
     const by = reviewerName() ?? (await askName());

@@ -52,10 +52,9 @@ PRICE_WORDS = {
 }
 
 
-# The unit of a price number the run's own block leaves blank: an internal rate of return is a
-# share a year, written as a fraction, so a claim citing it has a unit alongside its USD/kg
-# neighbours. The run's output is kept as it was kept (its blank unit is part of its output
-# hash); its evidence names the unit.
+# The unit of a price number the run's own block leaves blank: an internal rate of return is a share a
+# year, written as a fraction, so a claim citing it has a unit alongside its USD/kg neighbours. The run's
+# output is saved as it was kept (its blank unit is part of its output hash); its evidence names the unit.
 BLANK_UNITS = {"IRR": "fraction"}
 
 

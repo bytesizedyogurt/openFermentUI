@@ -96,7 +96,7 @@ def test_a_named_key_serves_the_requests_calls_and_appears_nowhere(client, caplo
     plain = client.post("/api/ask", json={"question": "And on core/.env's key?"})
     assert plain.status_code == 200 and set(Made.keys) == {ENV_KEY}, "a request that names none runs on core/.env's"
 
-    # The audit row says an override was used, and holds nothing of the key.
+    # The audit row says an override was used, and has nothing of the key.
     lines = [a for a in audit.read() if a.action == "key_override"]
     assert len(lines) == 1 and lines[0].detail == {"override": True} and lines[0].target == "POST /api/ask"
 

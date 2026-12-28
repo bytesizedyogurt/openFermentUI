@@ -2,8 +2,8 @@
 // stop opens a route that exists.
 //
 // It is also the first place a new reader meets the vocabulary, so every stop
-// names the surface it is standing on. Six stops is six names learned in
-// context — which is the only way a coined word ever sticks.
+// names the surface it is based on. Six stops is six names learned in context
+// — which is the only way a coined word ever sticks.
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, ArrowLeft, X } from 'lucide-react';
@@ -13,7 +13,7 @@ import { goSheet } from './Shell';
 
 interface Stop {
   route: string;
-  /** The surface this stop is standing on, named. */
+  /** The surface this stop is based on, named. */
   surface: string;
   title: string;
   body: string;

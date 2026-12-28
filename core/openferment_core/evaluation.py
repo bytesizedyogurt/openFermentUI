@@ -4,7 +4,7 @@
     python -m openferment_core.evaluation run [--live] [--suite S] [--tag T] [--judge] [--only Q,Q]
                                                                        ask, score and keep; the report as JSON
     python -m openferment_core.evaluation judge [--suite S] [--tag T] [--only Q,Q]
-                                                                       judge the newest kept runs again
+                                                                       judge the newest saved runs again
     python -m openferment_core.evaluation summary [--suite S] [--rows] each tag's runs side by side
 
 A suite is `default` (the proof's two questions) or `ethanol` (the owner's twelve and the base's two,
@@ -12,8 +12,8 @@ fourteen in all). A tag names the route table a run was asked on, so runs on dif
 side; `--judge` has the `judge` route read each answer as it is kept, and `judge` has the judge route as it
 now stands read the saved ones again (a second judge). `--only` names question ids, comma-separated: `run`
 asks those alone under its tag, a follow-up among them in the conversation of the newest run there of the
-question it follows, and `judge` reads their newest runs alone. That conversation holds what a full asking
-of the suite has the follow-up read before it; a run whose follow-up would find more there (its own earlier
+question it follows, and `judge` reads their newest runs alone. That conversation has what a full asking of
+the suite has the follow-up read before it; a run whose follow-up would find more there (its own earlier
 asking among them) or less is refused with a message that name the questions to ask with it. `--rows` adds
 one row for each tag's newest run of each question to the summary.
 

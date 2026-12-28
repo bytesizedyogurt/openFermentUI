@@ -129,7 +129,7 @@ class SimWorker:
         env["PYTHONUNBUFFERED"] = "1"
         # No worker stops in a debugger on its JSON channel: BioSTEAM 2.54.0
         # answers one failure with a bare `breakpoint()`, and with this set it
-        # returns at once and the request fails in words.
+        # returns at once and the request fails with a message.
         env["PYTHONBREAKPOINT"] = "0"
         self._out = queue.Queue()
         self._err = collections.deque(maxlen=STDERR_LINES)

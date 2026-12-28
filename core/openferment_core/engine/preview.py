@@ -1,4 +1,4 @@
-"""A library plant before any project: its flowsheet at the library's own values, kept as a file alongside the service
+"""A library plant before any project: its flowsheet at the library's own values, saved as a file alongside the service
 (ADR-022; docs/api/runs.md, A model before any project).
 
 The first screen shows a general model alongside a plant's published process before a person has given a name or made

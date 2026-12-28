@@ -1,8 +1,8 @@
-"""The command over the literature lanes that call a model (literature_live.py;
-ADR-002, Implementation F): a dry run that calls nothing, a build and a run
-audited under the person named, the run whole kept in the data folder and its
-numbers rendered, the stop read from the command's own tally, and core/.env
-read with a setting the environment holds standing.
+"""The command over the literature lanes that call a model (literature_live.py; ADR-002,
+Implementation F): a dry run that calls nothing, a build and a run audited under the
+person named, the run whole saved in the data folder and its numbers rendered, the stop
+read from the command's own tally, and core/.env read with a setting the environment
+holds standing.
 
 Offline: no key, no model. The kit's model is a stand-in where a build or a run asks
 one, and the loader of core/.env is a stand-in everywhere except its own test, which

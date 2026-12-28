@@ -20,7 +20,7 @@ const VERDICT = {
   blocked: { dot: 'bg-signal-error', text: 'Cannot run it yet' },
 } as const;
 
-/** The current version's steps, or the first version's; none where the protocol keeps no version that names a step. */
+/** The current version's steps, or the first version's; none where the protocol has no version that names a step. */
 const stepsOf = (p: Protocol) => (p.versions.find((v) => v.version === p.currentVersion) ?? p.versions[0])?.steps ?? [];
 
 /** Protocols whose current version tags at least one step. */

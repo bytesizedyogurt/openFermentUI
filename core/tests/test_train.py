@@ -1,17 +1,17 @@
-"""pureOS's train: data, checked, resolved, run in the worker, kept as one artifact, and read by every reader
-(D9, D10, E.2‴, E.3‴).
+"""pureOS's train: data, checked, resolved, run in the worker, saved as one artifact, and read by every reader (D9,
+D10, E.2‴, E.3‴).
 
 Offline: `validate` names every refusal at once, in words; the inlet from a saved simulation is its broth at
-harvest, read as the train's chemical set; a broth flow nobody gave holds the run back, naming what would
-bind it; a train's unit scope expands per component over the train's chemicals and binds records by the
-train's product and step; `run_train` keeps one `pureos.train_run` artifact on a stand-in worker, its basis
-naming every unit's type, class and id and every value's source; `train_of` reads a train run by pass, as it
-reads a Proforma run; the endpoints answer 422, 409 and 503 in words. Alpha 2.2 C.3: a request's values are
-typed inputs named `<unit id>.<key>` or `inlet.<key>`, converted at pureOS's interface into each place's
-Override and refused together by place; each run is one `runs` row of the engine `train`, created by its
-`by`, its outputs the values pureOS reads and its SFF file the record `run-<id>` or the toolkit's words; the
-worker's refusal is a receipt, a value that waits keeps nothing, and a worker that fails while writing the
-file keeps no row; a train run replays to BioSTEAM's precision; and a train stands on a library run's stream.
+harvest, read as the train's chemical set; a broth flow nobody gave holds the run back, naming what would bind it;
+a train's unit scope expands per component over the train's chemicals and binds records by the train's product and
+step; `run_train` keeps one `pureos.train_run` artifact on a stand-in worker, its basis naming every unit's type,
+class and id and every value's source; `train_of` reads a train run by pass, as it reads a Proforma run; the
+endpoints answer 422, 409 and 503 with a message. Alpha 2.2 C.3: a request's values are typed inputs named `<unit
+id>.<key>` or `inlet.<key>`, converted at pureOS's interface into each place's Override and refused together by
+place; each run is one `runs` row of the engine `train`, created by its `by`, its outputs the values pureOS reads
+and its SFF file the record `run-<id>` or the toolkit's words; the worker's refusal is a receipt, a value that
+waits saves nothing, and a worker that fails while writing the file has no row; a train run replays to BioSTEAM's
+precision; and a train is based on a library run's stream.
 
 Marked `sim` (the real Proforma worker): a three-unit train (solids
 centrifuge, flash, drum dryer) on a stand-in yeast broth converges with each
@@ -273,7 +273,7 @@ def test_validate_names_every_refusal_at_once_in_words():
     for words in expected:
         assert words in text, (words, said)
     assert not pureos.validation(bad).ok
-    assert pureos.validate(spec_of(units=[])) == ["a train holds at least one unit"]
+    assert pureos.validate(spec_of(units=[])) == ["a train needs at least one unit"]
 
 
 def test_the_inlet_is_held_to_its_kind():
@@ -366,7 +366,7 @@ def test_a_waiting_broth_flow_refuses_the_run_naming_it_and_what_would_bind_it(s
 
 
 def test_an_inlet_that_cannot_be_read_is_refused_in_words(store, worker):
-    with pytest.raises(pureos.TrainRefused, match="there is no kept artifact aaaaaaaaaaaaaaaa here"):
+    with pytest.raises(pureos.TrainRefused, match="there is no saved artifact aaaaaaaaaaaaaaaa here"):
         pureos.inlet_stream(spec_of(inlet={"kind": "simulation", "ref": "a" * 16, "params": {"broth_flow": typed(1.0)}}))
     sim = real_simulation()
     with pytest.raises(pureos.TrainRefused, match="makes ethanol; the train's product is glycerol"):
@@ -596,7 +596,7 @@ def test_the_run_endpoint_answers_422_409_and_503_in_words(client, store, worker
     damaged = spec_of(inlet={"kind": "simulation", "ref": "b" * 16, "params": {"broth_flow": typed(1.0)}})
     r = client.post("/api/pureos/train/run", json={"train": damaged.model_dump(mode="json")})
     assert r.status_code == 409 and "damaged in its row" in r.json()["detail"]
-    # The worker's refusal is a 422 in its words, kept as a receipt; a worker that cannot answer, a 503 keeping nothing.
+    # The worker's refusal is a 422 in its words, saved as a receipt; a worker that cannot answer, a 503 keeping nothing.
     monkeypatch.setattr(proforma, "call", TrainWorker(fail="Refused: unit F1 (flash, Flash) did not converge: BioSTEAM "
                                                            "said: STAND-IN"))
     r = client.post("/api/pureos/train/run", json={"train": spec_of().model_dump(mode="json")})
@@ -818,11 +818,10 @@ def test_a_streams_product_share_is_an_output_where_the_stream_carries_product(s
 
 
 def test_a_train_stands_on_a_library_plants_run(client, store, worker, no_pool):
-    """D8's part a train needs: a library plant's run, its tables as the worker reads any run's, is a run the
-    Builder reads a train from, a stream a train's inlet takes and a table stream_table reads. Its train
-    names no program and builds on the one chemical set pureOS holds. The library run here is a STAND-IN:
-    test_train's own stand-in run's tables, kept as a `library.run` artifact with a STAND-IN TEA naming its
-    product stream."""
+    """D8's part a train needs: a library plant's run, its tables as the worker reads any run's, is a run the Builder
+    reads a train from, a stream a train's inlet takes and a table stream_table reads. Its train names no program
+    and builds on the one chemical set pureOS holds. The library run here is a STAND-IN: test_train's own stand-in
+    run's tables, saved as a `library.run` artifact with a STAND-IN TEA naming its product stream."""
     from openferment_core import tools
     from test_vessel import keep
 
@@ -849,11 +848,11 @@ def test_a_train_stands_on_a_library_plants_run(client, store, worker, no_pool):
 
 def test_a_train_is_read_from_a_run_kept_from_a_retired_reference_entry_on_the_set_its_entry_named(client, store, worker,
                                                                                                     no_pool):
-    """A dry-grind corn reference run a person kept before the shelf's hand-written entries retired reads into a
-    train through the route, as it did when the entry stood: its train builds on the chemical set the entry
-    named (`proforma.RETIRED`). A saved corn stover reference run names no set, as its entry named none, and
-    is refused with a message. Each saved run is a STAND-IN: test_train's own stand-in run's tables, kept as
-    a `proforma.reference` artifact naming its entry."""
+    """A dry-grind corn reference run a person saved before the shelf's hand-written entries retired reads into a
+    train through the route, as it did when the entry stood: its train builds on the chemical set the entry named
+    (`proforma.RETIRED`). A saved corn stover reference run names no set, as its entry named none, and is refused
+    with a message. Each saved run is a STAND-IN: test_train's own stand-in run's tables, saved as a
+    `proforma.reference` artifact naming its entry."""
     from test_vessel import keep
 
     made = artifacts.get(pureos.run_train(spec_of()).artifactId).output
@@ -878,9 +877,8 @@ def test_a_train_is_read_from_a_run_kept_from_a_retired_reference_entry_on_the_s
 
 def test_a_train_naming_no_chemical_set_or_an_unknown_one_builds_on_the_one_pureos_holds(client, store, worker,
                                                                                           no_pool):
-    """The Builder sends a fresh train with no program: pureOS holds one
-    chemical set, and a train that names none, or one pureOS does not hold,
-    builds on it (`train_spec.chemical_set`); its basis names the set."""
+    """The Builder sends a fresh train with no program: pureOS has one chemical set, and a train that names none, or
+    one pureOS does not hold, builds on it (`train_spec.chemical_set`); its basis names the set."""
     assert train_spec.chemical_set("") == train_spec.chemical_set(None) == train_spec.chemical_set("nowhere") == "yeast"
     for program in ("", "nowhere"):
         spec = spec_of(program=program)
@@ -950,7 +948,7 @@ def test_a_step_record_binds_a_unit_only_where_its_words_name_the_step_as_a_word
     sec = stand_in_pool(_record("r-c-4", "step_recovery", 80.0, "%", "after SEC the pool held"))
     monkeypatch.setattr(train_spec, "_pool", lambda: sec)
     assert _values_of(spec, "K1")["recovery"].recordIds == ["r-c-4"]
-    # A word that holds a step's word inside it names nothing: 'pellet' holds 'lle'.
+    # A word that has a step's word inside it names nothing: 'pellet' holds 'lle'.
     assert train_spec._names_step({"quote": "the pellet was collected"}, ["lle"]) is False
     assert train_spec._names_step({"quote": "after liquid-liquid extraction"}, ["liquid liquid extraction"]) is True
 

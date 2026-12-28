@@ -196,11 +196,11 @@ class Asked:
 
     end: InfluenceEnd
     said: str
-    # the values of the sheet it is, or that stand on it
+    # the values of the sheet it is, or that are based on it
     refs: set[str] = field(default_factory=set)
-    # the units and streams it stands on
+    # the units and streams it is based on
     nodes: set[str] = field(default_factory=set)
-    # the run's parameters that are it, or that stand on it
+    # the run's parameters that are it, or that are based on it
     params: list[str] = field(default_factory=list)
     loops: set[str] = field(default_factory=set)
     whole: bool = False  # a unit, a stream, an area or a loop, with several values
@@ -219,7 +219,7 @@ class Asked:
 
 
 def _param_node(read: Read, key: str) -> str | None:
-    """The unit or stream a run parameter stands on."""
+    """The unit or stream a run parameter is based on."""
     head, _, rest = key.partition(".")
     if head in ("unit", "rxn"):
         node = f"unit:{rest.partition('.')[0]}"
@@ -449,7 +449,7 @@ def _tie(read: Read, asked: Asked, at: Resolved, walk: Walk) -> Tie:
 
 
 def _beside(read: Read, parent: str, child: str) -> str | None:
-    """What a trace says of a value it names outside its relation; None for one the relation puts in."""
+    """What a trace says about a value it names outside its relation; None for one the relation puts in."""
     d = draft(read, parent)
     if d.relation is not None and child in {o.ref for o in d.relation.ops}:
         return None
@@ -1004,7 +1004,7 @@ def _demonstrated(read: Read, asked: Asked, at: Resolved, on: str, every_run: li
         return none(f"No two runs of this project differ in {what} alone.{apart_words}")
     out = _shown(read, best[1], at, on, mine, apart_words, every_run, project_id)
     if len(keys) > 1 and out.step.standing == "no" and not out.traded:
-        # One input of a unit that moved nothing says nothing of its others.
+        # One input of a unit that moved nothing says nothing about its others.
         out.settled, out.step.standing = False, "unknown"
         out.step.words += f" {asked.said} has {len(keys) - 1} other input{'s' if len(keys) > 2 else ''}, and no pair here shows any of them move the value."
     return out
@@ -1372,10 +1372,9 @@ def _water_of(read: Read, role: str) -> list[tuple[str, str]]:
 
 
 def _fixed(read: Read, about: str, at: Resolved) -> list[tuple[str, str]]:
-    """The fixed values that stand where a reading of this kind would enter:
-    the supply temperature of each cooling agent for weather and for a place,
-    the prices a place would set, the water that arrives from no unit of the
-    file for a watershed. The agents the value's own unit stands on come first."""
+    """The fixed values that stand where a reading of this kind would enter: the supply temperature of each cooling agent
+    for weather and for a place, the prices a place would set, the water that arrives from no unit of the file for a
+    watershed. The agents the value's own unit is based on come first."""
     if about == "water":
         return _water_of(read, "feed")
     out = [(ref, f"{x.name} at {degrees(float(read.values[ref].value), read.values[ref].unit)}")  # type: ignore[arg-type]

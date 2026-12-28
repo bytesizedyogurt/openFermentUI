@@ -1,4 +1,4 @@
-"""Rows kept whole by id (ADR-001, Implementation).
+"""Rows saved whole by id (ADR-001, Implementation).
 
 Most stores keep a project's entities as rows of a `_scoped` table: the key
 `(project_id, id)`, a few lookup columns, and the Pydantic model as `body`.

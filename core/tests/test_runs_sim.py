@@ -4,7 +4,7 @@ Marked `sim`. openFerment's cellulosic ethanol flowsheet run with the library's 
 input a `library-default` or a stated convention and the SFF file it wrote, valid, scored and carrying its recipe;
 one with a person's assumption and a model's estimate runs and is `assumed`, its basis naming the person and the
 model; a run replays within the precision its basis states, a scenario flowsheet's at a small plant identically,
-every fixed sample priced as its base case; AFEX's infeasible region is kept as a receipt naming its unit.
+every fixed sample priced as its base case; AFEX's infeasible region is saved as a receipt naming its unit.
 """
 from __future__ import annotations
 

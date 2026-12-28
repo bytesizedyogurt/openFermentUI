@@ -59,8 +59,8 @@ export type Confidence = 'high' | 'medium' | 'low';
 export type RatedSkill = Skill & { criticality: NonNullable<Skill['criticality']>; recencyDays: number; supervisedRuns: number };
 
 /**
- * Whether Guild rates anyone on `skill`: its catalogue entry has its policy. A skill kept with none is left out of
- * every level, as competence.unrated leaves it on the service.
+ * Whether Guild rates anyone on `skill`: its catalogue entry has its policy. A skill saved with none is left out
+ * of every level, as competence.unrated leaves it on the service.
  */
 export function rated(skill: Skill | undefined): skill is RatedSkill {
   return skill != null && skill.criticality != null && skill.recencyDays != null && skill.supervisedRuns != null;
@@ -136,8 +136,8 @@ const signedOff = (ev: GuildEvidence[]) =>
   ev.some((e) => e.kind === 'knowledge' && e.outcome === 'pass' && e.source.kind === 'signoff');
 
 /**
- * Every person's status on every skill. `people` decides who is computed (an
- * auditor holds no skills and is left out); `skills` is Guild's skill list.
+ * Every person's status on every skill. `people` decides who is computed (an auditor has no skills and is left
+ * out); `skills` is Guild's skill list.
  */
 export function competenceOf(
   evidence: GuildEvidence[],
@@ -161,7 +161,7 @@ export function competenceOf(
     const known = base.get(k);
     if (known !== undefined) return known;
     const skill = skills[skillId];
-    // A skill kept with no policy is left out of every level.
+    // A skill saved with no policy is left out of every level.
     if (!rated(skill) || visiting.has(k)) return 0;
     visiting.add(k);
     const ev = byKey.get(k) ?? [];
@@ -314,7 +314,7 @@ export const DEFAULT_POLICY: GuildPolicy = { routineGate: 'advise', criticalGate
  */
 export type Ledger = Pick<Guild, 'people' | 'evidence'> & { policy?: GuildPolicy | null };
 
-/** The ledger's policy, or the default for a ledger that keeps none. */
+/** The ledger's policy, or the default for a ledger that has none. */
 export function policyOf(ledger: Pick<Ledger, 'policy'>): GuildPolicy {
   return { ...DEFAULT_POLICY, ...(ledger.policy ?? {}) };
 }
@@ -325,7 +325,7 @@ function modeFor(skill: Pick<Skill, 'criticality'> | undefined, policy: GuildPol
 }
 
 /**
- * What holds a step in enforce mode, or null when it may be completed.
+ * What has a step in enforce mode, or null when it may be completed.
  *
  *   operator   nobody is named as performing the steps
  *   cosigner   the operator is Supervised, lapsed or suspended on an enforced

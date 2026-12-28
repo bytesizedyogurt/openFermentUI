@@ -1,6 +1,6 @@
-// Where a place stands on the glass, and what a hand may do to it: Web Mercator, north up, as pure sums. A camera is the
-// middle of the glass on a world one wide, and how many pixels that world is wide. All of it is 64-bit arithmetic, which
-// holds a place to a millionth of a pixel at the closest scale.
+// Where a place is based on the glass, and what a hand may do to it: Web Mercator, north up, as pure sums. A camera is
+// the middle of the glass on a world one wide, and how many pixels that world is wide. All of it is 64-bit arithmetic,
+// which holds a place to a millionth of a pixel at the closest scale.
 import type { LatLon, MapCam, MapPoint, MapRegion, Room } from '../contract';
 
 export interface Pt {

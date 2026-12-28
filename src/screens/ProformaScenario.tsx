@@ -570,7 +570,7 @@ function StatusLine({ status, problem, running, elapsed }: { status: SimulatorSt
 }
 
 function BiosteamScenario({ scenario }: { scenario: Scenario }) {
-  // A person's changes to this scenario's inputs, kept with the project under the scenario's scope and sent
+  // A person's changes to this scenario's inputs, saved with the project under the scenario's scope and sent
   // with the run.
   const scope = proformaScope(scenario.id);
   const overrides = useStore(overridesFor(scope));

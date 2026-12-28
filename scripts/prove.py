@@ -10,11 +10,11 @@
 
 The service runs on loopback as a host serves it (uvicorn, `openferment_core.api`), on a database of the proof's own,
 made on the tests' server (OPENFERMENT_TEST_DATABASE_URL) and dropped at the end, with its own data directory,
-removed at the end when every check holds and kept with the service's log when one fails: a proof touches no
+removed at the end when every check holds and saved with the service's log when one fails: a proof touches no
 core/data/ and no other database. It runs without the model key and makes no model call, and in fixture mode, so its
 collectors refuse the network: step 3's extraction reads a stand-in's written response where it would call a model,
 and step 6 asks Postdoc through its evaluation's offline stand-in. Its last check reads the proof's own spend table:
-offline it holds no call. Every check prints ✓ or ✗ with what it saw; the proof exits 1 when a check fails, 2 when it
+offline it has no call. Every check prints ✓ or ✗ with what it saw; the proof exits 1 when a check fails, 2 when it
 cannot start.
 
 Before its service starts, the proof installs every package directory under examples/engines/ (one holding a
@@ -67,16 +67,16 @@ packages stay installed while the saved service runs, each said with the command
        scenario begun from that run, the plants Studies offers to run, the project's SFF flowsheets, the catalogues screen keeping
        a placeholder strain in the proof's person's name (added, edited, taken in again from a file through the screen, and read
        back as the person's; the service then holds it as the strain catalogue's one entry, the person's keep from that file), a
-       placeholder lesson taken in from a file with its body and renamed on the form, its body read back whole, a skill kept with
-       no policy that its Guild page says so of in words, a protocol kept after the page opened found at its address and its
+       placeholder lesson taken in from a file with its body and renamed on the form, its body read back whole, a skill saved with
+       no policy that its Guild page says so of in words, a protocol saved after the page opened found at its address and its
        editor opened by its address on a fresh load with the steps kept, geneOS's Hosts showing that strain's card and its page
        with the other names its entry keeps, the conversation of step 6 with its estimate marked, the runbook of step 5; then a
        reading deposited at the bench on that locked runbook, the readings only, by the proof's person, in the unit of the
        scenario parameter step 5 sets, the placeholder the person types; a scenario made from step 5's flowsheet run through
        NewScenarioDialog with that reading chosen and nothing typed, and run; its run's page read: provenance measured, the
-       reading's origin linked to its deposition. The service then holds each as the walk left it: the deposition, the reading
-       with its depositor and time, the scenario depending on the reading only, and its run `measured` with the measurement among
-       its inputs; then a Proforma scenario made on the shelf's glucose-to-ethanol flowsheet through New scenario, and on its
+       reading's origin linked to its deposition. The service then has each as the walk left it: the deposition, the reading with
+       its depositor and time, the scenario depending on the reading only, and its run `measured` with the measurement among its
+       inputs; then a Proforma scenario made on the shelf's glucose-to-ethanol flowsheet through New scenario, and on its
        parameter panel a parameter set to that same reading, chosen among those its row offers, the row's chip measured and its
        words naming the reading as deposited; the service then keeps the scenario's override in the reading's own value and unit,
        by its depositor at the time it was taken, and a tool reading the saved scenario binds the reading from that row with
@@ -97,7 +97,7 @@ packages stay installed while the saved service runs, each said with the command
        stream entering the first unit kept, checked and saved as the project's row, read back as the proof's
        person's), each within its time (CONFORM_TIMEOUT_S), the words of checks 3, 5 and 7 printed under each
        engine's line; the proof's project as it was after every engine's checks (its runs, its trains and its
-       artifacts); and each verdict kept in the proof's database and listed, every core engine's among them
+       artifacts); and each verdict saved in the proof's database and listed, every core engine's among them
 """
 from __future__ import annotations
 
@@ -168,7 +168,7 @@ DEPARTURES = {
     (REFERENCE_PLANT, "units.get_electricity_consumption()"): 20.91491944732716,
 }
 DIGITS = 10
-# A step, and the steps it stands on.
+# A step, and the steps it is based on.
 STEPS: dict[int, tuple[int, ...]] = {1: (), 2: (1,), 3: (2,), 4: (2,), 5: (2,), 6: (2,), 7: (2,), 8: (2,), 9: (5, 6),
                                      10: (2, 4)}
 TITLES = {
@@ -402,7 +402,7 @@ def within_digits(a: float, b: float, digits: int = DIGITS) -> bool:
 
 # ── the example engines ─────────────────────────
 
-# Where core's environment holds a distribution from, read by its own interpreter: null when it holds none, else its
+# Where core's environment has a distribution from, read by its own interpreter: null when it has none, else its
 # version and its direct_url.json (the directory an install named, and whether it was editable).
 HELD_FROM = """\
 import json, sys
@@ -452,7 +452,7 @@ def example_project(package: Path) -> tuple[str, list[str]]:
 
 
 def held_from(distribution: str, run: Callable[..., Any] = subprocess.run) -> dict[str, Any] | None:
-    """How core's environment holds `distribution` (HELD_FROM): None when it holds none."""
+    """How core's environment holds `distribution` (HELD_FROM): None when it has none."""
     done = run([sys.executable, "-c", HELD_FROM, distribution], cwd=CORE, text=True, capture_output=True, timeout=60)
     if done.returncode != 0:
         raise OSError(f"core's interpreter could not say whether it holds {distribution}: "
@@ -724,10 +724,10 @@ def step_3(proof: Proof) -> None:
                 f"a search in words for each of the kit's {len(asked)} seed questions: {found} answered by a passage "
                 "of the document that holds the answer in the top five, every hit with its passage id and citation")
 
-    # The extraction, offline: the service is in fixture mode, so the extract route reads the response the
-    # stand-in wrote for the document in place of a model's, and anchors it by its own rules. The demo corpus
-    # is about agricultural residues and holds no fermentation value: the field is chosen for the mechanics
-    # only, and the record is the proof's, dropped with its database.
+    # The extraction, offline: the service is in fixture mode, so the extract route reads the response the stand-in
+    # wrote for the document in place of a model's, and anchors it by its own rules. The demo corpus is about
+    # agricultural residues and has no fermentation value: the field is chosen for the mechanics only, and the record
+    # is the proof's, dropped with its database.
     title, words = POLICY, "a target decision time of 120 days"
     document_id = docs[title]["documentId"]
     papers = api(proof, "GET", "/api/biorepo/overlay")["papers"]
@@ -1057,7 +1057,7 @@ def step_9(proof: Proof) -> None:
 
 
 def catalogued_by_the_walk(proof: Proof) -> None:
-    """The strain the walk kept on the catalogues screen, read back through the API: the strain catalogue's one entry,
+    """The strain the walk saved on the catalogues screen, read back through the API: the strain catalogue's one entry,
     under WALK_STRAIN, a person's keep in the proof's person's name (no model's interface), with its other names and
     a file as its source, as the screen's file intake kept it last."""
     held = api(proof, "GET", "/api/catalogues/strain")
@@ -1121,7 +1121,7 @@ def measured_by_the_walk(proof: Proof, runbook: str) -> None:
 
 
 def read_on_the_panel(proof: Proof, runbook: str, made: str) -> None:
-    """What the walk kept on a Proforma scenario's parameter panel, read back through the API: the scenario it made and
+    """What the walk saved on a Proforma scenario's parameter panel, read back through the API: the scenario it made and
     named, on PANEL_FLOWSHEET, whose scope's one override sets PANEL_PARAMETER to the walk's reading in that
     reading's own value and unit (`Override.unit`), by its depositor at the time it was taken; and a tool reading the
     saved scenario (`selling_price`, a read: no run is saved) binds the reading from that row, through

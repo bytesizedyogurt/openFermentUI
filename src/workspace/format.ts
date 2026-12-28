@@ -143,8 +143,8 @@ const MONEY = /^(\$|USD)(\/yr)?$/;
 /** How a column of amounts in one unit is written: every one in the display unit that suits `like`, with the places the
  *  largest needs, so their points line up. An amount too small for those places keeps its first figure. Money is in whole
  *  dollars. With `sum`, what the list or its `parts` add up to, it has the places at which the figures shown add up as well;
- *  `fine` gives it one place more where its smallest amount would keep a single figure, and says of one smaller still what it
- *  lies under. */
+ *  `fine` gives it one place more where its smallest amount would keep a single figure, and says about one smaller still what
+ *  it lies under. */
 export function column(list: number[], unit: string, units: Units = 'plant', like?: number, { sum, parts = list, fine }: { sum?: number; parts?: number[]; fine?: boolean } = {}): Column {
   const most = Math.max(0, ...list.map(Math.abs));
   const own = prettyUnit(unit);

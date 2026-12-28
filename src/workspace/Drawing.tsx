@@ -1,5 +1,6 @@
 // The things a drawing is made of: a pipe, a unit, a closed area, the end of a stream, and the marks laid over them.
-// Each is drawn from the plan's places and one lens's words, and redraws alone when what it says of itself changes.
+// Each is drawn from the plan's places and one lens's words, and redraws alone when what it says about itself
+// changes.
 import { memo } from 'react';
 import { cx } from '@/components/ui';
 import { cardAt, givenHere, type Placed } from './cards';
@@ -141,7 +142,7 @@ interface UnitProps {
   dim: boolean;
   violet: boolean;
   mark: Marks;
-  /** Too far off for words, or its own would stand on another's. */
+  /** Too far off for words, or its own would are based on another's. */
   far: boolean;
   /** Its reading alone would. */
   mute: boolean;

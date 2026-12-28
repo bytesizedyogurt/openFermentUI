@@ -4,9 +4,9 @@
 // openFerment's architecture has named components (Settings → Architecture),
 // and was reversed those names are also what the rail says. This tag still has
 // a separate job from the label above it: the label names the surface you are
-// standing on, and the tag names the component that produced a particular
-// piece of work. It answers "who did this", not "where am I" — so it survives
-// the rename unchanged, and it must not be mistaken for a heading.
+// based on, and the tag names the component that produced a particular piece
+// of work. It answers "who did this", not "where am I" — so it survives the
+// rename unchanged, and it must not be mistaken for a heading.
 //
 // A VISUAL FAMILY OF ITS OWN. The screen already has a labelled vocabulary and
 // this must not read as it:

@@ -107,7 +107,7 @@ export function unsaid(book: Book): string[] {
     return [...(all.size > 1 ? [`${id} rests on ${all.size} assumptions`] : []), ...((f.mark === 'if') === all.size > 0 ? [] : [`${id} is marked ${f.mark} with ${all.size} assumptions`])];
   });
 }
-/** Every sentence holds a figure or names what it depends on, and a number it spells itself is a date, a distance or a word of
+/** Every sentence has a figure or names what it depends on, and a number it spells itself is a date, a distance or a word of
  *  its source. */
 export function bare(book: Book): string[] {
   return book.sentences().flatMap(({ line, where }) => {
@@ -168,7 +168,7 @@ const unlisted = (book: Book): string[] =>
 const taken = (book: Book, day: string | null, grounds: Ground[] = []) => caseFile({ site: book.site as ReferenceSite, book, made: '2026-01-01', edition: '1', day, questions: [], preview: null, grounds });
 const slugs = (page: string, kind: string) => new Set([...page.matchAll(new RegExp(` id="${kind}-([^"]+)"`, 'g'))].map((m) => m[1]));
 const kept = (page: string) => JSON.parse(page.slice(page.indexOf('id="case">') + 10, page.lastIndexOf('</script><script>'))) as { tables: Record<string, Table>; chain?: Chain };
-/** What a file as of a day holds that came out later or stands on a page without a date. */
+/** What a file as of a day holds that came out later or is based on a page without a date. */
 export function early(book: Book, day: string): string[] {
   const page = taken(book, day);
   const figures = slugs(page, 'f');
@@ -305,7 +305,7 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   const slyFile = caseFile({ site: { ...(slyly.site as ReferenceSite), name: sly }, book: slyly, made: '2026-01-01', edition: '1', day: null, questions: [{ id: 'q', subject: 'made-up', figure: 'near', address: '#/', about: sly, words: sly, at: '2026-01-01T00:00:00Z' }], preview: null, grounds: [] });
   check('a name is a word and never markup in a case taken away', !slyFile.includes('<img') && broken(slyFile).length === 0 && kept(slyFile).tables.pits.rows[0].name === sly, broken(slyFile).join(' | '));
 
-  // Any good, any country, and a good made in each: every page stands on the tables only.
+  // Any good, any country, and a good made in each: every page is based on the tables only.
   const made_: Ask[] = ['bra', 'usa', 'ind', 'ken', 'isl', 'chn', 'fji'].flatMap((country) => goodsHeld.map((g) => ({ country, make: g.id })));
   const faults = [...pages, ...made_].flatMap((ask) => {
     try {

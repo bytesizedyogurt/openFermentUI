@@ -173,8 +173,8 @@ def _no_estimates(found: Found, data: Path) -> None:
 
 async def _write(found: Found, asked: ProjectCreate) -> str:
     async with db.session() as s:
-        # A database the migrations have yet to bring to the newest schema
-        # holds no table, or an older one, for these rows: say so.
+        # A database the migrations have yet to bring to the newest schema has
+        # no table, or an older one, for these rows: say so.
         at, head = await _revision(s), migrate.head()
         if at != head:
             raise ImportRefused(f"the database is at revision {at or 'none'} of {head}. Run: pnpm db:migrate")

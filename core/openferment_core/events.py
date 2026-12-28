@@ -39,7 +39,7 @@ from . import projects
 
 TYPES = ("job.queued", "job.running", "job.done", "job.failed", "tool.call", "tool.result", "artifact.kept",
          "turn.started", "turn.delta", "turn.plan", "turn.decline")
-# The newest events kept for a page that reconnects, across every project.
+# The newest events saved for a page that reconnects, across every project.
 KEPT = 2000
 # A page that reads nothing for this long is sent a comment, so a proxy keeps the stream open.
 HEARTBEAT_S = 15.0
@@ -92,7 +92,7 @@ def publish(type_: str, data: dict[str, Any], *, project: str | None = None) -> 
 
 
 def newest() -> int:
-    """The id of the newest event this process holds, in any project; 0 when it holds none."""
+    """The id of the newest event this process holds, in any project; 0 when it has none."""
     with _lock:
         return _kept[-1].id if _kept else 0
 
@@ -123,11 +123,11 @@ def sse(event: Event) -> str:
 
 async def stream(project: str, after: int | None = None, *, heartbeat_s: float | None = None,
                  until: Any = None) -> AsyncIterator[str]:
-    """The project's events as server-sent events: first those kept since `after` (none when
-    `after` is None), then each as it happens, a comment when nothing has for `heartbeat_s`
-    (HEARTBEAT_S). It waits on the event loop and holds no thread, so every page may keep one
-    open. It ends when the page has fallen BEHIND, and when `until` (a callable, for a test)
-    returns true. An event said while the stream opens is sent once."""
+    """The project's events as server-sent events: first those kept since `after` (none when `after`
+    is None), then each as it happens, a comment when nothing has for `heartbeat_s` (HEARTBEAT_S).
+    It waits on the event loop and has no thread, so every page may keep one open. It ends when
+    the page has fallen BEHIND, and when `until` (a callable, for a test) returns true. An event
+    said while the stream opens is sent once."""
     beat = heartbeat_s or HEARTBEAT_S
     last = newest() if after is None else after
     with reader(project) as inbox:

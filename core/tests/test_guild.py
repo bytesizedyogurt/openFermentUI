@@ -1,13 +1,11 @@
 """guild.py — the competence ledger and its rules.
 
-Every rule that keeps a bad write off the ledger has a test that presents
-that write and reads the refusal's rule. Then what a good write leaves behind:
-the entry as sent, stamped by the service, kept whole in its row; a
-withdrawal that keeps the entry; a dry run that writes nothing; writers at
-once on separate connections, every one landing; and the four endpoints,
-which answer with the same rules over HTTP. The skills are the frozen
-projection conftest.py points Guild at. Every test runs in its own
-rolled-back transaction, in the test project.
+Every rule that keeps a bad write off the ledger has a test that presents that write and
+reads the refusal's rule. Then what a good write leaves behind: the entry as sent, stamped by
+the service, saved whole in its row; a withdrawal that keeps the entry; a dry run that writes
+nothing; writers at once on separate connections, every one landing; and the four endpoints,
+which answer with the same rules over HTTP. The skills are the frozen projection conftest.py
+points Guild at. Every test runs in its own rolled-back transaction, in the test project.
 """
 from __future__ import annotations
 
@@ -133,7 +131,7 @@ def test_an_add_that_carries_a_change_keeps_the_change_and_its_time():
     assert guild.write_person(earlier).title == "Principal"
     later = added_and_changed.model_copy(update={"title": "Head", "updatedAt": "2026-06-02T09:20:00.000Z"})
     assert guild.write_person(later).title == "Head"
-    # An add that names no change, or a change by someone who is not a lead, keeps no change.
+    # An add that names no change, or a change by someone who is not a lead, has no change.
     plain = guild.write_person(person("p-bea", "Bea Mukamana"))
     assert plain.updatedBy is None and plain.updatedAt is None
     by_member = guild.write_person(person("p-cal", "Cal Nkusi", updatedBy="p-patrick", updatedAt="2026-06-02T09:00:00.000Z"))
@@ -503,7 +501,7 @@ def test_a_lapsed_cosigner_does_not_hold_the_skill():
         guild.write_evidence(entry(f"e-old-s{i}", "p-grace", kind="supervised", raw="Beside them", at=long_ago))
     guild.write_evidence(entry("e-old-w", "p-grace", kind="witnessed", at=long_ago))
     why = refused("authority", guild.write_evidence, run("e-run-0001", "p-patrick", "supervised", observer="p-grace"))
-    assert "does not hold" in why
+    assert "is not qualified" in why
 
 
 def test_a_run_names_its_step_and_the_step_needs_the_skill():

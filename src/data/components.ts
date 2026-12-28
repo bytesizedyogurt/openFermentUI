@@ -12,7 +12,7 @@
 // word learnable instead of hostile.
 //
 // Attribution tags survive the reversal unchanged. Naming the surface you are
-// standing on and naming the component that did a particular piece of work are
+// based on and naming the component that did a particular piece of work are
 // different jobs, and `ComponentTag` still does the second one.
 import type { ComponentName } from '@/components/ComponentTag';
 

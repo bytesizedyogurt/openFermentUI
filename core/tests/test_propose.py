@@ -195,7 +195,7 @@ def test_a_secreted_protein_proposes_clarify_uf_and_chromatography_keyed_on_pi(s
     capture = p.reasons[2]
     assert "carries no pH" in capture.words and "mode waits" in capture.words
     assert p.train.units[2].params == {}
-    # The isoelectric point read is the library's own, kept as the artifact.
+    # The isoelectric point read is the library's own, saved as the artifact.
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
 
     assert protparam.output_of(pp).isoelectricPoint == ProteinAnalysis(INSULIN_B).isoelectric_point()
@@ -296,7 +296,7 @@ def test_an_inlet_names_a_kept_simulation_or_a_runs_stream(store, seed, worker, 
     assert pureos.validate(p.train) == []
     other = _kept(store, "00000000000000aa", "fermos.simulation", {"family": "batch_v1", "product": "glycerol"})
     fit = _kept(store, "00000000000000bb", "kinetic_fit", {})
-    for ref, words in (("not-an-id", "is neither"), ("abcdefabcdefabcd", "no kept artifact"),
+    for ref, words in (("not-an-id", "is neither"), ("abcdefabcdefabcd", "no saved artifact"),
                        (other.id, "makes glycerol"), (run.id, "name the stream"), (f"{run.id}/mash", "no stream mash"),
                        (f"{sim.id}/beer", "by its id alone"), (fit.id, "kinetic_fit artifact")):
         with pytest.raises(pureos.ProposeRefused, match=words):

@@ -212,20 +212,20 @@ def _size(n: int) -> str:
 
 
 def https_address(url: str) -> str:
-    """`url` as a fetch by address takes it, its spaces trimmed: an https
-    address naming a host, with no user name or password in it (the record
-    keeps the address as its source). Refused in words otherwise."""
+    """`url` as a fetch by address takes it, its spaces trimmed: an https address naming a
+    host, with no user name or password in it (the record stores the address as its
+    source). Refused with a message otherwise."""
     asked = url.strip()
     try:
         parsed = httpx.URL(asked)
     except httpx.InvalidURL as e:
         raise AddressRefused(f"{asked!r} is not an address: {e}") from None
     if parsed.scheme != "https" or not parsed.host:
-        raise AddressRefused(f"{asked or 'an empty address'} is not an https address; a file is fetched from an "
-                             "https address alone")
+        raise AddressRefused(f"{asked or 'an empty address'} is not an https address; only https "
+                             "addresses are allowed")
     if parsed.userinfo:
-        raise AddressRefused(f"the address names a user or a password; a file is fetched from an address that names "
-                             f"neither, since the record keeps the address as its source ({parsed.host})")
+        raise AddressRefused(f"the address names a user or a password; remove them, because the "
+                             f"record saves the address as its source ({parsed.host})")
     return asked
 
 
@@ -290,12 +290,11 @@ def refused_class(address: IPAddress) -> str | None:
 
 
 def public_addresses(url: httpx.URL, resolve: Resolve) -> tuple[str, ...]:
-    """The addresses a fetch of `url` may connect to: its host read as an
-    address when it names one by its digits, else every address its name
-    resolves to, each a public one. Refused in words (AddressRefused) when
-    any is loopback, private, link-local, multicast, reserved, unspecified or
-    otherwise outside the public internet; HostFailed when the name resolves
-    to nothing."""
+    """The addresses a fetch of `url` may connect to: its host read as an address when it
+    names one by its digits, else every address its name resolves to, each a public one.
+    Refused with a message (AddressRefused) when any is loopback, private, link-local,
+    multicast, reserved, unspecified or otherwise outside the public internet;
+    HostFailed when the name resolves to nothing."""
     host = url.raw_host.decode("ascii")
     literal = _literal(host)
     if literal is not None:
@@ -404,12 +403,11 @@ def _redirect(at: str, following: httpx.URL) -> str:
     """The address a redirect from `at` names, held to the rules the first address is held
     to; refused with a message otherwise."""
     if following.scheme != "https" or not following.host:
-        raise AddressRefused(f"{at} redirected to {following}, which is not an https address; a redirect is followed "
-                             "to another https address alone")
+        raise AddressRefused(f"{at} redirected to {following}, which is not an https address; only redirects "
+                             "to https addresses are followed")
     if following.userinfo:
-        raise AddressRefused(f"{at} redirected to an address that names a user or a password ({following.host}); a "
-                             "redirect is followed to an address that names neither, since the record keeps it as its "
-                             "source")
+        raise AddressRefused(f"{at} redirected to an address that names a user or a password ({following.host}); it "
+                             "is not followed, because the record would save that address as its source")
     return str(following)
 
 
@@ -1069,8 +1067,8 @@ def split_jats(xml: str | bytes, *, paper_id: str = "", pmcid: str | None = None
     for wrap in wraps:
         notes, marks = _footnotes(wrap)
         caption = _caption(wrap)
-        # A table given only as an image has no rows; its caption still says
-        # what it is, and is kept as the table's text.
+        # A table given only as an image has no rows; its caption still says what
+        # it is, and is saved as the table's text.
         lines = _table_rows(wrap, marks) or ([caption] if caption else [])
         if lines:
             n += 1
@@ -1161,9 +1159,9 @@ def fetch_pdf(url: str) -> bytes:
 
 
 def _report_licence(texts: list[str], source_url: str) -> FetchLicense:
-    """The report's own availability sentence, its words as extracted with
-    each run of white space read as one space, or `NO_LICENCE` when it holds
-    none. The href is the report's record on OSTI."""
+    """The report's own availability sentence, its words as extracted with each run of
+    white space read as one space, or `NO_LICENCE` when it has none. The href is the
+    report's record on OSTI."""
     osti_id = _last_segment(source_url)
     href = f"https://www.osti.gov/biblio/{osti_id}" if osti_id.isdigit() else (source_url or None)
     for pattern in _AVAILABILITY:
@@ -1251,13 +1249,12 @@ def split_sgd(text: str, *, paper_id: str = "") -> FetchResult:
     """An SGD strain entry's JSON → a FetchResult whose sections are the
     database's own words.
 
-    'abstract' is the entry's description and then its paragraph, a line
-    each; then `s1`, `s2`, … are its genotype and the references its
-    paragraph cites, one citation a line, each when the entry has it. Markup
-    is removed (`_html_words`) and nothing SGD did not write is added: the
-    assembly's figures, the links and the contigs are left out, because none
-    of them is a sentence. The licence is `SGD_LICENCE`. JSON that does not
-    parse, or an entry that holds none of these, is returned as
+    'abstract' is the entry's description and then its paragraph, a line each; then
+    `s1`, `s2`, … are its genotype and the references its paragraph cites, one citation
+    a line, each when the entry has it. Markup is removed (`_html_words`) and nothing
+    SGD did not write is added: the assembly's figures, the links and the contigs are
+    left out, because none of them is a sentence. The licence is `SGD_LICENCE`. JSON
+    that does not parse, or an entry that has none of these, is returned as
     `failed:parse` with the reason, never raised.
     """
     now = datetime.now(timezone.utc).isoformat()
@@ -1305,7 +1302,7 @@ def split_sgd(text: str, *, paper_id: str = "") -> FetchResult:
 
 @dataclass
 class Citation:
-    """What a source says of itself: enough for the kit's citation line."""
+    """What a source says about itself: enough for the kit's citation line."""
 
     title: str = ""
     authors: list[str] = field(default_factory=list)

@@ -185,7 +185,7 @@ def test_a_paper_with_no_full_text_is_refused_before_any_call(monkeypatch):
     monkeypatch.setattr(extract, "call_model", call)
     with pytest.raises(extract.NothingToAnchor) as caught:
         extract.extract_paper("NOPE")
-    assert "holds no document NOPE" in str(caught.value)
+    assert "has no document NOPE" in str(caught.value)
     assert call.calls == []
 
 
@@ -202,7 +202,7 @@ def test_a_truncated_response_is_refused_and_not_cached(monkeypatch):
     monkeypatch.setattr(extract, "call_model", stub_call({"candidates": [], "truncated": True}))
     with pytest.raises(extract.ExtractTruncated) as caught:
         extract.extract_paper("X1")
-    assert "nothing cached" in str(caught.value)
+    assert "nothing was saved or cached" in str(caught.value)
     assert extract.cached("X1") is None
     # The next attempt is a real call, not a cache hit.
     call = stub_call(GOOD_AND_BAD)
@@ -237,7 +237,7 @@ def client():
 def test_extract_endpoint_refuses_a_document_the_project_does_not_hold(client):
     r = client.post("/api/intake/T5/extract")
     assert r.status_code == 422
-    assert "holds no document T5" in r.json()["detail"]
+    assert "has no document T5" in r.json()["detail"]
 
 
 def test_extract_endpoint_returns_the_anchored_candidates(client, monkeypatch):

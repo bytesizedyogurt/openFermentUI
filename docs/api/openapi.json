@@ -2514,7 +2514,7 @@
         "type": "object"
       },
       "CheckpointQuestion": {
-        "description": "One question of a lesson's checkpoint: a multiple-choice question names\nits options and the one that answers it (`answerIndex`, from 0); a\nnumeric one holds its answer.",
+        "description": "One question of a lesson's checkpoint: a multiple-choice question names its options\nand the one that answers it (`answerIndex`, from 0); a numeric one has its answer.",
         "properties": {
           "answer": {
             "anyOf": [
@@ -3258,7 +3258,7 @@
         "type": "object"
       },
       "ContextRecord": {
-        "description": "Something that stands round a plant, as a person keeps it from a\nsource they name: its site, a district, a city, a watershed, the weather,\na region. `standing` is the person's word: `verified` when they checked\nit is this plant's, `assumed` when a study takes it for one. A person\nalone keeps one, and no run reads one.",
+        "description": "Something that is around a plant, as a person keeps it from a source they name: its\nsite, a district, a city, a watershed, the weather, a region. `standing` is the\nperson's word: `verified` when they checked it is this plant's, `assumed` when a\nstudy takes it for one. A person alone keeps one, and no run reads one.",
         "properties": {
           "at": {
             "title": "At",
@@ -3422,7 +3422,7 @@
         "type": "object"
       },
       "ContextRef": {
-        "description": "One thing pointed at, as the record states it: a value with its unit,\nor a unit, a stream or an area, which holds no value of its own.\n`target` is the unit or the stream it stands on.",
+        "description": "One thing pointed at, as the record states it: a value with its unit, or a unit, a\nstream or an area, which has no value of its own. `target` is the unit or the stream\nit is based on.",
         "properties": {
           "label": {
             "title": "Label",
@@ -3803,7 +3803,7 @@
       },
       "DepositionObservation": {
         "additionalProperties": true,
-        "description": "Something the operator reported that fits no measure (one of a\ndeposition's `observations`): the words kept as they were said,\nand a structured reading of them, None until a person adds one.",
+        "description": "Something the operator reported that fits no measure (one of a deposition's\n`observations`): the words saved as they were said, and a structured reading of\nthem, None until a person adds one.",
         "properties": {
           "at": {
             "title": "At",
@@ -6372,7 +6372,7 @@
         "type": "object"
       },
       "FlowsheetInput": {
-        "description": "One input a shelf flowsheet takes. It names the ontology fields whose\nrecords bind it; with none, a named person's assumption or a stated\nconvention sets it. The file of the flowsheet holds no value for it.",
+        "description": "One input a shelf flowsheet takes. It names the ontology fields whose records bind\nit; with none, a named person's assumption or a stated convention sets it. The file\nof the flowsheet has no value for it.",
         "properties": {
           "dimension": {
             "title": "Dimension",
@@ -7886,7 +7886,7 @@
         "type": "object"
       },
       "KeptTrain": {
-        "description": "A train a model built with `pureos_build` or `pureos_write`, kept by the service\nwith who made it and when: the train as data. Its runs are `pureos.train_run`\nartifacts, found by the train's id.",
+        "description": "A train a model built with `pureos_build` or `pureos_write`, saved by the service\nwith who made it and when: the train as data. Its runs are `pureos.train_run`\nartifacts, found by the train's id.",
         "properties": {
           "agent": {
             "const": "model",
@@ -9340,7 +9340,7 @@
       },
       "MeasuredEvidence": {
         "additionalProperties": true,
-        "description": "A measured value a reconciliation released (the browser's\n`MeasuredEvidence`, src/lib/studies.ts): evidence about the run that\nproduced it, kept with its conditions and the run's deviations, and\nlinked to the prediction it tests.",
+        "description": "A measured value a reconciliation released (the browser's `MeasuredEvidence`,\nsrc/lib/studies.ts): evidence about the run that produced it, saved with its\nconditions and the run's deviations, and linked to the prediction it tests.",
         "properties": {
           "at": {
             "title": "At",
@@ -11003,7 +11003,7 @@
         "type": "object"
       },
       "Pin": {
-        "description": "Something a person kept from a flowsheet's sheet: a `pin` (what was\npointed at, with the question it answers and a note) or a `view` (how the\nsheet was looked at: its lens, its area, its grouping, its utility loop,\nits camera). It names things by ref and copies no value: opening one reads\nthe record again. `excerpt` holds words kept from an answer, whose turn it\nnames.",
+        "description": "Something a person saved from a flowsheet's sheet: a `pin` (what was pointed at,\nwith the question it answers and a note) or a `view` (how the sheet was looked at:\nits lens, its area, its grouping, its utility loop, its camera). It names things by\nref and copies no value: opening one reads the record again. `excerpt` holds words\nsaved from an answer, whose turn it names.",
         "properties": {
           "area": {
             "anyOf": [
@@ -11261,7 +11261,7 @@
         "type": "object"
       },
       "PinCamera": {
-        "description": "Where a sheet was looked at from: its offset and its scale, the size of\nthe drawing they were taken over (`of`, which a window of another shape\nchanges), whether the drawing was fitted `whole`, and the part of it in\nsight between the panels (`box`), which a canvas of another size shows\nagain. A camera kept before `box` was has none.",
+        "description": "Where a sheet was looked at from: its offset and its scale, the size of the drawing\nthey were taken over (`of`, which a window of another shape changes), whether the\ndrawing was fitted `whole`, and the part of it in sight between the panels (`box`),\nwhich a canvas of another size shows again. A camera saved before `box` was has\nnone.",
         "properties": {
           "box": {
             "anyOf": [
@@ -12256,7 +12256,7 @@
         "type": "object"
       },
       "PriorTurn": {
-        "description": "One earlier turn of the conversation a follow-up belongs to, in words:\nthe question as the person asked it, and the claims' text, the gaps and\nthe decline of the plan that answered it. The validator already held each\nof these to Rule 1; the loop drops any that still holds a number. No\nvalue or quote travels: a follow-up searches again before it cites.\n`context` is one line naming what the question pointed at on a sheet, by\nref, so \"this one\" in a later question can be read.",
+        "description": "One earlier turn of the conversation a follow-up belongs to, in words: the question\nas the person asked it, and the claims' text, the gaps and the decline of the plan\nthat answered it. The validator already held each of these to Rule 1; the loop drops\nany that still has a number. No value or quote travels: a follow-up searches again\nbefore it cites. `context` is one line naming what the question pointed at on a\nsheet, by ref, so \"this one\" in a later question can be read.",
         "properties": {
           "claims": {
             "items": {
@@ -12341,7 +12341,7 @@
         "type": "object"
       },
       "ProbeEnd": {
-        "description": "One end of a probe: what was named, and the unit or stream it stands on.",
+        "description": "One end of a probe: what was named, and the unit or stream it is based on.",
         "properties": {
           "label": {
             "title": "Label",
@@ -12399,7 +12399,7 @@
         "type": "object"
       },
       "ProbeLoop": {
-        "description": "The heating or cooling loop both ends stand on.",
+        "description": "The heating or cooling loop both ends are based on.",
         "properties": {
           "id": {
             "title": "Id",
@@ -13527,7 +13527,7 @@
         "type": "object"
       },
       "ProjectState": {
-        "description": "GET /api/state: everything the project keeps of the work done in its pages, keyed as\nthe page stores it (src/lib/projectState.ts), each row read as its kind's model. A\nrow that does not read is named in `refused` with why, and every other row is served\nalongside it.",
+        "description": "GET /api/state: everything the project stores of the work done in its pages, keyed\nas the page stores it (src/lib/projectState.ts), each row read as its kind's model.\nA row that does not read is named in `refused` with why, and every other row is\nserved alongside it.",
         "properties": {
           "contexts": {
             "items": {
@@ -14084,7 +14084,7 @@
         "type": "object"
       },
       "ProtocolVersion": {
-        "description": "One version of a protocol, kept as it was kept: its base batch, its materials,\nequipment and safety notes, its steps, the minutes a run takes and what it depends\non. The service writes who kept it (`by`) and when (`at`, ISO 8601 in UTC) over what\na version sends.",
+        "description": "One version of a protocol, saved as it was kept: its base batch, its materials,\nequipment and safety notes, its steps, the minutes a run takes and what it depends\non. The service writes who kept it (`by`) and when (`at`, ISO 8601 in UTC) over what\na version sends.",
         "properties": {
           "at": {
             "default": "",
@@ -14276,7 +14276,7 @@
       },
       "Reconciliation": {
         "additionalProperties": true,
-        "description": "A deposition's readings set alongside the runbook's predictions (a deposition's\n`reconciliation`), made once and kept as it was made.",
+        "description": "A deposition's readings set alongside the runbook's predictions (a deposition's\n`reconciliation`), made once and saved as it was made.",
         "properties": {
           "at": {
             "title": "At",
@@ -15689,7 +15689,7 @@
         "type": "object"
       },
       "SFFLibraryEntry": {
-        "description": "One of the toolkit's reference flowsheets at the pinned commit\n(GET /api/flowsheets/library): what the manifest says of it, and whether\nthis machine has fetched it.",
+        "description": "One of the toolkit's reference flowsheets at the pinned commit (GET\n/api/flowsheets/library): what the manifest says about it, and whether this machine\nhas fetched it.",
         "properties": {
           "bytes": {
             "title": "Bytes",
@@ -15838,7 +15838,7 @@
         "type": "object"
       },
       "SFFUrlImport": {
-        "description": "POST /api/flowsheets/import-url: the public https address of an SFF\nfile to fetch and keep in the project, kept whole as the record's\nsource, query included, and the person who names it.",
+        "description": "POST /api/flowsheets/import-url: the public https address of an SFF file to fetch\nand keep in the project, saved whole as the record's source, query included, and the\nperson who names it.",
         "properties": {
           "by": {
             "maxLength": 200,
@@ -19422,7 +19422,7 @@
         "type": "object"
       },
       "StudyPlace": {
-        "description": "GET /api/places: where one project's study stands, from the site record\na person kept in it (`ContextRecord`): the project, the record, its\ncoordinates, whether a person verified the place or assumed it, and the\nreference site it was started from, with the questions the study keeps.",
+        "description": "GET /api/places: where one project's study stands, from the site record a person\nsaved in it (`ContextRecord`): the project, the record, its coordinates, whether a\nperson verified the place or assumed it, and the reference site it was started from,\nwith the questions the study keeps.",
         "properties": {
           "at": {
             "title": "At",
@@ -20528,7 +20528,7 @@
         "type": "object"
       },
       "TraceSettable": {
-        "description": "A run parameter a scenario may set. `relation` is `input` when the traced value\ndepends on it by a verified step or it is the parameter itself, `same-unit` when it\nonly stands on the same unit or stream.",
+        "description": "A run parameter a scenario may set. `relation` is `input` when the traced value\ndepends on it by a verified step or it is the parameter itself, `same-unit` when it\nonly is based on the same unit or stream.",
         "properties": {
           "key": {
             "title": "Key",
@@ -20928,7 +20928,7 @@
         "type": "object"
       },
       "TrainFromRun": {
-        "description": "A run's train as data: every unit on the product's path whose class is\na catalogue type, in run order, each outlet routed as the run routed it;\nthe units it does not take; what it says of itself; and the refusals\nits structure meets (validate's), which a person settles in the\nBuilder.",
+        "description": "A run's train as data: every unit on the product's path whose class is a catalogue\ntype, in run order, each outlet routed as the run routed it; the units it does not\ntake; what it says about itself; and the refusals its structure meets (validate's),\nwhich a person settles in the Builder.",
         "properties": {
           "notes": {
             "items": {
@@ -22223,7 +22223,7 @@
         "type": "object"
       },
       "TurnContext": {
-        "description": "What a question was pointing at, resolved from the service's own record and kept\nwith its turn. `trace` and `probe` are the ones that resolved; `unresolved` says\nwhat did not.",
+        "description": "What a question was pointing at, resolved from the service's own record and saved\nwith its turn. `trace` and `probe` are the ones that resolved; `unresolved` says\nwhat did not.",
         "properties": {
           "flowsheetId": {
             "title": "Flowsheetid",
@@ -22311,7 +22311,7 @@
         "type": "object"
       },
       "UnitBasis": {
-        "description": "What the unit alongside an input depends on. `file`: the record's file writes it\nalongside the value. `engine`: the engine's own source states what it counts the\ninput in, and `evidence` is the phrase that says so with the file it is in, while a\nrecord the engine wrote holds a bare number. `open`: the engine's own words leave\nthe unit unsettled, so none is given and `words` say why. `noun` stands where a unit\nwould for a number that has none: `of the tray spacing`, `shells`.",
+        "description": "What the unit alongside an input depends on. `file`: the record's file writes it\nalongside the value. `engine`: the engine's own source states what it counts the\ninput in, and `evidence` is the phrase that says so with the file it is in, while a\nrecord the engine wrote has a bare number. `open`: the engine's own words leave the\nunit unsettled, so none is given and `words` say why. `noun` is where a unit would\nfor a number that has none: `of the tray spacing`, `shells`.",
         "properties": {
           "evidence": {
             "anyOf": [
@@ -23132,7 +23132,7 @@
         "type": "object"
       },
       "ValueLimits": {
-        "description": "What a value has to be to be one of the input's at all, in the parameter's own unit:\nwhat its engine refuses, and what the quantity's meaning rules out. A value outside\nis refused before anything runs, and one a record kept is named where it is read. A\nspec's `min` and `max` are its customary bounds, and a value past those is flagged\nand runs. `words` finish “it has to be …”, and `why` says what makes it so.\n`customary` is a range the engine's own source gives and holds no value to, with the\nreason.",
+        "description": "What a value has to be to be one of the input's at all, in the parameter's own unit:\nwhat its engine refuses, and what the quantity's meaning rules out. A value outside\nis refused before anything runs, and one a record kept is named where it is read. A\nspec's `min` and `max` are its customary bounds, and a value past those is flagged\nand runs. `words` finish “it has to be …”, and `why` says what makes it so.\n`customary` is a range the engine's own source gives and has no value to, with the\nreason.",
         "properties": {
           "above": {
             "anyOf": [
@@ -24263,7 +24263,7 @@
   "paths": {
     "/api/ask": {
       "post": {
-        "description": "One question in, one AnswerPlan out: the bounded loop of tools, kept as a turn of its conversation.\n\nEvery failure below returns a plan with `declined` set rather than an HTTP\nerror, because a declined plan is a thing the UI already knows how to\nrender honestly and a 500 is a thing it can only apologise for. The one\nexception is the service being unreachable, which the browser detects\nitself — there is no response to put a reason in.",
+        "description": "One question in, one AnswerPlan out: the bounded loop of tools, saved as a turn of its conversation.\n\nEvery failure below returns a plan with `declined` set rather than an HTTP\nerror, because a declined plan is a thing the UI already knows how to\nrender honestly and a 500 is a thing it can only apologise for. The one\nexception is the service being unreachable, which the browser detects\nitself — there is no response to put a reason in.",
         "operationId": "ask_api_ask_post",
         "parameters": [
           {
@@ -24403,7 +24403,7 @@
     },
     "/api/audit": {
       "get": {
-        "description": "The project's newest `limit` rows of its audit log, newest last: `limit` is held to 1 to 500\n(200 by default), a larger one read as 500. `action`, `target` and `who` narrow the rows to\nthose that name each one given exactly as the row names it, the newest `limit` of them served,\nso a write of any age is found by what it was:\n`?action=catalogue_write&target=skill/<id>&who=<name>/<version>` reads the rows of one\ncatalogue entry an assistant kept. Each row has its `id`, the id the answer of the write that\nmade it names in `auditIds`, and leaves its null fields out, as an answer over MCP leaves them\nout: a row with no target, ask or effort holds no such key. `at` is ISO 8601 in UTC\n(`2026-11-04T09:00:00.123456+00:00`), as a catalogue entry's `at` is; `agent` is `model` for a\nmodel's or an assistant's write and `person` for a named person's, and `who` names it (an MCP\nclient by its `<name>/<version>`). A row of the model's lane names the interface its write\ncame in by in `detail.via`: `postdoc` for Postdoc's loop, with the `effort` its model ran at\nand, from an ask, its `askId`; `mcp` for the MCP server in its own process and `http` for the\ntool interface's assistant header, with no effort and no ask.",
+        "description": "The project's newest `limit` rows of its audit log, newest last: `limit` is held to 1 to 500 (200 by\ndefault), a larger one read as 500. `action`, `target` and `who` narrow the rows to those that name\neach one given exactly as the row names it, the newest `limit` of them served, so a write of any age\nis found by what it was: `?action=catalogue_write&target=skill/<id>&who=<name>/<version>` reads the\nrows of one catalogue entry an assistant kept. Each row has its `id`, the id the answer of the write\nthat made it names in `auditIds`, and leaves its null fields out, as an answer over MCP leaves them\nout: a row with no target, ask or effort has no such key. `at` is ISO 8601 in UTC\n(`2026-11-04T09:00:00.123456+00:00`), as a catalogue entry's `at` is; `agent` is `model` for a model's\nor an assistant's write and `person` for a named person's, and `who` names it (an MCP client by its\n`<name>/<version>`). A row of the model's lane names the interface its write came in by in\n`detail.via`: `postdoc` for Postdoc's loop, with the `effort` its model ran at and, from an ask, its\n`askId`; `mcp` for the MCP server in its own process and `http` for the tool interface's assistant\nheader, with no effort and no ask.",
         "operationId": "audit_read_api_audit_get",
         "parameters": [
           {
@@ -24513,7 +24513,7 @@
     },
     "/api/biorepo/artifacts": {
       "get": {
-        "description": "Every value this service computed and kept, newest first; with `?tool=` (repeated for\nseveral), those of the tools named only, read by the table's tool column (the reference page\nlists the runs a person kept from the shelf's retired reference entries so).",
+        "description": "Every value this service computed and kept, newest first; with `?tool=` (repeated for several), those\nof the tools named only, read by the table's tool column (the reference page lists the runs a person\nsaved from the shelf's retired reference entries so).",
         "operationId": "artifacts_list_api_biorepo_artifacts_get",
         "parameters": [
           {
@@ -24658,7 +24658,7 @@
     },
     "/api/biorepo/artifacts/{artifact_id}/checks": {
       "get": {
-        "description": "A run's checks against its package's own test (`proforma.checks_of`, ADR-013): each of the\ntest's values alongside what the run computed, with whether it holds within the test's\ntolerance. A library plant's run and a run kept from a retired reference entry have them; a\nProforma scenario's run, and a run of a plant whose package test asserts no values, answer an\nempty list. A read: it computes nothing and starts no simulator.",
+        "description": "A run's checks against its package's own test (`proforma.checks_of`, ADR-013): each of the test's\nvalues alongside what the run computed, with whether it holds within the test's tolerance. A library\nplant's run and a run saved from a retired reference entry have them; a Proforma scenario's run, and a\nrun of a plant whose package test asserts no values, answer an empty list. A read: it computes nothing\nand starts no simulator.",
         "operationId": "artifacts_checks_api_biorepo_artifacts__artifact_id__checks_get",
         "parameters": [
           {
@@ -24820,7 +24820,7 @@
     },
     "/api/biorepo/artifacts/{artifact_id}/tables": {
       "get": {
-        "description": "A run's tables as every reader reads them (`proforma.tables_of`): the\nflowsheet it ran, what made the tables, the base case's TEA, streams,\nunits and utility duties, its diagram or the words for why it has none,\nand its units in run order. A run kept before runs carried their tables\nreads with empty ones. A read: it computes nothing and starts no\nsimulator.",
+        "description": "A run's tables as every reader reads them (`proforma.tables_of`): the flowsheet it ran, what made the\ntables, the base case's TEA, streams, units and utility duties, its diagram or the words for why it\nhas none, and its units in run order. A run saved before runs carried their tables reads with empty\nones. A read: it computes nothing and starts no simulator.",
         "operationId": "artifacts_tables_api_biorepo_artifacts__artifact_id__tables_get",
         "parameters": [
           {
@@ -25160,7 +25160,7 @@
         "x-openferment-scope": "project"
       },
       "post": {
-        "description": "One entry kept in the open project's catalogue of `kind`, in the name of\n`by`, as a person's keep (`agent: person`), audited as `keep_catalogue`\nunder the module that reads the kind; an entry already held under its id\nis replaced, whoever kept it. The entry names its kind, the\ncatalogue's own: the catalogues screen sends an entry as the catalogue\nanswers one. 422 in words for an entry the kind does not take, for an\nentry of another kind, and for a keep that names nobody (`by` empty).",
+        "description": "One entry saved in the open project's catalogue of `kind`, in the name of `by`, as a person's keep\n(`agent: person`), audited as `keep_catalogue` under the module that reads the kind; an entry already\nheld under its id is replaced, whoever kept it. The entry names its kind, the catalogue's own: the\ncatalogues screen sends an entry as the catalogue answers one. 422 with a message for an entry the\nkind does not take, for an entry of another kind, and for a keep that names nobody (`by` empty).",
         "operationId": "catalogue_keep_api_catalogues__kind__post",
         "parameters": [
           {
@@ -25777,7 +25777,7 @@
     },
     "/api/engines/{name}/run": {
       "post": {
-        "description": "One of an engine's things run with the values a person or a model sets,\nkept as a runs row; a refused run is kept as a receipt and 422 in words.\nAn engine that answers outside its contract keeps no run and is 503.",
+        "description": "One of an engine's things run with the values a person or a model sets, saved as a runs row; a refused\nrun is saved as a receipt and 422 with a message. An engine that answers outside its contract has no\nrun and is 503.",
         "operationId": "engine_run_api_engines__name__run_post",
         "parameters": [
           {
@@ -25949,7 +25949,7 @@
     },
     "/api/fermos/bind": {
       "get": {
-        "description": "A family's parameters bound for a strain, product and sugar (`FermosBinding`): each from the fit a person chose (`?fit=`), the\nrecords of the evidence pool through the aggregate gate, a saved simulation (`?startFrom=simulation:<id>`), or the spec's\nconvention, with its source; what waits, each named with the field that would bind it; and notes saying what bound from where.\n`?inputs=` (a JSON list of the values a person sets on `fermos:family:<family>`, each a typed quantity with its origin, as the\nsimulation would carry them) lays them on, so `waiting` is what Simulate would refuse for. Starts no integration and keeps\nnothing. 404 for a family no one declared; 422 in words for a fit or simulation not on file, a fit of another family, a sugar or\nid that is not one, or a value set that cannot stand.",
+        "description": "A family's parameters bound for a strain, product and sugar (`FermosBinding`): each from the fit a person chose (`?fit=`), the\nrecords of the evidence pool through the aggregate gate, a saved simulation (`?startFrom=simulation:<id>`), or the spec's\nconvention, with its source; what waits, each named with the field that would bind it; and notes saying what bound from where.\n`?inputs=` (a JSON list of the values a person sets on `fermos:family:<family>`, each a typed quantity with its origin, as the\nsimulation would carry them) lays them on, so `waiting` is what Simulate would refuse for. Starts no integration and saves\nnothing. 404 for a family no one declared; 422 with a message for a fit or simulation not on file, a fit of another family, a\nsugar or id that is not one, or a value set that cannot stand.",
         "operationId": "fermos_bind_api_fermos_bind_get",
         "parameters": [
           {
@@ -26172,7 +26172,7 @@
     },
     "/api/fermos/families/{family_id}": {
       "get": {
-        "description": "One model family by id; 404 in words for none.",
+        "description": "One model family by id; 404 with a message for none.",
         "operationId": "fermos_family_api_fermos_families__family_id__get",
         "parameters": [
           {
@@ -26311,7 +26311,7 @@
     },
     "/api/fermos/fits": {
       "get": {
-        "description": "The kinetic fits, forecasts and simulations fermOS keeps (a\nsimulation among them), newest first, each with what it can\nfeed a shelf flowsheet's titre, yield and productivity and why not. A person picks one on the scenario page;\na read: it keeps nothing. A flowsheet a scenario cannot run is a 422.",
+        "description": "The kinetic fits, forecasts and simulations fermOS keeps (a simulation among them), newest first, each with\nwhat it can feed a shelf flowsheet's titre, yield and productivity and why not. A person picks one on the\nscenario page; a read: it saves nothing. A flowsheet a scenario cannot run is a 422.",
         "operationId": "fermos_fits_api_fermos_fits_get",
         "parameters": [
           {
@@ -26384,7 +26384,7 @@
     },
     "/api/fermos/forecast": {
       "post": {
-        "description": "A band for the next run from a fit, from the fitted run's own start values and length or the\nones the request sets, each a typed quantity with its origin keyed as the scope\n`fermos:forecast:<fit id>` names it. A forecast of a saved fit is kept as a run of the\nkinetics engine, in the name of the request's `by`. A refusal says which parameter the run did\nnot identify, and what run would, or why a value set cannot stand.",
+        "description": "A band for the next run from a fit, from the fitted run's own start values and length or the ones the\nrequest sets, each a typed quantity with its origin keyed as the scope `fermos:forecast:<fit id>`\nnames it. A forecast of a saved fit is saved as a run of the kinetics engine, in the name of the\nrequest's `by`. A refusal says which parameter the run did not identify, and what run would, or why a\nvalue set cannot stand.",
         "operationId": "fermos_forecast_api_fermos_forecast_post",
         "parameters": [
           {
@@ -26454,7 +26454,7 @@
     },
     "/api/fermos/harvest": {
       "get": {
-        "description": "A saved simulation's broth at an hour (`FermosHarvest`): its own harvest hour, or `?hour=`, a person's (the hour\nthe Builder's inlet scope holds under their name; a model never sends one), read from the series the artifact\nkeeps, each state with its unit, the hour's source and how it was read. A read: nothing is integrated again and\nnothing is saved. 404 for a simulation not on file, 409 for one damaged in its row, 422 in words for an hour\noutside the simulated span, a simulation that keeps no product in the broth, and another artifact.",
+        "description": "A saved simulation's broth at an hour (`FermosHarvest`): its own harvest hour, or `?hour=`, a person's (the hour\nthe Builder's inlet scope holds under their name; a model never sends one), read from the series the artifact\nkeeps, each state with its unit, the hour's source and how it was read. A read: nothing is integrated again and\nnothing is saved. 404 for a simulation not on file, 409 for one damaged in its row, 422 with a message for an\nhour outside the simulated span, a simulation that has no product in the broth, and another artifact.",
         "operationId": "fermos_harvest_api_fermos_harvest_get",
         "parameters": [
           {
@@ -26539,7 +26539,7 @@
     },
     "/api/fermos/simulate": {
       "post": {
-        "description": "Simulate a model family (`SimulationResult`) and keep it as one\n`fermos.simulation` artifact. Each parameter resolves with its source: a\nvalue the request sets (a typed quantity with its origin: a person's\nassumption or a model's estimate by name, so the result is `assumed`, or\na deposition's reading, looked up in the project's depositions), else the\nfamily's stated convention. 422 in words for a parameter that waits\n(named with what would bind it), the light socket, a value set that\ncannot stand, a reading the lookup refuses, or a run that cannot end.",
+        "description": "Simulate a model family (`SimulationResult`) and keep it as one `fermos.simulation` artifact. Each\nparameter resolves with its source: a value the request sets (a typed quantity with its origin: a\nperson's assumption or a model's estimate by name, so the result is `assumed`, or a deposition's\nreading, looked up in the project's depositions), else the family's stated convention. 422 with a\nmessage for a parameter that waits (named with what would bind it), the light socket, a value set that\ncannot stand, a reading the lookup refuses, or a run that cannot end.",
         "operationId": "fermos_simulate_api_fermos_simulate_post",
         "parameters": [
           {
@@ -26663,7 +26663,7 @@
     },
     "/api/fermos/vessel": {
       "post": {
-        "description": "Design the vessel a simulation (or, anaerobic only, a fit) needs, in\nthe Proforma worker on BioSTEAM: one `fermos.vessel` artifact, computed\nor returned as kept for the same basis. Each value the request sets is a\ntyped quantity with its origin, keyed as the design's scope names it. 422\nin words for a design that cannot be made as asked (no plant scale and no\nbatch volume, a fit asked for an aerobic design, an artifact not on file,\na value set that cannot stand, BioSTEAM's own refusal); 409 for a file\ndamaged in its row; 503 when the worker cannot answer.",
+        "description": "Design the vessel a simulation (or, anaerobic only, a fit) needs, in the Proforma worker on BioSTEAM:\none `fermos.vessel` artifact, computed or returned as saved for the same basis. Each value the request\nsets is a typed quantity with its origin, keyed as the design's scope names it. 422 with a message for\na design that cannot be made as asked (no plant scale and no batch volume, a fit asked for an aerobic\ndesign, an artifact not on file, a value set that cannot stand, BioSTEAM's own refusal); 409 for a\nfile damaged in its row; 503 when the worker cannot answer.",
         "operationId": "fermos_vessel_api_fermos_vessel_post",
         "parameters": [
           {
@@ -26733,7 +26733,7 @@
     },
     "/api/fermos/vessel/specs": {
       "get": {
-        "description": "The vessel scope `fermos:vessel:<simulation or fit id>` (a\n`ParamScope`): every design parameter of Appendix 2 §C with its bounds\nand their reason, and its value with its source: BioSTEAM's own default\nfor the class, read in the worker (which this starts when it is cold), the\nsimulation's harvest hour and oxygen uptake, or waiting for a named person\n(plant scale or batch volume). 404 for an artifact not on file; 422 in\nwords for one no vessel is designed for; 503 when the worker cannot\nanswer.",
+        "description": "The vessel scope `fermos:vessel:<simulation or fit id>` (a `ParamScope`): every design parameter of\nAppendix 2 §C with its bounds and their reason, and its value with its source: BioSTEAM's own default\nfor the class, read in the worker (which this starts when it is cold), the simulation's harvest hour\nand oxygen uptake, or waiting for a named person (plant scale or batch volume). 404 for an artifact\nnot on file; 422 with a message for one no vessel is designed for; 503 when the worker cannot answer.",
         "operationId": "fermos_vessel_specs_api_fermos_vessel_specs_get",
         "parameters": [
           {
@@ -26949,7 +26949,7 @@
     },
     "/api/flowsheets/export": {
       "post": {
-        "description": "A saved run's base case written as an SFF file by the toolkit in the worker, checked, drawn\nand kept with origin `run`: a shelf run, a library run or a pureOS train run. 404 for a run\nthe project does not hold; 422 for an artifact that is not a run, and for a run kept from a\nretired reference entry, whose file the library plant's run writes; 409 in the worker's words\nfor a base case that cannot be built or a file the toolkit cannot write (a train run's, while\nits schema requires a TEA year: docs/api/sff.md).",
+        "description": "A saved run's base case written as an SFF file by the toolkit in the worker, checked, drawn and saved\nwith origin `run`: a shelf run, a library run or a pureOS train run. 404 for a run the project does\nnot hold; 422 for an artifact that is not a run, and for a run saved from a retired reference entry,\nwhose file the library plant's run writes; 409 in the worker's words for a base case that cannot be\nbuilt or a file the toolkit cannot write (a train run's, while its schema requires a TEA year:\ndocs/api/sff.md).",
         "operationId": "flowsheets_export_api_flowsheets_export_post",
         "parameters": [
           {
@@ -27089,7 +27089,7 @@
     },
     "/api/flowsheets/import-url": {
       "post": {
-        "description": "An SFF file fetched from the public https address a person names, the only interface that\nfetches a flowsheet by its address, the way Intake fetches a document\n(literature/collectors.py `fetch_file`: its User-Agent, its throttle, a timeout, the network\nrefused in fixture mode). Before each request, the first and each redirect's, the host is\nresolved and every address it names must be public; the request goes to a checked address, and\nthe whole exchange is held to a deadline. The body is streamed under the size an import takes;\nthen read, checked by the toolkit in the worker, drawn and kept as an uploaded file is, its\nhash kept and the address its source (engine/sff.py `import_url`). 413 past the size; 422 for\nan address that is not https, one outside the public internet (a redirect to either included)\nand a file that is not an SFF flowsheet; 502 when the host name could not be found, the host\ncould not be reached or read in time, or it answered an error; 503 when the worker could not\ncheck the file.",
+        "description": "An SFF file fetched from the public https address a person names, the only interface that fetches a\nflowsheet by its address, the way Intake fetches a document (literature/collectors.py `fetch_file`:\nits User-Agent, its throttle, a timeout, the network refused in fixture mode). Before each request,\nthe first and each redirect's, the host is resolved and every address it names must be public; the\nrequest goes to a checked address, and the whole exchange is held to a deadline. The body is streamed\nunder the size an import takes; then read, checked by the toolkit in the worker, drawn and saved as an\nuploaded file is, its hash kept and the address its source (engine/sff.py `import_url`). 413 past the\nsize; 422 for an address that is not https, one outside the public internet (a redirect to either\nincluded) and a file that is not an SFF flowsheet; 502 when the host name could not be found, the host\ncould not be reached or read in time, or it answered an error; 503 when the worker could not check the\nfile.",
         "operationId": "flowsheets_import_url_api_flowsheets_import_url_post",
         "parameters": [
           {
@@ -27250,7 +27250,7 @@
     },
     "/api/flowsheets/library/{file_id}": {
       "post": {
-        "description": "One reference flowsheet fetched from the pinned commit (or found here),\nits hash checked, checked by the toolkit in the worker, drawn and kept in\nthe project with origin `library`.",
+        "description": "One reference flowsheet fetched from the pinned commit (or found here), its hash checked, checked by\nthe toolkit in the worker, drawn and saved in the project with origin `library`.",
         "operationId": "flowsheets_library_import_api_flowsheets_library__file_id__post",
         "parameters": [
           {
@@ -28538,7 +28538,7 @@
     },
     "/api/guild/checks/{check_id}/brief": {
       "post": {
-        "description": "One model call: what the assessor should watch, kept on the check.",
+        "description": "One model call: what the assessor should watch, saved on the check.",
         "operationId": "checks_brief_api_guild_checks__check_id__brief_post",
         "parameters": [
           {
@@ -29147,7 +29147,7 @@
     },
     "/api/intake/catalogue": {
       "post": {
-        "description": "A file of catalogue entries of one kind, JSON or CSV, taken in: every\nrow that is an entry kept with the file as its source, each audited as\n`keep_catalogue` naming the file, every other row refused with its\nreason.",
+        "description": "A file of catalogue entries of one kind, JSON or CSV, taken in: every row that is an entry saved with\nthe file as its source, each audited as `keep_catalogue` naming the file, every other row refused with\nits reason.",
         "operationId": "catalogue_intake_api_intake_catalogue_post",
         "parameters": [
           {
@@ -29641,7 +29641,7 @@
     },
     "/api/library/{plant}/preview": {
       "get": {
-        "description": "A plant of the shelf at the library's own values, drawn before any\nproject (engine/preview.py, ADR-022): its sheet, the job of each unit and\nthe sizes a layout draws. The first request begins one build in the\nbackground and answers `building` at once; the file it leaves serves every\nlater one. It keeps no row, acts in no project, and no run reads it.",
+        "description": "A plant of the shelf at the library's own values, drawn before any project (engine/preview.py,\nADR-022): its sheet, the job of each unit and the sizes a layout draws. The first request begins one\nbuild in the background and answers `building` at once; the file it leaves serves every later one. It\nhas no row, acts in no project, and no run reads it.",
         "operationId": "library_preview_api_library__plant__preview_get",
         "parameters": [
           {
@@ -29879,7 +29879,7 @@
     },
     "/api/library/{plant}/run": {
       "post": {
-        "description": "One engine run of a library plant or an openFerment flowsheet, built\nafresh with the values set for it, priced, read back and written as an\nSFF file, kept in the project's runs (engine/runs.py): the run, its\n`library.run` artifact and its SFF record. The run takes the biosteam\nengine's own path (engine/biosteam.py `run_plant`): a plant that takes a\nconfiguration, asked with none, runs in its default, and each value is\nchecked against the plant's parameters before the plant is built, a\nvalue refused keeping nothing (422 in words). A basis already run\nanswers from its row; values the plant refuses are kept as a receipt and\nanswered 422 in the plant's words.",
+        "description": "One engine run of a library plant or an openFerment flowsheet, built afresh with the values set for\nit, priced, read back and written as an SFF file, saved in the project's runs (engine/runs.py): the\nrun, its `library.run` artifact and its SFF record. The run takes the biosteam engine's own path\n(engine/biosteam.py `run_plant`): a plant that takes a configuration, asked with none, runs in its\ndefault, and each value is checked against the plant's parameters before the plant is built, a value\nrefused keeping nothing (422 with a message). A basis already run answers from its row; values the\nplant refuses are saved as a receipt and answered 422 in the plant's words.",
         "operationId": "library_run_api_library__plant__run_post",
         "parameters": [
           {
@@ -30231,7 +30231,7 @@
     },
     "/api/params/{scope}": {
       "get": {
-        "description": "A scope's parameters (`ParamScope`): every spec with its bounds and their reason, and its\nvalue as the service binds it now, with its source. `proforma:<scenario id>` is a scenario the\nproject keeps, or with `?flowsheet=` one not yet saved; `?host=` and `?fits=` (JSON) bind as\n`/api/proforma/bind` does. Binding only: it starts no worker, integrates nothing and keeps\nnothing. `fermos:vessel:<id>` (with `?vesselType=`) reads its class's defaults through the\nProforma worker, which a read starts when it is cold. `fermos:family:<id>` binds as GET\n/api/fermos/bind does, from `?strain=`, `?product=`, `?sugar=`, `?fit=`, `?startFrom=` and\n`?durationPreset=`. `pureos:unit:<train>:<unit>` takes the unit's catalogue type as\n`?unitType=` and reads its class's defaults through the Proforma worker as the vessel's do;\nwith no type it is a 404 in words. With `?train=` (the whole TrainSpec, JSON) the unit is the\ntrain's own, its per-component keys expanded over the train's chemicals and its records bound\nfrom the evidence pool by each parameter's field, and `pureos:unit:<train>:inlet` is the\ntrain's inlet. A `proforma:` scope on `custom_train_v1` names its vessel design and train run\n(`?vessel=`, `?trainRun=`) and serves the group Finance, read from the installed package with\nno worker. 404 for a scope no provider here knows; 422 in words for a malformed one or a\nrefused binding; 409 for an artifact the scope names that is damaged in its row, as the\nvessel's own route returns it; 503 when the worker cannot answer.",
+        "description": "A scope's parameters (`ParamScope`): every spec with its bounds and their reason, and its value as the\nservice binds it now, with its source. `proforma:<scenario id>` is a scenario the project keeps, or\nwith `?flowsheet=` one not yet saved; `?host=` and `?fits=` (JSON) bind as `/api/proforma/bind` does.\nBinding only: it starts no worker, integrates nothing and saves nothing. `fermos:vessel:<id>` (with\n`?vesselType=`) reads its class's defaults through the Proforma worker, which a read starts when it is\ncold. `fermos:family:<id>` binds as GET /api/fermos/bind does, from `?strain=`, `?product=`,\n`?sugar=`, `?fit=`, `?startFrom=` and `?durationPreset=`. `pureos:unit:<train>:<unit>` takes the\nunit's catalogue type as `?unitType=` and reads its class's defaults through the Proforma worker as\nthe vessel's do; with no type it is a 404 with a message. With `?train=` (the whole TrainSpec, JSON)\nthe unit is the train's own, its per-component keys expanded over the train's chemicals and its\nrecords bound from the evidence pool by each parameter's field, and `pureos:unit:<train>:inlet` is the\ntrain's inlet. A `proforma:` scope on `custom_train_v1` names its vessel design and train run\n(`?vessel=`, `?trainRun=`) and serves the group Finance, read from the installed package with no\nworker. 404 for a scope no provider here knows; 422 with a message for a malformed one or a refused\nbinding; 409 for an artifact the scope names that is damaged in its row, as the vessel's own route\nreturns it; 503 when the worker cannot answer.",
         "operationId": "params_scope_api_params__scope__get",
         "parameters": [
           {
@@ -30524,7 +30524,7 @@
     },
     "/api/params/{scope}/resolve": {
       "post": {
-        "description": "The values a person or a model sets laid on a scope's values (`ParamResolveResult`): each a\ntyped quantity with its origin, converted into an override of the scope the route names (in\nits parameter's unit) and laid on as an `assumption` by the person or an estimate by the model\nit names, the basis inputs those would add to a run, and every value outside its bounds in\nwords (kept, never clamped). The basis inputs are the ones a run of the scope writes for them.\nRuns nothing and keeps nothing: the service stores no override. 404, 422, 409 and 503 as the\nGET answers them; a `fermos:vessel:` scope may start the worker as the GET may.",
+        "description": "The values a person or a model sets laid on a scope's values (`ParamResolveResult`): each a typed\nquantity with its origin, converted into an override of the scope the route names (in its parameter's\nunit) and laid on as an `assumption` by the person or an estimate by the model it names, the basis\ninputs those would add to a run, and every value outside its bounds in words (kept, never clamped).\nThe basis inputs are the ones a run of the scope writes for them. Runs nothing and saves nothing: the\nservice stores no override. 404, 422, 409 and 503 as the GET answers them; a `fermos:vessel:` scope\nmay start the worker as the GET may.",
         "operationId": "params_resolve_api_params__scope__resolve_post",
         "parameters": [
           {
@@ -30603,7 +30603,7 @@
     },
     "/api/places": {
       "get": {
-        "description": "Where every project's study stands on the map: each site record a\nperson kept with its coordinates, and the reference site it was started\nfrom (ADR-021). Needs no project of its own.",
+        "description": "Where every project's study is based on the map: each site record a person saved with its coordinates,\nand the reference site it was started from (ADR-021). Needs no project of its own.",
         "operationId": "places_list_api_places_get",
         "responses": {
           "200": {
@@ -30886,7 +30886,7 @@
     },
     "/api/proforma/bind": {
       "get": {
-        "description": "A shelf flowsheet's inputs bound, as a scenario not yet saved to the project shows them, id\nand name empty; `?fits=` lays on the fermOS fits a person chose, a JSON object of input key to\nartifact id, and `?inputs=` the values a person sets over both, a JSON list of typed\nquantities, each converted at Proforma's interface into the Override of the flowsheet's own\nscope, `proforma:<flowsheet id>`, as a run converts its values. A flowsheet built from kept\nartifacts (`custom_train_v1`) names its vessel design and its train run (`?vessel=`,\n`?trainRun=`). The toy, an unknown id, a fit that cannot feed its input, a value that cannot\nstand, or a composite's part that cannot (missing, another tool's, damaged, of another\nchemical set) is a 422 in words, and so is the retired `?overrides=`. A read: it starts no\nsimulator.",
+        "description": "A shelf flowsheet's inputs bound, as a scenario not yet saved to the project shows them, id and name\nempty; `?fits=` lays on the fermOS fits a person chose, a JSON object of input key to artifact id, and\n`?inputs=` the values a person sets over both, a JSON list of typed quantities, each converted at\nProforma's interface into the Override of the flowsheet's own scope, `proforma:<flowsheet id>`, as a\nrun converts its values. A flowsheet built from saved artifacts (`custom_train_v1`) names its vessel\ndesign and its train run (`?vessel=`, `?trainRun=`). The toy, an unknown id, a fit that cannot feed\nits input, a value that cannot stand, or a composite's part that cannot (missing, another tool's,\ndamaged, of another chemical set) is a 422 with a message, and so is the retired `?overrides=`. A\nread: it starts no simulator.",
         "operationId": "proforma_bind_api_proforma_bind_get",
         "parameters": [
           {
@@ -31035,7 +31035,7 @@
     },
     "/api/proforma/ceiling-check": {
       "get": {
-        "description": "A scenario's fermenter yield read against the newest stored geneOS ceiling of each shelf model of its organism, on its\nflowsheet's sugar: `CeilingCheck`. A scenario the project keeps by its id, one not yet saved by the flowsheet it\nnames; `?fits=` and `?inputs=` (JSON; the values a person sets, each a typed quantity converted at Proforma's\ninterface into the Override of the scenario's scope) bind its yield as its page binds it. A yield above a ceiling is\nflagged and kept as bound. A read: it keeps nothing, starts no worker and changes no binding or run. Refused in words\n(422) as the binding is, and so are the retired `?overrides=` and `?assumptions=`.",
+        "description": "A scenario's fermenter yield read against the newest stored geneOS ceiling of each shelf model of its organism, on its\nflowsheet's sugar: `CeilingCheck`. A scenario the project keeps by its id, one not yet saved by the flowsheet it\nnames; `?fits=` and `?inputs=` (JSON; the values a person sets, each a typed quantity converted at Proforma's\ninterface into the Override of the scenario's scope) bind its yield as its page binds it. A yield above a ceiling is\nflagged and saved as bound. A read: it saves nothing, starts no worker and changes no binding or run. Refused with a\nmessage (422) as the binding is, and so are the retired `?overrides=` and `?assumptions=`.",
         "operationId": "proforma_ceiling_check_api_proforma_ceiling_check_get",
         "parameters": [
           {
@@ -31168,7 +31168,7 @@
     },
     "/api/proforma/run": {
       "post": {
-        "description": "Run a scenario the project keeps by its id, or one not yet saved by\nthe shelf flowsheet it names (d), with the values a\nperson or a model sets as typed inputs, and keep it as one run of the\nbiosteam engine (GET /api/runs/{id}, its id the artifact's) with its SFF\nfile: 422 in words for any other case, listing every input waiting for a\nsource; a refusal inside the run is kept as its receipt and 422 in the\nworker's words.",
+        "description": "Run a scenario the project keeps by its id, or one not yet saved by the shelf flowsheet it names (d),\nwith the values a person or a model sets as typed inputs, and keep it as one run of the biosteam\nengine (GET /api/runs/{id}, its id the artifact's) with its SFF file: 422 with a message for any other\ncase, listing every input waiting for a source; a refusal inside the run is saved as its receipt and\n422 in the worker's words.",
         "operationId": "proforma_run_api_proforma_run_post",
         "parameters": [
           {
@@ -31900,7 +31900,7 @@
         "x-openferment-scope": "project"
       },
       "post": {
-        "description": "A protocol made in the open project in the name of `by`, with every version it holds, the protocol whole as\nkept: the service writes each version's keeper and time (`by`, `at`) over what it sends, and audits the keep.\nA protocol is made once under its id; a new version of it is kept at `/api/protocols/{id}/versions`. Every\nskill a step names is one the project's skill catalogue has (`/api/catalogues/skill`).",
+        "description": "A protocol made in the open project in the name of `by`, with every version it holds, the protocol whole as\nkept: the service writes each version's keeper and time (`by`, `at`) over what it sends, and audits the keep.\nA protocol is made once under its id; a new version of it is saved at `/api/protocols/{id}/versions`. Every\nskill a step names is one the project's skill catalogue has (`/api/catalogues/skill`).",
         "operationId": "protocol_make_api_protocols_post",
         "parameters": [
           {
@@ -31977,7 +31977,7 @@
     },
     "/api/protocols/{protocol_id}": {
       "get": {
-        "description": "One of the open project's protocols, whole; 404 with a message when the project keeps none\nof that id.",
+        "description": "One of the open project's protocols, whole; 404 with a message when the project has none of that id.",
         "operationId": "protocol_read_api_protocols__protocol_id__get",
         "parameters": [
           {
@@ -32046,7 +32046,7 @@
     },
     "/api/protocols/{protocol_id}/versions": {
       "post": {
-        "description": "A new version of one of the open project's protocols, kept in the name of `by` and made its current version:\nthe protocol whole, as it now stands. Every version kept before stays as it was kept, and the keep is audited.\n404 with a message when the project stores no protocol of that id.",
+        "description": "A new version of one of the open project's protocols, saved in the name of `by` and made its current version:\nthe protocol whole, as it now stands. Every version saved before stays as it was kept, and the keep is\naudited. 404 with a message when the project stores no protocol of that id.",
         "operationId": "protocol_version_api_protocols__protocol_id__versions_post",
         "parameters": [
           {
@@ -32393,7 +32393,7 @@
     },
     "/api/pureos/propose": {
       "post": {
-        "description": "A train proposed by written rules (`TrainProposal`): the product's\nclass and the properties its rule splits on (thermosteam's volatility,\nProtParam on the catalogue entry's sequence, where the product is a\nprotein), each unit at its library defaults or waiting, with one reason\nnaming the rule, the property and its artifact; or none, naming what is\nmissing. Keeps nothing but the property artifacts it reads. 404 for a\nproduct neither the products catalogue nor thermo.CHEMICALS holds; 422 in\nwords for a refusal (an unknown host, an inlet that is not one, a sequence\nProtParam cannot read, a chemical the library lacks); 409 for a property\nanswer damaged in its row; 503 when the worker cannot answer a volatility\nquestion.",
+        "description": "A train proposed by written rules (`TrainProposal`): the product's class and the properties its rule\nsplits on (thermosteam's volatility, ProtParam on the catalogue entry's sequence, where the product is\na protein), each unit at its library defaults or waiting, with one reason naming the rule, the\nproperty and its artifact; or none, naming what is missing. Keeps nothing but the property artifacts\nit reads. 404 for a product neither the products catalogue nor thermo.CHEMICALS holds; 422 with a\nmessage for a refusal (an unknown host, an inlet that is not one, a sequence ProtParam cannot read, a\nchemical the library lacks); 409 for a property answer damaged in its row; 503 when the worker cannot\nanswer a volatility question.",
         "operationId": "pureos_propose_api_pureos_propose_post",
         "parameters": [
           {
@@ -32517,7 +32517,7 @@
     },
     "/api/pureos/train/check": {
       "post": {
-        "description": "Everything a run of the train would refuse, at once, in the run's\nwords, each by the place it belongs to (`TrainValidation`: a unit's id,\n`inlet`, or `train`): an input that names no place or no parameter, a\nkey set twice, a value its parameter cannot take, then the validation's\nrefusals, a value that waits naming what would bind it, a unit's needs. Runs no\ntrain and keeps nothing; it reads what the scopes read (the program's\nchemicals, each class's defaults), which a cold worker starts for. 409 for\nan artifact the train names that is damaged in its row; 503 when the worker\ncannot answer.",
+        "description": "Everything a run of the train would refuse, at once, in the run's words, each by the place it belongs\nto (`TrainValidation`: a unit's id, `inlet`, or `train`): an input that names no place or no\nparameter, a key set twice, a value its parameter cannot take, then the validation's refusals, a value\nthat waits naming what would bind it, a unit's needs. Runs no train and saves nothing; it reads what\nthe scopes read (the program's chemicals, each class's defaults), which a cold worker starts for. 409\nfor an artifact the train names that is damaged in its row; 503 when the worker cannot answer.",
         "operationId": "pureos_train_check_api_pureos_train_check_post",
         "parameters": [
           {
@@ -32587,7 +32587,7 @@
     },
     "/api/pureos/train/from-run": {
       "post": {
-        "description": "A saved run's units read into a train (`TrainFromRun`): every unit on the product's path whose class is a\ncatalogue type, in run order, its outlets routed as the run routed them, its values read from the package's own\nunit when the run is of a shelf flowsheet; the units it does not take and why; the train's structural refusals.\nKeeps nothing and starts no simulator. 404 for an artifact not on file; 422 in words for one that is no run or\nthat no train is read from; 409 for one damaged in its row.",
+        "description": "A saved run's units read into a train (`TrainFromRun`): every unit on the product's path whose class is a\ncatalogue type, in run order, its outlets routed as the run routed them, its values read from the package's own\nunit when the run is of a shelf flowsheet; the units it does not take and why; the train's structural refusals.\nKeeps nothing and starts no simulator. 404 for an artifact not on file; 422 with a message for one that is no\nrun or that no train is read from; 409 for one damaged in its row.",
         "operationId": "pureos_train_from_run_api_pureos_train_from_run_post",
         "parameters": [
           {
@@ -32657,7 +32657,7 @@
     },
     "/api/pureos/train/run": {
       "post": {
-        "description": "Run a train (`TrainRun`): every value resolved with its source, each value the request sets\n(`inputs`, each named `<unit id>.<key>` or `inlet.<key>`) laid on, the train built and run in\nthe Proforma worker, one `pureos.train_run` artifact kept with its run of the engine `train`\n(one `runs` row created by `by`, keeping its SFF file or the toolkit's words for why it has\nnone; `GET /api/runs/{id}` serves it), or the one saved for the same basis returned. 422 in\nwords for every refusal, all of them at once (an input that names no place or no parameter, a\nkey set twice, a value its parameter cannot take, the validation's, a value that waits naming\nwhat would bind it, a unit's needs, and, kept as a receipt the same request is answered from,\na unit that does not converge, with BioSTEAM's words); 409 for an artifact the train names\nthat is damaged in its row; 503 when the worker cannot answer.",
+        "description": "Run a train (`TrainRun`): every value resolved with its source, each value the request sets (`inputs`,\neach named `<unit id>.<key>` or `inlet.<key>`) laid on, the train built and run in the Proforma\nworker, one `pureos.train_run` artifact saved with its run of the engine `train` (one `runs` row\ncreated by `by`, keeping its SFF file or the toolkit's words for why it has none; `GET /api/runs/{id}`\nserves it), or the one saved for the same basis returned. 422 with a message for every refusal, all of\nthem at once (an input that names no place or no parameter, a key set twice, a value its parameter\ncannot take, the validation's, a value that waits naming what would bind it, a unit's needs, and,\nsaved as a receipt the same request is answered from, a unit that does not converge, with BioSTEAM's\nwords); 409 for an artifact the train names that is damaged in its row; 503 when the worker cannot\nanswer.",
         "operationId": "pureos_train_run_api_pureos_train_run_post",
         "parameters": [
           {
@@ -33123,7 +33123,7 @@
     },
     "/api/state": {
       "get": {
-        "description": "Everything the project keeps of its pages, keyed as the page stores it (project_state.state):\neach row read as its kind's model and served as kept, a field the page left out staying out of\nthe answer, and each row that does not read named in `refused` with why. A Live conversation\nis served whole.",
+        "description": "Everything the project stores of its pages, keyed as the page stores it (project_state.state): each\nrow read as its kind's model and served as kept, a field the page left out staying out of the answer,\nand each row that does not read named in `refused` with why. A Live conversation is served whole.",
         "operationId": "state_load_api_state_get",
         "parameters": [
           {
@@ -33266,7 +33266,7 @@
         "x-openferment-scope": "project"
       },
       "put": {
-        "description": "One row kept, read as its kind's model first (project_state.py): a\nscope's overrides sent with the rows the page read are laid on what the\nservice keeps key by key, and the answer is the scope as it then holds;\nevery other row is kept whole.",
+        "description": "One row kept, read as its kind's model first (project_state.py): a scope's overrides sent with the\nrows the page read are laid on what the service keeps key by key, and the answer is the scope as it\nthen holds; every other row is saved whole.",
         "operationId": "state_put_api_state__kind___item_id__put",
         "parameters": [
           {
@@ -33413,7 +33413,7 @@
         "x-openferment-scope": "project"
       },
       "post": {
-        "description": "Two or more engine runs set side by side, computed as one\n`study.comparison` artifact and kept with the title.",
+        "description": "Two or more engine runs set side by side, computed as one `study.comparison` artifact and saved with\nthe title.",
         "operationId": "study_comparison_make_api_studies_comparisons_post",
         "parameters": [
           {
@@ -33935,7 +33935,7 @@
         "x-openferment-scope": "project"
       },
       "post": {
-        "description": "A scenario on a library plant or an openFerment flowsheet, checked against the plant's\nparameters and kept; each value a person's assumption, a model's estimate (ADR-006) or a\ndeposition's reading (`{\"kind\": \"measurement\", \"ref\": \"<deposition id>/<entry id>\"}`), which\nthe service looks up in the project's depositions and keeps with its depositor and time. A\nreading the project does not hold, one no person confirmed, one corrected since, a value or\nunit other than the reading's own, or a unit the parameter cannot be denominated in is a 422\nin words, and nothing is saved.",
+        "description": "A scenario on a library plant or an openFerment flowsheet, checked against the plant's parameters and\nkept; each value a person's assumption, a model's estimate (ADR-006) or a deposition's reading\n(`{\"kind\": \"measurement\", \"ref\": \"<deposition id>/<entry id>\"}`), which the service looks up in the\nproject's depositions and keeps with its depositor and time. A reading the project does not hold, one\nno person confirmed, one corrected since, a value or unit other than the reading's own, or a unit the\nparameter cannot be denominated in is a 422 with a message, and nothing is saved.",
         "operationId": "study_scenario_make_api_studies_scenarios_post",
         "parameters": [
           {
@@ -34073,7 +34073,7 @@
     },
     "/api/studies/scenarios/{scenario_id}/run": {
       "post": {
-        "description": "The scenario run as an engine run (its report); values the plant refuses are kept as a receipt\nwith the scenario and answered 422. A saved value its plant's parameters refuse before\nanything runs (a key the plant no longer reads, a unit it no longer uses) is a 422 in words,\nand keeps nothing.",
+        "description": "The scenario run as an engine run (its report); values the plant refuses are saved as a receipt with\nthe scenario and answered 422. A saved value its plant's parameters refuse before anything runs (a key\nthe plant no longer reads, a unit it no longer uses) is a 422 with a message, and saves nothing.",
         "operationId": "study_scenario_run_api_studies_scenarios__scenario_id__run_post",
         "parameters": [
           {
@@ -34152,7 +34152,7 @@
     },
     "/api/studies/scenarios/{scenario_id}/run-state": {
       "get": {
-        "description": "What became of the scenario's run, for a page that asked for it and\nlost the answer: under way in this process, done with its run's id,\nrefused or failed in words, or none kept and none under way, when asking\nfor the run again is safe. A run of another scenario stays out.",
+        "description": "What became of the scenario's run, for a page that asked for it and lost the answer: under way in this\nprocess, done with its run's id, refused or failed with a message, or none kept and none under way,\nwhen asking for the run again is safe. A run of another scenario stays out.",
         "operationId": "study_scenario_run_state_api_studies_scenarios__scenario_id__run_state_get",
         "parameters": [
           {
@@ -34605,7 +34605,7 @@
     },
     "/api/tools/{name}": {
       "post": {
-        "description": "Run one tool through the registry, the same path Postdoc's loop and the MCP server take, in\nthe request's project. A refusal is a result with `error` set; an unknown tool is a 404. The\nbody is the tool's input. The caller is named one of two ways, each name read as the tool\ninterface reads one (its control, format and surrogate characters dropped, its whitespace\ncollapsed, at most 200 characters), and a call naming both is a 422 in words. `?by=` names a\nperson, who is the author of any quantity the input types (ADR-006) and of any write it makes:\nthe audit row, a proposal and what the write keeps are marked as that person's, and a store\nthat holds a model's work alone (pureOS's kept trains) refuses the write in its words.\n`X-OpenFerment-Assistant` names an outside assistant, and the call runs in the model's lane\nunder that name, through this interface (`via: http`): a number it types is that name's\nestimate, a write is marked with that name (`by`), its audit row names it as `who` with agent\n`model`, `via` http in its detail and no effort, and a catalogue entry's source reads\n\"<name>/<version>, at the HTTP endpoint\". A tool that writes (`writes` in docs/TOOLS.md) is\nrun only for a caller named so: a call that names nobody is a 422 in words, and nothing runs.",
+        "description": "Run one tool through the registry, the same path Postdoc's loop and the MCP server take, in the\nrequest's project. A refusal is a result with `error` set; an unknown tool is a 404. The body is the\ntool's input. The caller is named one of two ways, each name read as the tool interface reads one (its\ncontrol, format and surrogate characters dropped, its whitespace collapsed, at most 200 characters),\nand a call naming both is a 422 with a message. `?by=` names a person, who is the author of any\nquantity the input types (ADR-006) and of any write it makes: the audit row, a proposal and what the\nwrite keeps are marked as that person's, and a store that has a model's work alone (pureOS's saved\ntrains) refuses the write in its words. `X-OpenFerment-Assistant` names an outside assistant, and the\ncall runs in the model's lane under that name, through this interface (`via: http`): a number it types\nis that name's estimate, a write is marked with that name (`by`), its audit row names it as `who` with\nagent `model`, `via` http in its detail and no effort, and a catalogue entry's source reads\n\"<name>/<version>, at the HTTP endpoint\". A tool that writes (`writes` in docs/TOOLS.md) is run only\nfor a caller named so: a call that names nobody is a 422 with a message, and nothing runs.",
         "operationId": "tools_run_api_tools__name__post",
         "parameters": [
           {

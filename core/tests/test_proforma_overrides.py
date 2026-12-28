@@ -1,11 +1,11 @@
 """A run follows the parameter panel's overrides, with no simulator.
 
-A person's change on Proforma's scenario page is an Override of scope `proforma:<scenario id>`, kept in the
+A person's change on Proforma's scenario page is an Override of scope `proforma:<scenario id>`, saved in the
 browser that typed it and carried by the run, the binding and the ceiling check, each as a typed input in its
 parameter's unit, converted back into the Override at Proforma's interface. Each is laid on as the named
 assumption it is: it wins over the records and over a fermOS fit for its input, the basis names the person, and
 the run is `assumed`. A run that sets a value writes the line the panel's overrides wrote (`assumptions read
-from`), word for word, so a run a person makes through the panel keeps the artifact id its overrides gave it
+from`), word for word, so a run a person makes through the panel stores the artifact id its overrides gave it
 before the run took typed inputs. The older `assumptions` field retired at C.4: a request that sends it is
 refused as any unknown field is.
 
@@ -162,21 +162,19 @@ def panel_line():
                                 "overrides for one release; a basis without this input read the older field alone"))
 
 
-# Each run's artifact id through the panel's overrides at b6a85d0, measured
-# there on these stand-ins, eight samples, no host drawing the diagram. Moved
-# by the bug hunt's fix of H1-04, whose run version 'shelf run 3' a run's id
-# hashes, from 52e1bc2d2c215e81, b1931d595489ef2e and 66845418720c7794: the
-# plant's recycles now run to convergence, so a run kept before computes afresh.
+# Each run's artifact id through the panel's overrides at b6a85d0, measured there on these
+# stand-ins, eight samples, no host drawing the diagram. Moved by the bug hunt's fix of H1-04, whose
+# run version 'shelf run 3' a run's id hashes, from 52e1bc2d2c215e81, b1931d595489ef2e and
+# 66845418720c7794: the plant's recycles now run to convergence, so a run saved before computes
+# afresh.
 PANEL_IDS = {"held": "100a68527245099d", "held with titre": "c2b8c177968a68dd", "made here": "530e54ce0f6b1a00"}
 
 
 def test_a_panel_run_sent_as_inputs_keeps_the_artifact_id_its_overrides_gave(standin, monkeypatch):
-    """Alpha 2.2 D6, the amendment at C.4: a run a person makes through the
-    panel keeps the artifact id it had. The values sent as inputs convert to
-    the very basis the panel's overrides wrote, each source's kind, person,
-    note and day as before, and the line saying overrides were read; the
-    Override form of each request, laid on and based as the run lays it on,
-    gives the same id, the one b6a85d0 kept."""
+    """Alpha 2.2 D6, the amendment at C.4: a run a person makes through the panel stores the artifact id it had.
+    The values sent as inputs convert to the very basis the panel's overrides wrote, each source's kind, person,
+    note and day as before, and the line saying overrides were read; the Override form of each request, laid on
+    and based as the run lays it on, gives the same id, the one b6a85d0 kept."""
     monkeypatch.setattr(proforma, "drawn_here", lambda: False)
     mh = f"proforma:{MADE_HERE}"
     cases = {

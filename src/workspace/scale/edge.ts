@@ -1,4 +1,4 @@
-// The ends of the sheet's own zoom. An area lies inside the plant, the plant inside its fence, and a unit holds its own
+// The ends of the sheet's own zoom. An area lies inside the plant, the plant inside its fence, and a unit has its own
 // inside. At each end the drawing gives way slowly, the foot of the glass names the view that comes next, and going on
 // opens it, once in each gesture. With the detail held, the ends are ends.
 import { create } from 'zustand';
@@ -29,7 +29,7 @@ export const useEdge = create<{ edge: Edge | null }>(() => ({ edge: null }));
 
 /** A drawing at this part of its fitted size is at its outward end. */
 const SMALL = 0.62;
-/** An area's card at this scale is at its inward end: it holds no more until it is opened. */
+/** An area's card at this scale is at its inward end: it has no more until it is opened. */
 const CARD = 1.9;
 /** How much of a turn the drawing still follows at an end. */
 const GIVE = 0.14;

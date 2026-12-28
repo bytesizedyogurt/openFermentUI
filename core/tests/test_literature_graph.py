@@ -650,8 +650,8 @@ def test_an_edges_quote_is_shown_where_its_words_stand_in_its_passage(tmp_path):
 def test_a_project_with_no_graph_is_told_how_to_build_one(tmp_path, two_projects):
     tag = _tag()
     _store(tmp_path, HERE, tag, f"The organism-{tag} grew in a placeholder vessel.")
-    # One holds a passage no build has read; the other holds nothing, and a
-    # project the store does not hold holds nothing either.
+    # One has a passage no build has read; the other has nothing, and a project
+    # the store does not hold has nothing either.
     for project_id, words in ((HERE, graph.no_graph(HERE)), (THERE, graph.no_passages(THERE)),
                               (f"no-such-{tag}", graph.no_passages(f"no-such-{tag}"))):
         assert f"pnpm lit:graph --project {project_id} --by <name>" in words

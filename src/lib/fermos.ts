@@ -42,7 +42,7 @@ export type FitParam = S['FitParam'];
 export type UnidentifiedReason = NonNullable<FitParam['unidentifiedBy']>[number];
 /** A kinetic model fitted to a run's series: the closed-form logistic, or a kinetics family. */
 export type KineticFit = S['KineticFit'];
-/** `POST /api/fermos/fit`: the growth rate and the kinetic fit of a run's series, each with the artifact it is kept as; the sample run's are kept nowhere. */
+/** `POST /api/fermos/fit`: the growth rate and the kinetic fit of a run's series, each with the artifact it is saved as; the sample run's are kept nowhere. */
 export type FermosFitResponse = S['FermosFitResponse'];
 /** One role's forecast band over the forecast's times. */
 export type Band = S['Band'];
@@ -84,9 +84,9 @@ export const fermosFit = (depositionId: string, series: FermosSeries[], sample =
 
 // ── the fits Forecast offers ───────────────────────────────────────────
 
-/** A fit Forecast offers: the run it was made on, its kinetic fit, and the artifact the fit is kept as (none for a fit kept nowhere). */
+/** A fit Forecast offers: the run it was made on, its kinetic fit, and the artifact the fit is saved as (none for a fit kept nowhere). */
 export type ForecastFit = Pick<FermosFitResponse, 'depositionId' | 'kinetic' | 'kineticArtifactId'>;
-/** A fit the project keeps, by the artifact it is kept as. */
+/** A fit the project keeps, by the artifact it is saved as. */
 export type KeptFit = ForecastFit & { kineticArtifactId: string };
 
 /** The tool a saved kinetic fit is the artifact of (fermos.KINETIC). */

@@ -21,8 +21,8 @@ draft is refused whole, never repaired, when:
   skill       the skill is not one Guild holds
 
 Every scenario and every session is a row of the project's `practice_scenarios` and
-`practice_sessions` (ADR-001). A session holds a person's own words: the file it was
-saved in never entered git, and the row stays in the project's database.
+`practice_sessions` (ADR-001). A session has a person's own words: the file it was saved
+in never entered git, and the row stays in the project's database.
 """
 from __future__ import annotations
 
@@ -110,9 +110,9 @@ Ask = Callable[..., llm.Result]
 # ── the store ──────────────────────────────────────────────────────────
 #
 # A session's answer and the tutor's reply are written under the project's
-# practice lock (`db.lock`), which stands where the file's write lock stood.
-# No model call runs while it is held: a draft and a tutor's turn are asked
-# first, and only what passed is written.
+# practice lock (`db.lock`), which is where the file's write lock stood. No
+# model call runs while it is held: a draft and a tutor's turn are asked first,
+# and only what passed is written.
 
 
 def _body(model: PracticeScenario | PracticeSession) -> dict[str, Any]:
@@ -692,10 +692,10 @@ def validate_turn(
 
 
 def _record(held: PracticeSession, sc: PracticeScenario) -> str | None:
-    """Practice on the learner's ledger, when there is a learner. The id of the
-    entry, or None when there is none or the ledger could not take it. An
-    entry already standing on this session is the entry: the session was
-    written, and its link to the entry lost, before the ledger was asked."""
+    """Practice on the learner's ledger, when there is a learner. The id of the entry, or
+    None when there is none or the ledger could not take it. An entry already based on
+    this session is the entry: the session was written, and its link to the entry lost,
+    before the ledger was asked."""
     if held.personId is None or held.closedAt is None:
         return None
     standing = next(
@@ -737,8 +737,8 @@ def _link(held: PracticeSession, sc: PracticeScenario) -> PracticeSession:
 
 
 def record(session_id: str) -> PracticeSession:
-    """Ask the ledger again for a closed session it has no entry for. Asking
-    twice leaves one entry: the ledger keeps one per session."""
+    """Ask the ledger again for a closed session it has no entry for. Asking twice leaves
+    one entry: the ledger stores one per session."""
     held = session(session_id)
     if held is None:
         raise PracticeRefused("session", f"{session_id!r} is not a practice session")

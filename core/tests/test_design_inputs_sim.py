@@ -61,7 +61,8 @@ def solved(**spacing: float):
     return runs.run(FLOWSHEET, None, [person(f"unit.{uid}.tray_spacing", mm) for uid, mm in spacing.items()], by="Ada Moreno").run
 
 
-# How BioSTEAM writes a column's height: the stages of the part, less the ends that hold no spacing, and the feet it takes for a metre.
+# How BioSTEAM writes a column's height: the stages of the part, less the ends that have no spacing, and the feet it
+# takes for a metre.
 RELATION = re.compile(r"Design\['((?:Rectifier |Stripper )?)[Hh]eight'\] = H\w* = design\.compute_tower_height\(TS, [RS]stages(?:\+Sstages)?-(\d)\) \* ([\d.]+)")
 
 

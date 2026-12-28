@@ -214,7 +214,7 @@ export function ComparePanel() {
     if (!m) return;
     s.set({ compare: { ...c, step: m.ref } });
     if (loop) {
-      // A loop's drawing holds every branch at once: what is stepped to is brought into sight, and nothing else moves.
+      // A loop's drawing has every branch at once: what is stepped to is brought into sight, and nothing else moves.
       if (m.ref.startsWith('loop:')) void s.investigate(m.ref);
       else s.goTo(m.ref);
       return;

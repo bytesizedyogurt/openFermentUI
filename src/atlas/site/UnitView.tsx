@@ -1,5 +1,5 @@
 // One unit of the model, to scale: its shell, the trays in it, its wall and what the wall is made of, each from the plant's
-// own record or named as a general reference. The drawings are the workspace's; this holds its own camera.
+// own record or named as a general reference. The drawings are the workspace's; this has its own camera.
 import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx as names } from '@/components/ui';
 import type { ScaleLadder, ScaleStop } from '@/lib/scales';
@@ -63,7 +63,7 @@ export function UnitView({ plant, unit, give, rule, ruled }: { plant: string; un
     );
   if (!ladder)
     return (
-      // What the model's sheet already says of the unit stands from the first frame, while its scales are read.
+      // What the model's sheet already says about the unit stands from the first frame, while its scales are read.
       <div className="st-wait" data-scrolls="" data-testid="unit-first">
         <h2 tabIndex={-1} data-heading className="outline-none">
           {unit.id}, {unit.type}

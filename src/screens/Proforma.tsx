@@ -98,7 +98,7 @@ function ReferenceCard({
    * answer, 'unread' when they could not be read.
    */
   run: EngineRun | null | undefined | 'unread';
-  /** The runs the project kept from the retired reference entry for this plant, newest first. */
+  /** The runs the project saved from the retired reference entry for this plant, newest first. */
   kept: Artifact[];
   status: SimulatorStatus | null;
   onRan: () => void;
@@ -397,7 +397,7 @@ export default function Proforma() {
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null);
   // The project's runs of the biosteam engine, newest first; undefined until they answer, null when they cannot be read.
   const [runs, setRuns] = useState<EngineRun[] | null | undefined>(undefined);
-  // The runs kept from the shelf's retired reference entries; [] until they answer or when unread.
+  // The runs saved from the shelf's retired reference entries; [] until they answer or when unread.
   const [kept, setKept] = useState<Artifact[]>([]);
   const [status, setStatus] = useState<SimulatorStatus | null>(null);
   const [ranAt, setRanAt] = useState(0);

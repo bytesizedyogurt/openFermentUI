@@ -1,5 +1,5 @@
-// Where words stand on the drawing. Every tag, name, reading and callout takes a place that covers no other word, no
-// equipment and no pipe's end; what cannot find one is left to the pointer and the panel.
+// Where words are based on the drawing. Every tag, name, reading and callout takes a place that covers no other word,
+// no equipment and no pipe's end; what cannot find one is left to the pointer and the panel.
 import type { SheetStream, ValueTrace } from '@/lib/sheet';
 import { cardAt, cardSize, differences, givenHere, inWords, reading, type Card, type Placed } from './cards';
 import { showValue, words, type Units } from './format';
@@ -133,7 +133,7 @@ export function crowded(plan: Plan, view: LensView, s: number, far: boolean, mar
   if (large) for (const n of inHand('area')) size.set(n.id, Math.min(large, 1.1 * s));
   const names = namesShow(s, full);
   const taken: { of: string; box: Box }[] = [];
-  // Words may touch; what counts is one standing on another.
+  // Words may touch; what counts is one based on another.
   const fits = (of: string, z: number, ...boxes: Box[]) => boxes.every((b) => {
     const inner = { x: b.x + 2 * z, y: b.y + 2 * z, w: b.w - 4 * z, h: b.h - 4 * z };
     return !taken.some((t) => t.of !== of && overlap(inner, t.box) > 0);
@@ -364,7 +364,7 @@ export function placeCallouts(plan: Plan, view: LensView, trace: ValueTrace, are
     const g = groups.get(key) ?? { node, pipe, own: true, said: true, rows: [] };
     g.own = g.own && !!node && node === traced;
     // A unit on a loop that shows its duty already needs its number only, and so does the supplier while what it gives
-    // stands on the drawing as the loop's load.
+    // is based on the drawing as the loop's load.
     const load = view.loop?.load?.value;
     const duty = ['process', 'duty', 'temperature'].includes(view.lens) && !!view.loop?.users.some((u) => u.duty.ref === c.ref);
     const whole = node?.user?.role === 'supplier' && typeof load === 'number' && typeof c.value === 'number' && Math.abs(Math.abs(c.value) - Math.abs(load)) <= 1e-9 * Math.abs(load);
@@ -594,7 +594,7 @@ export function nearestPipe(plan: Plan, p: Pt, reach: number): PlanPipe | null {
 /** What pointing at a pipe names: its stream, the value a loop's line stands for, or the pipe itself where it carries several. */
 export const pickOf = (p: PlanPipe) => (p.line ? p.line.ref : p.streams.length === 1 ? `stream:${p.streams[0].key}` : p.id);
 
-/** The line of a loop a value stands on. While one unit is traced, the loop's supply and return are read at that unit's own branches. */
+/** The line of a loop a value is based on. While one unit is traced, the loop's supply and return are read at that unit's own branches. */
 export function lineFor(plan: Plan, ref: string, traced?: PlanNode): PlanPipe | undefined {
   if (!plan.loop || !ref.startsWith('loop:')) return undefined;
   const side = ref.endsWith(':supply') ? 'supply' : ref.endsWith(':return') ? 'return' : null;

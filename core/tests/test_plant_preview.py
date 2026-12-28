@@ -37,7 +37,8 @@ def alone(tmp_path, monkeypatch):
 
 
 class Worker(StandInToolkit):
-    """The stand-in toolkit, counting the plants it builds; `gate` holds a build until it is set."""
+    """The stand-in toolkit, counting the plants it builds; `gate` has a build until it
+    is set."""
 
     def __init__(self, gate: threading.Event | None = None):
         super().__init__()

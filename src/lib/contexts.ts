@@ -1,4 +1,4 @@
-// What stands round a plant, kept by a person from a source they name: its site, a district, a city, a watershed, the
+// What is around a plant, saved by a person from a source they name: its site, a district, a city, a watershed, the
 // weather, a region (the project's rows of kind `contexts`, core/openferment_core/project_state.py). A record stays with
 // this project's own service, and no run reads one.
 import type { components } from '@/api/types.gen';

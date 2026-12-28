@@ -229,9 +229,9 @@ def test_refuses_a_promotion_whose_quote_fails_anchoring():
 
 
 def test_gold_needs_a_quote_that_anchors_its_own_will_not_do_here():
-    # The candidate's quote is about colonies; the structural fixture
-    # standing in for T5's text says nothing of the kind. Gold means "this
-    # sentence in this paper says this number", so without one, it is refused.
+    # The candidate's quote is about colonies; the structural fixture standing
+    # in for T5's text says nothing about the kind. Gold means "this sentence
+    # in this paper says this number", so without one, it is refused.
     HELD["T5"] = structural_passages()
     planted("cl1-T5-00000001")
     with pytest.raises(biorepo.WriteRefused) as caught:
@@ -240,8 +240,8 @@ def test_gold_needs_a_quote_that_anchors_its_own_will_not_do_here():
 
 
 def test_refuses_any_decision_on_a_paper_the_project_does_not_hold():
-    # A decision stands on a text a reader can look up: for a rejection as much
-    # as a promotion.
+    # A decision is based on a text a reader can look up: for a rejection as
+    # much as a promotion.
     rid = unheld_record()
     for status in ("rejected", "verified"):
         with pytest.raises(biorepo.WriteRefused) as caught:
@@ -355,8 +355,8 @@ def test_a_decided_candidate_outlives_its_extraction(monkeypatch):
     extract_t5(monkeypatch)
     biorepo.write(decision("cl1-T5-276fbb61", "verified"))
     drop_candidates()
-    # No run — the extraction is gone — but the record is still a record,
-    # kept with its decision, and a later decision about it still resolves.
+    # No run — the extraction is gone — but the record is still a record, saved
+    # with its decision, and a later decision about it still resolves.
     assert witness.runs() == []
     assert [c.id for c in biorepo.records()] == ["cl1-T5-276fbb61"]
     again = biorepo.write(decision("cl1-T5-276fbb61", "rejected", rejectReason="on reflection, a placeholder"))
@@ -529,7 +529,7 @@ def test_the_check_endpoint_answers_ok_or_the_rule(client):
     )
     assert bad.status_code == 200, "a refusal is an answer, not an error"
     assert bad.json()["ok"] is False and bad.json()["rule"] == "fulltext"
-    assert "does not hold" in bad.json()["why"]
+    assert "does not have" in bad.json()["why"]
     assert biorepo.decisions() == {}, "asking must never write"
 
 

@@ -1,10 +1,10 @@
 """What Postdoc may cite: one view over every record the project has.
 
 The pool is the project's candidates, read from PostgreSQL: the extractor's current ones
-and the copies kept with standing decisions (biorepo.py). A candidate nobody has decided
-is in the pool as what it is, `unverified`, and a claim depending on it is worth that
-much (`weakest_provenance`). One a reviewer decided is in it as the decision left it:
-the class `biorepo.provenance_of` computes from the decision, the value a correction
+and the copies saved with standing decisions (biorepo.py). A candidate nobody has
+decided is in the pool as what it is, `unverified`, and a claim depending on it is worth
+that much (`weakest_provenance`). One a reviewer decided is in it as the decision left
+it: the class `biorepo.provenance_of` computes from the decision, the value a correction
 typed, and the sentence a promotion re-anchored to. A record a reviewer rejected is
 never in the pool.
 
@@ -83,9 +83,8 @@ def _field_labels(ontology: Iterable[dict[str, Any]] | None) -> dict[str, str]:
 
 
 def candidate_record(c: Candidate, labels: dict[str, str], decision: ReviewDecision | None = None) -> dict[str, Any]:
-    """A candidate as a record the pool holds: as the extractor wrote it,
-    `unverified`, until a reviewer's decision stands on it, and then as the
-    decision left it.
+    """A candidate as a record the pool holds: as the extractor wrote it, `unverified`,
+    until a reviewer's decision is based on it, and then as the decision left it.
 
     `organism` is a strain id exactly when anchoring resolved the paper's wording to
     one, and then `organismText` keeps the wording; a wording that resolved to nothing
@@ -192,9 +191,9 @@ def build(
     records: Iterable[dict[str, Any]] = (),
     papers: Iterable[dict[str, Any]] = (),
 ) -> EvidencePool:
-    """The pool from its parts, so a test can hand it a fixture: the
-    candidates, the decisions that stand on them, and, for a test, records
-    already in a record's shape and the papers they are on."""
+    """The pool from its parts, so a test can hand it a fixture: the candidates, the
+    decisions that are based on them, and, for a test, records already in a record's
+    shape and the papers they are on."""
     rejected = {rid for rid, d in decisions.items() if d.status == "rejected"}
     fixed = [r for r in records if r["id"] not in rejected and r.get("status") != "rejected"]
     seen = {r["id"] for r in fixed}
@@ -210,7 +209,7 @@ def build(
 
 def load() -> EvidencePool:
     """The pool as the project has it now: the extractor's current candidates, the copies
-    kept with standing decisions, the decisions, and the titles of the documents the
+    saved with standing decisions, the decisions, and the titles of the documents the
     project has."""
     from . import units
     from .literature import kit

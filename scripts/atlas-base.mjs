@@ -5,8 +5,8 @@
 //   Natural Earth 1:50 million for the world, 1:10 million round each region: public domain, naturalearthdata.com.
 //   US Census Bureau TIGER/Line for a county: public domain (17 U.S.C. 105).
 //
-// A line is kept as text: longitude and latitude in whole steps of a degree, each as its difference from the one before,
-// folded so that a sign needs no character, in base 64 digits of five bits with one bit for "more follows".
+// A line is saved as text: longitude and latitude in whole steps of a degree, each as its difference from the one
+// before, folded so that a sign needs no character, in base 64 digits of five bits with one bit for "more follows".
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';

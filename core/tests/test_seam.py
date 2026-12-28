@@ -7,8 +7,8 @@ test_train's does):
   never integrating again: at the simulation's own harvest hour it is the end state, by
   component; at a person's hour it reads that hour's kept point, or the nearest one and
   says so; an hour outside the simulated span is refused with a message; a simulation
-  that keeps no product in the broth refuses to be an inlet with a message naming what
-  it lacks.
+  that has no product in the broth refuses to be an inlet with a message naming what it
+  lacks.
 - A train's simulation inlet reads its composition through the same read:
   at harvest it equals the simulation's end state within rounding; a
   person's hour reads that hour's state and the basis names the person;
@@ -18,8 +18,8 @@ test_train's does):
   refused with a message naming the streams the run has; a scenario with no run is
   refused; the shelf's broth streams are the ids each flowsheet file gives its
   fermenter's outlet.
-- `GET /api/fermos/harvest` answers the read, 404 for a simulation not on
-  file, 409 for one damaged in its row and 422 in words for the refusals.
+- `GET /api/fermos/harvest` answers the read, 404 for a simulation not on file, 409 for
+  one damaged in its row and 422 with a message for the refusals.
 
 Marked `sim` (the real Proforma worker): a scenario's newest run of the
 glucose-to-ethanol flowsheet gives a train the stream its shelf entry names
@@ -138,7 +138,7 @@ def test_a_persons_hour_reads_that_hours_kept_point_or_the_nearest_and_says_so(s
 def test_an_hour_outside_the_simulated_span_is_refused_in_words(store, where):
     sim = real_simulation()
     hour = sim.end["t"] * 2 if where == "after" else -sim.end["t"]
-    with pytest.raises(fermos.SimulationRefused, match=rf"lies outside simulation {sim.artifactId}, which keeps its "
+    with pytest.raises(fermos.SimulationRefused, match=rf"lies outside simulation {sim.artifactId}, which has its "
                                                        r"broth from 0 to .* h"):
         fermos.harvest(sim.artifactId, hour)
     with pytest.raises(fermos.SimulationRefused, match="not a number of hours"):
@@ -174,7 +174,7 @@ def test_a_series_that_cannot_be_read_and_another_artifact_are_refused_in_words(
     with pytest.raises(fermos.SimulationRefused, match="has no time series"):
         fermos.harvest(no_hours.id)
     other = plant_artifact(art.model_copy(update={"id": "a" * 16, "tool": "kinetic_fit"}))
-    with pytest.raises(fermos.SimulationRefused, match="is a kinetic_fit, not a simulation fermOS keeps"):
+    with pytest.raises(fermos.SimulationRefused, match="is a kinetic_fit, not a simulation saved by fermOS"):
         fermos.harvest(other.id)
 
 
@@ -268,9 +268,9 @@ def test_a_scenario_inlet_whose_flowsheet_names_no_broth_is_refused_naming_the_r
     words = str(e.value)
     assert "the newest run of scenario sc-corn on file, is of toy, whose shelf entry names no broth" in words
     assert "name the stream the train takes, one of " + ", ".join(s["id"] for s in STREAMS) in words
-    with pytest.raises(pureos.TrainRefused, match="there is no kept artifact or scenario run sc-none here"):
+    with pytest.raises(pureos.TrainRefused, match="there is no saved artifact or scenario run sc-none here"):
         pureos.inlet_stream(spec_of(inlet={"kind": "run-stream", "ref": "sc-none"}))
-    with pytest.raises(pureos.TrainRefused, match=r"holds no stream nonesuch; its streams are glucose, water"):
+    with pytest.raises(pureos.TrainRefused, match=r"has no stream nonesuch; its streams are glucose, water"):
         pureos.inlet_stream(spec_of(inlet={"kind": "run-stream", "ref": "sc-corn", "streamId": "nonesuch"}))
 
 
@@ -309,7 +309,7 @@ def test_the_harvest_endpoint_reads_the_kept_series_and_refuses_in_words(client,
     r = client.get(f"/api/fermos/harvest?simulation={sim.artifactId}&hour={sim.end['t'] * 2!r}")
     assert r.status_code == 422 and "lies outside simulation" in r.json()["detail"]
     r = client.get("/api/fermos/harvest?simulation=0123456789abcdef")
-    assert r.status_code == 404 and "there is no kept simulation 0123456789abcdef" in r.json()["detail"]
+    assert r.status_code == 404 and "there is no saved simulation 0123456789abcdef" in r.json()["detail"]
     art = artifacts.get(sim.artifactId)
     keep_copy(art, "c" * 16, series={k: v for k, v in art.output["series"].items() if k != "P"})
     r = client.get(f"/api/fermos/harvest?simulation={'c' * 16}")

@@ -14,7 +14,7 @@
 //                   artifact; each number shown to a few digits, in full in its title and the CSV; a
 //                   BioSTEAM run's numbers are in its sections below;
 //   its diagnostics what a contract engine's computation reported about
-//                   itself alongside its outputs (the time it took, the iterations it made), kept with the
+//                   itself alongside its outputs (the time it took, the iterations it made), saved with the
 //                   run and left uncompared by a replay;
 //   its parameters  every value the run was bound with, in the parameter panel,
 //                   read-only: a person's assumption or a model's estimate where

@@ -1,4 +1,4 @@
-"""The trains a model built, kept on the service.
+"""The trains a model built, saved on the service.
 
 A person's trains are the project's rows, saved from pureOS's Builder (project_state.py),
 and travel whole with a run. A model builds a train across tool calls (`pureos_build`:
@@ -14,8 +14,8 @@ change is a read-modify-write in one transaction under the store's advisory lock
 database. The change itself is the caller's function of the train as it is under the
 lock (None for a new one), so two changes made at once never lose one another.
 `tools/writes.py` is the only tool file that calls it (`ALLOWED_WRITES`); `check:tools`
-rule 2b finds it from the table it writes (`TABLE` below) and holds every other tool
-file away from it.
+rule 2b finds it from the table it writes (`TABLE` below) and has every other tool file
+away from it.
 
 Nothing here builds, checks or runs a train: `pureos.build` shapes the train as data,
 `pureos.train_spec.run_train` runs it, and a run is a `pureos.train_run` artifact found
@@ -107,7 +107,7 @@ async def _keep(project_id: str, train_id: str | None, change: Callable[[TrainSp
 
 
 def kept_train(train_id: str) -> KeptTrain | None:
-    """One kept train by its id, or None."""
+    """One saved train by its id, or None."""
     return next((k for k in read().trains if k.spec.id == train_id), None)
 
 

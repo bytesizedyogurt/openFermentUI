@@ -191,7 +191,7 @@ export function SizeLabel({ x, y, first, second, name, on, pick, anchor = 'middl
 }
 
 const arrow = (x: number, y: number, dx: number, dy: number) => {
-  // A slim filled head whose point stands on x, y, looking along dx, dy.
+  // A slim filled head whose point is based on x, y, looking along dx, dy.
   const [px, py] = [-dy, dx];
   return `M${x} ${y}L${x - dx * 9 + px * 2.7} ${y - dy * 9 + py * 2.7}L${x - dx * 9 - px * 2.7} ${y - dy * 9 - py * 2.7}z`;
 };
@@ -247,7 +247,7 @@ export function Dim({ g, dir, a, b, at, edge, first, second, name, on, pick, asi
     const tie = Math.abs(column.y - own) > 5 ? `M${at} ${own}L${column.x - 9} ${column.y}H${column.x - 2}` : `M${at} ${own}H${column.x - 2}`;
     lines.push(`M${P(c[0], at)}L${P(c[1], at)}`, way, tie);
   } else if (inside) {
-    // The line gives way to the size standing on it.
+    // The line gives way to the size based on it.
     lines.push(`M${P(c[0], at)}L${P(mid - labelLong / 2, at)}`, `M${P(mid + labelLong / 2, at)}L${P(c[1], at)}`);
   } else lines.push(`M${P(lo - 22, at)}L${P(lo, at)}`, `M${P(hi, at)}L${P(hi + 22, at)}`, `M${P(lo, at)}L${P(hi, at)}`);
   const heads = (seen(lo) ? head(lo, inside ? -1 : 1) : '') + (seen(hi) ? head(hi, inside ? 1 : -1) : '');

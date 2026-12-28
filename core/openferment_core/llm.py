@@ -22,7 +22,7 @@ family's models, tried in order, and the effort they run at: `plan` (Postdoc's l
 tools), `explain` (an answer in one call, the literature layer's cited answers),
 `extract` (a document read into candidates), `index` (bulk helper work, its model
 OPENFERMENT_INDEX_MODEL, default claude-haiku-5-5) and `judge` (an evaluation's
-grading). `ROUTES` holds each family's default; OPENFERMENT_ROUTES lays a JSON object of
+grading). `ROUTES` has each family's default; OPENFERMENT_ROUTES lays a JSON object of
 family to `{"models": [...], "effort":...}` over it. A model is a spec in Sci RAG Kit's
 syntax, `provider:model` (a bare id is Anthropic's), so every provider routes the same
 way; the service serves Anthropic's models itself, and a route naming another provider
@@ -451,7 +451,7 @@ class ModelRefused(RuntimeError):
 @dataclass
 class Result:
     """What one call produced. `data` is the parsed JSON, or None when the response stopped
-    at max_tokens or held no parseable JSON; `text` is the response's words as written,
+    at max_tokens or had no parseable JSON; `text` is the response's words as written,
     for a call that asked for prose. `tried` names the models asked, in order, and
     `refused` those of them the safety classifier declined before one answered, by the
     ids they were asked by; a model tried and passed over for another reason (a status

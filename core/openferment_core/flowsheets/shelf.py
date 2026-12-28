@@ -300,14 +300,12 @@ def depreciation_schedules() -> list[str] | None:
 
 @lru_cache(maxsize=None)
 def depreciation_lengths() -> dict[str, int]:
-    """How many years each schedule BioSTEAM's TEA holds a table for writes
-    the capital off over: the length of its table's array, read from the
-    installed class's `depreciation_schedules` without importing it (a
-    MACRS schedule's table runs a year past its name, by the half-year
-    convention). BioSTEAM refuses a schedule longer than the plant's life
-    (its `_fill_depreciation_array`), so the panel says so before a run
-    (main-29). Empty when not found here; a table this
-    reader cannot count is left out."""
+    """How many years each schedule BioSTEAM's TEA has a table for writes the capital off
+    over: the length of its table's array, read from the installed class's
+    `depreciation_schedules` without importing it (a MACRS schedule's table runs a year
+    past its name, by the half-year convention). BioSTEAM refuses a schedule longer than
+    the plant's life (its `_fill_depreciation_array`), so the panel says so before a run
+    (main-29). Empty when not found here; a table this reader cannot count is left out."""
     return {name: n for name, n in (_depreciation_table() or []) if n is not None}
 
 

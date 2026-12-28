@@ -144,7 +144,7 @@ LAND = ATLAS / "land"
 #: Public statistics and quoted statements on each plant's industry, on the owner's word of 27 December 2026 (ADR-024).
 CHAIN = ATLAS / "chain"
 CHAIN_FOLDERS = ("areas", "sites", "tables")
-#: What the service keeps of a study's reference: two words it looks up nowhere (models.SiteReference).
+#: What the service stores of a study's reference: two words it looks up nowhere (models.SiteReference).
 REFERENCE_FIELDS = {"site", "edition"}
 
 

@@ -1,6 +1,6 @@
 // The map: the whole Earth down to a few hundred metres, drawn from files this application carries, with the points the
 // pages give it. Two fingers up and down, a wheel or a pinch magnify round the pointer; a drag and two fingers sideways
-// move. It knows no point by name, and no drawing of a plant ever stands on it.
+// move. It knows no point by name, and no drawing of a plant ever is based on it.
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as Press } from 'react';
 import { begins, Fingers, listen } from '@/lib/gesture';
 import type { AtlasMapProps } from './contract';

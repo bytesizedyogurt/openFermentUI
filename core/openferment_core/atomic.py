@@ -57,8 +57,8 @@ def write_text(path: Path, text: str) -> None:
 
 
 def write_bytes(path: Path, data: bytes) -> None:
-    """Replace `path` with `data` atomically, creating its folder: a file
-    kept as it was fetched (a model file, whose hash is its pin)."""
+    """Replace `path` with `data` atomically, creating its folder: a file saved as it was
+    fetched (a model file, whose hash is its pin)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         mode = path.stat().st_mode & 0o777

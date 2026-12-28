@@ -5,7 +5,7 @@
                 assumption, a model's estimate (ADR-006) or a deposition's
                 reading, looked up in the project's depositions
                 (measurements.py); run as an engine run (engine/runs.py)
-    comparisons engine runs set side by side, kept as an artifact
+    comparisons engine runs set side by side, saved as an artifact
     runbooks    a runbook made from an engine run, its predictions the
                 run's outputs in their units, locked on the service under
                 the digest the browser writes

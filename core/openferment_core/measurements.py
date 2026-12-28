@@ -21,9 +21,9 @@ scenario when it is made and when it runs. The rules, each refusal with a messag
                 later entry still waiting to be read back corrects it too, and the
                 refusal says the newer number waits
     named       the person who deposited it is named (the row's maker, who
-                first kept it, as biorepo.reviewer_refusal holds a name): a
-                deposition a browser kept with no person set in Settings
-                names nobody (project_state.UNNAMED)
+                first kept it, as biorepo.reviewer_refusal has a name): a deposition a
+                browser saved with no person set in Settings names nobody
+                (project_state.UNNAMED)
     its own     the value and the unit the request carries are the entry's
                 own, and the quantity has no low, high or basis: a reading is one value
     its maker   `by` is the person who deposited the reading and `at` the
@@ -99,7 +99,7 @@ def corrected_by(deposition: dict[str, Any], entry: dict[str, Any]) -> str | Non
 
 
 def unnamed(maker: str) -> str | None:
-    """Why a deposition kept by `maker` names no person who deposited its readings, with a
+    """Why a deposition saved by `maker` names no person who deposited its readings, with a
     message that end a sentence about one of them; None when `maker` names one. A
     browser with no person set in Settings keeps its rows as project_state.UNNAMED, and
     a placeholder name is refused as biorepo.reviewer_refusal refuses it."""
@@ -132,7 +132,7 @@ def reading(ref: str) -> tuple[dict[str, Any], dict[str, Any], str]:
     entry = next((e for e in entries if e.get("id") == entry_id), None)
     if entry is None:
         n = len(entries)
-        raise MeasurementRefused(f"deposition {deposition_id} holds no reading {entry_id}; it has {n} "
+        raise MeasurementRefused(f"deposition {deposition_id} has no reading {entry_id}; it has {n} "
                                  f"reading{'s' if n != 1 else ''}")
     return body, entry, (maker or "").strip()
 
@@ -154,8 +154,8 @@ def looked_up(value: EngineInput, unit: str) -> EngineInput:
 
 def _held_to_rules(value: EngineInput, unit: str, deposition: dict[str, Any], entry: dict[str, Any],
                    maker: str) -> EngineInput:
-    """`looked_up` once the reading is found: the module's rules from
-    `confirmed` on, held to `entry` of `deposition`, kept by `maker`."""
+    """`looked_up` once the reading is found: the module's rules from `confirmed` on, held
+    to `entry` of `deposition`, saved by `maker`."""
     q, origin = value.quantity, value.quantity.origin
     assert origin is not None  # a measurement, as `looked_up` and `readings` hand it
     name, ref = value.name, (origin.ref or "").strip()

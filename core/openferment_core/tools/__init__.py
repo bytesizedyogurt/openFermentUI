@@ -24,14 +24,13 @@ literal list the tests hold the registry to; every other count is derived from `
 written from this registry (`pnpm gen:tools`).
 
 TOOL INPUTS CARRY IDS, WORDS AND QUANTITIES (ADR-006). A model names a record, an artifact, a
-model file, a field or a scenario, and the service looks the quantity up. A number stands
-only inside a quantity, an object of `value` and `unit` (and `low` and `high` for a range),
-and only where a tool asks for one; a JSON number anywhere else, outside the two count fields
-`k` and `limit`, refuses the call, the refusal reaching the model as the result's `error`,
-and nothing runs. The service writes each quantity's origin from who called
-(`ToolContext.author`): the answering model's estimate, with its id, or a named person's
-assumption; of what the caller wrote there, only the note is saved. A quantity nobody can be
-named for is refused.
+model file, a field or a scenario, and the service looks the quantity up. A number is only inside
+a quantity, an object of `value` and `unit` (and `low` and `high` for a range), and only where a
+tool asks for one; a JSON number anywhere else, outside the two count fields `k` and `limit`,
+refuses the call, the refusal reaching the model as the result's `error`, and nothing runs. The
+service writes each quantity's origin from who called (`ToolContext.author`): the answering
+model's estimate, with its id, or a named person's assumption; of what the caller wrote there,
+only the note is saved. A quantity nobody can be named for is refused.
 
 EVERY TOOL ACTS IN ONE PROJECT (ADR-005): the request's, the question's, or
 the one the MCP server was started in (`ToolContext.project`).
@@ -138,9 +137,9 @@ WHITELIST = (
     "flowsheet_library",
     "flowsheet_import",
     "flowsheet_read",
-    # alpha 2.1 stage D (debt 1): the project's catalogues of strains,
-    # products, skills and lessons, read, and an entry kept as the model's (a
-    # free write through writes.keep_catalogue).
+    # alpha 2.1 stage D (debt 1): the project's catalogues of strains, products, skills and
+    # lessons, read, and an entry saved as the model's (a free write through
+    # writes.keep_catalogue).
     "catalogue_read",
     "catalogue_write",
     # The flowsheet workspace — a saved record's sheet, a value's trace and the relation
@@ -160,9 +159,9 @@ MAX_SUMMARY_CHARS = 9_000
 ASSISTANT_HEADER = "X-OpenFerment-Assistant"
 # The longest name an assistant's writes and typed numbers are marked with.
 MAX_CALLER = 200
-# The characters a name keeps none of: controls, format characters (a bidi
-# override among them, which would make an audit row read as another name)
-# and surrogates, which UTF-8 text holds none of.
+# The characters a name has none of: controls, format characters (a bidi override among them,
+# which would make an audit row read as another name) and surrogates, which UTF-8 text has none
+# of.
 _UNNAMED = frozenset({"Cc", "Cf", "Cs"})
 
 
@@ -261,9 +260,8 @@ class Tool:
     # every strict tool in a request and refuses one that grows too large;
     # `run` validates the input of every tool alike, strict or not.
     strict: bool = True
-    # Whether it keeps something new in the project (a run, a scenario, a
-    # train, a candidate, a proposal), audited as its caller's; a read keeps
-    # nothing but the computations it caches.
+    # Whether it keeps something new in the project (a run, a scenario, a train, a candidate, a
+    # proposal), audited as its caller's; a read saves nothing but the computations it caches.
     writes: bool = False
     # Every tool acts in one project (ADR-005): the request's, the question's,
     # or the MCP server's. None acts across projects.

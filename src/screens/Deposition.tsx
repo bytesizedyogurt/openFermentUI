@@ -1118,9 +1118,9 @@ const BENCH_STEP = 'readings';
  * The bench for the readings only: a deposition opened from a locked runbook with no protocol
  * (store `openDeposition(runbookId, null, …)`), at `/runbooks/depositions/:id/bench`. Staged, it
  * shows what will be recorded and waits for Begin; running, each measure with the reading that
- * stands for it, the capture box (DepositionPanel) and Close. The deposition is the record, kept on
- * the service as it changes, so the bench resumes after a reload; a closed one, or one a protocol's
- * steps record, opens its record.
+ * stands for it, the capture box (DepositionPanel) and Close. The deposition is the record, saved
+ * on the service as it changes, so the bench resumes after a reload; a closed one, or one a
+ * protocol's steps record, opens its record.
  */
 export function DepositionBench({ depositionId }: { depositionId: string }) {
   const deposition = useStore((s) => s.depositions.find((d) => d.id === depositionId) ?? null);

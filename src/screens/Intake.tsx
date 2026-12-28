@@ -149,7 +149,7 @@ export default function Intake() {
   const scopedPaper = paperParam ? papers.find((p) => p.id === paperParam) : undefined;
 
   // The table, its facets, its counts and the review session it starts hold every record; a `?paper=` link
-  // names a paper and holds its records only.
+  // names a paper and has its records only.
   const allRows = useMemo<ExRow[]>(
     () =>
       records

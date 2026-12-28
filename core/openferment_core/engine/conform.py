@@ -22,7 +22,7 @@ in a fresh project, so it is checked with `--project <id>` (`in_project`) in a c
 database and written under the same ids into a project of the same id on the checks' own database. There the
 checks run on each thing the copy holds that can run; each thing the engine says cannot run as it is
 (`unready`: a saved draft, a train whose values wait for a source, a train whose run is refused before it
-computes) is listed with its words in check 3's and left out. A run of the engine being checked keeps no row in
+computes) is listed with its words in check 3's and left out. A run of the engine being checked has no row in
 the copy, so every runs row the checks read is one they made there. The command reads the production database
 (`openferment`) as it reads any other. Without `--project` such an engine is refused with a message saying what
 its things are, and one that names nothing its things depend on is refused either way (`unrested`). The verdict
@@ -291,13 +291,13 @@ def _second_basis(chosen: list[Any], first: Any) -> tuple[str, str | None] | Non
 
 def _refused_unknown(engine: Any, by: str) -> tuple[bool, str]:
     """Check 7. An engine built on WorkerEngine is offered the thing NO_SUCH_THING as though it were one of its
-    own, taking no parameters: the first ask reaches its worker's `run` op once, the worker's `Refused` is kept
-    as a receipt in the worker's words, and the same request asked again is answered from the receipt with the
-    worker's `run` op never asked. Any other engine computes in code of its own (it has no `compute`), where
-    the check can offer no thing, so the check holds the refusal it reaches: the unknown thing refused with a
-    message before any run, keeping nothing. A refusal inside such an engine's own computation is the receipt
-    its own run keeps, which the engine's own tests hold (the core's three: test_engines.py and test_runs.py);
-    the words say so."""
+    own, taking no parameters: the first ask reaches its worker's `run` op once, the worker's `Refused` is
+    saved as a receipt in the worker's words, and the same request asked again is answered from the receipt
+    with the worker's `run` op never asked. Any other engine computes in code of its own (it has no `compute`),
+    where the check can offer no thing, so the check holds the refusal it reaches: the unknown thing refused
+    with a message before any run, keeping nothing. A refusal inside such an engine's own computation is the
+    receipt its own run keeps, which the engine's own tests hold (the core's three: test_engines.py and
+    test_runs.py); the words say so."""
     from ..engine import runs
 
     held = {r.id for r in runs.listed(engine.name)}
@@ -389,11 +389,9 @@ def _model_path(engine: Any, chosen: list[Any], first: Any, inputs: list[EngineI
 
 
 def _diagnosed(a: EngineRun, b: EngineRun, art: Any) -> tuple[bool, str]:
-    """Check 3 on a run that answers diagnostics: each a name, a finite
-    number or words and a unit, every name its own, at most MAX_DIAGNOSTICS
-    of them, kept on the row and nowhere in its artifact, and the same
-    request again answering the first computation's. Its words, empty for a
-    run that answers none."""
+    """Check 3 on a run that answers diagnostics: each a name, a finite number or words and a unit, every name its
+    own, at most MAX_DIAGNOSTICS of them, saved on the row and nowhere in its artifact, and the same request
+    again answering the first computation's. Its words, empty for a run that answers none."""
     if not a.diagnostics and not b.diagnostics:
         return True, ""
     names = [d.name for d in a.diagnostics]
@@ -586,7 +584,7 @@ def _imports_alone(module: str, engine: Any) -> tuple[bool, str]:
     return True, f"importing {module} imported none of {what}"
 
 
-# ── the verdict, kept for GET /api/engines ──────────────────────────────
+# ── the verdict, saved for GET /api/engines ──────────────────────────────
 
 
 def verdict(engine: Any, found: list[EngineCheck], by: str) -> EngineConformance:
@@ -889,8 +887,8 @@ def _checkable(engine: Any, things: list[str] | None, inputs: list[EngineInput])
     thing checked: one the engine says cannot run as it is (`unready(thing, inputs)`: the train engine's saved
     draft, its train whose values wait for a source, and its train whose run is refused before it computes, a
     value naming a place the train lacks among them) is left out, with its words. One whose readiness cannot be
-    read is checked, and check 3 says what its run met. A copy that holds no thing that can run is refused with
-    a message: one that holds no thing at all says what the engine's things are."""
+    read is checked, and check 3 says what its run met. A copy that has no thing that can run is refused with a
+    message: one that has no thing at all says what the engine's things are."""
     if things:
         return list(things), []
     ask = getattr(engine, "unready", None)
@@ -939,14 +937,14 @@ def _counted(v: EngineConformance, checked: int, left: int) -> EngineConformance
 def in_project(name: str, project_id: str, *, by: str, things: list[str] | None = None,
                inputs: list[EngineInput] | None = None) -> EngineConformance:
     """The eight checks on engine `name`, whose things are a project's own, over project `project_id` of the
-    configured database (`--project`), the verdict kept for `GET /api/engines`. The project is checked in a
+    configured database (`--project`), the verdict saved for `GET /api/engines`. The project is checked in a
     copy of it (`copy_of`): what its things depend on is read from the configured database, where the checks
     write their verdict only, and the checks run on the copy in their own database, dropped after. They run on
     each thing `things` names, else on each thing the copy holds that can run (`_checkable`), checks 3, 4, 5
     and 8 on every one (`checks`' `each`), with the values `inputs` sets on every one. Check 3's words end with
     where the checks ran and how many rows were copied, then each thing left out, numbered, with its words. The
-    verdict returned carries every thing's words; the one kept in the configured database's `engine_checks`
-    (`keep`) gives counts in their place (`_counted`). A project the database does not hold, and one that holds
+    verdict returned carries every thing's words; the one saved in the configured database's `engine_checks`
+    (`keep`) gives counts in their place (`_counted`). A project the database does not hold, and one that has
     no thing that can run, are refused with a message (ConformRefused), with nothing kept, the engine's last
     verdict standing. The production database is read as any other."""
     from . import registry
@@ -960,8 +958,8 @@ def in_project(name: str, project_id: str, *, by: str, things: list[str] | None 
     except Exception as e:  # a server that does not answer, said with the setting that names it
         raise _unanswered(_configured(), e, f"read project {project_id!r} from its database") from None
     if held is None:
-        raise ConformRefused(f"database {_configured().database or ''!r} has no project {project_id!r}: name a "
-                             "project it holds")
+        raise ConformRefused(f"database {_configured().database or ''!r} has no project {project_id!r}: name "
+                             "a project that exists")
     engine = registry.get(name)
     entry = registry.found()[name].entry
     values = list(inputs or [])

@@ -12,7 +12,7 @@ one engine are both set aside, except that the core's own engine (the distributi
 `openferment-core`) keeps its name and the other is set aside. The heavy modules counted
 are those an entry module's import brings in that the service had not imported already;
 an engine set aside for them has them taken out of `sys.modules`, so the next entry
-point's import is measured afresh. Conformance check 6, in its own process, holds every
+point's import is measured afresh. Conformance check 6, in its own process, has every
 declared module out. An entry module that asks the registry while it is being imported,
 from its own thread or one it starts, is answered as though no engine were found yet.
 Discovery runs during startup with no time limit of its own, so an entry module's import
@@ -129,11 +129,10 @@ def _imported_in_service(obj: Any, new: set[str]) -> list[str]:
 
 
 def _load(ep: Any) -> Found:
-    """One entry point loaded and checked. Whatever it raises is kept as its
-    words (a KeyboardInterrupt alone goes on), so no engine stops the service.
-    An engine set aside for the heavy modules its import brought in has them
-    taken out of `sys.modules`, so another engine importing them is measured
-    afresh."""
+    """One entry point loaded and checked. Whatever it raises is saved as its words (a
+    KeyboardInterrupt alone goes on), so no engine stops the service. An engine set
+    aside for the heavy modules its import brought in has them taken out of
+    `sys.modules`, so another engine importing them is measured afresh."""
     from . import runs
 
     before = set(sys.modules)

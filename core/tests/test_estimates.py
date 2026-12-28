@@ -147,11 +147,11 @@ def test_the_candidates_store_refuses_a_candidate_carrying_a_models_estimate():
 def test_a_projects_bench_records_refuse_a_models_estimate(kind):
     value = {"id": "dep-1", "runbookId": "rb-1", "entries": [
         {"step": "s1", "quantity": estimated(7.2, "g L-1").model_dump(mode="json")}]}
-    with pytest.raises(project_state.StateRefused, match="never a record"):
+    with pytest.raises(project_state.StateRefused, match="never saved as a record"):
         project_state.put(kind, "dep-1", value, "Ada Moreno")
     assert project_state.load()[kind] == []
     r = client().put(f"/api/state/{kind}/dep-1", json={"value": value, "by": "Ada Moreno"})
-    assert r.status_code == 422 and "never a record" in r.json()["detail"]
+    assert r.status_code == 422 and "never saved as a record" in r.json()["detail"]
 
 
 def test_a_scenarios_overrides_take_an_estimate():

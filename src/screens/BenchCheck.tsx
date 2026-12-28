@@ -42,7 +42,7 @@ export default function BenchCheck({ checkId }: { checkId: string }) {
   useEffect(() => {
     void loadChecks().finally(() => setAsked(true));
   }, [loadChecks, serviceUp]);
-  // Kept once found, so the done screen survives the check closing.
+  // Saved once found, so the done screen survives the check closing.
   const [held, setHeld] = useState<Check | null>(null);
   const found = shownTo(all, ctx.actingId).find((c) => c.id === checkId) ?? null;
   useEffect(() => {

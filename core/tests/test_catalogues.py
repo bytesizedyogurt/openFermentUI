@@ -1,7 +1,7 @@
 """A project's catalogues (catalogues.py).
 
 The strains and their aliases, the products, Guild's skills and Primer's lessons are rows of the project's
-`catalogue` table: kept by the route, by Postdoc's `catalogue_write` (marked as the model's, audited) or
+`catalogue` table: saved by the route, by Postdoc's `catalogue_write` (marked as the model's, audited) or
 by Intake from a file, and read by every reader that had read an empty list: geneOS's hosts and the strain
 aliases, ProtParam's products, the proposer's catalogue and Guild's skills. A lesson keeps its body: its
 minutes, its blocks and its checkpoint (ADR-018). Entries here are test material, words and placeholder
@@ -301,12 +301,12 @@ def test_the_keep_route_takes_the_entry_as_the_catalogue_answers_one():
     assert again.status_code == 200 and (again.json()["by"], again.json()["aliases"]) == ("Grace", ["TS-1"])
     other = client.post("/api/catalogues/product", json={"entry": made, "by": "Ada"})
     assert other.status_code == 422 and other.json()["detail"] == (
-        "the entry names its kind as strain, and this is the product catalogue: an entry is kept at "
+        "the entry names its kind as strain, and this is the product catalogue: save an entry at "
         "/api/catalogues/strain")
     kindless = client.post("/api/catalogues/strain", json={"entry": {"id": "s", "name": "S"}, "by": "Ada"})
     assert kindless.status_code == 422 and kindless.json()["detail"][0]["loc"] == ["body", "entry", "kind"]
     nobody = client.post("/api/catalogues/strain", json={"entry": made, "by": " "})
-    assert nobody.status_code == 422 and "a person's or a model's name" in nobody.json()["detail"]
+    assert nobody.status_code == 422 and "needs the name of the person or model" in nobody.json()["detail"]
     assert [e.id for e in catalogues.listed("strain")] == ["test-strain-1"] and catalogues.listed("product") == []
 
 
@@ -397,9 +397,9 @@ def test_a_run_of_a_skill_with_no_policy_is_refused_in_words(monkeypatch):
     assert caught.value.why == (
         "A skill with no policy has no policy in the project's skills catalogue (its criticality, how many days a "
         "qualification stands and how many supervised runs come before a witnessed check), so Guild rates nobody on "
-        "it: nobody holds it, and a run of it alone is a deviation until its catalogue entry holds its policy")
+        "it: nobody is qualified, and a run alone is a deviation, until its catalogue entry has a policy")
     cosigned = alone.model_copy(update={"id": "e-cosign-1", "kind": "supervised", "observerId": "p-lead"})
-    with pytest.raises(guild.GuildRefused, match="nobody cosigns it until its catalogue entry holds its policy"):
+    with pytest.raises(guild.GuildRefused, match="nobody can cosign, until its catalogue entry has a policy"):
         guild.write_evidence(cosigned)
 
 
@@ -459,7 +459,7 @@ def test_a_lesson_keeps_its_body_and_the_routes_serve_it_whole():
                       "answer": {"value": 1, "unit": "", "tolerancePct": 5}}]},
      "a value to answer with belongs to a numeric question, and q1 is multiple choice"),
     ({"checkpoint": [{"id": "q1", "prompt": "P?", "kind": "numeric"}]},
-     "numeric question q1 holds its answer: a value, a unit and a tolerance"),
+     "numeric question q1 needs an answer with a value, a unit and a tolerance"),
     ({"checkpoint": [{"id": "q1", "prompt": "P?", "kind": "numeric", "options": ["One", "Two"],
                       "answer": {"value": 1, "unit": "", "tolerancePct": 5}}]},
      "options and an answer's index belong to a multiple-choice question, and q1 is numeric"),
@@ -485,7 +485,7 @@ def test_a_file_of_lessons_takes_their_bodies_and_postdoc_reads_a_lesson_with_it
                                                                               "kind": "numeric"}])]
     got = catalogues.intake("lesson", json.dumps(rows).encode(), "lessons.json", by="Ada")
     assert got.kept == ["l-body"] and got.refused == [
-        "row 2: checkpoint.0: numeric question q1 holds its answer: a value, a unit and a tolerance"]
+        "row 2: checkpoint.0: numeric question q1 needs an answer with a value, a unit and a tolerance"]
     assert len(catalogues.get("lesson", "l-body").checkpoint) == 3
     ctx = tools.ToolContext(model="test-model-a")
     (entry,) = tools.run("catalogue_read", {"kind": "lesson"}, ctx).summary["entries"]
@@ -536,7 +536,7 @@ def test_an_entrys_id_outside_the_rule_is_refused_in_the_words_the_form_uses():
 
 
 def _kept_in_an_older_shape(kind: str, entry_id: str, body: dict) -> None:
-    """A row kept before the model held its kind to what it reads now, written straight into its table."""
+    """A row saved before the model held its kind to what it reads now, written straight into its table."""
     from openferment_core import db, projects
     from openferment_core.db import models as t
     from openferment_core.db import rows

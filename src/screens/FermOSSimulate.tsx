@@ -421,7 +421,7 @@ export default function FermOSSimulate() {
   // The family's own specs name the unit each override is sent in (lib/params.ts, `inputsOf`).
   const specs = chosen?.specs ?? [];
 
-  // The fits and kept simulations to start from, asked when that start is chosen.
+  // The fits and saved simulations to start from, asked when that start is chosen.
   useEffect(() => {
     if (start === 'records') return;
     const ctrl = new AbortController();

@@ -305,7 +305,8 @@ def test_every_run_names_the_utility_prices_and_cost_index_it_priced_on():
 def test_a_run_with_no_sample_the_flowsheet_holds_says_why_and_names_its_run(standin, client):
     # §2.R, review 3: every case asks a yield above the theoretical, so no sample runs; the 422 says why and
     # names the run it kept, which was stored before the refusal and was found nowhere on the screen. From
-    # alpha 2.2 the run is kept as a row of the biosteam engine like any other, done, its price block empty.
+    # alpha 2.2 the run is saved as a row of the biosteam engine like any other, done, its price block
+    # empty.
     from openferment_core.engine import runs
 
     above = standins.STANDIN_THEORETICAL * 1.2

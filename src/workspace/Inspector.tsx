@@ -1,5 +1,5 @@
-// What the selection is, what the record says of it, and what can be done from here. Every value is a row that asks
-// where it comes from; every tag goes to its object.
+// What the selection is, what the record says about it, and what can be done from here. Every value is a row that
+// asks where it comes from; every tag goes to its object.
 import { Fragment } from 'react';
 import { ArrowRight, ChevronsLeftRight, ChevronsRightLeft, Crosshair, LogIn, Spline, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '@/store';

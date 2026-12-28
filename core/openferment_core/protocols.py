@@ -1,11 +1,11 @@
-"""A project's protocols (ADR-017): each protocol the lab writes, kept whole, and read by
+"""A project's protocols (ADR-017): each protocol the lab writes, saved whole, and read by
 Guild, Practice and the module reads.
 
-A protocol is a row of the project's `protocols` table (migration 0010), kept whole as
+A protocol is a row of the project's `protocols` table (migration 0010), saved whole as
 `models.Protocol` with who kept it: its own fields, written when it is made, and its
 versions. A person makes a protocol once under its id (`POST /api/protocols`) and adds a
 version under its own version (`POST /api/protocols/{id}/versions`), which becomes the
-current one. A version is kept as it was kept: one already held is refused with a
+current one. A version is saved as it was kept: one already held is refused with a
 message, and nothing here takes a protocol or a version out, since taking a person's
 work out of a live instance is the owner's call. Each keep is audited in the keeper's
 name.
@@ -15,14 +15,15 @@ catalogue (catalogues.py), and a keep holds every one of them to that catalogue:
 naming a skill the catalogue does not hold is refused with a message naming the step and
 the skill.
 
-A protocol is kept whole in one row, so a keep is held to MAX_BYTES as the row it
+A protocol is saved whole in one row, so a keep is held to MAX_BYTES as the row it
 writes, refused with a message past it, as a page's row is (project_state). A row that
-does not read as a protocol, one kept in a shape an earlier model allowed, is left out
+does not read as a protocol, one saved in a shape an earlier model allowed, is left out
 of every read and logged with why, so one row never stops the rest from reading.
 
 A protocol's numbers are what the protocol says, written for its base batch: an amount,
 a stock's concentration, a timer, the minutes a run takes. A material that depends on a
-record names it (`sourceRecordId`). No tool writes a protocol; a person keeps every one.
+record names it (`sourceRecordId`). No tool writes a protocol; a person stores every
+one.
 
 The readers take them in the shapes they always read (`as_*`): Guild's
 step skills and the current versions Practice quotes and a check's brief
@@ -92,9 +93,8 @@ def _skills_held(versions: list[ProtocolVersion]) -> None:
             missing = [s for s in st.skills if s not in held]
             if missing:
                 raise ProtocolRefused(
-                    f"step {st.id} of version {v.version} needs {missing[0]}, which the project's skill catalogue "
-                    "does not hold; a step names the skills it needs from that catalogue, so keep the skill there "
-                    "first (/catalogues)")
+                    f"step {st.id} of version {v.version} needs {missing[0]}, which is not in the project's skill "
+                    "catalogue. Add the skill there first (/catalogues)")
 
 
 def _read(body: dict[str, Any]) -> Protocol:
@@ -121,7 +121,7 @@ def _within(protocol: Protocol) -> None:
     size = len(json.dumps(protocol.model_dump(mode="json")))
     if size > MAX_BYTES:
         raise ProtocolRefused(f"protocol {protocol.id} with every version it keeps comes to {size:,} bytes as its row "
-                              f"keeps it, over the {MAX_BYTES:,} a protocol may hold, so nothing was saved")
+                              f"keeps it, over the {MAX_BYTES:,} a protocol can have, so nothing was saved")
 
 
 # ── the store ──────────────────────────────────────────────────────────
@@ -144,7 +144,7 @@ async def _one(project_id: str, protocol_id: str) -> Any:
 
 
 def get(protocol_id: str) -> Protocol:
-    """One of the open project's protocols, whole; ProtocolNotFound when it keeps none of
+    """One of the open project's protocols, whole; ProtocolNotFound when it has none of
     that id, or keeps a row under it that no longer reads as a protocol, said."""
     body = db.run(_one(projects.current(), protocol_id))
     if body is None:
@@ -166,8 +166,8 @@ async def _make(project_id: str, protocol: Protocol, who: str) -> Protocol:
         # never both land.
         await db.lock(s, "protocols", project_id)
         if await rows.body(s, t.protocols, project_id, protocol.id) is not None:
-            raise ProtocolRefused(f"this project already has a protocol {protocol.id} already; a protocol is made once, and a "
-                                  f"new version of it is kept at /api/protocols/{protocol.id}/versions")
+            raise ProtocolRefused(f"this project already has a protocol {protocol.id}. Save "
+                                  f"a new version at /api/protocols/{protocol.id}/versions")
         await rows.put(s, t.protocols, project_id, protocol.id, protocol.model_dump(mode="json"), by=who)
         await audit.add(project_id, agent="person", who=who, module="runbooks", action="keep_protocol", state="kept",
                         target=protocol.id, detail={"versions": [v.version for v in protocol.versions]})
@@ -198,8 +198,8 @@ async def _add(project_id: str, protocol_id: str, version: ProtocolVersion, who:
             raise ProtocolRefused(f"this project has a row under {protocol_id} that no longer reads as a protocol "
                                   f"({first_error(e)}), so no version is added to it") from None
         if any(v.version == version.version for v in held.versions):
-            raise ProtocolRefused(f"version {version.version} of {protocol_id} is kept as it was kept; a change is a "
-                                  "new version, under a version of its own")
+            raise ProtocolRefused(f"version {version.version} of {protocol_id} can't change once saved. Save your "
+                                  "change as a new version with its own number")
         grown = held.model_copy(update={"versions": [*held.versions, version], "currentVersion": version.version})
         try:
             grown = Protocol.model_validate(grown.model_dump(mode="json"))
@@ -213,7 +213,7 @@ async def _add(project_id: str, protocol_id: str, version: ProtocolVersion, who:
 
 
 def add_version(protocol_id: str, version: ProtocolVersion, *, by: str) -> Protocol:
-    """A new version of one of the open project's protocols, kept in the name of `by` and
+    """A new version of one of the open project's protocols, saved in the name of `by` and
     made its current version: the protocol whole, as it now stands. Refused with a
     message when the protocol holds that version already, when a step names a skill the
     skill catalogue does not hold, and when the keep names nobody (ProtocolRefused);

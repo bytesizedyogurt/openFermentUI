@@ -23,10 +23,10 @@
  *
  * Parts 5 to 10 follow the same pattern for lessons, the path, what the reviews found, practice, enforce mode, and
  * checks: the ranking on the ladder team, what a person may see, and the service's moves. The bench's rules are the
- * service's (checks.py, core/tests/test_checks.py). Part 12 holds a skill kept in the skill catalogue with no
- * policy, which Guild rates nobody on (competence.unrated on the service). Part 13 holds a protocol's deposition
- * after a reload: its record takes it up again at its protocol's run, staged or running, or closes it (store
- * `benchOf`, `resumeDeposition`).
+ * service's (checks.py, core/tests/test_checks.py). Part 12 has a skill saved in the skill catalogue with no policy,
+ * which Guild rates nobody on (competence.unrated on the service). Part 13 has a protocol's deposition after a
+ * reload: its record takes it up again at its protocol's run, staged or running, or closes it (store `benchOf`,
+ * `resumeDeposition`).
  *
  * Runs with no service and no network: the service is a stub `fetch` here.
  */
@@ -549,7 +549,7 @@ async function main() {
   );
   {
     // An unsent change to a person the service has is sent unless the service carries it: its copy says the same, or
-    // holds a change made at or after this one (the service stores a change's own time, guild.py `_change_time`); a
+    // has a change made at or after this one (the service stores a change's own time, guild.py `_change_time`); a
     // copy held as an add alone has no change; an add the service has is the service's.
     const annThere = server7.people.find((x) => x.id === 'p-ann')!;
     const peopleThere = server7.people;
@@ -767,7 +767,7 @@ async function main() {
     check('carrying out a check proposal needs who is acting, and a lock does not', needsActing(checkP) && !needsActing(lockP));
   }
 
-  // ── 12. a skill kept with no policy ────────────────
+  // ── 12. a skill saved with no policy ────────────────
   // The skills are the project's skill catalogue, and an entry there may keep
   // no policy. Guild rates nobody on such a skill, as competence.py does
   // (competence.unrated), and competence-unrated.json holds the two equal.

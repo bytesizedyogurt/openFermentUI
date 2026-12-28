@@ -1,6 +1,6 @@
 // A person's path: for every skill, the one step that moves it next, and which
 // part of My path it belongs in. Pure, like `competenceOf`: it reads statuses
-// and lessons and holds nothing. The words on the screen are PrimerPath's; the
+// and lessons and has nothing. The words on the screen are PrimerPath's; the
 // rules are here, where check:guild can hold them still.
 //
 //   refresh   Qualified, and suspended, lapsed, or lapsing within the window

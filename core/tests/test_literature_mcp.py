@@ -1,7 +1,7 @@
 """The kit's MCP server (literature_mcp.py): it acts in the project --project names, a refusal of
 the kit's service reaches the client in its words, and the kit's two concept graph tools are
 served under their names and arguments, each reading through the service, which reads only the
-project's graph (test_literature_graph.py holds two projects' graphs apart through them).
+project's graph (test_literature_graph.py has two projects' graphs apart through them).
 
 The MCP SDK hands a client only "Error executing tool <name>" for an exception
 other than its ToolError (seen 2026-10-30: corpus_stats asked of a server
@@ -154,7 +154,7 @@ def test_a_project_no_build_has_read_is_refused_with_the_command_that_builds_its
                                 ("get_entity_relationships", {"entity_name": "x"})):
             assert str(_refused(server, tool, arguments)).endswith(f": {words}")
         assert "pnpm lit:graph --project p-lit" in words
-        # A project that holds no passage is sent to Intake first.
+        # A project that has no passage is sent to Intake first.
         none = graph.no_passages("p-lit")
         server = literature_mcp.build(Answering({"entities": [], "note": none},
                                                 {"entity": "x", "found": False, "hint": none}))

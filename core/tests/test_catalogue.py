@@ -1,11 +1,11 @@
 """pureOS's unit catalogue (D8, E.3‴, Appendix 2 §B).
 
-Offline: the catalogue is data the service serves without BioSTEAM; every
-entry names a class BioSTEAM's source (or the in-house module's) defines,
-its id is a vocabulary step, every spec has a bounds reason, the listing
-starts no worker, the specs endpoint serves the worker's reading and says
-404 and 503 in words, the `pureos-unit` scope serves defaults and waits for
-what a class requires, and templates expand per component and per effect.
+Offline: the catalogue is data the service serves without BioSTEAM; every entry names a
+class BioSTEAM's source (or the in-house module's) defines, its id is a vocabulary step,
+every spec has a bounds reason, the listing starts no worker, the specs endpoint serves
+the worker's reading and says 404 and 503 with a message, the `pureos-unit` scope serves
+defaults and waits for what a class requires, and templates expand per component and per
+effect.
 
 Marked `sim` (`pnpm test:sim`, the real Proforma worker): each class is read
 both ways (every constructor parameter is a spec's or named as not offered,

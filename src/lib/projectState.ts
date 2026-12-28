@@ -1,20 +1,19 @@
-// What a project keeps of the work done in its pages (alpha 2.0, stage 2;
-// the service's project_state.py).
+// What a project stores of the work done in its pages (alpha 2.0, stage 2; the service's project_state.py).
 //
 // The service is the store. Depositions, measured evidence, the runbooks a page adopts from a draft, promotes or opens
 // to revise, and every runbook's lock, the parameter panel's overrides, the fits chosen for a scenario's inputs, the
 // scenarios made in Proforma, the trains built in pureOS's Builder, Postdoc's Live conversations, what people pinned
-// on a flowsheet's sheet, and the records of what stands round a plant load from `GET /api/state` when a project
-// opens, and every change is sent one row at a time. The browser stores only the rows the service has not yet
-// acknowledged: an outbox, saved with the preferences (durable.ts), so a deposition at the bench survives a reload
-// while the service is away and is sent when it answers again. The service reads each row as its kind's model: a write
-// that does not read is refused with a message, and a row kept before, that does not read, is named in `refused` while
-// the rest load. What it answers is the generated `ProjectState`, each row served as kept.
+// on a flowsheet's sheet, and the records of what is around a plant load from `GET /api/state` when a project opens,
+// and every change is sent one row at a time. The browser stores only the rows the service has not yet acknowledged:
+// an outbox, saved with the preferences (durable.ts), so a deposition at the bench survives a reload while the service
+// is away and is sent when it answers again. The service reads each row as its kind's model: a write that does not
+// read is refused with a message, and a row saved before, that does not read, is named in `refused` while the rest
+// load. What it answers is the generated `ProjectState`, each row served as kept.
 import type { components } from '@/api/types.gen';
 import type { LiveConversation } from './postdoc';
 import { ServiceDown, ServiceRefused, call } from './http';
 
-/** Each kind of row a project keeps of its pages: every field of `ProjectState` that holds rows a page sends. A question
+/** Each kind of row a project stores of its pages: every field of `ProjectState` that holds rows a page sends. A question
  *  alongside a figure is the map's to send (lib/questions.ts). */
 type StateKind = Exclude<keyof ProjectState, 'depositedBy' | 'refused' | 'questions'>;
 
@@ -28,10 +27,10 @@ type StateWrite = components['schemas']['StateWrite'];
 type StateKept = components['schemas']['StateKept'];
 
 /**
- * Everything a project keeps of its pages (`GET /api/state`), keyed as the page stores it, each row read as its kind's model and served as kept: the
- * depositions and measured evidence, the runbooks a page adopted or made and those studies made (a lock rides in `runbookLocks`), the parameter
+ * Everything a project stores of its pages (`GET /api/state`), keyed as the page stores it, each row read as its kind's model and served as kept:
+ * the depositions and measured evidence, the runbooks a page adopted or made and those studies made (a lock rides in `runbookLocks`), the parameter
  * panel's overrides by scope, the fermOS fits chosen for a scenario's inputs (scenario id, input key, the fit's artifact id), the scenarios made in
- * Proforma, pureOS's trains built in the Builder by train id, the Live conversations, the pins and views kept from a sheet, and what stands round a
+ * Proforma, pureOS's trains built in the Builder by train id, the Live conversations, the pins and views saved from a sheet, and what is around a
  * plant, each from a source a person named (lib/contexts.ts); who deposited each deposition, by id, which the service writes from its rows' makers
  * and no page sends (project_state.py `MAKERS`); and the rows the service keeps that do not read as their kind, each with why.
  */
@@ -43,7 +42,7 @@ export type ProjectState = components['schemas']['ProjectState'];
  */
 export type Pin = components['schemas']['Pin'];
 
-/** The rows a page keeps of a project, kind by kind: what it compares and sends. */
+/** The rows a page stores of a project, kind by kind: what it compares and sends. */
 export type ProjectRows = Pick<ProjectState, StateKind>;
 
 export const EMPTY_STATE: ProjectState = {
@@ -72,10 +71,10 @@ export interface OutboxEntry {
   by: string;
   at: string;
   /**
-   * For a scope's overrides, the rows of the scope the page's view stood on when it made this write: the service lays
-   * the write on what it keeps key by key against them, so another page's key stays, and refuses it with a message
-   * when another page changed a key this write changes too (bug hunt H7-04). Left out, the write replaces the scope
-   * whole, as a write an older page queued does.
+   * For a scope's overrides, the rows of the scope the page's view was based on when it made this write: the service
+   * lays the write on what it keeps key by key against them, so another page's key stays, and refuses it with a
+   * message when another page changed a key this write changes too (bug hunt H7-04). Left out, the write replaces the
+   * scope whole, as a write an older page queued does.
    */
   base?: unknown;
 }
@@ -172,7 +171,7 @@ export function conversationsHeld(saved: LiveConversation[], current: LiveConver
  *
  * A scope's overrides are laid on key by key against the rows a write read (`base`), so a later write of a scope
  * replaces the scope's last queued write only while that write has never been sent (`mayHaveLanded` says no): it then
- * stands on what that write stood on, which the service has not seen changed. A write that may have reached the
+ * is based on what that write was based on, which the service has not seen changed. A write that may have reached the
  * service (sent, its answer lost, or taken from another tab at load) stays queued, and the later write follows it on
  * the rows it was made from, so the two land in order whether or not the first was kept (bug hunt H7-04).
  */
@@ -183,7 +182,7 @@ export function enqueue(
 ): OutboxEntry[] {
   const merges = (e: OutboxEntry) => e.kind === 'overrides' && e.value !== null;
   const later = new Set(entries.map(rowKey));
-  // The page's row stands on the last queued write of it, which the new write replaces; an earlier write of the
+  // The page's row is based on the last queued write of it, which the new write replaces; an earlier write of the
   // row, another tab's that the page took at load, stays for the service to rule on in order (durable.ts).
   const last = new Map<string, number>();
   outbox.forEach((e, i) => {

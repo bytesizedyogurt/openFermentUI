@@ -6,7 +6,7 @@
 // runbook that predicted it.
 //
 // THIS LIST IS OFTEN EMPTY, AND SAYS SO HONESTLY. Depositions are written at
-// the bench and kept with the project on the service; one written while the
+// the bench and saved with the project on the service; one written while the
 // service is away waits in this browser until it is sent. An empty list means
 // nobody in this project has run anything yet, and the screen says so.
 import { ClipboardList } from 'lucide-react';

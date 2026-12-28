@@ -48,7 +48,7 @@ export interface ParameterChange {
   note: string | null;
 }
 
-/** A deposition's reading a person chose for a row, as the service listed it: the panel keeps its own value and unit. */
+/** A deposition's reading a person chose for a row, as the service listed it: the panel stores its own value and unit. */
 export type ChosenReading = Pick<DepositionReading, 'ref' | 'value' | 'unit' | 'by' | 'at'>;
 
 interface ParameterRowProps {
@@ -500,7 +500,8 @@ function Readings({
   }, [open, spec.unit]);
   const note = reading ? (reading.note ?? '') : draft;
   const unit = spec.unit || 'no unit';
-  // Said gone only when the service answered with a listing that lacks it; a listing it could not give says nothing of it.
+  // Said gone only when the service answered with a listing that lacks it; a listing it could not give says nothing
+  // about it.
   const gone = readingLeftTheList(reading, listed);
   const chosen = (r: ChosenReading): ChosenReading => ({ ref: r.ref, value: r.value, unit: r.unit, by: r.by, at: r.at });
   return (

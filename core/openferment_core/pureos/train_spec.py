@@ -97,7 +97,7 @@ BioSTEAM's version; a record a `record` input; the inlet's simulation, run or ve
 Proforma run), the product and its stream, the purity of every stream, each unit's costs
 or *no cost model*, the inlet as built, every parameter as the basis has it, notes and
 flags. A train runs each value as given: an interval stays in the basis and is not
-sampled. A train run stores every digit BioSTEAM gives, so a replay holds each number
+sampled. A train run stores every digit BioSTEAM gives, so a replay has each number
 exactly (`replay_precision`, the library run's last-kept-digit rule read for a run that
 rounds nothing), and the run's typed outputs are pureOS's own reading of its tables
 (`output_values`: each unit's recovery and the overall one, the product delivered, each
@@ -157,7 +157,7 @@ ARTIFACT_ID = re.compile(r"[0-9a-f]{16}")
 SIMULATION = "fermos.simulation"
 VESSEL = "fermos.vessel"
 # The artifacts whose stream table a run-stream inlet reads: a library plant's
-# run among them, so a train can stand on one.
+# run among them, so a train can are based on one.
 STREAM_TOOLS = ("proforma.run", "proforma.reference", TRAIN_RUN, "library.run")
 # The chemical sets pureOS builds a train on, by key, in words: the worker
 # builds every train on the one there is (flowsheets/ethanol_glucose_v0.
@@ -170,11 +170,10 @@ CANNOT_BUILD = "the train cannot build its stream"
 
 
 def chemical_set(program: str | None) -> str:
-    """The chemical set a train builds on, by its key: the program the train
-    names when pureOS holds that set; else, while pureOS holds one set, that
-    one, as `build._program` reads a run's (a train made in the Builder names
-    none). `program` is the key until stage 4 reads the set from the train's
-    flowsheet."""
+    """The chemical set a train builds on, by its key: the program the train names when
+    pureOS holds that set; else, while pureOS has one set, that one, as `build._program`
+    reads a run's (a train made in the Builder names none). `program` is the key until
+    stage 4 reads the set from the train's flowsheet."""
     if program in PROGRAM_CHEMICALS:
         return str(program)
     if len(PROGRAM_CHEMICALS) == 1:
@@ -187,14 +186,14 @@ def chemical_set(program: str | None) -> str:
 # What a simulation's cells and sugar are read as in that set: names.
 CELLS = {"yeast": "Yeast"}
 SUGAR_CHEMICALS = {"glucose": "Glucose"}
-# A percent is a share times a hundred: the unit's own definition, the one
-# step a percentage record takes to a share spec (no unit of units.py holds
-# a bare share).
+# A percent is a share times a hundred: the unit's own definition, the one step
+# a percentage record takes to a share spec (no unit of units.py has a bare
+# share).
 PER_CENT = 100.0
 PERCENT_UNITS = ("%", "% of total protein")
 PERCENT_FIELDS = ("step_recovery", "product_purity", "cake_moisture", "disruption_protein_yield")
-# Fields that say nothing of which step they were measured on: a record binds
-# a unit only where its words name the unit's step.
+# Fields that say nothing about which step they were measured on: a record
+# binds a unit only where its words name the unit's step.
 STEP_FIELDS = ("step_recovery", "product_purity")
 # A per-component key bound by a record of these fields is the product's.
 PRODUCT_KEYED = ("split", "partition_coefficient", "sieving_coefficient")
@@ -239,7 +238,7 @@ def _placed(places: list[tuple[str, str]]) -> dict[str, list[str]]:
 
 
 class TrainNotOnFile(LookupError):
-    """An artifact a train names that is not saved here (a 422 in words)."""
+    """An artifact a train names that is not saved here (a 422 with a message)."""
 
 
 def scope_of(train_id: str, unit_id: str) -> str:
@@ -254,8 +253,8 @@ _LOCK = threading.Lock()
 
 
 def train_specs() -> dict[str, Any]:
-    """The worker's `train_specs`: the yeast program's chemical IDs, the
-    Stream defaults, the library versions; kept for the process's life."""
+    """The worker's `train_specs`: the yeast program's chemical IDs, the Stream defaults,
+    the library versions; saved for the process's life."""
     from .. import proforma
 
     with _LOCK:
@@ -266,8 +265,8 @@ def train_specs() -> dict[str, Any]:
 
 def flowsheet_unit(flowsheet: str, unit: str, type_id: str) -> dict[str, Any]:
     """What a shelf flowsheet's own unit holds, by catalogue key (the worker's
-    `flowsheet_unit_values`), kept for the process's life: a unit's design
-    values are the package's and do not move under it."""
+    `flowsheet_unit_values`), saved for the process's life: a unit's design values are
+    the package's and do not move under it."""
     from .. import proforma
     from ..workers import WorkerError
 
@@ -396,7 +395,7 @@ def refusals_by_place(spec: TrainSpec) -> list[tuple[str, str]]:
         if words:
             at("inlet", words)
     if not spec.units:
-        at("train", "a train holds at least one unit")
+        at("train", "a train needs at least one unit")
     order = [u.id for u in spec.units]
     seen: set[str] = set()
     for n, u in enumerate(spec.units):
@@ -591,7 +590,7 @@ def _scenario_run(scenario: str, stream_id: str | None) -> tuple[Artifact, str, 
     if run is None:
         raise TrainRefused(f"there is no saved artifact or scenario run {scenario} here, which the train names as its "
                            "inlet: a run-stream inlet names a saved run by its artifact id, or a scenario whose newest "
-                           "run is read (Proforma keeps a scenario's runs when it runs)")
+                           "run is read (run the scenario in Proforma first)")
     tables = proforma.tables_of(run)
     ids = [s.id for s in tables.streams]
     held = ", ".join(ids) or "none: its stream table is empty"
@@ -711,8 +710,8 @@ def _inlet_read(spec: TrainSpec) -> _InletRead:
         if row is None:
             raise TrainRefused(f"run {art.id}'s stream table has no stream {stream_id}")
         if len(row.phase) != 1:
-            raise TrainRefused(f"stream {row.id} of run {art.id} is in phases {row.phase!r}; its table keeps no split "
-                               "by phase, so it is not an inlet here")
+            raise TrainRefused(f"stream {row.id} of run {art.id} is in phases {row.phase!r}; its table has "
+                               "no split by phase, so it is not an inlet here")
         src = BasisSource(kind="artifact", id=art.id, note=f"stream {row.id} of run {art.id}, as its stream table holds it")
         sources = {k: {"artifact": ParameterValue(key=k, value=float(getattr(row, k)), origin="artifact", source=src,
                                                   detail=f"stream {row.id} of run {art.id}")} for k in ("T", "P")}
@@ -1284,9 +1283,9 @@ def _moisture_refusal(unit_id: str, e: catalogue.Entry, values: list[ParameterVa
 
 
 def _required(e: catalogue.Entry, key: str) -> bool:
-    """Whether a waiting key holds a run back: a plain parameter does; a
-    per-component or per-effect key, or a side inlet's flow, is left to the
-    class (its needs, `catalogue.unmet`, say what it must have)."""
+    """Whether a waiting key has a run back: a plain parameter does; a per-component or
+    per-effect key, or a side inlet's flow, is left to the class (its needs,
+    `catalogue.unmet`, say what it must have)."""
     base = key.partition(catalogue.SEP)[0]
     return base not in catalogue.template_keys(e) and base not in {p.name for p in _side_ports(e)}
 
@@ -1605,7 +1604,7 @@ def run_train(spec: TrainSpec, inputs: Iterable[EngineInput] | None = None, by: 
     one at once, `_prepared`), and keep one `pureos.train_run` artifact and its run of
     the engine `train` (pureos/engine.py `keep_train_run`: one `runs` row created by
     `by`, its SFF file or the toolkit's words for why it has none, the worker's refusal
-    kept as a receipt and raised with its id as `run_id`); or answer the one saved for
+    saved as a receipt and raised with its id as `run_id`); or answer the one saved for
     the same basis."""
     from . import engine
 
@@ -1616,10 +1615,9 @@ def run_train(spec: TrainSpec, inputs: Iterable[EngineInput] | None = None, by: 
 
 
 def check_train(spec: TrainSpec, inputs: Iterable[EngineInput] | None = None, by: str | None = None) -> TrainValidation:
-    """POST /api/pureos/train/check: everything a run of the
-    train with these inputs would refuse, at once, in the run's words, each
-    by its place (`_prepared`); runs no train and keeps nothing. The Builder
-    holds Run on it."""
+    """POST /api/pureos/train/check: everything a run of the train with these inputs would
+    refuse, at once, in the run's words, each by its place (`_prepared`); runs no train
+    and saves nothing. The Builder holds Run on it."""
     try:
         _prepared(spec, inputs, by)
     except TrainRefused as e:
@@ -1628,15 +1626,14 @@ def check_train(spec: TrainSpec, inputs: Iterable[EngineInput] | None = None, by
 
 
 def resolved(spec: TrainSpec) -> list[tuple[str, list[ParameterSpec], list[ParameterValue]]]:
-    """Every place of the train with its values as a run of it resolves them
-    with no request's value (the train engine's parameters, pureos/engine.py):
-    the inlet, then each unit in order, each value with its source (the
-    train's typed value, a shelf flowsheet's own unit, its records, the
-    class's default, the inlet's run, simulation or vessel) or, waiting or
-    left unread, with none. Refused in words, by place, where the train
-    cannot be read: the validation's refusals, an inlet that cannot be read,
-    a typed value its parameter refuses. Runs no train: the worker is asked
-    only what the scopes read, as a check asks it."""
+    """Every place of the train with its values as a run of it resolves them with no
+    request's value (the train engine's parameters, pureos/engine.py): the inlet, then
+    each unit in order, each value with its source (the train's typed value, a shelf
+    flowsheet's own unit, its records, the class's default, the inlet's run, simulation
+    or vessel) or, waiting or left unread, with none. Refused with a message, by place,
+    where the train cannot be read: the validation's refusals, an inlet that cannot be
+    read, a typed value its parameter refuses. Runs no train: the worker is asked only
+    what the scopes read, as a check asks it."""
     said = refusals_by_place(spec)
     if said:
         _refuse(said)
@@ -1790,11 +1787,11 @@ def _unit_request(u: TrainUnitSpec, e: catalogue.Entry, mine: dict[str, BasisInp
 
 
 def _split_notes(u: TrainUnitSpec, e: catalogue.Entry, mine: dict[str, BasisInput], chems: list[str]) -> list[str]:
-    """What a run says of a unit's split, as the class reads what the run
-    passed (§5.R part a, findings 1, 5, 6 and 7): a component nobody set is
-    none of it to the outlet the split goes to, and all of it to the rest; a
-    class's own table fills every share when none is passed, and gives the
-    others when one is; a moisture content sets the water."""
+    """What a run says about a unit's split, as the class reads what the run passed (§5.R
+    part a, findings 1, 5, 6 and 7): a component nobody set is none of it to the outlet
+    the split goes to, and all of it to the rest; a class's own table fills every share
+    when none is passed, and gives the others when one is; a moisture content sets the
+    water."""
     if not any(p.key == "split" and p.per == "component" for p in e.params):
         return []
     to, rest = catalogue.split_outlets(e)
@@ -1961,8 +1958,8 @@ def replay_precision() -> tuple[float, float]:
     in the last digit the run keeps (engine/library.py `tolerance`), read for a train
     run. A library run rounds its outputs to the significant digits its `precision`
     input states; a train run stores every digit BioSTEAM gives and states no precision,
-    so its replay holds each number exactly, as it has since train runs were kept: (0,
-    0), and the tool registers no tolerance (`ReplayResult.identical`)."""
+    so its replay has each number exactly, as it has since train runs were kept: (0, 0),
+    and the tool registers no tolerance (`ReplayResult.identical`)."""
     return 0.0, 0.0
 
 
@@ -2014,7 +2011,7 @@ def plant_of(art: Artifact) -> dict[str, Any]:
 
 def export_sff(art: Artifact, *, project_id: str, by: str) -> SFFFlowsheet:
     """A train run's SFF file, written by the toolkit in the Proforma worker from the run's
-    own basis (`plant_of`), checked there, drawn and kept as the record `run-<id>` with
+    own basis (`plant_of`), checked there, drawn and saved as the record `run-<id>` with
     origin `run` (engine/sff.py `export`), through the interface pureOS reaches the
     worker by (`proforma.call`)."""
     from .. import proforma

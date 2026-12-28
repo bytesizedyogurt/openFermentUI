@@ -25,7 +25,7 @@ const read = (): FigureQuestion[] => {
   }
 };
 const useOwn = create<{ all: FigureQuestion[] }>(() => ({ all: typeof localStorage === 'undefined' ? [] : read() }));
-/** False where this browser keeps nothing: the question then stands until the page goes. */
+/** False where this browser saves nothing: the question then stands until the page goes. */
 function keep(all: FigureQuestion[]): boolean {
   useOwn.setState({ all });
   try {

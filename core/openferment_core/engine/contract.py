@@ -38,24 +38,23 @@ from . import Engine, EngineBroken, EngineRefused
 # How long one op of an engine's worker may take before the process is killed.
 WORKER_TIMEOUT_S = 120.0
 # The stem of every contract engine's tool version: how `runs.run_engine` keys
-# a run and shapes its outputs. A change to either moves it, so a run kept
+# a run and shapes its outputs. A change to either moves it, so a run saved
 # before reads as made by an earlier version (stale), and its id stays its own.
 CONTRACT_RUN = "engine run 1"
 # The longest name an output or a diagnostic of an engine's run may have.
 MAX_OUTPUT_NAME = MAX_DIAGNOSTIC_NAME
-# The list the `run` op's diagnostics are handed to, while a run that asked
-# for the computation holds one open (`diagnosed`); a computation no run asked
-# for (a replay) hands them to nobody.
+# The list the `run` op's diagnostics are handed to, while a run that asked for
+# the computation has one open (`diagnosed`); a computation no run asked for (a
+# replay) hands them to nobody.
 _DIAGNOSED: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar("diagnosed", default=None)
 
 
 @contextlib.contextmanager
 def diagnosed() -> Iterator[list[dict[str, Any]]]:
-    """A list, for the block, that the worker's `run` op answers its
-    diagnostics into: what the one computation inside the block reported
-    about itself, empty when the block computed nothing (a run answered from
-    an artifact kept before) or its engine reports none (`runs.run_engine`
-    keeps them on the run's row)."""
+    """A list, for the block, that the worker's `run` op answers its diagnostics into: what
+    the one computation inside the block reported about itself, empty when the block
+    computed nothing (a run answered from an artifact saved before) or its engine
+    reports none (`runs.run_engine` keeps them on the run's row)."""
     held: list[dict[str, Any]] = []
     token = _DIAGNOSED.set(held)
     try:
@@ -89,7 +88,7 @@ class WorkerEngine:
         self.timeout_s = timeout_s
         self._sim: SimWorker | None = None
         self._lock = threading.Lock()
-        # What the worker runs, kept for the life of this process after its
+        # What the worker runs, saved for the life of this process after its
         # first answer: a WorkerEngine's things are its worker's own, the same
         # on every ask (docs/api/engines.md, Discovery).
         self._things: list[EngineThing] | None = None
@@ -158,9 +157,9 @@ class WorkerEngine:
         return out
 
     def things(self, *, timeout_s: float | None = None) -> list[EngineThing]:
-        """What the worker runs, asked once in this process and kept after
-        its first answer; `timeout_s` bounds that first ask (the listing's
-        short wait on a cold worker, `registry.info`)."""
+        """What the worker runs, asked once in this process and saved after its first
+        answer; `timeout_s` bounds that first ask (the listing's short wait on a cold
+        worker, `registry.info`)."""
         if self._things is None:
             self._things = self._listed("things", "things", EngineThing, {}, timeout_s=timeout_s)
         return list(self._things)
@@ -201,15 +200,15 @@ class WorkerEngine:
         `diagnostics` alongside them, in the same shape, at most MAX_DIAGNOSTICS: what
         the computation reports about itself (the time it took, the iterations it made).
         They are handed to the run that asked for the computation (`diagnosed`), which
-        keeps them on its row; the artifact keeps the outputs only, so a replay compares
-        the outputs only. A shape outside these breaks the contract."""
+        keeps them on its row; the artifact stores the outputs only, so a replay
+        compares the outputs only. A shape outside these breaks the contract."""
         got = self.call("run", {"thing": thing, "configuration": configuration, "inputs": values})
         if not isinstance(got, dict) or "outputs" not in got:
             raise self._broken("run", "no 'outputs'", got)
         outputs = self._typed("output", got["outputs"])
         reported = self._typed("diagnostic", got["diagnostics"]) if "diagnostics" in got else []
         if len(reported) > MAX_DIAGNOSTICS:
-            raise self._broken("run", f"{len(reported)} diagnostics, more than the {MAX_DIAGNOSTICS} a run keeps",
+            raise self._broken("run", f"{len(reported)} diagnostics, more than the {MAX_DIAGNOSTICS} a run can have",
                                [d.get("name") for d in reported])
         held = _DIAGNOSED.get()
         if held is not None:
@@ -237,7 +236,7 @@ class WorkerEngine:
 
     def export_sff(self, run: EngineRun) -> SFFFlowsheet | str:
         """The SFF file the run wrote, as its flowsheet record (validated and scored when
-        it was saved), or the words the run kept for why none was."""
+        it was saved), or the words the run saved for why none was."""
         return sff_of(run)
 
 

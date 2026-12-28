@@ -1,11 +1,10 @@
 """Sentences, and whether a quote is whole ones of its passage.
 
-A quote is held to the passage it cites: one whole sentence or table row of
-the passage, or a run of them, word for word after `normalize_text`. A
-fragment can lift a number out of its negation, so a fragment is refused
-(kept by alpha 2.0 ADR-006). The splitter and the check moved
-here from the retired retrieval stack (`passages.py`, `rerank.py`) when Sci RAG
-Kit became the literature layer (ADR-002); the kit's chunks are the passages.
+A quote is held to the passage it cites: one whole sentence or table row of the passage,
+or a run of them, word for word after `normalize_text`. A fragment can lift a number out
+of its negation, so a fragment is refused (saved by alpha 2.0 ADR-006). The splitter and
+the check moved here from the retired retrieval stack (`passages.py`, `rerank.py`) when
+Sci RAG Kit became the literature layer (ADR-002); the kit's chunks are the passages.
 """
 from __future__ import annotations
 

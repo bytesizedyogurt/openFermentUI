@@ -3,7 +3,7 @@
  *
  * `src/engine/competence.ts` is the reference and
  * `core/openferment_core/competence.py` its mirror, which the service uses to
- * decide whether a cosigner holds a skill. This writes what the TypeScript side
+ * decide whether a cosigner has a skill. This writes what the TypeScript side
  * answers for every person and skill on two ledgers, and
  * core/tests/test_competence.py asserts the Python side answers the same.
  * Nothing here is a hand-typed expectation.
@@ -108,7 +108,7 @@ const stricter: Ledger = {
 
 /**
  * A skill as the fixture writes it: the fields competence.py and checks.py
- * read, in the order this file has always written them. A skill kept with no
+ * read, in the order this file has always written them. A skill saved with no
  * policy is written with none.
  */
 const asWritten = ({ id, name, family, summary, mastery, criticality, recencyDays, supervisedRuns, prerequisites }: Skill) => ({
@@ -161,7 +161,7 @@ const cases = answered(
   SKILL_BY_ID,
 );
 
-// A skill kept with no policy, every kind of entry on it, and a placeholder
+// A skill saved with no policy, every kind of entry on it, and a placeholder
 // skill whose policy is whole and which needs the first: nobody is rated on
 // the first, and the second is held at Learning by it.
 const KEPT = { by: 'TEST FIXTURE', at: '2026-01-01T00:00:00+00:00' } as const;

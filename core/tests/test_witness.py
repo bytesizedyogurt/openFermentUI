@@ -312,10 +312,10 @@ def test_runs_recompute_from_the_projects_candidates_against_the_typed_values(cl
 
 def test_a_decision_stays_with_its_content_across_a_re_extraction(client, monkeypatch):
     # Ids are content-addressed. A reviewer rejects the titre; the paper is
-    # re-extracted with --force and the extractor now says something else.
-    # The rejection stays with the sentence it was about (kept as the file's
-    # copy, no longer a false positive the extractor produces), and the new
-    # candidate arrives undecided under its own id.
+    # re-extracted with --force and the extractor now says something else. The
+    # rejection stays with the sentence it was about (saved as the file's copy, no
+    # longer a false positive the extractor produces), and the new candidate arrives
+    # undecided under its own id.
     HELD["T5"] = structural_passages()
     monkeypatch.setattr(extract, "call_model", lambda *_: (GOOD, extract.Usage()))
     client.post("/api/intake/T5/extract")
@@ -368,7 +368,7 @@ def test_a_candidate_written_by_hand_is_shown_and_never_scored(client, monkeypat
 
     monkeypatch.setattr(extract, "call_model", model)
     assert client.post("/api/intake/T5/extract").status_code == 200 and asked == ["T5"]
-    # A rejection of the hand-written one, kept as biorepo.write keeps it.
+    # A rejection of the hand-written one, saved as biorepo.write keeps it.
     rejection = ReviewDecision(status="rejected", provenance="unverified", reviewer="Sean Creighton",
                                recordId=made.id, at="2026-10-20T00:00:00Z", rejectReason="a placeholder row")
     db.run(biorepo._keep(projects.current(), rejection, made, undo=False))

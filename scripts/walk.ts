@@ -1,18 +1,18 @@
 /**
- * The UI walk (execution prompt §9.1 step 9): a person's path through the built app, in Chromium, against a real service that serves dist/ on loopback and holds
- * a project the proof has filled (scripts/prove.py step 9 starts it): the map, asking for no name (ADR-021) → the projects → the project on its sheet, the map
- * and back, its overview → the run's record on the sheet, a value traced, two units probed, a change drafted (ADR-019) → a duty pinned and looked at from
- * outside and from within, its cooling loop drawn, and an alternative run and compared on the drawing (scripts/walk-view.ts, ADR-020) → a document pasted in and
+ * The UI walk (execution prompt §9.1 step 9): a person's path through the built app, in Chromium, against a real service that serves dist/ on loopback and has a
+ * project the proof has filled (scripts/prove.py step 9 starts it): the map, asking for no name (ADR-021) → the projects → the project on its sheet, the map and
+ * back, its overview → the run's record on the sheet, a value traced, two units probed, a change drafted (ADR-019) → a duty pinned and looked at from outside
+ * and from within, its cooling loop drawn, and an alternative run and compared on the drawing (scripts/walk-view.ts, ADR-020) → a document pasted in and
  * searched → a run's report and its SFF graph → a scenario begun from the run → the plants Studies offers to run → the project's SFF flowsheets → the catalogues
- * screen, where the person keeps a placeholder strain, edits it, takes in a file naming it again and reads it back as their own → a lesson taken in from a file
- * with its body and renamed on the form, its body read back whole; a skill kept with no policy, which its Guild page says; and a protocol kept after the page
+ * screen, where the person stores a placeholder strain, edits it, takes in a file naming it again and reads it back as their own → a lesson taken in from a file
+ * with its body and renamed on the form, its body read back whole; a skill saved with no policy, which its Guild page says; and a protocol saved after the page
  * opened, found at its address, its editor opened by its address on a fresh load showing the steps kept (alpha 2.2 E.gate) → geneOS's Hosts, where that strain
  * has its card, and its page with the other names its entry keeps → a conversation with its labelled estimate → a runbook → a reading deposited at the bench on
  * that locked runbook, the readings only, in the unit a scenario parameter of the project is denominated in, the placeholder value the person types and reads
  * back → a scenario made from the run through NewScenarioDialog with that reading chosen and nothing typed, and run → the run's page: its provenance measured,
  * the reading's origin in words with a link that opens its deposition, the parameter's chip measured → a Proforma scenario made on WALK_PANEL_FLOWSHEET through
  * New scenario, and on its parameter panel WALK_PANEL_PARAMETER set to that same reading, chosen among the readings the row offers, its chip measured and its
- * words naming the reading as deposited, the project's row kept in the reading's own value and unit → for each engine WALK_ENGINES names (the proof's: those a
+ * words naming the reading as deposited, the project's row saved in the reading's own value and unit → for each engine WALK_ENGINES names (the proof's: those a
  * package under examples/engines/ registers), its first thing run on its own defaults from the Runs screen, the engine chosen on Studies' run card, and the
  * run's page opened: its provenance, its outputs and its diagnostics as the service stores them. The walk names no engine of its own.
  *
@@ -225,7 +225,7 @@ async function main(): Promise<void> {
     await page.getByTestId('probe-panel').waitFor();
     const relation = await page.getByTestId('probe-panel').locator('h2').first().innerText();
     await page.keyboard.press('Escape');
-    // Propose a change: a word is refused and kept in the field, and a number joins the draft.
+    // Propose a change: a word is refused and saved in the field, and a number joins the draft.
     await page.getByTestId('new-scenario-draft').click();
     await page.getByTestId('input-row').first().click();
     const field = page.getByTestId('change-value');
@@ -382,7 +382,7 @@ async function main(): Promise<void> {
     return `placeholder lesson ${LESSON} taken in from ${LESSON_FILE} with its body, renamed on the form in ${PERSON}'s name, and read back from the service with its ${held.minutes} min, ${blocks} blocks and ${questions} checkpoint question whole`;
   });
 
-  // alpha 2.2 E.gate: a skill kept with no policy reads so in words on Guild's skill page.
+  // alpha 2.2 E.gate: a skill saved with no policy reads so in words on Guild's skill page.
   await step('A skill with no policy', async () => {
     await at(page, '/catalogues/skills');
     await page.locator('[data-testid="catalogues"][data-kind="skill"]').waitFor();
@@ -398,7 +398,7 @@ async function main(): Promise<void> {
     return `placeholder skill ${UNRATED_SKILL} kept with no policy; its Guild page says it holds none and names no criterion, in words`;
   });
 
-  // alpha 2.2 E.gate: a protocol kept after the page opened is found by its address, and its editor opened by its
+  // alpha 2.2 E.gate: a protocol saved after the page opened is found by its address, and its editor opened by its
   // address on a fresh load starts from the steps the service keeps.
   await step('A protocol opened by its address', async () => {
     const version = {
@@ -553,7 +553,7 @@ async function main(): Promise<void> {
     return `run ${measured}: measured; ${PARAMETER} reads "${words}", its parameter's chip measured, and its link opens deposition ${deposition} at reading ${entry}`;
   });
 
-  // The same reading chosen on a Proforma scenario's parameter panel, kept in its own value and unit.
+  // The same reading chosen on a Proforma scenario's parameter panel, saved in its own value and unit.
   await step('A reading on the parameter panel', async () => {
     if (!ref) throw new Error('no reading was deposited to choose on the panel');
     await at(page, '/proforma');

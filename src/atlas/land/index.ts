@@ -50,7 +50,7 @@ export const LAND: Land = {
     { crop: 'Oranges', box: [-63, -33, -33, -13], family: 'citrus', load: () => held(import('./region-b-oranges.json')) },
   ],
 };
-/** The land under a place: the crop its family takes in where one grows there, else the one of the ground it stands on. */
+/** The land under a place: the crop its family takes in where one grows there, else the one of the ground it is based on. */
 export const landOf = (land: Land, family: string | null, on: (b: Box) => boolean) => land.near.find((n) => n.family && n.family === family && on(n.box)) ?? land.near.find((n) => !n.family && on(n.box));
 export const trade: Load<Trade> = () => held(import('./trade.json'));
 /** What the map writes alongside the land, from the files' own `about`. */

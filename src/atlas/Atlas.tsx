@@ -1,6 +1,6 @@
 // The first screen: the map, the places on it, and what each one's documents say. It paints from what ships with the
-// application, so it waits for no service, no name and no project. A study kept from a place, the projects and a new study
-// come from the service, and each says so where it stands when the service is out of reach.
+// application, so it waits for no service, no name and no project. A study saved from a place, the projects and a new
+// study come from the service, and each says so where it stands when the service is out of reach.
 import { ArrowLeft, Clock, FolderOpen, List, MapPin, Minus, Package, Play, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
@@ -58,7 +58,7 @@ const hinted = () => {
 };
 /** Where the map stood last on this page, so a case page or a comparison gives back the map it was opened from. */
 let left: { cam: MapCam; on: string | null } | null = null;
-/** The view a person chose a place from. Closing the place gives it back while the map still stands where the choice put it. */
+/** The view a person chose a place from. Closing the place gives it back while the map still is where the choice put it. */
 let before: MapCam | null = null;
 /** Where the choice put it, or that it is on its way there. It outlives the map, which leaves while a page is read. */
 const framed: { current: MapCam | 'coming' | null } = { current: null };
@@ -100,7 +100,7 @@ function studyOf(book: Book, ask: { country: string; make?: string }): StudyPlac
 }
 /** A plant whose chain is written opens on the ground its feedstock comes from. */
 const near300 = (id: string) => (hasChain(id) ? { km: KM[AT.supply] } : undefined);
-/** Where a point stands on the glass, from the centre the map gives. */
+/** Where a point is based on the glass, from the centre the map gives. */
 function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: DOMRect, room: Room): boolean {
   const s = Math.sin((p.latitude * Math.PI) / 180);
   const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
@@ -375,8 +375,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     return () => eyes.disconnect();
   }, [chosen, listed, narrow, comparing, folded, !!asking, world.book]);
 
-  // Choosing a place frames it. What a person chose it from is given back as it closes, while the map still stands where
-  // the choice put it; a map somebody has moved since stays where they left it.
+  // Choosing a place frames it. What a person chose it from is given back as it closes, while the map still is where the
+  // choice put it; a map somebody has moved since stays where they left it.
   const was = useRef<string | null>(left?.on ?? null);
   const stay = useRef(false);
   const choosing = !!comparing;

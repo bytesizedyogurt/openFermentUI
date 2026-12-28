@@ -154,7 +154,7 @@ async def _reserve(role: str, projected_usd: float, project_id: str | None) -> s
     async with _session() as s:
         await db.lock(s, "spend", day.isoformat())
         now = datetime.now(timezone.utc)
-        # An abandoned reservation holds nothing; its row goes.
+        # An abandoned reservation has nothing; its row goes.
         await s.execute(delete(t.spend).where(t.spend.c.state == "reserved", t.spend.c.expires_at <= now))
         spent, reserved = _totals(await _day_state(s, day))
         cap = daily_budget()

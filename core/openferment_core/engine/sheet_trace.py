@@ -1394,7 +1394,7 @@ def follows(read: Read, ref: str, parent: str | None) -> bool:
 
 def inputs_of(read: Read, ref: str) -> set[str]:
     """The run parameters a value depends on by steps that close: its own, and those behind its operands. A stream's
-    balance is not followed: it joins a flow to its neighbours and says nothing of what set it."""
+    balance is not followed: it joins a flow to its neighbours and says nothing about what set it."""
     out: set[str] = set()
     seen: set[str] = set()
     todo: list[tuple[str, str | None]] = [(ref, None)]

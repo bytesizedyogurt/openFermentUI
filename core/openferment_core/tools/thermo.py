@@ -1,11 +1,11 @@
-"""`thermo_props`: what thermosteam says of a mixture on file.
+"""`thermo_props`: what thermosteam says about a mixture on file.
 
 Ids and words in, never a number: a Proforma run's artifact id with one of its streams,
 or a preset the service fills — `ethanol-water-azeotrope`, or `beer-at-titre-of` with an
 ethanol titre record's id. The service reads the composition, temperature and pressure
 from what is on file (thermo.py), the Proforma worker asks thermosteam, and the answer
-is kept as one `thermo_props` artifact. Each property the library answered comes back as
-its own `Evidence`, citable by its id like any computed value (`SeenSet` keeps it,
+is saved as one `thermo_props` artifact. Each property the library answered comes back
+as its own `Evidence`, citable by its id like any computed value (`SeenSet` keeps it,
 `validate_plan` takes its provenance); a chemical the library lacks, a stream not on
 file or a record that is no titre is refused with a message.
 

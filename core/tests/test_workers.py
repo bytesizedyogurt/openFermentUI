@@ -136,7 +136,7 @@ ALLOWED = {
     "biosteam": {"workers/proforma_worker.py", "pureos/catalogue.py", "pureos/inhouse.py",
                  # alpha 2.0 (ADR-004): the library plant runner, in the Proforma worker.
                  "workers/library_plants.py",
-                 # The replay of runs kept from the shelf's retired reference entries, reached by the Proforma
+                 # The replay of runs saved from the shelf's retired reference entries, reached by the Proforma
                  # worker's replay ops only.
                  "workers/kept_references.py"},
     # BioSTEAM's property engine, which the service reaches through the Proforma worker's `thermo_props` op and

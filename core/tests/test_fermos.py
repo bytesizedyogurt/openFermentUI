@@ -411,7 +411,7 @@ def test_a_waiting_parameter_refuses_the_simulation_naming_it_and_its_field(stor
     for req, words in (
         (SimulationRequest(family="light_v1"), "light_v1 is declared and not built"),
         (SimulationRequest(family="nowhere_v1"), "there is no model family 'nowhere_v1'"),
-        (SimulationRequest(family=BATCH, fitArtifact="0123456789abcdef"), "there is no kept fit 0123456789abcdef"),
+        (SimulationRequest(family=BATCH, fitArtifact="0123456789abcdef"), "there is no saved fit 0123456789abcdef"),
         (SimulationRequest(family=BATCH, startFrom="fit"), "names the fit"),
         (SimulationRequest(family=BATCH, durationPreset="fit-length"), "no fit is named"),
         (SimulationRequest(family=BATCH, startFrom="simulation:0123456789abcdef"), "no saved simulation"),
@@ -519,15 +519,13 @@ def forecast_inputs(fit_id, **values):
 
 
 def test_a_gauged_fit_carries_its_x0_and_a_persons_x0_rescales_what_scales_with_it(store, monkeypatch):
-    """§3.R findings 0 and 8: a batch_v1 fit of substrate and product alone
-    held X0 at a gauge and kept no X0, so a simulation from it asked a person
-    for X0 and integrated the gauge-scaled Yx/s, α and β with the person's:
-    the sugar ran out at 11.88 h against the run's 7.92. The gauge is now the
-    fit's X0 (identified false, said a gauge) and a convention in its basis;
-    a simulation from the fit starts from it, and a person's X0 rescales
-    Yx/s, α and β to its scale, named in each one's source. Finding 3: each
-    flag says why its parameter is unidentified, never "the interval reaches
-    zero" for a reason the interval contradicts."""
+    """§3.R findings 0 and 8: a batch_v1 fit of substrate and product alone held X0 at a gauge and saved no X0,
+    so a simulation from it asked a person for X0 and integrated the gauge-scaled Yx/s, α and β with the
+    person's: the sugar ran out at 11.88 h against the run's 7.92. The gauge is now the fit's X0 (identified
+    false, said a gauge) and a convention in its basis; a simulation from the fit starts from it, and a
+    person's X0 rescales Yx/s, α and β to its scale, named in each one's source. Finding 3: each flag says
+    why its parameter is unidentified, never "the interval reaches zero" for a reason the interval
+    contradicts."""
     readings = synthetic_batch(monkeypatch, ("substrate", "product"))
     out = fermos.fit("dep-gauge", readings, family=BATCH)
     fit_id = out.kineticArtifactId
@@ -603,12 +601,10 @@ def test_a_chemostat_with_no_dilution_is_a_422_in_words(store):
 
 
 def test_a_chemostats_steady_state_is_kept_with_its_values_and_a_haldane_culture_is_found(store):
-    """§3.R findings 1 and 17: the steady state's X, S, P and D·P are the
-    service's numbers, written into its words, and no note points at a
-    productivity "above" that the card never shows; a Haldane μ that rises
-    above D at low sugar holds a culture though μ(Sf) − kd is under D, and
-    the result says washout is a second stable state and which one this run
-    reached."""
+    """§3.R findings 1 and 17: the steady state's X, S, P and D·P are the service's numbers, written into its
+    words, and no note points at a productivity "above" that the card never shows; a Haldane μ that rises
+    above D at low sugar has a culture though μ(Sf) − kd is under D, and the result says washout is a second
+    stable state and which one this run reached."""
     r = fermos.simulate(SimulationRequest(family=CHEMO, inputs=inputs_for(CHEMO, **STANDIN_CHEMOSTAT_TYPED)))
     ss = r.steadyState
     assert ss is not None and ss.washout is False and ss.bistable is False and ss.reached == "culture"

@@ -205,7 +205,7 @@ def _shared_inputs(read: Read, a: Resolved, b: Resolved) -> list[ProbeShared]:
 
 
 def _entering(read: Read, value: Resolved, other: Resolved) -> str:
-    """Whether what stands on `other` enters `value`'s trace."""
+    """Whether what is based on `other` enters `value`'s trace."""
     if not _is_value(value):
         return ""
     behind = _behind(read, value.ref)
@@ -278,8 +278,8 @@ def _loop_of(read: Read, at: Resolved) -> Loop | None:
 
 
 def _beside_loop(read: Read, graph: _Graph, loop: Loop, other: Resolved, nodes: set[str]) -> dict:
-    """How a loop relates to something else on the sheet: a unit that stands
-    on it, another loop, or something the streams tie to one of its units."""
+    """How a loop relates to something else on the sheet: a unit that is based on it,
+    another loop, or something the streams tie to one of its units."""
     label = loop.shown.label  # type: ignore[union-attr]
     said_so = label[:1].lower() + label[1:]
     second = _loop_of(read, other)

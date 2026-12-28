@@ -31,10 +31,10 @@ UPTAKE = 10.0
 UPTAKE_UNIT = "mmol gDW-1 h-1"
 
 # The product, as the flux the network is asked to maximise: a demand on its
-# metabolite, which the worker adds where the file lacks one (a product kept
-# in the cell), or the exchange it is secreted through (ethanol), named by
-# its BiGG id; a model on another namespace maps it in `exchanges`. `label`
-# is how a result's label names it.
+# metabolite, which the worker adds where the file lacks one (a product saved
+# in the cell), or the exchange it is secreted through (ethanol), named by its
+# BiGG id; a model on another namespace maps it in `exchanges`. `label` is how
+# a result's label names it.
 PRODUCTS: dict[str, dict] = {
     "ethanol": {
         "name": "ethanol",

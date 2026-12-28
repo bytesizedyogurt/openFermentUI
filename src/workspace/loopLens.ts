@@ -1,4 +1,4 @@
-// The lenses over one utility loop. The file writes a duty on each unit that draws on it and holds no pipe, so what is
+// The lenses over one utility loop. The file writes a duty on each unit that draws on it and has no pipe, so what is
 // read here is the loop's own: each unit's duty and flow, and the two temperatures the headers are at.
 import type { LoopUser, SheetValue, UtilityLoop } from '@/lib/sheet';
 import { column, showValue, words, type Units } from './format';

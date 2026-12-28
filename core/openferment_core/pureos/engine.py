@@ -35,9 +35,9 @@ it:
                 saved by `train_spec.run_train` (`keep_train_run`,
                 engine/runs.compute_kept): one `runs` row created by `by`, its SFF file
                 the record `run-<id>` or the toolkit's words for why it has none. A
-                value that waits refuses the run in words and keeps nothing; the
+                value that waits refuses the run in words and saves nothing; the
                 worker's refusal of a train it cannot build or run (BioSTEAM's words) is
-                kept as a receipt
+                saved as a receipt
     replay      artifacts.replay on the run's artifact
     export_sff  the file the run wrote, or its words for why none was
 
@@ -51,7 +51,7 @@ row names the distributions its own basis names, the versions the worker
 ran.
 
 Every thing is a project's own, so `things_are` says what they are, and conformance
-checks a copy of a project that holds one (`python -m openferment_core.engine.conform
+checks a copy of a project that has one (`python -m openferment_core.engine.conform
 train --project <id>`, on any database, the production one among them), with two its own
 declarations:
 
@@ -61,10 +61,9 @@ declarations:
                 run-stream inlet names, the evidence pool, the project's strains, and
                 its depositions, whose readings a run's values may be
     unready     why a train cannot be checked as it stands, in words saying
-                what it is (a saved draft, a train whose values wait for a
-                source, a train whose run is refused before it computes), or
-                None for one whose run would compute; runs nothing and keeps
-                nothing
+                what it is (a saved draft, a train whose values wait for a source, a
+                train whose run is refused before it computes), or None for one whose
+                run would compute; runs nothing and saves nothing
 """
 from __future__ import annotations
 
@@ -95,7 +94,7 @@ FILLS_ITSELF = "A run may leave it unset, and the train then fills it itself"
 # validation refuses, one each of whose run's refusals is a value or a unit's
 # need that waits, and one whose run is refused for another reason before it
 # computes.
-DRAFT = "a saved draft, which cannot be built as it stands"
+DRAFT = "a saved draft, which can't be built yet"
 WAITS = "a train whose values wait for a source"
 REFUSED = "a train whose run is refused before it computes"
 # How pureOS says a value that waits for its source (train_spec's
@@ -140,7 +139,7 @@ def _trains() -> list[tuple[str, TrainSpec, str]]:
 # typed into the train. A train's own value is a person's: a typed value
 # (TrainParam) has its person and day and no origin of its own, so the
 # Builder's train and a model's (which holds ids and words, pureos/kept.py)
-# hold no model's estimate and no reading. Those two reach a run as values the
+# have no model's estimate and no reading. Those two reach a run as values the
 # run sets (EngineInput), each with its own origin on the run's inputs.
 DEFAULT_OF = {"library-default": "library-default", "convention": "convention", "record": "record",
               "artifact": "artifact", "simulation": "artifact", "fit": "artifact", "assumption": "person-assumption"}
@@ -190,8 +189,8 @@ def _parameter(place: str, spec: ParameterSpec, v: ParameterValue) -> EnginePara
 
 
 def _refused(e: BaseException) -> Exception:
-    """pureOS's refusal in the contract's terms: kept as a receipt (runs.RunRefused, naming
-    it), else said with nothing kept."""
+    """pureOS's refusal in the contract's terms: saved as a receipt (runs.RunRefused,
+    naming it), else said with nothing kept."""
     words = str(e).strip().strip("'\"")
     if isinstance(e, artifacts.ArtifactNotFound):
         words = f"the project holds no artifact {words}"
@@ -254,7 +253,7 @@ class TrainEngine:
         return self._parameters(self._train(thing, configuration))
 
     def run(self, thing: str, configuration: str | None, inputs: list[EngineInput], by: str) -> EngineRun:
-        """One run of the train, its inputs checked at pureOS's own interface and kept by
+        """One run of the train, its inputs checked at pureOS's own interface and saved by
         `train_spec.run_train` as one runs row (the module's docstring); answered as the
         row."""
         spec = self._train(thing, configuration)
@@ -328,7 +327,7 @@ class TrainEngine:
         validation's words; a train whose values wait for a source, each of its run's
         refusals a value or a unit's need that waits; or a train whose run is refused
         for another reason before it computes (an input naming a place the train lacks
-        among them), in the run's words. Runs nothing and keeps nothing: the worker is
+        among them), in the run's words. Runs nothing and saves nothing: the worker is
         asked only what the scopes read, as `POST /api/pureos/train/check` asks it."""
         spec = self._train(thing, None)
         drafted = train_spec.validate(spec)
@@ -358,13 +357,13 @@ def _versions(basis: Iterable[BasisInput]) -> dict[str, str]:
 
 def keep_train_run(spec: TrainSpec, basis: Sequence[BasisInput], *, by: str = "",
                    records_by_id: Any = None) -> Artifact:
-    """A train's `pureos.train_run` computed and kept as a run of `spec.id`,
-    no configuration (train_spec.run_train): one `runs` row of the engine
-    `train` created by `by`, its SFF file asked of the Proforma worker from
-    the run's own basis (`train_spec.export_sff`) and kept as the record, or
-    the toolkit's words kept as `sffRefused`; the worker's refusal of the run
-    kept as a receipt and raised as `train_spec.TrainRefused` with its id as
-    `run_id`; its row names the versions its basis names."""
+    """A train's `pureos.train_run` computed and saved as a run of `spec.id`, no
+    configuration (train_spec.run_train): one `runs` row of the engine `train` created
+    by `by`, its SFF file asked of the Proforma worker from the run's own basis
+    (`train_spec.export_sff`) and saved as the record, or the toolkit's words saved as
+    `sffRefused`; the worker's refusal of the run saved as a receipt and raised as
+    `train_spec.TrainRefused` with its id as `run_id`; its row names the versions its
+    basis names."""
     basis = list(basis)
     return runs.compute_kept(ENGINE, spec.id, None, tool=train_spec.TRAIN_RUN, basis=basis, by=by,
                              refusal=train_spec.TrainRefused, records_by_id=records_by_id,

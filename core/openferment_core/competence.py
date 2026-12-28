@@ -13,7 +13,7 @@ there may be saved with no policy: no criticality, no recency, no count of super
 out of every level (`unrated`): its level is 0, nobody holds it, and the rules that read a level (guild.py's cosign
 and run alone, checks.py's ranking and a check asked for by name) say so. The browser's skills are the same
 catalogue's, and competence.ts leaves such a skill out the same way: the competence fixture holds skills that each
-have a policy, and competence-unrated.json a skill kept with none alongside one that needs it, each held equal
+have a policy, and competence-unrated.json a skill saved with none alongside one that needs it, each held equal
 here.
 """
 from __future__ import annotations
@@ -32,8 +32,7 @@ POLICY = ("criticality", "recencyDays", "supervisedRuns")
 
 
 def unrated(skill: dict[str, Any]) -> str | None:
-    """Why Guild rates nobody on `skill`, in words: a skill whose catalogue entry has no policy. None when it holds
-    one."""
+    """Why Guild rates nobody on `skill`, in words: a skill whose catalogue entry has no policy. None when it has one."""
     if all(skill.get(k) is not None for k in POLICY):
         return None
     return (f"{skill.get('name') or skill.get('id')} has no policy in the project's skills catalogue (its criticality, "
@@ -101,7 +100,7 @@ class Competence:
         if k in self._base:
             return self._base[k]
         skill = self.skills.get(skill_id)
-        # A skill kept with no policy is left out of every level (`unrated`).
+        # A skill saved with no policy is left out of every level (`unrated`).
         if skill is None or unrated(skill) or k in self._visiting:
             return 0
         self._visiting.add(k)

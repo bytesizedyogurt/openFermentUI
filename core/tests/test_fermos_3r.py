@@ -77,7 +77,7 @@ def _ctx(pool=EMPTY):
     return c
 
 
-# ── a damaged kept simulation is a refusal with a message ────────
+# ── a damaged saved simulation is a refusal with a message ────────
 
 
 def test_a_damaged_kept_simulation_is_refused_in_words_on_bind_and_simulate_never_a_500(store):
@@ -245,6 +245,6 @@ def test_fermos_simulates_flags_say_a_value_out_of_bounds_by_its_key_and_end_at_
     flags = r.summary["flags"]
     assert any(f.startswith("yxs lies outside its bounds") for f in flags), flags
     assert all("3.75" not in f for f in flags) and all(f.endswith(".") for f in flags), flags
-    # The artifact keeps the whole words, the value with them.
+    # The artifact stores the whole words, the value with them.
     assert any("3.75" in f for f in artifacts.get(r.summary["artifactId"]).output["flags"])
     assert "3.75" not in json.dumps(r.summary["flags"])

@@ -145,8 +145,8 @@ def service_origin(raw: str) -> str:
     if not given:
         raise ServiceRefused(f"--service names no address: give it as {shape}")
     if "@" in given:
-        raise ServiceRefused(f"--service names a user or a password; the origin is a scheme, a host and a port "
-                             f"alone: give it as {shape}")
+        raise ServiceRefused(f"--service names a user or a password; the origin is only a scheme, "
+                             f"a host and a port: give it as {shape}")
     try:
         parts = urlsplit(given)
         port = parts.port
@@ -161,8 +161,8 @@ def service_origin(raw: str) -> str:
         raise ServiceRefused(f"--service {given!r} names no port: give the port the service listens on, as {shape}")
     host = {"::1": "[::1]", "localhost": "127.0.0.1"}.get(parts.hostname, parts.hostname)
     if given.lower() != f"{parts.scheme}://{parts.netloc}".lower():
-        raise ServiceRefused(f"--service {given!r} holds more than an origin: give the scheme, the host and the port "
-                             f"alone, {parts.scheme}://{host}:{port}")
+        raise ServiceRefused(f"--service {given!r} has more than an origin: give only the scheme, "
+                             f"the host and the port, {parts.scheme}://{host}:{port}")
     return f"{parts.scheme}://{host}:{port}"
 
 
@@ -285,7 +285,7 @@ class Service:
                                                                f"answered no plan: {str(e)[:300]}"))
 
     def artifact(self, artifact_id: str) -> str:
-        """One kept artifact, read from the service."""
+        """One saved artifact, read from the service."""
         try:
             r = self._send("GET", f"/api/biorepo/artifacts/{quote(artifact_id, safe='')}")
         except httpx.HTTPError as e:

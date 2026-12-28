@@ -1,5 +1,5 @@
 // The general model alongside a site: the workspace's own drawing of it, read-only and outside any project; the same units
-// laid out to their recorded sizes; and one unit down to its trays and its wall. It keeps no state of the workspace's, so a
+// laid out to their recorded sizes; and one unit down to its trays and its wall. It has no state of the workspace's, so a
 // sheet that is under the map keeps its own camera, lens and selection.
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';

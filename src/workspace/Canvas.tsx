@@ -110,7 +110,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     if (gesture.current.kind !== kind || now - gesture.current.t > 500) useSheet.getState().remember();
     gesture.current = { kind, t: now };
   }, []);
-  /** Where a thing stands on the glass, or the whole drawing. */
+  /** Where a thing is based on the glass, or the whole drawing. */
   const boxOn = useCallback(
     (ref: string | null) => {
       const b = ref ? boundsOf(plan, [ref], areas) : { x: 0, y: 0, w: plan.w, h: plan.h };
@@ -290,7 +290,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
   const ports = useMemo(() => {
     const out = new Map<string, Ports>(plan.nodes.filter((n) => n.kind === 'unit').map((n) => [n.id, { left: [], right: [] }]));
     const of = new Map(plan.nodes.map((n) => [n.id, n]));
-    // A flange stands where a level pipe meets a side; its place is in the symbol's own size.
+    // A flange is where a level pipe meets a side; its place is in the symbol's own size.
     const put = (id: string, side: 'left' | 'right', p: Pt, next: Pt) => {
       const n = of.get(id);
       if (n && Math.abs(p.y - next.y) < 0.5) out.get(id)?.[side].push((p.y - n.body.y) / (n.scale ?? 1));
@@ -389,7 +389,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       if (pick !== st.hover) st.set({ hover: pick });
       if (stepped) setStepped(null);
       const pipe = aim?.pipe?.id ?? null;
-      // The card stands where the pointer came in, and follows only when it has gone some way along.
+      // The card is where the pointer came in, and follows only when it has gone some way along.
       if (!pick) setTip(null);
       else if (!tip || tip.ref !== pick || tip.pipe !== pipe || Math.hypot(tip.x - p.x, tip.y - p.y) > 56) setTip({ ...p, ref: pick, pipe });
       return;
@@ -637,7 +637,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
         e.preventDefault();
         choose(el);
       } else if (el) {
-        // The keyboard goes on into what the panel says of it.
+        // The keyboard goes on into what the panel says about it.
         e.preventDefault();
         st.set({ sideOpen: true });
         requestAnimationFrame(() => document.getElementById('sheet-panel')?.focus({ preventScroll: true }));

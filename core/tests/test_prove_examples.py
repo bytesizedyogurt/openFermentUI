@@ -53,7 +53,7 @@ def _package(root: Path, name: str, engines: list[str]) -> Path:
 
 class Uv:
     """A stand-in for uv and for core's interpreter: it answers `uv export` with PINS, says how core's environment
-    holds a distribution (`held`, None when it holds none), and answers every install and uninstall as `answers`
+    has a distribution (`held`, None when it has none), and answers every install and uninstall as `answers`
     names by the command's last word (0 by default); each command asked is saved in `asked`."""
 
     def __init__(self, held: dict[str, dict | None] | None = None, answers: dict[str, object] | None = None,

@@ -20,7 +20,7 @@ when the unit runs.
 
 BIOSTEAM IS IMPORTED AT THE TOP OF THIS FILE, so it runs in only the Proforma worker
 (E.3‴): the worker imports it to build a unit, and no service module imports it
-(test_workers holds both).
+(test_workers has both).
 
 No number here but zero and one: each equation is written with its
 parameters, and its words are in the catalogue's notes.
@@ -76,10 +76,10 @@ class Ultrafiltration(bst.Unit):
     flux                 J, permeate litres per square metre per hour, which
                          sizes the membrane; None sizes none
 
-    A component's share kept in the retentate is CF^(−S)·e^(−N·S): batch
-    concentration by CF (the retentate keeps CF^(−S) of it), then N
-    diavolumes (e^(−N·S)). The retentate keeps the feed's water over CF; the
-    buffer, N times that water, leaves in the permeate with everything else.
+    A component's share saved in the retentate is CF^(−S)·e^(−N·S): batch concentration
+    by CF (the retentate keeps CF^(−S) of it), then N diavolumes (e^(−N·S)). The
+    retentate keeps the feed's water over CF; the buffer, N times that water, leaves in
+    the permeate with everything else.
     """
 
     line = "Ultrafiltration"

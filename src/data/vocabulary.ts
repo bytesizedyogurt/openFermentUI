@@ -445,10 +445,10 @@ const CARBON_SPELLINGS: Record<string, string> = Object.fromEntries(
 );
 
 /**
- * The carbon source a paper's wording names, or null: an exact spelling, or
- * spellings standing in the wording as whole words that all name one source
- * (`matchWholeWord` above). "Crude glycerol" is glycerol; "glucose
- * and xylose" names two and is null, and the record keeps the words.
+ * The carbon source a paper's wording names, or null: an exact spelling, or spellings
+ * standing in the wording as whole words that all name one source (`matchWholeWord`
+ * above). "Crude glycerol" is glycerol; "glucose and xylose" names two and is null, and
+ * the record stores the words.
  */
 export function carbonSourceId(text: string): string | null {
   return matchWholeWord(text, CARBON_SPELLINGS);

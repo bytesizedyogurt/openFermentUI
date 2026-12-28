@@ -264,7 +264,7 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
   const said = unsaid(a.verdict.words, ...a.steps.map((s) => s.words));
   // Where no two runs can be set side by side, the folded answer says why there is no comparison to show.
   const untried = !open && !a.tested && a.verdict.standing !== 'excluded' ? sentences(a.steps.find((s) => s.kind === 'demonstrated')?.words ?? '')[0] : '';
-  // The last step stands on one of the rungs above, which has said it already.
+  // The last step is based on one of the rungs above, which has said it already.
   const last = a.steps.find((s) => !unsaid(sentences(a.lastVerified)[0], s.words));
   return (
     <div data-testid="influence" data-standing={a.verdict.standing} aria-live="polite">
@@ -401,7 +401,7 @@ async function tryChange(key: string, ref: string | null) {
   s.set({ editing: key });
 }
 
-/** Opens the panel's own list of the inputs of the thing it stands on, and gives it the keyboard. */
+/** Opens the panel's own list of the inputs of the thing it is based on, and gives it the keyboard. */
 function openInputs(ref: string) {
   const s = useSheet.getState();
   s.set({ side: 'inspector', sideOpen: true, reviewing: false });

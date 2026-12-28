@@ -1,12 +1,11 @@
 """The library plant runner (ADR-004).
 
-Every plant the installed `biorefineries` exposes is on the shelf, and so is
-each of openFerment's own flowsheets composed from a package's factories
-(kind `flowsheet`: `cellulosic_ethanol_v0`, run through the same adapter with
-its configuration named in every basis). Discovery
-(the Proforma worker's `library_discover`, workers/library_plants.py) reads
-every subpackage without building it, then builds each plant in each
-configuration the package names, and `library_shelf.json` holds what it
+Every plant the installed `biorefineries` exposes is on the shelf, and so is each of
+openFerment's own flowsheets composed from a package's factories (kind `flowsheet`:
+`cellulosic_ethanol_v0`, run through the same adapter with its configuration named in
+every basis). Discovery (the Proforma worker's `library_discover`,
+workers/library_plants.py) reads every subpackage without building it, then builds each
+plant in each configuration the package names, and `library_shelf.json` has what it
 found. The shelf is regenerated, never edited:
 
     pnpm library:discover        python -m openferment_core.engine.library discover
@@ -17,15 +16,14 @@ exposes. A plant the pinned BioSTEAM cannot build stays on the shelf with
 the package's own error.
 
 A plant's parameters are read back from a fresh build (`parameters`): each a
-`ParameterSpec` whose value is the library's default (origin
-`library-default`), its bounds a convention with its reason. A run
-(`run`) builds the plant afresh, sets the values a run sets (each an
-`Override` of the plant's scope: a named assumption, a model's estimate or a
-deposition's reading in the run's basis), simulates,
-prices and reads it back, and is kept as one `library.run` artifact; a run
-with no value of its own is held to the package's own test where the
-package has one (`regression`, read from the installed test file by `ast`).
-A run's SFF file is written by `plant_of` and engine/sff.py's `export`.
+`ParameterSpec` whose value is the library's default (origin `library-default`), its
+bounds a convention with its reason. A run (`run`) builds the plant afresh, sets the
+values a run sets (each an `Override` of the plant's scope: a named assumption, a
+model's estimate or a deposition's reading in the run's basis), simulates, prices and
+reads it back, and is saved as one `library.run` artifact; a run with no value of its
+own is held to the package's own test where the package has one (`regression`, read from
+the installed test file by `ast`). A run's SFF file is written by `plant_of` and
+engine/sff.py's `export`.
 
     GET  /api/library                                  the shelf
     GET  /api/library/{plant}/parameters?configuration=  its parameters, read back
@@ -256,7 +254,7 @@ def _value(p: dict[str, Any], source: BasisSource) -> ParameterValue:
 
 
 def kept_in(spec: ParameterSpec, unit: str) -> bool:
-    """Whether a value kept in `unit` is in the parameter's own: the unit it has now, or
+    """Whether a value saved in `unit` is in the parameter's own: the unit it has now, or
     the one its name was listed under when the value was saved. The simulator was handed
     the number as it was under either."""
     return unit == spec.unit or unit == design_inputs.formerly(spec.key)
@@ -319,8 +317,8 @@ def run_inputs(plant_id: str, configuration: str | None, overrides: list[Overrid
     it builds under, each change it needs to build here, each person's value, and the
     digits it keeps. A value outside its parameter's limits is refused here, whatever
     interface it came by, so none reaches the worker. `as_kept` names the unit a
-    scenario kept before holds a key's value in (`kept_in`), so its run is the one it
-    had then."""
+    scenario saved before has a key's value in (`kept_in`), so its run is the one it had
+    then."""
     entry = _runnable(plant_id, configuration)
     if configuration is None and entry.kind == "flowsheet":
         configuration = entry.defaultConfiguration  # the basis names the configuration it ran
@@ -440,9 +438,9 @@ _register_lazy()
 
 
 def run(plant_id: str, configuration: str | None = None, overrides: list[Override] | None = None):
-    """Compute a library plant's run (or return the stored computation of
-    the same basis) as one `library.run` artifact. An engine run, kept with
-    its SFF file in the `runs` table, is engine/runs.py's `run`."""
+    """Compute a library plant's run (or return the stored computation of the same basis)
+    as one `library.run` artifact. An engine run, saved with its SFF file in the `runs`
+    table, is engine/runs.py's `run`."""
     from .. import artifacts
 
     return artifacts.compute(LIBRARY_RUN, run_inputs(plant_id, configuration, list(overrides or [])))

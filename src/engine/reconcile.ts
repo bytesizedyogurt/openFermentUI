@@ -35,9 +35,9 @@ type PredictionKind = NonNullable<Prediction['kind']>;
 export const kindOf = (p: Prediction): PredictionKind => p.kind ?? 'point';
 
 /**
- * Whether an observed value holds a prediction, the only place this is decided. A
- * point holds within `CONFIRM_BAND_PCT`; an interval holds inside its ends; a
- * bound is a ceiling and holds at or below its value.
+ * Whether an observed value has a prediction, the only place this is decided. A point holds within
+ * `CONFIRM_BAND_PCT`; an interval holds inside its ends; a bound is a ceiling and holds at or below
+ * its value.
  */
 export function holds(p: Prediction, observed: number): boolean {
   const kind = kindOf(p);

@@ -37,8 +37,8 @@
 // gives the density, heat capacity and boiling point of water and ethanol at
 // that titre (the preset `beer-at-titre-of`). A titre is a measured value, not
 // a kinetic parameter: it enters no fit and no forecast, and the card names the
-// record it read, the library's version and the artifact the answer is kept as.
-// With no titre record on file the card says what would fill it.
+// record it read, the library's version and the artifact the answer is saved
+// as. With no titre record on file the card says what would fill it.
 //
 // RESERVED SEGMENTS. `simulate`, `vessel` and `forecast` are views under
 // /fermos (nav.ts); Simulate's "Design the vessel" links

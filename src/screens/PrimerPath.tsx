@@ -5,9 +5,9 @@
 //
 // Everything here is read from Guild's ledger through `competenceOf`, and the
 // step for each skill comes from `pathOf` in src/engine/path.ts, so the page
-// shows levels and next steps and holds nothing of its own. No points,
-// scores or streaks: a count appears only where a skill asks for one, as the
-// supervised runs it needs before a witnessed check.
+// shows levels and next steps and has nothing of its own. No points, scores or
+// streaks: a count appears only where a skill asks for one, as the supervised
+// runs it needs before a witnessed check.
 //
 // The lessons a path offers are the project's lesson catalogue, and a lesson
 // shows passed from the ledger's entries; the runs in progress it points at

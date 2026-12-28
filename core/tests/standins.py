@@ -103,9 +103,8 @@ BRIDGE_LABELS = {"biomass": "Dry cell weight (STAND-IN)", "product": "Ethanol (S
 
 
 def _bridge_fits() -> tuple[str, str]:
-    """The bridge's STAND-IN fit and its forecast, kept in the current
-    project's artifact store through the real code: their ids, the fit's
-    first."""
+    """The bridge's STAND-IN fit and its forecast, saved in the current project's artifact store through
+    the real code: their ids, the fit's first."""
     from openferment_core import fermos
     from openferment_core.models import FermosSeries
 
@@ -170,7 +169,7 @@ def _standin_call(op: str, args: dict[str, Any]) -> Any:
     if op == "evaluate":
         return evaluate(args["values"])
     if op == "replay_reference":
-        # A run kept from a retired reference entry, replayed.
+        # A run saved from a retired reference entry, replayed.
         return _standin_reference(str(args["flowsheet"]))
     if op == "run":
         # The worker's whole run, composed of the three below, with tables a

@@ -80,9 +80,9 @@ SECTIONS = [
 
 ONTOLOGY = tables()["ontology"]
 
-# A categorical field that requires a method, for the rules a categorical
-# value keeps. The record fields hold none at present (alpha 2.0 removed the
-# families that had them, ADR-010), so a test hands the engine one of its own.
+# A categorical field that requires a method, for the rules a categorical value
+# keeps. The record fields have none at present (alpha 2.0 removed the families
+# that had them, ADR-010), so a test hands the engine one of its own.
 TEST_CATEGORICAL = {
     "id": "test_enzyme_identity",
     "family": "expression",
@@ -672,14 +672,13 @@ def test_a_negation_marker_is_a_word_not_a_substring():
 
 # ── a quote whose unit does not convert into the candidate's ───
 #
-# Rule 3 reads the number in the unit the sentence wrote and converts it into
-# the candidate's. Where the unit engine refuses the conversion (a price per
-# gallon into one per kilogram, a percentage by volume into a mass
-# concentration), the sentence states no number in the candidate's unit, and
-# the candidate is refused on the value. biorepo.write re-anchors every value
-# a decision places through the same rule, so a candidate kept before rule 3
-# read the unit cannot become a gold or a corrected record either. Test
-# sentences, stated as such.
+# Rule 3 reads the number in the unit the sentence wrote and converts it into the
+# candidate's. Where the unit engine refuses the conversion (a price per gallon
+# into one per kilogram, a percentage by volume into a mass concentration), the
+# sentence states no number in the candidate's unit, and the candidate is refused
+# on the value. biorepo.write re-anchors every value a decision places through the
+# same rule, so a candidate saved before rule 3 read the unit cannot become a gold
+# or a corrected record either. Test sentences, stated as such.
 
 PER_GALLON = "The minimum ethanol selling price was $2.15/gal in the base case."
 BY_VOLUME = "The final ethanol concentration was 45% (v/v) after fermentation."
@@ -843,10 +842,10 @@ def test_a_number_whose_unit_runs_on_is_never_converted():
 
 
 def test_biorepo_write_reanchors_a_plain_accept_on_a_candidate_kept_as_converted(held_documents):
-    # A candidate kept while rule 3 compared a number in another unit bare
-    # carries valueBasis 'converted'. A plain accept places the record's own
-    # number, so its value is anchored on its quote again, and one that no
-    # longer anchors is refused; one that still does is kept as sent.
+    # A candidate kept while rule 3 compared a number in another unit bare carries
+    # valueBasis 'converted'. A plain accept places the record's own number, so
+    # its value is anchored on its quote again, and one that no longer anchors is
+    # refused; one that still does is saved as sent.
     from openferment_core import biorepo, db, extract, projects
     from openferment_core.literature import kit
     from openferment_core.models import Candidate, ExtractResponse, Quantity, ReviewDecision, Usage
@@ -891,10 +890,10 @@ def test_biorepo_write_reanchors_a_plain_accept_on_a_candidate_kept_as_converted
 
 
 def test_biorepo_write_reanchors_a_plain_accept_on_a_candidate_kept_as_exact(held_documents):
-    # '$2.15/gal' parsed with no unit before round 1, so 2.15 USD kg⁻¹ was kept as
-    # 'exact' on it. A plain accept anchors every record with a quote on it again,
-    # whatever its basis, and this one is refused; a record that still anchors is
-    # kept as sent.
+    # '$2.15/gal' parsed with no unit before round 1, so 2.15 USD kg⁻¹ was saved
+    # as 'exact' on it. A plain accept anchors every record with a quote on it
+    # again, whatever its basis, and this one is refused; a record that still
+    # anchors is saved as sent.
     from openferment_core import biorepo, db, extract, projects
     from openferment_core.literature import kit
     from openferment_core.models import Candidate, ExtractResponse, Quantity, ReviewDecision, Usage

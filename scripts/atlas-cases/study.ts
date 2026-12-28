@@ -69,7 +69,7 @@ async function drawn(page: Page): Promise<string> {
   need(kept.ok(), `the drawing was refused: ${await kept.text()}`);
   return id;
 }
-/** Where every unit's tag stands on the glass, what is chosen, and what holds the keyboard. */
+/** Where every unit's tag is based on the glass, what is chosen, and what holds the keyboard. */
 const stands = (page: Page) =>
   page.evaluate(() => ({
     at: Object.fromEntries(
@@ -267,7 +267,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'a second window is told of the place kept in the first, and the place moves within its one record';
   },
 
-  /** A study kept under an earlier edition of the sites, whose point has been read again since. */
+  /** A study saved under an earlier edition of the sites, whose point has been read again since. */
   async 'older-edition'(page) {
     const site = SITES[0];
     const made = await page.request.post('/api/projects', { data: { name: `Earlier edition ${short()}`, by: ADA } });

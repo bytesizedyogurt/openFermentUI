@@ -46,16 +46,13 @@ renders what it is served; no screen writes a form for its own parameter.
                               every spec it can name without a request, for
                               `check()`
     scope(name, req) / resolve_scope(name, req)
-                              GET /api/params/{scope} and
-                              POST /api/params/{scope}/resolve, whose values
-                              arrive as typed quantities with their origins,
-                              each laid on as an Override of the scope the
-                              route names: they integrate
-                              nothing and keep nothing. A `proforma:` scope
-                              binds only and starts no worker; a
-                              `fermos:vessel:` scope reads BioSTEAM's defaults
-                              through the Proforma worker, once per process,
-                              and so starts the worker when it is cold (below)
+                              GET /api/params/{scope} and POST /api/params/{scope}/resolve,
+                              whose values arrive as typed quantities with their origins,
+                              each laid on as an Override of the scope the route names: they
+                              integrate nothing and save nothing. A `proforma:` scope binds
+                              only and starts no worker; a `fermos:vessel:` scope reads
+                              BioSTEAM's defaults through the Proforma worker, once per
+                              process, and so starts the worker when it is cold (below)
     check()                   every statically named spec has a written
                               boundsReason; test_params holds it
 
@@ -247,8 +244,8 @@ def _not_read(got: Provided, values: list[ParameterValue]) -> list[ParameterValu
 
 
 def scope(name: str, req: ParamResolveRequest | None = None) -> ParamScope:
-    """GET /api/params/{scope}: the scope's specs and their values as the
-    service binds them now, with no override (the service keeps none)."""
+    """GET /api/params/{scope}: the scope's specs and their values as the service binds them
+    now, with no override (the service has none)."""
     req = (req or ParamResolveRequest()).model_copy(update={"inputs": []})
     kind, got = _provided(name, req)
     values = _not_read(got, resolve(got.specs, got.sources, [], readings=kind in READINGS_OFFERED))
@@ -257,12 +254,12 @@ def scope(name: str, req: ParamResolveRequest | None = None) -> ParamScope:
 
 
 def resolve_scope(name: str, req: ParamResolveRequest) -> ParamResolveResult:
-    """POST /api/params/{scope}/resolve: the values with the ones a person or a model sets
-    laid on, each the Override of this scope its typed quantity converts to
-    (`overrides_of`, in its parameter's unit), what those would add to a run's basis,
-    and every value outside its bounds, with the reason. A provider that binds on the
-    values set converts them at its own interface, with its own units, as a run of the
-    scope does. Runs nothing and keeps nothing."""
+    """POST /api/params/{scope}/resolve: the values with the ones a person or a model sets laid
+    on, each the Override of this scope its typed quantity converts to (`overrides_of`, in
+    its parameter's unit), what those would add to a run's basis, and every value outside its
+    bounds, with the reason. A provider that binds on the values set converts them at its own
+    interface, with its own units, as a run of the scope does. Runs nothing and saves
+    nothing."""
     kind, got = _provided(name, req)
     overrides = overrides_of(name, req.inputs, units_of(got.specs))
     values = _not_read(got, resolve(got.specs, got.sources, overrides, readings=kind in READINGS_OFFERED))
@@ -318,8 +315,8 @@ def _is_number(v: Any) -> bool:
 
 def bounds_check(spec: ParameterSpec, value: Any, low: float | None = None, high: float | None = None) -> str | None:
     """Words when a value, or the low or high end of its interval, lies outside the spec's
-    bounds; None inside them, for a word, and for a spec with no bounds. The value is
-    kept as given."""
+    bounds; None inside them, for a word, and for a spec with no bounds. The value is saved
+    as given."""
     if spec.min is None and spec.max is None:
         return None
     unit = f" {spec.unit}" if spec.unit else ""
@@ -414,10 +411,9 @@ def _takes_no_person(spec: ParameterSpec) -> str:
 
 
 def _checked(spec: ParameterSpec, o: Override, by: str | None) -> Override:
-    """An override that can stand, with the person named and its interval
-    as `held` reads it, or the refusal. A deposition's reading stands where
-    a person's value does, a value this run sets (basis.is_set), named by
-    the person who deposited it."""
+    """An override that can stand, with the person named and its interval as `held` reads it, or
+    the refusal. A deposition's reading is where a person's value does, a value this run sets
+    (basis.is_set), named by the person who deposited it."""
     from .biorepo import reviewer_refusal
 
     if "assumption" not in spec.sourceRule:
@@ -429,10 +425,9 @@ def _checked(spec: ParameterSpec, o: Override, by: str | None) -> Override:
         if not name or any(not ch.isprintable() for ch in name):
             raise ParamRefused(f"the estimate of {spec.key} names the model that made it, on one line")
     elif o.origin == "measurement":
-        # A reading names the person who deposited it, as its deposition's row
-        # stores them (measurements.py), a person's name held as a person's
-        # assumption holds one; the person who sends the run names someone
-        # else.
+        # A reading names the person who deposited it, as its deposition's row stores them
+        # (measurements.py), a person's name held as a person's assumption has one; the
+        # person who sends the run names someone else.
         from .measurements import unnamed
 
         name = (o.by or "").strip()

@@ -127,7 +127,7 @@ def test_a_summary_names_as_many_diagnostics_as_its_room_holds_and_counts_them_a
     ([{"name": "n" * 201, "value": 1.0, "unit": "1"}], "a diagnostic whose name is blank or longer than 200"),
     ([{"name": TIME, "value": 1.0, "unit": "1"}, {"name": TIME, "value": 2.0, "unit": "1"}],
      "two diagnostics named 'time taken'"),
-    ([{"name": f"d{n}", "value": 1.0, "unit": "1"} for n in range(51)], "51 diagnostics, more than the 50 a run keeps"),
+    ([{"name": f"d{n}", "value": 1.0, "unit": "1"} for n in range(51)], "51 diagnostics, more than the 50 a run can have"),
     # A JSON integer past a float's range, which Python reads whole (alpha 2.2 D.0 review).
     ([{"name": TIME, "value": 10**400, "unit": "1"}], "a diagnostic whose number lies past a float's range"),
 ])

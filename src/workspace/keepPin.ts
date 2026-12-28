@@ -18,19 +18,19 @@ import { exists, scopeKey, useSheet, type SheetState } from './state';
 /** What tells pins apart, of all a pin says. */
 type Told = Pick<Pin, 'kind' | 'flowsheetId' | 'refs'> & Partial<Pick<Pin, 'runId' | 'compareTo' | 'trace' | 'probe' | 'area' | 'grouped' | 'loop' | 'turnId' | 'excerpt'>>;
 
-/** Whether a pin holds a result a person read. An answer and a passage hold words, and a view holds how the sheet was looked at. */
+/** Whether a pin has a result a person read. An answer and a passage hold words, and a view holds how the sheet was looked at. */
 const holds = (p: Told) => p.kind === 'pin' && !p.turnId && !p.excerpt;
 
 /** A loop named whole, as a pin names the one its drawing showed. */
 const BARE_LOOP = /^loop:[^:]+$/;
 
-/** Where a pin stood: on a loop, in an area, or over the plant with its areas closed or open. A pin kept before pins had a field for the loop names it by its ref only. */
+/** Where a pin stood: on a loop, in an area, or over the plant with its areas closed or open. A pin saved before pins had a field for the loop names it by its ref only. */
 export function scopeOf(p: Told): Scope {
   const loop = (p.loop !== undefined ? p.loop : p.refs.find((r) => BARE_LOOP.test(r))?.slice('loop:'.length)) ?? null;
   return { area: loop ? null : (p.area ?? null), grouped: p.grouped ?? true, loop };
 }
 
-/** What a pin names on the drawing. The bare ref of the loop it stood on is its place, except where a loop is all it holds. */
+/** What a pin names on the drawing. The bare ref of the loop it was based on is its place, except where a loop is all it holds. */
 export function thingsOf(p: Told): string[] {
   const things = p.refs.filter((r) => !BARE_LOOP.test(r));
   return things.length || !holds(p) || p.compareTo ? things : p.refs;
@@ -38,8 +38,8 @@ export function thingsOf(p: Told): string[] {
 
 /**
  * What a held result is, for telling two apart: its record with the one set alongside it, its run, what is kept of them
- * (the two ends of a probe, a value, or the things named), and where it stood. One quantity kept in its area and again on a
- * loop is two pins, and each opens its own place.
+ * (the two ends of a probe, a value, or the things named), and where it stood. One quantity saved in its area and again on
+ * a loop is two pins, and each opens its own place.
  */
 const sameAs = (p: Told) => JSON.stringify([p.flowsheetId, p.compareTo ?? null, p.runId ?? null, p.probe?.a ?? p.trace ?? thingsOf(p), p.probe?.b ?? null, scopeKey(scopeOf(p))]);
 
@@ -71,7 +71,7 @@ const placed = ({ view: { scope, lens, cam }, sight }: Place) => ({
 });
 /** The two ends of a probe, the selected one first: a pin opens with the first thing it names selected. */
 const endsOf = ({ a, b }: { a: string; b: string }, sel: string | null) => (targetOf(b) === sel ? [b, a] : [a, b]);
-/** A pin's refs, what is held first and the loop it stood on last, by its bare ref. */
+/** A pin's refs, what is held first and the loop it was based on last, by its bare ref. */
 const refsOn = (refs: string[], { loop }: Scope) => [...new Set([...refs.slice(0, 39), ...(loop ? [loopRef(loop)] : [])])];
 
 /** What the caller names, or what the sheet shows, as a pin of the place it is in now. Whoever keeps it signs it. */
@@ -80,8 +80,8 @@ export function draftPin(kind: 'pin' | 'view', { refs: given, flowsheetId: recor
   const { sheet, compare: c } = s;
   const place = placeNow();
   if (!sheet || !place) return null;
-  // A comparison is kept from its baseline, whichever run the sheet shows, and opens in the same order. An answer names
-  // the record it is of, and keeps the comparison where that is one of the two.
+  // A comparison is saved from its baseline, whichever run the sheet shows, and opens in the same order. An answer
+  // names the record it is of, and keeps the comparison where that is one of the two.
   const pair = c && (!record || [c.base.recordId, c.other.recordId].includes(record)) ? c : null;
   const of = pair?.base ?? sheet;
   const refs = [s.value, s.sel, ...s.region].filter((r): r is string => !!realRef(r) && (of === sheet || exists(of, targetOf(r) ?? r)));
@@ -252,7 +252,7 @@ export async function reopen(pin: Pin): Promise<boolean> {
   return true;
 }
 
-/** Said where the record a pin was read on holds no such loop: which loop it was saved on, and where the sheet opened. */
+/** Said where the record a pin was read on has no such loop: which loop it was saved on, and where the sheet opened. */
 function noLoop(pin: Pin, sheet: FlowsheetSheet, loop: string, target: string | null, area: string | null): string {
   const run = pin.runId ? `${runWords(pin.runId).charAt(0).toUpperCase()}${runWords(pin.runId).slice(1)}` : 'This record';
   const opened = area === null ? 'on the whole plant' : `in ${areaName(sheet, area)}, near ${refWords(sheet, target!)}`;

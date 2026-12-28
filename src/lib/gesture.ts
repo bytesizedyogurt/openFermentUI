@@ -115,7 +115,7 @@ export const inHand = (): number => run.id;
 /** How many fingers are on the screen, wherever they came down. */
 let onScreen = 0;
 if (typeof window !== 'undefined') for (const k of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(k, (e) => void (onScreen = (e as TouchEvent).touches.length), { capture: true, passive: true });
-/** Two fingers that depend on the glass still hold what they moved. A pad says nothing of the kind. */
+/** Two fingers that depend on the glass still hold what they moved. A pad says nothing about the kind. */
 export const pinches = () => onScreen > 1;
 
 // ── one surface ──────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 // Structured protocol editor (OF-DES-001 §5.3 `/runbooks/protocols/:id/edit`, fidelity item 14).
 // Edits, reorders, and quantity binding are real; a saved draft becomes the protocol's new current
-// version, kept by the service in the reviewer's name (ADR-017), every version before it standing as
+// version, saved by the service in the reviewer's name (ADR-017), every version before it standing as
 // it was saved. A step names the skills a person needs to do it, picked from the project's skill
 // catalogue, which the service holds every keep to. The form opens on the protocol's current version
 // once the service has answered with it, so an editor opened by its address starts from the steps and

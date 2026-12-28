@@ -46,13 +46,13 @@ export type Product = CatalogueEntry & { kind: 'product' };
 /**
  * A skill Guild rates people on, as the project's skill catalogue stores it: its family, its summary, what an
  * assessor watches for, and the policy its levels read (criticality, recency, supervised runs, prerequisites). An
- * entry kept with no policy rates nobody (`hasPolicy`; competence.unrated on the service, `rated` in
+ * entry saved with no policy rates nobody (`hasPolicy`; competence.unrated on the service, `rated` in
  * src/engine/competence.ts).
  */
 export type Skill = CatalogueEntry & { kind: 'skill' };
 /**
  * A lesson Primer teaches, as the project's lesson catalogue stores it: its name, its words, the skills it counts
- * toward, and its body (ADR-018): its minutes, its blocks and its checkpoint. A lesson kept with no body shows its
+ * toward, and its body (ADR-018): its minutes, its blocks and its checkpoint. A lesson saved with no body shows its
  * name, its words and its skills.
  */
 export type Lesson = CatalogueEntry & { kind: 'lesson' };
@@ -93,7 +93,7 @@ export const listLessons = (signal?: AbortSignal) =>
 export const strainWords = (s: Pick<CatalogueEntry, 'name' | 'species'>): string => [s.species, s.name].filter(Boolean).join(' ');
 
 /**
- * One entry kept in the catalogue of its kind in `by`'s name, as a person's keep: an entry under its id is replaced,
+ * One entry saved in the catalogue of its kind in `by`'s name, as a person's keep: an entry under its id is replaced,
  * whoever kept it. The service writes the keeper, the lane, the interface and the time over what the entry sends.
  */
 export const keepEntry = (asked: CatalogueKeep) =>

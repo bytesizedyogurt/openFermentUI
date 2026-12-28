@@ -23,7 +23,7 @@ module in KNOWN that is evaluated case by case exposes:
               flow is, in words)
 
 The published plants of the `biorefineries` package are the library shelf's
-(engine/library.py), run whole on their package's own defaults; the two runs kept from
+(engine/library.py), run whole on their package's own defaults; the two runs saved from
 the shelf's retired reference entries replay through workers/kept_references.py.
 
 `vessel.py` is not a flowsheet on the shelf (it is not in KNOWN): it is fermOS's one
@@ -33,7 +33,7 @@ here because BioSTEAM is. Nor is `train.py`, pureOS's train.
 A flowsheet built from a structure (`custom_train_v1`, a vessel design's fermenter and a
 train run's units, priced) sets `STRUCTURED = True` and exposes `build(structure,
 unit_class)` in place of `build()`: the worker hands it the structure the service read
-from the two kept artifacts, with its catalogue's class lookup, and keeps a built plant
+from the two saved artifacts, with its catalogue's class lookup, and keeps a built plant
 per structure; `evaluate` and `parts` are as above.
 
 A scenario flowsheet prices every case on BioSTEAM's own default utility prices and

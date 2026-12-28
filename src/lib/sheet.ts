@@ -21,7 +21,7 @@ export type SheetValue = S['SheetValue'];
 export type SheetArea = S['SheetArea'];
 export type ValueTrace = S['ValueTrace'];
 export type ProbeResult = S['ProbeResult'];
-/** The heating or cooling loop both ends of a probe stand on. */
+/** The heating or cooling loop both ends of a probe are based on. */
 export type ProbeLoop = S['ProbeLoop'];
 /** A unit that draws on a loop; `share` is its part of the loop's load, null for a unit the supplier's total leaves out. */
 export type LoopUser = S['LoopUser'];
@@ -72,7 +72,7 @@ export function parseRef(ref: string): ParsedRef | null {
   return j < 0 ? { kind, id: tail, rest: null } : { kind, id: tail.slice(0, j), rest: tail.slice(j + 1) };
 }
 
-/** The object a ref stands on, as a ref; null for a run's own output. */
+/** The object a ref is based on, as a ref; null for a run's own output. */
 export function targetOf(ref: string | null | undefined): string | null {
   const p = ref ? parseRef(ref) : null;
   if (!p || p.kind === 'run') return null;

@@ -33,10 +33,10 @@ the beer unconverted, and goes out with the stillage); the scrubber that
 recovers ethanol from the fermenter's gas; stillage handling and co-products;
 wastewater treatment and the boiler.
 
-Every input is set by the caller; this module holds no value for any of
-them (Rule 1, D4). Everything else is the package's or BioSTEAM's own, read
-back after each case (`read_back`, the utility prices and cost index
-included) so the screen can name its source.
+Every input is set by the caller; this module has no value for any of them (Rule 1, D4).
+Everything else is the package's or BioSTEAM's own, read back after each case
+(`read_back`, the utility prices and cost index included) so the screen can name its
+source.
 """
 from __future__ import annotations
 

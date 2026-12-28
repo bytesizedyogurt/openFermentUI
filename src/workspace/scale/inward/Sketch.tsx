@@ -8,7 +8,7 @@ import { GROUND, CUSTOM, HI, INK, LINE, LO, MID, OUTSIDE, SOFT, wide, Words, wra
 import { vesselOf, type Nozzle, type Vessel } from './read';
 import { Plate, plateHeight, useReadings } from './Plate';
 
-/** The least height that holds a unit with the names of its streams. */
+/** The least height that has a unit with the names of its streams. */
 const LEAST = 80;
 
 export function VesselSketch(p: Schematic) {

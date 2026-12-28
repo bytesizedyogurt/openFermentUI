@@ -1,4 +1,4 @@
-// The head of every panel that stands on one thing: its tag, what kind of thing it is, and the mark that pins it.
+// The head of every panel that is based on one thing: its tag, what kind of thing it is, and the mark that pins it.
 import type { ReactNode } from 'react';
 import { Pin } from 'lucide-react';
 import { useStore } from '@/store';

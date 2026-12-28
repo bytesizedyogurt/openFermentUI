@@ -159,8 +159,7 @@ def test_a_quantity_in_another_unit_or_with_a_basis_of_its_own_is_refused_in_wor
                                     Origin(kind="library-default", ref="a-package@1"),
                                     Origin(kind="convention", note="a placeholder convention"), None])
 def test_a_value_no_person_or_model_set_is_refused_in_words(origin):
-    # EngineInput refuses these itself; the converter holds its own rule for
-    # an input made past that check.
+    # EngineInput refuses these itself; the converter has its own rule for an input made past that check.
     made = EngineInput.model_construct(name="a_parameter", quantity=Quantity(value=2.0, unit=UNIT, origin=origin))
     with pytest.raises(InputRefused, match="a value a run sets is a person's assumption or a model's estimate"):
         override_of(SCOPE, made, UNIT)
@@ -264,5 +263,5 @@ def test_the_one_converter_looks_a_reading_up_and_makes_its_override_with_the_re
 
 
 def test_the_one_converter_refuses_a_reading_the_project_does_not_hold_in_words():
-    with pytest.raises(InputRefused, match="a_parameter: the project holds no deposition dep-b1"):
+    with pytest.raises(InputRefused, match="a_parameter: this project has no deposition dep-b1"):
         override_of(SCOPE, _measured(), UNIT)

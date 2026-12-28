@@ -99,7 +99,7 @@ export interface LoopScene {
   /** Where the name of each header begins: over the return, under the supply. */
   supply: Pt;
   back: Pt;
-  /** The corner of the loop's load, which stands on the return's way to the supplier, and the width it has there. */
+  /** The corner of the loop's load, which is based on the return's way to the supplier, and the width it has there. */
   load: Pt & { w: number };
   /** Where the line that says what the lines depend on ends, along the foot. */
   note: Pt;
@@ -125,7 +125,7 @@ const END_H = 22;
 const ARROW_ROOM = 34;
 /** Closer than this, a pipe alongside another covers part of its arrow. */
 const BESIDE = 16;
-/** The head of a frame holds its area's name, clear of the pipes. */
+/** The head of a frame has its area's name, clear of the pipes. */
 export const FRAME_PAD = { x: 26, top: 112, bottom: 26 };
 /**
  * Words keep their size on the glass, so the further off a drawing is read the more of its paper they take. A drawing

@@ -202,7 +202,7 @@ export function askAbout() {
   requestAnimationFrame(() => document.getElementById('sheet-ask')?.focus());
 }
 
-/** The words for a ref: a tag, or a value with the tag it stands on. */
+/** The words for a ref: a tag, or a value with the tag it is based on. */
 export function refWords(sheet: FlowsheetSheet, ref: string): string {
   const p = parseRef(ref);
   if (!p) return ref;

@@ -1,4 +1,4 @@
-// The result a person holds in sight while they go on looking: one a project, kept in this browser.
+// The result a person holds in sight while they go on looking: one a project, saved in this browser.
 //
 // What is held is a copy of what was read: the quantity in words, the value and its unit as they were on the screen, the
 // object and the run. Nothing that happens afterwards rewrites it, so another lens, another run or another way of writing
@@ -143,7 +143,7 @@ export interface Held {
   runId: string | null;
   runTitle: string;
   ref: string;
-  /** The unit, stream or loop it stands on. */
+  /** The unit, stream or loop it is based on. */
   target: string | null;
   label: string;
   value: SheetValue['value'];
@@ -153,7 +153,7 @@ export interface Held {
   /** The two ends, when what is held is the relation of two things. */
   probe: { a: string; b: string } | null;
   place: Place;
-  /** The pin it is kept as. */
+  /** The pin it is saved as. */
   pinId: string | null;
 }
 
@@ -187,7 +187,7 @@ function store(project: string, held: Held | null) {
     if (held) localStorage.setItem(keyOf(project), JSON.stringify(held));
     else localStorage.removeItem(keyOf(project));
   } catch {
-    /* a full or closed store keeps nothing, and the card works without it */
+    /* a full or closed store saves nothing, and the card works without it */
   }
 }
 
@@ -256,7 +256,7 @@ function follow(s: SheetState) {
 follow(useSheet.getState());
 useSheet.subscribe(follow);
 
-// ── what a held result says of now ───────────────────────────────────
+// ── what a held result says about now ───────────────────────────────────
 
 /** What the person has gone on to, as the other end of a question about the held result. */
 export function otherEnd(s: SheetState, held: Held | null): string | null {

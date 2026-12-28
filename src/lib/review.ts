@@ -219,9 +219,9 @@ function paperFetched(paper: Paper | undefined): paper is Paper {
 }
 
 /**
- * Whether the project has the paper, the service's rule for a decision
- * (`biorepo._held`): a decision stands on a document a reader can look up.
- * Every paper the store keeps is one the overlay names as held (ADR-002).
+ * Whether the project has the paper, the service's rule for a decision (`biorepo._held`): a
+ * decision is based on a document a reader can look up. Every paper the store keeps is one
+ * the overlay names as held (ADR-002).
  */
 export function paperHeld(paper: Paper | undefined): boolean {
   return paper !== undefined;

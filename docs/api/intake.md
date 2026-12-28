@@ -72,8 +72,8 @@ person `--by` names (module `intake`).
 
 The `sci-rag` MCP server serves openFerment's `search_entities` and `get_entity_relationships`, under
 the kit's names, over the project's graph only, by the rule `literature/graph.py` states, and refuses
-both in words for a project that holds no passage and for a project no build has read
-(`docs/TOOLS.md`, the sci-rag server).
+both in words for a project that has no passage and for a project no build has read (`docs/TOOLS.md`,
+the sci-rag server).
 
 ## A project's catalogues
 
@@ -92,14 +92,14 @@ a field of another kind is refused with a message:
 |---|---|
 | `strain` | `species`; `program`, the chemical set its trains use, as pureOS names it; `aliases`, the other names papers give it |
 | `product` | `category`, one of the classes pureOS's proposer reads (`molecular_biology_enzyme`, `diagnostic`, `research_protein`, `food_protein`, `sweet_protein`, `structural_protein`, `industrial_enzyme`, `therapeutic_protein`, `hmo`, `terpene`, `glycoside`, `biopolymer`), any other refused with a message at the keep and at the file; `location`, `secreted` or `intracellular`, which the proposer's rules split a protein or a polymer on; `sequence` with `sequenceSource`, where it was read |
-| `skill` | `family`; `mastery`, what an assessor watches for; and its policy: `criticality` (`routine` or `critical`), `recencyDays` (how many days a qualification is with nobody seeing the person perform), `supervisedRuns` (how many cosigned runs come before a witnessed check can qualify) and `prerequisites` (the ids of the skills that must be at Supervised or above first). A policy names its first three together, all three or none; Guild rates nobody on a skill kept with none, and the cosign, the run alone and a check asked for by name say so |
+| `skill` | `family`; `mastery`, what an assessor watches for; and its policy: `criticality` (`routine` or `critical`), `recencyDays` (how many days a qualification is with nobody seeing the person perform), `supervisedRuns` (how many cosigned runs come before a witnessed check can qualify) and `prerequisites` (the ids of the skills that must be at Supervised or above first). A policy names its first three together, all three or none; Guild rates nobody on a skill saved with none, and the cosign, the run alone and a check asked for by name say so |
 | `lesson` | `skills`, the ids of the skills it counts toward; `minutes`, how long it takes, 1 to 600; `blocks`, its body in order, each a run of prose in Markdown (`{"kind": "prose", "md"}`) or one of the nine embeds Primer's page draws (`{"kind": "embed", "embed", "arg"}`: `chip-demo`, `record-card`, `mini-queue`, `metrics-tiles`, `strip-plot`, `protocol-card`, `ask-prompt`, `scenario-widget`, `skill-steps`, with the id or the words it is drawn on); and `checkpoint`, its questions, each with its own `id`, a `prompt`, an `explanation` and an `evidenceChip`: a multiple-choice one (`kind: "mc"`) with two `options` or more and the `answerIndex` of the one that answers it, a numeric one (`kind: "numeric"`) with its `answer`, `{value, unit, tolerancePct}`, the unit empty for a pure number or one the unit converter reads and the tolerance 0 to 100 percent of the value. A JSON file takes a lesson's body, and a CSV row its minutes |
 
 | Route | Answers |
 |---|---|
-| `GET /api/catalogues/{kind}` | The entries of `strain`, `product`, `skill` or `lesson`, by id; 404 in words for another kind |
+| `GET /api/catalogues/{kind}` | The entries of `strain`, `product`, `skill` or `lesson`, by id; 404 with a message for another kind |
 | `GET /api/catalogues/{kind}/{id}` | One entry; 404 with a message when the catalogue has none |
-| `POST /api/catalogues/{kind}` | `{"entry": {"kind": "<kind>", "id": "...", "name": "...", ...}, "by": "<name>"}`, the entry as the catalogue answers one, kept as a person's keep and audited as `keep_catalogue` (its target `<kind>/<id>`, under the module that reads the kind: `geneos`, `pureos`, `guild` or `primer`), an entry under the same id replaced; the service writes `by`, `agent`, `via` and `at` over what the entry sends. 422 with a list of field errors for a field the kind does not take (a sequence on a strain, a species on a product, a sequence with no `sequenceSource`, a category outside the classes, a policy with a part left out), and in the service's words for an entry of another kind and for a keep that names nobody |
+| `POST /api/catalogues/{kind}` | `{"entry": {"kind": "<kind>", "id": "...", "name": "...", ...}, "by": "<name>"}`, the entry as the catalogue answers one, saved as a person's keep and audited as `keep_catalogue` (its target `<kind>/<id>`, under the module that reads the kind: `geneos`, `pureos`, `guild` or `primer`), an entry under the same id replaced; the service writes `by`, `agent`, `via` and `at` over what the entry sends. 422 with a list of field errors for a field the kind does not take (a sequence on a strain, a species on a product, a sequence with no `sequenceSource`, a category outside the classes, a policy with a part left out), and in the service's words for an entry of another kind and for a keep that names nobody |
 | `POST /api/intake/catalogue` | A file of entries of one kind (form fields `kind`, `by`, `file`): a JSON list of objects (or one under `entries`), or a CSV with `id` and `name` columns and a list's items split by `;` (`aliases`, `mastery`, `skills`, `prerequisites`). Every row that is an entry is saved with the file as its source and audited as `keep_catalogue`, its detail naming the file; every other row is refused with its reason (`{"kind", "kept", "refused"}`) |
 
 The readers that had read an empty list read these: geneOS's hosts and the strain aliases
@@ -107,7 +107,7 @@ The readers that had read an empty list read these: geneOS's hosts and the strai
 and a product's class and location are read from its entry), Guild's skills with their policies and
 the lessons that count toward them. Postdoc reads a catalogue with `catalogue_read` and keeps an
 entry, marked as its own and audited, with `catalogue_write` (`docs/TOOLS.md`), which takes no
-number: a skill a model keeps holds no policy until a person writes one, and a lesson a model keeps
-holds no body. `catalogue_read` lists a lesson with its skills and minutes; Primer draws its body,
-and the catalogues screen counts its blocks and checkpoint questions and keeps the body as the
-lesson has it when a person edits the lesson's other fields.
+number: a skill a model keeps has no policy until a person writes one, and a lesson a model keeps has
+no body. `catalogue_read` lists a lesson with its skills and minutes; Primer draws its body, and the
+catalogues screen counts its blocks and checkpoint questions and keeps the body as the lesson has it
+when a person edits the lesson's other fields.

@@ -176,7 +176,7 @@ interface Step {
   menu?: React.ReactNode;
 }
 
-/** Where a person stands on the sheet: the plant, its area or loop, and the thing in hand. */
+/** Where a person is based on the sheet: the plant, its area or loop, and the thing in hand. */
 function stepsOf(s: SheetState): Step[] {
   const { sheet, scope, sel } = s;
   if (!sheet) return [];

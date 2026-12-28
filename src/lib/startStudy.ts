@@ -22,7 +22,7 @@ export interface StudyPlan {
   ground: Ground;
   /** Notes for a project that stands already; a new one carries them as its description. */
   note: string;
-  /** The record of the place the study has now, when it is moved: the same record is kept at the new one. */
+  /** The record of the place the study has now, when it is moved: the same record is saved at the new one. */
   moves?: ContextRecord;
 }
 

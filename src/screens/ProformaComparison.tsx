@@ -14,9 +14,8 @@
 //                in its unit, each run's value and its change; an output the
 //                runs state in two or more units has a row a unit;
 //   the values   every value any run set for itself, each run's with its
-//                origin, the library's default where a library run set none;
-//                a dash marks a run that holds no such value (a comparison
-//                that holds a run of another engine, `study comparison 2`).
+//                origin, the library's default where a library run set none; a dash marks a run that has no
+//                such value (a comparison that has a run of another engine, `study comparison 2`).
 //
 // Two runs that each have a drawing are read as the sheet reads them as well:
 // their inputs by the names and in the units it writes, what limits a
@@ -105,7 +104,7 @@ const outputWords = (key: string) => OUTPUT_WORDS[key] ?? key;
 function changeRows(rows: ComparedRow[]): TornadoRow[] {
   return rows.flatMap((r) => {
     const later = r.change.slice(1);
-    // A run that holds no number for the output leaves its row to the table, which says its change as —.
+    // A run that has no number for the output leaves its row to the table, which says its change as —.
     const changes = later.filter((c): c is number => typeof c === 'number' && Number.isFinite(c));
     return later.length > 0 && changes.length === later.length ? [{ label: outputWords(r.key), values: changes.map((c) => c * 100), tag: r.unit || undefined }] : [];
   });

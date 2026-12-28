@@ -7,7 +7,7 @@ states, each under a ref (docs/api/sff.md). For a file a run wrote it adds the r
 scenario may set. `trace` (engine/sheet_trace.py) says where one value comes from, and `probe` (engine/sheet_probe.py)
 how two things on the sheet relate. The heating and cooling loops the units share are read by engine/sheet_loops.py,
 and engine/sheet_influence.py says whether one thing affected one value of a run. `resolve` reads any ref as a label,
-a value and the unit, stream or loop it stands on.
+a value and the unit, stream or loop it is based on.
 
     GET /api/flowsheets/{id}/sheet
     GET /api/flowsheets/{id}/trace?ref=
@@ -91,8 +91,8 @@ class RefRefused(ValueError):
 
 @dataclass(frozen=True)
 class Resolved:
-    """What a ref names: its label, its value where it has one, and the unit,
-    stream or loop it stands on (None for a run's output that stands on none)."""
+    """What a ref names: its label, its value where it has one, and the unit, stream or loop it is based on (None for a
+    run's output that is based on none)."""
 
     ref: str
     label: str
@@ -564,7 +564,7 @@ def _cost_unit(read_doc: dict[str, Any]) -> tuple[str, str | None]:
 
 
 def _param_input(key: str) -> tuple[str, str] | None:
-    """The unit a run parameter stands on, and the input key it reads as."""
+    """The unit a run parameter is based on, and the input key it reads as."""
     head, _, rest = key.partition(".")
     if head not in ("unit", "rxn") or "." not in rest:
         return None
@@ -671,7 +671,8 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             if mass is not None:
                 read.molar_mass[c["id"]] = mass
 
-    # Two units may share an id. Each has its own place here, and the streams, which say the id only, stand on the first.
+    # Two units may share an id. Each has its own place here, and the streams, which say the id only, are based on the
+    # first.
     raw_units = {i: u for i, u in enumerate(_list(doc.get("units"))) if isinstance(u, dict) and isinstance(u.get("id"), str)}
     taken, places = {u["id"] for u in raw_units.values()}, {}
     for i, u in raw_units.items():
@@ -1076,7 +1077,7 @@ def find(held: Read, ref: str) -> Resolved:
 
 
 def _find_loop(held: Read, ref: str, rest: str) -> Resolved:
-    """A loop, or one of its values. The flow through one unit stands on that unit."""
+    """A loop, or one of its values. The flow through one unit is based on that unit."""
     got = _split(rest, held.loops)
     if got is None:
         raise RefRefused(f"the sheet has no heating or cooling loop {rest.partition(':')[0]!r}")

@@ -95,7 +95,7 @@ function wallCuts(g: Glass, s: Shell): [[number, number], [number, number]] {
   const [a, b] = s.lying ? [g.Y(s.up + s.radius), g.Y(s.up - s.radius)] : [g.X(s.x - s.radius), g.X(s.x + s.radius)];
   return [[a - t, a], [b, b + t]];
 }
-/** Whether some of a shell's wall stands on the clear glass. */
+/** Whether some of a shell's wall is based on the clear glass. */
 function wallOnGlass(g: Glass, s: Shell): boolean {
   const [lo, hi] = s.lying ? [g.t, g.b] : [g.l, g.r];
   const ends = s.lying ? [g.X(s.x - s.length / 2), g.X(s.x + s.length / 2)] : [g.Y(s.up + s.length), g.Y(s.up)];
@@ -160,7 +160,7 @@ function ShellDrawing({ g, s, cut }: { g: Glass; s: Shell; cut: Cut }) {
   const [yt, yb] = s.lying ? [g.Y(s.up + s.radius), g.Y(s.up - s.radius)] : [g.Y(s.up + s.length), g.Y(s.up)];
   const t = (s.wall ?? 0) * g.k;
   const body = clipRect(g, xl - t, xr + t, yt - t - 1, yb + t + 1);
-  // Past this size only the wall and the trays stand on the glass, and the parts drawn by custom are far off it.
+  // Past this size only the wall and the trays are based on the glass, and the parts drawn by custom are far off it.
   const near = s.radius * g.k > 40000;
   const heads = !near && ([1, -1] as const).map((end) => headPoints(g, s, end));
   const wallLine = s.openDiameter ? { ...CUSTOM } : { stroke: LINE, strokeWidth: 1.7 };
@@ -294,7 +294,7 @@ function Nozzles({ g, s, list, named }: { g: Glass; s: Shell; list: Nozzle[]; na
   const feeds = list.filter((n) => n.into);
   const outs = list.filter((n) => !n.into);
   const half = s.length / 2;
-  /** Where one stands on the shell, and the way it looks. */
+  /** Where one is based on the shell, and the way it looks. */
   const spot = (n: Nozzle): { x: number; up: number; dir: 'up' | 'down' | 'left' | 'right' } => {
     if (s.lying) {
       if (n.into) return { x: s.x - half * 0.72 + feeds.indexOf(n) * w * 3.4, up: s.up + s.radius, dir: 'up' };

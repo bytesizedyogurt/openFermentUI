@@ -55,11 +55,11 @@ The rules, by name:
 Nothing is repaired on the way through. The skills, the protocol steps that need them and the lessons that count
 toward them come from `projection()`: the skills and the lessons from the project's catalogues (catalogues.py),
 each skill with the policy its entry has, and the steps from the project's protocols (protocols.py), each step
-with the skills a keep held to the skill catalogue; most tests hand in a frozen fixture in its place. A skill kept
-with no policy is left out of every level (competence.unrated): nobody holds it, so a run of it alone and a cosign
-of it are refused with a message that say so. The projection is read before a transaction begins, and a write
-inside one takes what its caller read (`write_check_entries_in`): a store's read goes through `db.run`, which
-refuses to run on the database's own thread, where a transaction's coroutine runs.
+with the skills a keep held to the skill catalogue; most tests hand in a frozen fixture in its place. A skill
+saved with no policy is left out of every level (competence.unrated): nobody holds it, so a run of it alone and a
+cosign of it are refused with a message that say so. The projection is read before a transaction begins, and a
+write inside one takes what its caller read (`write_check_entries_in`): a store's read goes through `db.run`,
+which refuses to run on the database's own thread, where a transaction's coroutine runs.
 """
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ class GuildRefused(ValueError):
 
 
 # alpha 2.0 deleted the TypeScript skills, protocols and lessons these were projected from (ADR-010); a
-# project stores its own (catalogues.py, protocols.py), and a project that keeps none, like no project
+# project stores its own (catalogues.py, protocols.py), and a project that has none, like no project
 # open, reads every list empty. Most tests hand in alpha 1.0's frozen export in place of `projection`.
 EMPTY_PROJECTION: dict[str, Any] = {"skills": [], "steps": [], "lessons": [], "protocols": []}
 
@@ -268,8 +268,7 @@ def _active_lead(ledger: Guild, person_id: str | None) -> bool:
 
 
 def _assessor_on(ledger: Guild, person_id: str, skill_id: str) -> bool:
-    """Whether the lead has designated this person an assessor on this skill,
-    and the designation still stands."""
+    """Whether the lead has designated this person an assessor on this skill, and the designation is still valid."""
     return any(
         e.personId == person_id
         and e.skillId == skill_id
@@ -320,7 +319,7 @@ def write_person(person: GuildPerson, *, dry_run: bool = False) -> GuildPerson:
 
     The ledger's first person is its lead and is added by nobody. Everyone after is added by an active lead. A
     change names who made it in `updatedBy`, also an active lead, and may change the title, role and active flag;
-    the name is held to the same rule as on the way in, and the dates and the person who added them are kept as
+    the name is held to the same rule as on the way in, and the dates and the person who added them are saved as
     first written. A change keeps the time it was made (`_change_time`), and a change made before the one the
     ledger has leaves the ledger as it is: the later change stands, and the person comes back as the ledger has
     them.
@@ -541,8 +540,7 @@ async def _admit_and_keep(
     known: dict[str, dict[str, Any]],
     dry_run: bool,
 ) -> list[GuildEvidence]:
-    """Every entry asked against one ledger and kept in one transaction:
-    the batch lands whole or not at all."""
+    """Every entry asked against one ledger and saved in one transaction: the batch lands whole or not at all."""
     await db.lock(s, "guild", project_id)
     ledger = await read_in(s, project_id)
     people = _people(ledger)
@@ -612,15 +610,15 @@ def _admit(
         if entry.observerId is not None:
             raise GuildRefused(
                 "observer",
-                f"a {kind} entry is the operator's own record and names no observer; "
-                "a run with someone beside them is a supervised run",
+                f"a {kind} entry is the operator's own record, so it can't have "
+                "an observer. Record a run with someone watching as a supervised run",
             )
         if kind == "independent" and not holds(person.id):
             raise GuildRefused(
                 "authority",
-                f"{no_policy}: nobody holds it, and a run of it alone is a deviation until its catalogue entry "
-                "holds its policy" if no_policy else
-                f"{person.name} does not hold {skill_name} today, so a run of it alone is a deviation, "
+                f"{no_policy}: nobody is qualified, and a run alone is a deviation, until its "
+                "catalogue entry has a policy" if no_policy else
+                f"{person.name} is not qualified in {skill_name} today, so a run of it alone is a deviation, "
                 "or a supervised run with a cosigner",
             )
     else:
@@ -632,8 +630,8 @@ def _admit(
         if observer.role == "auditor":
             raise GuildRefused(
                 "authority",
-                f"{observer.name} is an auditor; an auditor reads the ledger and signs nothing, "
-                "whatever entries they held before",
+                f"{observer.name} is an auditor; an auditor reads the ledger and "
+                "can't sign, whatever skills they had before",
             )
         if kind == "designation":
             if observer.role != "lead":
@@ -642,8 +640,8 @@ def _admit(
             if not holds(observer.id):
                 raise GuildRefused(
                     "authority",
-                    f"{no_policy}: nobody holds it, and nobody cosigns it until its catalogue entry holds its "
-                    "policy" if no_policy else f"{observer.name} does not hold {skill_name} today, so cannot cosign it",
+                    f"{no_policy}: nobody is qualified, and nobody can cosign, until its catalogue "
+                    "entry has a policy" if no_policy else f"{observer.name} is not qualified in {skill_name} today, so cannot cosign it",
                 )
         elif not _assessor_on(ledger, observer.id, entry.skillId):
             raise GuildRefused(

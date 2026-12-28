@@ -1,10 +1,9 @@
 """Files the service keeps land whole, and decisions do not erase each other.
 
-`atomic.write_text` replaces a file in one rename, so a failure part-way
-leaves the old file as it was. `biorepo.write` holds one lock across its
-read-modify-write, so two decisions posted at once both survive: the test
-slows `read` down to make the two writes overlap, which they would on a
-thread pool given enough reviewers or tabs.
+`atomic.write_text` replaces a file in one rename, so a failure part-way leaves the old
+file as it was. `biorepo.write` has one lock across its read-modify-write, so two
+decisions posted at once both survive: the test slows `read` down to make the two writes
+overlap, which they would on a thread pool given enough reviewers or tabs.
 """
 from __future__ import annotations
 

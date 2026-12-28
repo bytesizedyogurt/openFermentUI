@@ -7,12 +7,12 @@ Create Date: 2026-10-30
 Until stage 6 a page kept each Live conversation whole, its turns inside the row's body
 (project_state.py). Postdoc now keeps a conversation as a row of `conversations` (its title,
 when it began, who began it) and each turn as a row of `turns` in order, alongside the tool
-calls it made (postdoc/conversations.py). Each conversation kept whole is split so: every turn
-its body holds becomes a row of `turns` with its place, its status and its body as the page
-wrote it, and the conversation's body keeps its id, its title and when it began. A turn whose
-id another conversation's turn already took is saved under the id with its conversation's
-appended. Nothing is dropped. The downgrade puts each conversation's turns back inside its
-body, in order, and empties `turns`.
+calls it made (postdoc/conversations.py). Each conversation saved whole is split so: every
+turn its body holds becomes a row of `turns` with its place, its status and its body as the
+page wrote it, and the conversation's body keeps its id, its title and when it began. A turn
+whose id another conversation's turn already took is saved under the id with its
+conversation's appended. Nothing is dropped. The downgrade puts each conversation's turns back
+inside its body, in order, and empties `turns`.
 """
 from __future__ import annotations
 

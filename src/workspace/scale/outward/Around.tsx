@@ -1,5 +1,5 @@
-// What stands round the plant, as a person kept it: each record a shape of its stated span, set where its source puts it.
-// A record has a span and a place and no outline, so a shape says how large and where, and nothing of the edge.
+// What is around the plant, as a person kept it: each record a shape of its stated span, set where its source puts it. A
+// record has a span and a place and no outline, so a shape says how large and where, and nothing of the edge.
 import type { ContextData, ScaleStop } from '@/lib/scales';
 import type { ContextKind, ContextRecord } from '@/lib/contexts';
 import { glassOf } from '../inward/glass';
@@ -21,7 +21,7 @@ const ownPlace = (r: ContextRecord): LatLon | null => (r.latitude != null && r.l
 /** The place every map is drawn round: the plant's site, else the record's own. */
 const originOf = (stop: ScaleStop): LatLon | null => dataOf(stop).site ?? ownPlace(dataOf(stop).record);
 
-/** Where a record's middle stands on this stop's map; null when it keeps no position. */
+/** Where a record's middle is based on this stop's map; null when it has no position. */
 function middleOf(record: ContextRecord, origin: LatLon | null): { x: number; y: number } | null {
   const at = ownPlace(record);
   return at && origin ? groundFrom(origin, at, EARTH) : null;
@@ -40,7 +40,7 @@ interface Round {
   record: ContextRecord;
 }
 
-/** Whether a plate stands on the outline of a shape. */
+/** Whether a plate is based on the outline of a shape. */
 function cuts(a: Round, b: Box): boolean {
   const [dx, dy] = [Math.max(b.x - a.x, 0, a.x - b.x - b.w), Math.max(b.y - a.y, 0, a.y - b.y - b.h)];
   const [fx, fy] = [Math.max(Math.abs(b.x - a.x), Math.abs(b.x + b.w - a.x)), Math.max(Math.abs(b.y - a.y), Math.abs(b.y + b.h - a.y))];
@@ -50,7 +50,7 @@ function cuts(a: Round, b: Box): boolean {
 const meet = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** The place for the name of an edge that crosses the clear glass: as far from what the view is of as the names already
- *  there and the outline of the view's own shape allow. The name stands on the edge, or alongside it. */
+ *  there and the outline of the view's own shape allow. The name is based on the edge, or alongside it. */
 function edgeSpot(a: Round, ring: Pt[], c: Metric['clear'], from: Round | null, long: number, taken: Box[]): Pt | null {
   const [x0, y0, x1, y1] = [c.x, c.y + 24, c.x + c.w, c.y + c.h - 44];
   const mid = from ?? { x: c.x + c.w / 2, y: c.y + c.h / 2 };
@@ -117,7 +117,7 @@ export function Around(p: Metric) {
   // The plant's own spot, where no shape on the glass is its site.
   const spot = site && !shapes.some((a) => a.record.id === site.contextId && a.r >= 5) ? at(0, 0) : null;
   const placedSome = !!origin && shapes.some((a) => a.placed);
-  // Without a position a shape stands round the middle. Its edge is dashed where the glass shows it; from wholly inside,
+  // Without a position a shape is around the middle. Its edge is dashed where the glass shows it; from wholly inside,
   // the tint on the ground is all there is of it.
   const loose = seen.filter((a) => !a.placed && !a.on);
   const inside = loose.filter((a) => (BOX.has(a.record.kind) ? Math.max(a.x, w - a.x, a.y, h - a.y) < a.r : Math.hypot(Math.max(a.x, w - a.x), Math.max(a.y, h - a.y)) < a.r));
@@ -257,7 +257,7 @@ interface Box {
   w: number;
   h: number;
 }
-/** The plate the first readings stand on; null when none is saved. */
+/** The plate the first readings are based on; null when none is saved. */
 function readingsAt(record: ContextRecord, x: number, y: number): Box | null {
   const list = firstReadings(record);
   return list.length ? { x, y, w: Math.min(340, Math.max(...list.map((r) => wide(labelReading(r), 12) + wide(sayReading(r), 12, true) + 34))), h: 14 + list.length * 21 } : null;

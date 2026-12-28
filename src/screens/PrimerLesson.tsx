@@ -1,8 +1,8 @@
 // Lesson page. Reading column interleaved with live embeds, closing on a
 // checkpoint whose numeric grading is unit-aware. The lesson is an entry of
 // the project's lesson catalogue (ADR-018): its words, the skills it counts
-// toward, and its body, its minutes, blocks and checkpoint. A lesson kept with
-// no body shows its words and its skills.
+// toward, and its body, its minutes, blocks and checkpoint. A lesson saved
+// with no body shows its words and its skills.
 //
 // A lesson that names skills counts toward them: the moment its checkpoint is
 // passed, Primer writes a knowledge entry for each skill on the ledger of

@@ -15,7 +15,7 @@ its inputs on the built objects and re-simulates (Appendix 3, trap 3).
                 from a structure (`custom_train_v1`: a vessel design's fermenter, a train run's units and the
                 TEA's finance) takes it as `structure`, and the worker keeps a built plant per structure
                 (STRUCTURES_KEPT)
-    replay_reference, replay_benchmark  a run kept from one of the two
+    replay_reference, replay_benchmark  a run saved from one of the two
                 reference entries that retired from the shelf, recomputed from its basis
                 for its replay (`kept_references.py`): the plant built afresh inside
                 `package_defaults()`, as the package's own test builds it; its outputs,
@@ -579,7 +579,7 @@ def _cached_chemicals() -> dict[int, Any]:
 
 
 def _cache_of(fn: Any) -> Any:
-    """The cell that holds a `chemical_cache` function's functools cache."""
+    """The cell that has a `chemical_cache` function's functools cache."""
     return fn.__closure__[fn.__code__.co_freevars.index("g")]
 
 
@@ -681,7 +681,7 @@ def rounded(value: Any, digits: int) -> Any:
 
 
 def replay_reference(name: str, digits: int, draw: bool | None = None) -> dict[str, Any]:
-    """A run kept from a retired reference entry, recomputed for its replay as the entry's
+    """A run saved from a retired reference entry, recomputed for its replay as the entry's
     reference run computed it: the plant built afresh inside `package_defaults()`, then
     everything read before the settings go back."""
     try:
@@ -854,10 +854,10 @@ def _azeotrope(th: Any, light: str, heavy: str, T: float, P: float) -> tuple[flo
 
 def thermo_props(components: dict[str, float], T: float | None = None, P: float | None = None,
                  phase: str | None = None, solve: dict[str, Any] | None = None) -> dict[str, Any]:
-    """D9: a Stream on the library's chemicals at T and P, and what the
-    library says of it. `components` are mass flows or fractions (only their
-    ratios matter); `solve` asks for the composition of a titre or an
-    azeotrope instead. A T, P or phase not given is the library's default."""
+    """D9: a Stream on the library's chemicals at T and P, and what the library says about
+    it. `components` are mass flows or fractions (only their ratios matter); `solve`
+    asks for the composition of a titre or an azeotrope instead. A T, P or phase not
+    given is the library's default."""
     T0, P0, phase0 = stream_defaults()
     T_from = "given" if T is not None else "thermosteam's Stream default"
     P_from = "given" if P is not None else "thermosteam's Stream default"
@@ -1231,13 +1231,12 @@ def _train_export(spec: dict[str, Any], path: str, meta: dict[str, Any] | None, 
 
 
 def _op_sff_export(args):
-    """A run's base case written as an SFF file at the path the service names,
-    with openFerment's block in its metadata, then checked (ADR-003). A
-    shelf flowsheet's warm plant is set to the run's base values and
-    simulated, as `run` sets its base case, and its solved price stands on
-    the product while the file is written; a library plant is built afresh
-    and set as its run set it; a pureOS train is rebuilt from its run's
-    train_run request and simulated (`_train_export`)."""
+    """A run's base case written as an SFF file at the path the service names, with
+    openFerment's block in its metadata, then checked (ADR-003). A shelf flowsheet's
+    warm plant is set to the run's base values and simulated, as `run` sets its base
+    case, and its solved price is based on the product while the file is written; a
+    library plant is built afresh and set as its run set it; a pureOS train is rebuilt
+    from its run's train_run request and simulated (`_train_export`)."""
     path = str(args["path"])
     meta = args.get("metadata") or None
     title = args.get("title") or None

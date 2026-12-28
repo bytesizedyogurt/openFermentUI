@@ -138,7 +138,7 @@ export function Calculation(p: Schematic) {
     return wrap(reading ? 'Reading the record.' : (c.behind?.ends ?? ENDS[v.standing]), 12, CARD - 22, 6);
   };
 
-  // As many levels as stay legible stand on the glass, the deepest among them; the values before them make a trail.
+  // As many levels as stay legible are based on the glass, the deepest among them; the values before them make a trail.
   const { w, h } = p.size;
   const widthFrom = (b: number) => CARD + (columns.length - 1 - b) * LEVEL;
   let base = 0;
@@ -154,7 +154,7 @@ export function Calculation(p: Schematic) {
   const k = Math.max(0.55, Math.min(1.2, w / width, (h - over) / Math.max(...shown.map(tallOf))));
   const [W, H] = [w / k, (h - over) / k];
   const right = Math.min(W, (W + width) / 2);
-  // Each column stands round the value it opened from. `ys` is the middle of a card's own two lines, where the lines meet it.
+  // Each column is around the value it opened from. `ys` is the middle of a card's own two lines, where the lines meet it.
   const places = shown.reduce<{ x: number; ys: number[] }[]>((done, c, i) => {
     const from = done[i - 1];
     const mid = from ? from.ys[shown[i - 1].values.indexOf(shown[i - 1].open!)] : H * 0.46;

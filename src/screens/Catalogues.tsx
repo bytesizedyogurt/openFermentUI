@@ -12,7 +12,7 @@
 // Who reads what is kept, on the service: pureOS proposes a train for a product made in a strain kept here, by the
 // product's class and where the cells leave it; Postdoc reads the strains among geneOS's hosts and finds a strain a
 // question names by any of its names; ProtParam computes from a product's sequence; Guild rates people on each skill
-// by its policy, and nobody on a skill kept with none; a lesson passed counts toward the skills it names. The store
+// by its policy, and nobody on a skill saved with none; a lesson passed counts toward the skills it names. The store
 // reads all four catalogues as the page opens and again after each keep and each file taken in here, so geneOS's
 // hosts, the strain choosers, the runbooks, Guild, the protocols and Primer name what this screen keeps. A lesson's
 // body (its minutes, its blocks and its checkpoint, ADR-018) arrives in a file of lessons; the form edits the rest of
@@ -186,7 +186,7 @@ function SkillChoice({
   testid: string;
 }) {
   // An id the entry names that the catalogue has no skill under stays offered, so a keep leaves it as it was. A skill
-  // kept with no policy is marked: nobody reaches Supervised on it, so a skill that needs it first waits too.
+  // saved with no policy is marked: nobody reaches Supervised on it, so a skill that needs it first waits too.
   const offered = [
     ...held.filter((s) => s.id !== leaveOut).map((s) => ({ id: s.id, name: s.name, rated: hasPolicy(s) })),
     ...chosen.filter((id) => !held.some((s) => s.id === id)).map((id) => ({ id, name: 'an id with no entry in the skills catalogue', rated: true })),
@@ -462,7 +462,7 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
   );
 }
 
-/** What a row says of one entry, alongside its id and name, by kind. */
+/** What a row says about one entry, alongside its id and name, by kind. */
 function Cells({ entry }: { entry: CatalogueEntry }) {
   const none = <span className="text-ink-soft">—</span>;
   switch (entry.kind) {

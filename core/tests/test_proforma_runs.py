@@ -144,11 +144,10 @@ def test_the_latest_run_is_the_run_asked_for_last_when_a_kept_run_answers_again(
 
 
 def test_a_run_kept_before_every_recycle_converged_is_never_the_answer_now(standin):
-    """Bug hunt H1-04: the flowsheet's recycle loops now run to a converged
-    recycle, so the same inputs compute a different run. A run's id hashes
-    its tool's version, its inputs and its seed, and the version moved with
-    the fix: a run kept on the version before it keeps its own id, and the
-    same request now is computed afresh."""
+    """Bug hunt H1-04: the flowsheet's recycle loops now run to a converged recycle, so the same inputs
+    compute a different run. A run's id hashes its tool's version, its inputs and its seed, and the
+    version moved with the fix: a run saved on the version before it keeps its own id, and the same
+    request now is computed afresh."""
     kept = proforma.run(ProformaRunRequest(scenarioId=HELD, inputs=assumed_inputs(ASSUMED), samples=4), pool=standin)
     art = artifacts.get(kept.artifactId)
     before = art.toolVersion.replace(proforma.RUN_VERSION, "shelf run 2")

@@ -180,7 +180,7 @@ def test_a_check_holds_as_numpy_allclose_holds_it():
     assert not d.within
 
 
-# ── runs kept from the retired reference entries replay ──
+# ── runs saved from the retired reference entries replay ──
 # proforma.reference and proforma_benchmark stay registered, so an artifact a
 # person kept replays from its stored basis through the code that computed
 # it (workers/kept_references.py); no route or tool makes a new one.
@@ -408,7 +408,7 @@ def test_a_yield_above_the_theoretical_cannot_run_and_says_why(warm):
     assert [s["infeasible"]["reason"] for s in r["montecarlo"]["samples"]] == ["yield"] * 3
 
 
-# ── the warm worker keeps no plant's settings ────────
+# ── the warm worker has no plant's settings ────────
 # Review findings 0, 9 and 10: a plant one op built or ran changed what the next op in the
 # same worker priced (the corn stover plant left its utility prices and cost index behind;
 # the corn plant's chemicals lock ammonia to liquid in objects the corn stover plant shares;

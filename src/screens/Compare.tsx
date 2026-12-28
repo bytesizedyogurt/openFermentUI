@@ -10,7 +10,7 @@
 // with no run says so; scenarios on different flowsheets are compared under a
 // line saying their bases differ.
 //
-// Pins are the scenario's own (`pinned`, D6), kept with the project's scenarios.
+// Pins are the scenario's own (`pinned`, D6), saved with the project's scenarios.
 import { useEffect, useState } from 'react';
 import { Download, GitCompare, Pin } from 'lucide-react';
 import { useStore } from '@/store';
@@ -130,8 +130,8 @@ function inputWords(i: RunInput): string {
     case 'assumption':
       return `assumption by ${i.by ?? 'nobody named'}: ${i.value == null ? '' : fmt(i.value, 4)}${u}${i.low != null && i.high != null ? `, range ${range(i.low, i.high)}` : ''}`;
     case 'artifact':
-      // A fermOS fit's value with its range, and what the basis says of it: the
-      // run took this input from a saved artifact.
+      // A fermOS fit's value with its range, and what the basis says about it:
+      // the run took this input from a saved artifact.
       return `artifact ${i.by ?? ''}${i.value != null ? `: ${typeof i.value === 'number' ? fmt(i.value, 4) + u : i.value}` : ''}${i.low != null && i.high != null ? `, range ${range(i.low, i.high)}` : ''}${i.note ? `; ${i.note}` : ''}`.trim();
     case 'absent':
       return i.note ?? 'not in this run\u2019s basis';

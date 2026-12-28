@@ -24,7 +24,7 @@ export interface RecoveryByUnitProps {
   massUnit: string;
   notes?: string[];
   csvName?: string;
-  /** Why the run kept no unit table, in the train's own words (its note). */
+  /** Why the run saved no unit table, in the train's own words (its note). */
   why?: string | null;
   /** The unit picked on the page, outlined. */
   selected?: string | null;
@@ -80,8 +80,8 @@ const T = 8;
 
 /**
  * What the figure says instead of drawing, or null when it draws. A run that
- * kept no unit table names no product either; it says the table is missing
- * first, with the train's own words for why (a run kept before the tables, a
+ * saved no unit table names no product either; it says the table is missing
+ * first, with the train's own words for why (a run saved before the tables, a
  * base case that could not run), never that its flowsheet prices nothing.
  */
 export function emptyOf(props: RecoveryByUnitProps): { what: string; where: string } | null {

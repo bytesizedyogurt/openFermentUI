@@ -65,7 +65,7 @@ function viewOnStage(): Attached[] {
   if (!stop) return [];
   const f = stop.features.find((x) => x.key === picked);
   const thing = crossingOf(stop, picked) ?? (f?.ref ? { ref: f.ref, words: f.label } : null);
-  // A calculation's view stands on a value, which goes by the name it has everywhere else on the sheet.
+  // A calculation's view is based on a value, which goes by the name it has everywhere else on the sheet.
   const { sheet } = useSheet.getState();
   const words = stop.ref && sheet && valueAt(sheet, stop.ref) ? named(sheet, stop.ref) : stop.label;
   return [
@@ -90,7 +90,7 @@ export function pointedAt(s: SheetState, held: Held | null, heldAlone: boolean):
     ...s.region.map((r) => at(r, 'thing')),
     ...viewOnStage(),
   ];
-  // A value brings the unit or the stream it stands on, which then needs no label of its own.
+  // A value brings the unit or the stream it is based on, which then needs no label of its own.
   return list.filter((x, i) => list.findIndex((y) => y.ref === x.ref) === i && !list.some((y) => y.ref !== x.ref && (x.role === 'thing' || x.role === 'view') && targetOf(y.ref) === x.ref));
 }
 

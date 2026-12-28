@@ -98,7 +98,7 @@ class Claim(BaseModel):
     # Module rows it depends on, as `<module>/<kind>/<id>`, each returned by a
     # module's read tool in this run.
     moduleRefs: list[str] = Field(default_factory=list)
-    # ADR-006: the numbers it states, each typed with its origin; its text holds none.
+    # ADR-006: the numbers it states, each typed with its origin; its text has none.
     values: list[ClaimValue] = Field(default_factory=list)
 
 
@@ -264,7 +264,7 @@ class AuditRow(AuditEntry):
 
     id: str = Field(description=(
         "The row's id, a string of digits, the id the answer of the write that made it names (a tool's `auditIds`)."))
-    # Every row the log serves holds its detail, `{}` for a write that names nothing more.
+    # Every row the log serves has its detail, `{}` for a write that names nothing more.
     detail: dict[str, Any] = Field(description=AuditEntry.model_fields["detail"].description)
 
 
@@ -391,9 +391,9 @@ class AskContext(BaseModel):
 
 
 class ContextRef(BaseModel):
-    """One thing pointed at, as the record states it: a value with its unit,
-    or a unit, a stream or an area, which holds no value of its own.
-    `target` is the unit or the stream it stands on."""
+    """One thing pointed at, as the record states it: a value with its unit, or a unit, a
+    stream or an area, which has no value of its own. `target` is the unit or the stream
+    it is based on."""
 
     ref: str
     label: str
@@ -403,7 +403,7 @@ class ContextRef(BaseModel):
 
 
 class TurnContext(BaseModel):
-    """What a question was pointing at, resolved from the service's own record and kept
+    """What a question was pointing at, resolved from the service's own record and saved
     with its turn. `trace` and `probe` are the ones that resolved; `unresolved` says
     what did not."""
 
@@ -437,13 +437,12 @@ def weakest_provenance(provenances: list[str]) -> str:
 
 
 class PriorTurn(BaseModel):
-    """One earlier turn of the conversation a follow-up belongs to, in words:
-    the question as the person asked it, and the claims' text, the gaps and
-    the decline of the plan that answered it. The validator already held each
-    of these to Rule 1; the loop drops any that still holds a number. No
-    value or quote travels: a follow-up searches again before it cites.
-    `context` is one line naming what the question pointed at on a sheet, by
-    ref, so "this one" in a later question can be read."""
+    """One earlier turn of the conversation a follow-up belongs to, in words: the question
+    as the person asked it, and the claims' text, the gaps and the decline of the plan
+    that answered it. The validator already held each of these to Rule 1; the loop drops
+    any that still has a number. No value or quote travels: a follow-up searches again
+    before it cites. `context` is one line naming what the question pointed at on a
+    sheet, by ref, so "this one" in a later question can be read."""
 
     question: str
     context: str | None = None
@@ -1141,13 +1140,12 @@ class BioRepo(BaseModel):
     decision rows: human decisions and the short quotes that anchor them. This IS the
     project's records growing.
 
-    `decisions` is keyed by recordId. `records` holds the candidates those
-    decisions were made about — accepted ones, which are new records, and
-    rejected ones, which Witness lists as false positives — kept with each
-    decision, because a later extraction run replaces the candidates and a
-    decision about a candidate nobody can see any more would be a decision
-    about nothing. The copy keeps the candidate's own status; the decision
-    is the authority.
+    `decisions` is keyed by recordId. `records` holds the candidates those decisions
+    were made about — accepted ones, which are new records, and rejected ones, which
+    Witness lists as false positives — saved with each decision, because a later
+    extraction run replaces the candidates and a decision about a candidate nobody can
+    see any more would be a decision about nothing. The copy keeps the candidate's own
+    status; the decision is the authority.
     """
 
     version: Literal[1] = 1
@@ -1834,11 +1832,11 @@ class KineticFit(BaseModel):
     covariance: list[list[float]] = Field(default_factory=list)
     series: list[FermosSeries] = Field(default_factory=list)
     reason: str | None = None
-    # The model fitted. A fit kept before OF-BLD-020 holds no `model` and
-    # reads as `logistic_v0`, which it is.
+    # The model fitted. A fit saved before OF-BLD-020 has no `model` and reads as
+    # `logistic_v0`, which it is.
     model: str = "logistic_v0"
-    # What the fit says of itself in words: the terms it held, a parameter
-    # reported unidentified by rule, the optimizer's passes.
+    # What the fit says about itself in words: the terms it held, a parameter reported
+    # unidentified by rule, the optimizer's passes.
     notes: list[str] = Field(default_factory=list)
 
 
@@ -2279,9 +2277,9 @@ class CeilingCheck(BaseModel):
 
 
 class FlowsheetInput(BaseModel):
-    """One input a shelf flowsheet takes. It names the ontology fields whose
-    records bind it; with none, a named person's assumption or a stated
-    convention sets it. The file of the flowsheet holds no value for it."""
+    """One input a shelf flowsheet takes. It names the ontology fields whose records bind
+    it; with none, a named person's assumption or a stated convention sets it. The file
+    of the flowsheet has no value for it."""
 
     key: str
     name: str
@@ -2329,7 +2327,7 @@ class FlowsheetInfo(BaseModel):
 # A library plant run whole on its package's defaults (engine/library.py) is set
 # alongside the values its package's own test asserts, as this installation
 # computed them. The test's values come from the installed test file, parsed,
-# with the file and test named; a `proforma.reference` artifact kept from the
+# with the file and test named; a `proforma.reference` artifact saved from the
 # shelf's retired reference entries holds the same.
 
 
@@ -2747,7 +2745,7 @@ class Volatility(BaseModel):
     P: float
     # "given", or "thermosteam's Stream default".
     PSource: str
-    # The library's normal boiling point (Tb) of each; null when it holds none.
+    # The library's normal boiling point (Tb) of each; null when it has none.
     boilingPoint: float | None = None
     partnerBoilingPoint: float | None = None
     # Which of the two boils lower, the one whose mole fraction is scanned.
@@ -2916,9 +2914,9 @@ class UnitBasis(BaseModel):
     """What the unit alongside an input depends on. `file`: the record's file writes it
     alongside the value. `engine`: the engine's own source states what it counts the
     input in, and `evidence` is the phrase that says so with the file it is in, while a
-    record the engine wrote holds a bare number. `open`: the engine's own words leave
-    the unit unsettled, so none is given and `words` say why. `noun` stands where a unit
-    would for a number that has none: `of the tray spacing`, `shells`."""
+    record the engine wrote has a bare number. `open`: the engine's own words leave the
+    unit unsettled, so none is given and `words` say why. `noun` is where a unit would
+    for a number that has none: `of the tray spacing`, `shells`."""
 
     source: Literal["file", "engine", "open"]
     words: str
@@ -2932,7 +2930,7 @@ class ValueLimits(BaseModel):
     is refused before anything runs, and one a record kept is named where it is read. A
     spec's `min` and `max` are its customary bounds, and a value past those is flagged
     and runs. `words` finish “it has to be …”, and `why` says what makes it so.
-    `customary` is a range the engine's own source gives and holds no value to, with the
+    `customary` is a range the engine's own source gives and has no value to, with the
     reason."""
 
     above: float | None = None
@@ -2998,7 +2996,7 @@ class ParameterSpec(BaseModel):
         for entry in v:
             if entry in SOURCE_RULE_ENTRIES or (entry.startswith("record:") and entry[len("record:"):].strip()):
                 continue
-            raise ValueError(f"{entry!r} is not a source: a rule holds fit, record:<field id>, artifact, simulation, "
+            raise ValueError(f"{entry!r} is not a source: a rule can use fit, record:<field id>, artifact, simulation, "
                              "assumption, convention or library-default")
         return v
 
@@ -3103,10 +3101,10 @@ class ParamScope(BaseModel):
     # The keys with no source yet.
     waiting: list[str]
     notes: list[str] = Field(default_factory=list)
-    # The keys a saved run holds at a value outside their limits, each with
-    # what it would have to be, in words with its name: no request sets one
-    # now, and a run kept before may hold one. It stands here, alongside the
-    # values, since a computation's kept output writes its values as they are.
+    # The keys a saved run holds at a value outside their limits, each with what it
+    # would have to be, in words with its name: no request sets one now, and a run
+    # saved before may hold one. It stands here, alongside the values, since a
+    # computation's kept output writes its values as they are.
     impossible: dict[str, str] = Field(default_factory=dict)
 
 
@@ -3169,7 +3167,7 @@ class ParamResolveResult(BaseModel):
     basisInputs: list[BasisInput]
     # A value outside its bounds, with the reason.
     warnings: list[str]
-    # What the scope's provider says of its values (as ParamScope.notes).
+    # What the scope's provider says about its values (as ParamScope.notes).
     notes: list[str] = Field(default_factory=list)
 
 
@@ -3274,9 +3272,9 @@ class VesselHeat(BaseModel):
     conventionNote: str
     unit: str = "kJ/hr"
     # How BioSTEAM found `bst`: 'heats-of-formation' (the enthalpy and heats of
-    # formation out less in) or 'forced-per-oxygen' (a person's
-    # Q_O2_consumption times the oxygen the vessel consumed,
-    # `consumedKmolPerH`, kmol h⁻¹); None on a design kept before §4.R.
+    # formation out less in) or 'forced-per-oxygen' (a person's Q_O2_consumption
+    # times the oxygen the vessel consumed, `consumedKmolPerH`, kmol h⁻¹); None on
+    # a design saved before §4.R.
     method: str | None = None
     consumedKmolPerH: float | None = None
     # The oxygen the convention's estimate depends on, kmol h⁻¹: the
@@ -3594,8 +3592,8 @@ class FermosHarvest(BaseModel):
     hour: float
     exact: bool
     # How the states were read, in words: the saved point at the hour, or the
-    # nearest kept point to it (the artifact keeps its series on a grid, not
-    # the solver's dense output, and nothing is integrated again).
+    # nearest kept point to it (the artifact stores its series on a grid, not the
+    # solver's dense output, and nothing is integrated again).
     read: str
     # The simulation's own harvest hour, and the last hour it keeps.
     harvestH: float
@@ -3757,9 +3755,9 @@ class TrainInlet(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: Literal["simulation", "run-stream", "typed"]
-    # The artifact: a `fermos.simulation`, or a `proforma.run`, `library.run`
-    # or `pureos.train_run` whose stream is the inlet (or a `proforma.reference`
-    # kept from a retired reference entry); None for a typed inlet.
+    # The artifact: a `fermos.simulation`, or a `proforma.run`, `library.run` or
+    # `pureos.train_run` whose stream is the inlet (or a `proforma.reference` saved
+    # from a retired reference entry); None for a typed inlet.
     ref: str | None = None
     # The stream of that run (run-stream only).
     streamId: str | None = None
@@ -3964,7 +3962,7 @@ class TrainFromRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # A `proforma.run`, `library.run` or `pureos.train_run` artifact (or a
-    # `proforma.reference` kept from a retired reference entry).
+    # `proforma.reference` saved from a retired reference entry).
     artifactId: str
     # The id the train takes; by default `from-<artifact id>`.
     trainId: str | None = None
@@ -3979,11 +3977,10 @@ class TrainUnmapped(BaseModel):
 
 
 class TrainFromRun(BaseModel):
-    """A run's train as data: every unit on the product's path whose class is
-    a catalogue type, in run order, each outlet routed as the run routed it;
-    the units it does not take; what it says of itself; and the refusals
-    its structure meets (validate's), which a person settles in the
-    Builder."""
+    """A run's train as data: every unit on the product's path whose class is a catalogue
+    type, in run order, each outlet routed as the run routed it; the units it does not
+    take; what it says about itself; and the refusals its structure meets (validate's),
+    which a person settles in the Builder."""
 
     train: TrainSpec
     unmapped: list[TrainUnmapped] = Field(default_factory=list)
@@ -4000,7 +3997,7 @@ class TrainFromRun(BaseModel):
 
 
 class KeptTrain(BaseModel):
-    """A train a model built with `pureos_build` or `pureos_write`, kept by the service
+    """A train a model built with `pureos_build` or `pureos_write`, saved by the service
     with who made it and when: the train as data. Its runs are `pureos.train_run`
     artifacts, found by the train's id."""
 
@@ -4280,9 +4277,9 @@ class SFFFlowsheet(BaseModel):
 
 
 class SFFLibraryEntry(BaseModel):
-    """One of the toolkit's reference flowsheets at the pinned commit
-    (GET /api/flowsheets/library): what the manifest says of it, and whether
-    this machine has fetched it."""
+    """One of the toolkit's reference flowsheets at the pinned commit (GET
+    /api/flowsheets/library): what the manifest says about it, and whether this machine
+    has fetched it."""
 
     id: str
     title: str
@@ -4310,9 +4307,9 @@ class SFFLibraryImport(BaseModel):
 
 
 class SFFUrlImport(BaseModel):
-    """POST /api/flowsheets/import-url: the public https address of an SFF
-    file to fetch and keep in the project, kept whole as the record's
-    source, query included, and the person who names it."""
+    """POST /api/flowsheets/import-url: the public https address of an SFF file to fetch
+    and keep in the project, saved whole as the record's source, query included, and the
+    person who names it."""
 
     url: str = Field(min_length=1, max_length=2048)
     by: str = Field(min_length=1, max_length=200)
@@ -4645,7 +4642,7 @@ class TraceUse(BaseModel):
 class TraceSettable(BaseModel):
     """A run parameter a scenario may set. `relation` is `input` when the traced value
     depends on it by a verified step or it is the parameter itself, `same-unit` when it
-    only stands on the same unit or stream."""
+    only is based on the same unit or stream."""
 
     key: str
     label: str
@@ -4700,7 +4697,7 @@ class ValueTrace(BaseModel):
 
 
 class ProbeEnd(BaseModel):
-    """One end of a probe: what was named, and the unit or stream it stands on."""
+    """One end of a probe: what was named, and the unit or stream it is based on."""
 
     ref: str
     label: str
@@ -4754,7 +4751,7 @@ class ProbeFollowUp(BaseModel):
 
 
 class ProbeLoop(BaseModel):
-    """The heating or cooling loop both ends stand on."""
+    """The heating or cooling loop both ends are based on."""
 
     id: str
     label: str
@@ -5579,8 +5576,8 @@ class EngineRun(BaseModel):
 
     # Its computation's id: the artifact id of its basis.
     id: str
-    # The engine that ran it (docs/api/engines.md), the `runs.engine` column's
-    # value; a row kept before engines were registered was BioSTEAM's.
+    # The engine that ran it (docs/api/engines.md), the `runs.engine` column's value; a row
+    # saved before engines were registered was BioSTEAM's.
     engine: str = "biosteam"
     # What the engine ran: a plant or flowsheet for BioSTEAM, one of the
     # engine's things for any other.
@@ -5608,11 +5605,11 @@ class EngineRun(BaseModel):
     by: str
     at: str
     durationMs: int | None = None
-    # What its computation reported about itself (the time it took, the
-    # iterations it made), as its engine's worker answered it alongside the
-    # outputs, kept from the computation that made the row. They stand on the
-    # run alongside its outputs, and a replay compares the outputs only. Empty
-    # for a run whose engine reports none, the core's three among them.
+    # What its computation reported about itself (the time it took, the iterations it
+    # made), as its engine's worker answered it alongside the outputs, saved from the
+    # computation that made the row. They are based on the run alongside its outputs, and a
+    # replay compares the outputs only. Empty for a run whose engine reports none, the
+    # core's three among them.
     diagnostics: list[RunDiagnostic] = Field(default_factory=list)
 
 
@@ -5628,9 +5625,9 @@ class RunReport(BaseModel):
 
 
 # ── engines (docs/api/engines.md, ADR-015) ──────────
-# The shapes an engine's things, parameters and run values have, and what the
-# service says of each engine it found. A number travels only inside a
-# Quantity, with its origin (ADR-006).
+# The shapes an engine's things, parameters and run values have, and what the service says
+# about each engine it found. A number travels only inside a Quantity, with its origin
+# (ADR-006).
 
 ENGINE_NAME = r"^[a-z][a-z0-9-]{0,39}$"
 ENGINE_NAME_MAX = 40
@@ -5956,10 +5953,9 @@ class ScenarioRunRead(BaseModel):
 
     scenarioId: str
     # `running`: an ask for the run is under way in the service's process. `done`: the
-    # project stores the run. `refused`: the values were refused, by the plant as it
-    # solved or before anything ran. `failed`: the last ask this process saw failed and
-    # kept no run. `none`: the project stores no run of the scenario and none is under
-    # way.
+    # project stores the run. `refused`: the values were refused, by the plant as it solved
+    # or before anything ran. `failed`: the last ask this process saw failed and saved no
+    # run. `none`: the project stores no run of the scenario and none is under way.
     state: ScenarioRunState
     # The run the project keeps, done or the receipt of a refusal.
     runId: str | None = None
@@ -6027,7 +6023,7 @@ class RunbookCreate(BaseModel):
     by: str = Field(default="", max_length=200)
 
 
-# ── What a project keeps of its pages (project_state.py) ─
+# ── What a project stores of its pages (project_state.py) ─
 #
 # Each kind of row a page writes through `PUT /api/state/{kind}/{id}`, in the shape the
 # page's generated types give it (src/api/types.gen.ts, written from these models). A
@@ -6060,9 +6056,9 @@ class DepositionEntry(BaseModel):
 
 
 class DepositionObservation(BaseModel):
-    """Something the operator reported that fits no measure (one of a
-    deposition's `observations`): the words kept as they were said,
-    and a structured reading of them, None until a person adds one."""
+    """Something the operator reported that fits no measure (one of a deposition's
+    `observations`): the words saved as they were said, and a structured reading of
+    them, None until a person adds one."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -6088,7 +6084,7 @@ class ReconciliationDelta(BaseModel):
 
 class Reconciliation(BaseModel):
     """A deposition's readings set alongside the runbook's predictions (a deposition's
-    `reconciliation`), made once and kept as it was made."""
+    `reconciliation`), made once and saved as it was made."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -6141,10 +6137,9 @@ class MeasuredConditions(BaseModel):
 
 
 class MeasuredEvidence(BaseModel):
-    """A measured value a reconciliation released (the browser's
-    `MeasuredEvidence`, src/lib/studies.ts): evidence about the run that
-    produced it, kept with its conditions and the run's deviations, and
-    linked to the prediction it tests."""
+    """A measured value a reconciliation released (the browser's `MeasuredEvidence`,
+    src/lib/studies.ts): evidence about the run that produced it, saved with its
+    conditions and the run's deviations, and linked to the prediction it tests."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -6221,11 +6216,11 @@ class PinBox(BaseModel):
 
 
 class PinCamera(BaseModel):
-    """Where a sheet was looked at from: its offset and its scale, the size of
-    the drawing they were taken over (`of`, which a window of another shape
-    changes), whether the drawing was fitted `whole`, and the part of it in
-    sight between the panels (`box`), which a canvas of another size shows
-    again. A camera kept before `box` was has none."""
+    """Where a sheet was looked at from: its offset and its scale, the size of the drawing
+    they were taken over (`of`, which a window of another shape changes), whether the
+    drawing was fitted `whole`, and the part of it in sight between the panels (`box`),
+    which a canvas of another size shows again. A camera saved before `box` was has
+    none."""
 
     x: float
     y: float
@@ -6236,12 +6231,11 @@ class PinCamera(BaseModel):
 
 
 class Pin(BaseModel):
-    """Something a person kept from a flowsheet's sheet: a `pin` (what was
-    pointed at, with the question it answers and a note) or a `view` (how the
-    sheet was looked at: its lens, its area, its grouping, its utility loop,
-    its camera). It names things by ref and copies no value: opening one reads
-    the record again. `excerpt` holds words kept from an answer, whose turn it
-    names."""
+    """Something a person saved from a flowsheet's sheet: a `pin` (what was pointed at,
+    with the question it answers and a note) or a `view` (how the sheet was looked at:
+    its lens, its area, its grouping, its utility loop, its camera). It names things by
+    ref and copies no value: opening one reads the record again. `excerpt` holds words
+    saved from an answer, whose turn it names."""
 
     id: str
     kind: Literal["pin", "view"]
@@ -6254,8 +6248,8 @@ class Pin(BaseModel):
     lens: str | None = None
     area: str | None = None
     grouped: bool | None = None
-    # The utility loop its drawing showed, by its agent's id. A pin kept before
-    # this field was leaves it out and names its loop by the bare ref
+    # The utility loop its drawing showed, by its agent's id. A pin saved
+    # before this field was leaves it out and names its loop by the bare ref
     # `loop:<id>` among its refs, which every pin on a loop still lists.
     loop: str | None = None
     camera: PinCamera | None = None
@@ -6266,14 +6260,14 @@ class Pin(BaseModel):
     conversationId: str | None = None
     turnId: str | None = None
     excerpt: str | None = None
-    # Where an excerpt kept from a paper stands: its document and passage.
+    # Where an excerpt saved from a paper stands: its document and passage.
     documentId: str | None = None
     passageId: str | None = None
     by: str
     at: str
 
 
-# What stands round a plant, as a person keeps it (project_state.py, kind
+# What is around a plant, as a person keeps it (project_state.py, kind
 # `contexts`; read by engine/scales.py).
 
 # The units a length is written in here, each in metres and exact by its
@@ -6333,11 +6327,10 @@ class SiteReference(BaseModel):
 
 
 class ContextRecord(BaseModel):
-    """Something that stands round a plant, as a person keeps it from a
-    source they name: its site, a district, a city, a watershed, the weather,
-    a region. `standing` is the person's word: `verified` when they checked
-    it is this plant's, `assumed` when a study takes it for one. A person
-    alone keeps one, and no run reads one."""
+    """Something that is around a plant, as a person keeps it from a source they name: its
+    site, a district, a city, a watershed, the weather, a region. `standing` is the
+    person's word: `verified` when they checked it is this plant's, `assumed` when a
+    study takes it for one. A person alone keeps one, and no run reads one."""
 
     id: str = Field(min_length=1, max_length=200)
     kind: ContextKind
@@ -6414,10 +6407,10 @@ class FigureQuestion(BaseModel):
 
 
 class StudyPlace(BaseModel):
-    """GET /api/places: where one project's study stands, from the site record
-    a person kept in it (`ContextRecord`): the project, the record, its
-    coordinates, whether a person verified the place or assumed it, and the
-    reference site it was started from, with the questions the study keeps."""
+    """GET /api/places: where one project's study stands, from the site record a person
+    saved in it (`ContextRecord`): the project, the record, its coordinates, whether a
+    person verified the place or assumed it, and the reference site it was started from,
+    with the questions the study keeps."""
 
     projectId: str
     projectName: str
@@ -6441,10 +6434,10 @@ class RefusedRow(BaseModel):
 
 
 class ProjectState(BaseModel):
-    """GET /api/state: everything the project keeps of the work done in its pages, keyed as
-    the page stores it (src/lib/projectState.ts), each row read as its kind's model. A
-    row that does not read is named in `refused` with why, and every other row is served
-    alongside it."""
+    """GET /api/state: everything the project stores of the work done in its pages, keyed
+    as the page stores it (src/lib/projectState.ts), each row read as its kind's model.
+    A row that does not read is named in `refused` with why, and every other row is
+    served alongside it."""
 
     depositions: list[Deposition]
     measuredEvidence: list[MeasuredEvidence]
@@ -6464,7 +6457,7 @@ class ProjectState(BaseModel):
     conversations: list[LiveConversation]
     # What people pinned on a flowsheet's sheet, and the views they saved.
     pins: list[Pin]
-    # What stands round the plant, as a person keeps it.
+    # What is around the plant, as a person keeps it.
     contexts: list[ContextRecord]
     # What a person asked alongside a figure on the map.
     questions: list[FigureQuestion]
@@ -6495,20 +6488,20 @@ class StateTakenBack(BaseModel):
 
 # ── A project's protocols (protocols.py; ADR-017) ──────
 #
-# A protocol as the lab writes it, kept whole as a row of `protocols`
-# (migration 0010) and served whole: its own fields, written when it is made,
-# and its versions, each saved as it was saved and never replaced. Its numbers
-# are what the protocol says, written for its base batch (an amount, a stock's
-# concentration, a timer, the minutes a run takes); a material that depends on
-# a record names the record by its id.
+# A protocol as the lab writes it, saved whole as a row of `protocols` (migration
+# 0010) and served whole: its own fields, written when it is made, and its
+# versions, each saved as it was saved and never replaced. Its numbers are what
+# the protocol says, written for its base batch (an amount, a stock's
+# concentration, a timer, the minutes a run takes); a material that depends on a
+# record names the record by its id.
 
 ProtocolCategory = Literal["media", "culture", "analytics", "harvest", "fermentation", "sop"]
 # How a material's amount moves when the batch is scaled: with the batch's
 # volume, with the biomass, or not at all.
 ScalingClass = Literal["per_batch_volume", "fixed", "per_unit_biomass"]
 # A protocol's id, a version's and a step's: a letter or a digit first, then
-# letters, digits, '.', '_' or '-'. Practice names a step as
-# "<protocol>:<step>", so neither holds a colon.
+# letters, digits, '.', '_' or '-'. Practice names a step as "<protocol>:<step>",
+# so neither has a colon.
 PROTOCOL_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
 PART_ID = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$"
 # A step's placeholders: a material's amount at the batch's scale, and the
@@ -6606,7 +6599,7 @@ class ProtocolReference(BaseModel):
 
 
 class ProtocolVersion(BaseModel):
-    """One version of a protocol, kept as it was kept: its base batch, its materials,
+    """One version of a protocol, saved as it was kept: its base batch, its materials,
     equipment and safety notes, its steps, the minutes a run takes and what it depends
     on. The service writes who kept it (`by`) and when (`at`, ISO 8601 in UTC) over what
     a version sends."""

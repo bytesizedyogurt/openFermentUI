@@ -8,7 +8,7 @@ and `docs/api/studies.md` (pins and context records).
 ## Start it on the proof's records
 
 The proof makes its own project, runs its plants and leaves the service up. The numbers below come out the same on another
-machine with the same pins. A run is named by what went into it, and the one below holds a reading taken during the proof, so
+machine with the same pins. A run is named by what went into it, and the one below has a reading taken during the proof, so
 its short id is new each time.
 
 ```bash
@@ -42,14 +42,14 @@ cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 
 4. **Pin the duty.** With the trace open, press the pin alongside its name. The card reads "H301 heat duty −19.87 MW" with its
    run, and stays wherever you go. Select anything else and the card offers the question between the two; **Return** brings back
    the view, the lens and the selection. **Keep** puts it under Pins with the project, for another day or another window, and it
-   opens where it was read: kept on the loop, on the loop.
+   opens where it was read: saved on the loop, on the loop.
 5. **Look outward.** W, or the outward arrows by the zoom. The ruler at the left is in metres, a factor of ten a mark; 1-2-5
    adds the parts between. Go to **The standard atmosphere**: "No: this run read no weather", with the cooling water temperature
    the run was given and the last step that could be verified. Go on to **Earth** and **Sun and Earth**, marked as general
    reference.
-6. **Add what stands round the plant.** The button of that name takes a city, a watershed, a climate record or a site, each with the
-   source you name. A climate record in °C is drawn on one axis with the temperatures the run was given. A site is marked
-   verified or assumed, and an assumed one says so wherever it is used.
+6. **Add what is around the plant.** The button of that name takes a city, a watershed, a climate record or a site, each with the
+   source you name. A climate record in °C is drawn on one axis with the temperatures the run was given. A site is marked verified
+   or assumed, and an assumed one says so wherever it is used.
 7. **Look inward.** **Return to H301 heat duty**, then D (closer). **Contents** goes to H301's stream, a constituent and a molecule;
    **Calculation** to the working. H301's record has its duty, its material and two shells, and no size, so its **Construction** is
    a schematic and says so. `D402`, a distillation column, has its diameter, height, trays and wall on record: closer there is drawn

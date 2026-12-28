@@ -2,7 +2,7 @@
 
     plan           the system prompt and the plan schema the loop answers in, and the
                    shape evidence takes in a tool's result
-    conversations  conversations, turns and their tool calls, kept under the project: a
+    conversations  conversations, turns and their tool calls, saved under the project: a
                    follow-up reads its history from here, and each turn names the tool
                    calls it made and the artifacts they produced
 

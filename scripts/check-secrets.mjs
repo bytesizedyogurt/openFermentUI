@@ -15,7 +15,7 @@
  *      prefix — a leaked key in a test fixture is as leaked as one in main.
  *
  * The database address (alpha 2.0, ADR-001) has a password: the browser never
- * names it or holds one, and no tracked file has a password for a database
+ * names it or has one, and no tracked file has a password for a database
  * anywhere but loopback. The development role in compose.yaml answers on
  * 127.0.0.1 only, so its password guards nothing worth hiding.
  *

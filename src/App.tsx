@@ -95,7 +95,7 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error |
   }
 }
 
-/** Opens the project an address names. `elsewhere` while another is open; `unheld` once the service is known to hold no such project. */
+/** Opens the project an address names. `elsewhere` while another is open; `unheld` once the service is known to have no such project. */
 function useAddressedProject(route: Route) {
   const projectId = useStore((s) => s.projectId);
   const openProject = useStore((s) => s.openProject);

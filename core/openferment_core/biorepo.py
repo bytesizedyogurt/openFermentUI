@@ -10,7 +10,7 @@ the decisions that stand.
 `write` refuses a decision when any of these hold, and says which:
 
   record     recordId names no candidate the extractor produced in this
-             project, or kept with a decision
+             project, or saved with a decision
   reviewer   reviewer is empty, shorter than two characters, or one of the
              placeholders nobody is called ('you', 'me', 'reviewer', 'user',
              'test') — the decisions record who decided what
@@ -25,7 +25,7 @@ the decisions that stand.
              a record whose number anchoring read as converted from another
              unit, when that number no longer anchors on the record's quote
   paper      the record's paper is not a document the project holds — a
-             decision stands on a text a reader can look up
+             decision is based on a text a reader can look up
   unit       a typed value — corrected or gold — is not a number, or its unit
              does not convert into the field's canonical unit: §2.4 rule 4,
              applied to what a reviewer typed as well as to what the model
@@ -132,11 +132,11 @@ def read() -> BioRepo:
 
 
 def _record_row(project_id: str, decision: ReviewDecision, candidate: Candidate, version: int) -> dict[str, Any]:
-    """The record as a decision leaves it, for `openferment.records`: the
-    candidate's field and document, the corrected value where the reviewer
-    typed one and the candidate's otherwise, the quote and section the
-    decision stands on, and the status and provenance the decision carries
-    (computed, `provenance_of`). An undo leaves the candidate as extracted."""
+    """The record as a decision leaves it, for `openferment.records`: the candidate's field
+    and document, the corrected value where the reviewer typed one and the candidate's
+    otherwise, the quote and section the decision is based on, and the status and
+    provenance the decision carries (computed, `provenance_of`). An undo leaves the
+    candidate as extracted."""
     typed = decision.corrected
     value = typed.value if typed is not None else candidate.value
     unit = typed.unit if typed is not None else candidate.unit
@@ -217,7 +217,7 @@ def records() -> list[Candidate]:
 # A paper id is letters, digits and underscores ('B5', 'O8m'), as a candidate
 # id carries it.
 _CANDIDATE_ID = re.compile(r"^[^-]+-(?P<paper>[A-Za-z0-9_]+)-[0-9a-f]{8}$")
-# A candidate a model wrote by hand ('mw1-B5-0000'), kept in its own row
+# A candidate a model wrote by hand ('mw1-B5-0000'), saved in its own row
 # alongside the extractor's.
 _HAND_ID = re.compile(rf"^{extract.MODEL_PREFIX}-(?P<paper>[A-Za-z0-9_]+)-[0-9]{{4}}$")
 
@@ -229,10 +229,9 @@ def _held(paper_id: str) -> bool:
 
 
 def _resolve(record_id: str) -> Candidate | None:
-    """What this id names: the extractor's current candidate under it first —
-    a decision is about what the extractor says NOW, and the copy kept with a
-    decision is refreshed on write — then the copy kept with its standing
-    decision.
+    """What this id names: the extractor's current candidate under it first — a decision is
+    about what the extractor says NOW, and the copy saved with a decision is refreshed
+    on write — then the copy saved with its standing decision.
 
     A candidate id names its paper ('cl1-T5-276fbb61'), so only that paper's row is
     read; an id that names no paper reads no candidates."""
@@ -316,8 +315,8 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
     if not _held(paper_id):
         raise WriteRefused(
             "paper",
-            f"{decision.recordId} is on {paper_id}, which is not a document this project holds; a decision "
-            "stands on a text a reader can look up (§7.4)",
+            f"{decision.recordId} is on {paper_id}, which is not a document in this "
+            "project. Add the document in Intake first",
         )
     if _is_gold(decision) and decision.status != "verified":
         raise WriteRefused("status", f"a gold decision is a verified one; this one says {decision.status!r}")
@@ -358,7 +357,7 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
                 + " has to anchor in the document's own words, and there are none here",
             ) from e
 
-        # The quote a decision stands on: the decision's if it brought one,
+        # The quote a decision is based on: the decision's if it brought one,
         # else the record's own whenever there is a NUMBER to place — gold, or
         # a correction, which becomes the record's value and has to sit in a
         # sentence the paper wrote like any other. Accept without a quote and
@@ -370,8 +369,8 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
         # A plain accept places the record's own number, anchored on the
         # record's own quote again under today's rules, so a record kept while
         # rule 3 compared a number in a unit that does not convert bare (H3-01:
-        # '$2.15/gal' kept as 'exact' on 2.15 USD kg⁻¹, or one saved as
-        # 'converted') is refused here. The decision is kept as sent.
+        # '$2.15/gal' saved as 'exact' on 2.15 USD kg⁻¹, or one saved as
+        # 'converted') is refused here. The decision is saved as sent.
         anchored_on = quote
         if anchored_on is None and rec.quote:
             anchored_on = rec.quote
@@ -412,7 +411,7 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
 
     if dry_run:
         return stored
-    # The candidate the decision is about, kept with the decision.
+    # The candidate the decision is about, saved with the decision.
     db.run(_keep(projects.current(), stored, rec, undo=False))
     log.info(
         "biorepo: %s → %s%s by %s",

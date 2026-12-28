@@ -9,16 +9,16 @@ call the kit makes goes through llm.py, under the day's cap). `literature/` impo
 `llm`.
 
 THE PROJECT IS THE SCOPE. A document a project collects is stored with source
-`project:<id>:<collector>` (`source`), and `documents_link` holds a row for each project
+`project:<id>:<collector>` (`source`), and `documents_link` has a row for each project
 that holds it, with the selection that brought it in. A document the kit already holds
 (the same text, whoever collected it) is linked, not stored again, so `documents_link`
-is the authority on who holds what. The kit finds a held document by a key that folds
+is the authority on who has what. The kit finds a held document by a key that folds
 letter case and white space, so the held passages are read before a link is made
 (`_differs`): a text that differs from them in letter case alone ("2000 mg" alongside a
 held "2000 Mg") is answered `failed` with the first word that differs, and the project
 links nothing for it. Every read a project makes is narrowed to its linked documents:
 their sources go to the kit as its `sources` allowlist, and every other document from
-those sources as `exclude_document_ids` (`visible`). A project that holds nothing sees
+those sources as `exclude_document_ids` (`visible`). A project that has nothing sees
 nothing; the kit denies an empty allowlist outright. The retriever reads the project's
 holdings again once a retrieval is done, so a document another project commits under a
 shared source during the search stays out of it (`ProjectRetriever`).
@@ -33,8 +33,8 @@ acts in the project its `--project` names, else OPENFERMENT_PROJECT.
 TWO KINDS OF ENGINE. asyncpg ties a connection to the event loop that opened it. The
 calls openFerment makes run on the database loop (`db.run`) through a pooled engine,
 which is also installed as the kit's own so its ingester uses it. /rag and the MCP
-server run on their own loops and get an engine that keeps no connection between
-sessions. Which documents a project has is always read through openFerment's own session
+server run on their own loops and get an engine that has no connection between sessions.
+Which documents a project has is always read through openFerment's own session
 (`db.session`), the one a test's transaction binds.
 """
 from __future__ import annotations
@@ -150,11 +150,11 @@ def model(role: str = "answer") -> LLMClient:
     return _MODEL(role)
 
 
-#: The failures of the answers the model streams in this context, kept for
-#: `answer` to say. The kit catches a failed answer, logs its words and sends
-#: its class name; the installed client's words say why it failed, in the
-#: service's own words for a missing key or the Anthropic account's usage
-#: limit (llm.py), which never hold a key's value.
+#: The failures of the answers the model streams in this context, saved for : `answer`
+#to say. The kit catches a failed answer, logs its words and sends : its class name;
+#the installed client's words say why it failed, in the : service's own words for a
+#missing key or the Anthropic account's usage : limit (llm.py), which never hold a
+#key's value.
 _FAILURES: contextvars.ContextVar[list[Exception] | None] = contextvars.ContextVar("kit_answer_failures", default=None)
 
 

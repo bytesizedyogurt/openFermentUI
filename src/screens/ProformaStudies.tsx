@@ -230,7 +230,7 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
  * Where a person sets the values of a thing of a core engine, by the thing's kind (docs/api/engines.md, The core's
  * `kinetics` and `train`): a family's parameters on fermOS → Simulate, a vessel's scale on fermOS → Vessel, a train's
  * values in pureOS → Builder (a train a model built, on a copy of it). Each value set there is the person's
- * assumption, and the run is kept as one row of the engine. `says` is what the thing's values are, when it is more
+ * assumption, and the run is saved as one row of the engine. `says` is what the thing's values are, when it is more
  * than the words for a thing whose parameters wait. `waits` marks a kind no run on the engine's own defaults can
  * compute: every kinetics family has parameters with no default, so the card offers its page only.
  */
@@ -255,7 +255,7 @@ const SETS_VALUES: Record<string, Record<string, { to: (thing: string) => string
 
 /**
  * Where a person makes a thing of an engine whose things are a project's own (`EngineInfo.thingsAre`), for the card of
- * a project that holds none yet: a train is saved in pureOS → Builder.
+ * a project that has none yet: a train is saved in pureOS → Builder.
  */
 const MAKES_THINGS: Record<string, { to: string; words: string }> = {
   train: { to: builderPath(NEW_TRAIN), words: 'pureOS → Builder saves one' },
@@ -459,7 +459,7 @@ function RunAPlant({ engines, onRan }: { engines: EngineInfo[] | null; onRan: ()
   );
 }
 
-/** A Proforma scenario's run kept done whose samples held no price: its outputs.values hold none (docs/api/runs.md). */
+/** A Proforma scenario's run kept done whose samples had no price: its outputs.values have none (docs/api/runs.md). */
 const holdsNoPrice = (r: EngineRun) =>
   r.tool === 'proforma.run' && r.status === 'done' && !(Array.isArray(r.outputs?.values) && r.outputs.values.length > 0);
 
@@ -478,7 +478,7 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
   // A run's configuration by the engine's title for it, as the run card names it, where the engine gives one.
   const titlesOf = (r: EngineRun) =>
     engines?.find((e) => e.name === r.engine)?.things?.find((t) => t.id === r.plant)?.configurationTitles ?? null;
-  // A run kept done that holds no price (a Proforma run whose samples all failed) has nothing to compare.
+  // A run kept done that has no price (a Proforma run whose samples all failed) has nothing to compare.
   const comparable = (r: EngineRun) => r.status === 'done' && !holdsNoPrice(r);
   const done = shown.filter(comparable);
   const compare = async () => {

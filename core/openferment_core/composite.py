@@ -2,7 +2,7 @@
 Proforma prices (E.2‴, E.3‴; Appendix 2 §D).
 
 `custom_train_v1` (flowsheets/shelf.py, flowsheets/custom_train_v1.py) is built from two
-kept artifacts a scenario names, as the project's scenario row stores them and every
+saved artifacts a scenario names, as the project's scenario row stores them and every
 request carries them (`vessel`, `trainRun`):
 
     the vessel design   a `fermos.vessel` artifact: its fermenter is rebuilt
@@ -217,8 +217,8 @@ def fermenter_of(art: Artifact) -> dict[str, Any]:
         raise _refused(f"vessel design {art.id} has no reaction stoichiometry, so its fermenter can't be rebuilt")
     design = given.get("vessel type")
     if not o.get("unitClass") or not o.get("unitId") or "tau" not in given:
-        raise _refused(f"vessel design {art.id} keeps no unit class, unit id or reacting time to rebuild its fermenter "
-                       "from")
+        raise _refused(f"vessel design {art.id} has no unit class, unit id or reacting time, so "
+                       "its fermenter can't be rebuilt")
     return {
         "vessel": art.id,
         "kind": vessel.AEROBIC if aerobic else vessel.ANAEROBIC,

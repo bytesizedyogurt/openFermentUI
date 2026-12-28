@@ -128,7 +128,7 @@ export default function FermOSForecast() {
   const sessionFits = useStore((s) => s.fermosFits);
   const depositions = useStore((s) => s.depositions);
   const runbooks = useStore((s) => s.runbooks);
-  // The project's kept fits, read from the service; null while the read is in hand.
+  // The project's saved fits, read from the service; null while the read is in hand.
   const [kept, setKept] = useState<KeptFit[] | null>(null);
   const [keptProblem, setKeptProblem] = useState<string | null>(null);
   useEffect(() => {

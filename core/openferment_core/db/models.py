@@ -69,7 +69,7 @@ def _body() -> Column:
 
 
 def _scoped(name: str, *columns: Column | Index | ForeignKeyConstraint, updated: bool = False) -> Table:
-    """A project's table of rows kept whole by id: (project_id, id) is the key."""
+    """A project's table of rows saved whole by id: (project_id, id) is the key."""
     extra = [_when("updated_at")] if updated else []
     return Table(
         name,
@@ -293,20 +293,20 @@ eval_runs = _scoped("eval_runs", Column("question_id", Text, nullable=False),
                     Index(None, "project_id", "question_id"))
 
 # A project's catalogues (catalogues.py): strains, products, Guild's skills and
-# Primer's lessons, one row an entry, kept whole by `<kind>/<id>`.
+# Primer's lessons, one row an entry, saved whole by `<kind>/<id>`.
 catalogue = _scoped("catalogue", Column("kind", Text, nullable=False), Index(None, "project_id", "kind"),
                     updated=True)
 
-# A project's protocols (ADR-017; protocols.py): one row a protocol, kept whole
+# A project's protocols (ADR-017; protocols.py): one row a protocol, saved whole
 # by its id, its versions appended and each saved as it was saved.
 protocols = _scoped("protocols", updated=True)
 
 # What people pinned on a flowsheet's sheet and the views they saved
-# (project_state.py): one row a pin, kept whole by its id.
+# (project_state.py): one row a pin, saved whole by its id.
 pins = _scoped("pins", updated=True)
 
-# What stands round a plant, as a person keeps it with its source
-# (project_state.py): one row a record, kept whole by its id.
+# What is around a plant, as a person keeps it with its source
+# (project_state.py): one row a record, saved whole by its id.
 contexts = _scoped("contexts", updated=True)
 # What a person asked alongside a figure on the map (ADR-024): the figure by its
 # key and the words, whole in the body.

@@ -3,7 +3,7 @@
     from_run(artifact_id, train_id=None) -> TrainFromRun
 
 A saved run (a `proforma.run`, a `pureos.train_run`, a library plant's `library.run`, or
-a `proforma.reference` kept from a retired reference entry) holds its stream and unit
+a `proforma.reference` saved from a retired reference entry) has its stream and unit
 tables (`proforma.tables_of`). This reads them into a `TrainSpec` the Builder opens, as
 data, and never computes a quantity:
 
@@ -78,7 +78,7 @@ from . import catalogue
 from .train_spec import ONWARD, RECYCLE, UNIT_ID, WASTE, TrainRefused, validate
 
 # The runs whose tables a train is read from: a library plant's run among them,
-# so a train can stand on one.
+# so a train can are based on one.
 RUN = "proforma.run"
 REFERENCE = "proforma.reference"
 TRAIN_RUN = "pureos.train_run"
@@ -99,7 +99,7 @@ class Entering(NamedTuple):
 
 
 class RunNotOnFile(LookupError):
-    """No kept artifact by that id (a 404)."""
+    """No saved artifact by that id (a 404)."""
 
 
 def _by_class() -> dict[str, catalogue.Entry]:

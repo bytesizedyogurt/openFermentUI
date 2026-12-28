@@ -4,7 +4,7 @@ imported into the project, and a saved record read back.
 `flowsheet_library` lists the toolkit's reference flowsheets at the pinned commit and
 which this machine holds. `flowsheet_import` brings one into the project
 (`engine.sff.import_library`: fetched, its hash checked, checked by the toolkit in the
-worker, drawn and kept with origin `library`) through `writes.import_flowsheet`, which
+worker, drawn and saved with origin `library`) through `writes.import_flowsheet`, which
 keeps it audited as its caller's. `flowsheet_read` reads a record the project has, or
 lists them by words. `flowsheet_sheet`, `flowsheet_trace` and `flowsheet_probe` read a
 record's sheet, where one of its values comes from and how two things on it relate

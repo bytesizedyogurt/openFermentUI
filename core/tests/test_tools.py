@@ -285,7 +285,7 @@ def _yeast_assumed():
 
 
 def test_selling_price_cites_the_newest_run_of_a_seed_scenario(proforma_store, monkeypatch, test_seed):
-    """Selling_price reads the newest kept run of the scenario it is asked about."""
+    """Selling_price reads the newest saved run of the scenario it is asked about."""
     from openferment_core import proforma
     from openferment_core.flowsheets import shelf
     from openferment_core.models import ProformaRunRequest
@@ -579,8 +579,9 @@ def test_stream_table_says_a_kept_reference_run_with_no_price_holds_none(proform
 
 def test_proforma_read_lists_the_library_plants_runs_and_the_runs_kept_from_the_retired_entries(proforma_store,
                                                                                                 monkeypatch):
-    # Proforma's rows list the library shelf's runs alongside the scenarios', and the runs a person kept
-    # from the retired reference entries, a reference run and the benchmark, as kept (ARTIFACT_MODULE).
+    # Proforma's rows list the library shelf's runs alongside the scenarios', and the runs a person
+    # saved from the retired reference entries, a reference run and the benchmark, as kept
+    # (ARTIFACT_MODULE).
     from openferment_core import proforma
     from test_proforma import kept_benchmark_basis, kept_reference_basis
     from test_vessel import keep
@@ -601,9 +602,9 @@ def test_proforma_read_lists_the_library_plants_runs_and_the_runs_kept_from_the_
 def test_selling_price_answers_a_retired_id_from_the_run_the_project_kept_from_its_entry(proforma_store,
                                                                                          monkeypatch):
     # With no run of the library plant on its package's own values kept, a retired entry's id answers
-    # from the newest run the project kept from that entry, its price as the entry named it, and says
-    # the run was kept from a retired entry; the library plant's own id refuses and names that kept run.
-    # The worker is the STAND-IN.
+    # from the newest run the project saved from that entry, its price as the entry named it, and says
+    # the run was saved from a retired entry; the library plant's own id refuses and names that saved
+    # run. The worker is the STAND-IN.
     from openferment_core import proforma
     from test_proforma import kept_benchmark_basis, kept_reference_basis
 
@@ -773,7 +774,7 @@ def test_growth_forecast_keeps_its_forecast_as_a_run_in_its_callers_name_and_aud
     assert refused.error.startswith("growth_forecast refused: ") and runs.listed("kinetics") == [run]
     client = TestClient(api.app)
     nobody = client.post("/api/tools/growth_forecast", json={"fitArtifactId": fit.kineticArtifactId})
-    assert nobody.status_code == 422 and "this call names nobody" in nobody.json()["detail"]
+    assert nobody.status_code == 422 and "needs the caller's name" in nobody.json()["detail"]
     named = client.post("/api/tools/growth_forecast", params={"by": "Ada Moreno"},
                         json={"fitArtifactId": fit.kineticArtifactId}).json()
     assert named["error"] is None and named["summary"]["artifactId"] == run.id
@@ -783,8 +784,8 @@ def test_growth_forecast_keeps_its_forecast_as_a_run_in_its_callers_name_and_aud
     ({"mu_max": ["nowhere-1"]}, "record nowhere-1, named for mu_max, is not in the evidence pool"),
     ({"mu_max": ["ks1"]}, "record ks1 is a record of monod_ks, and mu_max (maximum specific growth rate) binds from "
                           "growth_rate_mu"),
-    ({"mu_max": ["mu-rej"]}, "record mu-rej, named for mu_max, is kept out by the aggregate gate: rejected"),
-    ({"mu_max": ["mu-cites"]}, "record mu-cites, named for mu_max, is kept out by the aggregate gate: not-primary"),
+    ({"mu_max": ["mu-rej"]}, "record mu-rej, named for mu_max, is excluded from averages: rejected"),
+    ({"mu_max": ["mu-cites"]}, "record mu-cites, named for mu_max, is excluded from averages: not-primary"),
     ({"mu_max": ["mu-odd"]}, "record mu-odd, named for mu_max, is in 'g/L', which units.py does not convert into h⁻¹"),
     ({"mu_max": []}, "recordsByParam names no record for mu_max"),
     ({"mu_max": ["mu1", "mu1"]}, "record mu1 is named twice for mu_max"),

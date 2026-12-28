@@ -7,13 +7,13 @@ defaults and the vessel's specs and design):
 - seam-0: a batch run with a run length keeps its own harvest hour (the hour its sugar runs
   out) as a saved point, so `fermos.harvest` at that hour, the pureOS inlet and the vessel all
   read the broth the artifact's own titre and residual sugar describe, never a grid neighbour;
-  a simulation kept before, whose harvest hour is not a saved point, is refused at its own hour
-  in words (a person's hour still reads the nearest kept point, said so), and a simulation's
-  version follows the change.
+  a simulation saved before, whose harvest hour is not a saved point, is refused at its own
+  hour in words (a person's hour still reads the nearest kept point, said so), and a
+  simulation's version follows the change.
 - seam-1: within one vessel design the broth read at harvest and the titre it is sized by come
   from the same hour; a design computed through the new read is saved under its own version.
-- seam-2: a saved simulation whose series cannot be read is a 422 in words on the vessel's
-  endpoints and its parameter scope, never a bare 500.
+- seam-2: a saved simulation whose series cannot be read is a 422 with a message on the
+  vessel's endpoints and its parameter scope, never a bare 500.
 
 Every STAND-IN here is an `assumption` of this test, typed under the
 fixture's name and noted STAND-IN; none is a measurement, a published value
@@ -133,9 +133,9 @@ def test_an_older_simulation_with_no_point_at_its_harvest_hour_is_refused_there_
     near = fermos.harvest(old.id, sim.harvestH)
     assert not near.exact and "the nearest kept point" in near.read
     # pureOS's inlet and the vessel refuse it in the read's words.
-    with pytest.raises(pureos.TrainRefused, match=r"simulation c{16} keeps no point at its own harvest hour"):
+    with pytest.raises(pureos.TrainRefused, match=r"simulation c{16} has no point at its harvest hour"):
         pureos.inlet_stream(sim_inlet(old.id))
-    with pytest.raises(vessel.VesselRefused, match=r"simulation c{16} keeps no point at its own harvest hour"):
+    with pytest.raises(vessel.VesselRefused, match=r"simulation c{16} has no point at its harvest hour"):
         vessel.simulation_inputs(artifacts.get(old.id))
 
 

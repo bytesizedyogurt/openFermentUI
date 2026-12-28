@@ -3,17 +3,17 @@
 The worker is a STAND-IN: test_library's for the library ops (the sugarcane plant's shapes) and test_sff's for
 the SFF ops (a small file, fixed verdicts). A run is saved with each input a quantity with its origin, its
 artifact, its versions and the SFF file it wrote; the same basis asked again is answered from its row; a plant's
-refusal is kept as a receipt and answered from it; a request the runner refuses keeps nothing; a file that cannot
-be written leaves the run standing with the words why; a model's estimate reaches a run, which is `assumed`; a
-replay holds a run to the precision its basis states. A run's outputs.values are the numbers its artifact states
-a unit for, each a quantity of the artifact; `keep_run` keeps any engine's computation, or its receipt, in the
-only shape, and says so on the event stream; it answers a run kept already as it was first kept, and refuses with
-a message, keeping nothing, a call outside its rules or an engine name nothing registers; a run's parameters are
-a library run's only. The kinetics engine's outputs.values are the end state, the hours, the finals and the
-design rows its artifacts state a unit for; `compute_kept` keeps an in-process computation as one run, answers a
-receipt without computing, and keeps nothing for a failure. Two asks of one run at one moment are one
-computation, one job and one row, or one refusal, or one failure after which the next ask computes afresh. The
-real worker is test_runs_sim.py.
+refusal is saved as a receipt and answered from it; a request the runner refuses saves nothing; a file that
+cannot be written leaves the run standing with the words why; a model's estimate reaches a run, which is
+`assumed`; a replay holds a run to the precision its basis states. A run's outputs.values are the numbers its
+artifact states a unit for, each a quantity of the artifact; `keep_run` keeps any engine's computation, or its
+receipt, in the only shape, and says so on the event stream; it answers a run kept already as it was first kept,
+and refuses with a message, keeping nothing, a call outside its rules or an engine name nothing registers; a
+run's parameters are a library run's only. The kinetics engine's outputs.values are the end state, the hours, the
+finals and the design rows its artifacts state a unit for; `compute_kept` keeps an in-process computation as one
+run, answers a receipt without computing, and saves nothing for a failure. Two asks of one run at one moment are
+one computation, one job and one row, or one refusal, or one failure after which the next ask computes afresh.
+The real worker is test_runs_sim.py.
 """
 from __future__ import annotations
 
@@ -240,7 +240,7 @@ def test_a_library_runs_outputs_values_are_the_numbers_its_artifact_states_a_uni
         {"name": "price.a-number", "quantity": {"value": 1.5, "unit": "placeholder-unit", "origin": origin}},
         {"name": "outputs.an-output", "quantity": {"value": 3.5, "unit": "placeholder-unit", "origin": origin}},
         {"name": "outputs.a-label", "quantity": {"value": "placeholder", "unit": "", "origin": origin}}]
-    # What a library run kept before, as it was saved.
+    # What a library run saved before, as it was saved.
     assert run.outputs["price"] == art.output["price"] and run.outputs["outputs"] == art.output["outputs"]
     assert run.outputs["regression"]["of"] == len(art.output["checks"])
     assert runs.values_of(art) == run.outputs["values"] and runs.report(run.id).run == run
@@ -268,7 +268,7 @@ def test_keep_run_keeps_any_engines_computation_or_its_receipt_in_one_shape_and_
     (done,) = events.recent(TEST_PROJECT, start)
     assert (done.type, done.data["status"], done.data["engine"], done.data["artifactId"]) == (
         "job.done", "done", "placeholder-engine", art.id)
-    # A refusal inside the computation is kept as its receipt, under the id of its basis.
+    # A refusal inside the computation is saved as its receipt, under the id of its basis.
     start = events.newest()
     receipt = runs.keep_run(engine, "a-thing", None, tool="test.kept", version="1", basis=basis(2.0),
                             refused="the placeholder engine refuses these values, in these words").run
@@ -276,9 +276,9 @@ def test_keep_run_keeps_any_engines_computation_or_its_receipt_in_one_shape_and_
     assert (receipt.status, receipt.artifactId, receipt.provenance, receipt.outputs) == ("refused", None, None, {})
     (failed,) = events.recent(TEST_PROJECT, start)
     assert (failed.type, failed.data["status"], failed.data["words"]) == ("job.failed", "refused", receipt.refused)
-    with pytest.raises(ValueError, match="one of the two"):
+    with pytest.raises(ValueError, match="exactly one of two"):
         runs.keep_run(engine, "a-thing", None, tool="test.kept", version="1", basis=basis(3.0))
-    with pytest.raises(ValueError, match="one of the two"):
+    with pytest.raises(ValueError, match="exactly one of two"):
         runs.keep_run(engine, "a-thing", None, tool="test.kept", version="1", basis=basis(1.0), art=art, refused="words")
     with pytest.raises(ValueError, match="is no computation of run"):
         runs.keep_run(engine, "a-thing", None, tool="test.kept", version="1", basis=basis(3.0), art=art)
@@ -338,15 +338,14 @@ def test_keep_run_answers_a_run_kept_already_as_it_was_first_kept(kept_tool):
 
 
 def test_keep_run_refuses_a_call_outside_its_rules_and_keeps_nothing(kept_tool):
-    """A run that computed names its SFF record or the words for why none
-    was written, one of the two; a receipt names neither; an engine given by
-    name is one registered here. Each refusal keeps nothing."""
+    """A run that computed names its SFF record or the words for why none was written, one of the two; a receipt
+    names neither; an engine given by name is one registered here. Each refusal saves nothing."""
     art = artifacts.compute("test.kept", _kept_basis(1.0))
     asked = dict(tool="test.kept", version="1", basis=_kept_basis(1.0))
-    with pytest.raises(ValueError, match="its SFF record, or with the words for why its engine wrote none"):
+    with pytest.raises(ValueError, match="its SFF record, or the reason there is none"):
         runs.keep_run(kept_tool, "a-thing", None, **asked, art=art)
     flowsheet = SimpleNamespace(id="run-placeholder")
-    with pytest.raises(ValueError, match="its SFF record, or with the words for why its engine wrote none"):
+    with pytest.raises(ValueError, match="its SFF record, or the reason there is none"):
         runs.keep_run(kept_tool, "a-thing", None, **asked, art=art, flowsheet=flowsheet, sff_refused="words")
     with pytest.raises(ValueError, match="a refused run has no SFF file"):
         runs.keep_run(kept_tool, "a-thing", None, **asked, refused="words", sff_refused="words")
@@ -499,9 +498,9 @@ def test_a_keeper_names_what_its_thing_ran_on_as_the_rows_versions(in_process):
 
 def test_a_computation_whose_thing_is_a_plant_is_kept_with_the_file_its_writer_keeps_or_its_words(in_process,
                                                                                                    monkeypatch):
-    """The train engine's keeper: `write_sff` writes and keeps the run's SFF
-    file; the toolkit's or the worker's refusal is kept as `sffRefused`, and
-    a writer that fails keeps no row, so the next ask writes the file again."""
+    """The train engine's keeper: `write_sff` writes and keeps the run's SFF file; the toolkit's or the worker's
+    refusal is saved as `sffRefused`, and a writer that fails has no row, so the next ask writes the file
+    again."""
     from openferment_core.workers import WorkerCrashed
 
     engine, calls = in_process
@@ -512,9 +511,9 @@ def test_a_computation_whose_thing_is_a_plant_is_kept_with_the_file_its_writer_k
         return sff.import_sff(as_bytes(small_doc()), "placeholder.sff.json", project_id=project_id, by=by)
 
     monkeypatch.setattr(simulator, "call", StandInToolkit())
-    with pytest.raises(ValueError, match="one of the two"):
+    with pytest.raises(ValueError, match="exactly one of two"):
         runs.compute_kept(engine, "a-thing", None, tool="test.in-process", basis=_kept_basis(1.0), refusal=Refused)
-    with pytest.raises(ValueError, match="one of the two"):
+    with pytest.raises(ValueError, match="exactly one of two"):
         runs.compute_kept(engine, "a-thing", None, tool="test.in-process", basis=_kept_basis(1.0), refusal=Refused,
                           sff_refused="no plant", write_sff=writes)
     art = runs.compute_kept(engine, "a-thing", None, tool="test.in-process", basis=_kept_basis(1.0), refusal=Refused,

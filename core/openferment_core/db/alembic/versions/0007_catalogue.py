@@ -4,10 +4,10 @@ Revision ID: 0007
 Revises: 0006
 Create Date: 2026-11-02
 
-Alpha 2.0 deleted the TypeScript catalogues with the seed (ADR-010), and every
-reader of the strains, the products, Guild's skills and Primer's lessons read
-an empty list. A project now keeps each entry as a row of `catalogue`, its kind
-a column, kept whole by `<kind>/<id>`.
+Alpha 2.0 deleted the TypeScript catalogues with the seed (ADR-010), and every reader of
+the strains, the products, Guild's skills and Primer's lessons read an empty list. A
+project now keeps each entry as a row of `catalogue`, its kind a column, saved whole by
+`<kind>/<id>`.
 """
 from __future__ import annotations
 

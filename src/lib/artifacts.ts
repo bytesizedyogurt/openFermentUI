@@ -90,11 +90,11 @@ export function artifactPath(id: string): string {
 }
 
 /**
- * What a table shows for an artifact's value. A tool's output is its own
- * shape; by convention a tool puts the value a person reads first under
- * `label`, `value` and `unit`, and an output without them shows none. A
- * library run is named by its plant and configuration, and a comparison by
- * its title where `titles` (the project's comparisons, by id) holds one.
+ * What a table shows for an artifact's value. A tool's output is its own shape;
+ * by convention a tool puts the value a person reads first under `label`, `value`
+ * and `unit`, and an output without them shows none. A library run is named by
+ * its plant and configuration, and a comparison by its title where `titles` (the
+ * project's comparisons, by id) has one.
  */
 export function headline(
   a: Artifact,

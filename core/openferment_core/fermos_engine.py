@@ -25,19 +25,17 @@ imports no fermOS module (test_boundaries.py), and wraps fermOS as it computes:
                 simulation the configuration names), as a simulation always has.
     run         the request the thing names (a SimulationRequest, a forecast
                 of the fit, a VesselRequest) with the inputs and `by`, through
-                fermos.simulate, fermos.forecast_run or vessel.design, each of
-                which keeps the run's row (`keep_simulation`, `keep_forecast`,
-                `keep_design`, through engine/runs.compute_kept). The thing
-                and its configuration are resolved by reading what they name
-                alone (`_thing`): a family is fermOS's own, and a configuration
-                is the one artifact it names. A value a
-                parameter refuses is refused before anything runs
-                (runs.check_inputs for a family and a forecast; a design's
-                values by the vessel's own scope, whose keys are its kind's
-                and whose choices follow the vessel type the run chooses, so
-                a refusal names the scope's own keys). A parameter that waits refuses
-                the run in words and keeps nothing; a refusal inside the
-                computation is kept as a receipt.
+                fermos.simulate, fermos.forecast_run or vessel.design, each of which keeps
+                the run's row (`keep_simulation`, `keep_forecast`, `keep_design`, through
+                engine/runs.compute_kept). The thing and its configuration are resolved by
+                reading what they name alone (`_thing`): a family is fermOS's own, and a
+                configuration is the one artifact it names. A value a parameter refuses is
+                refused before anything runs (runs.check_inputs for a family and a
+                forecast; a design's values by the vessel's own scope, whose keys are its
+                kind's and whose choices follow the vessel type the run chooses, so a
+                refusal names the scope's own keys). A parameter that waits refuses the
+                run in words and saves nothing; a refusal inside the computation is saved
+                as a receipt.
     replay      artifacts.replay on the run's artifact
     export_sff  the run's words: a kinetics family is no plant, so no run of
                 this engine writes an SFF file
@@ -83,7 +81,7 @@ FORECAST = "forecast"
 VESSEL = "vessel"
 # What kind of thing each is, as GET /api/engines lists it.
 FAMILY_KIND = "family"
-# fermOS replays a computation identically, so a replay holds every output exactly.
+# fermOS replays a computation identically, so a replay has every output exactly.
 EXACT = EnginePrecision(rtol=0.0, atol=0.0)
 # The words a run keeps for why it wrote no SFF file, by its thing's kind.
 SFF_WORDS = {
@@ -136,7 +134,7 @@ def _families() -> list[kinetics.Family]:
 
 def _logistic(a: Artifact) -> bool:
     """Whether a saved kinetic fit is one a forecast draws from: a logistic_v0 fit holding
-    parameters (a fit kept before OF-BLD-020 names no model and reads as logistic_v0)."""
+    parameters (a fit saved before OF-BLD-020 names no model and reads as logistic_v0)."""
     o = a.output or {}
     return (o.get("model") or fermos.LOGISTIC) == fermos.LOGISTIC and bool(o.get("params")) and not o.get("reason")
 
@@ -159,11 +157,10 @@ def configuration_title(a: Artifact) -> str:
 
 
 def _kept() -> tuple[dict[str, str], dict[str, str]]:
-    """The project's kept artifacts the forecast and the vessel take as their
-    configuration, newest first, each id with its title
-    (`configuration_title`): the kinetic fits a forecast draws from, and the
-    batch_v1 simulations, those fits and the forecasts a vessel is designed
-    for. Nothing while no project is named."""
+    """The project's saved artifacts the forecast and the vessel take as their configuration,
+    newest first, each id with its title (`configuration_title`): the kinetic fits a
+    forecast draws from, and the batch_v1 simulations, those fits and the forecasts a
+    vessel is designed for. Nothing while no project is named."""
     if projects.current_or_none() is None:
         return {}, {}
     fits: dict[str, str] = {}
@@ -214,7 +211,7 @@ def _scope(thing: str, configuration: str | None) -> ParamScope:
 
 
 def _refused(e: BaseException) -> Exception:
-    """A refusal of fermOS's in the contract's terms: kept as a receipt (runs.RunRefused,
+    """A refusal of fermOS's in the contract's terms: saved as a receipt (runs.RunRefused,
     naming it), else said with nothing kept."""
     words = str(e).strip().strip("'\"")
     if isinstance(e, artifacts.ArtifactNotFound):
@@ -291,8 +288,8 @@ class KineticsEngine:
         return self._parameters(*self._thing(thing, configuration))
 
     def run(self, thing: str, configuration: str | None, inputs: list[EngineInput], by: str) -> EngineRun:
-        """One run of the thing, kept by fermOS's own function as one runs
-        row (the module's docstring); answered as the row."""
+        """One run of the thing, saved by fermOS's own function as one runs row (the module's
+        docstring); answered as the row."""
         thing_id, cfg = self._thing(thing, configuration)
         inputs = list(inputs)
         try:
@@ -320,7 +317,7 @@ class KineticsEngine:
         return artifacts.replay(run.artifactId)
 
     def export_sff(self, run: EngineRun) -> SFFFlowsheet | str:
-        """The words the run kept for why it wrote no SFF file."""
+        """The words the run saved for why it wrote no SFF file."""
         return sff_of(run)
 
 
@@ -332,15 +329,15 @@ ENGINE = KineticsEngine()
 
 def keep_simulation(family: str, basis: Sequence[BasisInput], *, by: str = "",
                     records_by_id: Mapping[str, Any] | None = None) -> Artifact:
-    """A `fermos.simulation` computed and kept as a run of `family`, no
-    configuration (fermos.simulate); its row names numpy and scipy."""
+    """A `fermos.simulation` computed and saved as a run of `family`, no configuration
+    (fermos.simulate); its row names numpy and scipy."""
     return runs.compute_kept(ENGINE, family, None, tool=fermos.SIMULATION, basis=basis, by=by,
                              refusal=fermos.SimulationRefused, sff_refused=SFF_WORDS[FAMILY_KIND],
                              records_by_id=records_by_id, versions=kinetics.versions())
 
 
 def keep_forecast(fit_id: str, basis: Sequence[BasisInput], *, by: str = "", seed: int | None = None) -> Artifact:
-    """A saved fit's `growth_forecast` computed and kept as a run of `forecast`, its
+    """A saved fit's `growth_forecast` computed and saved as a run of `forecast`, its
     configuration the fit (fermos.forecast_run); its row names numpy and scipy."""
     return runs.compute_kept(ENGINE, FORECAST, fit_id, tool=fermos.FORECAST, basis=basis, by=by,
                              refusal=fermos.FitRefused, sff_refused=SFF_WORDS[FORECAST], seed=seed,
@@ -366,9 +363,9 @@ def _design_versions(basis: Sequence[BasisInput]) -> dict[str, str]:
 
 
 def keep_design(source_id: str, basis: Sequence[BasisInput], *, by: str = "") -> Artifact:
-    """A `fermos.vessel` design computed and kept as a run of `vessel`, its
-    configuration the simulation or fit it is designed for (vessel.design);
-    its row names what the design ran on (`_design_versions`)."""
+    """A `fermos.vessel` design computed and saved as a run of `vessel`, its configuration
+    the simulation or fit it is designed for (vessel.design); its row names what the
+    design ran on (`_design_versions`)."""
     v = _vessel()
     basis = list(basis)
     return runs.compute_kept(ENGINE, VESSEL, source_id, tool=v.TOOL, basis=basis, by=by,

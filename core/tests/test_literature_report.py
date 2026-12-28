@@ -150,8 +150,8 @@ def models():
 
 @pytest.fixture
 def corpus(tmp_path, two_projects):
-    """Two documents of this project and one of the other's, the other's
-    holding this project's words too, with candidates kept for each."""
+    """Two documents of this project and one of the other's, the other's holding this
+    project's words too, with candidates saved for each."""
     tag = _tag()
     n = SimpleNamespace(tag=tag, said=f"the placeholder reading {tag} stood at its mark",
                         also=f"the placeholder count {tag} was taken", far=f"the far reading {tag} was noted",

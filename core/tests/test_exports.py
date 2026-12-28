@@ -1,19 +1,17 @@
 """The export package of a project's studies (studies/exports.py; execution
 prompt §9.1 step 5), offline.
 
-The worker is test_runbooks.py's STAND-IN. A study (a run on the library's
-own defaults, a scenario's run with a person's assumption and a model's
-estimate, their comparison, and a locked runbook) exports as one zip that
-the standard library opens alone, in `python -I -S`: every file has the
-size and sha256 its manifest gives; study.json holds the runs with their
-inputs' origins, the scenario, the comparison, the runbook and the
+The worker is test_runbooks.py's STAND-IN. A study (a run on the library's own defaults,
+a scenario's run with a person's assumption and a model's estimate, their comparison,
+and a locked runbook) exports as one zip that the standard library opens alone, in
+`python -I -S`: every file has the size and sha256 its manifest gives; study.json holds
+the runs with their inputs' origins, the scenario, the comparison, the runbook and the
 artifacts behind them; each run's SFF file is the project's, byte for byte;
-versions.json names the tools; study.md names every run, scenario,
-comparison and runbook. The same study exports the same files, the manifest
-aside; a project with no study exports a package that says so. A contract
-engine's run exports its outputs.values and the distributions it names, its
-receipt the engine's words, and a comparison that holds one each empty cell
-in words.
+versions.json names the tools; study.md names every run, scenario, comparison and
+runbook. The same study exports the same files, the manifest aside; a project with no
+study exports a package that says so. A contract engine's run exports its outputs.values
+and the distributions it names, its receipt the engine's words, and a comparison that
+has one each empty cell in words.
 """
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 // One utility loop as a drawing: its supplier at the left, a supply header along the foot, a riser at the left of every
 // column of users, a riser at their right that takes the agent back, and a return header over the top. Set out so, no
-// line crosses another. The file writes a duty on each unit and holds no pipe, so every line here stands for a value:
-// the headers for the loop's supply and return, a branch for what one unit draws. A unit that puts the agent into the
+// line crosses another. The file writes a duty on each unit and has no pipe, so every line here stands for a value: the
+// headers for the loop's supply and return, a branch for what one unit draws. A unit that puts the agent into the
 // process, as a steam mixer does, has a branch in and none back.
 //
 // A seat comes from what a unit is: the units the lines run to first, then the ones outside the total, each group in
@@ -47,7 +47,7 @@ function partsOf(u: SheetUnit): string[] {
 }
 
 /** Whether a unit takes the agent from the supplier's headers. One the total leaves out, and one whose heat integration
- *  lowers the load, stand on the drawing in their own frame with no line to them. */
+ *  lowers the load, are based on the drawing in their own frame with no line to them. */
 export const piped = (u: LoopUser) => u.counted && !u.saves;
 
 /** The loop a sheet draws, or, where its run has none and the run alongside it does, that loop with nothing on it. */

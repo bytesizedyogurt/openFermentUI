@@ -1,5 +1,5 @@
 // The way from the map into a plant and back: the card, the board, one step, the general model, its layout and its units.
-// What a case says of a site is read from the directory the page itself reads (src/atlas/sites/sites.json).
+// What a case says about a site is read from the directory the page itself reads (src/atlas/sites/sites.json).
 import type { Page } from 'playwright';
 import directory from '../../src/atlas/sites/sites.json' with { type: 'json' };
 
@@ -464,7 +464,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       say((await page.getByTestId('board-step').count()) === s.pathway.length, `${s.name}: a step is missing`);
       for (const gone of ['model-cell', 'model-none', 'model-band', 'lane-model', 'site-lens']) say(!(await page.getByTestId(gone).count()), `${s.name}: the board shows ${gone}`);
       say(!(await page.getByTestId('site-closer').isEnabled().catch(() => false)) || !/model/i.test(await page.getByTestId('site-closer').innerText()), `${s.name}: the way closer leads to a model`);
-      // An address kept from another place lands on what this one has.
+      // An address saved from another place lands on what this one has.
       for (const at of ['model', 'model/unit/T501']) {
         await page.goto(`/#/site/${s.id}/${at}`);
         await page.getByTestId('no-model').first().waitFor();

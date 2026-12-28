@@ -89,7 +89,7 @@ def test_the_service_locks_a_runbook_under_the_digest_the_page_writes(worker):
     assert locked.lockHash == kept["lockHash"] == lock_hash(kept["predictions"], kept["measurementSchema"])
     assert project_state.load()["runbookLocks"] == {book.id: {"lockedAt": locked.lockedAt, "lockHash": locked.lockHash}}
     assert (("lock", book.id) in [(a.action, a.target) for a in audit.read()])
-    with pytest.raises(runbooks.RunbookRefused, match="locked already"):
+    with pytest.raises(runbooks.RunbookRefused, match="already locked"):
         runbooks.lock(book.id)
     revised = {**kept, "predictions": [{**kept["predictions"][0], "value": 0.05}, *kept["predictions"][1:]]}
     with pytest.raises(project_state.StateRefused, match="is locked"):
@@ -157,7 +157,7 @@ def test_what_cannot_be_a_runbook_or_locked_is_refused_in_words(worker, monkeypa
     with pytest.raises(runbooks.RunbookRefused, match="status"):
         runbooks.get("rb-2")
     kept_before_its_model("runbooks", "rb-study-000000000000", {**shelved, "id": "rb-study-000000000000"})
-    with pytest.raises(runbooks.RunbookRefused, match="rb-study-000000000000 is not kept in the runbook page's shape"):
+    with pytest.raises(runbooks.RunbookRefused, match="rb-study-000000000000 is not in the format the runbook page expects"):
         runbooks.listed()
 
 
@@ -176,7 +176,7 @@ def test_the_routes_make_read_list_and_lock_a_runbook_as_it_is_kept(worker):
     assert locked["lockHash"] == lock_hash(locked["predictions"], locked["measurementSchema"])
     assert client.get(f"/api/studies/runbooks/{rb['id']}").json() == locked
     again = client.post(f"/api/studies/runbooks/{rb['id']}/lock", json={})
-    assert again.status_code == 422 and "locked already" in again.json()["detail"]
+    assert again.status_code == 422 and "already locked" in again.json()["detail"]
     assert client.get("/api/studies/runbooks/rb-none").status_code == 404
     assert client.post("/api/studies/runbooks/rb-none/lock", json={}).status_code == 404
     assert client.post("/api/studies/runbooks", json={**body, "predict": []}).status_code == 422

@@ -203,9 +203,9 @@ def test_migration_0003_names_the_old_demo_class_assumed_in_every_row_and_back(t
 
 
 def test_migration_0005_keeps_each_turn_of_a_conversation_kept_whole_as_a_row_and_back(test_database):
-    """A database at 0004 holding two Live conversations the page kept whole, the second
-    with a turn whose id the first's took. At 0005 each turn is a row of `turns` in its
-    conversation's order, with its status and its body, the taken id kept under its
+    """A database at 0004 holding two Live conversations the page saved whole, the second with
+    a turn whose id the first's took. At 0005 each turn is a row of `turns` in its
+    conversation's order, with its status and its body, the taken id saved under its
     conversation's, and each conversation's body its id, title and beginning; at 0004 again
     each conversation is whole as it was written."""
     from alembic import command
@@ -256,8 +256,8 @@ def test_migration_0005_keeps_each_turn_of_a_conversation_kept_whole_as_a_row_an
 
 
 def test_migration_0008_names_every_run_kept_before_it_a_biosteam_run_and_back(test_database):
-    """A database at 0007 holding a run kept before engines were registered, and one whose
-    body names its engine (a row kept at 0008, then downgraded). At 0008 the first's
+    """A database at 0007 holding a run saved before engines were registered, and one whose
+    body names its engine (a row saved at 0008, then downgraded). At 0008 the first's
     `engine` column reads `biosteam` and the second's the engine its body names, each body
     as it was stored, and the column's filter finds each; at 0007 again the column is gone
     and each row is whole; at 0008 once more each column reads its body's engine again."""

@@ -97,11 +97,11 @@ service runs on PostgreSQL 16 or later (CLAUDE.md), and the dump, made by Postgr
 The quick path runs in macOS's own shell, zsh, whose interactive sessions read `#` as a comment once
 `setopt interactivecomments` has run, the block's first line.
 
-A Mini that ran alpha 1.0 holds its checkout at `~/openferment` already (alpha 1.0's README cloned
-it there), and `core/data/` there holds every alpha 1.0 record step 5 carries. Run no alpha 1.0
-deploy before this block: its `scripts/host/deploy.sh --keep-decisions` commits the decisions and
-pushes them to GitHub, and the block's pull replaces that script with alpha 2.2's. Stop alpha 1.0's
-two jobs with its own install script, keep a copy of its records, and bring the checkout to `main`:
+A Mini that ran alpha 1.0 has its checkout at `~/openferment` already (alpha 1.0's README cloned it there), and
+`core/data/` there has every alpha 1.0 record step 5 carries. Run no alpha 1.0 deploy before this block: its
+`scripts/host/deploy.sh --keep-decisions` commits the decisions and pushes them to GitHub, and the block's pull
+replaces that script with alpha 2.2's. Stop alpha 1.0's two jobs with its own install script, keep a copy of its
+records, and bring the checkout to `main`:
 
 ```
 cd ~/openferment
@@ -146,19 +146,19 @@ origin && git reset --hard origin/main` (the copy keeps every record) and give s
    OPENFERMENT_ASK_BUDGET_USD=8
    ```
 
-   Every task family runs on its default route while the model settings stay out of `core/.env`;
-   `core/.env.example` lists each default and the measure it depends on. A model setting lays over the
-   defaults once it is set: `OPENFERMENT_MODEL` with `OPENFERMENT_FALLBACK_MODEL` sets the models of `plan`,
-   `explain` and `extract`, `OPENFERMENT_EFFORT` their effort, and `OPENFERMENT_INDEX_MODEL` the first model
-   of `index`; `judge` and `index` keep their effort under all three. `OPENFERMENT_ROUTES` (the routing
-   table as JSON, `core/.env.example` shows its shape) sets the families it names, their effort among them.
-   A `core/.env` kept from alpha 1.0 may hold model its own settings (alpha 1.0's example offered
-   `OPENFERMENT_EFFORT=medium`, for one): take out its `OPENFERMENT_MODEL`, `OPENFERMENT_FALLBACK_MODEL`,
-   `OPENFERMENT_INDEX_MODEL`, `OPENFERMENT_EFFORT` and `OPENFERMENT_ROUTES` lines to keep the defaults.
-   `grep -nE '^[[:space:]]*(export[[:space:]]+)?OPENFERMENT_([A-Z_]*MODEL|EFFORT|ROUTES)[[:space:]]*=' .env`
-   lists them, an `export` or spaced line among them, and prints no key, and `pnpm ready`'s `model` row
-   names the plan route's models and its effort. The install script writes the database line in step 3, and
-   step 6 says which project `OPENFERMENT_PROJECT` names.
+   Every task family runs on its default route while the model settings stay out of `core/.env`; `core/.env.example`
+   lists each default and the measure it depends on. A model setting lays over the defaults once it is set:
+   `OPENFERMENT_MODEL` with `OPENFERMENT_FALLBACK_MODEL` sets the models of `plan`, `explain` and `extract`,
+   `OPENFERMENT_EFFORT` their effort, and `OPENFERMENT_INDEX_MODEL` the first model of `index`; `judge` and `index`
+   keep their effort under all three. `OPENFERMENT_ROUTES` (the routing table as JSON, `core/.env.example` shows its
+   shape) sets the families it names, their effort among them. A `core/.env` saved from alpha 1.0 may hold model its
+   own settings (alpha 1.0's example offered `OPENFERMENT_EFFORT=medium`, for one): take out its `OPENFERMENT_MODEL`,
+   `OPENFERMENT_FALLBACK_MODEL`, `OPENFERMENT_INDEX_MODEL`, `OPENFERMENT_EFFORT` and `OPENFERMENT_ROUTES` lines to
+   keep the defaults. `grep -nE
+   '^[[:space:]]*(export[[:space:]]+)?OPENFERMENT_([A-Z_]*MODEL|EFFORT|ROUTES)[[:space:]]*=' .env` lists them, an
+   `export` or spaced line among them, and prints no key, and `pnpm ready`'s `model` row names the plan route's models
+   and its effort. The install script writes the database line in step 3, and step 6 says which project
+   `OPENFERMENT_PROJECT` names.
 
 ## 2. Install the packages and build
 
@@ -182,13 +182,12 @@ fetches the embedding model from Hugging Face once into `~/.cache/fastembed`
 
 ## 2a. The Ethanol project from the build, once (optional)
 
-The build's container holds the Ethanol project of alpha 2.2's stage F: its 22 documents with their
-814 indexed chunks, the extraction candidates, 6 engine runs with their artifacts, and Postdoc's 35
-conversations with the evaluation runs and the spend they cost. A dump of that database, made on
-23 November 2026 at both schemas' newest revisions (`openferment` 0010, `sci_rag` 0006), carries it
-to the Mini so nothing is paid for twice. It holds no key, no Guild person and no engine verdict.
-It goes from the session to you as a file, never through git. Skip this step for a Mini that starts
-with no project.
+The build's container holds the Ethanol project of alpha 2.2's stage F: its 22 documents with their 814 indexed
+chunks, the extraction candidates, 6 engine runs with their artifacts, and Postdoc's 35 conversations with the
+evaluation runs and the spend they cost. A dump of that database, made on 23 November 2026 at both schemas' newest
+revisions (`openferment` 0010, `sci_rag` 0006), carries it to the Mini so nothing is paid for twice. It has no key, no
+Guild person and no engine verdict. It goes from the session to you as a file, never through git. Skip this step for a
+Mini that starts with no project.
 
 Put the file in your home folder as `~/openferment-ethanol-2026-11-23.dump`, check it arrived whole
 (the hash below is the session's), and read it into the live database before step 3:
@@ -201,12 +200,11 @@ bin="$(brew --prefix postgresql@18)/bin"
 "$bin/pg_restore" -h 127.0.0.1 -d openferment --no-owner --no-privileges ~/openferment-ethanol-2026-11-23.dump
 ```
 
-Step 3 then finds the database `openferment`, names it in `core/.env` and migrates it (nothing to do at
-these revisions); step 5 adds the alpha 1.0 records as their own project alongside it.
-`OPENFERMENT_PROJECT=ethanol` in `core/.env` (step 6) points the nightly extraction at it. A `createdb`
-that answers "already exists" means a database is there: read it with `"$bin/psql" -h 127.0.0.1 -d
-openferment -c 'select id, name from openferment.projects'` before going on, and restore into it only when
-it holds no project.
+Step 3 then finds the database `openferment`, names it in `core/.env` and migrates it (nothing to do at these
+revisions); step 5 adds the alpha 1.0 records as their own project alongside it. `OPENFERMENT_PROJECT=ethanol` in
+`core/.env` (step 6) points the nightly extraction at it. A `createdb` that answers "already exists" means a database
+is there: read it with `"$bin/psql" -h 127.0.0.1 -d openferment -c 'select id, name from openferment.projects'` before
+going on, and restore into it only when it has no project.
 
 ## 3. The database, the jobs, the network
 
@@ -241,22 +239,21 @@ serve`'s HTTPS port; the checkout, `core/.env` and the database stay.
 pnpm ready
 ```
 
-reads, one row a check, whether the service can run: `✓` ready, `!` works with a gap worth knowing, `✗`
-the live loop fails here, `·` skipped. Each `!` and `✗` says what to do, and the command exits 1 on any
-`✗`. The rows: `key`; `app`, the build; `data`, the `openferment` schema at its newest revision, which the
-row names; `intake`; `literature`, pgvector and the kit's `sci_rag` schema at its newest revision;
-`embedder`; `rag`; `models`, the files `pnpm geneos:fetch` fetched; `artifacts`; `spend`, against the
-daily cap; `workers`; `graphviz`; one `engine <name>` row for each engine of the entry-point group
-`openferment.engines` (`biosteam`, `kinetics` and `train`, with each engine `core/engines.local` keeps);
-`model` and `roles`, the routes' models through the Models API; `europepmc`; `huggingface`; and `service`,
-the server on `127.0.0.1:8000`. A fresh Mini shows `!` on `embedder` until the first document is collected
-(FastEmbed fetches its model file then), on `intake` until a project has a document, on `rag` until
-`core/.env` holds an `OPENFERMENT_RAG_KEY` (a program that searches the literature through `/rag` sends
-that key), and on each engine row until its checks have run here. On the Mini, PostgreSQL starts with
-`sudo brew services start --sudo-service-user="$(id -un)" postgresql@18`, the command the `data` row names
-alongside `pnpm db:up` (the development database in Docker); its address is the one `install.sh` wrote in
-`core/.env`. The last line names the lane: `full` with a key the Models API accepted and Europe PMC
-answering, `model-only` with that key only, `none` otherwise.
+reads, one row a check, whether the service can run: `✓` ready, `!` works with a gap worth knowing, `✗` the live loop
+fails here, `·` skipped. Each `!` and `✗` says what to do, and the command exits 1 on any `✗`. The rows: `key`; `app`,
+the build; `data`, the `openferment` schema at its newest revision, which the row names; `intake`; `literature`,
+pgvector and the kit's `sci_rag` schema at its newest revision; `embedder`; `rag`; `models`, the files `pnpm
+geneos:fetch` fetched; `artifacts`; `spend`, against the daily cap; `workers`; `graphviz`; one `engine <name>` row for
+each engine of the entry-point group `openferment.engines` (`biosteam`, `kinetics` and `train`, with each engine
+`core/engines.local` keeps); `model` and `roles`, the routes' models through the Models API; `europepmc`;
+`huggingface`; and `service`, the server on `127.0.0.1:8000`. A fresh Mini shows `!` on `embedder` until the first
+document is collected (FastEmbed fetches its model file then), on `intake` until a project has a document, on `rag`
+until `core/.env` has an `OPENFERMENT_RAG_KEY` (a program that searches the literature through `/rag` sends that key),
+and on each engine row until its checks have run here. On the Mini, PostgreSQL starts with `sudo brew services start
+--sudo-service-user="$(id -un)" postgresql@18`, the command the `data` row names alongside `pnpm db:up` (the
+development database in Docker); its address is the one `install.sh` wrote in `core/.env`. The last line names the
+lane: `full` with a key the Models API accepted and Europe PMC answering, `model-only` with that key only, `none`
+otherwise.
 
 The `model` row asks the free Models API, which an account past its own usage limit still answers. `pnpm
 ready --probe` adds the `probe` row: one minimal call on the `index` route, the only row that sees that

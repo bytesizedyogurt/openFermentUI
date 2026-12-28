@@ -18,7 +18,7 @@
 // the page mounted at the new address shows it still.
 //
 // THE SEAM. The inlet chooser lists the saved simulations each with its broth at harvest, every state with its unit,
-// as the service reads it from the simulation's kept series (`GET /api/fermos/harvest`; the chosen one at the hour
+// as the service reads it from the simulation's saved series (`GET /api/fermos/harvest`; the chosen one at the hour
 // the inlet's panel has, the simulation's own or a person's), and the newest run of every scenario with the broth its
 // flowsheet names on the shelf: such an inlet names the scenario, so the service reads whichever run is newest when
 // the train runs.
@@ -28,7 +28,7 @@
 // harvest, a saved run's stream, or a composition typed under a reviewer name, D10); its units in order, each a
 // catalogue type with each outlet routed onward, to waste or back to an earlier unit (a later unit is never offered).
 // Every value a person types is a parameter-panel override of the place's scope, `pureos:unit:<train id>:<unit id |
-// inlet>`, kept with the project, and laid into the train's params as it is sent (lib/pureos.trainSpecOf), so the
+// inlet>`, saved with the project, and laid into the train's params as it is sent (lib/pureos.trainSpecOf), so the
 // panel and the run read the same values. Save keeps the train whole in `trainsMade`, with when and by whom.
 //
 // THE SERVICE DECIDES. The palette is the catalogue the service serves (each
@@ -53,7 +53,7 @@
 // in the parameter panel (E.1‴).
 //
 // **Price this in Proforma** makes a scenario on `custom_train_v1` through §6.1's helper
-// (`scenarioFromVesselAndTrain`) from the train run kept on the page and a vessel design the person chooses (the one
+// (`scenarioFromVesselAndTrain`) from the train run saved on the page and a vessel design the person chooses (the one
 // the inlet names, else one designed for the inlet's simulation, chosen first), and opens it; while either is missing
 // it says, in words, what it needs and how one is made (Run here; fermOS → Vessel).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -187,7 +187,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
   const inletFrom = trainId === NEW_TRAIN && !fromRun && !copyFrom ? inletOfQuery(route.query.get('inlet')) : null;
   const stateLoaded = useStore((s) => s.stateSeen !== null || s.stateProblem !== null);
   const saved = useStore((s) => (trainId !== NEW_TRAIN ? (s.trainsMade[trainId] ?? null) : null));
-  // A proposal this session kept under this id.
+  // A proposal this session saved under this id.
   const proposal = useStore((s) => (trainId !== NEW_TRAIN ? (s.proposedTrains[trainId] ?? null) : null));
   const proposedTrain = proposal?.train ?? null;
   // What the page showed of this train before Save moved it here.
@@ -666,9 +666,9 @@ function Builder({
 }
 
 /**
- * Price this in Proforma: a `custom_train_v1` scenario made through §6.1's helper from the train run kept on the
- * page and a vessel design the person chooses, then opened; while either is missing it says what it needs and how
- * one is made. The browser makes the scenario and computes nothing: its page binds it and says what waits.
+ * Price this in Proforma: a `custom_train_v1` scenario made through §6.1's helper from the train run saved on the
+ * page and a vessel design the person chooses, then opened; while either is missing it says what it needs and how one
+ * is made. The browser makes the scenario and computes nothing: its page binds it and says what waits.
  */
 function PriceInProforma({ run, spec, changed }: { run: TrainRun | null; spec: TrainSpec; changed: boolean }) {
   const [vessels, setVessels] = useState<VesselSummary[] | null>(null);

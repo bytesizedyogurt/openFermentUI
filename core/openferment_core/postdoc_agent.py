@@ -311,9 +311,8 @@ def _earlier_question(turn: PriorTurn) -> str:
 
 
 def _earlier_answer(turn: PriorTurn, number_in: Callable[[str], str | None] = find_number) -> str:
-    """An earlier plan in words, written by code. A line that holds a number
-    is left out: the validator already dropped such claims, and a decline or
-    a question's echo is not let through either."""
+    """An earlier plan in words, written by code. A line that has a number is left out: the validator
+    already dropped such claims, and a decline or a question's echo is not let through either."""
     lines: list[str] = []
     claims = [c.strip() for c in turn.claims if c.strip() and not number_in(c)]
     gaps = [g.strip() for g in turn.gaps if g.strip() and not number_in(g)]
@@ -450,7 +449,7 @@ def _summary_line(name: str, inp: dict[str, Any], result: ToolResult) -> str:
         return f"Listed the project's documents · {_count(len(result.summary.get('documents') or []), 'document')}"
     if name == "literature_document":
         section = f", {inp['section']}" if inp.get("section") else ""
-        # A document by its title, as the reader names it; its id only when the result holds no title.
+        # A document by its title, as the reader names it; its id only when the result has no title.
         named = result.summary.get("title") or inp.get("document")
         return f"Read {named}{section} · {_count(len(result.passages), 'passage')}"
     if name == "stream_table":

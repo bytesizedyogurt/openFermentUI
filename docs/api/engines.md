@@ -45,10 +45,10 @@ A request for an engine may name the contract in its own words, which read here 
 - "The time it took": the service measures every run's `durationMs`, and a worker that reports its
   own computation's time answers it as a diagnostic alongside its outputs (The worker), since a
   replay compares every output and a clock reading moves on every run.
-- "Tests that run with `pytest` from the package's directory": `<repository>/core/.venv/bin/python
-  -m pytest` there, the service's interpreter, which holds pytest and `openferment_core`, or
-  `pytest` with `core/.venv/bin` first on `PATH`; a `pytest` of another environment holds no
-  `openferment_core`, and its tests stop at their first import (An engine's own tests, below).
+- "Tests that run with `pytest` from the package's directory": `<repository>/core/.venv/bin/python -m
+  pytest` there, the service's interpreter, which holds pytest and `openferment_core`, or `pytest` with
+  `core/.venv/bin` first on `PATH`; a `pytest` of another environment has no `openferment_core`, and its
+  tests stop at their first import (An engine's own tests, below).
 - "Replays identically": the thing states its precision as `{"rtol": 0, "atol": 0}`, which holds a
   replay to the outputs it was saved with, and every output is a function of the request only, so
   the same request answers the same outputs in the same order (The worker, below); the package's
@@ -80,14 +80,13 @@ example = "openferment_engine_example.engine:ENGINE"
     -e <path to the package>
   ```
 
-  `--python .venv/bin/python` names the service's environment, whatever environment the shell has
-  activated. `-c` holds every package `core/uv.lock` pins at its locked version (BioSTEAM,
-  thermosteam and biorefineries among them), so a package whose dependencies would move one is
-  refused in uv's words and installs nothing; a dependency the lock does not name installs
-  alongside it. `scripts/engines-local.sh` and `pnpm prove` install the same way. `core/.venv` is
-  uv's and holds no pip, so the command is uv's; a bare `pip install -e` installs into the
-  environment that pip belongs to, which the service never reads. A shell or a harness that reads
-  no `<(…)` writes the constraints to a file first, with the same effect:
+  `--python .venv/bin/python` names the service's environment, whatever environment the shell has activated.
+  `-c` has every package `core/uv.lock` pins at its locked version (BioSTEAM, thermosteam and biorefineries
+  among them), so a package whose dependencies would move one is refused in uv's words and installs nothing;
+  a dependency the lock does not name installs alongside it. `scripts/engines-local.sh` and `pnpm prove`
+  install the same way. `core/.venv` is uv's and has no pip, so the command is uv's; a bare `pip install -e`
+  installs into the environment that pip belongs to, which the service never reads. A shell or a harness
+  that reads no `<(…)` writes the constraints to a file first, with the same effect:
 
   ```bash
   cd core && uv export --frozen --all-extras --no-hashes --no-emit-project --quiet --output-file <a file>
@@ -130,29 +129,28 @@ example = "openferment_engine_example.engine:ENGINE"
   package's `pyproject.toml`, run the install above again, then restart the service. An installed
   package's version is the one its metadata recorded when it was installed, and an edit of only
   its code leaves that version as it was.
-- The module the entry point names is imported by the service process, during startup, with no
-  time limit of its own: its import returns promptly and imports nothing heavy. An engine's
-  computation happens in its **worker**, its own process. An entry module whose import brings into
-  the service's process its worker module (or a module below it), a heavy module it declares, or
-  one of `biosteam`, `thermosteam`, `biorefineries`, `pisces_sff` and `cobra` is set aside, those
-  modules named. Discovery counts the modules an entry module's import adds to those the service
-  had already imported; conformance check 6, in its own process, holds every one out.
+- The module the entry point names is imported by the service process, during startup, with no time limit of
+  its own: its import returns promptly and imports nothing heavy. An engine's computation happens in its
+  **worker**, its own process. An entry module whose import brings into the service's process its worker
+  module (or a module below it), a heavy module it declares, or one of `biosteam`, `thermosteam`,
+  `biorefineries`, `pisces_sff` and `cobra` is set aside, those modules named. Discovery counts the modules
+  an entry module's import adds to those the service had already imported; conformance check 6, in its own
+  process, has every one out.
 - Installing an engine trusts its code with whatever the service's user can read, `core/.env`
   included. The install runs the package's build backend in the installing shell's environment,
   every variable of it, a key among them. Its entry module runs in the service's process, with the
   service's key in reach. Its worker runs as the same user, with the variables `workers.withheld`
   names left out of its environment (The worker, below), and the same files in reach.
-- A package under `examples/` is the project's own and declares no licence (ADR-012: a licence for
-  the project is the owner's choice). Installed alongside the service, an engine is listed by
-  `pnpm ready`, held by `core/tests/test_boundaries.py` to the heavy modules it declares, and
-  conformed by `pnpm prove` step 10, so an engine that fails to load or fails a check fails the
-  proof. `pnpm check:licences` reads every distribution installed in `core/.venv` that registers
-  an engine and that `core/uv.lock` does not name: one installed from under this checkout's own
-  `examples/` passes declaring no licence and fails in words declaring one, and any other (one
-  installed from another checkout's `examples/` among them), with each dependency it brings that
-  the lock does not name, is held to `core/licences.toml` as any dependency is. `test_no_seed`
-  scans `src/` and `core/openferment_core/`, and `pnpm check:secrets` reads every tracked file,
-  `examples/` among them. The core's own tests hold with an engine installed alongside the core.
+- A package under `examples/` is the project's own and declares no licence (ADR-012: a licence for the
+  project is the owner's choice). Installed alongside the service, an engine is listed by `pnpm ready`, held
+  by `core/tests/test_boundaries.py` to the heavy modules it declares, and conformed by `pnpm prove` step
+  10, so an engine that fails to load or fails a check fails the proof. `pnpm check:licences` reads every
+  distribution installed in `core/.venv` that registers an engine and that `core/uv.lock` does not name: one
+  installed from under this checkout's own `examples/` passes declaring no licence and fails with a message
+  declaring one, and any other (one installed from another checkout's `examples/` among them), with each
+  dependency it brings that the lock does not name, is held to `core/licences.toml` as any dependency is.
+  `test_no_seed` scans `src/` and `core/openferment_core/`, and `pnpm check:secrets` reads every tracked
+  file, `examples/` among them. The core's own tests hold with an engine installed alongside the core.
 - `pnpm prove` installs every package directory under `examples/engines/` (one holding a
   `pyproject.toml`) before its service starts, as the install above does, held to the lock's
   versions, each said with the engines its `pyproject.toml` registers. A package that leads
@@ -197,12 +195,12 @@ object, which runs in the service's process.
 | `worker` | `str` or `None` | The dotted module of the engine's worker: the service runs it as `python -m <worker>` would (The worker, below) and speaks the protocol of `docs/api/workers.md`. Heavy imports live here only. `None` for an engine that computes in the service's own process with nothing heavy, whose `heavy` is then `()`, as the core's `kinetics` is; `GET /api/engines` lists its worker's status as `none`. Such an engine's computation may call a worker of the core's own (the kinetics engine's vessel design runs in the Proforma worker), and a route that worker cannot answer is a 503 naming the worker its computation called |
 | `heavy` | `tuple[str, ...]` | The modules the worker computes with, which the service keeps out of its process (conformance check 6); each name covers its module and every module below it (`a.b` covers `a.b` and `a.b.c`). `()` for an engine that computes with nothing heavy. The service keeps `biosteam`, `thermosteam`, `biorefineries`, `pisces_sff` and `cobra` out for every engine, whatever it declares |
 | `version()` | `dict[str, str]` | The distributions the engine runs on, each with the version its installed metadata records: `{"openferment-engine-example": "0.1.0"}`; a distribution that is not installed reads `"not installed"`, and enters the version string so. It is the run's `versions`, and it enters every run's id. It changes whenever the engine's computation changes: an editable install keeps its version across edits of its code, so a new version goes with every change to what a run computes (installed again, as above), and the service then computes the request afresh |
-| `things()` | `list[EngineThing]` | What the engine can run, each with its configurations, the words naming each where the engine gives them, and its precision. The service asks it afresh on every listing and every run, in the request's project, so an engine may list what the project has: the kinetics engine lists its forecast while the project stores a fit, and the train engine lists each train the project has. A `WorkerEngine` answers every ask from its worker's first answer, kept for the life of the process (below) |
-| `things_are` | `str`, optional | Words saying what the engine's things are, declared by an engine every one of whose things is a project's own: the train engine's are `a project's trains, each saved in pureOS's Builder or built by a model`. `GET /api/engines` lists them as `thingsAre`, so a project that holds none of the things says what one would be. A database made for the checks holds none of them, so such an engine is checked in a copy of a project the command names (`--project`, Conformance, below), and `pnpm ready` names that command on every database, the production one among them. An engine that declares none is checked on its own database |
-| `rests_on()` | `dict[str, dict[str, list[str]] \| None]`, required alongside `things_are` | What the current project's things depend on, as rows by table. Each key is a table of the `openferment` schema that holds a project's rows, one with a `project_id` column (`core/openferment_core/db/models.py`); its value is `None` for every row of the project in the table, or the columns that pick the rows, each with the values it holds (`{"id": [...]}`). Conformance copies those rows into its own database, the project's own row always among them (Conformance, below). It reads the store and writes nothing. An engine that declares `things_are` with no `rests_on` loads and runs; conformance refuses it with a message, and `pnpm ready` says those words in its row |
-| `unready(thing, inputs)` | `str` or `None`, optional, alongside `things_are` | Why a thing cannot be checked as it is, with a message saying what it is, or `None` when a run of it with `inputs` would compute; it runs nothing and keeps nothing. Conformance leaves out each thing it gives words for, and lists the thing with them; with no `unready`, every thing is checked. The train engine says `a saved draft, which cannot be built as it stands`, with its validation's words; `a train whose values wait for a source`, with the words of its run's check; or `a train whose run is refused before it computes`, with the run's words |
+| `things()` | `list[EngineThing]` | What the engine can run, each with its configurations, the words naming each where the engine gives them, and its precision. The service asks it afresh on every listing and every run, in the request's project, so an engine may list what the project has: the kinetics engine lists its forecast while the project stores a fit, and the train engine lists each train the project has. A `WorkerEngine` answers every ask from its worker's first answer, saved for the life of the process (below) |
+| `things_are` | `str`, optional | Words saying what the engine's things are, declared by an engine every one of whose things is a project's own: the train engine's are `a project's trains, each saved in pureOS's Builder or built by a model`. `GET /api/engines` lists them as `thingsAre`, so a project that has none of the things says what one would be. A database made for the checks has none of them, so such an engine is checked in a copy of a project the command names (`--project`, Conformance, below), and `pnpm ready` names that command on every database, the production one among them. An engine that declares none is checked on its own database |
+| `rests_on()` | `dict[str, dict[str, list[str]] \| None]`, required alongside `things_are` | What the current project's things depend on, as rows by table. Each key is a table of the `openferment` schema that has a project's rows, one with a `project_id` column (`core/openferment_core/db/models.py`); its value is `None` for every row of the project in the table, or the columns that pick the rows, each with the values it holds (`{"id": [...]}`). Conformance copies those rows into its own database, the project's own row always among them (Conformance, below). It reads the store and writes nothing. An engine that declares `things_are` with no `rests_on` loads and runs; conformance refuses it with a message, and `pnpm ready` says those words in its row |
+| `unready(thing, inputs)` | `str` or `None`, optional, alongside `things_are` | Why a thing cannot be checked as it is, with a message saying what it is, or `None` when a run of it with `inputs` would compute; it runs nothing and saves nothing. Conformance leaves out each thing it gives words for, and lists the thing with them; with no `unready`, every thing is checked. The train engine says `a saved draft, which cannot be built as it stands`, with its validation's words; `a train whose values wait for a source`, with the words of its run's check; or `a train whose run is refused before it computes`, with the run's words |
 | `parameters(thing, configuration)` | `list[EngineParameter]` | What one thing takes: each parameter a `ParameterSpec` with its default and the default's origin, or with none for a parameter a run sets |
-| `run(thing, configuration, inputs, by)` | `EngineRun` | One run, kept as one `runs` row. `inputs` is a list of `EngineInput`, each a named `Quantity`; `by` names the person or the model asking |
+| `run(thing, configuration, inputs, by)` | `EngineRun` | One run, saved as one `runs` row. `inputs` is a list of `EngineInput`, each a named `Quantity`; `by` names the person or the model asking |
 | `replay(run)` | `ReplayResult` | The run computed again from its basis only, each output held within the stated precision |
 | `export_sff(run)` | `SFFFlowsheet` or words | The run's SFF file as its flowsheet record (`GET /api/flowsheets/{id}`), validated and scored, or the words that say why there is none |
 
@@ -282,14 +280,13 @@ origin:
   into the thing, and `at` the day. A model's estimate and a deposition's reading reach a run as
   values the run sets (`EngineInput`, below), each with its origin on the run's `inputs`, and a
   parameter whose default names either is refused as it is read.
-- A parameter with no default has `value` and `origin` null, and its `sourceRule` names
-  `assumption` (given when the parameter names no rule): a run sets it, the engine binds it from
-  what the project has (the kinetics engine binds a family's parameter from the project's records,
-  or from the fit or the simulation a configuration names), or the thing fills it itself when a
-  run leaves it unset, which the parameter's `note` then says with the reason (the train engine's:
-  a value the unit's class decides at run time, a component the inlet does not carry, a split left
-  to the class). A run that leaves unset a parameter none of these gives is refused with a message
-  and keeps nothing.
+- A parameter with no default has `value` and `origin` null, and its `sourceRule` names `assumption` (given
+  when the parameter names no rule): a run sets it, the engine binds it from what the project has (the
+  kinetics engine binds a family's parameter from the project's records, or from the fit or the simulation a
+  configuration names), or the thing fills it itself when a run leaves it unset, which the parameter's
+  `note` then says with the reason (the train engine's: a value the unit's class decides at run time, a
+  component the inlet does not carry, a split left to the class). A run that leaves unset a parameter none
+  of these gives is refused with a message and saves nothing.
 - For an engine built on `WorkerEngine`, a parameter with no default is one every run sets: the
   service refuses with a message, before the worker is asked, a run that leaves it unset
   (`docs/api/workers.md`, `run`), whatever its `note` says. Binding a value from what the project
@@ -298,16 +295,15 @@ origin:
   engine is, `pnpm prove`).
 - `min` and `max`, when given, bound what a run may set; `boundsReason` says why, in words, and
   every parameter has one, a parameter with no bounds included.
-- The panel's other fields may be left out: `symbol`, `gloss`, `dimension`, `step`, `scale`
-  (`linear` or `log`), `group` (`parameters`) and `note`. `sourceRule` defaults to the rule
-  entry the origin's kind stands for (`assumption` for a person's), and a record's default
-  names it (`record:<field id>`). Leave `sourceRule` out, and the service writes the entry the
-  default's origin stands for; a rule a worker writes names entries from `fit`, `record:<field
-  id>`, `artifact`, `simulation`, `assumption`, `convention` and `library-default`, and any other
-  entry breaks the contract (`EngineBroken`), so every `parameters` read and every run of the
-  thing answers 503. `convention` holds a stated convention for a parameter whose
-  source rule names `convention`, its reason in `note`; a contract engine leaves it out, its
-  default carried by `value` and `origin`.
+- The panel's other fields may be left out: `symbol`, `gloss`, `dimension`, `step`, `scale` (`linear` or
+  `log`), `group` (`parameters`) and `note`. `sourceRule` defaults to the rule entry the origin's kind
+  stands for (`assumption` for a person's), and a record's default names it (`record:<field id>`). Leave
+  `sourceRule` out, and the service writes the entry the default's origin stands for; a rule a worker writes
+  names entries from `fit`, `record:<field id>`, `artifact`, `simulation`, `assumption`, `convention` and
+  `library-default`, and any other entry breaks the contract (`EngineBroken`), so every `parameters` read
+  and every run of the thing answers 503. `convention` has a stated convention for a parameter whose source
+  rule names `convention`, its reason in `note`; a contract engine leaves it out, its default carried by
+  `value` and `origin`.
 
 ### `EngineInput`
 
@@ -330,27 +326,26 @@ origin:
 - `at` is the day the value was set, and every value has one, a reading's from its deposition: a
   value without it is refused with a message. The day enters the run's basis, and the service
   stamps no day of its own, so the same request is one run whatever day it arrives.
-- A value set is checked against the thing's parameters before the worker sees it: a key the
-  thing declares, set once, in the parameter's unit, a number for a number and one of `choices`
-  for words, inside `min` and `max`. A parameter takes words when it has `choices`, or when its
-  default is words in no unit; every other parameter takes a number, one with no default among
-  them, and one whose default is a convention's words in a unit (a term left off). A key the
-  thing lacks is refused with the number of its parameters and the few keys nearest to it. A
-  value refused keeps nothing, and so does a run that leaves a parameter with no default unset.
+- A value set is checked against the thing's parameters before the worker sees it: a key the thing declares,
+  set once, in the parameter's unit, a number for a number and one of `choices` for words, inside `min` and
+  `max`. A parameter takes words when it has `choices`, or when its default is words in no unit; every other
+  parameter takes a number, one with no default among them, and one whose default is a convention's words in
+  a unit (a term left off). A key the thing lacks is refused with the number of its parameters and the few
+  keys nearest to it. A value refused saves nothing, and so does a run that leaves a parameter with no
+  default unset.
 - A value a contract engine's run sets is its `value` and `unit` with its `origin`: a quantity
   that also carries `low`, `high` or `basis` is refused with a message, since the worker receives
   the value and unit only.
-- BioSTEAM checks a library plant's key, unit and kind the same way (`runs.check_inputs`), on one
-  path from every interface (The core's `biosteam`, below); a library plant's bounds are flagged
-  by the library on the run's parameters (`ParameterValue.outOfBounds`), the value kept as set and
-  flagged. Its interface passes `low` and `high` to the plant as the `Override`'s, which the
-  library takes equal to the value (a range is a study's to sample), and refuses a `basis` in
-  words. A scenario flowsheet's values are checked and converted at Proforma's own interface, and
-  their `low` and `high` are the range the run's samples draw over; its `min` and `max` are the
-  flowsheet's to hold inside the run, so a value past them reaches the worker, whose refusal of it
-  is kept as the run's receipt (The core's `biosteam`, below). The kinetics engine checks its
-  values the same way, and keeps a range in the run's basis as `<key> low` and `<key> high`
-  alongside the value, which the run integrates at (The core's `kinetics`, below).
+- BioSTEAM checks a library plant's key, unit and kind the same way (`runs.check_inputs`), on one path from
+  every interface (The core's `biosteam`, below); a library plant's bounds are flagged by the library on the
+  run's parameters (`ParameterValue.outOfBounds`), the value saved as set and flagged. Its interface passes
+  `low` and `high` to the plant as the `Override`'s, which the library takes equal to the value (a range is
+  a study's to sample), and refuses a `basis` in words. A scenario flowsheet's values are checked and
+  converted at Proforma's own interface, and their `low` and `high` are the range the run's samples draw
+  over; its `min` and `max` are the flowsheet's to hold inside the run, so a value past them reaches the
+  worker, whose refusal of it is saved as the run's receipt (The core's `biosteam`, below). The kinetics
+  engine checks its values the same way, and keeps a range in the run's basis as `<key> low` and `<key>
+  high` alongside the value, which the run integrates at (The core's `kinetics`, below).
 - A number that is NaN or infinite, as Python reads `NaN`, `Infinity` and a number past a float's
   range from JSON, is refused with a message at every interface that takes a run's values (this
   engine's run route, the library's, Proforma's, pureOS's and fermOS's, a study scenario, the
@@ -473,15 +468,14 @@ them, makes the replay differ and fails conformance check 4, and `pnpm prove` wi
 engine is installed. The same request asked again is the saved run, with its first computation's
 diagnostics.
 
-A worker that answers outside this table (a result key missing, `outputs` that are no list, an
-output that is no name, value and unit, a number that is NaN or infinite, two outputs of one name,
-an output's name blank or longer than 200 characters, `diagnostics` outside the outputs' shape or
-more than 50 of them, a flowsheet that is no JSON object) breaks the contract: the service raises
-`EngineBroken`, keeps no runs row, says on the event stream that the job failed, and answers 503
-in words. A break in the `run` op keeps nothing, so the next ask after the worker is fixed
-computes afresh. A break in `sff_export` comes after the run's computation is kept as its
-artifact: the next ask after the worker is fixed answers the computation from that artifact and
-asks `sff_export` for the file again.
+A worker that answers outside this table (a result key missing, `outputs` that are no list, an output that
+is no name, value and unit, a number that is NaN or infinite, two outputs of one name, an output's name
+blank or longer than 200 characters, `diagnostics` outside the outputs' shape or more than 50 of them, a
+flowsheet that is no JSON object) breaks the contract: the service raises `EngineBroken`, has no runs row,
+says on the event stream that the job failed, and answers 503 with a message. A break in the `run` op saves
+nothing, so the next ask after the worker is fixed computes afresh. A break in `sff_export` comes after the
+run's computation is saved as its artifact: the next ask after the worker is fixed answers the computation
+from that artifact and asks `sff_export` for the file again.
 
 ## What the service does with an engine
 
@@ -501,58 +495,45 @@ asks `sff_export` for the file again.
   words.
 - **`GET /api/engines/{name}/parameters?thing=&configuration=`**: the thing's parameters, the
   configuration resolved as a run resolves it (`EngineThing` above).
-- **`POST /api/engines/{name}/run`**: `{thing, configuration?, inputs?, by?}` runs one thing and
-  answers the run's report (`RunReport`). A request the engine refuses is a 422 in its words; a
-  refused run is kept as a receipt and answered from it when asked again. Every ask, a repeat
-  included, first checks its values against the worker's `parameters` op, so a saved run or a
-  receipt is answered while the worker answers.
+- **`POST /api/engines/{name}/run`**: `{thing, configuration?, inputs?, by?}` runs one thing and answers the
+  run's report (`RunReport`). A request the engine refuses is a 422 in its words; a refused run is saved as
+  a receipt and answered from it when asked again. Every ask, a repeat included, first checks its values
+  against the worker's `parameters` op, so a saved run or a receipt is answered while the worker answers.
 - **What the two routes answer alongside their result**, each in words (`docs/api/openapi.json`
   declares them): 404 for an engine not registered here, or a BioSTEAM plant its shelf does not
   hold; 422 for a request refused; 503 for an engine that cannot be used, a worker that cannot
   answer, or a worker that answers outside the protocol, with no run kept.
-- **The run's row.** The run's id is `artifacts.artifact_id`: the first 16 hex characters of the
-  sha256 of the UTF-8 bytes of the canonical JSON of `{"tool", "toolVersion", "inputs"}`, its keys
-  sorted, no spaces (separators `,` and `:`), and every character outside ASCII kept as itself
-  (`ensure_ascii` off; the version string holds `·`). `tool` is `engine.<name>`; `toolVersion` is
-  the version string; `inputs` is the run's basis in order, each `{"name", "value", "unit",
-  "source"}` and each source `{"kind", "id", "note", "by"}`, `null` where unset: `engine`,
-  `thing`, `configuration` (when there is one), `precision.rtol` and `precision.atol` (numbers),
-  each a source of kind `convention` with the note `engine/runs.py` writes: `engine` (unit `""`,
-  note `the engine that ran it`), `thing` (unit `""`, note `what the <name> engine ran`),
-  `configuration` (unit `""`, note `the configuration it ran in`), `precision.rtol` (unit `1`, note
-  `the relative precision the engine states for the thing`) and `precision.atol` (unit `1`, note
-  `the absolute precision the engine states, in each output's unit`), each source `{"kind":
-  "convention", "id": null, "note": <note>, "by": null}`; then `value <key>` for
-  each value set, in key order, its source of kind `assumption` with `by` the person and the note
-  `typed on <at>: <note>` (`typed on <at>` with no note); a model's estimate is of kind
-  `model-estimate`, its note `estimated on <at>: <note>`; a deposition's reading is of kind
-  `deposition`, its `id` the reading, `by` the depositor and its note `measured on <at>: <note>`. The version string is the contract's
-  stem, the engine's name and every distribution with its version:
-  `engine run 1 · example · openferment-engine-example 0.1.0`. The stem moves when the
-  service changes how it keys a run or shapes its outputs; a run kept before then keeps its own
-  id, and its replay names the version it was kept at (below). The same request twice is one
-  row, answered as it was first kept: its `by` and `created_by` are the first asker's, whoever
-  asks again. `created_by` is the `runs` table's column for the asker, the request's person or
-  model, served on every run as `EngineRun.by`, and check 8 reads both; a request naming no `by`
-  is kept as `this browser`. A run's diagnostics stay out of its basis, so they move no id. Provenance is computed from the inputs' origins (`basis.py`): `computed` for
-  a run at the engine's own defaults, `assumed` when any input is a person's assumption or a
-  model's estimate, `measured` when the values it sets are readings and none is a person's or a
-  model's.
+- **The run's row.** The run's id is `artifacts.artifact_id`: the first 16 hex characters of the sha256 of the UTF-8 bytes of the canonical JSON of `{"tool",
+  "toolVersion", "inputs"}`, its keys sorted, no spaces (separators `,` and `:`), and every character outside ASCII saved as itself (`ensure_ascii` off; the version
+  string holds `·`). `tool` is `engine.<name>`; `toolVersion` is the version string; `inputs` is the run's basis in order, each `{"name", "value", "unit", "source"}`
+  and each source `{"kind", "id", "note", "by"}`, `null` where unset: `engine`, `thing`, `configuration` (when there is one), `precision.rtol` and `precision.atol`
+  (numbers), each a source of kind `convention` with the note `engine/runs.py` writes: `engine` (unit `""`, note `the engine that ran it`), `thing` (unit `""`, note
+  `what the <name> engine ran`), `configuration` (unit `""`, note `the configuration it ran in`), `precision.rtol` (unit `1`, note `the relative precision the engine
+  states for the thing`) and `precision.atol` (unit `1`, note `the absolute precision the engine states, in each output's unit`), each source `{"kind": "convention",
+  "id": null, "note": <note>, "by": null}`; then `value <key>` for each value set, in key order, its source of kind `assumption` with `by` the person and the note
+  `typed on <at>: <note>` (`typed on <at>` with no note); a model's estimate is of kind `model-estimate`, its note `estimated on <at>: <note>`; a deposition's reading
+  is of kind `deposition`, its `id` the reading, `by` the depositor and its note `measured on <at>: <note>`. The version string is the contract's stem, the engine's
+  name and every distribution with its version: `engine run 1 · example · openferment-engine-example 0.1.0`. The stem moves when the service changes how it keys a run
+  or shapes its outputs; a run saved before then keeps its own id, and its replay names the version it was saved at (below). The same request twice is one row, answered
+  as it was first kept: its `by` and `created_by` are the first asker's, whoever asks again. `created_by` is the `runs` table's column for the asker, the request's
+  person or model, served on every run as `EngineRun.by`, and check 8 reads both; a request naming no `by` is saved as `this browser`. A run's diagnostics stay out of
+  its basis, so they move no id. Provenance is computed from the inputs' origins (`basis.py`): `computed` for a run at the engine's own defaults, `assumed` when any
+  input is a person's assumption or a model's estimate, `measured` when the values it sets are readings and none is a person's or a model's.
 - **Outputs.** A worker answers each output's name, value and unit; the service stores each as a
   typed quantity, its origin the run's own artifact: `outputs.values` is `[{"name", "quantity":
   {"value", "unit", "origin": {"kind": "artifact", "ref": "<the run's artifact id>"}}}, …]`. Each
   value a run sets keeps its own origin in the run's `inputs` (`GET /api/runs/{id}`). A run's
   `diagnostics` are alongside its outputs, as the worker answered them, and no reader of
   `outputs.values` (a comparison, a runbook, a tool's evidence) reads them.
-- **The SFF file.** After the run, the worker's `sff_export` is asked once. A document is
-  validated and scored by the vendored toolkit in the service's own Proforma worker and kept as
-  the flowsheet record `run-<id>` (`docs/api/sff.md`); words are kept as the run's `sffRefused`.
-  Either way the run stands, and `export_sff(run)` answers the record or the words.
-- **Replay.** `POST /api/biorepo/artifacts/{id}/replay` computes the run again from its basis,
-  with the engine installed now, and holds every output, in order, within the stated precision
-  (`withinTolerance`). When the version string moved since the run was kept, the first of its
-  `differences` is `toolVersion`, the version it was kept at alongside the one it ran at; the
-  nightly checks (`nightly_checks.py`) report such a run as stale and replay it no further.
+- **The SFF file.** After the run, the worker's `sff_export` is asked once. A document is validated and
+  scored by the vendored toolkit in the service's own Proforma worker and saved as the flowsheet record
+  `run-<id>` (`docs/api/sff.md`); words are saved as the run's `sffRefused`. Either way the run stands, and
+  `export_sff(run)` answers the record or the words.
+- **Replay.** `POST /api/biorepo/artifacts/{id}/replay` computes the run again from its basis, with the
+  engine installed now, and has every output, in order, within the stated precision (`withinTolerance`).
+  When the version string moved since the run was kept, the first of its `differences` is `toolVersion`, the
+  version it was saved at alongside the one it ran at; the nightly checks (`nightly_checks.py`) report such
+  a run as stale and replay it no further.
 - **`GET /api/runs?engine=<name>`** lists one engine's runs; the Runs screen shows the engine of
   every run and filters by it, and a run's page shows each output with its origin.
 - **Tools.** `engine_plants`, `engine_parameters`, `engine_run` and `engine_report` take `engine` (default
@@ -573,12 +554,12 @@ asks `sff_export` for the file again.
   /api/engines/kinetics/run` (The core's `kinetics`, below). At the HTTP endpoint (`POST /api/tools/{name}`)
   a tool that writes, `engine_run` among them, names its caller with `?by=`, a person who is then the write's
   author, or with the `X-OpenFerment-Assistant` header, an assistant's `<name>/<version>`, the call then
-  running in the model's lane under that name; a call that names nobody, or names both, is a 422 in words. A
-  run through `engine_run` keeps one audit row (`GET /api/audit`): module `proforma`, action `engine_run`,
-  state `open` (`refused` for a receipt), target the run's id, `agent` and `who` the caller, the call's note
-  as `detail.note`, and for a caller of the model's lane the interface it came in by in `detail.via`
-  (`postdoc`, `mcp` or `http`); the tool's answer names the row by its id in `auditIds`. A run through `POST
-  /api/engines/{name}/run` keeps none, and its row's `by` names who asked.
+  running in the model's lane under that name; a call that names nobody, or names both, is a 422 with a
+  message. A run through `engine_run` keeps one audit row (`GET /api/audit`): module `proforma`, action
+  `engine_run`, state `open` (`refused` for a receipt), target the run's id, `agent` and `who` the caller,
+  the call's note as `detail.note`, and for a caller of the model's lane the interface it came in by in
+  `detail.via` (`postdoc`, `mcp` or `http`); the tool's answer names the row by its id in `auditIds`. A run
+  through `POST /api/engines/{name}/run` has none, and its row's `by` names who asked.
 - **`pnpm ready`** prints one row per engine: its version, its worker and its conformance verdict.
 
 ## The core's `biosteam`
@@ -601,10 +582,9 @@ the same things.
 | Each shelf flowsheet a scenario runs with no part named (`ethanol_glucose_v0`), kind `scenario` | none | the run of an unsaved scenario of it, named by the flowsheet's own id (`proforma.run_thing`); the tool `proforma.run` |
 | `custom_train_v1`, kind `scenario`, built from a saved vessel design and a saved train run; listed while the project stores a scenario of it whose parts stand (`composite.parts_of`) | `vessel <id>, train run <id>`, one for each pair the project's scenarios of it name, and no default | the same, built from the two its configuration names |
 
-- A library thing's precision is ten significant digits (`rtol` 1e-9) within the package test's
-  absolute tolerance (`atol` 1e-8): a library run keeps those digits (`library.DIGITS`). A
-  scenario flowsheet's is `rtol` 0, `atol` 0: `proforma.run` registers no tolerance, so its
-  replay holds every output identically.
+- A library thing's precision is ten significant digits (`rtol` 1e-9) within the package test's absolute
+  tolerance (`atol` 1e-8): a library run keeps those digits (`library.DIGITS`). A scenario flowsheet's is
+  `rtol` 0, `atol` 0: `proforma.run` registers no tolerance, so its replay has every output identically.
 - `parameters(thing, configuration)` for a library thing is what the package builds it with,
   each default read back from a fresh build (`library-default`, its `ref` naming the package and
   version). For a scenario flowsheet it is the inputs a scenario of it binds, as `GET
@@ -630,26 +610,24 @@ the same things.
   contract engine): a 422 at the run and parameters routes, the tools' refusal with a message, and
   check 7's. A plant on the library's shelf that runs nothing (a subsystem) is refused in the
   library's own words.
-- A scenario flowsheet's run is the run of an unsaved scenario of it, its scenario id the
-  flowsheet's own, so the same request is one row; it runs at a scenario run's own settings (its
-  samples, its seed). Its values are checked and converted at Proforma's interface
-  (`proforma.overrides_of`): a key the flowsheet takes no value for, a convention, a value in
-  another unit, words for a number and a value naming no one are refused with a message, each said
-  whole at every interface, and keep nothing; so does a run whose inputs wait for a source. A
-  value past a parameter's `min` or `max` reaches the worker: the flowsheet holds its bounds
-  inside the run, and a refusal the Proforma worker gives there is kept as a receipt. The row is
-  the one `POST /api/proforma/run` keeps for a scenario (`docs/api/runs.md`, A Proforma run):
-  engine `biosteam`, tool `proforma.run`, its SFF file written as it is saved. A run whose samples
-  held no price is kept done, its `outputs.values` empty: the engine's route returns 200 with that
-  row, and `POST /api/proforma/run` answers 422 naming it.
+- A scenario flowsheet's run is the run of an unsaved scenario of it, its scenario id the flowsheet's own,
+  so the same request is one row; it runs at a scenario run's own settings (its samples, its seed). Its
+  values are checked and converted at Proforma's interface (`proforma.overrides_of`): a key the flowsheet
+  takes no value for, a convention, a value in another unit, words for a number and a value naming no one
+  are refused with a message, each said whole at every interface, and save nothing; so does a run whose
+  inputs wait for a source. A value past a parameter's `min` or `max` reaches the worker: the flowsheet has
+  its bounds inside the run, and a refusal the Proforma worker gives there is saved as a receipt. The row is
+  the one `POST /api/proforma/run` keeps for a scenario (`docs/api/runs.md`, A Proforma run): engine
+  `biosteam`, tool `proforma.run`, its SFF file written as it is saved. A run whose samples had no price is
+  kept done, its `outputs.values` empty: the engine's route returns 200 with that row, and `POST
+  /api/proforma/run` answers 422 naming it.
 - `version()` names biosteam, thermosteam and biorefineries as their installed metadata records
   them. A library run's row names the versions its basis names; a Proforma run's, whose basis
   names no simulator, the engine's `version()`.
-- Conformance (below) on `biosteam` reads every thing's parameters in check 2, and runs its first
-  thing (a library plant) in checks 3, 4, 5 and 8; the proof's step 10 makes them so. A scenario
-  flowsheet's inputs wait in a project that holds no record, so a check that names one sets its
-  values with `--inputs`, a JSON list of `EngineInput`s, each a person's assumption in its
-  parameter's unit:
+- Conformance (below) on `biosteam` reads every thing's parameters in check 2, and runs its first thing (a
+  library plant) in checks 3, 4, 5 and 8; the proof's step 10 makes them so. A scenario flowsheet's inputs
+  wait in a project that has no record, so a check that names one sets its values with `--inputs`, a JSON
+  list of `EngineInput`s, each a person's assumption in its parameter's unit:
 
   ```json
   [{"name": "<a parameter's key>", "quantity": {"value": 1, "unit": "<that parameter's unit>",
@@ -703,17 +681,16 @@ the simulator starts; a vessel's route that worker cannot answer is a 503 naming
   engines' own. Each row's `versions` names what its thing ran on: numpy and scipy for a
   family's simulation and a forecast; biosteam and thermosteam, as the design's tool version
   names them, and biorefineries, the package its chemicals are read from, for a vessel design.
-- fermOS's own interfaces keep the same row: `POST /api/fermos/simulate`, `POST
-  /api/fermos/forecast` (a saved fit's forecast; the sample run's keeps nothing) and `POST
-  /api/fermos/vessel`, and the tools `fermos_simulate`, `growth_forecast`, `fermos_vessel` and
-  `fermos_write`, each in the name of the person the request names or the caller the tool names.
-  The tools take ids and words (`docs/TOOLS.md`): a person sets a value on fermOS's screens,
-  through the routes above, or at `POST /api/engines/kinetics/run`, each value carrying the day it
-  was set (`at`). The row's id is the artifact id, so the same request at any interface is one
-  row. A parameter that waits refuses the run in words and keeps nothing; a refusal inside the
-  computation (the integration, the forecast's draws, BioSTEAM's refusal of a design) is kept as a
-  receipt. A kinetics run writes no SFF file, and `sffRefused` says why. `docs/api/runs.md` gives
-  the outputs each tool keeps.
+- fermOS's own interfaces keep the same row: `POST /api/fermos/simulate`, `POST /api/fermos/forecast` (a
+  saved fit's forecast; the sample run's saves nothing) and `POST /api/fermos/vessel`, and the tools
+  `fermos_simulate`, `growth_forecast`, `fermos_vessel` and `fermos_write`, each in the name of the person
+  the request names or the caller the tool names. The tools take ids and words (`docs/TOOLS.md`): a person
+  sets a value on fermOS's screens, through the routes above, or at `POST /api/engines/kinetics/run`, each
+  value carrying the day it was set (`at`). The row's id is the artifact id, so the same request at any
+  interface is one row. A parameter that waits refuses the run in words and saves nothing; a refusal inside
+  the computation (the integration, the forecast's draws, BioSTEAM's refusal of a design) is saved as a
+  receipt. A kinetics run writes no SFF file, and `sffRefused` says why. `docs/api/runs.md` gives the
+  outputs each tool keeps.
 
 ## The core's `train`
 
@@ -727,27 +704,26 @@ resolution reads, Conformance, below) and `unready`.
 |---|---|---|
 | Each train the project has: each pureOS's Builder saved (the project's `trains` rows, `PUT /api/state/trains/{id}`, `kind` `made`) and each a model built (`pureos_build`, `kind` `kept`), its id the train's and its title the train's name, a model's train naming who built it | none | `pureos/train_spec.run_train`, the train with the run's inputs and `by`; the tool `pureos.train_run` |
 
-- The things are read afresh in the request's project on every listing and every run, and none is
-  kept: a project that holds no train lists none. A run names a train the project has, and one it
-  lacks is refused naming those it holds; a train takes no configuration, and a configuration
-  named is refused with a message.
+- The things are read afresh in the request's project on every listing and every run, and none is kept: a
+  project that has no train lists none. A run names a train the project has, and one it lacks is refused
+  naming those it holds; a train takes no configuration, and a configuration named is refused with a
+  message.
 - Each thing's precision is exact (`rtol` 0, `atol` 0; `train_spec.replay_precision`). The library
   run's rule holds a run to one unit in the last digit it keeps; a library run rounds its outputs
   to the digits its `precision` input states, and a train run stores every digit BioSTEAM gives,
   so its replay is identical, as train runs have replayed since they were kept
   (`docs/api/runs.md`, Replay).
 - `parameters(thing)` is each place's values as a run of the train resolves them with nothing set
-  (`train_spec.resolved`): the inlet's, then each unit's in the train's order, keyed `inlet.<key>`
-  and `<unit id>.<key>`. Each default has the origin its resolution names: a unit class's own
-  (`library-default`, its `ref` naming BioSTEAM), a shelf flowsheet's own unit (`library-default`,
-  its `ref` naming the package), the inlet's T and P from thermosteam's Stream defaults
-  (`library-default`, its `ref` naming thermosteam), a convention (its note), the records that
-  bound it (`record`, its `ref` naming them), the inlet's run, simulation or design (`artifact`,
-  its `ref` naming it), or a value a person typed into the train (`person-assumption`, naming the
-  person and the day). A train's own values are a person's: a typed value names its person and its
-  day and no origin of its own, so the Builder's train and a model's (which holds ids and words,
-  `pureos_build`) hold no model's estimate and no reading, and those two reach a train's run as
-  values the run sets. A resolution handing in one as a default is refused with a message
+  (`train_spec.resolved`): the inlet's, then each unit's in the train's order, keyed `inlet.<key>` and
+  `<unit id>.<key>`. Each default has the origin its resolution names: a unit class's own
+  (`library-default`, its `ref` naming BioSTEAM), a shelf flowsheet's own unit (`library-default`, its `ref`
+  naming the package), the inlet's T and P from thermosteam's Stream defaults (`library-default`, its `ref`
+  naming thermosteam), a convention (its note), the records that bound it (`record`, its `ref` naming them),
+  the inlet's run, simulation or design (`artifact`, its `ref` naming it), or a value a person typed into
+  the train (`person-assumption`, naming the person and the day). A train's own values are a person's: a
+  typed value names its person and its day and no origin of its own, so the Builder's train and a model's
+  (which holds ids and words, `pureos_build`) have no model's estimate and no reading, and those two reach a
+  train's run as values the run sets. A resolution handing in one as a default is refused with a message
   (`pureos/engine.py` `DEFAULT_OF`, the five a default may depend on).
 - A parameter with no default is one of two. A value that waits for what would bind it: a run sets
   it, or the run is refused naming what would bind it. A value the train fills itself when a run
@@ -755,35 +731,33 @@ resolution reads, Conformance, below) and `unready`.
   pressure and vapour fraction), a component a typed inlet does not carry, a split of a component
   the train leaves to the class; its `note` ends `A run may leave it unset, and the train then
   fills it itself (<the resolution's reason>).`
-- A run's values are checked and converted at pureOS's own interface, the same at every interface
-  (the engine's run route, `POST /api/pureos/train/run` and `/check`, the tools): each through
-  `basis.override_of` in its place's scope (`pureos:unit:<train>:<unit id>` or
-  `pureos:unit:<train>:inlet`, `train_spec.converted`), the one converter every interface shares.
-  A name of neither form, a place the train lacks, a key its place lacks, a key set twice and a
-  value its parameter cannot take (another unit, words for a number, a choice not offered, an
-  origin that is no person's, no model's and no deposition's reading; a reading in a unit that
-  converts is set in the parameter's) are refused together with everything else the run would
-  refuse, the inputs' refusals first, each in words by its place, and keep nothing. A value
-  outside its bounds is kept as set and flagged on the run, as pureOS has always flagged one.
-- A run's id is its `pureos.train_run` artifact's (`train run 2 · biosteam <version> · thermosteam
-  <version> · biorefineries <version>` over pureOS's basis), so the same train with the same values
-  is one row at every interface: `POST /api/pureos/train/run`, the tools `pureos_build` and
-  `pureos_write`, MCP, and `POST /api/engines/train/run`. Each keeps the row in the name of the
-  person the request names (`by`) or the caller the tool names. A value that waits refuses the run
-  with a message naming what would bind it, and keeps nothing; the Proforma worker's refusal of a
-  train BioSTEAM cannot build or run is kept as a receipt in its words.
+- A run's values are checked and converted at pureOS's own interface, the same at every interface (the
+  engine's run route, `POST /api/pureos/train/run` and `/check`, the tools): each through
+  `basis.override_of` in its place's scope (`pureos:unit:<train>:<unit id>` or `pureos:unit:<train>:inlet`,
+  `train_spec.converted`), the one converter every interface shares. A name of neither form, a place the
+  train lacks, a key its place lacks, a key set twice and a value its parameter cannot take (another unit,
+  words for a number, a choice not offered, an origin that is no person's, no model's and no deposition's
+  reading; a reading in a unit that converts is set in the parameter's) are refused together with everything
+  else the run would refuse, the inputs' refusals first, each in words by its place, and save nothing. A
+  value outside its bounds is saved as set and flagged on the run, as pureOS has always flagged one.
+- A run's id is its `pureos.train_run` artifact's (`train run 2 · biosteam <version> · thermosteam <version>
+  · biorefineries <version>` over pureOS's basis), so the same train with the same values is one row at
+  every interface: `POST /api/pureos/train/run`, the tools `pureos_build` and `pureos_write`, MCP, and `POST
+  /api/engines/train/run`. Each keeps the row in the name of the person the request names (`by`) or the
+  caller the tool names. A value that waits refuses the run with a message naming what would bind it, and
+  saves nothing; the Proforma worker's refusal of a train BioSTEAM cannot build or run is saved as a receipt
+  in its words.
 - `version()` names the simulator's distributions (biosteam, thermosteam, biorefineries) as their
   installed metadata records them, and the train run's own version (`train run`), and starts no
   worker. Each row's `versions` names what its basis names, the versions the worker ran.
 - The run's SFF file is asked of the Proforma worker from the run's own basis (`sff_export`,
-  `docs/api/sff.md`), and kept as `run-<id>`. A train has no TEA, and the schema the toolkit ships
-  at its pinned commit requires every file's `metadata.TEA_year`, which its exporter reads from
-  the system's TEA (`tea.duration[0]`, `export/_export.py`). While the schema requires the year,
-  the worker refuses a train's file in those words before it builds anything, each train run
-  stores them as `sffRefused`, and check 5 holds by them; once the schema leaves the year to the
-  file, the worker rebuilds the train from the run's basis, simulates it and writes it as a
-  library plant's is. `docs/api/runs.md` (A train run) gives the row and the outputs a train run
-  keeps.
+  `docs/api/sff.md`), and saved as `run-<id>`. A train has no TEA, and the schema the toolkit ships at its
+  pinned commit requires every file's `metadata.TEA_year`, which its exporter reads from the system's TEA
+  (`tea.duration[0]`, `export/_export.py`). While the schema requires the year, the worker refuses a train's
+  file in those words before it builds anything, each train run stores them as `sffRefused`, and check 5
+  holds by them; once the schema leaves the year to the file, the worker rebuilds the train from the run's
+  basis, simulates it and writes it as a library plant's is. `docs/api/runs.md` (A train run) gives the row
+  and the outputs a train run keeps.
 
 ## Conformance
 
@@ -862,25 +836,23 @@ so naming `OPENFERMENT_DATABASE_URL`, and exits 2.
     checked and the things left out), naming no project, thing or run; the command's own table
     gives each thing's words. Each command keeps one verdict for the engine, so a project whose
     trains wait for different values is held by its last command's verdict.
-- The production database (`openferment`) is read as any other: the live host checks its own
-  projects' trains with the same command, and `pnpm ready` names it there. A project the database
-  does not hold is refused with a message, and so is a project that holds no thing that can run:
-  one that holds none of the engine's things is told what they are, and one whose every thing is
-  left out is given the list, each with its words, and the ways on (make a thing that runs, set
-  the values a waiting thing needs with `--inputs <file>`, or name one with `--thing <id>` to
-  check it as it is). Either refusal exits 2, keeps nothing, and leaves the engine's last verdict
-  standing. An engine that declares `things_are` with no `rests_on` is refused the same way, with
-  or without `--project`, and an engine that declares no `things_are`, asked with `--project`, is
-  told it is checked with none. An engine that declares `things_are`, checked with no `--project`,
-  is refused with a message saying what its things are and naming the command, and exits
+- The production database (`openferment`) is read as any other: the live host checks its own projects'
+  trains with the same command, and `pnpm ready` names it there. A project the database does not hold is
+  refused with a message, and so is a project that has no thing that can run: one that has none of the
+  engine's things is told what they are, and one whose every thing is left out is given the list, each with
+  its words, and the ways on (make a thing that runs, set the values a waiting thing needs with `--inputs
+  <file>`, or name one with `--thing <id>` to check it as it is). Either refusal exits 2, saves nothing, and
+  leaves the engine's last verdict standing. An engine that declares `things_are` with no `rests_on` is
+  refused the same way, with or without `--project`, and an engine that declares no `things_are`, asked with
+  `--project`, is told it is checked with none. An engine that declares `things_are`, checked with no
+  `--project`, is refused with a message saying what its things are and naming the command, and exits
   2. `pnpm prove` step 10 makes a train in the proof's own project and checks the train engine
   with `--project` there.
-- Each thing is checked in its default configuration, or in the first it names when it has no
-  default. No check reads a configuration's title, which is words for a person. A `things`
-  answer outside `EngineThing`'s shape, a title for a configuration the thing lists none of among
-  them, stops the checks before the first: the command says the engine's words, exits 1 and
-  keeps no verdict, while `GET /api/engines` lists the engine with those words and its
-  parameters and runs answer 503.
+- Each thing is checked in its default configuration, or in the first it names when it has no default. No
+  check reads a configuration's title, which is words for a person. A `things` answer outside
+  `EngineThing`'s shape, a title for a configuration the thing lists none of among them, stops the checks
+  before the first: the command says the engine's words, exits 1 and has no verdict, while `GET
+  /api/engines` lists the engine with those words and its parameters and runs answer 503.
 - Check 1 needs nothing of the engine beyond a first thing: its numbers stand where the route's and the
   tool's own fields refuse them. Check 2 holds every default to an origin naming what it depends on, one of
   the five a default may depend on (a library-default, a record or an artifact its `ref`, a convention its
@@ -895,10 +867,10 @@ so naming `OPENFERMENT_DATABASE_URL`, and exits 2.
   every engine, an engine whose worker is `None` among them. Check 7 offers a WorkerEngine's worker the thing
   `conform-no-such-thing` as one of its own, standing in for the engine's `things` and `parameters` in the
   service's process (the thing listed, with no parameters), so the worker's `run` op alone meets it: the
-  first ask reaches the worker's `run` op once, its `Refused` is kept as a receipt in its words, and the same
-  request asked again is answered from the receipt with the worker's `run` op never asked. At the routes the
-  service refuses an unknown thing from the worker's `things` answer before any other op is asked, and the
-  worker's own refusal in `parameters` and `sff_export` is reached when a test calls them. A hand-written
+  first ask reaches the worker's `run` op once, its `Refused` is saved as a receipt in its words, and the
+  same request asked again is answered from the receipt with the worker's `run` op never asked. At the routes
+  the service refuses an unknown thing from the worker's `things` answer before any other op is asked, and
+  the worker's own refusal in `parameters` and `sff_export` is reached when a test calls them. A hand-written
   engine (the core's three, `biosteam`, `kinetics` and `train`) computes in code of its own, with no
   `compute` the check can offer a thing to, so check 7 holds the refusal it reaches there: the unknown thing
   refused with a message before any run, keeping nothing, and its words say so. A refusal inside such an
@@ -917,10 +889,10 @@ so naming `OPENFERMENT_DATABASE_URL`, and exits 2.
 | 1 | A JSON number outside a `quantity` is refused with a message before the worker is reached |
 | 2 | Every default has an origin naming what it depends on (`library-default`, `record` or `artifact` with `ref`, `convention` with `note`, `person-assumption` with `by`), and a parameter with none takes a run's value |
 | 3 | A run writes one `runs` row keyed by its basis, and the same request twice is that one row, with its diagnostics in their shape when it reports some |
-| 4 | A replay holds every output within the precision the thing states |
+| 4 | A replay has every output within the precision the thing states |
 | 5 | The run's SFF file validates and scores, or `sffRefused` holds words |
 | 6 | Importing the module the entry point names imports neither the worker module nor what the engine computes with |
-| 7 | A request the engine refuses is kept as a receipt in its words, with no traceback |
+| 7 | A request the engine refuses is saved as a receipt in its words, with no traceback |
 | 8 | `created_by` on every run is the person or the model that asked for it |
 
 ## An engine's own tests
@@ -944,14 +916,14 @@ conformance check 4's, and `conform` needs a PostgreSQL server (Conformance, bel
 working from a request that names no database address leaves `conform` to the base, which runs it
 on the base's own server, as `pnpm prove` step 10 does.
 
-Install the package first (What an engine is, above), so its entry point and its version stand and
-its worker's module imports in its own process. Then run its tests from the package's directory
-with the service's interpreter, `<repository>/core/.venv/bin/python -m pytest`, which holds pytest
-and `openferment_core`. `[tool.pytest.ini_options]` with `testpaths = ["tests"]` in the package's
+Install the package first (What an engine is, above), so its entry point and its version stand and its
+worker's module imports in its own process. Then run its tests from the package's directory with the
+service's interpreter, `<repository>/core/.venv/bin/python -m pytest`, which holds pytest and
+`openferment_core`. `[tool.pytest.ini_options]` with `testpaths = ["tests"]` in the package's
 `pyproject.toml` has `python -m pytest`, run in the package's directory, collect `tests/`;
-`core/tests/conftest.py` lies outside the package's directory tree, so pytest loads none of the
-core's conftest files there. `uv run` in the package's directory makes an environment of the
-package's own, which holds no `openferment_core`.
+`core/tests/conftest.py` lies outside the package's directory tree, so pytest loads none of the core's
+conftest files there. `uv run` in the package's directory makes an environment of the package's own, which
+has no `openferment_core`.
 
 ## A skeleton: the placeholder engine `example`
 

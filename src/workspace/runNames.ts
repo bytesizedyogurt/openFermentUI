@@ -39,7 +39,7 @@ export function titleOnSheet(sheet: FlowsheetSheet, known: Known = useSheet.getS
   return run ? titleOfRun(run, known) : OWN;
 }
 
-/** A run by its id only; null while the project's runs are unread, or hold none of that id. */
+/** A run by its id only; null while the project's runs are unread, or have none of that id. */
 export function titleOfId(runId: string | null | undefined, known: Known = useSheet.getState()): string | null {
   const run = known.runs?.find((r) => r.id === runId);
   return run ? titleOfRun(run, known) : null;

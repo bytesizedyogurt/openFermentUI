@@ -1,4 +1,4 @@
-// What the directory says of where things come from and go to, as the map draws it and as a person reads it.
+// What the directory says about where things come from and go to, as the map draws it and as a person reads it.
 import type { MapReach } from '../contract';
 import { SITES, siteOf, type Reach, type ReferenceSite } from '../sites';
 import { Evidence } from './Evidence';

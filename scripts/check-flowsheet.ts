@@ -97,7 +97,7 @@ const SUM_KJ_HR = 0.001;
 /** How long a draft may take to find its own run, and how long a first solve may take on a cold worker. */
 const FINDS_ITSELF_MS = 20_000;
 const SOLVE_MS = 240_000;
-/** How long [lost-reply] holds a slow answer back. */
+/** How long [lost-reply] has a slow answer back. */
 const HELD_MS = 5000;
 
 // ── what the service answers, as far as it is read here ──────────────
@@ -557,7 +557,7 @@ function readSpots(): Spots {
   return { at, branches, marked: marks.length > 0, camera: document.querySelector('[data-testid=sheet-canvas] svg > g')?.getAttribute('transform') ?? '' };
 }
 
-/** One line of words on the drawing: how tall its type stands on the glass, where, and what it belongs to. */
+/** One line of words on the drawing: how tall its type is based on the glass, where, and what it belongs to. */
 interface Word {
   text: string;
   px: number;
@@ -830,7 +830,7 @@ const near = (a: Place, b: Place) => !!a.camera && !!b.camera && Math.abs(a.came
 const cam = (p: Place) => (p.camera ? `${p.camera.x.toFixed(1)}, ${p.camera.y.toFixed(1)} at ${(p.camera.k * 100).toFixed(1)} %` : 'none');
 const stands = (p: Place) => `breadcrumb ${p.crumb || 'none'}, panel ${p.panel || 'none'}, drawing ${p.drawn ?? 'none'}${p.stage === null ? '' : `, the stage “${p.stage}” over it`}`;
 
-// ── what every case stands on ────────────────────────────────────────
+// ── what every case is based on ────────────────────────────────────────
 
 const lazily = <T>(make: () => Promise<T>) => {
   let made: Promise<T> | null = null;
@@ -1052,11 +1052,11 @@ function calledOut(text: string, value: number): string | undefined {
  * negative number and an empty field each say what is wrong and cannot join the draft, and 500 can. The service refuses
  * 0, a negative number and a length in metres at both interfaces, a scenario and a run, with a 422 that names the
  * input; nothing is saved and the solver is never called, which the event stream shows by staying silent. A scenario an
- * older build kept with such a spacing is refused when it is run again. A run it solved with one opens still: the trace
- * and a comparison say that a spacing cannot be that, the column as it is built gives the value the record holds, and
- * it is behind no effect that runs are said to show. An input whose own recorded value is 0 still takes one. The two
- * real solves add up: the height is the spacings and the clear ends the tower is built with, and the wall is the plate
- * its diameter needs, the same at both spacings unless the narrower tower comes to a thinner one.
+ * older build saved with such a spacing is refused when it is run again. A run it solved with one opens still: the
+ * trace and a comparison say that a spacing cannot be that, the column as it is built gives the value the record holds,
+ * and it is behind no effect that runs are said to show. An input whose own recorded value is 0 still takes one. The
+ * two real solves add up: the height is the spacings and the clear ends the tower is built with, and the wall is the
+ * plate its diameter needs, the same at both spacings unless the narrower tower comes to a thinner one.
  */
 async function spacing(c: Case, g: Ground): Promise<void> {
   const [atRest, spaced] = [g.base, await g.spaced()];
@@ -1189,7 +1189,7 @@ async function spacing(c: Case, g: Ground): Promise<void> {
     );
     const divided = read[0].unit.values.some((v) => v.ref === `unit:${col.id}:result.Rectifier stages`);
     // The condenser and the reboiler each stand for a stage of a whole column, and one of them for a stage of each half
-    // of a divided one; what is left holds a tray, and a tray a spacing.
+    // of a divided one; what is left has a tray, and a tray a spacing.
     const shells = divided ? (['Rectifier', 'Stripper'] as const).map((s) => ({ name: `${col.id} ${s.toLowerCase()}`, stages: `${s} stages`, height: `${s} height`, across: `${s} diameter`, wall: `${s} wall thickness`, ends: 1 })) : [{ name: col.id, stages: 'Actual stages', height: 'Height', across: 'Diameter', wall: 'Wall thickness', ends: 2 }];
     shells.forEach((s, n) => {
       const heights = read.map((r) => {
@@ -1473,7 +1473,7 @@ async function swapSides(v: View): Promise<void> {
  * between the sides, Swap and every lens, on this loop and on another, to within a CSS pixel; the camera is nobody's to
  * move here, and the selection's brackets stay on the unit that was chosen. The repaired build marks each branch's supply
  * and return pipe with `loop-branch`, its unit and its way; a build that marks none is read by its pipes. A unit that the
- * record says puts the agent into the process has a supply only. What the drawing says of a change goes the way the
+ * record says puts the agent into the process has a supply only. What the drawing says about a change goes the way the
  * recorded loads went, and the other way after Swap. Where one run takes the exchanger off the loop, that side draws no
  * pipe for it, the others keep their places and no change is a percentage of nothing. A comparison with the package's own
  * run says what limits it. The inspector still lists the users by their load, which the drawing's places no longer tell.
@@ -1671,9 +1671,9 @@ async function openPin(v: View, project: string, id: string, panel: string | nul
  * A quantity is traced, its loop opened with the trace still up, and the result kept.
  *
  * The repaired build: opened again from Pins in a fresh browser, the pin brings back the loop, the lens, the selection, the trace with its value and run, and at the
- * same viewport the camera; at a smaller one the framing holds the target clear of what floats over the canvas. The same quantity kept in its area is its own pin,
+ * same viewport the camera; at a smaller one the framing holds the target clear of what floats over the canvas. The same quantity saved in its area is its own pin,
  * and each opens its own place, the second time and after a reload as well. A pin on the loop itself opens on it with the camera the person had set. So does a
- * comparison kept on the loop, with its two runs and the side that was read, and a saved probe opens with both its ends. A pin written before loops were kept still
+ * comparison saved on the loop, with its two runs and the side that was read, and a saved probe opens with both its ends. A pin written before loops were kept still
  * opens, by the drawing it has, and one that names its loop among its refs, as views always did, opens on it. Where the run has no such loop the page says so. A pin
  * whose save is on its way when the person opens another project stays in the project it was made in.
  */
@@ -1963,7 +1963,7 @@ const again = (v: View) => v.page.locator('[data-testid=draft-run]:not([disabled
 /** Whether the draft still shows the temperature it proposes, in either unit. */
 const proposes = async (v: View, kelvin: number) =>
   ((await v.t('draft-review').innerText({ timeout: 1000 }).catch(() => '')).match(/\d+(\.\d+)?/g) ?? []).some((n) => [kelvin, kelvin - ZERO_C].some((t) => Math.abs(+n - t) < 0.005));
-/** What the draft says of itself, wherever it says it: its review, or the line over the sheet. */
+/** What the draft says about itself, wherever it says it: its review, or the line over the sheet. */
 const draftSays = (v: View) =>
   v.page.evaluate(() => ['draft-done', 'draft-problem', 'draft-line', 'draft-chip'].map((id) => (document.querySelector<HTMLElement>(`[data-testid=${id}]`)?.innerText ?? '').replace(/\s+/g, ' ').trim()).find(Boolean) ?? '');
 
@@ -1985,13 +1985,14 @@ function refusable(specs: Spec[], values: Map<string, number>): { spec: Spec; ot
  * The service finishes a run and the answer never arrives.
  *
  * The repaired build: within 20 seconds the draft has found its own run in the project, names it and offers the
- * comparison, and says nothing of starting a service that is up. One press is one run and one solve, two presses and
- * two pages at once still are, and an older run of another scenario is never taken for it. An ask that never reached
- * the service leaves no run to find: the draft keeps its value, blames neither the value nor the service, and one more
- * press makes the one run. With everything cut the draft says the service cannot be reached (data-kind "unreachable"),
- * keeps its value alongside the last run, and has its run once the service returns again. What the engine refuses is a
- * refusal (data-kind "refused") in the engine's own words, and another value can be tried. A slow answer leaves the
- * draft running, and a reload or a visit to another project on the way ends in the right run on the right draft.
+ * comparison, and says nothing about starting a service that is up. One press is one run and one solve, two presses
+ * and two pages at once still are, and an older run of another scenario is never taken for it. An ask that never
+ * reached the service leaves no run to find: the draft keeps its value, blames neither the value nor the service, and
+ * one more press makes the one run. With everything cut the draft says the service cannot be reached (data-kind
+ * "unreachable"), keeps its value alongside the last run, and has its run once the service returns again. What the
+ * engine refuses is a refusal (data-kind "refused") in the engine's own words, and another value can be tried. A slow
+ * answer leaves the draft running, and a reload or a visit to another project on the way ends in the right run on the
+ * right draft.
  */
 async function lostReply(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -3274,7 +3275,7 @@ const coolTo = (run: Run, x: Exchanger) => Number(run.inputs.find((i) => i.name 
 /** 1280x800 at 125 % browser zoom, as near as a viewport comes to it. */
 const NARROW = { width: 1024, height: 640 };
 
-/** What the stage says of the view on it, and which of its words lie under something else. */
+/** What the stage says about the view on it, and which of its words lie under something else. */
 interface OnStage {
   view: string;
   title: string;
@@ -4001,12 +4002,12 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
 
 // ── the service of the check's own, and the run ──────────────────────
 
-/** How many failures a case's own line carries; each stands on its own line above it. */
+/** How many failures a case's own line carries; each is based on its own line above it. */
 const SHOWN = 4;
 
 // ── the answer first ───────────────────────────────────────────────────
 
-/** Where the parts of the open panel stand on the glass, and the pane they are in, above the composer. */
+/** Where the parts of the open panel are based on the glass, and the pane they are in, above the composer. */
 function readPanel(): { pane: Rect; at: Record<string, Rect | null>; says: string; rows: string[] } {
   const pane = document.querySelector<HTMLElement>('#sheet-panel')!;
   const box = (e: Element | null) => {
@@ -4173,7 +4174,7 @@ async function traceFirst(c: Case, g: Ground): Promise<void> {
   });
 }
 
-/** What the pages of a service that holds no project show, read before this check makes its own. */
+/** What the pages of a service that has no project show, read before this check makes its own. */
 interface Bare {
   /** The bare address: what is there, and anything on it that asks for a name or a project. */
   map: boolean;
@@ -4345,7 +4346,7 @@ const standing = async (v: View) =>
   ]);
 
 /**
- * A person with no name kept in this browser keeps something from the workspace, one way after another.
+ * A person with no name saved in this browser keeps something from the workspace, one way after another.
  *
  * Each press asks in the one dialog, over the thing as it is, with nowhere else to go. Escape and Cancel send nothing,
  * leave the place, the card, the draft and every typed value as they were, and give the keyboard back to what was pressed.

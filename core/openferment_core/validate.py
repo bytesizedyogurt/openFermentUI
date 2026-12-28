@@ -451,7 +451,7 @@ def validate_plan(raw_claims: list[dict[str, Any]], seen: SeenSet, pool: Any, *,
     """The agent's claims, each held to six rules; a claim that breaks one is
     dropped whole and counted with its reason, never repaired.
 
-    1. Its text holds a number.
+    1. Its text has a number.
     2. A record id does not resolve in the evidence pool.
     3. A record, passage, evidence id or module ref was never returned by a tool call in
        this run. A saved run (a simulation, a vessel design or a train run, KEPT_RUNS) a

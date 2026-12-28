@@ -1,6 +1,6 @@
 """`pnpm check:tools` rule 2b and rule 6 (ADR-006, E.4‴), negative-tested (review finding 17).
 
-Rule 2b holds every tool file other than `tools/writes.py` away from what keeps a Proforma run or
+Rule 2b has every tool file other than `tools/writes.py` away from what keeps a Proforma run or
 writes an audit line: those writes go through writes.py, where rule 2 reads them. It caught two
 names, `proforma.run` and `audit.append`; `proforma.run_flowsheet(...)`,
 `artifacts.compute(proforma.RUN, …)` and `getattr(proforma, "run")` each saved a run past it.
@@ -37,7 +37,7 @@ PLANTED = {
     # A function outside tools/ that keeps a run, reached from a tool file:
     # what keeps a run is followed through every function that calls it.
     "plant_wrapper.py": "from .. import plant_keeper\n\n\ndef f(req):\n    return plant_keeper.keep(req)\n",
-    # A simulation, a vessel and a train are kept runs too. fermos.simulate itself, past
+    # A simulation, a vessel and a train are saved runs too. fermos.simulate itself, past
     # writes.run_simulation.
     "plant_simulate.py": "from .. import fermos\n\n\ndef f(req):\n    return fermos.simulate(req)\n",
     # The artifact store asked for a simulation by the module's own constant.

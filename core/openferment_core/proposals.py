@@ -15,7 +15,7 @@ under the project's proposals lock (`db.lock`) with its audit row in the same
 transaction.
 
 THE RULES. A proposal's words reach Home and the model's next ask, so its title, why,
-note, target and field values hold no number (`validate.find_number`, Rule 1), and its
+note, target and field values have no number (`validate.find_number`, Rule 1), and its
 target is an id: a proposal that breaks either is refused whole, never repaired. One ask
 makes one open proposal of a kind (module, action, target); the second is refused. A
 Guild proposal is listed (`listed`, `shown`) without its words, because who a check
@@ -109,7 +109,7 @@ def propose(
     agent: str = "model",
     via: str | None = None,
 ) -> Proposal:
-    """A proposal kept for a person to carry out, by `by`: the model that proposed it, or
+    """A proposal saved for a person to carry out, by `by`: the model that proposed it, or
     the person a tool's HTTP interface names (`agent` "person"), as its audit row says;
     a model's row names the interface its call came in by (`via`: postdoc, mcp or http)."""
     _held_to_rule_one(title=title, why=why, note=note, target=target, fields=fields or {})

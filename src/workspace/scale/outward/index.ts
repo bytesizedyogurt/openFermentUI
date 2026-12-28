@@ -1,4 +1,4 @@
-// The outward views: the plant's fence, what stands round the plant, and the general reference beyond it. Every one takes
+// The outward views: the plant's fence, what is around the plant, and the general reference beyond it. Every one takes
 // the plant as the origin of its metres.
 import { createElement } from 'react';
 import type { ContextData, ScaleStop } from '@/lib/scales';

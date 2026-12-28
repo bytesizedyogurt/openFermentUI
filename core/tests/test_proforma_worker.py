@@ -40,7 +40,7 @@ def test_an_unknown_input_or_flowsheet_is_refused_in_words(warm, tmp_path):
         with pytest.raises(WorkerError) as e:
             warm.call(op, {"flowsheet": "nowhere", **args})
         assert str(e.value).startswith("Refused: there is no flowsheet nowhere; there are "), (op, str(e.value))
-    # A replay names the runs it replays: those kept from the two retired reference entries.
+    # A replay names the runs it replays: those saved from the two retired reference entries.
     with pytest.raises(WorkerError) as e:
         warm.call("replay_reference", {"flowsheet": "nowhere", "digits": 10})
     assert str(e.value) == ("Refused: nowhere is no retired reference entry whose kept runs replay here; they are "

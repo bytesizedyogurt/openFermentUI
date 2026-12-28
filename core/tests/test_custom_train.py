@@ -192,7 +192,7 @@ def test_a_part_of_another_tool_not_on_file_or_damaged_is_refused_in_words(parts
     with pytest.raises(proforma.ScenarioRefused, match=rf"artifact {parts.vessel} is a fermos.vessel artifact, not the "
                                                        r"train run \(pureos.train_run\)"):
         composite.parts_of(parts.vessel, parts.vessel)
-    with pytest.raises(proforma.ScenarioRefused, match="there is no kept artifact aaaaaaaaaaaaaaaa here for the vessel "
+    with pytest.raises(proforma.ScenarioRefused, match="there is no saved artifact aaaaaaaaaaaaaaaa here for the vessel "
                                                        "design: fermOS → Vessel designs one"):
         composite.parts_of("a" * 16, parts.train)
     from standins import plant_damaged
@@ -496,19 +496,17 @@ def test_a_yield_the_vessels_reaction_cannot_reach_is_a_case_it_cannot_hold(real
         proforma.run(request(p, overrides=inputs_typed(**{"yield": 0.5}), samples=2), pool=POOL)
 
 
-# Each composite run's artifact id through the panel's overrides at b6a85d0,
-# measured there on these stand-ins, three samples, no host drawing the diagram.
-# Moved by the bug hunt's fix of H1-04, whose run version 'shelf run 3' a run's
-# id hashes, from 5787b339a1c448e9 and f32cbb91635cb3d5: the plant's recycles
-# now run to convergence, so a run kept before computes afresh.
+# Each composite run's artifact id through the panel's overrides at b6a85d0, measured there on these
+# stand-ins, three samples, no host drawing the diagram. Moved by the bug hunt's fix of H1-04, whose run
+# version 'shelf run 3' a run's id hashes, from 5787b339a1c448e9 and f32cbb91635cb3d5: the plant's recycles
+# now run to convergence, so a run saved before computes afresh.
 PANEL_IDS = {"inputs": "f9a7a46afb94c395", "inputs and a Finance value": "f14d854340c48baf"}
 
 
 def test_a_composite_run_sent_as_inputs_keeps_the_artifact_id_its_overrides_gave(parts, worker, monkeypatch):
-    """Alpha 2.2 D6, the amendment at C.4: a composite run a person makes
-    through the panel keeps the artifact id it had, a Finance value among its
-    values: sent as inputs, its values base as the panel's overrides based
-    them, the line saying so included (proforma.values_read)."""
+    """Alpha 2.2 D6, the amendment at C.4: a composite run a person makes through the panel stores the artifact
+    id it had, a Finance value among its values: sent as inputs, its values base as the panel's overrides
+    based them, the line saying so included (proforma.values_read)."""
     monkeypatch.setattr(proforma, "drawn_here", lambda: False)
     for name, typed in (("inputs", inputs_typed()), ("inputs and a Finance value", [*inputs_typed(), over("IRR", 0.1)])):
         r = proforma.run(request(parts, overrides=typed), pool=POOL)

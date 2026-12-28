@@ -154,8 +154,8 @@ def test_to_canonical_refuses_across_families_with_the_reason():
 
 
 def test_to_canonical_refuses_a_categorical_field(monkeypatch):
-    # The record fields hold no categorical field at present (alpha 2.0,
-    # ADR-010), so the test hands the engine one of its own.
+    # The record fields have no categorical field at present (alpha 2.0, ADR-010),
+    # so the test hands the engine one of its own.
     from openferment_core import units
 
     real = units.tables()
@@ -193,8 +193,8 @@ def test_the_polymer_aliases_normalise_into_their_own_families():
 
 
 def test_the_fields_carry_no_range_and_the_four_families():
-    # alpha 2.0 (ADR-010): a field definition holds no plausibility range,
-    # and the casein and PHA programs' families left with their programs.
+    # alpha 2.0 (ADR-010): a field definition has no plausibility range, and the
+    # casein and PHA programs' families left with their programs.
     ontology = tables()["ontology"]
     assert ontology and not any("range" in d for d in ontology.values())
     assert {d["family"] for d in ontology.values()} == {"expression", "cultivation", "downstream", "kinetics"}
@@ -295,11 +295,11 @@ def test_a_kinetic_value_anchors_on_its_sentence():
 
 
 # Definitions reach the extraction model verbatim (extract.ontology_for_prompt),
-# so a numeral in one is a number set in front of a model asked to find
-# numbers. Read by Rule 1's own detector for its digit form, a numeral outside
-# an identifier token: CK2 and cw15 are names. Its word numbers are not held
-# here, because "half" in a half-saturation constant and "first" in a
-# first-order rate are what those fields mean. Every field holds none.
+# so a numeral in one is a number set in front of a model asked to find numbers.
+# Read by Rule 1's own detector for its digit form, a numeral outside an
+# identifier token: CK2 and cw15 are names. Its word numbers are not held here,
+# because "half" in a half-saturation constant and "first" in a first-order rate
+# are what those fields mean. Every field has none.
 DEFINITIONS_WITH_NUMERALS: set[str] = set()
 
 

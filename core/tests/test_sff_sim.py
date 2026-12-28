@@ -6,7 +6,7 @@ run are each exported as SFF, validated and scored by the toolkit, and describe 
 plant their run read; the toolkit checks a file on its own as it checked the export; and
 reference flowsheets fetched from the pinned commit (once, from GitHub, into a directory
 of this test session's own) import and draw, the one that fails validation under the
-schema the toolkit ships kept with its findings.
+schema the toolkit ships saved with its findings.
 """
 from __future__ import annotations
 

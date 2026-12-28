@@ -11,7 +11,7 @@ measured before it is below; the defaults wait for the rest.
 
 ## Method
 
-- **The suite.** The twelve questions of the November live test (commit `67035be`), kept as the
+- **The suite.** The twelve questions of the November live test (commit `67035be`), saved as the
   evaluation suite `ethanol` (`pnpm eval seed --suite ethanol`), each with what a good answer does
   in words. Asked in the project "Ethanol" (22 ethanol sources, 814 passages, 272 candidates) on
   this container's `openferment_dev`, through the service's answer path, one table at a time.
@@ -28,11 +28,11 @@ measured before it is below; the defaults wait for the rest.
   the answer reached; `citations`, the share of kept claims citing what the question expects;
   `estimates`, a labelled estimate where one is asked for and none where one is forbidden;
   `bareNumbers`, 1 when no claim was dropped for a number in its words.
-- **The judge's scores**, each the judge model's and kept with its id: `answers`, `grounded`,
+- **The judge's scores**, each the judge model's and saved with its id: `answers`, `grounded`,
   `labelled` and `coverage`, from 0 to 1, read from the question, what a good answer does, every
-  claim with what it cites (evidence values, record quotes, passage words), the gaps and the
-  tools called. A second judge on `claude-sonnet-5-5` was to read every answer again
-  (`pnpm eval judge`); the limit came first.
+  claim with what it cites (evidence values, record quotes, passage words), the gaps and the tools
+  called. A second judge on `claude-sonnet-5-5` was to read every answer again (`pnpm eval judge`);
+  the limit came first.
 
 ## What was measured
 
@@ -178,12 +178,12 @@ same limit. The defaults below depend on one judge.
   single calls (the kit's cited answers, Practice). Each table's cost and seconds are `plan`'s.
 - **Asked** with `pnpm eval run --live --suite ethanol --tag <tag> --judge`, one table at a time,
   with the machine quiet: on 8 November the runner wrote a quiet flag the session's other work
-  reads, waited for any suite started before it, and read the day's spend over every database
-  before each table. The cloud session's four plain settings were unset for each command. A
-  table's hours run from the runner's start to its exit, and its runs are kept from its first
-  answer on: haiku 10:52 to 11:36 UTC on 5 November (its runs kept from 10:57); on 8 November
-  sonnet 02:23 to 03:01 (from 02:27), opus-high 03:01 to 03:53 (from 03:07) and opus-max from
-  03:53 (its four runs kept 04:00 to 04:22, eq-eth-05's at 04:28).
+  reads, waited for any suite started before it, and read the day's spend over every database before
+  each table. The cloud session's four plain settings were unset for each command. A table's hours
+  run from the runner's start to its exit, and its runs are saved from its first answer on: haiku
+  10:52 to 11:36 UTC on 5 November (its runs saved from 10:57); on 8 November sonnet 02:23 to 03:01
+  (from 02:27), opus-high 03:01 to 03:53 (from 03:07) and opus-max from 03:53 (its four runs kept
+  04:00 to 04:22, eq-eth-05's at 04:28).
 - **The judge.** The judge route, Opus then Sonnet at effort max, read each answer as it was kept:
   the question, what a good answer does, every claim with what it cites, the gaps and the tools
   called (`postdoc/evaluate.py`, `judge`). Its room is `JUDGE_TOKENS`, 32,000 (ADR-008): haiku's
@@ -205,7 +205,7 @@ same limit. The defaults below depend on one judge.
 ## What was measured, one row a table
 
 opus-max's row holds its four questions, eq-eth-01 to eq-eth-04. Its judge means sit on answers that
-hold no claim: each of the four ran out of room after the stop at the tool-call bound, so the judge
+have no claim: each of the four ran out of room after the stop at the tool-call bound, so the judge
 scored answering and coverage 0, and labelled 1 and grounded 1 (0 on eq-eth-04), each 1 given, in
 the judge's own account, because nothing was asserted.
 
@@ -282,7 +282,7 @@ in their room only), and it depends on one table's answers.
 
 The rule: keep the cheaper model in any family where it scored within the judges' disagreement with
 each other. Worked on the `plan` family in cost order, `haiku`, `sonnet`, `opus-high`; `opus-max`
-holds no whole answer and stays out of it. For a cheaper table A and a dearer table B, B's Opus mean
+has no whole answer and stays out of it. For a cheaper table A and a dearer table B, B's Opus mean
 less A's on each score (from the unrounded means), alongside the floor, and the questions where B's
 answer scored above A's, below it and level with it:
 
@@ -323,7 +323,7 @@ dropping a claim for a number). Each whole table stopped once at the tool-call b
 model restarted, and Postdoc declined one question, sonnet's question 14, the refusal with a message
 that question allows. Opus at high costs 0.47 USD a question at the mean against Haiku's 0.02 and
 Sonnet's 0.18, and took a median 65 seconds to answer against 40 and 25. Effort medium, the old
-default, was asked in no table, so the cost order holds no Opus setting below high to weigh against
+default, was asked in no table, so the cost order has no Opus setting below high to weigh against
 it.
 
 ## Per question
@@ -389,7 +389,7 @@ the newer judgement's cost and, in brackets, both passes'. `—` marks a score t
 | 13 | 0.67 | 1.00 | 1.00 | 0.00 | 0.10 | 0.30 | 0.90 | 0.15 | 10 | 1 / 6 (4) | done | 0.18, 4.00, 48 | 0.4242 | 0.1786 |
 | 14 | 0.25 | 0.50 | 1.00 | 1.00 | 0.90 | 0.70 | 0.80 | 0.90 | 8 | 2 / 0 (0) | done | 0.15, 4.76, 28 | 0.2933 | 0.3020 |
 
-**opus-max** (eq-eth-05 kept with the account's refusal, left out of every mean above)
+**opus-max** (eq-eth-05 saved with the account's refusal, left out of every mean above)
 
 | Q | Tools | Citations | Estimates | Bare numbers | Answers | Grounded | Labelled | Coverage | Tool calls | Claims kept / dropped (for numbers) | Stop | Seconds: first step, model, answer | USD answer | USD judge |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

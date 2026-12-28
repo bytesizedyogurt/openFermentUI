@@ -17,7 +17,7 @@ type S = components['schemas'];
 
 /** `GET /api/proforma/status`: the simulator worker's state, with its error when it failed to start. */
 export type SimulatorStatus = S['SimulatorStatus'];
-/** A scenario made in Proforma, kept whole in the project's rows (`GET /api/state`, `scenarios`). */
+/** A scenario made in Proforma, saved whole in the project's rows (`GET /api/state`, `scenarios`). */
 export type Scenario = S['ProformaScenario'];
 /** A flowsheet on the shelf, with the inputs it declares and what it leaves out (`GET /api/proforma/shelf`). */
 export type FlowsheetInfo = S['FlowsheetInfo'];
@@ -30,7 +30,7 @@ export type ProformaRunResult = S['ProformaRunResult'];
 export type HistogramBin = S['HistogramBin'];
 export type InputSensitivity = S['InputSensitivity'];
 export type ProformaGrid = S['ProformaGrid'];
-/** A run's flowsheet and its tables, as a `proforma.run` artifact keeps them. */
+/** A run's flowsheet and its tables, as a `proforma.run` artifact stores them. */
 export type ProformaTables = S['ProformaTables'];
 export type StreamRow = S['StreamRow'];
 export type UnitRow = S['UnitRow'];
@@ -120,7 +120,7 @@ const onOwnValues = (run: EngineRun): boolean => run.inputs.every((i) => !SET_OR
  * A library plant's reference run among the project's runs (newest first, as `GET /api/runs` lists them): its newest
  * run that computed, on its package's own values, in the configuration a run of it takes when none is named
  * (`configuration`, the plant's default as `runnable` orders it: the library interface runs a plant that takes
- * configurations in its default, and keeps the run under it). Null when the project keeps none.
+ * configurations in its default, and keeps the run under it). Null when the project has none.
  */
 export function referenceRunOf(plant: string, runs: EngineRun[], configuration: string | null = null): EngineRun | null {
   return (
@@ -136,16 +136,16 @@ export function referenceRunOf(plant: string, runs: EngineRun[], configuration: 
   );
 }
 
-// ── Runs kept from the retired reference entries ─────────
+// ── Runs saved from the retired reference entries ─────────
 
 /**
  * The library plant each of the shelf's retired reference entries built, by the entry's id (the service's
- * `proforma.RETIRED_PLANTS`): a run a person kept from an entry before it retired stays theirs, and the plant's page
+ * `proforma.RETIRED_PLANTS`): a run a person saved from an entry before it retired stays theirs, and the plant's page
  * lists it.
  */
 export const RETIRED_PLANTS: Readonly<Record<string, string>> = { cornstover_benchmark: 'cornstover', corn_drygrind: 'corn' };
 
-/** The tools a run kept from a retired entry was saved under: a reference run, and the benchmark. */
+/** The tools a run saved from a retired entry was saved under: a reference run, and the benchmark. */
 const KEPT_REFERENCE_TOOLS: readonly string[] = ['proforma.reference', 'proforma_benchmark'];
 
 /** The retired entry a saved run was made from: a reference run's flowsheet, the corn stover entry for the benchmark; null for any other artifact. */
@@ -156,14 +156,14 @@ export function retiredEntryOf(a: Artifact): string | null {
   return typeof named === 'string' && named in RETIRED_PLANTS ? named : null;
 }
 
-/** The runs kept from the retired entries that built `plant`, in the order given (the service's, newest first). */
+/** The runs saved from the retired entries that built `plant`, in the order given (the service's, newest first). */
 export const keptRunsOf = (plant: string, kept: Artifact[]): Artifact[] =>
   kept.filter((a) => {
     const entry = retiredEntryOf(a);
     return entry != null && RETIRED_PLANTS[entry] === plant;
   });
 
-/** The runs the project kept from the retired entries (`GET /api/biorepo/artifacts?tool=`), newest first. */
+/** The runs the project saved from the retired entries (`GET /api/biorepo/artifacts?tool=`), newest first. */
 export const keptReferenceRuns = (signal?: AbortSignal) =>
   call<Artifact[]>(`/api/biorepo/artifacts?${KEPT_REFERENCE_TOOLS.map((t) => `tool=${encodeURIComponent(t)}`).join('&')}`, { signal });
 
@@ -176,7 +176,7 @@ export type ScenarioRunsResponse = S['ScenarioRunsResponse'];
 
 /**
  * The newest run the service holds for a scenario: the `proforma.run` whose basis names it, made in any browser, by
- * Postdoc's run_flowsheet or by the API, the one pureOS and selling_price read. Null when it holds none, or when the
+ * Postdoc's run_flowsheet or by the API, the one pureOS and selling_price read. Null when it has none, or when the
  * service predates the read (the page then falls back to the run this browser kept).
  */
 export async function proformaNewestRun(scenarioId: string, signal?: AbortSignal): Promise<Artifact | null> {
@@ -190,9 +190,8 @@ export async function proformaNewestRun(scenarioId: string, signal?: AbortSignal
 }
 
 /**
- * Which run a reader shows: the service's newest when it answered with one
- * (it holds every run any browser made, this one's included), else the run
- * this browser kept.
+ * Which run a reader shows: the service's newest when it answered with one (it has every run any browser made, this
+ * one's included), else the run this browser kept.
  */
 export const newestRunId = (served: Artifact | null | undefined, kept: string | null | undefined): string | null => served?.id ?? kept ?? null;
 
@@ -371,8 +370,8 @@ export function inputCounts(
   const read = new Set(typedValues.filter((a) => a.origin === 'measurement').map((a) => a.key));
   const flowsheet = shelf.find((f) => f.id === (scenario.flowsheetId ?? scenario.modelId));
   if (info) {
-    // The binding holds no convention (a run states it in its basis), and the scenario page lists it among the
-    // inputs, so the card counts it from the shelf as the page does.
+    // The binding has no convention (a run states it in its basis), and the scenario page lists it among the inputs,
+    // so the card counts it from the shelf as the page does.
     const conventions = flowsheet ? flowsheet.inputs.filter((i) => i.kind === 'convention').length : 0;
     const c: InputCounts = { total: info.inputs.length + conventions, records: 0, measured: 0, computed: 0, kept: 0, keptBy: [], assumed: 0, conventions, waiting: 0, bound: true };
     for (const i of info.inputs) {
@@ -1138,17 +1137,15 @@ export function questionsText(scenario: ProformaScenarioInfo, run: { sensitivity
 
 // ── A vessel and a train, priced ─────────────────
 //
-// `custom_train_v1` is built from two kept artifacts a scenario names: a
-// fermOS vessel design (`fermos.vessel`) and a pureOS train run
-// (`pureos.train_run`). A scenario made on it keeps both (its row's
-// `vessel` and `trainRun`), and every binding, panel read,
-// ceiling check and run carries them. The service refuses a pair that cannot
-// stand, in its words; the browser computes nothing.
+// `custom_train_v1` is built from two saved artifacts a scenario names: a fermOS vessel design (`fermos.vessel`) and
+// a pureOS train run (`pureos.train_run`). A scenario made on it keeps both (its row's `vessel` and `trainRun`), and
+// every binding, panel read, ceiling check and run carries them. The service refuses a pair that cannot stand, in its
+// words; the browser computes nothing.
 
 /** The shelf flowsheet a vessel and a train become (flowsheets/shelf.COMPOSITE). */
 export const COMPOSITE_FLOWSHEET = 'custom_train_v1';
 
-/** Whether a shelf flowsheet is built from kept artifacts a scenario names (`builtFrom`). */
+/** Whether a shelf flowsheet is built from saved artifacts a scenario names (`builtFrom`). */
 export const builtFromParts = (f: Pick<FlowsheetInfo, 'builtFrom'> | null | undefined): boolean => Boolean(f?.builtFrom?.length);
 
 /** A scenario's parts, when it is built from a vessel and a train; else null. */

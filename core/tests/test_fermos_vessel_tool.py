@@ -35,8 +35,8 @@ def marked(store, worker, monkeypatch):  # noqa: F811
 
 @pytest.fixture()
 def a_person_typed_a_scale(monkeypatch):
-    """STAND-IN for a service that holds a named person's plant scale. This service has none (it is typed
-    in fermOS → Vessel and kept in a browser), so a real call is refused until a person designs on
+    """STAND-IN for a service that has a named person's plant scale. This service has none (it is typed
+    in fermOS → Vessel and saved in a browser), so a real call is refused until a person designs on
     screen."""
     real = vessel.design
 

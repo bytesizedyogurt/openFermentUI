@@ -1,5 +1,5 @@
-// Keeping a comparison, in one press: a pin, which opens it again on the loop, the lens and the selection it stands on
-// now, and its page, where the service works the differences out again and holds them.
+// Keeping a comparison, in one press: a pin, which opens it again on the loop, the lens and the selection it is based
+// on now, and its page, where the service works the differences out again and holds them.
 import { useEffect, useState } from 'react';
 import { BookmarkCheck, BookmarkPlus, FileText, Loader2 } from 'lucide-react';
 import { useStore } from '@/store';
@@ -14,7 +14,7 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
   const scope = useSheet((s) => s.scope);
   const pin = useStore((x) => pinOfPair(x.pins, { base: base.recordId, other: other.recordId }, scope));
   const [doing, setDoing] = useState<'saving' | { problem: string } | null>(null);
-  // No page of it is among the project's, as with a pin kept from the held card.
+  // No page of it is among the project's, as with a pin saved from the held card.
   const [none, setNone] = useState(false);
   const pageable = !!base.runId && !!other.runId;
 

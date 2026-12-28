@@ -1,5 +1,5 @@
-// Where a person stands on the scales: which thing they look from, the ladder of views the service holds for it, the stop
-// on the glass and the glass itself.
+// Where a person is based on the scales: which thing they look from, the ladder of views the service holds for it, the
+// stop on the glass and the glass itself.
 //
 // The sheet's own state is read here and left alone. `open` remembers it whole and `close` puts back whatever has moved,
 // so the way home is exact from any depth. A person who sends the sheet somewhere while the stage is up (a tag in an
@@ -72,7 +72,7 @@ export interface ScaleState {
   flat: Flat;
   /** The clear glass in pixels, once the stage has measured it: a view's opening frame leaves its sizes room on it. */
   glass: { w: number; h: number } | null;
-  /** The feature a person picked: its size stands on the ruler. */
+  /** The feature a person picked: its size is based on the ruler. */
   picked: string | null;
   /** The part of a schematic the hand is over that has its own view, and the way into it. */
   facing: { name: string; enter: () => void } | null;
@@ -178,7 +178,7 @@ const leaveSheet = (s: SheetState): Left => {
 /** The stage's own writes to the sheet, which are no person going there. */
 let returning = false;
 
-/** The air over a plant takes the tallest vessel the open record gives a height for, so the two stand on one ground. */
+/** The air over a plant takes the tallest vessel the open record gives a height for, so the two are based on one ground. */
 function withTallest(ladder: ScaleLadder, sheet: FlowsheetSheet): ScaleLadder {
   const tall = tallestOf(sheet);
   if (!tall) return ladder;
@@ -550,7 +550,7 @@ export const useScale = create<ScaleState>((set, get) => {
         // A record edited in place is drawn whole again; a new one brings the glass to it.
         const go = contextId ? ladder.stops.find((x) => contextOf(x)?.id === contextId) : undefined;
         const same = ladder.stops.find((x) => x.id === s.stop);
-        // Every place on the trail reads the same project, so it takes the new ladder where its stop still stands.
+        // Every place on the trail reads the same project, so it takes the new ladder where its stop is still valid.
         const trail = s.trail.flatMap((t) => (t.focus !== focus ? [t] : ladder.stops.some((x) => x.id === t.stop) ? [{ ...t, ladder }] : []));
         set({ trail });
         if (go && go.id === s.stop) stand(ladder, go);

@@ -221,7 +221,7 @@ def test_an_artifact_row_is_worth_what_its_inputs_are_worth_now(pool):  # noqa: 
              "passages": [], "evidenceIds": [], "moduleRefs": ["biorepo/artifact/00000000000000aa"]}
     [c] = validate_plan([cites], seen, pool).claims
     assert c.provenance == "unverified"
-    # A module that holds no record input never reads the pool.
+    # A module that has no record input never reads the pool.
     def no_pool():
         raise AssertionError("the pool was read for an artifact with no record input")
 
@@ -253,7 +253,7 @@ def _numbers_in(value):
 
 
 def _kept_simulation(tmp_path, monkeypatch):
-    """A batch_v1 simulation on a named person's STAND-IN values only, kept in a throwaway store:
+    """A batch_v1 simulation on a named person's STAND-IN values only, saved in a throwaway store:
     test_fermos_bind's typed values, none a result."""
     from openferment_core import artifacts, fermos, intake
     from openferment_core.models import SimulationRequest

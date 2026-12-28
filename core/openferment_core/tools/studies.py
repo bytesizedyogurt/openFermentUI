@@ -4,7 +4,7 @@
 parameter's key and a quantity in the parameter's unit, typed by the caller and marked
 by the service as the caller's (a model's estimate with its id, or a named person's
 assumption, `tools.stamped`), with what it depends on in words. `study_compare` sets two
-to twelve kept runs side by side as one `study.comparison` artifact. Both keep through
+to twelve saved runs side by side as one `study.comparison` artifact. Both keep through
 `tools/writes.py`, audited as the caller's. `study_read` lists the project's scenarios,
 comparisons and the runbooks studies made.
 

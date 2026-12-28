@@ -313,7 +313,7 @@ def conform_command(name: str) -> str:
     """The command that checks an engine here, in words: with `--inputs <file>` and the
     builder that writes the file, for an engine whose things wait for values
     (CONFORM_INPUTS); with `--project <id>` for an engine whose things are a project's
-    own (`things_are`), naming a project of this database that holds one of them. The
+    own (`things_are`), naming a project of this database that has one of them. The
     checks read that project and run on a copy of it in their own database
     (engine/conform.py `in_project`), so the command runs on any database, the
     production one among them."""

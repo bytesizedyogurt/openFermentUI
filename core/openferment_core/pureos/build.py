@@ -16,11 +16,10 @@ THE INLET a model names (`inletRef`):
                                                was designed for, the broth
                                                flow read from the design
     `<artifact id>/<stream id>`                a stream of a kept run
-                                               (`proforma.run`,
-                                               `library.run`,
+                                               (`proforma.run`, `library.run`,
                                                `pureos.train_run`, or a
-                                               `proforma.reference` kept
-                                               from a retired entry)
+                                               `proforma.reference` saved from a retired
+                                               entry)
 
 THE CHEMICAL SET a model's train builds on is the one pureOS holds, said so
 (its `program`, the set's key, until stage 4 reads the set from the run's
@@ -128,8 +127,8 @@ def inlet_of(inlet_ref: str) -> tuple[TrainInlet, Artifact, Artifact | None]:
             raise BuildRefused(f"run {aid}'s stream table has no stream {stream!r}; stream_table lists its streams")
         return TrainInlet(kind="run-stream", ref=aid, streamId=stream), art, None
     raise BuildRefused(f"artifact {aid} is a {art.tool} artifact; a train's inlet is a saved simulation's harvest "
-                       f"({train_spec.SIMULATION}), a vessel design's simulation ({train_spec.VESSEL}), or a stream of a "
-                       f"kept run ({', '.join(train_spec.STREAM_TOOLS)})")
+                       f"({train_spec.SIMULATION}), a vessel design's simulation ({train_spec.VESSEL}), or a "
+                       f"stream of a saved run ({', '.join(train_spec.STREAM_TOOLS)})")
 
 
 def _program(art: Artifact) -> tuple[str, str]:
@@ -141,8 +140,8 @@ def _program(art: Artifact) -> tuple[str, str]:
     if len(PROGRAM_CHEMICALS) == 1:
         (only,) = PROGRAM_CHEMICALS
         return only, f"the one chemical set pureOS holds: {art.tool} {art.id} names none of its own"
-    raise BuildRefused(f"{art.tool} {art.id} names no chemical set, and pureOS holds more than one: a train is "
-                       "built on one set of chemicals")
+    raise BuildRefused(f"{art.tool} {art.id} names no chemical set, and pureOS has more than "
+                       "one. Choose the set for this train")
 
 
 def new_spec(product: str, inlet_ref: str) -> tuple[TrainSpec, list[str]]:
@@ -225,9 +224,9 @@ def without_unit(spec: TrainSpec, unit_id: str) -> TrainSpec:
 def with_records(spec: TrainSpec, unit_id: str, records_by_param: dict[str, list[str]], pool: Any) -> tuple[TrainSpec, dict[str, dict[str, Any]]]:
     """The train with a unit's parameters bound to exactly the records named for each: each
     must be in the evidence pool, a record of the field the parameter's source rule
-    names, kept by the aggregate gate, naming the unit's step where its field says
-    nothing of one, and in a unit the parameter reads; else the call is refused naming
-    the record and why. The check is the run's own: the unit's scope
+    names, saved by the aggregate gate, naming the unit's step where its field says
+    nothing about one, and in a unit the parameter reads; else the call is refused
+    naming the record and why. The check is the run's own: the unit's scope
     (`train_spec.unit_scope`), which reads the class's parameters in the Proforma
     worker. Returns, by key, the field and how many records bind it; never a value."""
     from .. import params, thermo
@@ -305,8 +304,8 @@ def _sig(x: Any) -> Any:
 
 
 def _cut(line: str) -> str:
-    """A flag or note whole, or cut at a sentence or clause under
-    MAX_LINE_CHARS and said to be cut; the artifact keeps every word."""
+    """A flag or note whole, or cut at a sentence or clause under MAX_LINE_CHARS and said
+    to be cut; the artifact stores every word."""
     if len(line) <= MAX_LINE_CHARS:
         return line
     head = line[:MAX_LINE_CHARS]
@@ -319,7 +318,7 @@ def to_run(spec: TrainSpec) -> tuple[list[str], str | None]:
     """What a run of the train would refuse now, in the run's own words
     (`train_spec.check_train`): the validation's refusals, then every value that waits
     and every need a unit has, as a model's run would meet them (no person's value: the
-    service has none). Runs no train and keeps nothing. When the simulator, where the
+    service has none). Runs no train and saves nothing. When the simulator, where the
     classes' parameters are read, cannot answer, the validation's words only, and words
     saying the values were not checked and why."""
     from .. import artifacts

@@ -71,7 +71,7 @@ export interface ParameterDef {
   definition: string;
   /** '' for categorical fields (kinase_identity, glycan_species). */
   canonicalUnit: string;
-  /** A categorical field holds a string value. */
+  /** A categorical field has a string value. */
   categorical?: boolean;
   /** A value without its method is not interpretable. */
   requiresMethod?: boolean;

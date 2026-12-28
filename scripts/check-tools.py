@@ -19,8 +19,8 @@ Fails when:
    `pureos_build` are free, audited writes, and run through `writes.run_scenario`,
    `writes.run_simulation` and writes.py's train functions, so rule 2 reads their calls
    to `proforma.run`, `fermos.simulate`, `pureos.kept.keep_train` and
-   `pureos.train_spec.run_train`; `growth_forecast`, whose kept forecast is a run of the
-   kinetics engine, forecasts through `writes.run_forecast` and its call to
+   `pureos.train_spec.run_train`; `growth_forecast`, whose saved forecast is a run of
+   the kinetics engine, forecasts through `writes.run_forecast` and its call to
    `fermos.forecast_run`. What keeps a run is found by reading the service's code: every
    function of the service that calls `artifacts.compute` for a `proforma.run`,
    `proforma.reference`, `proforma_benchmark`, `fermos.simulation`, `fermos.vessel` or
@@ -161,7 +161,7 @@ ALLOWED_WRITES = (
     "studies.scenarios.make",
     "studies.comparisons.make",
     # flowsheet_import, through writes.import_flowsheet: a reference SFF file
-    # kept as a project's record, audited as its caller's.
+    # saved as a project's record, audited as its caller's.
     "engine.sff.import_library",
     # catalogue_write, through writes.keep_catalogue: an entry of the project's
     # catalogues, kept and audited as its caller's.
@@ -336,7 +336,7 @@ for fn in ALLOWED_WRITES:
 #     reaches one of those, to a fixed point, each name followed through its
 #     import as rule 2 follows it. writes.py is the way through and passes
 #     nothing on. The worker side (workers/, flowsheets/) runs in the worker's
-#     own process and holds no store.
+#     own process and has no store.
 from openferment_core import fermos as _fermos_mod  # noqa: E402
 from openferment_core import proforma as _proforma_mod  # noqa: E402
 from openferment_core import vessel as _vessel_mod  # noqa: E402
@@ -352,7 +352,7 @@ WORKER_SIDE = ("workers", "flowsheets")
 TRAIN_RUN = "pureos.train_run"
 # Alpha 2.0 stage 6: an engine run of a library plant or a flowsheet, and a
 # study's comparison of runs, which a model keeps through engine_run and
-# study_compare. The two kinds kept from the retired reference entries stay
+# study_compare. The two kinds saved from the retired reference entries stay
 # listed, so a function that computes one is read as one that keeps a run. A
 # contract engine's run (`engine.<name>`, one tool for each engine registered)
 # is computed by `engine/runs.compute_kept` and `run_engine` on a tool they

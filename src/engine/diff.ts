@@ -1,7 +1,7 @@
 // Structural diff of two protocol versions. A version is the project's
-// (lib/protocols.ts, served whole): a list it keeps none of reads as empty,
-// and a timer it keeps none of as null. A step differs in any field it keeps
-// (its words, its timer and the timer's label, its sub-checks, its note, its
+// (lib/protocols.ts, served whole): a list it has none of reads as empty, and
+// a timer it has none of as null. A step differs in any field it keeps (its
+// words, its timer and the timer's label, its sub-checks, its note, its
 // references and the skills it needs), and a material in any of its own (its
 // amount, unit, scaling, rounding, stock and the record it depends on), each
 // named in words by `stepChanges` and `materialChanges`.

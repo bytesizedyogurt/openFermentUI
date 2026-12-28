@@ -83,7 +83,7 @@ export function QuantityField({
           // measurement plan, which is the whole point of explainRefusal():
           // %TSP to g/L is not a dimension error to be scolded for, it is two
           // quantities nobody recorded. Where the engine has no specific
-          // reason, the generic dimension message still stands.
+          // reason, the generic dimension message is still valid.
           <div className="text-signal-error space-y-0.5">
             <div>
               Wrong dimension for {def.name} — expects units compatible with{' '}

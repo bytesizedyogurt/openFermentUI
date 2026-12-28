@@ -5,7 +5,7 @@
 //   POST /api/protocols                  a protocol made once under its id, in a person's name
 //   POST /api/protocols/{id}/versions    a new version kept in a person's name and made the current one
 //
-// A version is kept as it was kept: the service writes its keeper and time (`by`, `at`) over what the page sends, a
+// A version is saved as it was kept: the service writes its keeper and time (`by`, `at`) over what the page sends, a
 // version the protocol has already is refused with a message, and nothing here takes a protocol or a version out. A
 // step names the skills a person needs to do it by their ids in the project's skill catalogue (lib/catalogues.ts,
 // `Skill`), and the service refuses with a message a step naming a skill the catalogue does not hold. With the
@@ -65,6 +65,6 @@ export const protocolOf = (protocolId: string, signal?: AbortSignal) =>
 /** A protocol made in the open project in `asked.by`'s name: the protocol whole, as kept. */
 export const makeProtocol = (asked: ProtocolKeep) => call<Protocol>('/api/protocols', posted(asked));
 
-/** A new version kept in `asked.by`'s name and made the protocol's current one: the protocol whole, as it now stands. */
+/** A new version saved in `asked.by`'s name and made the protocol's current one: the protocol whole, as it now stands. */
 export const keepVersion = (protocolId: string, asked: ProtocolVersionKeep) =>
   call<Protocol>(`/api/protocols/${id(protocolId)}/versions`, posted(asked));

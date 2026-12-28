@@ -347,7 +347,7 @@ def test_a_train_run_is_read_back_into_its_own_units_with_no_package_to_read_fro
 
 
 def test_a_run_no_train_is_read_from_is_refused_in_words(store, monkeypatch):
-    with pytest.raises(pureos.RunNotOnFile, match="there is no kept artifact cccccccccccccccc here"):
+    with pytest.raises(pureos.RunNotOnFile, match="there is no saved artifact cccccccccccccccc here"):
         pureos.from_run("c" * 16)
     _keep("ddddddddddddddd1", tea=None)
     with pytest.raises(pureos.TrainRefused, match="names no product to trace"):

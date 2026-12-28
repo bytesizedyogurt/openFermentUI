@@ -13,12 +13,12 @@
  *   - `PROVENANCE_RANK` gives each class its own rank, in the order's order, member for
  *     member.
  *
- * The browser's union is generated from models.py into `src/api/types.gen.ts`
- * (`pnpm gen:api`, held by `gen:api --check`), and `PROVENANCE_RANK` is declared
- * as `Record<Provenance, number>` over it, so `pnpm typecheck` holds the rank's
- * keys to the union. The command keeps the name it had while it also held the
- * hand-kept browser types, the AnswerPlan's first among them, to models.py field
- * for field; those pairs retired with the hand-kept file at alpha 2.2 E.15.
+ * The browser's union is generated from models.py into `src/api/types.gen.ts` (`pnpm
+ * gen:api`, held by `gen:api --check`), and `PROVENANCE_RANK` is declared as
+ * `Record<Provenance, number>` over it, so `pnpm typecheck` holds the rank's keys to
+ * the union. The command keeps the name it had while it also held the hand-kept browser
+ * types, the AnswerPlan's first among them, to models.py field for field; those pairs
+ * retired with the hand-saved file at alpha 2.2 E.15.
  *
  * Text-level and pure Node: verify runs it with no Python toolchain and no
  * service, so it reads the two declarations from the files as text.

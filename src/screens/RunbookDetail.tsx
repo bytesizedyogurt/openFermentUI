@@ -60,10 +60,9 @@ import {
 } from '@/components/ui';
 
 /**
- * A stage `value` is free text on purpose: a stage may answer with a titre, a
- * cost figure or a count, and free text holds each of them. This spots a value
- * written as a vocabulary id, so the page marks it as a term no vocabulary of
- * this build carries.
+ * A stage `value` is free text on purpose: a stage may answer with a titre, a cost figure or a count, and free
+ * text has each of them. This spots a value written as a vocabulary id, so the page marks it as a term no
+ * vocabulary of this build carries.
  */
 function looksLikeVocabularyId(value: string): boolean {
   return /^[a-z]+(-[a-z]+)+$/.test(value);

@@ -6,8 +6,8 @@ against its plant's parameters and kept, one per plant, configuration and values
 cannot take; running it is an engine run whose basis names each value's author and which is `assumed`; a refused
 run is saved with the scenario as a receipt; the Proforma screens' scenarios in the same table stay theirs. What
 became of a scenario's run is said at every moment (`run_state`): none kept, under way, done, refused or failed
-in words, from that scenario's own runs in that project only; a scenario made again as its run ends keeps the
-run.
+with a message, from that scenario's own runs in that project only; a scenario made again as its run ends keeps
+the run.
 """
 from __future__ import annotations
 
@@ -165,8 +165,8 @@ def test_the_routes_make_read_run_and_refuse(worker):
 
 def test_a_kept_value_its_plant_no_longer_reads_is_refused_in_words_at_the_route_and_the_tool(worker, monkeypatch):
     """A saved scenario whose value the plant's parameters refuse before anything runs (a key the plant no longer
-    reads, as a package change would leave one) is a 422 in words at its run route and the tool's refusal with a
-    message, and nothing is kept (docs/api/studies.md)."""
+    reads, as a package change would leave one) is a 422 with a message at its run route and the tool's refusal
+    with a message, and nothing is kept (docs/api/studies.md)."""
     from openferment_core import tools
     from test_library import SUGARCANE_PARAMETERS
 
@@ -350,7 +350,7 @@ def test_one_scenario_in_two_projects_has_a_run_state_in_each(worker, state, mon
 
 def test_a_scenario_the_project_does_not_hold_has_no_run_state(worker, state):
     answer = TestClient(app).get("/api/studies/scenarios/ssc-000000000000/run-state")
-    assert answer.status_code == 404 and answer.json()["detail"] == "the project holds no scenario ssc-000000000000"
+    assert answer.status_code == 404 and answer.json()["detail"] == "this project has no scenario ssc-000000000000"
 
 
 def test_a_scenario_made_again_while_its_run_is_under_way_keeps_its_new_title_and_the_run(worker, state, monkeypatch):

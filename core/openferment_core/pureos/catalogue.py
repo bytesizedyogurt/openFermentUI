@@ -1100,9 +1100,9 @@ _SPECS_LOCK = threading.Lock()
 
 
 def worker_specs(type_id: str) -> dict[str, Any]:
-    """The class's parameters, defaults, choices and refusals as BioSTEAM
-    gives them, from the worker's `catalogue_specs`, kept for this process's
-    life (the installed library's, which does not change under it)."""
+    """The class's parameters, defaults, choices and refusals as BioSTEAM gives them, from
+    the worker's `catalogue_specs`, saved for this process's life (the installed
+    library's, which does not change under it)."""
     from .. import proforma
 
     entry(type_id)

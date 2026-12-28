@@ -1,6 +1,6 @@
 /**
- * What a project keeps of its pages, on the browser's side (alpha 2.0, stage 2; src/lib/projectState.ts): the writes a
- * change makes, the outbox they wait in, the rows laid over a load, and a flush that drops a refusal and keeps
+ * What a project stores of its pages, on the browser's side (alpha 2.0, stage 2; src/lib/projectState.ts): the writes
+ * a change makes, the outbox they wait in, the rows laid over a load, and a flush that drops a refusal and keeps
  * everything from the first write the service did not answer; and the overlay a project's pages load
  * (src/lib/intake.ts), where a service that answers and refuses is running and says why, and a candidate it brings
  * enters the store as a record when the ontology names its field (src/lib/review.ts, `recordOf`); the configurations a
@@ -10,7 +10,7 @@
  * service's words (src/lib/http.ts), a refusal of a request's own fields among them, and an answer lost on the way,
  * which the service's health tells from a service that is down; and the unit each person's change is sent in
  * (src/lib/params.ts, `inputsOf`), a panel that shows part of its scope among them, a deposition's reading sent as the
- * reading it names, in its own value and unit where its row stores them, and a change kept with no origin sent as a
+ * reading it names, in its own value and unit where its row stores them, and a change saved with no origin sent as a
  * person's assumption; the bench's readings as the service's lookup reads them (src/engine/readings.ts: a correction,
  * the numbers that wait to be read back, a series); a train's changes named by their place (src/lib/pureos.ts,
  * `trainInputs`), a Proforma scenario's run carrying its changes as typed inputs (src/lib/proforma.ts, `runBody`) and
@@ -19,9 +19,9 @@
  * (`modellerQuestions`), the Proforma assumptions an older build reads holding a person's values alone (src/store.ts,
  * `assumptionOfOverride`), a scenario card's counts (`inputCounts`, an input the vessel design binds apart from a
  * chosen fit), the reference run a plant's page reads in its default configuration (`referenceRunOf`) and the runs
- * kept from the retired reference entries it lists (`keptRunsOf`), and a run's grid read where it holds a dimension at
+ * saved from the retired reference entries it lists (`keptRunsOf`), and a run's grid read where it has a dimension at
  * one value (src/engine/interp.ts); and the runbooks a page makes (src/store.ts): a draft's predictions and measures
- * kept as the service wrote them, the lock taken over them, and a runbook adopted, revised or promoted on the page
+ * saved as the service wrote them, the lock taken over them, and a runbook adopted, revised or promoted on the page
  * among the rows the page sends; and the words every screen, component and module shows, which put a project's rows
  * with the service and keep in this browser its preferences and the writes that wait for the service (ADR-014); and a
  * reader's link to a record, which moves the page once, to the record's words, and brings its rail row into view
@@ -29,13 +29,13 @@
  * paper's value with the correction alongside it on the review card and in Intake, its trail rebuilt from the
  * service's decision on a reload, and a correction with no reviewer name, refused with a message with nothing kept
  * (src/lib/review.ts `publishedOf`; src/store.ts `editRecord`); and the fits fermOS → Forecast offers after a reload,
- * the project's kept fits read from the service alongside the session's (src/lib/fermos.ts `keptFits`, `forecastFits`;
- * src/screens/FermOSForecast.tsx); and the pins and views kept from a flowsheet's sheet, each told apart by the place
- * it was read in and opened there again, on a canvas of another size and on a run that holds no such loop among them,
- * its save staying with its project (src/workspace/keepPin.ts, src/workspace/camera.ts), the tags of an answer that
- * point at it (src/lib/tags.ts), and a question asked from any surface as one turn, with what it points at
- * (src/lib/askPostdoc.ts); and the scale stage, whose views hand over in turn both ways and give the sheet back as it
- * was left (src/workspace/scale), with the context records a person keeps (src/lib/contexts.ts); and a draft over a
+ * the project's saved fits read from the service alongside the session's (src/lib/fermos.ts `keptFits`,
+ * `forecastFits`; src/screens/FermOSForecast.tsx); and the pins and views saved from a flowsheet's sheet, each told
+ * apart by the place it was read in and opened there again, on a canvas of another size and on a run that has no such
+ * loop among them, its save staying with its project (src/workspace/keepPin.ts, src/workspace/camera.ts), the tags of
+ * an answer that point at it (src/lib/tags.ts), and a question asked from any surface as one turn, with what it points
+ * at (src/lib/askPostdoc.ts); and the scale stage, whose views hand over in turn both ways and give the sheet back as
+ * it was left (src/workspace/scale), with the context records a person keeps (src/lib/contexts.ts); and a draft over a
  * run, the one run it asks for, what became of that run whatever happens to its answer, and what two runs say against
  * each other (src/workspace/state.ts, src/workspace/compare.ts). Run by `pnpm check:state`, offline: the service is a
  * stand-in for `fetch`. A fixture of a shape the service's models define is a whole value of its generated type
@@ -346,7 +346,7 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
       ids(folded!) === '["dep-t@1","dep-u@3","dep-t2@4"]', ids(folded!));
     check('a page with nothing stored lays in what a parting tab left', ids(foldParting(null, [partingOf(lastOfT, tabT)])!) === '["dep-t@1","dep-t2@4"]');
     check('a snapshot no tab left anything beside stays as it is', foldParting(main, []) === main);
-    // A closed tab's choice of reviewer and of the person acted as stands only when its record is the later.
+    // A closed tab's choice of reviewer and of the person acted as is only when its record is the later.
     const owingOf = (_: string[]): GuildOwed =>
       ({ ledger: { version: 1, people: [], evidence: [], policy: {} } as unknown as Guild, pending: [], withdrawals: [], actingId: null });
     const closedEarly = { ...snap([fromT]), savedAt: at(1), reviewerName: 'Ada',
@@ -419,7 +419,7 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
       (settled.guildOwed?.p?.ledger.people[0] as unknown as { title: string })?.title === 'later', JSON.stringify(settled.guildOwed?.p?.ledger.people));
   }
   {
-    // A page that took two tabs' writes of one row and writes the row again replaces the one its view stood on.
+    // A page that took two tabs' writes of one row and writes the row again replaces the one its view was based on.
     const row = (n: number): OutboxEntry => ({ project: 'p', kind: 'scenarios', id: 'sc-1', value: n, by: 'Ada', at: at(n) });
     const queuedTwice = enqueue([row(1), row(3)], [row(5)]);
     check('a new write of a row replaces the row’s last queued write, and another tab’s earlier write of it stays',
@@ -515,8 +515,8 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
 
 // ── a scope's overrides from two pages (bug hunt H7-04) ───────────────
 // Two tabs on one Proforma scenario's panel, each from the scope as it loaded. A write of a scope's overrides names
-// the rows the page's view stood on (`base`), so the service lays it on what it keeps key by key and another page's
-// key stays (project_state.py `_merged`); the page takes the scope back as the service answered it.
+// the rows the page's view was based on (`base`), so the service lays it on what it keeps key by key and another
+// page's key stays (project_state.py `_merged`); the page takes the scope back as the service answered it.
 {
   const scope = 'proforma:sc-h704';
   const a = anOverride(scope, 'titre', 5.678);
@@ -1045,7 +1045,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       !('ref' in (sentTyped.quantity.origin ?? {})),
     JSON.stringify([sentReading, sentTyped]),
   );
-  // The service serves a change as the page kept it, so a change kept before the page wrote its origin comes back
+  // The service serves a change as the page kept it, so a change saved before the page wrote its origin comes back
   // with none, and the generated type names an origin on every change.
   const keptBefore = { scope: 'a-scope', key: 'x0', value: 1, by: 'Ada', at: AT } as Override;
   const [sentKept] = inputsOf([keptBefore], scope);
@@ -1073,7 +1073,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 {
   const entry = (id: string, value: number, confirmed = false) =>
     ({ id, measureId: 'm-1', stepId: 'readings', at: '2026-11-03T09:00:00Z', value, unit: 'placeholder-unit', raw: `came in at ${value}`, confirmed });
-  // "came in at 3", fixed to 2 at the bench: the correction appended, the 3 kept with its words.
+  // "came in at 3", fixed to 2 at the bench: the correction appended, the 3 saved with its words.
   const first = entry('de-1', 3);
   const fixed = correctionOf(first, 'de-2', 2, '2026-11-03T11:30:00Z');
   const bench = aDeposition('dep-1', { entries: [first, fixed], sampleTimes: {} });
@@ -1287,7 +1287,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a plant’s reference run is its run in the default configuration', referenceRunOf('placeholder-plant', runs, 'S1')?.id === 'run-S1');
   check('and a plant that takes none is found with none', referenceRunOf('other', runs)?.id === 'run-null' && referenceRunOf('placeholder-plant', runs) === null);
 
-  // The runs kept from the retired reference entries map to the library plant each entry built.
+  // The runs saved from the retired reference entries map to the library plant each entry built.
   const art = (tool: string, flowsheet?: string): Artifact => ({
     id: `${tool}-${flowsheet ?? ''}`, tool, toolVersion: '', output: {}, outputHash: '', provenance: 'assumed', createdAt: AT,
     durationMs: 0, seed: null,
@@ -1398,7 +1398,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   // The header's status chip, the page's first chip that has an icon alongside its words.
   const heading = (html: string) =>
     (html.match(/class="chip inline-flex items-center gap-1\.5"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? '').replace(/<[^>]+>/g, '');
-  // The board's tabs read the address, so its render stands on an address of the board's own.
+  // The board's tabs read the address, so its render is based on an address of the board's own.
   const columns = () => {
     const g = globalThis as { window?: unknown };
     g.window = { location: { hash: '#/runbooks' } };
@@ -1512,8 +1512,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 // runbooks and their locks, scenarios, trains, overrides and fits, its ledger, records and decisions, catalogues and
 // protocols. This browser stores its preferences and the writes the service has not yet acknowledged
 // (src/lib/durable.ts). The words a person reads say so: a sentence that keeps something in this browser names a
-// write that waits for the service or a preference, a browser owns no row, and a session holds what it loaded and
-// what lives on only the page (a run at the bench, an export, a proposal, an undo). A sentence here is a string or a
+// write that waits for the service or a preference, a browser owns no row, and a session has what it loaded and what
+// lives on only the page (a run at the bench, an export, a proposal, an undo). A sentence here is a string or a
 // template, a JSX attribute's words, or one JSX element's text with the strings of its expressions; the words of
 // comments are the code's own.
 
@@ -1593,8 +1593,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
   /**
    * A browser shown where a person's name stands: a row's maker drawn as `x || 'this browser'` (or `??`) on a screen.
-   * The service's own word for a row kept with no reviewer name set (project_state.UNNAMED, src/store.ts `decidedBy`)
-   * is a value it reads, and a screen names such a row's maker as nobody named.
+   * The service's own word for a row saved with no reviewer name set (project_state.UNNAMED, src/store.ts
+   * `decidedBy`) is a value it reads, and a screen names such a row's maker as nobody named.
    */
   const browserNamed = (path: string): number[] => {
     const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -1893,7 +1893,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       JSON.stringify({ column: columnReads, published: at('Value (as published)'), corrected: at('Corrected value') }),
     );
 
-    // An edit with no reviewer name is refused with a message, whether the service answers or not, and keeps nothing.
+    // An edit with no reviewer name is refused with a message, whether the service answers or not, and saves nothing.
     for (const serviceUp of [true, false]) {
       useStore.setState({ ...fresh, reviewer: '', serviceUp });
       useStore.getState().applyOverlay({ ...overlay, records: {} });
@@ -2149,7 +2149,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 // The service is plain HTTP/1.1, and a browser keeps six connections to one address across all its tabs; an open
 // stream has one for as long as it is open. A tab had a stream per reader (the store's jobs and Home's trace cards)
 // and kept them while hidden, so a few tabs filled the pool and every request of every tab waited with no word (round
-// 2's check of the jobs fix). A page now holds one stream a project, shared by its readers, and none while hidden;
+// 2's check of the jobs fix). A page now has one stream a project, shared by its readers, and none while hidden;
 // shown again, it opens from the last event it read.
 {
   type Heard = (m: { data: string }) => void;
@@ -2547,7 +2547,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     const none = [await opened({ ...ofLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray];
     check('and of the loop’s own load it reads and holds nothing', none[0] === JSON.stringify(['rec-k3', null, 'duty', null, null]) && !!none[1]?.includes('so there is nothing of it to read here') && H() === null && !asked.some((u) => u.includes('/trace')), none.join(' '));
 
-    // Two ends and two runs, kept on the loop.
+    // Two ends and two runs, saved on the loop.
     at('k1', { area: null, loop: 'water' }, duty);
     W().setTool('probe');
     await W().probeTo('unit:E2');
@@ -2618,7 +2618,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     await comparing;
     check('a unit picked while a comparison is on its way stays picked', W().compare?.other.recordId === 'rec-k6' && W().sel === 'unit:E2' && W().value === null, stood());
 
-    // Kept by somebody who has yet to give a name: asked at the press, and what is kept is what stood there then.
+    // Saved by somebody who has yet to give a name: asked at the press, and what is kept is what stood there then.
     await W().exitCompare();
     const { askName, useAsking } = await import('../src/lib/askName');
     useStore.setState({ pins: [], reviewer: '', guildHydrated: true, toasts: [] });
@@ -2761,8 +2761,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
 // ── the scale stage ────────────────────────────────────────────────────
 //
-// The views stand on one line of metres. A hand that magnifies goes through each of them in turn, comes back through the
-// same ones, and never flickers between two where they meet; the way home is the sheet exactly as it was left.
+// The views are based on one line of metres. A hand that magnifies goes through each of them in turn, comes back through
+// the same ones, and never flickers between two where they meet; the way home is the sheet exactly as it was left.
 {
   const scale = await import('../src/workspace/scale/ladder');
   type Ladder = import('../src/lib/scales').ScaleLadder;
@@ -3051,7 +3051,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   }
 }
 {
-  // What a person keeps of the plant's surroundings goes to the project the way a pin does.
+  // What a person stores of the plant's surroundings goes to the project the way a pin does.
   const { draftProblems, emptyDraft, recordOf: contextRecordOf } = await import('../src/lib/contexts');
   const { readNumber } = await import('../src/lib/numbers');
   const S = () => useStore.getState();
@@ -3920,7 +3920,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a sum over a share is put in whole', putIn('(94,417,469 + 45,026,084) / 0.9 kJ/hr', 'plant') === '(26.23 + 12.51) / 0.9 MW', putIn('(94,417,469 + 45,026,084) / 0.9 kJ/hr', 'plant'));
   check('a column of amounts stands in one unit at the same places', col.unit === 'MW' && [19.87, 5.71, 75.748].map((n) => col.write(n * MW)).join() === '19.87,5.71,75.75' && column([1.31 * MW], 'kJ/hr', 'plant', 75 * MW).write(-1.31 * MW, true) === '−1.310' && column([1.31 * MW], 'kJ/hr', 'plant', 75 * MW).write(0, true) === '0.000');
 
-  // The words of a loop keep their size in a small window, and none stands on another.
+  // The words of a loop keep their size in a small window, and none is based on another.
   const seven = run({ water: ['E1', 'E2', 'E3', 'E10', 'P1'].map((id, i) => user(id, -3 - i)).concat(user('B1', -8.5, { counted: false, share: null })) });
   const eight = run({ water: ['E1', 'E2', 'E3', 'E10', 'P1'].map((id, i) => user(id, i ? -3 - i + (i === 2 ? 1.5 : 0) : -4.5)).concat(user('B1', -8.5, { counted: false, share: null })) });
   const crowd: string[] = [];
@@ -3953,7 +3953,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('two runs solved with one input apart are read as that input’s effect', twice.list.length === 0 && /One input differs/.test(twice.clear ?? ''), JSON.stringify(twice));
 
   // On the plant, heat is told by the way it goes: a column takes steam and gives to water at once, an exchanger between
-  // two streams reaches no utility, and what moved between two runs stands on its unit first.
+  // two streams reaches no utility, and what moved between two runs is based on its unit first.
   const { heatIn, waysOf } = await import('../src/workspace/heat');
   const { crowded, endDiffers, overUnit } = await import('../src/workspace/place');
   const { differences } = await import('../src/workspace/cards');
@@ -4122,7 +4122,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 }
 
 {
-  // From far off, tags and readings take turns: none stands on another, and the unit in hand keeps its own.
+  // From far off, tags and readings take turns: none is based on another, and the unit in hand keeps its own.
   const { crowded } = await import('../src/workspace/place');
   type Q = Parameters<typeof crowded>;
   const unit = (id: string, x: number) => ({ id, ref: `unit:${id}`, kind: 'unit', label: id, unit: { id }, box: { x, y: 0, w: 40, h: 40 }, body: { x, y: 0, w: 40, h: 40 } });
@@ -4181,8 +4181,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a statement of how a unit stood is about the unit and says when', !stood.length && facts.some(([, f]) => f.state), bad(stood));
   const many = each((s) => (s.facts.length < 6 || s.facts.length > 12 || new Set(s.facts.map((f) => f.key)).size !== s.facts.length || !['feedstock', 'route'].every((k) => s.facts.some((f) => f.key === k)) ? [s.facts.length] : []));
   check('a site has six to twelve statements, each under a key of its own, its feedstock and its route among them', !many.length, bad(many));
-  // Where things come from and go to (ADR-023): each depends on a statement, and each dot stands where the ground has
-  // its name.
+  // Where things come from and go to (ADR-023): each depends on a statement, and each dot is where the ground has its
+  // name.
   const reaches = each((s) => s.reach);
   const [baseWorld, ...baseParts] = ['world', 'region-a', 'region-b', 'region-c', 'region-d'].map((n) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'atlas', 'base', `${n}.json`), 'utf8')) as { words: [string, string, number, number, ...unknown[]][] });
   const harbours = (JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'atlas', 'base', 'ports.json'), 'utf8')) as { ports: [string, number, number][] }).ports;
@@ -4305,7 +4305,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   );
   check('a position is said with its half of the globe', positionWords({ latitude: -21.34, longitude: 149.2 }) === '21.3400° S, 149.2000° E', positionWords({ latitude: -21.34, longitude: 149.2 }));
 
-  // The question is asked once at a time, a name this browser holds answers it, and a page with nothing to ask with keeps nothing.
+  // The question is asked once at a time, a name this browser holds answers it, and a page with nothing to ask with
+  // saves nothing.
   const was = useStore.getState().reviewer;
   useStore.setState({ reviewer: '', guildHydrated: true });
   useAsking.setState({ mounted: false, answer: null });

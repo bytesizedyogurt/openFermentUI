@@ -44,7 +44,7 @@ export interface Camera {
   of?: string;
   /** Where the person had it before a panel that opened pushed it aside, while nobody has moved it since. */
   from?: { x: number; y: number; k: number };
-  /** On the camera of a pin opened again, until the canvas has taken it: the part of the drawing it showed, null where the pin was kept before that was. */
+  /** On the camera of a pin opened again, until the canvas has taken it: the part of the drawing it showed, null where the pin was saved before that was. */
   box?: Box | null;
 }
 export type Tool = 'pick' | 'pan' | 'probe' | 'region';
@@ -65,7 +65,7 @@ export interface View {
   probe: { a: string; b: string } | null;
   /** Whether the panel stood alongside it. */
   panel: boolean;
-  /** How to get back to it when it stands on another record or in a comparison (held.ts). */
+  /** How to get back to it when it is based on another record or in a comparison (held.ts). */
   go?: () => void;
 }
 
@@ -108,7 +108,7 @@ export interface Draft {
   kind?: ProblemKind | null;
   /** An earlier page's word for a refusal that was a lost answer; `keptDrafts` reads it, and nothing writes it. */
   cut?: boolean;
-  /** Kept as soon as the service names it: what became of the run is asked by it, after a reload too. */
+  /** Saved as soon as the service names it: what became of the run is asked by it, after a reload too. */
   scenarioId: string | null;
   resultRunId: string | null;
   /** When its run was asked for, which tells one ask from the next. */
@@ -211,7 +211,7 @@ export interface SheetState extends Kept {
   /** Refs traced on the way to the open value, the first one first. */
   trail: string[];
   probing: Probing | null;
-  /** Which of a probe's paths stands on the sheet. */
+  /** Which of a probe's paths is based on the sheet. */
   pathShown: number;
   walk: Walk | null;
   compare: Comparison | null;
@@ -326,10 +326,10 @@ function store(key: string, value: unknown) {
     const body = JSON.stringify(value);
     if (body !== localStorage.getItem(key)) localStorage.setItem(key, body);
   } catch {
-    /* a full or closed store keeps nothing, and the page works without it */
+    /* a full or closed store saves nothing, and the page works without it */
   }
 }
-/** The drafts this browser keeps of a project. One an earlier page kept as cut off is a run asked for whose end is still to be found. */
+/** The drafts this browser stores of a project. One an earlier page saved as cut off is a run asked for whose end is still to be found. */
 const keptDrafts = (project: string): Record<string, Draft> =>
   Object.fromEntries(Object.entries(stored<Record<string, Draft>>(draftsKey(project))).map(([k, d]) => [k, d!.status === 'refused' && d!.cut ? { ...d!, ...NO_PROBLEM, status: 'running' as const, cut: false } : d!]));
 function readKept(project: string): Kept {
@@ -401,7 +401,7 @@ const NAMED_MS = 300_000;
 /** How often the service has to say that it has no run of the draft before it is believed: with the run's own answer lost, and with it out still. */
 const HEARD = { lost: 2, out: 5 };
 const after = (ms: number) => new Promise<undefined>((go) => setTimeout(go, ms));
-/** A page on its way out has its calls cut off, which says nothing of the service: the next page looks for the run. */
+/** A page on its way out has its calls cut off, which says nothing about the service: the next page looks for the run. */
 let leaving = false;
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', () => {
@@ -468,7 +468,7 @@ export const useSheet = create<SheetState>((set, get) => {
     if (!sheet) return;
     const mine = (traceCall = new AbortController());
     set((s) => ({ value: ref, trail, tracing: ref, traceProblem: null, trace: s.trace?.ref === ref ? s.trace : null, probing: null, walk: null, sideOpen: s.sideOpen || !putBack, ...(putBack ? {} : { reviewing: false }), sel: targetOf(ref) }));
-    // An answer is taken while its own question still stands on its own record.
+    // An answer is taken while its own question still is based on its own record.
     const put = (patch: Partial<SheetState>) => {
       const s = get();
       if (!mine.signal.aborted && s.value === ref && s.sheet?.recordId === sheet.recordId) set({ tracing: null, ...patch });
@@ -546,7 +546,7 @@ export const useSheet = create<SheetState>((set, get) => {
       const words = e instanceof ServiceDown ? `${down === 'silent' ? SILENT : e.message} ${e.remedy}` : say(e);
       // The scenario was refused, or the service could not make it, or this page could not.
       if (!sid && down !== 'silent' && down !== 'lost') return { state: e instanceof ServiceRefused && e.status < 500 ? 'refused' : e instanceof ServiceRefused || down ? 'failed' : 'note', words };
-      // A project that holds no such scenario keeps no run of it.
+      // A project that has no such scenario has no run of it.
       if (e instanceof ServiceRefused && e.status === 404 && e.message.includes(sid!)) return { state: 'none' };
       // While the run's own answer may still come, one look that went unanswered is no news of it.
       if (!leaving && (down === 'silent' || !reply)) put(down === 'silent' ? { problem: words, kind: 'unreachable' } : { problem: down === 'lost' ? LOST : words, kind: 'unknown' });
@@ -589,7 +589,7 @@ export const useSheet = create<SheetState>((set, get) => {
           ending = unheard(e, d.scenarioId);
           pause = Math.min(pause * 1.5, PAUSE_MS);
         }
-        // A saved run is believed at once, and an ending with none kept once the run's own answer is lost: until then it
+        // A saved run is believed at once, and an ending with none saved once the run's own answer is lost: until then it
         // may be an earlier ask's. That there is no run at all is heard more than once, since the ask may still be on its
         // way.
         none = ending?.state === 'none' ? none + 1 : 0;
@@ -1187,7 +1187,7 @@ export const draftTitle = (changes: Change[], units: Units = 'plant') =>
 
 export const draftOf = (s: SheetState): Draft | null => (s.sheet?.runId && s.drafts[s.sheet.runId]) || null;
 
-/** How the wait for a run ends: as the service says of it (`scenarioRunState`), or with a remark of this page's own. */
+/** How the wait for a run ends: as the service says about it (`scenarioRunState`), or with a remark of this page's own. */
 interface Ending {
   state: Exclude<ScenarioRunRead['state'], 'running'> | 'note';
   runId?: string | null;
@@ -1227,7 +1227,7 @@ async function scenarioOf(project: string, d: Draft, { by, sheet, ...held }: Pre
   return { title: d.title.trim() || draftTitle(d.changes), plant: sheet.plant!, configuration: sheet.configuration, values, note, by };
 }
 
-/** Where the run on the sheet stands on the way to an alternative. `fixed`: a record with no model to run. */
+/** Where the run on the sheet is based on the way to an alternative. `fixed`: a record with no model to run. */
 export type Stage = 'none' | 'fixed' | 'draft' | 'running' | 'refused' | 'done' | 'compare';
 export function stageOf(s: SheetState): Stage {
   if (s.compare) return 'compare';

@@ -14,11 +14,11 @@
 // Builder (/pureos/build/:trainId) opens it with the reasons alongside each unit,
 // every parameter at its library default or waiting.
 //
-// The products offered are the ones fermOS and geneOS have words for
-// (lib/geneos.ts's PRODUCT_WORDS) and then the products on file; the hosts are the
-// strains on file; the inlet is none (typed in the Builder) or a saved simulation's
-// harvest. The products and the strains on file are the project's catalogue entries
-// (lib/catalogues.ts), kept on the Catalogues screen. The service refuses what does
+// The products offered are the ones fermOS and geneOS have words for (lib/geneos.ts's
+// PRODUCT_WORDS) and then the products on file; the hosts are the strains on file;
+// the inlet is none (typed in the Builder) or a saved simulation's harvest. The
+// products and the strains on file are the project's catalogue entries
+// (lib/catalogues.ts), saved on the Catalogues screen. The service refuses what does
 // not fit, with the reason.
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/store';

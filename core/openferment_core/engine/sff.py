@@ -483,7 +483,7 @@ async def _document(project_id: str, record_id: str) -> str | None:
 
 
 def get(record_id: str, *, project_id: str) -> SFFFlowsheet:
-    # PostgreSQL's text holds no NUL, so no record has an id with one.
+    # PostgreSQL's text has no NUL, so no record has an id with one.
     found = db.run(_get(project_id, record_id)) if "\0" not in record_id else None
     if found is None:
         raise FlowsheetNotFound(f"this project has no flowsheet {record_id}")
@@ -504,10 +504,10 @@ def document(record_id: str, *, project_id: str) -> str:
 
 
 def import_sff(data: bytes, filename: str, *, project_id: str, by: str) -> SFFFlowsheet:
-    """An SFF file kept in the project: read, checked by the toolkit in the worker
+    """An SFF file saved in the project: read, checked by the toolkit in the worker
     (validated and scored; a file that fails validation is saved with its findings),
     drawn, and stored. Its origin is `library` when its hash is one of the reference
-    flowsheets', else `imported`. The same file kept again is the record already held."""
+    flowsheets', else `imported`. The same file saved again is the record already held."""
     name = filename or "the file"
     return _imported(data, parsed(data, name), project_id=project_id, by=by, source=f"the file {name}, imported",
                      title=Path(name).stem)
@@ -515,7 +515,7 @@ def import_sff(data: bytes, filename: str, *, project_id: str, by: str) -> SFFFl
 
 def import_url(url: str, data: bytes, *, project_id: str, by: str, served: str | None = None,
                kind: str = "") -> SFFFlowsheet:
-    """An SFF file fetched from the https address a person named, kept as an uploaded file
+    """An SFF file fetched from the https address a person named, saved as an uploaded file
     is (`import_sff`): read, checked by the toolkit in the worker, drawn and stored, its
     hash kept. The interface fetches `data` the way Intake fetches a document
     (literature/collectors.py `fetch_file`): `url` is the address named, `served` the
@@ -523,8 +523,8 @@ def import_url(url: str, data: bytes, *, project_id: str, by: str, served: str |
     The record's source names the address, its `url` holds the address named, and its
     origin is `imported`, or `library` when the file hashes as a reference flowsheet,
     whose source is the reference flowsheet's words followed by the address it was
-    fetched from. The same file kept again is the record already held, whichever address
-    served it."""
+    fetched from. The same file saved again is the record already held, whichever
+    address served it."""
     name = f"the file at {url}"
     try:
         found = parsed(data, name)
@@ -557,7 +557,7 @@ def _served_as(kind: str) -> str:
 
 def _imported(data: bytes, found: tuple[str, dict[str, Any]], *, project_id: str, by: str, source: str, title: str,
               url: str | None = None, fetched: str = "") -> SFFFlowsheet:
-    """A file a person brought, read (`found`, from `parsed`), kept as its record: the one
+    """A file a person brought, read (`found`, from `parsed`), saved as its record: the one
     already held when the project has the same file, else checked by the toolkit in the
     worker, drawn and stored. `source` and `title` (the fallback when the file names no
     title, the record's id when empty) say where an imported file came from; a reference
@@ -589,8 +589,8 @@ def _imported(data: bytes, found: tuple[str, dict[str, Any]], *, project_id: str
 
 
 def import_library(file_id: str, *, project_id: str, by: str, get: Callable[[str], bytes] = download) -> SFFFlowsheet:
-    """A reference flowsheet fetched (or found here), checked and kept in the
-    project, with origin `library`."""
+    """A reference flowsheet fetched (or found here), checked and saved in the project,
+    with origin `library`."""
     f = manifest().file(file_id)
     if f is manifest().registry:
         raise SFFRefused(f"{file_id} is the toolkit's model registry, not a flowsheet")
@@ -599,7 +599,7 @@ def import_library(file_id: str, *, project_id: str, by: str, get: Callable[[str
 
 
 def library_flowsheet(file_id: str, *, get: Callable[[str], bytes] = download) -> SFFFlowsheet:
-    """One reference flowsheet loaded as a record with origin `library`, kept in no
+    """One reference flowsheet loaded as a record with origin `library`, saved in no
     project: fetched and checked here, its verdict kept alongside it."""
     m = manifest()
     f = m.file(file_id)
@@ -616,7 +616,7 @@ def library_flowsheet(file_id: str, *, get: Callable[[str], bytes] = download) -
 def export(plant: dict[str, Any], *, project_id: str, run_artifact_id: str, by: str,
            title: str | None = None, call: Callable[[str, dict[str, Any]], Any] | None = None) -> SFFFlowsheet:
     """A run's base case written as an SFF file by the toolkit in the worker, checked
-    there, drawn and kept with origin `run`. `plant` is what the worker builds the base
+    there, drawn and saved with origin `run`. `plant` is what the worker builds the base
     case from: the shelf flowsheet's id and, for a flowsheet run case by case, its base
     values (and a structured flowsheet's structure); or a pureOS train, `train` the
     train_run request its run's basis gives, with `trainId` and `title`, its name
@@ -652,7 +652,7 @@ def keep_run_file(data: bytes, *, project_id: str, run_artifact_id: str, source:
                   by: str) -> SFFFlowsheet:
     """An SFF file an engine wrote for one of its runs (docs/api/engines.md, The SFF file):
     checked by the toolkit in the worker (validated and scored; a file that fails
-    validation is saved with its findings), drawn, and kept as the record `run-<id>`
+    validation is saved with its findings), drawn, and saved as the record `run-<id>`
     with origin `run`."""
     text, doc = parsed(data, f"the file run {run_artifact_id} wrote")
     with tempfile.TemporaryDirectory(prefix="openferment-sff-") as tmp:

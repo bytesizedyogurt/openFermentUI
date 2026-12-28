@@ -346,7 +346,7 @@ async def _kept(project_id: str) -> list[dict[str, Any]]:
 
 def contexts_of(project_id: str) -> list[ContextRecord]:
     """The project's context records, as people kept them. One that does not read is named where the project's rows are
-    loaded (`GET /api/state`, `refused`), and stands on no ladder."""
+    loaded (`GET /api/state`, `refused`), and is based on no ladder."""
     out = []
     for body in db.run(_kept(project_id)):
         try:
@@ -549,8 +549,8 @@ UNTESTED = "It states no heat treatment and no test of a sample."
 
 
 def _material_stops(out: _Ladder, uid: str, sizes: Sizes, before: str) -> None:
-    """The material the record names, then a typical arrangement of its atoms where a verified reference holds one. A
-    wall names its own metal, so the name takes its own view only where the path has no wall or ends there."""
+    """The material the record names, then a typical arrangement of its atoms where a verified reference has one. A wall
+    names its own metal, so the name takes its own view only where the path has no wall or ends there."""
     names = list(dict.fromkeys(m.name for m in sizes.materials))
     main = sizes.data.material.value if sizes.data.material else names[0]
     found = crystal_of(main)
@@ -756,7 +756,7 @@ def _calculation(out: _Ladder, ref: str) -> None:
 
 
 def _inward(out: _Ladder, at: Resolved | None) -> None:
-    """The three inward paths, for the unit, stream or value a focus stands on."""
+    """The three inward paths, for the unit, stream or value a focus is based on."""
     read = out.read
     unit: str | None = None
     stream: str | None = None

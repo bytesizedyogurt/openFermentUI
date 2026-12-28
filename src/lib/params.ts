@@ -38,10 +38,10 @@ export type ParameterSpec = S['ParameterSpec'];
 /** A parameter's value in one scope, with where it came from. */
 export type ParameterValue = S['ParameterValue'];
 /**
- * A person's change to one parameter of one scope, kept in the project's rows and sent with every request the scope
- * makes. The service serves a row as the page kept it, so a row kept before `origin` was written carries none, and it
- * reads as a person's assumption here as on the service (`inputsOf`). A deposition's reading a person chose holds the
- * reading's own value and `unit`; every other change holds its value in its parameter's unit and names none.
+ * A person's change to one parameter of one scope, saved in the project's rows and sent with every request the scope
+ * makes. The service serves a row as the page kept it, so a row saved before `origin` was written carries none, and
+ * it reads as a person's assumption here as on the service (`inputsOf`). A deposition's reading a person chose holds
+ * the reading's own value and `unit`; every other change has its value in its parameter's unit and names none.
  */
 export type Override = S['Override'];
 /** `GET /api/params/{scope}`: a scope's specs with their current values. */
@@ -159,7 +159,7 @@ type ReadingsListed = { readings: { ref: string }[] | null; problem: string | nu
 /**
  * Whether the reading a row is set to has left the readings the service lists for its unit: true only when the
  * service answered with a listing that names it nowhere. A listing still asked for, or one the service could not
- * give, says nothing of the reading, and the row then shows only the service's words (alpha 2.2 E.debts).
+ * give, says nothing about the reading, and the row then shows only the service's words (alpha 2.2 E.debts).
  */
 export function readingLeftTheList(reading: Pick<Override, 'origin' | 'ref'> | null, listed: ReadingsListed | null): boolean {
   if (!reading || reading.origin !== 'measurement' || !listed || listed.problem !== null || listed.readings === null) return false;

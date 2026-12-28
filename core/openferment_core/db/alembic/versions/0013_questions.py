@@ -5,7 +5,7 @@ Revises: 0012
 Create Date: 2026-12-27
 
 A question names the figure it is alongside and holds the person's own words (ADR-024).
-Each is a row of `questions`, kept whole by its id, as the page sends it. No run reads
+Each is a row of `questions`, saved whole by its id, as the page sends it. No run reads
 one.
 """
 from __future__ import annotations

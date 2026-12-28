@@ -2,7 +2,7 @@
 
 The model is test_postdoc_agent's scripted stand-in and the pool is test_tools' stand-in
 fixture. The stream's first event names the conversation and the turn the service stores
-the question as (test_conversations.py holds what is saved).
+the question as (test_conversations.py has what is saved).
 """
 from __future__ import annotations
 

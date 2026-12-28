@@ -23,7 +23,7 @@ from __future__ import annotations
 import statistics as _statistics
 from typing import NamedTuple
 
-# What the statistic says when it holds a value fixed (§8.3 of).
+# What the statistic says when it has a value fixed (§8.3 of).
 SINGLE = "single source: held fixed in sampling"
 SAME = "every bound record gives the same value: held fixed in sampling"
 

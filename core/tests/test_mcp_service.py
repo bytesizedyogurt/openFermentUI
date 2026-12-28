@@ -101,11 +101,11 @@ def test_an_origin_on_loopback_with_its_port_is_taken(given, origin):
     ("http://[::1]", "names no port"),
     ("http://127.0.0.1:0", "names no port"),
     ("http://127.0.0.1:70000", "is no address this server reads"),
-    ("http://127.0.0.1:8000/", "holds more than an origin"),
-    ("http://127.0.0.1:8000/api", "holds more than an origin"),
-    ("http://127.0.0.1:8000?x=1", "holds more than an origin"),
-    ("http://127.0.0.1:8000#top", "holds more than an origin"),
-    ("http://127.0.0.1:80\t00", "holds more than an origin"),
+    ("http://127.0.0.1:8000/", "has more than an origin"),
+    ("http://127.0.0.1:8000/api", "has more than an origin"),
+    ("http://127.0.0.1:8000?x=1", "has more than an origin"),
+    ("http://127.0.0.1:8000#top", "has more than an origin"),
+    ("http://127.0.0.1:80\t00", "has more than an origin"),
     ("http://placeholder@127.0.0.1:8000", "names a user or a password"),
 ])
 def test_an_origin_outside_the_rule_is_refused_in_words(given, words):
@@ -392,7 +392,7 @@ def test_the_door_refuses_a_caller_named_twice_or_named_nobody():
     assert both.status_code == 422 and "names its caller twice" in both.json()["detail"]
     assert "'Ada Moreno' (?by=)" in both.json()["detail"] and "'example-test/0.1'" in both.json()["detail"]
     nobody = client.post("/api/tools/catalogue_write", json=ENTRY)
-    assert nobody.status_code == 422 and "this call names nobody" in nobody.json()["detail"]
+    assert nobody.status_code == 422 and "needs the caller's name" in nobody.json()["detail"]
     assert "?by=<their name>" in nobody.json()["detail"] and tools.ASSISTANT_HEADER in nobody.json()["detail"]
     blank = client.post("/api/tools/catalogue_write", json=ENTRY, headers={tools.ASSISTANT_HEADER: "\x01"})
     assert blank.status_code == 422 and f"{tools.ASSISTANT_HEADER} names nobody" in blank.json()["detail"]

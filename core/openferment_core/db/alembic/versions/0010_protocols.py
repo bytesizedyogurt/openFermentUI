@@ -7,7 +7,7 @@ Create Date: 2026-11-05
 Alpha 2.0 deleted the TypeScript protocols with the seed (ADR-010), and every reader of
 a protocol's steps read an empty list: Guild found no step a skill is needed at, and
 Practice no step to build on. A project now keeps each protocol as a row of `protocols`,
-kept whole by its id, its versions appended and each saved as it was saved.
+saved whole by its id, its versions appended and each saved as it was saved.
 """
 from __future__ import annotations
 

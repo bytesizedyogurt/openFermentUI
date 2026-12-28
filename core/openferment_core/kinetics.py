@@ -66,7 +66,7 @@ each as this step's choice)
 5. The exponential feed pays for the whole demand at μset: F = (μset/Yxs + (α·μset +
    β)/Yps + m)·X·V/(Sf − S). D5's F = μset·X·V/(Yxs·(Sf − S)) pays for growth only, and
    the culture grew at 0.079 h⁻¹ against a μset of 0.15 (0.151 with the whole demand).
-   The `steps` profile waits: a ParameterSpec holds one number or one word, not a table.
+   The `steps` profile waits: a ParameterSpec has one number or one word, not a table.
    The feed carries sugar only.
 6. A steady culture is the low-S root of μ(S, P(S)) = D + kd, found by scanning S from 0
    to Sf and refined by root-finding; with no root the cells wash out. Washout is
@@ -460,10 +460,10 @@ OPTIONAL = ("ki_substrate", "p_max", "yxo", "feed_end_h")
 # whose field departs says so in its note.
 #
 # How a field's records are held to the sugar. The default, "sugar": a record
-# names the sugar as its carbon source, as Proforma holds a flowsheet's feed
-# (proforma.FEED_CARBON). "sugar or none": one naming the sugar or naming
-# none binds, one naming another is another substrate's and is left out.
-# "any": whatever carbon source it names, or none.
+# names the sugar as its carbon source, as Proforma has a flowsheet's feed
+# (proforma.FEED_CARBON). "sugar or none": one naming the sugar or naming none
+# binds, one naming another is another substrate's and is left out. "any":
+# whatever carbon source it names, or none.
 CARBON_RULE: dict[str, str] = {"ethanol_max_conc": "any", "substrate_inhibition_ki": "sugar or none"}
 # Fields no strain sets: the medium is the experimenter's, so a record binds
 # over every strain whatever strain is chosen.
@@ -473,8 +473,8 @@ MEDIUM_NOTE = ("A record of medium_component_conc that names the sugar binds it,
                "is chosen: the medium belongs to the experimenter.")
 # Record fields one product owns (Appendix 2 §A names ethanol's): a field in
 # PRODUCT_OWN binds only for its product; another product binds its own field
-# in its place where the ontology holds one (PRODUCT_FIELDS), else none, and
-# with no product named it binds none.
+# in its place where the ontology has one (PRODUCT_FIELDS), else none, and with
+# no product named it binds none.
 PRODUCT_OWN: dict[str, str] = {"ethanol_yield_substrate": "ethanol", "ethanol_lp_alpha": "ethanol",
                                "ethanol_lp_beta": "ethanol", "ethanol_max_conc": "ethanol"}
 PRODUCT_FIELDS: dict[str, dict[str, str]] = {}
@@ -982,7 +982,7 @@ class FedBatchV1(Family):
 
     As built: β·X is gated by fP, so no product forms at Pmax; the exponential feed pays
     for the whole demand at μset, F = (μset/Yxs + (α·μset + β)/Yps + m)·X·V/(Sf − S);
-    the steps profile waits for a parameter that holds a table; the feed carries sugar
+    the steps profile waits for a parameter that has a table; the feed carries sugar
     only; its start and end split the integration; when S reaches zero and the feed
     brings less than β·X/Yps + m·X, those terms are cut to the supply.
     """

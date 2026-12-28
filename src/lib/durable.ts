@@ -70,8 +70,8 @@ export interface DurableReviewDecision {
   at?: string;
   /**
    * The sentence and section a promotion re-anchored the record to, when it carried the extractor's span. Absent
-   * for a record decided on its own quote. Kept so a carry-over made offline is still standing on the paper's
-   * words after a reload, and is posted with them when the service is back.
+   * for a record decided on its own quote. Kept so a carry-over made offline is still based on the paper's words
+   * after a reload, and is posted with them when the service is back.
    */
   quote?: ReviewDecision['quote'];
   sectionId?: ReviewDecision['sectionId'];
@@ -138,7 +138,7 @@ export interface DurableSnapshot {
    */
   guildOwed?: Record<string, GuildOwed>;
   /**
-   * LEGACY, read once: the one block a snapshot kept before Guild's unsent writes were saved by project, read as
+   * LEGACY, read once: the one block a snapshot saved before Guild's unsent writes were saved by project, read as
    * the open project's by the page that loads it (the reading it had when it was written), and left out of that
    * page's next save.
    */
@@ -514,7 +514,7 @@ function asParting(v: unknown): Parting | null {
 /**
  * The snapshot with each parting tab's last save laid in, oldest first: the writes the tab owed, with every
  * unsent write of the snapshot it had never held, as the tab's own save would have merged them. What a save takes
- * whole (who is reviewing, the person acted as in each project, the rows kept before alpha 2.0) comes from
+ * whole (who is reviewing, the person acted as in each project, the rows saved before alpha 2.0) comes from
  * whichever of the two was saved later, so a closed tab's older choice never is over a later one saved since.
  */
 export function foldParting(main: DurableSnapshot | null, parting: Parting[]): DurableSnapshot | null {
@@ -557,10 +557,9 @@ function owedOver(later: DurableSnapshot, merged: DurableSnapshot, earlier: Dura
 }
 
 /**
- * Count a loaded review decision as held once the service is found to hold
- * it, or a later one, so the next save leaves it out. `savedAt` is the loaded
- * snapshot's time, which a decision from before decisions carried their own
- * time stands on.
+ * Count a loaded review decision as held once the service is found to hold it, or a later one, so the next save
+ * leaves it out. `savedAt` is the loaded snapshot's time, which a decision from before decisions carried their
+ * own time is based on.
  */
 export function holdDecision(recordId: string, d: DurableReviewDecision, savedAt: string): void {
   for (const key of [decisionKey(d.project, recordId), recordId]) {

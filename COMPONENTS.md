@@ -57,7 +57,7 @@ PostgreSQL: the only store (ADR-001). `db` imports `models` and nothing else of 
 | `engine.py` | The one PostgreSQL engine (ADR-001). |
 | `migrate.py` | Migrations, and whole databases made and removed. |
 | `models.py` | The `openferment` schema's tables (migration 0001). |
-| `rows.py` | Rows kept whole by id (ADR-001, Implementation). |
+| `rows.py` | Rows saved whole by id (ADR-001, Implementation). |
 | `session.py` | Sessions: one transaction per top-level store call. |
 
 ### `engine/`
@@ -73,7 +73,7 @@ The engine (ADR-003, ADR-004, ADR-015): every engine behind one contract, BioSTE
 | `drawings.py` | The outline a unit is drawn with where its record gives a volume, an area or a motor and leaves the outline out (docs/api/runs.md, A model before any project; ADR-022). |
 | `library.py` | The library plant runner (ADR-004). |
 | `molecule.py` | A structural formula from a SMILES string (docs/api/sff.md, Scales). |
-| `preview.py` | A library plant before any project: its flowsheet at the library's own values, kept as a file alongside the service (ADR-022; docs/api/runs.md, A model before any project). |
+| `preview.py` | A library plant before any project: its flowsheet at the library's own values, saved as a file alongside the service (ADR-022; docs/api/runs.md, A model before any project). |
 | `registry.py` | The engines this service found (docs/api/engines.md, What the service does with an engine; ADR-015). |
 | `runs.py` | Engine runs (ADR-004, ADR-003, ADR-006, ADR-015). |
 | `sample.py` | The engine contract's own sample engine (docs/api/engines.md; ADR-015). |
@@ -122,7 +122,7 @@ Postdoc (ADR-008): the loop, its validator, the conversation store and the route
 
 | Module | What it says it is |
 |---|---|
-| `conversations.py` | Postdoc's conversations, kept under the project (ADR-008). |
+| `conversations.py` | Postdoc's conversations, saved under the project (ADR-008). |
 | `evaluate.py` | Postdoc's evaluation set (ADR-006, ADR-008). |
 | `plan.py` | The plan Postdoc answers in: its system prompt, its schema and the shape evidence takes in a tool's result. |
 
@@ -144,7 +144,7 @@ pureOS reads the train a flowsheet ran.
 | `engine.py` | pureOS's trains as the engine `train` (docs/api/engines.md; ADR-015). |
 | `from_run.py` | A run's train, read into the Builder. |
 | `inhouse.py` | The three unit types pureOS's catalogue needs and BioSTEAM lacks. |
-| `kept.py` | The trains a model built, kept on the service. |
+| `kept.py` | The trains a model built, saved on the service. |
 | `proposer.py` | pureOS proposes a train by rules that each name the property they read (E.4‴). |
 | `train_spec.py` | pureOS's train: data, checked, resolved, run, and kept (D9, D10, E.2‴, E.3‴). |
 
@@ -180,7 +180,7 @@ One tool registry, three callers.
 | `reference.py` | `docs/TOOLS.md`, written from the registry. |
 | `runbook.py` | `draft_runbook`: Postdoc drafts a runbook, and the service writes every number. |
 | `studies.py` | The project's studies, for Postdoc (alpha 2.0 stage 6; §9.1 step 6; ADR-006). |
-| `thermo.py` | `thermo_props`: what thermosteam says of a mixture on file. |
+| `thermo.py` | `thermo_props`: what thermosteam says about a mixture on file. |
 | `units.py` | `convert_units`: a record's own value in another unit. |
 | `writes.py` | One write tool per module, the pair of its read tool. |
 
@@ -194,7 +194,7 @@ Heavy libraries run in workers.
 | `dot_names.py` | Stable node names for a BioSTEAM digraph. |
 | `echo_worker.py` | A worker for the tests. It echoes, sleeps on request and exits on request, so start, timeout, crash and restart are each exercised. It computes nothing. |
 | `geneos_worker.py` | The geneOS worker: flux balance analysis, in its own process. |
-| `kept_references.py` | The replay of runs kept from two retired shelf entries. |
+| `kept_references.py` | The replay of runs saved from two retired shelf entries. |
 | `library_plants.py` | The `biorefineries` package's plants, found by inspection and run whole (ADR-004). |
 | `proforma_worker.py` | The Proforma worker: BioSTEAM in its own process, kept warm. |
 | `sample_worker.py` | A worker for the engine contract's own tests (docs/api/engines.md; ADR-015). |
@@ -241,9 +241,9 @@ Heavy libraries run in workers.
 | `postdoc_agent.py` | Postdoc as an agent: a bounded loop of tools, answered with a checked plan. |
 | `practice.py` | Practice — scenarios drafted from the bench, and a tutor that questions the trainee's reasoning. |
 | `proforma.py` | Proforma on the service's side. |
-| `project_state.py` | What a project keeps of the work done in its pages (ADR-001, ADR-005). |
+| `project_state.py` | What a project stores of the work done in its pages (ADR-001, ADR-005). |
 | `proposals.py` | Proposals: what a model asked for at a gate, kept until a person carries it out or dismisses it. |
-| `protocols.py` | A project's protocols (ADR-017): each protocol the lab writes, kept whole, and read by Guild, Practice and the module reads. |
+| `protocols.py` | A project's protocols (ADR-017): each protocol the lab writes, saved whole, and read by Guild, Practice and the module reads. |
 | `protparam.py` | A protein product's properties from its sequence. |
 | `quotes.py` | Sentences, and whether a quote is whole ones of its passage. |
 | `ready.py` | Is this machine ready for the live loop? |

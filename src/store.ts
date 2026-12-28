@@ -273,7 +273,7 @@ function stamp(d = new Date()): string {
 /**
  * The decision a record's current state amounts to: the Durable tier's six fields, the record id, an ISO stamp the
  * service can order against a snapshot's savedAt, and — when a promotion re-anchored the record — the span it now
- * stands on.
+ * is based on.
  */
 function decisionOf(
   r: ExtractionRecord,
@@ -311,7 +311,7 @@ let unsignedSaid = false;
  * The span a decision re-anchored the record to, when one did: the record's quote and section differ from the
  * `original` stamped as it entered the store. Null for a record on its own quote, which is every candidate nobody
  * re-anchored. What the Durable tier persists and what a synced decision posts, so the decision reaches the service
- * with the sentence it stands on.
+ * with the sentence it is based on.
  */
 function reanchoredSpan(r: ExtractionRecord): { quote: string; sectionId: string } | null {
   const was = r.original;
@@ -499,7 +499,7 @@ interface OFState {
   liveConversations: LiveConversation[];
   /** What people pinned on the project's flowsheet sheets and the views they saved, oldest first (lib/projectState.ts). */
   pins: Pin[];
-  /** What stands round the project's plants, each from a source a person named, oldest first (lib/contexts.ts). */
+  /** What is around the project's plants, each from a source a person named, oldest first (lib/contexts.ts). */
   contexts: ContextRecord[];
 
   // ── runtime ──────────────────────────────────────────────────────────
@@ -665,7 +665,7 @@ interface OFState {
    * id; returns the id.
    */
   /**
-   * `parts` names the vessel design and the train run a scenario on `custom_train_v1` is built from; kept with it
+   * `parts` names the vessel design and the train run a scenario on `custom_train_v1` is built from; saved with it
    * (Durable).
    */
   createScenario: (
@@ -686,9 +686,8 @@ interface OFState {
   /** Remove a Live conversation. */
   dropLiveConversation: (conversationId: string) => void;
   /**
-   * Take back a turn the service never received (it was not running), and
-   * the conversation with it when that turn was its only one. Nothing was
-   * asked, so nothing is kept as if it had been.
+   * Take back a turn the service never received (it was not running), and the conversation with it when that turn
+   * was its only one. Nothing was asked, so nothing is saved as if it had been.
    */
   dropLiveTurn: (conversationId: string, turnId: string) => void;
 
@@ -696,7 +695,7 @@ interface OFState {
   keepPin: (pin: Pin) => void;
   /** Take a pin or a saved view back. */
   dropPin: (id: string) => void;
-  /** Keep a record of what stands round a plant, or keep it as changed: one a record's id. */
+  /** Keep a record of what is around a plant, or keep it as changed: one a record's id. */
   keepContext: (record: ContextRecord) => void;
   dropContext: (id: string) => void;
 
@@ -745,8 +744,8 @@ interface OFState {
    * Take up a protocol deposition the project keeps, staged or running, at its protocol's run, and answer the run's
    * id: the run in this page's memory that writes into it, or, when a reload or a closed tab ended that run, a
    * fresh one on the protocol's current version at `scale` (the run that ended held its scale, and the deposition
-   * keeps none). The fresh run stores the deposition's start and operator and opens at the step its latest reading
-   * or observation was recorded at, with no step marked: the marks went with the page that made them. Null for a
+   * has none). The fresh run stores the deposition's start and operator and opens at the step its latest reading or
+   * observation was recorded at, with no step marked: the marks went with the page that made them. Null for a
    * closed deposition, one of the readings only, or one whose protocol the project does not hold.
    */
   resumeDeposition: (depositionId: string, scale: number) => string | null;
@@ -805,7 +804,7 @@ interface OFState {
   hydrateProjectState: () => Promise<void>;
   /**
    * Whether the store has the open project's strains, products, skills and lessons, read from its catalogues this
-   * session; with no project open it holds none, and that is settled too.
+   * session; with no project open it has none, and that is settled too.
    */
   cataloguesRead: boolean;
   /** Why the open project's catalogues could not be read, in words; null when they were. */
@@ -824,7 +823,7 @@ interface OFState {
   /**
    * Read one of the open project's protocols from the service and hold it alongside the rest: a protocol made after
    * the page read them (`POST /api/protocols`, in a person's name) reaches a screen that names it. Answers null when
-   * the service had it, 'missing' when the project keeps none of the id, and the service's words when it could not
+   * the service had it, 'missing' when the project has none of the id, and the service's words when it could not
    * say.
    */
   readProtocol: (protocolId: string) => Promise<null | 'missing' | string>;
@@ -854,7 +853,7 @@ interface OFState {
   /** Ask the service for its overlay and apply it. Silent when there is no service. */
   hydrateOverlay: () => Promise<void>;
   /** One structured model response over a fetched paper, through the service; then the overlay again. */
-  /** Extract a paper through the service; `again` asks it to extract one it already holds an extraction of. */
+  /** Extract a paper through the service; `again` asks it to extract one it already has an extraction of. */
   extractPaperLive: (paperId: string, again?: boolean) => Promise<void>;
   completeJob: (id: string) => void;
   /** Put one record's card in front of the reviewer — the reader's rail links here. */
@@ -879,7 +878,7 @@ interface OFState {
   guildActingId: string | null;
   /**
    * FermOS's fits made in this session, by deposition id, so Forecast can offer them. Ephemeral: a fit is saved by
-   * the service as an artifact, and Forecast reads the project's kept fits from the service alongside these
+   * the service as an artifact, and Forecast reads the project's saved fits from the service alongside these
    * (lib/fermos.ts `keptFits`), so a reload loses none.
    */
   fermosFits: Record<string, FermosFitResponse>;
@@ -887,7 +886,7 @@ interface OFState {
   /**
    * The trains pureOS's proposer proposed in this session, by the train id this browser gave each (time-based,
    * `tr-…`): the service's proposal whole, its train carrying that id, its reasons and what is missing. pureOS's
-   * Builder opens one at /pureos/build/<id>. Ephemeral: the proposal is the service's, and a person keeps a train
+   * Builder opens one at /pureos/build/<id>. Ephemeral: the proposal is the service's, and a person stores a train
    * by saving it from the Builder.
    */
   proposedTrains: Record<string, TrainProposal>;
@@ -942,7 +941,7 @@ interface OFState {
   /** Who stood alongside the operator for one step, or null to clear it. */
   setRunCosigner: (runId: string, stepId: string, personId: string | null) => void;
   /**
-   * What completing a step writes to Guild's ledger, once per step per run: a run alone where the operator holds
+   * What completing a step writes to Guild's ledger, once per step per run: a run alone where the operator has
    * every skill, a supervised run where a cosigner stood alongside them, a deviation where the step went ahead
    * without the level it needs. Returns how many deviations it wrote.
    */
@@ -983,7 +982,7 @@ interface OFState {
 function freezeLocked(runbooks: Runbook[]): Runbook[] {
   for (const r of runbooks) {
     if (!r.lockedAt) continue;
-    // A row that set no predictions or no measures froze empty lists of them, and holds none to freeze.
+    // A row that set no predictions or no measures froze empty lists of them, and has none to freeze.
     for (const list of [r.predictions, r.measurementSchema]) {
       if (!list) continue;
       list.forEach((x) => Object.freeze(x));
@@ -1202,7 +1201,7 @@ export const useStore = create<OFState>()((set, get) => ({
         text: `${unread.length} saved row${unread.length === 1 ? '' : 's'} could not be read. The activity feed lists ${unread.length === 1 ? 'it' : 'each one'}: ${unread[0].why}`,
         kind: 'error',
       });
-    // Rows this browser kept before alpha 2.0 go to the open project, once.
+    // Rows this browser saved before alpha 2.0 go to the open project, once.
     const legacy = get().stateLegacy;
     const outbox = legacy ? queueOwed(get().stateOutbox, changes(EMPTY_STATE, legacy, project, decidedBy())) : get().stateOutbox;
     // What this browser still owes the service is over what it holds. The rows laid in are what the service keeps,
@@ -1316,12 +1315,13 @@ export const useStore = create<OFState>()((set, get) => ({
         if (epoch !== stateEpoch) continue;
         for (const { entry } of kept) if (entry.kind === 'overrides') overridesAnswered.set(rowKey(entry), ++overridesAnswers);
         set((s) => {
-          // A change made while the flush ran replaces its row's last unsent write, the one the page's view stood on;
-          // a scope's overrides changed while their write was out follow that write, on the rows it sent (`queueOwed`).
+          // A change made while the flush ran replaces its row's last unsent write, the one the page's view was based
+          // on; a scope's overrides changed while their write was out follow that write, on the rows it sent
+          // (`queueOwed`).
           const made = s.stateOutbox.filter((e) => !pending.includes(e));
-          // The scope as the service answered it, another page's keys among them, where the page's view still stands
-          // on the write it sent and no later write of the scope waits: the page shows it, and its next change stands
-          // on it. An answer holding the rows the page sent changes nothing on the page.
+          // The scope as the service answered it, another page's keys among them, where the page's view still is
+          // based on the write it sent and no later write of the scope waits: the page shows it, and its next change
+          // is based on it. An answer holding the rows the page sent changes nothing on the page.
           const waiting = new Set([...made, ...left].map(rowKey));
           const answered = new Map(kept.map((k) => [rowKey(k.entry), k]));
           let parameterOverrides = s.parameterOverrides;
@@ -1394,7 +1394,7 @@ export const useStore = create<OFState>()((set, get) => ({
     }),
   proposedTrains: {} as Record<string, TrainProposal>,
   // A new id (as a made scenario's, `nextId` restarting on a reload); the service's train, reasons and missing list
-  // kept as it sent them.
+  // saved as it sent them.
   keepProposedTrain: (proposal: TrainProposal) => {
     if (!proposal.train) return null;
     const id = timeId('tr');
@@ -1581,10 +1581,9 @@ export const useStore = create<OFState>()((set, get) => ({
     const s = get();
     const frame = s.undoStack[s.undoStack.length - 1];
     if (!frame) return;
-    // Restore only the records the undone action touched. The frame holds
-    // every record, but a record another reviewer changed since — applied
-    // here by a mid-session overlay — is not this browser's to take back,
-    // and a candidate that arrived since is not the frame's to take away.
+    // Restore only the records the undone action touched. The frame has every record, but a record another reviewer
+    // changed since — applied here by a mid-session overlay — is not this browser's to take back, and a candidate
+    // that arrived since is not the frame's to take away.
     const touched = new Set(frame.recordIds);
     const restored = new Map(frame.records.filter((r) => touched.has(r.id)).map((r) => [r.id, r]));
     const now = new Date().toISOString();
@@ -1652,7 +1651,7 @@ export const useStore = create<OFState>()((set, get) => ({
   // When openferment-core answers /api/health the paper is fetched for real. When it does not, nothing is fetched,
   // and the toast names the missing service and the command that starts it.
   extractPaperLive: async (paperId, again = false) => {
-    // The document by its title where the project has one, and by the kit's id where it holds none.
+    // The document by its title where the project has one, and by the kit's id where it has none.
     const named = get().papers.find((p) => p.id === paperId)?.title.trim() || paperId;
     const id = get().startJob({
       title: `Extract ${named}`,
@@ -2529,8 +2528,8 @@ export const useStore = create<OFState>()((set, get) => ({
   },
 
   // New scenario makes a `biosteam` scenario and nothing else. Its id is time-based, because nextId restarts on a
-  // reload and this outlives one (as adopted runbooks and Live conversations do). It holds no input value: the
-  // service binds records, and a named person types an assumption on its page, kept as an override of its scope
+  // reload and this outlives one (as adopted runbooks and Live conversations do). It has no input value: the
+  // service binds records, and a named person types an assumption on its page, saved as an override of its scope
   // (`proforma:<id>`).
   createScenario: (flowsheetId, name, parts) => {
     const id = timeId('sc');
@@ -3326,9 +3325,8 @@ export const useStore = create<OFState>()((set, get) => ({
         at: today,
         source: { kind: 'deposition' as const, ref: protocol.id, stepId },
       };
-      // A run the service will not take as a run alone or a cosigned run (its
-      // ledger knew something this browser did not) still happened: it is
-      // kept as a deviation, so the step leaves its mark either way.
+      // A run the service will not take as a run alone or a cosigned run (its ledger knew something this browser
+      // did not) still happened: it is saved as a deviation, so the step leaves its mark either way.
       const orDeviation = async (stored: GuildEvidence | null, as: string) => {
         if (stored) return;
         deviations += 1;
@@ -3500,7 +3498,7 @@ export const useStore = create<OFState>()((set, get) => ({
         }));
       };
       // A change to a person the service already holds is sent unless the service carries it already: its copy says
-      // the same, or it holds a change made at or after this one (the service stores a change's own time, guild.py
+      // the same, or it has a change made at or after this one (the service stores a change's own time, guild.py
       // `_change_time`, as BioRepo keeps a decision's, and keeps the later of two). A copy the service has as an
       // add alone has no change, and a change follows its person's add, so the change is sent. An add the service
       // has is the service's.
@@ -3672,7 +3670,7 @@ export function liveRunOf(runs: Record<string, RunState>, depositionId: string):
   return Object.values(runs).find((r) => r.depositionId === depositionId && r.finishedAt === undefined) ?? null;
 }
 
-/** The step a deposition's latest reading or observation was recorded at; null when it holds none. */
+/** The step a deposition's latest reading or observation was recorded at; null when it has none. */
 function latestStepOf(d: Deposition): string | null {
   const recorded = [...d.entries.map((e) => ({ at: e.correctedAt ?? e.at, stepId: e.stepId })), ...d.observations];
   return recorded.reduce<{ at: string; stepId: string } | null>((was, x) => (was === null || x.at >= was.at ? x : was), null)?.stepId ?? null;
@@ -3754,7 +3752,7 @@ async function guildPost<T>(
 
 // ── the parameter panel's overrides ────────────────
 //
-// An override is a person's change to one parameter of one scope, kept as one of the project's rows and sent with
+// An override is a person's change to one parameter of one scope, saved as one of the project's rows and sent with
 // the run. Proforma's older `proformaAssumptions` is the same thing for one kind of scope: a scenario's assumptions
 // are the overrides of `proforma:<scenario id>`, and the old field is derived from them. The scenario page is the
 // panel and nothing on a screen reads the old field.
@@ -3807,7 +3805,7 @@ export function overrideEnds(o: Pick<Override, 'value' | 'low' | 'high'>): { low
 /**
  * An override as a Proforma assumption; null for a value in words, which no Proforma input takes, and for a reading
  * deposited at the bench, which is a measurement in its own value and unit, so the derived `proformaAssumptions` an
- * older build reads holds a person's values only.
+ * older build reads has a person's values only.
  */
 export function assumptionOfOverride(o: Override): ScenarioAssumption | null {
   if (o.origin === 'measurement' || typeof o.value !== 'number' || !Number.isFinite(o.value)) return null;
@@ -3948,8 +3946,8 @@ export function projectStateOf(s: OFState): ProjectRows {
   };
 }
 
-// One object per lock, so a runbook object that changes for another reason
-// does not read as a new lock (a lock is sent once, and kept as made).
+// One object per lock, so a runbook object that changes for another reason does not read as a new lock (a lock is
+// sent once, and saved as made).
 const LOCKS = new Map<string, { lockedAt: string; lockHash: string }>();
 function lockOf(id: string, lockedAt: string, lockHash: string): { lockedAt: string; lockHash: string } {
   const key = `${id}\u0000${lockedAt}\u0000${lockHash}`;
@@ -3958,7 +3956,7 @@ function lockOf(id: string, lockedAt: string, lockHash: string): { lockedAt: str
   return lock;
 }
 
-/** The rows a snapshot from before alpha 2.0 kept in this browser, or null when it kept none. */
+/** The rows a snapshot from before alpha 2.0 saved in this browser, or null when it kept none. */
 function legacyStateOf(snap: DurableSnapshot): ProjectRows | null {
   const state: ProjectRows = {
     depositions: snap.depositions ?? [],
@@ -4018,9 +4016,9 @@ let overridesReads = 0;
 /**
  * Read the open project's overrides again once the service refused a write of a scope's overrides (bug hunt H7-04):
  * the page shows each scope as the service stores it, what this browser still owes laid over it, and the next change
- * stands on that. A scope whose write the service answered while the read was out keeps what the page has, since the
- * read may predate that write; only the newest read is laid, while the same project stays open. A read that fails is
- * said.
+ * is based on that. A scope whose write the service answered while the read was out keeps what the page has, since
+ * the read may predate that write; only the newest read is laid, while the same project stays open. A read that
+ * fails is said.
  */
 async function rereadOverrides(project: string): Promise<void> {
   const read = ++overridesReads;
@@ -4142,7 +4140,7 @@ export function useSkills(): Skill[] {
   return useStore((s) => s.skills);
 }
 
-/** Where a screen's protocol stands: read and held, still being read, kept by no one under the id, or unreadable. */
+/** Where a screen's protocol stands: read and held, still being read, saved by no one under the id, or unreadable. */
 interface HeldProtocol {
   protocol: Protocol | undefined;
   /** `reading` until the project's protocols (or this one) are read; `problem` names why they could not be. */
@@ -4153,7 +4151,7 @@ interface HeldProtocol {
 /**
  * The open project's protocol `protocolId`, for a screen that names one by its address. The store reads the project's
  * protocols as the page opens; a protocol it does not hold once they are read is asked of the service by its id
- * (`readProtocol`), so one made after the page opened is found, and only the service's answer that the project keeps
+ * (`readProtocol`), so one made after the page opened is found, and only the service's answer that the project has
  * none of the id reads as missing.
  */
 export function useProtocol(protocolId: string): HeldProtocol {
@@ -4187,11 +4185,10 @@ export function useSkillById(): Record<string, Skill> {
 }
 
 /**
- * A record's display provenance, by the rule `biorepo.provenance_of`
- * computes a decision's class with (ADR-006): a promoted record is gold with
- * a gold value and verified without one, a rejected one unverified, and an
- * undecided one keeps the class it arrived with. A measured or
- * industry-estimate record keeps its class: review promotes neither.
+ * A record's display provenance, by the rule `biorepo.provenance_of` computes a decision's class with (ADR-006): a
+ * promoted record is gold with a gold value and verified without one, a rejected one unverified, and an undecided
+ * one keeps the class it arrived with. A measured or industry-estimate record stores its class: review promotes
+ * neither.
  */
 export function provenanceOf(r: ExtractionRecord): Provenance {
   if (r.provenance === 'measured') return 'measured';

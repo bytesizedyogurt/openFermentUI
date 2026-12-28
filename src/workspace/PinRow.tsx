@@ -1,6 +1,7 @@
-// One kept pin or view: what it holds, where it stands, the person's question on it, whose it is, and the ways to open it.
-// A pin copies no value, so the number alongside it is read from its record while that one is on the sheet. A pin whose
-// record has left the project still says what it says, and one whose scenario ran again names the newer run alongside it.
+// One saved pin or view: what it holds, where it stands, the person's question on it, whose it is, and the ways to open
+// it. A pin copies no value, so the number alongside it is read from its record while that one is on the sheet. A pin
+// whose record has left the project still says what it says, and one whose scenario ran again names the newer run
+// alongside it.
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircleQuestion, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { useStore } from '@/store';

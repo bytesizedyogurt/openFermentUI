@@ -18,7 +18,7 @@ The first engine, registered through the entry-point group like any other
                         package provides (`Provider`), registering its provider here as
                         it is imported (`provide`), so the engine package imports none
                         of those modules (core/tests/test_boundaries.py): each thing
-                        listed, its parameters read and its run made and kept by its
+                        listed, its parameters read and its run made and saved by its
                         provider. Proforma provides the shelf's scenario flowsheets
                         (proforma.py, kind `scenario`): a flowsheet's parameters the
                         inputs a scenario of it binds, as GET /api/proforma/bind binds
@@ -39,10 +39,10 @@ number for a number, `runs.check_inputs`) before the plant is built, and convert
 the one converter, basis.override_of, into the `Override` of the plant's scope the
 library takes, its origin the person or the model that set it and the day its origin
 names, or the deposition's reading it is, looked up in the project's depositions and set
-in the parameter's unit (basis.resolved). A value outside a plant's bounds is kept as
+in the parameter's unit (basis.resolved). A value outside a plant's bounds is saved as
 set and flagged on the run's parameters (`runs.parameters_of`). A thing neither on the
 library's shelf nor provided is refused with a message naming the things the engine
-runs, and keeps nothing.
+runs, and saves nothing.
 """
 from __future__ import annotations
 
@@ -90,8 +90,8 @@ def provide(provider: Provider) -> None:
 
 
 def provided(thing: str) -> Provider | None:
-    """The provider that holds a thing; None for an id on the library's
-    shelf, whose plant stands, and for an id no provider holds."""
+    """The provider that has a thing; None for an id on the library's shelf, whose plant
+    stands, and for an id no provider holds."""
     thing_id = (thing or "").strip()
     if any(p.id == thing_id for p in library.shelf().plants):
         return None
@@ -164,7 +164,7 @@ def default_configuration(thing: str, configuration: str | None) -> str | None:
 
 def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInput] = (), *, by: str = "",
               scenario_id: str | None = None, kept: bool = False) -> RunReport:
-    """One run of a library plant or a composed flowsheet, kept as its runs row by
+    """One run of a library plant or a composed flowsheet, saved as its runs row by
     `runs.run` and answered as its report: the one path every interface takes (the
     module's docstring). The configuration is `default_configuration`'s. Each value is
     checked before the plant is built: a quantity carrying a basis is refused before the
@@ -174,7 +174,7 @@ def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInpu
     plant's scope (library.scope), a deposition's reading looked up first in the
     project's depositions (basis.resolved), the low and high of a quantity reaching the
     plant as the Override's, which the library takes only equal to the value (a range is
-    a study's to sample). A value refused keeps nothing (EngineRefused). A run a study's
+    a study's to sample). A value refused saves nothing (EngineRefused). A run a study's
     scenario asks for names it (`scenario_id`). The inputs of one the project keeps
     (`kept`) may hold a unit their plant's list has since named better: the number
     stands, and the run is the one the scenario had (`library.kept_in`)."""
@@ -206,7 +206,7 @@ def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInpu
 
 
 def _refused(e: BaseException) -> Exception:
-    """A provider's refusal in the contract's terms: kept as a receipt (runs.RunRefused,
+    """A provider's refusal in the contract's terms: saved as a receipt (runs.RunRefused,
     naming it), else said with nothing kept. A KeyError's words are its key's repr, read
     without its quotes; any other's are its own, whole."""
     words = str(e).strip()
@@ -265,10 +265,9 @@ class BiosteamEngine:
         return _library_parameters(thing, default_configuration(thing, configuration))
 
     def run(self, thing: str, configuration: str | None, inputs: list[EngineInput], by: str) -> EngineRun:
-        """One run, kept as one `runs` row: a library plant's by `run_plant`,
-        a provided thing's by its provider, whose refusal before it computes
-        keeps nothing and whose refusal inside the computation is kept as a
-        receipt; answered as the row."""
+        """One run, saved as one `runs` row: a library plant's by `run_plant`, a provided
+        thing's by its provider, whose refusal before it computes saves nothing and
+        whose refusal inside the computation is saved as a receipt; answered as the row."""
         provider = provided(thing)
         if provider is None:
             said = unknown(thing)
@@ -286,7 +285,7 @@ class BiosteamEngine:
         thing whose parameters give no default to one the inputs leave unset waits for
         it, read in the first configuration it runs in (conformance refuses to check it
         so, engine/conform.py); a library plant runs on its package's own defaults. Runs
-        nothing and keeps nothing."""
+        nothing and saves nothing."""
         if provided(thing) is None:
             return None
         thing_id = thing.strip()

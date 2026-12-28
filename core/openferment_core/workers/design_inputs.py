@@ -15,7 +15,7 @@ without it holds for every class that has the name.
 `limits` say what makes a value impossible: what BioSTEAM refuses itself, and what the quantity's own meaning rules
 out, such as a spacing of zero, a temperature at absolute zero or two and a half shells. BioSTEAM solves some of these
 without a word: a spacing of zero, and a heat transfer coefficient below zero, which it takes off the capital. A
-customary range, such as the one BioSTEAM writes alongside a tray spacing, is `advice`: BioSTEAM holds no value to it,
+customary range, such as the one BioSTEAM writes alongside a tray spacing, is `advice`: BioSTEAM has no value to it,
 and a value outside it runs.
 
 `SETTINGS` says the same of the plant's own settings: its finance, its feed
@@ -60,7 +60,7 @@ class DesignInput:
     # The simulator's words for it, as its source writes them, and where: a file of the installed package.
     quote: str
     where: str
-    # What stands where a unit would, for a number that has none: “0.1 of the tray spacing”, “2 shells”.
+    # What is where a unit would, for a number that has none: “0.1 of the tray spacing”, “2 shells”.
     noun: str | None = None
     # What the unit depends on where only the quote does not name it.
     why: str | None = None
@@ -195,7 +195,7 @@ BUILT_ON = {"HydrolysateHeatExchanger": "HXutility", "WasteVaporCondenser": "HXu
             "SimultaneousSaccharificationFermentation": "NRELAnaerobicBatchBioreactor"}
 
 # The unit each input was listed in before this table, by its name only. The worker writes it still, in the parameters a
-# run keeps: a replay holds a saved run to its own words. A scenario kept before carries it too, and the simulator was
+# run keeps: a replay holds a saved run to its own words. A scenario saved before carries it too, and the simulator was
 # handed its number as it is, so a reader takes a value in it as one in the unit above.
 FORMER = {"T": "K", "P": "Pa", "tau": "hr", "tau_0": "hr", "V": "m3", "V_max": "m3", "kW_per_m3": "kW/m3",
           "dT_hx_loop": "K", "T_condenser": "K", "Q": "kJ/hr", "power": "kW"}
@@ -241,7 +241,7 @@ def is_difference(key: str) -> bool:
 
 
 def held(name: str, cls: str | None) -> DesignInput | None:
-    """How a class of the simulator holds a design input; None where nothing here names it."""
+    """How a class of the simulator has a design input; None where nothing here names it."""
     known = BUILT_ON.get(cls or "", cls)
     return next((d for d in TABLE.get(name, ()) if not d.of or known in d.of), None)
 

@@ -13,38 +13,34 @@
  * 5. What the review of Phase 6 found: a modeled mark is held out of the median,
  *    a ceiling's rule keeps its own provenance, and a yield is held against a
  *    sugar's ceiling only when it was measured on that sugar.
- * 6. RecoveryByUnit draws one row per unit, never divides a recovery out of a
- *    unit no product enters, and keeps the run's provenance. §4.R: a run that
- *    kept no unit table says so, with the train's own words for why, before it
- *    says the run names no product.
- * 7. CostWaterfall draws one row per TEA line and closes on the price the run
- *    solved, never a sum it made; a line with no per-unit value draws no bar; a
- *    credit runs back; every row stores the run's provenance. CostWaterfall and
- *    Tornado each stand on the grammar (their own toTable, ENCODING,
- *    FigureFrame, no recharts), are exported from the figures index, and the
- *    BioSTEAM scenario's sections draw with them.
- * 8. TimeCourse draws one row per mark (every curve point, OUR's, each reading,
- *    each band point, each ceiling rule, each yield point); a simulation's
- *    curves keep its provenance, a reading is measured, a ceiling's rule keeps
- *    its own, and a yield is flagged above a ceiling only where the service said
- *    so, never by a comparison the figure makes. It stands on the grammar, and
- *    fermOS → Simulate and Forecast draw with it.
- * 9. OxygenBalance draws one row per hour of the simulated uptake, the vessel's
- *    transfer the one value the design gives on every row, the short hours
- *    exactly the service's intervals, every row the design's provenance; it
- *    finds no short hour of its own (rendered, it shades exactly the intervals
- *    the service named, none when it named none though the uptake rises above
- *    the transfer); it says what would fill it when there is no uptake to draw;
- *    it stands on the grammar, is exported from the index, and fermOS → Vessel
- *    draws with it.
+ * 6. RecoveryByUnit draws one row per unit, never divides a recovery out of a unit no
+ *    product enters, and keeps the run's provenance. §4.R: a run that saved no unit table
+ *    says so, with the train's own words for why, before it says the run names no product.
+ * 7. CostWaterfall draws one row per TEA line and closes on the price the run solved,
+ *    never a sum it made; a line with no per-unit value draws no bar; a credit runs back;
+ *    every row stores the run's provenance. CostWaterfall and Tornado each are based on
+ *    the grammar (their own toTable, ENCODING, FigureFrame, no recharts), are exported
+ *    from the figures index, and the BioSTEAM scenario's sections draw with them.
+ * 8. TimeCourse draws one row per mark (every curve point, OUR's, each reading, each band
+ *    point, each ceiling rule, each yield point); a simulation's curves keep its
+ *    provenance, a reading is measured, a ceiling's rule keeps its own, and a yield is
+ *    flagged above a ceiling only where the service said so, never by a comparison the
+ *    figure makes. It is based on the grammar, and fermOS → Simulate and Forecast draw
+ *    with it.
+ * 9. OxygenBalance draws one row per hour of the simulated uptake, the vessel's transfer
+ *    the one value the design gives on every row, the short hours exactly the service's
+ *    intervals, every row the design's provenance; it finds no short hour of its own
+ *    (rendered, it shades exactly the intervals the service named, none when it named none
+ *    though the uptake rises above the transfer); it says what would fill it when there is
+ *    no uptake to draw; it is based on the grammar, is exported from the index, and fermOS
+ *    → Vessel draws with it.
  * 10. PurityByStream draws one row per stream of a
- *    train run, each the run's provenance; a stream that carries nothing has
- *    no share, draws no bar and says why, and no cell holds NaN or Infinity;
- *    rendered, it draws one bar per stream with a share and outlines exactly
- *    the product stream the service named (none when it named none, never
- *    one it picks); it says what would fill it when the run kept no stream;
- *    it stands on the grammar, is exported from the index, and pureOS →
- *    Builder draws with it.
+ *    train run, each the run's provenance; a stream that carries nothing has no share,
+ *    draws no bar and says why, and no cell holds NaN or Infinity; rendered, it draws one
+ *    bar per stream with a share and outlines exactly the product stream the service named
+ *    (none when it named none, never one it picks); it says what would fill it when the
+ *    run saved no stream; it is based on the grammar, is exported from the index, and
+ *    pureOS → Builder draws with it.
  * 11. A basis's link opens where its id is kept (bug hunt 2026-11, links):
  *    an SFF flowsheet record (`sff-<hash>`, `run-<artifact id>`) on its
  *    flowsheet's page, any other id on BioRepo's artifact page; rendered,

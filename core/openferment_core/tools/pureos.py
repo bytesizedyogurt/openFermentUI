@@ -16,14 +16,14 @@ action a call:
     set_from_record  a parameter of the unit `unitId` bound to exactly the
                      records named for it (`recordsByParam`: {key: [record ids]}), each
                      existing in the evidence pool, of a field the parameter's source
-                     rule names, kept by the aggregate gate and in a unit the parameter
+                     rule names, saved by the aggregate gate and in a unit the parameter
                      reads; else refused with a message naming the record and why
     run              the train run in the Proforma worker as the service binds
                      it: one `pureos.train_run` artifact, returned as one
                      Evidence whose id is the artifact's
     propose          a train proposed by OF-BLD-020 §7.2's rules
-                     (`pureos.propose`, for the product made in `host`, a
-                     geneOS host id), kept as the model's
+                     (`pureos.propose`, for the product made in `host`, a geneOS host
+                     id), saved as the model's
 
 Ids and words only: every field is a string, a list of strings or a word, and
 a number anywhere refuses the call, as the registry does for every tool (E.4‴
@@ -52,7 +52,7 @@ library default or waiting for a person, each unit with one reason naming the
 rule, the property it read and the artifact that holds it; or none, naming
 each missing property.
 
-It keeps nothing but the property artifacts §7.1's functions keep, and it is no write:
+It saves nothing but the property artifacts §7.1's functions keep, and it is no write:
 the proposal goes to a person (pureOS → Builder), and no run starts from it. The summary
 names each unit's rule and property and the artifact ids, in words and ids only; each
 property read comes back as its own `Evidence` (`<artifact id>:<property>`), so a claim

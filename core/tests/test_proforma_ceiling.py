@@ -135,7 +135,7 @@ def test_a_yield_above_the_ceiling_is_flagged_and_never_clamped(pool):
     run_after = proforma.run(ProformaRunRequest(scenarioId=MADE_HERE, flowsheet=ETHANOL, inputs=assumed_inputs(ASSUMED)), pool=pool)
     assert run_after.artifactId == run_before.artifactId
     assert not any(i.name == "yield cap" for i in artifacts.get(run_after.artifactId).inputs)
-    # And the check kept nothing: the store has the ceiling and the run alone.
+    # And the check saved nothing: the store has the ceiling and the run alone.
     assert sorted(a.tool for a in artifacts.all_artifacts()) == ["geneos.ceiling", "proforma.run"]
 
 
@@ -284,6 +284,6 @@ def test_the_endpoint_answers_a_held_and_a_made_scenario_and_refuses_in_words(cl
                          ({"scenarioId": HELD, "overrides": "[]"}, "overrides is retired"),
                          ({"scenarioId": MADE_HERE, "flowsheet": "cornstover_benchmark"},
                           "there is no flowsheet cornstover_benchmark on the shelf"),
-                         ({"scenarioId": HELD, "fits": '{"yield": "0000000000000000"}'}, "no kept artifact")):
+                         ({"scenarioId": HELD, "fits": '{"yield": "0000000000000000"}'}, "no saved artifact")):
         r = client.get("/api/proforma/ceiling-check", params=params)
         assert r.status_code == 422 and said in r.json()["detail"], (params, r.text)

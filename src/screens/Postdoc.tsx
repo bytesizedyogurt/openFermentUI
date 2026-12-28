@@ -30,14 +30,14 @@ import { stamp } from '@/lib/proforma';
  * drawn as the service completes them: what was searched, what came back, how
  * long it took.
  *
- * A turn is a question and the AnswerPlan the service returned (LiveTurn), in
- * its own list (`liveConversations`), kept in the open project's rows
+ * A turn is a question and the AnswerPlan the service returned (LiveTurn), in its
+ * own list (`liveConversations`), saved in the open project's rows
  * (lib/projectState.ts): a citation followed and returned from, or a reload,
- * finds the conversation where it was. Each question names its conversation
- * and its turn, and the service keeps it as that turn (postdoc/conversations.py):
- * a follow-up's history is what the service keeps of the conversation, and a
- * turn the service is still answering after a reload is followed there until
- * it ends (`fetchConversation`).
+ * finds the conversation where it was. Each question names its conversation and
+ * its turn, and the service keeps it as that turn (postdoc/conversations.py): a
+ * follow-up's history is what the service stores of the conversation, and a turn
+ * the service is still answering after a reload is followed there until it ends
+ * (`fetchConversation`).
  */
 
 /** How often a turn the service is answering for another page, or from before a reload, is looked at. */
@@ -197,8 +197,8 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   const bottomRef = useRef<HTMLDivElement>(null);
   const handledQuery = useRef<string | null>(null);
 
-  // The live turns are in the store (`liveConversations`), so this component
-  // holds only what it is showing and whether the service answers.
+  // The live turns are in the store (`liveConversations`), so this component has
+  // only what it is showing and whether the service answers.
   const [health, setHealth] = useState<Health | null>(null);
   const [healthChecked, setHealthChecked] = useState(false);
   // An answer streamed since the page loaded: the service is there, whatever
@@ -328,7 +328,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
 
   return (
     <div className="flex gap-4 items-start" style={{ height: 'calc(100vh - 132px)' }}>
-      {/* Conversations, newest first, kept with the project. */}
+      {/* Conversations, newest first, saved with the project. */}
       {sessionsOpen && (
         <aside className="w-[240px] shrink-0 hidden lg:flex flex-col h-full">
           <Button

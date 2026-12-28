@@ -107,7 +107,7 @@ export function parameterTarget(key: string, sheet: FlowsheetSheet): string | nu
   return null;
 }
 
-/** Where the inputs are counted that stand on no unit and no stream, such as a rate of return: on the plant itself. */
+/** Where the inputs are counted that are based on no unit and no stream, such as a rate of return: on the plant itself. */
 export const WHOLE = 'plant';
 interface Origins {
   total: number;
@@ -115,7 +115,7 @@ interface Origins {
   /** The inputs that were set, in the order of the tones. */
   set: string[];
 }
-/** A run's inputs by the object they stand on, or the plant itself: how many, and those a person or a reading or a model
+/** A run's inputs by the object they are based on, or the plant itself: how many, and those a person or a reading or a model
  *  set. Every input of the run is counted once. */
 export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
   const on = new Map<string, Origins>();

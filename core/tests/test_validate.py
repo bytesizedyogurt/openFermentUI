@@ -159,9 +159,9 @@ WORDING_SECTION = [
 
 @pytest.fixture(autouse=True)
 def _test_strains():
-    """Two fictional strains kept in the test project's strain catalogue with
-    their other names, which anchoring reads (validate.strain_id): the service
-    ships none, since strains arrive with a project (alpha 2.0, ADR-010)."""
+    """Two fictional strains saved in the test project's strain catalogue with their other
+    names, which anchoring reads (validate.strain_id): the service ships none, since
+    strains arrive with a project (alpha 2.0, ADR-010)."""
     from openferment_core import catalogues
 
     for sid, name, aliases in (("strain-ab12", "Test strain AB12", ["AB12", "AB12-3"]),
@@ -214,8 +214,8 @@ def test_resolving_the_organism_does_not_move_the_content_id():
 
 
 def test_a_strain_kept_with_an_alias_resolves_a_record_naming_that_alias():
-    # Anchoring reads the project's strain catalogue, and reads it afresh once a
-    # strain is kept, so a strain kept after an anchoring run resolves the next one.
+    # Anchoring reads the project's strain catalogue, and reads it afresh once a strain
+    # is kept, so a strain saved after an anchoring run resolves the next one.
     from openferment_core import catalogues, validate
 
     wording = "Testus organismus Ethanol Grey"

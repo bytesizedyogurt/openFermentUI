@@ -6,7 +6,7 @@ are read and never imported. The plant is a STAND-IN: test_scales' column, solve
 the spacing a run is given by the package's own height relation, with an exchanger that
 has a count, a pressure drop of zero and an input whose unit BioSTEAM leaves open. A
 value no unit of its class can have is refused at every interface, with a message that
-name the field, before the simulator is asked anything; a run that was kept before the
+name the field, before the simulator is asked anything; a run that was saved before the
 refusal opens as it was kept, names the field and the value it holds, and is no evidence
 of an effect. The real solves are test_design_inputs_sim.py.
 """
@@ -95,15 +95,16 @@ def client(worker) -> TestClient:
 
 
 def solve(former: bool = False, **given):
-    """A run with the inputs named, as this version keeps it; `former`, as one was kept before a unit was named."""
+    """A run with the inputs named, as this version keeps it; `former`, as one was saved
+    before a unit was named."""
     keys = {"gap": GAP, "weir": WEIR, "shells": SHELLS, "drop": DROP, "price": "stream.feed.price"}
     values = [over(keys[k], v) for k, v in given.items()]
     return runs.run("sugarcane", None, values, by="A. Reader", as_kept={o.key: "" for o in values if former and o.key != "stream.feed.price"}).run
 
 
 def before(monkeypatch, **given):
-    """A run kept before the limits: the number reached the simulator, and its answer
-    was saved."""
+    """A run saved before the limits: the number reached the simulator, and its answer was
+    saved."""
     with monkeypatch.context() as m:
         m.setattr(params, "refused", lambda *a: None)
         return solve(former=True, **given)
@@ -213,7 +214,7 @@ def test_the_line_behind_each_setting_stands_in_the_file_named(start):
     assert flat(at.quote) in source(at.where)
 
 
-# ── what the plant's list says of each input ────────────────────────────
+# ── what the plant's list says about each input ────────────────────────────
 
 
 def test_each_input_is_listed_with_its_unit_what_it_rests_on_and_what_it_has_to_be(worker):
@@ -283,7 +284,7 @@ def test_a_reading_from_the_bench_is_held_to_the_same_limits(client, worker):
     assert worker.solved() == 0
 
 
-# ── a scenario the project kept before ──────────────────────────────────
+# ── a scenario the project saved before ──────────────────────────────────
 
 
 def as_kept_before(value: float) -> str:
@@ -315,7 +316,7 @@ def test_a_valid_scenario_kept_before_runs_as_the_run_it_had(client, worker):
     assert now["id"] != was.id and [i["quantity"]["unit"] for i in now["inputs"] if i["name"] == GAP] == ["mm"]
 
 
-# ── a run the project kept before ───────────────────────────────────────
+# ── a run the project saved before ───────────────────────────────────────
 
 
 def test_a_kept_run_names_the_field_and_the_value_it_holds_and_no_other(worker, monkeypatch):

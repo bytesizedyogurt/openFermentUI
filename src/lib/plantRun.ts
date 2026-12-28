@@ -22,7 +22,7 @@ export interface AskedRun {
   opens?: string;
 }
 
-/** Why no run came of it. `refused`: the engine's words on these values. `failed`: the service could not run it, and kept nothing. */
+/** Why no run came of it. `refused`: the engine's words on these values. `failed`: the service could not run it, and saved nothing. */
 export interface RunProblem {
   kind: 'refused' | 'failed';
   plant: string;
@@ -57,7 +57,7 @@ function keep(run: AskedRun): void {
   try {
     localStorage.setItem(keyOf(run.project), JSON.stringify(run));
   } catch {
-    /* a full or closed store keeps nothing, and the page follows the run while it is open */
+    /* a full or closed store saves nothing, and the page follows the run while it is open */
   }
 }
 function forget(project: string): void {
@@ -69,7 +69,7 @@ function forget(project: string): void {
 }
 /** Keep an ask for the page that opens next in its project. */
 export const keepRun = (asked: Omit<AskedRun, 'at'>): void => keep({ ...asked, at: Date.now() });
-/** The ask this browser kept for the project, while it stands. */
+/** The ask this browser saved for the project, while it stands. */
 export function keptRun(project: string, now = Date.now()): AskedRun | null {
   try {
     const run = JSON.parse(localStorage.getItem(keyOf(project)) ?? 'null') as AskedRun | null;

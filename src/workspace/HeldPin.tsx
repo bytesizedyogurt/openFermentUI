@@ -19,7 +19,7 @@ import { tell } from './tell';
 
 /** The card's width. */
 export const WIDTH = 344;
-/** Where the card stands on the scale stage: right of the ruler, under the view's title. */
+/** Where the card is based on the scale stage: right of the ruler, under the view's title. */
 const ON_STAGE = { left: RULER + 14, top: 104 };
 
 /** The foot of the stage's own title, which takes one line or three. */
@@ -74,7 +74,7 @@ export function HeldPin({ sheet, free, height }: { sheet: FlowsheetSheet; free: 
   );
 }
 
-/** Whether the pin it was kept as is still under Pins: a removed one leaves the card to be kept again. */
+/** Whether the pin it was saved as is still under Pins: a removed one leaves the card to be saved again. */
 const useKept = (held: Held) => useStore((x) => !!held.pinId && x.pins.some((p) => p.id === held.pinId));
 
 function Card({ held, sheet, room, top, staged }: { held: Held; sheet: FlowsheetSheet; room: number; top: number; staged: boolean }) {
@@ -197,7 +197,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
 }
 
 /** The card comes down over the drawing it was read from. Where it would cover the thing, or a number on the sheet that
- *  the value depends on, the drawing moves aside by the least that shows them, and that is the place kept for Return. */
+ *  the value depends on, the drawing moves aside by the least that shows them, and that is the place saved for Return. */
 function useClearAtHold(box: RefObject<HTMLElement>, held: Held, top: number) {
   const cleared = useRef<{ place: Held['place']; top: number } | null>(null);
   useEffect(() => {
@@ -378,7 +378,7 @@ export function HeldAnswer({ sheet }: { sheet: FlowsheetSheet }) {
 
 /** How the two are tied, short enough for one line: the loop they share first, then the way the material runs. */
 function relationWords(r: ProbeResult, held: Held, sheet: FlowsheetSheet): string {
-  // A tag stands by itself; a loop and a result of the plant are called by their names.
+  // A tag is by itself; a loop and a result of the plant are called by their names.
   const thing = held.target ? named(sheet, held.target) : held.label;
   const a = held.target && !held.target.startsWith('loop:') ? thing : `the ${inSentence(thing)}`;
   const runs = r.paths[0]?.direction;

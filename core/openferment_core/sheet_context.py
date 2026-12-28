@@ -6,11 +6,10 @@ three things made of the same reading: the `TurnContext` the turn keeps, the `Ev
 under `sheet:<record id>:<ref>`, and the block of words the model reads after its coverage map. No label or value
 the page has is taken.
 
-A record the project does not hold is refused (`ContextUnknown`), and the
-question declines in words. A ref, a trace or a probe that does not resolve is
-said in `TurnContext.unresolved` and in the block, and the question goes on
-with the rest. The block holds every value a claim may cite, inside
-`MAX_BLOCK_CHARS`, and counts what does not fit.
+A record the project does not hold is refused (`ContextUnknown`), and the question declines in words. A ref, a
+trace or a probe that does not resolve is said in `TurnContext.unresolved` and in the block, and the question
+goes on with the rest. The block has every value a claim may cite, inside `MAX_BLOCK_CHARS`, and counts what does
+not fit.
 """
 from __future__ import annotations
 
@@ -101,7 +100,7 @@ class _Reading:
             self.values.setdefault(v.ref, (v, None))
 
     def held(self, ref: str) -> tuple[SheetValue, str | None] | None:
-        """The value a ref names and what it stands on; None when it names none."""
+        """The value a ref names and what it is based on; None when it names none."""
         if ref in self.values:
             return self.values[ref]
         if ref in self.asked or ref in self.units or ref in self.streams or ref in self.areas:

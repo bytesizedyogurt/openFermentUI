@@ -41,7 +41,7 @@ never, and the catalogue only through `pureos.train_spec` (data: no BioSTEAM).
 
 A TRAIN RUN IS READ AS A RUN IS. `pureos.train_spec` holds the train as data
 (`validate`, `inlet_stream`, `run_train`, re-exported here): one `pureos.train_run`
-artifact keeps the tables as `proforma.tables_of` reads them, so `train_of` reads a
+artifact stores the tables as `proforma.tables_of` reads them, so `train_of` reads a
 train run as it reads a Proforma run, by pass; a train run has no TEA, so its product is
 the chemical the run traced (the artifact's own `product`) and its product stream the
 last unit's onward outlet (`productStream`). `trains()` and `train()` list and open
@@ -115,7 +115,7 @@ def scenario_of(art: Artifact, scenarios: Iterable[dict[str, Any]]) -> tuple[str
 
 def program_of(art: Artifact, scenario_id: str | None, scenarios: Iterable[dict[str, Any]]) -> str | None:
     """A train's chemical set: its scenario's, else its flowsheet's on the shelf, else, for
-    a run kept from a retired reference entry, the set the entry named
+    a run saved from a retired reference entry, the set the entry named
     (`proforma.RETIRED`)."""
     from .. import proforma
     from ..flowsheets import shelf as _shelf
@@ -133,7 +133,7 @@ def program_of(art: Artifact, scenario_id: str | None, scenarios: Iterable[dict[
 
 def _kept_tables(art: Artifact) -> bool:
     """Whether the run was saved with its tables' keys (OF-BLD-019 §2.1 on), even empty
-    ones; a run kept before them holds none of the keys."""
+    ones; a run saved before them has none of the keys."""
     o = art.output if isinstance(art.output, dict) else {}
     return any(k in o for k in ("tea", "streams", "units"))
 
@@ -147,7 +147,7 @@ def _base_infeasible(art: Artifact) -> str | None:
 def product_of(t: ProformaTables, *, no_tea: str | None = None) -> tuple[str | None, str | None, str]:
     """(the product stream, the component traced, how it was read in words). `no_tea` says
     why a run has no TEA when the reason is not that its flowsheet prices nothing (a
-    base case that could not run, a run kept before the tables)."""
+    base case that could not run, a run saved before the tables)."""
     if t.tea is None:
         return None, None, no_tea or "this run has no TEA, so it names no product and no recovery is read"
     stream = next((s for s in t.streams if s.id == t.tea.product), None)

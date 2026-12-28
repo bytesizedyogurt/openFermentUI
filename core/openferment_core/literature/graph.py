@@ -48,16 +48,16 @@ run of other characters one space.
   passage names both its ends. Its quote is shown when its words are in that passage,
   compared as a name is, and withheld with a note otherwise.
 - The kit matches each name a build extracts against every entity's aliases across the
-  store, so a name another project's build kept as an alias joins that entity at build
+  store, so a name another project's build saved as an alias joins that entity at build
   time. Where the project's passage holds that name only, its reads list neither the
   name nor the edges that passage states of it, so another project's name for the entity
   stays out of them.
 - A count counts the project's passages only.
 
-Communities stay unbuilt: the kit reads none under a scope. Entity resolution
-stays off: it merges rows every project reads, and a merged row is read by none
-of these. `NO_GRAPH` is what a read says of a project whose passages no build
-has read, and `NO_PASSAGES` what it says of a project that holds no passage.
+Communities stay unbuilt: the kit reads none under a scope. Entity resolution stays off:
+it merges rows every project reads, and a merged row is read by none of these.
+`NO_GRAPH` is what a read says about a project whose passages no build has read, and
+`NO_PASSAGES` what it says about a project that has no passage.
 """
 from __future__ import annotations
 
@@ -78,11 +78,11 @@ from sqlalchemy.orm import Session, SessionTransaction
 from .. import db
 from . import kit
 
-#: What a read says of a project whose passages no build has read.
+#: What a read says about a project whose passages no build has read.
 NO_GRAPH = ("No concept graph is built over this project's passages yet: `pnpm lit:graph --project {project} "
             "--by <name>` builds it on the index route's model.")
-#: What a read says of a project that holds no passage: a store that holds no
-#: project of the id, a project with no document, documents with no chunk.
+#: What a read says about a project that has no passage: a store that has no :
+#project of the id, a project with no document, documents with no chunk.
 NO_PASSAGES = ("The project {project} holds no passage yet: its documents enter on Intake, and `pnpm lit:graph "
                "--project {project} --by <name>` then builds the concept graph over their passages.")
 #: The note alongside every entity a read lists with no description.
@@ -123,8 +123,8 @@ def no_passages(project_id: str) -> str:
 
 
 def unread(project_id: str, chunks: int) -> str:
-    """What a read says of a project whose passages no build has read: that
-    it holds none (`NO_PASSAGES`), else the command that builds its graph."""
+    """What a read says about a project whose passages no build has read: that it has none
+    (`NO_PASSAGES`), else the command that builds its graph."""
     return no_passages(project_id) if not chunks else no_graph(project_id)
 
 

@@ -222,7 +222,7 @@ def test_a_fits_productivity_feeds_the_fermenter_only_beside_its_own_titre(stand
         words = str(refused.value)
         assert f"productivity from growth_forecast {fc.artifactId}" in words and said in words, words
         assert f"choose {fc.artifactId} for titre as well, or stop using it for productivity" in words, words
-        with pytest.raises(proforma.ScenarioRefused, match="only beside titre from"):
+        with pytest.raises(proforma.ScenarioRefused, match="only be used together with a titre from"):
             proforma.run(ProformaRunRequest(scenarioId=MADE_HERE, flowsheet=ETHANOL, inputs=assumed_inputs(ASSUMED), fits=fits), pool=standin)
     # No stand-in record is of S288C, so there titre takes a person's assumption.
     with pytest.raises(proforma.ScenarioRefused, match="titre is a named person's assumption"):
@@ -291,8 +291,8 @@ def test_one_unit_spelled_two_ways_is_one_unit_and_gives_the_yield(store):
     assert mixed["yield"].refused is None, mixed["yield"].refused
     assert (mixed["yield"].low, mixed["yield"].value, mixed["yield"].high) == pytest.approx(
         (alike["yield"].low, alike["yield"].value, alike["yield"].high))
-    # A forecast kept before the two spellings were read as one, with no Yp/s
-    # (a STAND-IN: its file rewritten so), says so, never that they differ.
+    # A forecast saved before the two spellings were read as one, with no Yp/s (a STAND-IN: its file
+    # rewritten so), says so, never that they differ.
     kept = fermos.forecast_run(fit_artifact=fit.kineticArtifactId, duration_h=30.0)
     art = artifacts.get(kept.artifactId)
     from standins import plant_artifact
@@ -345,7 +345,7 @@ def test_the_rest_is_refused_in_words(standin):
     fit = kept_fit()
     with pytest.raises(proforma.ScenarioRefused, match="feeds titre, yield, productivity alone; plant_scale"):
         proforma.bind_flowsheet(ETHANOL, pool=standin, fits={"plant_scale": fit.kineticArtifactId})
-    with pytest.raises(proforma.ScenarioRefused, match="no kept artifact 0123456789abcdef"):
+    with pytest.raises(proforma.ScenarioRefused, match="no saved artifact 0123456789abcdef"):
         proforma.bind_flowsheet(ETHANOL, pool=standin, fits={"titre": "0123456789abcdef"})
     with pytest.raises(proforma.ScenarioRefused, match="growth_fit, not a kinetic fit or a forecast"):
         proforma.bind_flowsheet(ETHANOL, pool=standin, fits={"titre": fermos.fit("dep-g", batch()).growthArtifactId})

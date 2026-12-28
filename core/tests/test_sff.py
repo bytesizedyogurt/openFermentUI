@@ -369,8 +369,8 @@ def test_a_run_exports_from_its_basis_alone():
                         provenance="computed", createdAt="2026-10-30T00:00:00Z", durationMs=0)
 
     model = BasisSource(kind="model", id="biorefineries@2.35.1")
-    # A run kept from a retired reference entry writes no file of its own: the library plant's run of the same
-    # package's plant does, and the refusal says which.
+    # A run saved from a retired reference entry writes no file of its own: the library plant's run of the
+    # same package's plant does, and the refusal says which.
     ref = art(proforma.REFERENCE, [BasisInput(name="flowsheet", value="corn_drygrind", unit="", source=model)])
     with pytest.raises(proforma.ScenarioRefused, match="POST /api/library/corn/run"):
         proforma.plant_of(ref)

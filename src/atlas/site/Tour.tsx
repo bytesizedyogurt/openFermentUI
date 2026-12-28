@@ -165,7 +165,7 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
         if (over()) return;
         // With motion reduced the map is there at once, and still with the plant in the middle of it.
         const ms = stills ? 1 : 1900;
-        // The first stop holds every place the documents name for what leaves the plant, where they name one.
+        // The first stop has every place the documents name for what leaves the plant, where they name one.
         const ends = placesOf(site, 'out');
         const opens = s.opens!;
         if ('box' in opens) map.current?.around(placesIn(opens.box), { glide: !stills });

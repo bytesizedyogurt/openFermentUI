@@ -90,7 +90,7 @@ export function rankPairs(
   for (const person of ledger.people) {
     if (!person.active || person.role === 'auditor') continue;
     for (const skill of Object.values(skills)) {
-      // A skill kept with no policy is left out of every level, and of the ranking with them.
+      // A skill saved with no policy is left out of every level, and of the ranking with them.
       if (covered.has(`${person.id}|${skill.id}`) || !rated(skill)) continue;
       const st = statusOf(map, person.id, skill.id);
       if (st.level !== 2 && st.level !== 3) continue;

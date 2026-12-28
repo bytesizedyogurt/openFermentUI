@@ -1,7 +1,7 @@
 // Protocol scaling math: quantities scale by declared class, rounded to each
 // material's precision spec so recipes stay pipettable. A version is the
-// project's (lib/protocols.ts, served whole): a material list it keeps none of
-// reads as empty, and a stock it keeps none of as null.
+// project's (lib/protocols.ts, served whole): a material list it has none of
+// reads as empty, and a stock it has none of as null.
 import type { Material, ProtocolVersion, Step } from '@/lib/protocols';
 import { roundToPrecision, fmt } from './units';
 

@@ -22,7 +22,7 @@ PLANT = (149.21547, -21.42979)
 
 
 def ask(cache: Cache, name: str, layer: str, **query: str) -> Path:
-    """The answer of the state's map service, in pages of 2,000, kept as one file."""
+    """The answer of the state's map service, in pages of 2,000, saved as one file."""
     at = cache.folder / name
     if not at.exists():
         at.parent.mkdir(parents=True, exist_ok=True)

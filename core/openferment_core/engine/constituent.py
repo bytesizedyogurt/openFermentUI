@@ -17,8 +17,7 @@ melting or boiling point is given where the tables agree on it, and `missing` sa
 properties of the pure chemical, read for this view. The run worked with its own property package, which the answer
 names.
 
-A salt, a metal's oxide or silica holds no separate molecule. Its structure is
-one formula unit, and every word says so.
+A salt, a metal's oxide or silica has no separate molecule. Its structure is one formula unit, and every word says so.
 """
 from __future__ import annotations
 

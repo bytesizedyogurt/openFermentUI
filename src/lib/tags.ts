@@ -12,7 +12,7 @@ export type TaggedPiece = string | { text: string; ref: string };
 
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
 
-/** Whether a tag names its thing only: it holds a letter and a digit, or letters around an underscore. */
+/** Whether a tag names its thing only: it has a letter and a digit, or letters around an underscore. */
 const standsAlone = (tag: string) => /[A-Za-z]/.test(tag) && /[\d_]/.test(tag);
 
 /**

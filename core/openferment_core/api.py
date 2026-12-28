@@ -220,8 +220,8 @@ DESCRIPTION = (
 app = FastAPI(title="openferment-core", version="0.1.0", description=DESCRIPTION)
 
 
-# What acts in no project: health, the projects themselves, and where they stand on the map. A page that
-# remembers a project the database no longer holds can still ask these.
+# What acts in no project: health, the projects themselves, and where they are based on the map. A page
+# that remembers a project the database no longer holds can still ask these.
 UNSCOPED = ("/api/health", "/api/projects", "/api/places")
 # So does a library plant drawn before any project (ADR-022), whose siblings under /api/library act in one.
 _PREVIEW = re.compile(r"/api/library/[^/]+/preview(/|$)")
@@ -240,7 +240,7 @@ NO_SUCH_PROJECT = "The project the request names is one the database does not ho
 # The schemas a response serves as kept, a field its row leaves unset staying out of the answer (ADR-007,
 # implementation notes of alpha 2.2 E.0a and E.0b): a runbook and what it holds, served with
 # `response_model_exclude_unset` for its lock's digest (runbook_lock.py reads an absent field and a null
-# one apart), and a draft of one, which a page keeps as a runbook; the rows a project keeps of its pages,
+# one apart), and a draft of one, which a page keeps as a runbook; the rows a project stores of its pages,
 # which `GET /api/state` serves as the page sent them (project_state.py); and a row of the audit log, which
 # `GET /api/audit` serves with its null fields left out, as an answer over MCP leaves them out. Each keeps
 # Pydantic's required list.
@@ -516,14 +516,12 @@ def _ask_agent(question: str, on_step=None, cancelled=None, history=None, on_cal
 
 
 def _answer(request: AskRequest, *, on_step=None, cancelled=None, on_turn=None, converse=None) -> AnswerPlan:
-    """One question through the loop, kept as a turn of its conversation
-    (postdoc/conversations.py): a follow-up's history read from what the
-    service keeps, each tool call kept under the turn with what it answered,
-    and the turn, each step, each call and the plan said on the project's
-    event stream (events.py) as they happen. What the person points at on a
-    sheet is read from the service's own record first (sheet_context.py): a
-    record the project does not hold declines the question in words, and a
-    ref that does not resolve is said in the turn's context."""
+    """One question through the loop, saved as a turn of its conversation (postdoc/conversations.py): a
+    follow-up's history read from what the service keeps, each tool call saved under the turn with what it
+    answered, and the turn, each step, each call and the plan said on the project's event stream
+    (events.py) as they happen. What the person points at on a sheet is read from the service's own record
+    first (sheet_context.py): a record the project does not hold declines the question in words, and a ref
+    that does not resolve is said in the turn's context."""
     question = request.question.strip()
     try:
         pointed = (sheet_context.resolve(request.context, project_id=projects.current())
@@ -576,7 +574,7 @@ def _answer(request: AskRequest, *, on_step=None, cancelled=None, on_turn=None, 
 
 @app.post("/api/ask", response_model=AnswerPlan)
 def ask(request: AskRequest) -> AnswerPlan:
-    """One question in, one AnswerPlan out: the bounded loop of tools, kept as a turn of its conversation.
+    """One question in, one AnswerPlan out: the bounded loop of tools, saved as a turn of its conversation.
 
     Every failure below returns a plan with `declined` set rather than an HTTP
     error, because a declined plan is a thing the UI already knows how to
@@ -703,8 +701,8 @@ class MixRequest(BaseModel):
 
 
 def _geneos(fn, *args) -> GeneosResult:
-    """A model that cannot load here, or a request the worker refuses, is a
-    409 in words; a finding is a 200 that says so."""
+    """A model that cannot load here, or a request the worker refuses, is a 409 with a message; a finding is
+    a 200 that says so."""
     try:
         return fn(*args)
     except geneos.GeneosUnavailable as e:
@@ -748,11 +746,11 @@ def fermos_fit(req: FermosFitRequest) -> FermosFitResponse:
 
 @app.post("/api/fermos/forecast", response_model=ForecastResult)
 def fermos_forecast(req: ForecastRequest) -> ForecastResult:
-    """A band for the next run from a fit, from the fitted run's own start values and length or the
-    ones the request sets, each a typed quantity with its origin keyed as the scope
-    `fermos:forecast:<fit id>` names it. A forecast of a saved fit is kept as a run of the
-    kinetics engine, in the name of the request's `by`. A refusal says which parameter the run did
-    not identify, and what run would, or why a value set cannot stand."""
+    """A band for the next run from a fit, from the fitted run's own start values and length or the ones the
+    request sets, each a typed quantity with its origin keyed as the scope `fermos:forecast:<fit id>`
+    names it. A forecast of a saved fit is saved as a run of the kinetics engine, in the name of the
+    request's `by`. A refusal says which parameter the run did not identify, and what run would, or why a
+    value set cannot stand."""
     try:
         return fermos.forecast_run(fit_artifact=req.fitArtifactId, fit_inline=req.fit if req.sample else None,
                                    inputs=req.inputs, sample=req.sample, by=req.by)
@@ -772,7 +770,7 @@ def fermos_families() -> list[FamilyInfo]:
 
 @app.get("/api/fermos/families/{family_id}", response_model=FamilyInfo)
 def fermos_family(family_id: str) -> FamilyInfo:
-    """One model family by id; 404 in words for none."""
+    """One model family by id; 404 with a message for none."""
     from . import kinetics
 
     try:
@@ -783,13 +781,11 @@ def fermos_family(family_id: str) -> FamilyInfo:
 
 @app.post("/api/fermos/simulate", response_model=SimulationResult)
 def fermos_simulate(req: SimulationRequest) -> SimulationResult:
-    """Simulate a model family (`SimulationResult`) and keep it as one
-    `fermos.simulation` artifact. Each parameter resolves with its source: a
-    value the request sets (a typed quantity with its origin: a person's
-    assumption or a model's estimate by name, so the result is `assumed`, or
-    a deposition's reading, looked up in the project's depositions), else the
-    family's stated convention. 422 in words for a parameter that waits
-    (named with what would bind it), the light socket, a value set that
+    """Simulate a model family (`SimulationResult`) and keep it as one `fermos.simulation` artifact. Each
+    parameter resolves with its source: a value the request sets (a typed quantity with its origin: a
+    person's assumption or a model's estimate by name, so the result is `assumed`, or a deposition's
+    reading, looked up in the project's depositions), else the family's stated convention. 422 with a
+    message for a parameter that waits (named with what would bind it), the light socket, a value set that
     cannot stand, a reading the lookup refuses, or a run that cannot end."""
     try:
         return fermos.simulate(req)
@@ -806,9 +802,9 @@ def fermos_bind(family: str, strain: str | None = None, product: str | None = No
     records of the evidence pool through the aggregate gate, a saved simulation (`?startFrom=simulation:<id>`), or the spec's
     convention, with its source; what waits, each named with the field that would bind it; and notes saying what bound from where.
     `?inputs=` (a JSON list of the values a person sets on `fermos:family:<family>`, each a typed quantity with its origin, as the
-    simulation would carry them) lays them on, so `waiting` is what Simulate would refuse for. Starts no integration and keeps
-    nothing. 404 for a family no one declared; 422 in words for a fit or simulation not on file, a fit of another family, a sugar or
-    id that is not one, or a value set that cannot stand."""
+    simulation would carry them) lays them on, so `waiting` is what Simulate would refuse for. Starts no integration and saves
+    nothing. 404 for a family no one declared; 422 with a message for a fit or simulation not on file, a fit of another family, a
+    sugar or id that is not one, or a value set that cannot stand."""
     from . import kinetics
 
     if family not in kinetics.FAMILIES:
@@ -836,15 +832,15 @@ def fermos_harvest(simulation: str, hour: float | None = None) -> FermosHarvest:
     """A saved simulation's broth at an hour (`FermosHarvest`): its own harvest hour, or `?hour=`, a person's (the hour
     the Builder's inlet scope holds under their name; a model never sends one), read from the series the artifact
     keeps, each state with its unit, the hour's source and how it was read. A read: nothing is integrated again and
-    nothing is saved. 404 for a simulation not on file, 409 for one damaged in its row, 422 in words for an hour
-    outside the simulated span, a simulation that keeps no product in the broth, and another artifact."""
+    nothing is saved. 404 for a simulation not on file, 409 for one damaged in its row, 422 with a message for an
+    hour outside the simulated span, a simulation that has no product in the broth, and another artifact."""
     from . import artifacts
 
     try:
         art = artifacts.get(simulation)
     except artifacts.ArtifactNotFound:
-        raise HTTPException(status_code=404, detail=f"there is no saved simulation {simulation} here: fermOS → "
-                                                    "Simulate keeps one") from None
+        raise HTTPException(status_code=404, detail=f"there is no saved simulation {simulation} here: make "
+                                                    "one in fermOS → Simulate") from None
     except artifacts.ArtifactDamaged as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     try:
@@ -855,10 +851,9 @@ def fermos_harvest(simulation: str, hour: float | None = None) -> FermosHarvest:
 
 @app.get("/api/fermos/fits", response_model=list[FermosFitInfo])
 def fermos_fits(flowsheet: str) -> list[FermosFitInfo]:
-    """The kinetic fits, forecasts and simulations fermOS keeps (a
-    simulation among them), newest first, each with what it can
-    feed a shelf flowsheet's titre, yield and productivity and why not. A person picks one on the scenario page;
-    a read: it keeps nothing. A flowsheet a scenario cannot run is a 422."""
+    """The kinetic fits, forecasts and simulations fermOS keeps (a simulation among them), newest first, each with
+    what it can feed a shelf flowsheet's titre, yield and productivity and why not. A person picks one on the
+    scenario page; a read: it saves nothing. A flowsheet a scenario cannot run is a 422."""
     from . import proforma
 
     try:
@@ -879,7 +874,7 @@ def _fits_param(raw: str | None) -> dict[str, str]:
         # other, refused with a message, never a bare 500.
         fits = None
     if not isinstance(fits, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in fits.items()):
-        raise HTTPException(status_code=422, detail="fits is a JSON object of input key to the id of a kept fermOS fit")
+        raise HTTPException(status_code=422, detail="fits is a JSON object of input key to the id of a saved fermOS fit")
     return fits
 
 
@@ -969,9 +964,8 @@ def flowsheets_library() -> list[SFFLibraryEntry]:
 
 @app.post("/api/flowsheets/library/{file_id}", response_model=SFFFlowsheet)
 def flowsheets_library_import(file_id: str, request: SFFLibraryImport) -> SFFFlowsheet:
-    """One reference flowsheet fetched from the pinned commit (or found here),
-    its hash checked, checked by the toolkit in the worker, drawn and kept in
-    the project with origin `library`."""
+    """One reference flowsheet fetched from the pinned commit (or found here), its hash checked, checked by
+    the toolkit in the worker, drawn and saved in the project with origin `library`."""
     from .engine import sff
 
     try:
@@ -1018,18 +1012,17 @@ def flowsheets_import(file: UploadFile = File(...), by: str = Form(..., min_leng
                                            "in time, or it answered an error: in words, nothing kept."},
     503: {"model": Refusal, "description": "The Proforma simulator could not check the file: in words, nothing kept."}})
 def flowsheets_import_url(request: SFFUrlImport) -> SFFFlowsheet:
-    """An SFF file fetched from the public https address a person names, the only interface that
-    fetches a flowsheet by its address, the way Intake fetches a document
-    (literature/collectors.py `fetch_file`: its User-Agent, its throttle, a timeout, the network
-    refused in fixture mode). Before each request, the first and each redirect's, the host is
-    resolved and every address it names must be public; the request goes to a checked address, and
-    the whole exchange is held to a deadline. The body is streamed under the size an import takes;
-    then read, checked by the toolkit in the worker, drawn and kept as an uploaded file is, its
-    hash kept and the address its source (engine/sff.py `import_url`). 413 past the size; 422 for
-    an address that is not https, one outside the public internet (a redirect to either included)
-    and a file that is not an SFF flowsheet; 502 when the host name could not be found, the host
-    could not be reached or read in time, or it answered an error; 503 when the worker could not
-    check the file."""
+    """An SFF file fetched from the public https address a person names, the only interface that fetches a
+    flowsheet by its address, the way Intake fetches a document (literature/collectors.py `fetch_file`:
+    its User-Agent, its throttle, a timeout, the network refused in fixture mode). Before each request,
+    the first and each redirect's, the host is resolved and every address it names must be public; the
+    request goes to a checked address, and the whole exchange is held to a deadline. The body is streamed
+    under the size an import takes; then read, checked by the toolkit in the worker, drawn and saved as an
+    uploaded file is, its hash kept and the address its source (engine/sff.py `import_url`). 413 past the
+    size; 422 for an address that is not https, one outside the public internet (a redirect to either
+    included) and a file that is not an SFF flowsheet; 502 when the host name could not be found, the host
+    could not be reached or read in time, or it answered an error; 503 when the worker could not check the
+    file."""
     from .engine import sff
     from .literature import collectors
 
@@ -1053,12 +1046,12 @@ def flowsheets_import_url(request: SFFUrlImport) -> SFFFlowsheet:
 
 @app.post("/api/flowsheets/export", response_model=SFFFlowsheet)
 def flowsheets_export(request: SFFExportRequest) -> SFFFlowsheet:
-    """A saved run's base case written as an SFF file by the toolkit in the worker, checked, drawn
-    and kept with origin `run`: a shelf run, a library run or a pureOS train run. 404 for a run
-    the project does not hold; 422 for an artifact that is not a run, and for a run kept from a
-    retired reference entry, whose file the library plant's run writes; 409 in the worker's words
-    for a base case that cannot be built or a file the toolkit cannot write (a train run's, while
-    its schema requires a TEA year: docs/api/sff.md)."""
+    """A saved run's base case written as an SFF file by the toolkit in the worker, checked, drawn and saved
+    with origin `run`: a shelf run, a library run or a pureOS train run. 404 for a run the project does
+    not hold; 422 for an artifact that is not a run, and for a run saved from a retired reference entry,
+    whose file the library plant's run writes; 409 in the worker's words for a base case that cannot be
+    built or a file the toolkit cannot write (a train run's, while its schema requires a TEA year:
+    docs/api/sff.md)."""
     from . import proforma
     from .engine import sff
     from .pureos import train_spec
@@ -1269,13 +1262,11 @@ def catalogue_entry(kind: str, entry_id: str) -> CatalogueEntry:
     "content": {"application/json": {"schema": {"anyOf": [
         {"$ref": "#/components/schemas/Refusal"}, {"$ref": "#/components/schemas/HTTPValidationError"}]}}}}})
 def catalogue_keep(kind: str, asked: CatalogueKeep) -> CatalogueEntry:
-    """One entry kept in the open project's catalogue of `kind`, in the name of
-    `by`, as a person's keep (`agent: person`), audited as `keep_catalogue`
-    under the module that reads the kind; an entry already held under its id
-    is replaced, whoever kept it. The entry names its kind, the
-    catalogue's own: the catalogues screen sends an entry as the catalogue
-    answers one. 422 in words for an entry the kind does not take, for an
-    entry of another kind, and for a keep that names nobody (`by` empty)."""
+    """One entry saved in the open project's catalogue of `kind`, in the name of `by`, as a person's keep
+    (`agent: person`), audited as `keep_catalogue` under the module that reads the kind; an entry already
+    held under its id is replaced, whoever kept it. The entry names its kind, the catalogue's own: the
+    catalogues screen sends an entry as the catalogue answers one. 422 with a message for an entry the
+    kind does not take, for an entry of another kind, and for a keep that names nobody (`by` empty)."""
     from . import catalogues
 
     kind = _catalogue_kind(kind)
@@ -1292,10 +1283,9 @@ def catalogue_keep(kind: str, asked: CatalogueKeep) -> CatalogueEntry:
 @app.post("/api/intake/catalogue", response_model=CatalogueIntake)
 def catalogue_intake(kind: str = Form(...), by: str = Form(..., min_length=1, max_length=200),
                      file: UploadFile = File(...)) -> CatalogueIntake:
-    """A file of catalogue entries of one kind, JSON or CSV, taken in: every
-    row that is an entry kept with the file as its source, each audited as
-    `keep_catalogue` naming the file, every other row refused with its
-    reason."""
+    """A file of catalogue entries of one kind, JSON or CSV, taken in: every row that is an entry saved with
+    the file as its source, each audited as `keep_catalogue` naming the file, every other row refused with
+    its reason."""
     from . import catalogues
 
     data = file.file.read(4 * 1024 * 1024 + 1)
@@ -1329,8 +1319,7 @@ def protocols_listed() -> list[Protocol]:
 
 @app.get("/api/protocols/{protocol_id}", response_model=Protocol, responses={404: NO_PROTOCOL})
 def protocol_read(protocol_id: str) -> Protocol:
-    """One of the open project's protocols, whole; 404 with a message when the project keeps none
-    of that id."""
+    """One of the open project's protocols, whole; 404 with a message when the project has none of that id."""
     from . import protocols
 
     try:
@@ -1348,7 +1337,7 @@ def protocol_read(protocol_id: str) -> Protocol:
 def protocol_make(asked: ProtocolKeep) -> Protocol:
     """A protocol made in the open project in the name of `by`, with every version it holds, the protocol whole as
     kept: the service writes each version's keeper and time (`by`, `at`) over what it sends, and audits the keep.
-    A protocol is made once under its id; a new version of it is kept at `/api/protocols/{id}/versions`. Every
+    A protocol is made once under its id; a new version of it is saved at `/api/protocols/{id}/versions`. Every
     skill a step names is one the project's skill catalogue has (`/api/catalogues/skill`)."""
     from . import protocols
 
@@ -1364,9 +1353,9 @@ def protocol_make(asked: ProtocolKeep) -> Protocol:
         "it, and the service's words for a version the protocol holds already (a kept version stays as it was "
         "kept), a step needing a skill the skill catalogue does not hold, and a keep that names nobody."))})
 def protocol_version(protocol_id: str, asked: ProtocolVersionKeep) -> Protocol:
-    """A new version of one of the open project's protocols, kept in the name of `by` and made its current version:
-    the protocol whole, as it now stands. Every version kept before stays as it was kept, and the keep is audited.
-    404 with a message when the project stores no protocol of that id."""
+    """A new version of one of the open project's protocols, saved in the name of `by` and made its current version:
+    the protocol whole, as it now stands. Every version saved before stays as it was kept, and the keep is
+    audited. 404 with a message when the project stores no protocol of that id."""
     from . import protocols
 
     try:
@@ -1426,11 +1415,10 @@ _PREVIEW_REFUSALS: dict[int | str, dict[str, Any]] = {
 
 @app.get("/api/library/{plant}/preview", response_model=LibraryPreview, responses=_PREVIEW_REFUSALS)
 def library_preview(plant: str, configuration: str | None = None) -> LibraryPreview:
-    """A plant of the shelf at the library's own values, drawn before any
-    project (engine/preview.py, ADR-022): its sheet, the job of each unit and
-    the sizes a layout draws. The first request begins one build in the
-    background and answers `building` at once; the file it leaves serves every
-    later one. It keeps no row, acts in no project, and no run reads it."""
+    """A plant of the shelf at the library's own values, drawn before any project (engine/preview.py,
+    ADR-022): its sheet, the job of each unit and the sizes a layout draws. The first request begins one
+    build in the background and answers `building` at once; the file it leaves serves every later one. It
+    has no row, acts in no project, and no run reads it."""
     from .engine import preview
 
     _library_plant(plant)
@@ -1462,16 +1450,13 @@ def library_preview_scales(plant: str, configuration: str | None = None, ref: st
                                            "refused, in its words, the receipt kept."},
     503: {"model": Refusal, "description": "The Proforma simulator could not run the plant: in words, with no run kept."}})
 def library_run(plant: str, request: LibraryRunRequest) -> RunReport:
-    """One engine run of a library plant or an openFerment flowsheet, built
-    afresh with the values set for it, priced, read back and written as an
-    SFF file, kept in the project's runs (engine/runs.py): the run, its
-    `library.run` artifact and its SFF record. The run takes the biosteam
-    engine's own path (engine/biosteam.py `run_plant`): a plant that takes a
-    configuration, asked with none, runs in its default, and each value is
-    checked against the plant's parameters before the plant is built, a
-    value refused keeping nothing (422 in words). A basis already run
-    answers from its row; values the plant refuses are kept as a receipt and
-    answered 422 in the plant's words."""
+    """One engine run of a library plant or an openFerment flowsheet, built afresh with the values set for
+    it, priced, read back and written as an SFF file, saved in the project's runs (engine/runs.py): the
+    run, its `library.run` artifact and its SFF record. The run takes the biosteam engine's own path
+    (engine/biosteam.py `run_plant`): a plant that takes a configuration, asked with none, runs in its
+    default, and each value is checked against the plant's parameters before the plant is built, a value
+    refused keeping nothing (422 with a message). A basis already run answers from its row; values the
+    plant refuses are saved as a receipt and answered 422 in the plant's words."""
     from .engine import biosteam as _biosteam
 
     _library_plant(plant)
@@ -1549,9 +1534,9 @@ def engine_parameters(name: str, thing: str, configuration: str | None = None) -
     "The request refused in words: a field it does not hold, a bare number, a thing or a configuration the "
     "engine does not run, a value its parameters refuse, or a run the engine refused, kept as a receipt"))
 def engine_run(name: str, req: EngineRunRequest) -> RunReport:
-    """One of an engine's things run with the values a person or a model sets,
-    kept as a runs row; a refused run is kept as a receipt and 422 in words.
-    An engine that answers outside its contract keeps no run and is 503."""
+    """One of an engine's things run with the values a person or a model sets, saved as a runs row; a refused
+    run is saved as a receipt and 422 with a message. An engine that answers outside its contract has no
+    run and is 503."""
     engine = _engine(name)
     try:
         return _runs.run_with(engine, req.thing, req.configuration, req.inputs, by=req.by)
@@ -1592,13 +1577,12 @@ def study_scenarios() -> list[StudyScenario]:
 
 @app.post("/api/studies/scenarios")
 def study_scenario_make(asked: ScenarioCreate) -> StudyScenario:
-    """A scenario on a library plant or an openFerment flowsheet, checked against the plant's
-    parameters and kept; each value a person's assumption, a model's estimate (ADR-006) or a
-    deposition's reading (`{"kind": "measurement", "ref": "<deposition id>/<entry id>"}`), which
-    the service looks up in the project's depositions and keeps with its depositor and time. A
-    reading the project does not hold, one no person confirmed, one corrected since, a value or
-    unit other than the reading's own, or a unit the parameter cannot be denominated in is a 422
-    in words, and nothing is saved."""
+    """A scenario on a library plant or an openFerment flowsheet, checked against the plant's parameters and
+    kept; each value a person's assumption, a model's estimate (ADR-006) or a deposition's reading
+    (`{"kind": "measurement", "ref": "<deposition id>/<entry id>"}`), which the service looks up in the
+    project's depositions and keeps with its depositor and time. A reading the project does not hold, one
+    no person confirmed, one corrected since, a value or unit other than the reading's own, or a unit the
+    parameter cannot be denominated in is a 422 with a message, and nothing is saved."""
     try:
         return _scenarios.make(asked)
     except _scenarios.ScenarioRefused as e:
@@ -1633,10 +1617,9 @@ def study_scenario(scenario_id: str) -> StudyScenario:
 
 @app.post("/api/studies/scenarios/{scenario_id}/run")
 def study_scenario_run(scenario_id: str, asked: StudyRequest) -> RunReport:
-    """The scenario run as an engine run (its report); values the plant refuses are kept as a receipt
-    with the scenario and answered 422. A saved value its plant's parameters refuse before
-    anything runs (a key the plant no longer reads, a unit it no longer uses) is a 422 in words,
-    and keeps nothing."""
+    """The scenario run as an engine run (its report); values the plant refuses are saved as a receipt with
+    the scenario and answered 422. A saved value its plant's parameters refuse before anything runs (a key
+    the plant no longer reads, a unit it no longer uses) is a 422 with a message, and saves nothing."""
     try:
         return _scenarios.run(scenario_id, by=asked.by)
     except _scenarios.ScenarioNotFound as e:
@@ -1650,10 +1633,9 @@ def study_scenario_run(scenario_id: str, asked: StudyRequest) -> RunReport:
 @app.get("/api/studies/scenarios/{scenario_id}/run-state", responses={404: {
     "model": Refusal, "description": "The project holds no scenario of that id, in words."}})
 def study_scenario_run_state(scenario_id: str) -> ScenarioRunRead:
-    """What became of the scenario's run, for a page that asked for it and
-    lost the answer: under way in this process, done with its run's id,
-    refused or failed in words, or none kept and none under way, when asking
-    for the run again is safe. A run of another scenario stays out."""
+    """What became of the scenario's run, for a page that asked for it and lost the answer: under way in this
+    process, done with its run's id, refused or failed with a message, or none kept and none under way,
+    when asking for the run again is safe. A run of another scenario stays out."""
     try:
         return _scenarios.run_state(scenario_id)
     except _scenarios.ScenarioNotFound as e:
@@ -1668,8 +1650,8 @@ def study_comparisons() -> list[StudyComparison]:
 
 @app.post("/api/studies/comparisons")
 def study_comparison_make(asked: ComparisonCreate) -> ComparisonReport:
-    """Two or more engine runs set side by side, computed as one
-    `study.comparison` artifact and kept with the title."""
+    """Two or more engine runs set side by side, computed as one `study.comparison` artifact and saved with
+    the title."""
     try:
         return _comparisons.make(asked)
     except _comparisons.ComparisonRefused as e:
@@ -1758,16 +1740,15 @@ def proforma_bind(flowsheet: str, host: str | None = None,  # noqa: N803
                   fits: str | None = None, inputs: str | None = None, vessel: str | None = None,
                   trainRun: str | None = None,  # noqa: N803 (the wire name)
                   overrides: str | None = Query(default=None, include_in_schema=False)) -> ProformaScenarioInfo:
-    """A shelf flowsheet's inputs bound, as a scenario not yet saved to the project shows them, id
-    and name empty; `?fits=` lays on the fermOS fits a person chose, a JSON object of input key to
-    artifact id, and `?inputs=` the values a person sets over both, a JSON list of typed
-    quantities, each converted at Proforma's interface into the Override of the flowsheet's own
-    scope, `proforma:<flowsheet id>`, as a run converts its values. A flowsheet built from kept
-    artifacts (`custom_train_v1`) names its vessel design and its train run (`?vessel=`,
-    `?trainRun=`). The toy, an unknown id, a fit that cannot feed its input, a value that cannot
-    stand, or a composite's part that cannot (missing, another tool's, damaged, of another
-    chemical set) is a 422 in words, and so is the retired `?overrides=`. A read: it starts no
-    simulator."""
+    """A shelf flowsheet's inputs bound, as a scenario not yet saved to the project shows them, id and name
+    empty; `?fits=` lays on the fermOS fits a person chose, a JSON object of input key to artifact id, and
+    `?inputs=` the values a person sets over both, a JSON list of typed quantities, each converted at
+    Proforma's interface into the Override of the flowsheet's own scope, `proforma:<flowsheet id>`, as a
+    run converts its values. A flowsheet built from saved artifacts (`custom_train_v1`) names its vessel
+    design and its train run (`?vessel=`, `?trainRun=`). The toy, an unknown id, a fit that cannot feed
+    its input, a value that cannot stand, or a composite's part that cannot (missing, another tool's,
+    damaged, of another chemical set) is a 422 with a message, and so is the retired `?overrides=`. A
+    read: it starts no simulator."""
     from . import composite, proforma
 
     _retired("overrides", overrides)
@@ -1799,8 +1780,8 @@ def proforma_ceiling_check(scenarioId: str, flowsheet: str | None = None, host: 
     flowsheet's sugar: `CeilingCheck`. A scenario the project keeps by its id, one not yet saved by the flowsheet it
     names; `?fits=` and `?inputs=` (JSON; the values a person sets, each a typed quantity converted at Proforma's
     interface into the Override of the scenario's scope) bind its yield as its page binds it. A yield above a ceiling is
-    flagged and kept as bound. A read: it keeps nothing, starts no worker and changes no binding or run. Refused in words
-    (422) as the binding is, and so are the retired `?overrides=` and `?assumptions=`."""
+    flagged and saved as bound. A read: it saves nothing, starts no worker and changes no binding or run. Refused with a
+    message (422) as the binding is, and so are the retired `?overrides=` and `?assumptions=`."""
     from . import proforma
 
     _retired("overrides", overrides)
@@ -1824,13 +1805,11 @@ def proforma_ceiling_check(scenarioId: str, flowsheet: str | None = None, host: 
     503: {"model": Refusal, "description": "The Proforma simulator could not run the scenario: in words, with no run "
                                            "kept."}})
 def proforma_run(req: ProformaRunRequest) -> ProformaRunResult:
-    """Run a scenario the project keeps by its id, or one not yet saved by
-    the shelf flowsheet it names (d), with the values a
-    person or a model sets as typed inputs, and keep it as one run of the
-    biosteam engine (GET /api/runs/{id}, its id the artifact's) with its SFF
-    file: 422 in words for any other case, listing every input waiting for a
-    source; a refusal inside the run is kept as its receipt and 422 in the
-    worker's words."""
+    """Run a scenario the project keeps by its id, or one not yet saved by the shelf flowsheet it names (d),
+    with the values a person or a model sets as typed inputs, and keep it as one run of the biosteam
+    engine (GET /api/runs/{id}, its id the artifact's) with its SFF file: 422 with a message for any other
+    case, listing every input waiting for a source; a refusal inside the run is saved as its receipt and
+    422 in the worker's words."""
     from . import proforma
     from .workers import WorkerCrashed, WorkerError, WorkerTimeout
 
@@ -1868,23 +1847,22 @@ def params_scope(scope: str, flowsheet: str | None = None, host: str | None = No
                  durationPreset: str | None = None,  # noqa: N803 (the wire name)
                  unitType: str | None = None, train: str | None = None,  # noqa: N803 (the wire name)
                  vessel: str | None = None, trainRun: str | None = None) -> ParamScope:  # noqa: N803 (the wire name)
-    """A scope's parameters (`ParamScope`): every spec with its bounds and their reason, and its
-    value as the service binds it now, with its source. `proforma:<scenario id>` is a scenario the
-    project keeps, or with `?flowsheet=` one not yet saved; `?host=` and `?fits=` (JSON) bind as
-    `/api/proforma/bind` does. Binding only: it starts no worker, integrates nothing and keeps
-    nothing. `fermos:vessel:<id>` (with `?vesselType=`) reads its class's defaults through the
-    Proforma worker, which a read starts when it is cold. `fermos:family:<id>` binds as GET
-    /api/fermos/bind does, from `?strain=`, `?product=`, `?sugar=`, `?fit=`, `?startFrom=` and
-    `?durationPreset=`. `pureos:unit:<train>:<unit>` takes the unit's catalogue type as
-    `?unitType=` and reads its class's defaults through the Proforma worker as the vessel's do;
-    with no type it is a 404 in words. With `?train=` (the whole TrainSpec, JSON) the unit is the
-    train's own, its per-component keys expanded over the train's chemicals and its records bound
-    from the evidence pool by each parameter's field, and `pureos:unit:<train>:inlet` is the
+    """A scope's parameters (`ParamScope`): every spec with its bounds and their reason, and its value as the
+    service binds it now, with its source. `proforma:<scenario id>` is a scenario the project keeps, or
+    with `?flowsheet=` one not yet saved; `?host=` and `?fits=` (JSON) bind as `/api/proforma/bind` does.
+    Binding only: it starts no worker, integrates nothing and saves nothing. `fermos:vessel:<id>` (with
+    `?vesselType=`) reads its class's defaults through the Proforma worker, which a read starts when it is
+    cold. `fermos:family:<id>` binds as GET /api/fermos/bind does, from `?strain=`, `?product=`,
+    `?sugar=`, `?fit=`, `?startFrom=` and `?durationPreset=`. `pureos:unit:<train>:<unit>` takes the
+    unit's catalogue type as `?unitType=` and reads its class's defaults through the Proforma worker as
+    the vessel's do; with no type it is a 404 with a message. With `?train=` (the whole TrainSpec, JSON)
+    the unit is the train's own, its per-component keys expanded over the train's chemicals and its
+    records bound from the evidence pool by each parameter's field, and `pureos:unit:<train>:inlet` is the
     train's inlet. A `proforma:` scope on `custom_train_v1` names its vessel design and train run
-    (`?vessel=`, `?trainRun=`) and serves the group Finance, read from the installed package with
-    no worker. 404 for a scope no provider here knows; 422 in words for a malformed one or a
-    refused binding; 409 for an artifact the scope names that is damaged in its row, as the
-    vessel's own route returns it; 503 when the worker cannot answer."""
+    (`?vessel=`, `?trainRun=`) and serves the group Finance, read from the installed package with no
+    worker. 404 for a scope no provider here knows; 422 with a message for a malformed one or a refused
+    binding; 409 for an artifact the scope names that is damaged in its row, as the vessel's own route
+    returns it; 503 when the worker cannot answer."""
     from . import artifacts, params
 
     if vesselType not in (None, "stirred-tank", "bubble-column"):
@@ -1910,13 +1888,13 @@ def params_scope(scope: str, flowsheet: str | None = None, host: str | None = No
 
 @app.post("/api/params/{scope:path}/resolve", response_model=ParamResolveResult)
 def params_resolve(scope: str, req: ParamResolveRequest) -> ParamResolveResult:
-    """The values a person or a model sets laid on a scope's values (`ParamResolveResult`): each a
-    typed quantity with its origin, converted into an override of the scope the route names (in
-    its parameter's unit) and laid on as an `assumption` by the person or an estimate by the model
-    it names, the basis inputs those would add to a run, and every value outside its bounds in
-    words (kept, never clamped). The basis inputs are the ones a run of the scope writes for them.
-    Runs nothing and keeps nothing: the service stores no override. 404, 422, 409 and 503 as the
-    GET answers them; a `fermos:vessel:` scope may start the worker as the GET may."""
+    """The values a person or a model sets laid on a scope's values (`ParamResolveResult`): each a typed
+    quantity with its origin, converted into an override of the scope the route names (in its parameter's
+    unit) and laid on as an `assumption` by the person or an estimate by the model it names, the basis
+    inputs those would add to a run, and every value outside its bounds in words (kept, never clamped).
+    The basis inputs are the ones a run of the scope writes for them. Runs nothing and saves nothing: the
+    service stores no override. 404, 422, 409 and 503 as the GET answers them; a `fermos:vessel:` scope
+    may start the worker as the GET may."""
     from . import artifacts, params
 
     try:
@@ -1937,14 +1915,11 @@ def params_resolve(scope: str, req: ParamResolveRequest) -> ParamResolveResult:
 @app.get("/api/fermos/vessel/specs", response_model=ParamScope)
 def fermos_vessel_specs(simulation: str | None = None, fit: str | None = None,
                         vesselType: str | None = None) -> ParamScope:  # noqa: N803 (the wire name)
-    """The vessel scope `fermos:vessel:<simulation or fit id>` (a
-    `ParamScope`): every design parameter of Appendix 2 §C with its bounds
-    and their reason, and its value with its source: BioSTEAM's own default
-    for the class, read in the worker (which this starts when it is cold), the
-    simulation's harvest hour and oxygen uptake, or waiting for a named person
-    (plant scale or batch volume). 404 for an artifact not on file; 422 in
-    words for one no vessel is designed for; 503 when the worker cannot
-    answer."""
+    """The vessel scope `fermos:vessel:<simulation or fit id>` (a `ParamScope`): every design parameter of
+    Appendix 2 §C with its bounds and their reason, and its value with its source: BioSTEAM's own default
+    for the class, read in the worker (which this starts when it is cold), the simulation's harvest hour
+    and oxygen uptake, or waiting for a named person (plant scale or batch volume). 404 for an artifact
+    not on file; 422 with a message for one no vessel is designed for; 503 when the worker cannot answer."""
     from . import artifacts, vessel
 
     named = [x for x in (simulation, fit) if x]
@@ -1968,14 +1943,12 @@ def fermos_vessel_specs(simulation: str | None = None, fit: str | None = None,
 
 @app.post("/api/fermos/vessel", response_model=VesselDesign)
 def fermos_vessel(req: VesselRequest) -> VesselDesign:
-    """Design the vessel a simulation (or, anaerobic only, a fit) needs, in
-    the Proforma worker on BioSTEAM: one `fermos.vessel` artifact, computed
-    or returned as kept for the same basis. Each value the request sets is a
-    typed quantity with its origin, keyed as the design's scope names it. 422
-    in words for a design that cannot be made as asked (no plant scale and no
-    batch volume, a fit asked for an aerobic design, an artifact not on file,
-    a value set that cannot stand, BioSTEAM's own refusal); 409 for a file
-    damaged in its row; 503 when the worker cannot answer."""
+    """Design the vessel a simulation (or, anaerobic only, a fit) needs, in the Proforma worker on BioSTEAM:
+    one `fermos.vessel` artifact, computed or returned as saved for the same basis. Each value the request
+    sets is a typed quantity with its origin, keyed as the design's scope names it. 422 with a message for
+    a design that cannot be made as asked (no plant scale and no batch volume, a fit asked for an aerobic
+    design, an artifact not on file, a value set that cannot stand, BioSTEAM's own refusal); 409 for a
+    file damaged in its row; 503 when the worker cannot answer."""
     from . import artifacts, vessel
 
     try:
@@ -2492,7 +2465,7 @@ class BriefRequest(BaseModel):
 
 @app.post("/api/guild/checks/{check_id}/brief", response_model=Check)
 def checks_brief(check_id: str, request: BriefRequest) -> Check:
-    """One model call: what the assessor should watch, kept on the check."""
+    """One model call: what the assessor should watch, saved on the check."""
     try:
         return checks.brief(check_id, request.by)
     except checks.CheckRefused as e:
@@ -2573,9 +2546,9 @@ def witness_runs() -> list[ExtractRun]:
 
 @app.get("/api/biorepo/artifacts", response_model=list[Artifact])
 def artifacts_list(tool: list[str] = Query(default=[])) -> list[Artifact]:  # noqa: N803 (the wire name)
-    """Every value this service computed and kept, newest first; with `?tool=` (repeated for
-    several), those of the tools named only, read by the table's tool column (the reference page
-    lists the runs a person kept from the shelf's retired reference entries so)."""
+    """Every value this service computed and kept, newest first; with `?tool=` (repeated for several), those
+    of the tools named only, read by the table's tool column (the reference page lists the runs a person
+    saved from the shelf's retired reference entries so)."""
     named = [x.strip() for x in tool if x.strip()]
     return artifacts.of_tools(*named) if named else artifacts.all_artifacts()
 
@@ -2621,12 +2594,10 @@ def _run_with_tables(artifact_id: str) -> Artifact:
 
 @app.get("/api/biorepo/artifacts/{artifact_id}/tables", response_model=ProformaTables, responses=RUN_READ_REFUSALS)
 def artifacts_tables(artifact_id: str) -> ProformaTables:
-    """A run's tables as every reader reads them (`proforma.tables_of`): the
-    flowsheet it ran, what made the tables, the base case's TEA, streams,
-    units and utility duties, its diagram or the words for why it has none,
-    and its units in run order. A run kept before runs carried their tables
-    reads with empty ones. A read: it computes nothing and starts no
-    simulator."""
+    """A run's tables as every reader reads them (`proforma.tables_of`): the flowsheet it ran, what made the
+    tables, the base case's TEA, streams, units and utility duties, its diagram or the words for why it
+    has none, and its units in run order. A run saved before runs carried their tables reads with empty
+    ones. A read: it computes nothing and starts no simulator."""
     from . import proforma
 
     return proforma.tables_of(_run_with_tables(artifact_id))
@@ -2635,11 +2606,11 @@ def artifacts_tables(artifact_id: str) -> ProformaTables:
 @app.get("/api/biorepo/artifacts/{artifact_id}/checks", response_model=list[RegressionCheck],
          responses=RUN_READ_REFUSALS)
 def artifacts_checks(artifact_id: str) -> list[RegressionCheck]:
-    """A run's checks against its package's own test (`proforma.checks_of`, ADR-013): each of the
-    test's values alongside what the run computed, with whether it holds within the test's
-    tolerance. A library plant's run and a run kept from a retired reference entry have them; a
-    Proforma scenario's run, and a run of a plant whose package test asserts no values, answer an
-    empty list. A read: it computes nothing and starts no simulator."""
+    """A run's checks against its package's own test (`proforma.checks_of`, ADR-013): each of the test's
+    values alongside what the run computed, with whether it holds within the test's tolerance. A library
+    plant's run and a run saved from a retired reference entry have them; a Proforma scenario's run, and a
+    run of a plant whose package test asserts no values, answer an empty list. A read: it computes nothing
+    and starts no simulator."""
     from . import proforma
 
     return proforma.checks_of(_run_with_tables(artifact_id))
@@ -2708,15 +2679,12 @@ def pureos_train_validate(train: TrainSpec) -> TrainValidation:
 
 @app.post("/api/pureos/train/check", response_model=TrainValidation)
 def pureos_train_check(req: TrainRunRequest) -> TrainValidation:
-    """Everything a run of the train would refuse, at once, in the run's
-    words, each by the place it belongs to (`TrainValidation`: a unit's id,
-    `inlet`, or `train`): an input that names no place or no parameter, a
-    key set twice, a value its parameter cannot take, then the validation's
-    refusals, a value that waits naming what would bind it, a unit's needs. Runs no
-    train and keeps nothing; it reads what the scopes read (the program's
-    chemicals, each class's defaults), which a cold worker starts for. 409 for
-    an artifact the train names that is damaged in its row; 503 when the worker
-    cannot answer."""
+    """Everything a run of the train would refuse, at once, in the run's words, each by the place it belongs
+    to (`TrainValidation`: a unit's id, `inlet`, or `train`): an input that names no place or no
+    parameter, a key set twice, a value its parameter cannot take, then the validation's refusals, a value
+    that waits naming what would bind it, a unit's needs. Runs no train and saves nothing; it reads what
+    the scopes read (the program's chemicals, each class's defaults), which a cold worker starts for. 409
+    for an artifact the train names that is damaged in its row; 503 when the worker cannot answer."""
     from . import artifacts, pureos
 
     try:
@@ -2733,8 +2701,8 @@ def pureos_train_from_run(req: TrainFromRunRequest) -> TrainFromRun:
     """A saved run's units read into a train (`TrainFromRun`): every unit on the product's path whose class is a
     catalogue type, in run order, its outlets routed as the run routed them, its values read from the package's own
     unit when the run is of a shelf flowsheet; the units it does not take and why; the train's structural refusals.
-    Keeps nothing and starts no simulator. 404 for an artifact not on file; 422 in words for one that is no run or
-    that no train is read from; 409 for one damaged in its row."""
+    Keeps nothing and starts no simulator. 404 for an artifact not on file; 422 with a message for one that is no
+    run or that no train is read from; 409 for one damaged in its row."""
     from . import artifacts, pureos
 
     try:
@@ -2749,16 +2717,16 @@ def pureos_train_from_run(req: TrainFromRunRequest) -> TrainFromRun:
 
 @app.post("/api/pureos/train/run", response_model=TrainRun)
 def pureos_train_run(req: TrainRunRequest) -> TrainRun:
-    """Run a train (`TrainRun`): every value resolved with its source, each value the request sets
-    (`inputs`, each named `<unit id>.<key>` or `inlet.<key>`) laid on, the train built and run in
-    the Proforma worker, one `pureos.train_run` artifact kept with its run of the engine `train`
-    (one `runs` row created by `by`, keeping its SFF file or the toolkit's words for why it has
-    none; `GET /api/runs/{id}` serves it), or the one saved for the same basis returned. 422 in
-    words for every refusal, all of them at once (an input that names no place or no parameter, a
-    key set twice, a value its parameter cannot take, the validation's, a value that waits naming
-    what would bind it, a unit's needs, and, kept as a receipt the same request is answered from,
-    a unit that does not converge, with BioSTEAM's words); 409 for an artifact the train names
-    that is damaged in its row; 503 when the worker cannot answer."""
+    """Run a train (`TrainRun`): every value resolved with its source, each value the request sets (`inputs`,
+    each named `<unit id>.<key>` or `inlet.<key>`) laid on, the train built and run in the Proforma
+    worker, one `pureos.train_run` artifact saved with its run of the engine `train` (one `runs` row
+    created by `by`, keeping its SFF file or the toolkit's words for why it has none; `GET /api/runs/{id}`
+    serves it), or the one saved for the same basis returned. 422 with a message for every refusal, all of
+    them at once (an input that names no place or no parameter, a key set twice, a value its parameter
+    cannot take, the validation's, a value that waits naming what would bind it, a unit's needs, and,
+    saved as a receipt the same request is answered from, a unit that does not converge, with BioSTEAM's
+    words); 409 for an artifact the train names that is damaged in its row; 503 when the worker cannot
+    answer."""
     from . import artifacts, pureos
 
     try:
@@ -2790,17 +2758,14 @@ def pureos_train(key: str) -> Train:
 
 @app.post("/api/pureos/propose", response_model=TrainProposal)
 def pureos_propose(req: ProposeRequest) -> TrainProposal:
-    """A train proposed by written rules (`TrainProposal`): the product's
-    class and the properties its rule splits on (thermosteam's volatility,
-    ProtParam on the catalogue entry's sequence, where the product is a
-    protein), each unit at its library defaults or waiting, with one reason
-    naming the rule, the property and its artifact; or none, naming what is
-    missing. Keeps nothing but the property artifacts it reads. 404 for a
-    product neither the products catalogue nor thermo.CHEMICALS holds; 422 in
-    words for a refusal (an unknown host, an inlet that is not one, a sequence
-    ProtParam cannot read, a chemical the library lacks); 409 for a property
-    answer damaged in its row; 503 when the worker cannot answer a volatility
-    question."""
+    """A train proposed by written rules (`TrainProposal`): the product's class and the properties its rule
+    splits on (thermosteam's volatility, ProtParam on the catalogue entry's sequence, where the product is
+    a protein), each unit at its library defaults or waiting, with one reason naming the rule, the
+    property and its artifact; or none, naming what is missing. Keeps nothing but the property artifacts
+    it reads. 404 for a product neither the products catalogue nor thermo.CHEMICALS holds; 422 with a
+    message for a refusal (an unknown host, an inlet that is not one, a sequence ProtParam cannot read, a
+    chemical the library lacks); 409 for a property answer damaged in its row; 503 when the worker cannot
+    answer a volatility question."""
     from . import artifacts, pureos
 
     try:
@@ -2924,15 +2889,14 @@ def projects_get(project_id: str) -> Project:
 
 @app.get("/api/places", response_model=list[StudyPlace])
 def places_list() -> list[StudyPlace]:
-    """Where every project's study stands on the map: each site record a
-    person kept with its coordinates, and the reference site it was started
-    from (ADR-021). Needs no project of its own."""
+    """Where every project's study is based on the map: each site record a person saved with its coordinates,
+    and the reference site it was started from (ADR-021). Needs no project of its own."""
     from . import project_state
 
     return project_state.places()
 
 
-# ── What a project keeps of its pages (project_state.py) ──────
+# ── What a project stores of its pages (project_state.py) ──────
 
 
 class StateWrite(BaseModel):
@@ -2950,10 +2914,9 @@ class StateWrite(BaseModel):
 
 @app.get("/api/state", response_model=ProjectState, response_model_exclude_unset=True)
 def state_load() -> ProjectState:
-    """Everything the project keeps of its pages, keyed as the page stores it (project_state.state):
-    each row read as its kind's model and served as kept, a field the page left out staying out of
-    the answer, and each row that does not read named in `refused` with why. A Live conversation
-    is served whole."""
+    """Everything the project stores of its pages, keyed as the page stores it (project_state.state): each
+    row read as its kind's model and served as kept, a field the page left out staying out of the answer,
+    and each row that does not read named in `refused` with why. A Live conversation is served whole."""
     from . import project_state
 
     return project_state.state()
@@ -2974,10 +2937,9 @@ def _state_refused(said: str) -> dict[str, Any]:
     "train, or a scope's override changed by another page since this page read it and changed by this page too: "
     "nothing kept"))
 def state_put(kind: str, item_id: str, write: StateWrite) -> StateKept:
-    """One row kept, read as its kind's model first (project_state.py): a
-    scope's overrides sent with the rows the page read are laid on what the
-    service keeps key by key, and the answer is the scope as it then holds;
-    every other row is kept whole."""
+    """One row kept, read as its kind's model first (project_state.py): a scope's overrides sent with the
+    rows the page read are laid on what the service keeps key by key, and the answer is the scope as it
+    then holds; every other row is saved whole."""
     from . import project_state
 
     try:
@@ -3010,20 +2972,19 @@ def audit_read(limit: int = 200,
                who: str = Query(default="", description="Only the rows this caller made, as a row names it (an "
                                                         "assistant's `<name>/<version>`, a person's name).")
                ) -> list[AuditRow]:
-    """The project's newest `limit` rows of its audit log, newest last: `limit` is held to 1 to 500
-    (200 by default), a larger one read as 500. `action`, `target` and `who` narrow the rows to
-    those that name each one given exactly as the row names it, the newest `limit` of them served,
-    so a write of any age is found by what it was:
-    `?action=catalogue_write&target=skill/<id>&who=<name>/<version>` reads the rows of one
-    catalogue entry an assistant kept. Each row has its `id`, the id the answer of the write that
-    made it names in `auditIds`, and leaves its null fields out, as an answer over MCP leaves them
-    out: a row with no target, ask or effort holds no such key. `at` is ISO 8601 in UTC
-    (`2026-11-04T09:00:00.123456+00:00`), as a catalogue entry's `at` is; `agent` is `model` for a
-    model's or an assistant's write and `person` for a named person's, and `who` names it (an MCP
-    client by its `<name>/<version>`). A row of the model's lane names the interface its write
-    came in by in `detail.via`: `postdoc` for Postdoc's loop, with the `effort` its model ran at
-    and, from an ask, its `askId`; `mcp` for the MCP server in its own process and `http` for the
-    tool interface's assistant header, with no effort and no ask."""
+    """The project's newest `limit` rows of its audit log, newest last: `limit` is held to 1 to 500 (200 by
+    default), a larger one read as 500. `action`, `target` and `who` narrow the rows to those that name
+    each one given exactly as the row names it, the newest `limit` of them served, so a write of any age
+    is found by what it was: `?action=catalogue_write&target=skill/<id>&who=<name>/<version>` reads the
+    rows of one catalogue entry an assistant kept. Each row has its `id`, the id the answer of the write
+    that made it names in `auditIds`, and leaves its null fields out, as an answer over MCP leaves them
+    out: a row with no target, ask or effort has no such key. `at` is ISO 8601 in UTC
+    (`2026-11-04T09:00:00.123456+00:00`), as a catalogue entry's `at` is; `agent` is `model` for a model's
+    or an assistant's write and `person` for a named person's, and `who` names it (an MCP client by its
+    `<name>/<version>`). A row of the model's lane names the interface its write came in by in
+    `detail.via`: `postdoc` for Postdoc's loop, with the `effort` its model ran at and, from an ask, its
+    `askId`; `mcp` for the MCP server in its own process and `http` for the tool interface's assistant
+    header, with no effort and no ask."""
     from . import audit
 
     return audit.read(max(1, min(limit, audit.MAX_READ)), action=action or None, target=target or None,
@@ -3052,20 +3013,19 @@ def tools_run(name: str, body: dict[str, Any], by: str = "",  # noqa: N803 (the 
                   "The outside assistant calling, `<name>/<version>`, as UTF-8 text: the call runs in the model's lane "
                   "under that name, its audit row's detail naming this door (`via: http`). The MCP server started "
                   "with --service sends its client's declared name here."))) -> ToolResult:
-    """Run one tool through the registry, the same path Postdoc's loop and the MCP server take, in
-    the request's project. A refusal is a result with `error` set; an unknown tool is a 404. The
-    body is the tool's input. The caller is named one of two ways, each name read as the tool
-    interface reads one (its control, format and surrogate characters dropped, its whitespace
-    collapsed, at most 200 characters), and a call naming both is a 422 in words. `?by=` names a
-    person, who is the author of any quantity the input types (ADR-006) and of any write it makes:
-    the audit row, a proposal and what the write keeps are marked as that person's, and a store
-    that holds a model's work alone (pureOS's kept trains) refuses the write in its words.
-    `X-OpenFerment-Assistant` names an outside assistant, and the call runs in the model's lane
-    under that name, through this interface (`via: http`): a number it types is that name's
-    estimate, a write is marked with that name (`by`), its audit row names it as `who` with agent
-    `model`, `via` http in its detail and no effort, and a catalogue entry's source reads
-    "<name>/<version>, at the HTTP endpoint". A tool that writes (`writes` in docs/TOOLS.md) is
-    run only for a caller named so: a call that names nobody is a 422 in words, and nothing runs."""
+    """Run one tool through the registry, the same path Postdoc's loop and the MCP server take, in the
+    request's project. A refusal is a result with `error` set; an unknown tool is a 404. The body is the
+    tool's input. The caller is named one of two ways, each name read as the tool interface reads one (its
+    control, format and surrogate characters dropped, its whitespace collapsed, at most 200 characters),
+    and a call naming both is a 422 with a message. `?by=` names a person, who is the author of any
+    quantity the input types (ADR-006) and of any write it makes: the audit row, a proposal and what the
+    write keeps are marked as that person's, and a store that has a model's work alone (pureOS's saved
+    trains) refuses the write in its words. `X-OpenFerment-Assistant` names an outside assistant, and the
+    call runs in the model's lane under that name, through this interface (`via: http`): a number it types
+    is that name's estimate, a write is marked with that name (`by`), its audit row names it as `who` with
+    agent `model`, `via` http in its detail and no effort, and a catalogue entry's source reads
+    "<name>/<version>, at the HTTP endpoint". A tool that writes (`writes` in docs/TOOLS.md) is run only
+    for a caller named so: a call that names nobody is a 422 with a message, and nothing runs."""
     if name not in tools.REGISTRY:
         raise HTTPException(status_code=404, detail=f"no tool named {name!r}")
     person = tools.caller_name(by)
@@ -3080,8 +3040,8 @@ def tools_run(name: str, body: dict[str, Any], by: str = "",  # noqa: N803 (the 
             f"({tools.ASSISTANT_HEADER}): name one of them"))
     if tools.REGISTRY[name].writes and not (person or model):
         raise HTTPException(status_code=422, detail=(
-            f"{name} keeps something in the project in its caller's name, and this call names nobody: name the "
-            f"person calling with ?by=<their name>, or the assistant calling with the {tools.ASSISTANT_HEADER} "
+            f"{name} saves something in the project, so it needs the caller's name. "
+            f"Give a person's name with ?by=<their name>, or the assistant calling with the {tools.ASSISTANT_HEADER} "
             "header (<name>/<version>)"))
     ctx = tools.ToolContext(model=model, via="http") if model else tools.ToolContext(person=person)
     return tools.run(name, body, ctx)
@@ -3123,7 +3083,7 @@ class AppFiles(StaticFiles):
 
 
 def mount_app(target: FastAPI, dist: Path) -> bool:
-    """Serve `dist` at / on `target` when it holds a build. True if mounted."""
+    """Serve `dist` at / on `target` when it has a build. True if mounted."""
     if not (dist / "index.html").is_file():
         return False
     target.mount("/", AppFiles(directory=dist, html=True), name="app")

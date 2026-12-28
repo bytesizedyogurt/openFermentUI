@@ -5,11 +5,11 @@
     process water ┘          │ (air, when it is aerated)            └─ every other outlet
                              └─ vent
 
-Not built once and kept by its name, as the other scenario flowsheets are:
-its structure is data, the Proforma worker hands it in (`build(structure,
-unit_class)`, through the `run` op's `structure`), and the worker keeps a
-built plant per structure. The structure is the service's
-(core/openferment_core/composite.py), read from two kept artifacts:
+Not built once and saved by its name, as the other scenario flowsheets are: its
+structure is data, the Proforma worker hands it in (`build(structure, unit_class)`,
+through the `run` op's `structure`), and the worker keeps a built plant per structure.
+The structure is the service's (core/openferment_core/composite.py), read from two saved
+artifacts:
 
     fermenter   a `fermos.vessel` design: its BioSTEAM class
                 (`AeratedBioreactor` or `NRELAnaerobicBatchBioreactor`), its
@@ -213,7 +213,7 @@ class _Reaction:
             if x + self.growth_share > 1:
                 raise Infeasible("yield", f"the theoretical yield is {self.per_glucose:.6g} g g⁻¹, and the vessel's "
                                           f"cells take {self.growth_share:.6g} of the glucose")
-            # A parallel reaction holds its own copy of each conversion: the
+            # A parallel reaction has its own copy of each conversion: the
             # fermentation is its first.
             self.rxn.X[0] = x
         return x
@@ -347,16 +347,14 @@ def _per_contained(stream_price: float, stream: Any, chemical: str) -> float:
 
 
 class _PricedPerContained:
-    """The train's product stream as `parts` hands it to the worker, priced
-    per kg of the product it contains, the flow the run's price is per.
-    `price` reads the stream's own price (BioSTEAM's, per kg of the whole
-    stream) on that basis, and setting it sets the stream's own price to the
-    same money a year; every other attribute is the stream's. So the price
-    the worker sets on the product while it reads the run's tables, the TEA's
-    sales at that price, and the cost card's lines, each divided by the
-    product contained, stand on one basis: the lines sum to the card's
-    product price, and that price is the run's base-case price (bug hunt
-    H4-02)."""
+    """The train's product stream as `parts` hands it to the worker, priced per kg of the
+    product it contains, the flow the run's price is per. `price` reads the stream's own
+    price (BioSTEAM's, per kg of the whole stream) on that basis, and setting it sets
+    the stream's own price to the same money a year; every other attribute is the
+    stream's. So the price the worker sets on the product while it reads the run's
+    tables, the TEA's sales at that price, and the cost card's lines, each divided by
+    the product contained, are based on one basis: the lines sum to the card's product
+    price, and that price is the run's base-case price (bug hunt H4-02)."""
 
     def __init__(self, stream: Any, chemical: str) -> None:
         self._stream, self._chemical = stream, chemical

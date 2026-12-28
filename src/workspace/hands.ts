@@ -28,7 +28,7 @@ const nameOf = (el: Element | null) => el && (el.getAttribute('data-testid') || 
 /**
  * A control that its own press takes away leaves something else under the pointer: the lens bar under "Close the side
  * panel", the drawing under the stream table's Close. The second half of a double press belongs to the control that has
- * gone, so it presses nothing. These go on the element that holds both.
+ * gone, so it presses nothing. These go on the element that has both.
  */
 export function useWholePress() {
   const last = useRef<(Press & { el: Element }) | null>(null);

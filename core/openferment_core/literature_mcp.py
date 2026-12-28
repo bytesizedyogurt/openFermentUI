@@ -10,7 +10,7 @@ read stays inside the project `--project` names, else OPENFERMENT_PROJECT; two o
 The kit's two tools that read its concept graph (`SCOPED`) query the store whole, every
 project's entities and edges, so the server removes them and adds openFerment's own
 under the same names and arguments, each reading only the project's graph through the
-service (`literature/graph.py`) and refusing with a message a project that holds no
+service (`literature/graph.py`) and refusing with a message a project that has no
 passage, with the way its documents enter, and a project whose passages no build has
 read, with the command that builds its graph. Like openFerment's own server it reads the
 database address and the project from core/.env when the environment lacks them, and

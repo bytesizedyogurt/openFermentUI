@@ -1,4 +1,4 @@
-// What thermosteam says of one mixture on file, for pureOS → Train and fermOS.
+// What thermosteam says about one mixture on file, for pureOS → Train and fermOS.
 //
 // The panel names a question, never a number: a run's stream, or a preset the
 // service fills. On mount it reads the answer stored for that question (`GET

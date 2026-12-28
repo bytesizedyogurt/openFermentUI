@@ -177,7 +177,7 @@ def rank_pairs(ledger: Guild, skills: dict[str, dict[str, Any]], today: str, cov
         if not person.active or person.role == "auditor":
             continue
         for skill_id, skill in skills.items():
-            # A skill kept with no policy is left out of every level, and of the ranking with them.
+            # A skill saved with no policy is left out of every level, and of the ranking with them.
             if f"{person.id}|{skill_id}" in cover or unrated(skill):
                 continue
             st = comp.status(person.id, skill_id)
@@ -193,7 +193,7 @@ def rank_pairs(ledger: Guild, skills: dict[str, dict[str, Any]], today: str, cov
                 failed = max(e.at[:10] for e in mine if e.kind == "witnessed" and e.outcome == "fail")
                 add("suspended", f"Did not meet every criterion at the witnessed check on {failed}; a passed re-check lifts the suspension.")
             if st.level == 3 and st.lapsed:
-                add("lapsed", f"Lapsed on {st.lapsesAt}: nothing on the ledger shows it performed within {skill['recencyDays']} days.")
+                add("lapsed", f"Expired on {st.lapsesAt}: the ledger shows no use within {skill['recencyDays']} days.")
             elif st.level == 3 and st.lapsesAt and days_between(today, st.lapsesAt) <= LAPSING_DAYS:
                 add("lapsing", f"Lapses on {st.lapsesAt}.")
             blocked = any(comp.level(person.id, p) < 2 for p in skill["prerequisites"])
@@ -604,7 +604,7 @@ def validate_brief(raw: dict[str, Any] | None, c: Check, *, model: str, usage) -
 
 
 def brief(check_id: str, by: str | None, *, ask=None) -> Check:
-    """One model call: the brief for an open check, kept on it, or refused."""
+    """One model call: the brief for an open check, saved on it, or refused."""
     ledger = guild.read()
     c = get(check_id)
     if c is None:
@@ -640,7 +640,7 @@ def main(argv: list[str]) -> int:
     from .nightly_checks import each_project
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    # The nightly job's environment holds no key; it lives in core/.env, read
+    # The nightly job's environment has no key; it lives in core/.env, read
     # here as extract and intake read it.
     from dotenv import load_dotenv
 

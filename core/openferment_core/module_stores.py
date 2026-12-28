@@ -187,8 +187,8 @@ def record_row(r: dict[str, Any], species: tuple[str, ...] = ()) -> Row:
 
 
 def deposition_state(state: str | None) -> str:
-    """A deposition's state: a closed one is kept as it was made; one staged
-    or running at the bench stands open."""
+    """A deposition's state: a closed one is saved as it was made; one staged or running at
+    the bench stands open."""
     return "locked" if state == "closed" else "open"
 
 
@@ -352,7 +352,7 @@ ARTIFACT_MODULE = {
     # the scenarios' are the library shelf's, the corn stover and dry-grind
     # corn plants among them.
     "library.run": "proforma",
-    # The runs a person kept from the shelf's retired reference entries, a
+    # The runs a person saved from the shelf's retired reference entries, a
     # reference run and the benchmark, listed as kept.
     "proforma.reference": "proforma", "proforma_benchmark": "proforma",
 }
@@ -499,7 +499,7 @@ def _vessel_row(a: Any, provenance: str) -> Row:
 
 
 class Stores:
-    """Every module's rows, loaded on first use and kept for one question."""
+    """Every module's rows, loaded on first use and saved for one question."""
 
     def __init__(self, sources: Sources | None = None, pool_factory: Callable[[], Any] | None = None) -> None:
         self.sources = sources or default_sources(pool_factory)
@@ -649,7 +649,7 @@ class Stores:
     def _fermos(self) -> Iterable[Row]:
         yield from self._artifacts("fermos")
         yield from self._simulations()
-        # The depositions kept with the project's runbooks, whose series
+        # The depositions saved with the project's runbooks, whose series
         # fermOS fits: each with the fits made from it.
         fits: dict[str, list[str]] = {}
         for a in self._get("artifacts"):

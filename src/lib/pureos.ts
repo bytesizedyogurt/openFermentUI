@@ -63,7 +63,7 @@ export type StreamPurity = S['StreamPurity'];
 /** `POST /api/pureos/train/from-run`: a saved run's units read into a train, and what it leaves out. */
 export type TrainFromRunRequest = S['TrainFromRunRequest'];
 export type TrainFromRun = S['TrainFromRun'];
-/** `GET /api/pureos/trains-kept`: a train a model built, kept on the service. */
+/** `GET /api/pureos/trains-kept`: a train a model built, saved on the service. */
 export type KeptTrain = S['KeptTrain'];
 
 /** A train's units in order: each one it holds, and none when the train as sent left them out. */
@@ -151,7 +151,7 @@ export const runTrain = (req: TrainRunRequest, signal?: AbortSignal) => post<Tra
 export const pureosTrainRuns = (signal?: AbortSignal) => call<TrainSummary[]>('/api/pureos/train-runs', { signal });
 
 /**
- * The trains a model built with `pureos_build` or `pureos_write`, kept on the service (`GET
+ * The trains a model built with `pureos_build` or `pureos_write`, saved on the service (`GET
  * /api/pureos/trains-kept`), the most recently changed first.
  */
 export const pureosTrainsKept = (signal?: AbortSignal) => call<KeptTrain[]>('/api/pureos/trains-kept', { signal });
@@ -315,7 +315,7 @@ export const routeChoices = (units: TrainUnitSpec[], index: number): string[] =>
 export const routeWords = (route: string) =>
   route === 'onward' ? 'on to the next unit' : route === 'waste' ? 'to waste' : route.startsWith('recycle:') ? `back to ${route.slice('recycle:'.length)}` : route;
 
-/** The streams a saved run's table has, as its artifact keeps them (a Proforma run's, a reference's): read, never made. */
+/** The streams a saved run's table has, as its artifact stores them (a Proforma run's, a reference's): read, never made. */
 function streamsOfArtifact(a: Artifact | null | undefined): StreamRow[] {
   const s = (a?.output as Record<string, unknown> | undefined)?.streams;
   return Array.isArray(s) ? (s as StreamRow[]) : [];
@@ -351,7 +351,7 @@ function flowsheetOfRun(a: Artifact): string | null {
  * The saved runs a train can take a stream of, or be read from: pureOS's own train runs, the newest run of every
  * BioSTEAM scenario of the project, each listed once (the service's, then those this browser holds that the service
  * does not list yet, ADR-014), every library plant's run the project keeps (`GET /api/runs?engine=biosteam`, its
- * tool `library.run`), the reference plants' among them, and every reference run a person kept from the shelf's
+ * tool `library.run`), the reference plants' among them, and every reference run a person saved from the shelf's
  * retired reference entries (`proforma.reference`, read as kept), each with its streams as its artifact or its train
  * has them. Read, never made; a source the service cannot answer is said and the rest still come back.
  */

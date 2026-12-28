@@ -54,7 +54,7 @@ def test_what_cannot_be_imported_or_read_is_refused_in_words(toolkit, corpus):  
     registry = tools.run("flowsheet_import", {"file": "all_models"}, as_model())
     assert registry.error and "registry" in registry.error
     unknown = tools.run("flowsheet_read", {"record": "nonesuch"}, as_model())
-    assert unknown.error and "holds no flowsheet nonesuch" in unknown.error
+    assert unknown.error and "has no flowsheet nonesuch" in unknown.error
 
 
 def test_the_import_tool_takes_no_address_so_no_model_has_the_service_fetch_one(toolkit, host):  # noqa: F811

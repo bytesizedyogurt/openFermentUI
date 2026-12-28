@@ -1,4 +1,4 @@
-// BioRepo → Artifacts: what the service computed, kept with the inputs it was computed from, and replayable.
+// BioRepo → Artifacts: what the service computed, saved with the inputs it was computed from, and replayable.
 //
 // Every value here was computed by the running service; none is a paper's number. Its provenance is the one the
 // service computed from its inputs (`basis_provenance`), shown as it arrived. With the service down this view says so

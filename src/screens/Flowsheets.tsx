@@ -14,12 +14,12 @@
 //                 file picker (POST /api/flowsheets/import-url, the only
 //                 interface that fetches by address): fetched by the service
 //                 as Intake fetches a document, its host checked as a public
-//                 address before each request, then kept as a file is, the
+//                 address before each request, then saved as a file is, the
 //                 address its source; a refusal is shown in the service's
 //                 words;
 //   a reference   one of the toolkit's reference files at the pinned commit
 //                 (GET /api/flowsheets/library, POST …/library/{id}): fetched,
-//                 its hash checked, checked and kept with origin `library`.
+//                 its hash checked, checked and saved with origin `library`.
 //
 // No importer rebuilds a plant from a file: a record is what the file says,
 // and a run is made on Studies.

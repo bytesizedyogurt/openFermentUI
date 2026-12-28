@@ -117,8 +117,8 @@ def test_a_gated_action_writes_nothing_and_comes_back_proposed(pool, store, modu
 
 def test_a_models_write_carries_the_effort_of_the_plan_route(pool, store, monkeypatch):  # noqa: F811
     """A write of Postdoc's names the effort the plan route returns at, so the writes asked on a
-    route table have the table's effort; core/.env's single setting stands where the table
-    cannot be read."""
+    route table have the table's effort; core/.env's single setting is where the table cannot
+    be read."""
     monkeypatch.setenv("OPENFERMENT_ROUTES", json.dumps({"plan": {"effort": "high"}, "judge": {"effort": "max"}}))
     write("runbooks", ctx(pool), "lock", target="rb-1")
     [line] = audit.read()
@@ -223,7 +223,7 @@ def test_a_candidate_whose_value_is_not_in_the_sentence_is_refused_on_the_rule(p
 def test_a_candidate_on_an_unfetched_paper_is_refused(pool, store):  # noqa: F811
     r = write("biorepo", ctx(pool), "candidate", fields={"paperId": "X1", "sectionId": "s1", "field": "titer_secreted", "value": "7",
                                                        "unit": "g/L", "quote": "q"})
-    assert "holds no document X1" in r.error
+    assert "has no document X1" in r.error
 
 
 HAND = {"paperId": "X1", "sectionId": "s1", "field": "titer_secreted", "value": "7", "unit": "g/L",
@@ -396,7 +396,7 @@ def test_the_routes_list_carry_out_and_dismiss(pool, store, client):  # noqa: F8
 def test_the_endpoint_runs_a_write_tool_like_the_loop(pool, store, client):  # noqa: F811
     asked = {"action": "lock", "target": "rb-1", "fields": {}, "note": "n"}
     nobody = client.post("/api/tools/runbooks_write", json=asked)
-    assert nobody.status_code == 422 and "this call names nobody" in nobody.json()["detail"]
+    assert nobody.status_code == 422 and "needs the caller's name" in nobody.json()["detail"]
     assert proposals.open_ones() == [], "a write that names nobody runs nothing"
     r = client.post("/api/tools/runbooks_write", params={"by": "Ada Lovelace"}, json=asked)
     assert r.status_code == 200 and r.json()["summary"]["state"] == "proposed"
@@ -431,7 +431,7 @@ def test_the_audit_names_the_model_that_answered_not_the_chains_first(pool, stor
 
 
 def test_a_finding_is_audited_as_a_finding_not_as_open(pool, store, monkeypatch):  # noqa: F811
-    """A sugar the model cannot take up keeps nothing."""
+    """A sugar the model cannot take up saves nothing."""
     from types import SimpleNamespace
 
     from openferment_core import geneos

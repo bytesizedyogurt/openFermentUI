@@ -181,7 +181,7 @@ def _change(value: Any) -> str:
     return f"{value:+.2%}" if isinstance(value, (int, float)) and not isinstance(value, bool) else NONE
 
 
-# A comparison's cell for a run that holds no value of that name (`study comparison 2`).
+# A comparison's cell for a run that has no value of that name (`study comparison 2`).
 NO_SUCH_VALUE = f"{NONE} (this run holds no such value)"
 
 

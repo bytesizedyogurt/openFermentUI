@@ -43,7 +43,7 @@ _VOLUME = {"m3": 1.0, "m^3": 1.0, "L": 1e-3, "ft3": FOOT**3, "ft^3": FOOT**3, "g
 
 @dataclass
 class Sizes:
-    """What a record says of one unit's build."""
+    """What a record says about one unit's build."""
 
     unit: str
     data: VesselData
@@ -383,7 +383,7 @@ def nozzles(read: Read, unit: Unit) -> list[ScaleNozzle]:
 
 
 def sizes_of(read: Read, uid: str) -> Sizes:
-    """What the record says of one unit's build."""
+    """What the record says about one unit's build."""
     unit = read.units[uid]
     of = _Of(read, unit)
     out = Sizes(uid, VesselData(view="vessel", shape="other"), materials=_materials(of))

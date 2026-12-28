@@ -26,7 +26,7 @@ export interface StudyPlace {
   longitude: number;
   name: string;
   standing: Served['standing'];
-  /** What was asked alongside figures of the map and kept in this study. */
+  /** What was asked alongside figures of the map and saved in this study. */
   questions: Served['questions'];
 }
 
@@ -86,11 +86,11 @@ export function siteWords(r: Pick<ContextRecord, 'name' | 'reference' | 'standin
 // ── a position a person writes ───────────────────────────────────────
 
 export const degrees = (n: number, digits = 4) => n.toFixed(digits).replace('-', '−');
-/** "42.36° N, 93.63° W": what a point says of itself. */
+/** "42.36° N, 93.63° W": what a point says about itself. */
 export const positionWords = (at: { latitude: number; longitude: number }, digits = 4) =>
   `${Math.abs(at.latitude).toFixed(digits)}° ${at.latitude < 0 ? 'S' : 'N'}, ${Math.abs(at.longitude).toFixed(digits)}° ${at.longitude < 0 ? 'W' : 'E'}`;
 
-/** A latitude and a longitude typed as two numbers, or with their letters; null where the words hold no position. */
+/** A latitude and a longitude typed as two numbers, or with their letters; null where the words have no position. */
 export function positionIn(words: string): { latitude: number; longitude: number } | null {
   const parts = words.trim().replace(/°/g, ' ').match(/^\s*([−+-]?[\d.]+)\s*([NS])?\s*[,;\s]\s*([−+-]?[\d.]+)\s*([EW])?\s*$/i);
   if (!parts) return null;

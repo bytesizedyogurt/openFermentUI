@@ -3,14 +3,14 @@
 // The shelf is the service's (`GET /api/proforma/shelf`): every flowsheet a scenario can name, each one
 // whose inputs bind to records or to a named person's assumption, and the toy never. The reference plants
 // are the library shelf's, run whole from their reference page or from Studies. What is made is a
-// `biosteam` scenario and nothing else, kept in the open project's rows under a time-based id (D6;
+// `biosteam` scenario and nothing else, saved in the open project's rows under a time-based id (D6;
 // lib/projectState.ts); it has no input value of its own.
 //
 // Proforma's index opens this, and so does the palette's "New Proforma scenario" (through
 // `ui.newScenarioOpen`); fermOS → Forecast's "Send to Proforma" opens it with the fit to attach, and the
 // new scenario's page attaches it.
 //
-// NEW SCENARIO FROM A VESSEL AND A TRAIN. A flowsheet built from kept artifacts (`builtFrom`:
+// NEW SCENARIO FROM A VESSEL AND A TRAIN. A flowsheet built from saved artifacts (`builtFrom`:
 // `custom_train_v1`, a fermOS vessel design and a pureOS train run) asks for both: a chooser over the
 // vessel designs the service keeps (`GET /api/fermos/vessels`) and one over its train runs (`GET
 // /api/pureos/train-runs`). An empty list says why in words and where one is made, and Make the scenario
@@ -69,7 +69,7 @@ export function NoFlowsheetLine() {
   );
 }
 
-/** What a flowsheet built from kept artifacts is built from, with the reason. */
+/** What a flowsheet built from saved artifacts is built from, with the reason. */
 const BUILT_FROM_WORDS: Record<string, string> = {
   'fermos.vessel': 'a vessel design saved in fermOS',
   'pureos.train_run': 'a train run saved in pureOS',
@@ -144,7 +144,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
   const choices = useMemo(() => shelf ?? [], [shelf]);
   const composite = useMemo(() => choices.some((f) => builtFromParts(f)), [choices]);
 
-  // The saved parts, asked for when the shelf holds a flowsheet built from them.
+  // The saved parts, asked for when the shelf has a flowsheet built from them.
   useEffect(() => {
     if (!open || !composite) return;
     const ctrl = new AbortController();

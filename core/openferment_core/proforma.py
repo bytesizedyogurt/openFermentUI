@@ -71,13 +71,13 @@ def diagram_input():
 
 
 def _draws(inputs) -> bool | None:
-    """What a run's basis says of its diagram, for the worker; None for a
-    run kept before the basis said (the worker then draws when dot is here)."""
+    """What a run's basis says about its diagram, for the worker; None for a run saved
+    before the basis said (the worker then draws when dot is here)."""
     said = _named(inputs, "diagram")
     return None if said is None else str(said) == DIAGRAM_DRAWN
 
 
-# ── Runs kept from the shelf's retired reference entries ──
+# ── Runs saved from the shelf's retired reference entries ──
 #
 # The shelf held two hand-written reference entries, cornstover_benchmark and
 # corn_drygrind, which retired at alpha 2.2 C.6: the library shelf's cornstover
@@ -89,7 +89,7 @@ def _draws(inputs) -> bool | None:
 # (workers/kept_references.py), and a reference run's checks set what it
 # measured alongside the library plant's package test, the same test the entry
 # named. A saved run's tables read as any run's (`tables_of`), and a train
-# standing on one reads its streams, on the chemical set its entry named
+# based on one reads its streams, on the chemical set its entry named
 # (`RETIRED`). Proforma's module rows list the saved runs, the reference page
 # shows them, selling_price cites a saved run's price when the project stores
 # no run of the library plant on its package's own values (`retired_evidence`),
@@ -109,7 +109,7 @@ REFERENCE_DIGITS = 10
 
 @dataclass(frozen=True)
 class RetiredEntry:
-    """What a retired reference entry named, kept for the runs a person kept from it: the
+    """What a retired reference entry named, saved for the runs a person saved from it: the
     library plant it built (the package test its saved runs are held to is that plant's,
     engine/library.regression, and its SFF file is the library run's to write), its
     title, the chemical set a train read from its saved run builds on (`program`, None
@@ -164,11 +164,10 @@ def kept_from_retired(plant: str | None = None) -> list:
 
 
 def retired_evidence(art):
-    """A run kept from a retired reference entry as the one Evidence a claim
-    cites it by, its id the artifact's: a benchmark's price per gallon, or a
-    reference run's price on its package's own defaults in the output and
-    basis its entry named. None for any other run, and for a run that holds
-    no price."""
+    """A run saved from a retired reference entry as the one Evidence a claim cites it by,
+    its id the artifact's: a benchmark's price per gallon, or a reference run's price on
+    its package's own defaults in the output and basis its entry named. None for any
+    other run, and for a run that has no price."""
     from . import artifacts
     from .models import Evidence
 
@@ -328,7 +327,7 @@ def _assume(inp, a) -> None:
 
 # ── A person's values ───────────────
 #
-# The parameter panel keeps a person's change to a scenario's input as an Override of
+# The parameter panel stores a person's change to a scenario's input as an Override of
 # scope `proforma:<scenario id>`, one of the project's rows. A run, a binding and a
 # ceiling check carry it as a typed input (ProformaRunRequest.inputs; `?inputs=` on the
 # two reads), which `overrides_of` converts at Proforma's interface into that Override
@@ -341,7 +340,7 @@ def _assume(inp, a) -> None:
 # parameter's unit by the lookup at the interface). A run that sets a value writes one
 # line more (`values_read`), in the words the panel's overrides wrote before a run took
 # typed inputs: an artifact's id hashes its basis, so a run a person makes through the
-# panel keeps the artifact id it had.
+# panel stores the artifact id it had.
 
 # That line, its name, its value and its note word for word as the panel's
 # overrides wrote it; the older `assumptions` field its note names retired
@@ -382,12 +381,11 @@ def held_to_scope(scenario_id: str, overrides: list) -> None:
 
 
 def named_values(scenario_id: str | None, overrides: list | None = None) -> list:
-    """A person's or a model's values for a scenario's inputs, as the binding
-    lays them on: each Override of the scenario's scope as an
-    `InputAssumption`, its origin the Override's. With no
-    scenario id (GET /api/proforma/bind) every override names one proforma
-    scope. Refused in words: an override of another scope, a value in words,
-    and an input named twice."""
+    """A person's or a model's values for a scenario's inputs, as the binding lays them on:
+    each Override of the scenario's scope as an `InputAssumption`, its origin the
+    Override's. With no scenario id (GET /api/proforma/bind) every override names one
+    proforma scope. Refused with a message: an override of another scope, a value in
+    words, and an input named twice."""
     from .models import InputAssumption
 
     over = list(overrides or [])
@@ -759,16 +757,16 @@ def _run_scenario(inputs, seed):
 def plant_of(art) -> dict[str, Any]:
     """What the worker rebuilds a run's base case from, read from the run's basis only, for
     its SFF file (ADR-003, engine/sff.py `export`): a shelf run's flowsheet with its
-    base values and, for a composite, its structure. A run kept from a retired reference
-    entry is refused with a message naming the library plant whose run writes the same
-    package's plant."""
+    base values and, for a composite, its structure. A run saved from a retired
+    reference entry is refused with a message naming the library plant whose run writes
+    the same package's plant."""
     if art.tool in (REFERENCE, BENCHMARK):
         entry = str(_named(art.inputs, "flowsheet") or "cornstover_benchmark")
         plant = RETIRED_PLANTS.get(entry, "cornstover")
-        raise ScenarioRefused(f"{art.tool} artifact {art.id} is a run saved from a reference entry that retired from "
-                              f"Proforma's shelf at alpha 2.2: it replays as kept, and its SFF file is the library "
-                              f"plant {plant}'s to write (run {plant} with POST /api/library/{plant}/run, which keeps "
-                              "that run's file)")
+        raise ScenarioRefused(f"{art.tool} artifact {art.id} is a run saved from a reference entry "
+                              f"removed from Proforma's shelf. It still replays, and its SFF file is the library "
+                              f"plant {plant}'s to write (run {plant} with POST /api/library/{plant}/run, which "
+                              "has that run's file)")
     if art.tool == RUN:
         from . import composite
 
@@ -820,7 +818,7 @@ def _check_seed(seed: int) -> None:
 
 
 def _no_sample_held(art) -> str:
-    """Why a run kept no price, in words: each reason its samples could not be held,
+    """Why a run saved no price, in words: each reason its samples could not be held,
     counted, and the base case's own words; and the run it kept (the 422 said only that
     there was no price, and the run it had stored was found nowhere)."""
     o = art.output
@@ -835,14 +833,14 @@ def _no_sample_held(art) -> str:
 
 def keep_run(flowsheet: str, basis: list, *, by: str = "", seed: int = 0, records_by_id: Any = None,
              scenario_id: str | None = None, configuration: str | None = None):
-    """A run's `proforma.run` artifact computed and kept as a run of the biosteam engine
+    """A run's `proforma.run` artifact computed and saved as a run of the biosteam engine
     (engine/runs.compute_kept): one runs row, its thing the flowsheet, its configuration
     none (or, for a flowsheet built from a vessel and a train, the two it was built
     from, `parts_configuration`), the scenario's id on the row, created by `by`. Its SFF
     file is written at keep time by the Proforma worker from the run's base case
-    (`write_file`) and kept as the record `run-<id>`, or the words for why it has none
-    kept as `sffRefused`. A refusal the worker gives inside the computation is kept as a
-    receipt and raised as ScenarioRefused with the receipt's id as `run_id`; the same
+    (`write_file`) and saved as the record `run-<id>`, or the words for why it has none
+    saved as `sffRefused`. A refusal the worker gives inside the computation is saved as
+    a receipt and raised as ScenarioRefused with the receipt's id as `run_id`; the same
     request again is answered from its row, the computation one artifact whatever its
     cases (a grid, a sample)."""
     from .engine import runs
@@ -854,7 +852,7 @@ def keep_run(flowsheet: str, basis: list, *, by: str = "", seed: int = 0, record
 
 def write_file(art, project_id: str, by: str):
     """A run's SFF file, written by the Proforma worker from the run's base case, rebuilt
-    from only its basis (`plant_of`, engine/sff.py `export`, through `call`), and kept
+    from only its basis (`plant_of`, engine/sff.py `export`, through `call`), and saved
     as the record `run-<id>`. A run whose base case could not run has no plant to write:
     the worker is asked nothing, and the run stores the words (sff.SFFRefused)."""
     from .engine import sff
@@ -866,11 +864,11 @@ def write_file(art, project_id: str, by: str):
 
 
 def computed(req, pool=None):
-    """A scenario's run as `run` makes it, short of reading its price: bound,
-    refused where an input waits for a source, and kept once per basis as one
-    `proforma.run` artifact and its row (`keep_run`). Answers the artifact,
-    the inputs as bound and the flowsheet's shelf entry. A run whose samples
-    hold no price is kept like any other: the price is `run`'s to refuse."""
+    """A scenario's run as `run` makes it, short of reading its price: bound, refused where
+    an input waits for a source, and saved once per basis as one `proforma.run` artifact
+    and its row (`keep_run`). Answers the artifact, the inputs as bound and the
+    flowsheet's shelf entry. A run whose samples have no price is kept like any other:
+    the price is `run`'s to refuse."""
     from . import evidence_pool
 
     # A scenario the project keeps by its id, or one a page has not yet saved by the
@@ -912,18 +910,18 @@ def computed(req, pool=None):
                                            parts=parts, finance=finance) + values_read(sets),
                    by=req.by, seed=req.seed, records_by_id=pool.records_by_id, scenario_id=req.scenarioId,
                    configuration=parts_configuration(parts.vessel.id, parts.train.id) if parts is not None else None)
-    # The run this request was answered with, kept now or kept before, is
-    # the scenario's latest (`latest_run`); so is a run whose samples hold
-    # no price, which `run` refuses after this.
+    # The run this request was answered with, kept now or saved before, is the
+    # scenario's latest (`latest_run`); so is a run whose samples have no price,
+    # which `run` refuses after this.
     asked(req.scenarioId, art.id)
     return art, inputs, info
 
 
 def run(req, pool=None):
-    """Bind, refuse what waits for a source, and run once per basis, the run kept as one
+    """Bind, refuse what waits for a source, and run once per basis, the run saved as one
     row of the biosteam engine (`computed`, `keep_run`). The run is one `proforma.run`
     artifact holding the price, the sensitivity and the base case's tables; this reads
-    them back from it, and refuses with a message a run whose samples hold no price, the
+    them back from it, and refuses with a message a run whose samples have no price, the
     run kept."""
     from .models import ProformaGrid, ProformaRunResult
 
@@ -948,7 +946,7 @@ def run_flowsheet(flowsheet: str, assumptions: list, *, samples: int = SAMPLES, 
     `proforma.run` artifact, keeping no runs row: no route, tool or engine reaches it,
     and a test or a fixture makes a run's artifact with it (`run` keeps the row of every
     run an interface asks for). The toy is refused unless the caller is a test or a
-    fixture and says `allow_toy`; a flowsheet built from kept artifacts runs as a
+    fixture and says `allow_toy`; a flowsheet built from saved artifacts runs as a
     scenario that names them."""
     from . import artifacts
     from .models import ScenarioInput
@@ -985,7 +983,7 @@ def run_flowsheet(flowsheet: str, assumptions: list, *, samples: int = SAMPLES, 
 def tables_of(art):
     """The tables a `proforma.run` artifact has, as every reader reads them (D1: Proforma,
     pureOS, fermOS, Postdoc, the MCP server); a library run and a `proforma.reference`
-    artifact kept from a retired reference entry have the same keys and read the same
+    artifact saved from a retired reference entry have the same keys and read the same
     way. A run stored before §2.1 reads with empty tables and its flowsheet from its
     basis."""
     from .models import ProformaTables
@@ -997,16 +995,16 @@ def tables_of(art):
 
 
 # The tools whose artifacts have a run's tables (`tables_of`): a Proforma run,
-# a library plant's run, and a run kept from a retired reference entry. The
+# a library plant's run, and a run saved from a retired reference entry. The
 # last two also hold the checks against their package's own test (`checks_of`).
 TABLE_TOOLS = (RUN, "library.run", REFERENCE)
 
 
 def checks_of(art):
-    """A run's checks against its package's own test, as a library run and a run kept from
+    """A run's checks against its package's own test, as a library run and a run saved from
     a retired reference entry have them (`output.checks`, engine/library.py `checks`):
-    each of the test's values alongside what the run computed. A run that holds none
-    reads as an empty list."""
+    each of the test's values alongside what the run computed. A run that has none reads
+    as an empty list."""
     from .models import RegressionCheck
 
     return [RegressionCheck.model_validate(c) for c in art.output.get("checks") or []]
@@ -1037,13 +1035,12 @@ def evidence_of(art):
         provenance=art.provenance, basis=artifacts.basis_of(art), figure="distribution")
 
 
-# The run of each scenario asked for last, kept in the project's settings
-# under this key: {scenario id: {"run": the run's artifact id, "at": when}}.
-# The same request asked again is answered by the run it kept (`keep_run`),
-# whose time stays the time it was first kept, so a scenario run A, then B,
-# then A again read B as its latest after a reload (bug hunt, a tester on
-# the owner's data); `asked` keeps A as the run asked for last, and
-# `latest_run` reads it.
+# The run of each scenario asked for last, saved in the project's settings under
+# this key: {scenario id: {"run": the run's artifact id, "at": when}}. The same
+# request asked again is answered by the run it kept (`keep_run`), whose time
+# stays the time it was first kept, so a scenario run A, then B, then A again
+# read B as its latest after a reload (bug hunt, a tester on the owner's data);
+# `asked` keeps A as the run asked for last, and `latest_run` reads it.
 ASKED_KEY = "proformaAsked"
 
 
@@ -1363,7 +1360,7 @@ def bind_flowsheet(flowsheet: str, host: str | None = None,
 
 def _composite(flowsheet: str, vessel: str | None, train_run: str | None,
                overrides: list, *, scenario_id: str | None = None) -> tuple[Any, list | None, list]:
-    """For a flowsheet built from kept artifacts, the two parts the request names
+    """For a flowsheet built from saved artifacts, the two parts the request names
     (composite.parts_of, refused with a message), the finance group with the person's
     values laid on, and the overrides left for the inputs; for any other, (None, None,
     the overrides), and a vessel or a train run named for it is refused. With a scenario
@@ -1402,7 +1399,7 @@ def _composite(flowsheet: str, vessel: str | None, train_run: str | None,
 # the run of an unsaved scenario of it, named by the flowsheet's own id, so the same
 # request is the same row. A flowsheet built from a saved vessel design and a saved
 # train run (custom_train_v1) runs in a configuration naming the two, one for each
-# pair the project's kept scenarios of it name whose parts stand, and is listed
+# pair the project's saved scenarios of it name whose parts stand, and is listed
 # while the project stores one: its parts are a scenario's to name.
 
 # What the biosteam engine says a scenario's flowsheet is (EngineThing.kind).
@@ -1482,8 +1479,8 @@ def _thing_parts(flowsheet: str, configuration: str | None) -> tuple[str | None,
     held = _kept_parts(flowsheet)
     if cfg is None or cfg not in held:
         said = f"{cfg!r} is none of them" if cfg is not None else "none was named"
-        raise ScenarioRefused(f"{flowsheet} runs in a configuration naming the vessel design and the train run a "
-                              f"scenario of it the project keeps is built from: "
+        raise ScenarioRefused(f"{flowsheet} needs a configuration: the vessel design and "
+                              f"the train run of one of this project's scenarios: "
                               f"{'; '.join(held) or 'this project has no such scenario'}; {said}")
     vessel, train_run = _PARTS.fullmatch(cfg).groups()
     return vessel, train_run
@@ -1517,13 +1514,12 @@ def _engine_parameter(spec: Any, v: Any) -> Any:
 
 
 def thing_parameters(flowsheet: str, configuration: str | None) -> list:
-    """What a run of a scenario's flowsheet takes, as the biosteam engine
-    states it: each input, and a composite's Finance parameters, as a
-    scenario of it binds them with nothing set (the `proforma:` scope of the
-    flowsheet's own id, which binds as GET /api/proforma/bind binds a
-    scenario not yet saved), each default with its origin
-    (`_engine_parameter`). Reads the project's records and kept artifacts;
-    starts no worker and keeps nothing."""
+    """What a run of a scenario's flowsheet takes, as the biosteam engine states it: each
+    input, and a composite's Finance parameters, as a scenario of it binds them with
+    nothing set (the `proforma:` scope of the flowsheet's own id, which binds as GET
+    /api/proforma/bind binds a scenario not yet saved), each default with its origin
+    (`_engine_parameter`). Reads the project's records and saved artifacts; starts no
+    worker and saves nothing."""
     from . import params
     from .models import ParamResolveRequest
 
@@ -1542,8 +1538,8 @@ def run_thing(flowsheet: str, configuration: str | None, inputs: list, by: str):
     unsaved scenario of the flowsheet, its id the flowsheet's own, bound as GET
     /api/proforma/bind binds one, with the values set (`inputs`, converted at Proforma's
     interface) and the parts its configuration names, every other setting a scenario
-    run's own default (its samples, its seed); kept as one row by `computed`, the
-    artifact answered. A run whose samples hold no price is saved and answered as the
+    run's own default (its samples, its seed); saved as one row by `computed`, the
+    artifact answered. A run whose samples have no price is saved and answered as the
     run it is."""
     from .models import ProformaRunRequest
 
@@ -1730,7 +1726,7 @@ def fit_info(art, flowsheet: str):
                     one = units.normalize(prod.unit) if prod is not None else None
                     feed.refused = ("no Yp/s: the fit has no product series" if prod is None else
                                     "no Yp/s, and no sugar series: the fit has no substrate series" if sub is None else
-                                    # A forecast kept before one unit spelled two ways was read as one.
+                                    # A forecast saved before one unit spelled two ways was read as one.
                                     f"no Yp/s in this forecast as kept: it was drawn before {prod.unit} and {sub.unit} "
                                     "were read as one unit; a forecast of the fit for another length gives it"
                                     if one is not None and one == units.normalize(sub.unit) else
@@ -1836,10 +1832,9 @@ def _simulation_info(art, out, declared: dict, product: str, flowsheet: str, ref
 
 
 def fermos_fits(flowsheet: str) -> list:
-    """GET /api/fermos/fits: every kinetic fit and forecast fermOS keeps,
-    and every simulation, newest first, each with what it
-    can feed `flowsheet` and why not. A read: it keeps nothing and starts no
-    simulator."""
+    """GET /api/fermos/fits: every kinetic fit and forecast fermOS keeps, and every
+    simulation, newest first, each with what it can feed `flowsheet` and why not. A
+    read: it saves nothing and starts no simulator."""
     from . import artifacts, fermos
 
     runnable(flowsheet)
@@ -1847,11 +1842,10 @@ def fermos_fits(flowsheet: str) -> list:
 
 
 def apply_fits(inputs: list, fits: dict[str, str], flowsheet: str) -> list:
-    """Bind each input a person chose a fermOS fit for to that artifact, in
-    place, and return what else the basis takes from it (the batch time a
-    productivity is the titre over). Refused in words: a key a fit cannot
-    feed, an artifact not on file, and a fit that cannot give the input,
-    naming the parameter."""
+    """Bind each input a person chose a fermOS fit for to that artifact, in place, and
+    return what else the basis takes from it (the batch time a productivity is the titre
+    over). Refused with a message: a key a fit cannot feed, an artifact not on file, and
+    a fit that cannot give the input, naming the parameter."""
     from . import artifacts
     from .models import BasisInput, BasisSource
 
@@ -1895,8 +1889,8 @@ def apply_fits(inputs: list, fits: dict[str, str], flowsheet: str) -> list:
             try:
                 infos[aid] = fit_info(artifacts.get(aid), flowsheet)
             except artifacts.ArtifactNotFound:
-                raise ScenarioRefused(f"there is no saved artifact {aid}: fermOS keeps a fit when it fits a deposited "
-                                      "run, and a forecast when one is made from it") from None
+                raise ScenarioRefused(f"there is no saved artifact {aid}: fermOS saves a fit when it "
+                                      "fits a deposited run, and a forecast when you make one") from None
             except artifacts.ArtifactDamaged as e:
                 raise ScenarioRefused(str(e)) from None
         info = infos[aid]
@@ -1918,8 +1912,8 @@ def apply_fits(inputs: list, fits: dict[str, str], flowsheet: str) -> list:
             what = ("its final titre over its harvest hour" if info.tool == "fermos.simulation"
                     else "its titre over the hour its median sugar runs out")
             raise ScenarioRefused(
-                f"productivity from {info.tool} {aid} is {what}, so it feeds "
-                f"the fermenter only beside titre from {aid}: the fermenter's batch time is the titre over the "
+                f"productivity from {info.tool} {aid} is {what}, so it "
+                f"can only be used together with a titre from {aid}: the fermenter's batch time is the titre over the "
                 f"productivity, and here {paired}. To use it, {remedy.format(aid=aid)}, or stop using it for "
                 "productivity")
         if key == "productivity" and info.batchTimeH is not None:
@@ -2102,8 +2096,9 @@ def ceiling_check(scenario_id: str, flowsheet: str | None = None, host: str | No
     stored geneOS ceiling of each shelf model of its organism, on its flowsheet's sugar.
     The scenario is one the project keeps, by its id, or one not yet saved (ADR-014), by
     the flowsheet it names (flowsheet_of); its yield is bound as its page binds it, with
-    the person's overrides and the fermOS fits chosen. Refused in words as the binding
-    is. A read: it keeps nothing, starts no worker, and changes no binding or run."""
+    the person's overrides and the fermOS fits chosen. Refused with a message as the
+    binding is. A read: it saves nothing, starts no worker, and changes no binding or
+    run."""
     from . import artifacts, evidence_pool, geneos, geneos_models, module_stores, units
     from .models import CeilingCheck, CeilingRow
 

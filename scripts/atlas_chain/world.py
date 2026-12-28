@@ -1,7 +1,7 @@
 """Any good: who grows it, who sends it abroad, who brings it in and which ways carry most of it, for the goods of goods.json.
 
 A good more is a line in goods.json and a run of this reader. Trade is CEPII's BACI, crops are FAO's, and where a country's
-name stands on the map is Natural Earth's.
+name is based on the map is Natural Earth's.
 """
 
 from __future__ import annotations

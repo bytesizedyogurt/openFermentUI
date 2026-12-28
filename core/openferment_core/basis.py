@@ -139,8 +139,8 @@ def override_of(scope: str, value: EngineInput, unit: str) -> Override:
     origin is the person's assumption, the model's estimate or the deposition's reading
     the quantity names, a reading with its ref.
 
-    An Override holds its value in the parameter's own unit and names no its own basis,
-    so the quantity is set in `unit`, the parameter's, and has no basis. A reading is
+    An Override has its value in the parameter's own unit and names no its own basis, so
+    the quantity is set in `unit`, the parameter's, and has no basis. A reading is
     looked up first (`resolved`), which sets it in `unit` where its own unit converts
     into it: a page stores a reading in its own value and unit (`Override.unit`) and
     sends it so, and the Override this returns holds the value set in `unit`, its own
@@ -240,15 +240,14 @@ class EstimateRefused(ValueError):
 
 
 def refuse_estimates(value: Any, store: str) -> None:
-    """Refuse, in words, a value for a record store that holds a model's estimate or
-    anything assumed (ADR-006): an estimate may reach a scenario and a run, never a
-    record."""
+    """Refuse, in words, a value for a record store that has a model's estimate or anything
+    assumed (ADR-006): an estimate may reach a scenario and a run, never a record."""
     if hasattr(value, "model_dump"):
         value = value.model_dump(mode="json")
     found = estimate_in(value)
     if found:
-        raise EstimateRefused(f"{store} keeps records, and {found} is a model's estimate or rests on an assumption: "
-                              "an estimate may reach a scenario or a run, never a record (ADR-006)")
+        raise EstimateRefused(f"{store} keeps records, and {found} is a model's estimate or depends on an assumption. "
+                              "An estimate can be used in a scenario or a run, never saved as a record (ADR-006)")
 
 
 def basis_provenance(

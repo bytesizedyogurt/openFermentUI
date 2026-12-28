@@ -122,7 +122,7 @@ field the paper simply never mentions is not, and gets no candidate at all."""
 
 
 class ExtractTruncated(RuntimeError):
-    """The model's response was cut off at the token limit, or held no candidates in the expected
+    """The model's response was cut off at the token limit, or had no candidates in the expected
     form. Nothing is saved and NOTHING IS CACHED: an empty extraction written to disk would be
     scored as every record missed and could never be re-run without --force. Raised as its own
     type so the batch can say which papers need a second look."""
@@ -436,7 +436,7 @@ def all_extracted() -> list[ExtractResponse]:
 
 # ── candidates a model wrote by hand ─────────────────
 #
-# Kept in their own row and never in the extractor's. A hand-written candidate
+# Saved in their own row and never in the extractor's. A hand-written candidate
 # is not an extraction: in the extractor's row it made `cached` answer for a
 # paper the extractor never ran over, so the batch skipped the paper for good
 # and Witness scored a run that never happened. The row has the extractor's
@@ -515,13 +515,12 @@ def _halve(sections: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[d
 def _extract_sections(paper_id: str, sections: list[dict[str, Any]], *, depth: int = 0) -> _Extracted:
     """One call over these sections; on truncation, two calls over halves.
 
-    A response cut off at the token limit is not an extraction — the JSON
-    is incomplete and nothing in it can be trusted — but it is also not
-    evidence that the paper holds no measurements, which is how Witness read
-    it before F8. So the paper is halved and asked again, twice, and only the
-    remainder that still will not fit is reported as truncated. Candidates
-    are content-addressed, so a sentence that lands in both halves collapses
-    to one.
+    A response cut off at the token limit is not an extraction — the JSON is incomplete
+    and nothing in it can be trusted — but it is also not evidence that the paper has no
+    measurements, which is how Witness read it before F8. So the paper is halved and
+    asked again, twice, and only the remainder that still will not fit is reported as
+    truncated. Candidates are content-addressed, so a sentence that lands in both halves
+    collapses to one.
     """
     user_text, notes = build_prompt(sections)
     tool = build_tool([s["id"] for s in sections], list(tables()["ontology"].keys()))
@@ -558,7 +557,7 @@ def _extract_sections(paper_id: str, sections: list[dict[str, Any]], *, depth: i
 
 def passages(document_id: str) -> list[dict[str, Any]]:
     """The document's passages in the kit, which every quote anchors to. Refused when the
-    project has no such document, or it holds no text."""
+    project has no such document, or it has no text."""
     from sci_rag.server.errors import ApiError
 
     try:
@@ -591,8 +590,8 @@ def extract_paper(paper_id: str, *, force: bool = False) -> ExtractResponse:
         # every record missed and could never be re-run without --force.
         raise ExtractTruncated(
             f"{paper_id}: the model's response hit the token limit over every section, "
-            f"even split {MAX_SPLIT_DEPTH} deep, or had no candidates in the expected form; nothing kept, "
-            f"nothing cached (${got.usage.costUsd:.4f} spent over {got.calls} calls)."
+            f"even split {MAX_SPLIT_DEPTH} deep, or had no candidates in the expected form; nothing "
+            f"was saved or cached (${got.usage.costUsd:.4f} spent over {got.calls} calls)."
         )
     if got.truncatedSections:
         notes.append(

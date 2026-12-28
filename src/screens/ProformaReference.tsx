@@ -236,7 +236,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
   const [report, setReport] = useState<EngineRunReport | null>(null);
   // The project's runs: undefined until they answer, null when they could not be read.
   const [runs, setRuns] = useState<EngineRun[] | null | undefined>(undefined);
-  // The runs kept from the retired entry for this plant: undefined until they answer, null when unread.
+  // The runs saved from the retired entry for this plant: undefined until they answer, null when unread.
   const [kept, setKept] = useState<Artifact[] | null | undefined>(undefined);
   const [regression, setRegression] = useState<PackageRegression | null>(null);
   const [status, setStatus] = useState<SimulatorStatus | null>(null);

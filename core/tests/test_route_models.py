@@ -3,7 +3,7 @@ implementation notes): each route declares the model it writes and its handler r
 that model, and the OpenAPI document lists every property of a schema the service only
 writes as required, so the browser's generated type reads each such field as one the
 service sends. A schema a request takes keeps Pydantic's own required list, and so does
-every schema served as kept: the runbook family and the rows a project keeps of its
+every schema served as kept: the runbook family and the rows a project stores of its
 pages.
 """
 from __future__ import annotations

@@ -1,7 +1,7 @@
-// The rules that decide which view stands on the glass at which size. Pure functions, held by scripts/check-state.ts.
+// The rules that decide which view is based on the glass at which size. Pure functions, held by scripts/check-state.ts.
 //
-// A ladder's stops stand on one line, the widest first: the outward stops, the sheet, then the stops of one inward path.
-// Sizes are metres. A stop with no span is a schematic, which has a magnification and no length.
+// A ladder's stops are based on one line, the widest first: the outward stops, the sheet, then the stops of one inward
+// path. Sizes are metres. A stop with no span is a schematic, which has a magnification and no length.
 import type { ScaleLadder, ScalePathKey, ScaleStop } from '@/lib/scales';
 
 /** A view gives way a little past the middle between two sizes, and takes back a little short of it. */
@@ -118,7 +118,7 @@ export function nearness(route: ScaleStop[], id: string, at: { span: number } | 
   return here && edge ? share(at.span, here, edge) : 0;
 }
 
-/** The limits a view's glass keeps to. At the end of a path the smallest thing the view draws still stands on the glass,
+/** The limits a view's glass keeps to. At the end of a path the smallest thing the view draws still is based on the glass,
  *  since nothing smaller is held; at the widest view there is a little room round it. */
 export function boundsFor(route: ScaleStop[], id: string, auto: boolean): { least: number; most: number } {
   if (!auto) return { least: LEAST, most: MOST };
@@ -221,7 +221,7 @@ export function rulerRange(ladder: ScaleLadder, span: number | null): { low: num
   return { low: Math.floor(Math.min(-3, ...logs.map((l) => l - 0.4))), high: Math.ceil(Math.max(6, ...logs.map((l) => l + 0.4))) };
 }
 
-/** Push labels apart until none stands on another, keeping their order and each as near its own place as it can. */
+/** Push labels apart until none is based on another, keeping their order and each as near its own place as it can. */
 export function spread(at: number[], pitch: number, low: number, high: number): number[] {
   const order = at.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
   // Runs of touching labels centre on the mean of the places they want.

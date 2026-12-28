@@ -29,7 +29,7 @@ let keyed = false;
 export interface Hands {
   /** The closer view under a place on the glass, or under nothing in particular. */
   closer: (at: { x: number; y: number } | null) => Way | null;
-  /** The wider view, where this one holds more than one of its own. */
+  /** The wider view, where this one has more than one of its own. */
   wider?: () => Way | null;
   /** A view with its own camera takes the zoom first, and answers what it had no use for, as a natural logarithm. */
   zoom?: (at: { x: number; y: number }, by: number, turn: Turn) => { left: number; on?: Way | null };
@@ -162,7 +162,7 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
         takes: (e) => {
           if (live.current.busy) return false;
           const w = e as WheelEvent;
-          // A hand that holds a change turns that change, whatever could scroll beneath it.
+          // A hand that has a change turns that change, whatever could scroll beneath it.
           if (passage.held || w.ctrlKey || e.type !== 'wheel') return true;
           // What scrolls keeps the push that moved it to its end, and a hand that goes on past that goes on through.
           const on = scrolls(e, w.deltaY, el);

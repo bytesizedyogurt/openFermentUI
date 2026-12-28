@@ -31,7 +31,7 @@ export function areasAt(sheet: FlowsheetSheet, ref: string | null): string[] {
   return [...new Set(units.map((u) => sheet.units.find((x) => x.id === u)?.area).filter((a): a is string => !!a))];
 }
 
-/** Whether a loop's drawing holds an object: the loop itself, its supplier and its users. */
+/** Whether a loop's drawing has an object: the loop itself, its supplier and its users. */
 export function onLoop(sheet: FlowsheetSheet, loop: string | null | undefined, ref: string): boolean {
   const l = loopOf(sheet, loop);
   return !!l && (ref === loopRef(l.id) || ref === unitRef(l.supplier ?? '') || l.users.some((u) => ref === unitRef(u.unitId)));

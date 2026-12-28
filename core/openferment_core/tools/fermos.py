@@ -5,7 +5,7 @@ id. The forecast runs under the fitted run's own starting values and length; one
 back with the hint `trajectory`. A fit whose growth rate or ceiling the run did not identify is
 refused, and the refusal says what run would identify it. It is a free write, the same forecast as
 `fermos_write`'s `forecast` (`tools/writes.py`'s `run_forecast`, the one call to
-`fermos.forecast_run`), audited with its caller as agent: the forecast is kept as a run of the
+`fermos.forecast_run`), audited with its caller as agent: the forecast is saved as a run of the
 kinetics engine in its caller's name, as a simulation and a vessel design are.
 
 `fermos_simulate`: ids and words in, a saved simulation out. A model family's id, a strain, a product
@@ -14,7 +14,7 @@ fit's artifact id, where to start (`records`, `fit` or `simulation:<artifact id>
 preset. A number anywhere refuses the call, as the registry does for every tool, and no field of its
 schema is numeric (E.4‴, `check:tools`). It is a free write, the same run as `fermos_write`'s
 `simulate` (`tools/writes.py`'s `run_simulation`, the one call to `fermos.simulate`, so `check:tools`
-reads it there), at no gate, audited with the model as agent, and kept as a run of the kinetics
+reads it there), at no gate, audited with the model as agent, and saved as a run of the kinetics
 engine in its caller's name. A person sets a value at fermOS → Simulate, so a parameter nothing binds
 waits here, and the call returns the refusal's words. It returns the simulation as one `Evidence`
 whose id is the artifact's, and a summary that names the family, what bound each parameter (in words

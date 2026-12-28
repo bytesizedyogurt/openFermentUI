@@ -37,7 +37,7 @@ from openferment_core.models import (
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "competence.json"
-# A skill kept in the project's skill catalogue with no policy, which both sides rank nobody on.
+# A skill saved in the project's skill catalogue with no policy, which both sides rank nobody on.
 UNRATED = Path(__file__).parent / "fixtures" / "competence-unrated.json"
 TODAY = date.today().isoformat()
 # Guild's own projection, before conftest hands every test alpha 1.0's frozen export in its place.
@@ -205,7 +205,7 @@ def test_a_run_calls_every_criterion_and_says_what_was_seen(team):
 def test_the_ranking_and_a_run_read_guilds_own_projection_before_their_transaction(monkeypatch):
     """Guild's own projection reads the project's skill catalogue and its protocols through `db.run`, which refuses
     a read on the database's own thread, where a transaction's coroutine runs. The ranking and a run read the
-    skills before their transaction begins, and each runs on a skill kept in the catalogue. Every name and
+    skills before their transaction begins, and each runs on a skill saved in the catalogue. Every name and
     criterion here is a placeholder."""
     from openferment_core import catalogues
 

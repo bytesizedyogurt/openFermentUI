@@ -53,7 +53,7 @@ The vessel type is the panel's choice parameter `design` (BioSTEAM's own name; S
 Bubble column): a person's override of it is an assumption by them and chooses the vessel type
 as the request's `vesselType` does, and the two must agree (`_chosen_type`). A request may name
 a kLa correlation (`klaMethod`, fermos_vessel's), held to the ones the class runs for the design
-and kept as a convention of that request (`_kla_method`). A design has its `Evidence` (id the
+and saved as a convention of that request (`_kla_method`). A design has its `Evidence` (id the
 artifact's), which fermos_vessel returns and the screen reads the basis from. And the real
 simulation is read as §3.1 keeps it: `end` is the run's last hour, so a run that goes on past
 the hour its sugar runs out is read at `harvestH` (`fermos.harvest`, from the series the
@@ -101,7 +101,7 @@ YEAST_PROGRAM = "yeast"
 # 2: the cross-check's oxygen, the scale at every size, the duty's words and the stated peak
 # changed what a design computes. 3 (seam-1): a run past its harvest is read at the simulation's
 # own harvest hour, a saved point (§6.2 read the nearest kept point under 2, before that the
-# integration did), so a design keeps its own id, and a design kept under 2 that replays
+# integration did), so a design keeps its own id, and a design saved under 2 that replays
 # otherwise names toolVersion among its differences.
 VERSION_WORDS = "vessel 3"
 SIMULATION = "fermos.simulation"
@@ -234,10 +234,9 @@ def simulation_inputs(art: Artifact) -> dict[str, Any]:
         # simulation).
         from . import fermos
 
-        # The read is at the simulation's own harvest hour, a saved point since
-        # seam-0 (the broth the titre below describes); a simulation kept
-        # before, or whose series cannot be read, is refused in the read's
-        # words, a 422 like any refusal here (seam-2).
+        # The read is at the simulation's own harvest hour, a saved point since seam-0 (the
+        # broth the titre below describes); a simulation saved before, or whose series cannot
+        # be read, is refused in the read's words, a 422 like any refusal here (seam-2).
         try:
             read = fermos.harvest(art)
         except fermos.SimulationRefused as e:
@@ -250,8 +249,8 @@ def simulation_inputs(art: Artifact) -> dict[str, Any]:
                      f"{harvest:.4g} h, the hour its sugar runs out, and its oxygen uptake up to that hour")
     else:
         X, S, P = (_number(end.get(k), f"{k} at harvest") for k in ("X", "S", "P"))
-    # The peak the simulation states, read on its solver's own steps, kept when
-    # it falls at or before harvest.
+    # The peak the simulation states, read on its solver's own steps, saved when it falls at
+    # or before harvest.
     stated, stated_h = our.get("peak"), our.get("peakH")
     our_peak = None
     if isinstance(stated, (int, float)) and not isinstance(stated, bool) and math.isfinite(float(stated)) and stated > 0:
@@ -354,11 +353,10 @@ def _source_of(aid: str) -> tuple[Artifact, dict[str, Any]]:
 
 
 def oxygen_uptake(src: dict[str, Any]) -> tuple[float | None, float | None]:
-    """The simulation's peak uptake and its average over the batch (the trapezoid integral
-    over the hours it was kept, over their span), in the simulation's unit; None without
-    a series. The peak is the one the simulation states on its solver's steps
-    (`our.peak`) when it states one at or before harvest, else, or when its display grid
-    holds a higher one, the grid's."""
+    """The simulation's peak uptake and its average over the batch (the trapezoid integral over the
+    hours it was kept, over their span), in the simulation's unit; None without a series. The
+    peak is the one the simulation states on its solver's steps (`our.peak`) when it states one
+    at or before harvest, else, or when its display grid has a higher one, the grid's."""
     t, y = src["our"]["t"], src["our"]["value"]
     if len(t) < 2:
         return None, None
@@ -376,9 +374,9 @@ _SPECS_LOCK = threading.Lock()
 
 
 def worker_specs(kind: str) -> dict[str, Any]:
-    """The vessel class's parameters and defaults as BioSTEAM states them,
-    from the worker's `vessel_specs`, kept for this process's life (they are
-    the installed library's, which does not change under it)."""
+    """The vessel class's parameters and defaults as BioSTEAM states them, from the worker's
+    `vessel_specs`, saved for this process's life (they are the installed library's, which does
+    not change under it)."""
     from . import proforma
 
     with _SPECS_LOCK:
@@ -851,9 +849,9 @@ def _bool(v: Any) -> Any:
 
 
 def basis_inputs(req: VesselRequest) -> tuple[list[BasisInput], list[ParameterSpec], list[ParameterValue], dict]:
-    """The design's basis, its specs and resolved values, and what was read.
-    Refused in words before anything runs: a scale missing or both given, N
-    and V_max both given, an override that cannot stand."""
+    """The design's basis, its specs and resolved values, and what was read. Refused with a message
+    before anything runs: a scale missing or both given, N and V_max both given, an override
+    that cannot stand."""
     from . import proforma
 
     named = [x for x in (req.simulation, req.fit) if x]
@@ -1153,11 +1151,10 @@ def output_of(art: Artifact) -> VesselDesign:
 
 
 def design(req: VesselRequest) -> VesselDesign:
-    """Design the vessel, or return the design kept for the same basis; the
-    design is kept as a run of the kinetics engine (fermos_engine.keep_design:
-    one runs row, its configuration the simulation or fit, its created_by the
-    request's `by`). A design refused before the worker designs it keeps
-    nothing; the worker's refusal of the values is kept as the run's receipt
+    """Design the vessel, or return the design saved for the same basis; the design is saved as a
+    run of the kinetics engine (fermos_engine.keep_design: one runs row, its configuration the
+    simulation or fit, its created_by the request's `by`). A design refused before the worker
+    designs it saves nothing; the worker's refusal of the values is saved as the run's receipt
     and raised again."""
     from .fermos_engine import keep_design
 
@@ -1167,8 +1164,8 @@ def design(req: VesselRequest) -> VesselDesign:
 
 
 def summary(a: Artifact) -> VesselSummary:
-    """One kept design in a line: what `GET /api/fermos/vessels` lists and
-    `fermos_read`'s `vessel` rows carry. Read, never computed."""
+    """One saved design in a line: what `GET /api/fermos/vessels` lists and `fermos_read`'s
+    `vessel` rows carry. Read, never computed."""
     o = a.output or {}
     dr = o.get("designResults") or {}
     return VesselSummary(

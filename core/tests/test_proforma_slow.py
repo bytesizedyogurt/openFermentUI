@@ -17,7 +17,7 @@ def store(monkeypatch, tmp_path):
 
 # The two published plants the shelf's retired reference entries ran (the NREL 2011 corn stover design and
 # the dry-grind corn plant) are the library shelf's cornstover and corn: test_library_sim holds each to
-# its package's own test, and test_proforma replays a run kept from either entry through the code that
+# its package's own test, and test_proforma replays a run saved from either entry through the code that
 # computed it.
 
 

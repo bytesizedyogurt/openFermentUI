@@ -1,7 +1,7 @@
-"""What a project keeps of its pages (project_state.py): each kind on its table under the project, loaded whole, written
+"""What a project stores of its pages (project_state.py): each kind on its table under the project, loaded whole, written
 one row at a time, refused with a message when it is not a row of its kind, and taken back only where a person may
 take it back. Each kind reads as its model: a write that does not read is refused with a message, `GET /api/state`
-serves each row as the page sent it, and a row kept before its kind had a model, that does not read, is named in
+serves each row as the page sent it, and a row saved before its kind had a model, that does not read, is named in
 `refused` while the rest load."""
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ PIN = {"id": "pin-1", "kind": "pin", "title": "A placeholder pin", "question": "
        "probe": {"a": "unit:M1", "b": "unit:R1"}, "by": "Ada Moreno", "at": AT}
 VIEW = {"id": "pin-2", "kind": "view", "title": "A placeholder view", "flowsheetId": "sff-placeholder", "refs": [],
         "lens": "heat", "area": "300", "grouped": True, "camera": {"x": 0, "y": -1.5, "k": 1}, "by": "Ada Moreno", "at": AT}
-# A value kept on a utility loop: the loop by its field and by its bare ref, the camera with the part it showed.
+# A value saved on a utility loop: the loop by its field and by its bare ref, the camera with the part it showed.
 ON_LOOP = {"id": "pin-3", "kind": "pin", "title": "A placeholder value", "question": None, "note": None,
            "flowsheetId": "sff-placeholder", "runId": "a-placeholder-run",
            "refs": ["unit:R1:derived.duty", "unit:R1", "loop:a_placeholder_agent"], "lens": "duty", "area": None,
@@ -55,7 +55,8 @@ ON_LOOP = {"id": "pin-3", "kind": "pin", "title": "A placeholder value", "questi
            "camera": {"x": 24, "y": 150.5, "k": 0.5, "of": "900x400", "whole": False,
                       "box": {"x": -48, "y": -61, "w": 1960, "h": 1240}},
            "trace": "unit:R1:derived.duty", "probe": None, "by": "Ada Moreno", "at": AT}
-# What stands round a plant, as a person keeps it from a source they name (engine/scales.py reads it), every number a placeholder.
+# What is around a plant, as a person keeps it from a source they name (engine/scales.py reads it), every number a
+# placeholder.
 SITE = {"id": "ctx-1", "kind": "site", "name": "A placeholder site", "span": {"value": 2, "unit": "km"}, "latitude": 10.5, "longitude": -20.25,
         "source": "A placeholder source", "sourceUrl": "https://example.org/site", "date": "2026-10", "scope": "A placeholder area", "readings": [],
         "note": None, "standing": "assumed", "by": "Ada Moreno", "at": AT}
@@ -146,11 +147,11 @@ def test_a_key_another_page_changed_since_this_page_read_it_refuses_the_write_in
     project_state.put("overrides", SCOPE, [first], "Ada Moreno", base=[])
     # A second page read the scope empty, and sets the same key to another value, alongside its own key.
     with pytest.raises(project_state.StateRefused,
-                       match=r"titre was kept by Ada Moreno at 2026-10-30T07:05:00Z; .*nothing in this write was kept"):
+                       match=r"titre was kept by Ada Moreno at 2026-10-30T07:05:00Z; .*nothing here was saved"):
         project_state.put("overrides", SCOPE, [_o("titre", 6.0, "Ben Okafor"), _o("price", 1.25, "Ben Okafor")],
                           "Ben Okafor", base=[])
     assert _kept_overrides() == {"titre": first}
-    # Through the route: a 422 in words.
+    # Through the route: a 422 with a message.
     r = client().put(f"/api/state/overrides/{SCOPE}",
                      json={"by": "Ben Okafor", "value": [_o("titre", 6.0, "Ben Okafor")], "base": []})
     assert r.status_code == 422 and "changed since this page read them" in r.json()["detail"]
@@ -191,7 +192,7 @@ def test_the_answer_is_the_scope_as_the_next_load_serves_it():
 
 def test_two_pages_that_set_a_key_alike_are_one_change_and_a_number_reads_as_the_page_reads_it():
     project_state.put("overrides", SCOPE, [_o("titre", 3.0)], "Ada Moreno", base=[])
-    # The other page read nothing and sends the same row: the scope already holds what it sends.
+    # The other page read nothing and sends the same row: the scope already has what it sends.
     assert project_state.put("overrides", SCOPE, [_o("titre", 3.0)], "Ada Moreno", base=[]) == [_o("titre", 3.0)]
     # A page that read `3` where the service keeps `3.0` read the same row, and its change is saved.
     kept = project_state.put("overrides", SCOPE, [_o("titre", 4.5)], "Ada Moreno", base=[_o("titre", 3)])
@@ -215,7 +216,7 @@ def test_a_row_the_write_leaves_as_kept_keeps_its_maker_and_its_time():
 @pytest.mark.parametrize(
     ("kind", "item_id", "value", "base", "words"),
     [
-        ("trains", "tr-1", TRAIN, [], "for a scope's overrides alone"),
+        ("trains", "tr-1", TRAIN, [], "only a write of overrides lists"),
         ("overrides", SCOPE, [], {"titre": 1}, "are a list, each naming this scope and its key"),
         ("overrides", SCOPE, [], [{"scope": "proforma:sc-2", "key": "titre"}], "each naming this scope"),
         ("overrides", SCOPE, [], [_o("titre", 1.0), _o("titre", 2.0)], "name titre more than once"),
@@ -247,11 +248,11 @@ def test_a_projects_rows_are_its_own():
         ("runbookLocks", "rb-1", {"lockedAt": "yesterday", "lockHash": "abc"}, "is not a time"),
         ("runbookLocks", "rb-1", {"lockHash": "abc"}, "needs the time it was made"),
         ("overrides", "proforma:sc-1", [{"scope": "proforma:sc-2", "key": "price"}], "naming this scope"),
-        # A reading in its own unit stands on a Proforma scenario's scope only: a saved train keeps each value in its
-        # parameter's unit (src/lib/pureos.ts `trainSpecOf`), and fermOS's panels offer no reading.
+        # A reading in its own unit is based on a Proforma scenario's scope only: a saved train keeps each value in
+        # its parameter's unit (src/lib/pureos.ts `trainSpecOf`), and fermOS's panels offer no reading.
         *[("overrides", scope, [{"scope": scope, "key": "a_placeholder_key", "value": 2.0, "by": "Ada Moreno",
                                  "at": AT, "origin": "measurement", "ref": "dep-1/de-1", "unit": "placeholder-unit"}],
-           "which a Proforma scenario's scope alone keeps")
+           "which only a Proforma scenario's scope can do")
           for scope in ("pureos:unit:tr-1:u-1", "fermos:family:monod")],
         ("overrides", "proforma:sc-1", [{"scope": "proforma:sc-1", "key": "price", "value": 0.4, "by": "Ada Moreno",
                                          "at": AT, "chosenBy": "Ada Moreno"}], "names who chose it"),
@@ -268,12 +269,12 @@ def test_what_is_not_a_row_of_its_kind_is_refused_in_words(kind, item_id, value,
 def test_a_lock_is_kept_as_made_and_a_deposition_is_never_taken_back():
     lock = {"lockedAt": "2026-10-30T07:00:00Z", "lockHash": "abc"}
     project_state.put("runbookLocks", "rb-1", lock, "Ada Moreno")
-    with pytest.raises(project_state.StateRefused, match="locked already"):
+    with pytest.raises(project_state.StateRefused, match="already locked"):
         project_state.put("runbookLocks", "rb-1", {**lock, "lockHash": "other"}, "Ada Moreno")
     project_state.put("depositions", "dep-1", DEPOSITION, "Ada Moreno")
     for kind, item_id in (("runbookLocks", "rb-1"), ("depositions", "dep-1"), ("measuredEvidence", "me-1"),
                           ("conversations", "lc-1")):
-        with pytest.raises(project_state.StateRefused, match="never taken back"):
+        with pytest.raises(project_state.StateRefused, match="or removed once saved"):
             project_state.remove(kind, item_id, "Ada Moreno")
     assert project_state.load()["runbookLocks"] == {"rb-1": lock}
 
@@ -307,7 +308,7 @@ def test_a_row_holding_a_number_json_cannot_carry_is_refused_in_words(number):
     r = client().put("/api/state/scenarios/s-nan", content=body, headers={"content-type": "application/json"})
     assert r.status_code == 422, r.text
     assert r.json()["detail"] == ("this scenarios row holds a number that is NaN, infinite or past a float's range at "
-                                  "values[0].value; a row keeps finite numbers alone, so nothing was kept")
+                                  "values[0].value; only finite numbers can be saved, so nothing was saved")
     assert project_state.load()["scenarios"] == [] and audit.read() == []
 
 
@@ -433,9 +434,9 @@ def test_the_route_refuses_a_closed_depositions_rewrite_by_another_person_and_it
 
 # ── each kind read as its model ───────────────────────
 
-# Every kind of row as a page writes it (src/store.ts), placeholders throughout: fields a row may leave out written
-# in some and left out in others, nulls where the page writes null, and a field the kind's model does not name, kept
-# by an earlier page.
+# Every kind of row as a page writes it (src/store.ts), placeholders throughout: fields a row may leave out written in
+# some and left out in others, nulls where the page writes null, and a field the kind's model does not name, saved by
+# an earlier page.
 RUNBOOK = {"id": "rb-1", "kind": "research", "title": "A placeholder runbook", "status": "draft", "stages": [],
            "note": "", "eta": None, "outputs": [], "productId": None, "progressPct": 0, "estCostUsd": None,
            "strainId": None,
@@ -481,7 +482,7 @@ PANEL = [{"scope": "proforma:sc-1", "key": "a_placeholder_key", "value": 1.5, "l
           "by": "Ada Moreno", "at": AT, "note": None},
          {"scope": "proforma:sc-1", "key": "another_placeholder_key", "value": 2, "low": 1, "high": 3,
           "by": "Ada Moreno", "at": AT, "note": "a placeholder", "origin": "measurement", "ref": "dep-2/de-2"},
-         # A reading as Proforma's parameter panel keeps one: its own value and unit, one value.
+         # A reading as Proforma's parameter panel stores one: its own value and unit, one value.
          {"scope": "proforma:sc-1", "key": "a_third_placeholder_key", "value": 7.5, "unit": "placeholder-unit",
           "low": None, "high": None, "by": "Ada Moreno", "at": AT, "note": None, "origin": "measurement",
           "ref": "dep-2/de-1"}]
@@ -548,7 +549,7 @@ def test_a_context_record_is_kept_changed_and_taken_back_and_stays_in_its_projec
 
 
 @pytest.mark.parametrize("wrong, says", [
-    ({"kind": "planet"}, "kind"), ({"source": " "}, "names its source"), ({"latitude": 91}, "latitude"), ({"longitude": None}, "gives one of them"),
+    ({"kind": "planet"}, "kind"), ({"source": " "}, "needs a name, a source"), ({"latitude": 91}, "latitude"), ({"longitude": None}, "gives one of them"),
     ({"span": {"value": -1, "unit": "km"}}, "span.value"), ({"span": {"value": 1, "unit": "a placeholder"}}, "a span is a length"),
     ({"span": {"value": 1e9, "unit": "km"}}, "span"), ({"sourceUrl": "a page"}, "starts with http"), ({"standing": "likely"}, "standing"),
     ({"readings": [{"label": "A placeholder reading", "value": 1}]}, "readings[0].unit"),
@@ -659,9 +660,8 @@ def served_row(served: dict[str, Any], kind: str, item_id: str) -> Any:
 
 
 def test_each_kind_comes_back_through_the_route_byte_for_byte_as_the_page_wrote_it():
-    """Every field a page sent stands where it was, a field it left out stays
-    out, a null stays null, and a field the model does not name is kept: the
-    row the page reads back is the one it wrote, as the page writes JSON."""
+    """Every field a page sent is where it was, a field it left out stays out, a null stays null, and a field the model
+    does not name is kept: the row the page reads back is the one it wrote, as the page writes JSON."""
     c = client()
     for kind, item_id, row in PAGE_ROWS:
         r = c.put(f"/api/state/{kind}/{item_id}", json={"by": "Ada Moreno", "value": row})
@@ -680,7 +680,7 @@ def test_each_kind_comes_back_through_the_route_byte_for_byte_as_the_page_wrote_
 
 
 def kept_before_its_model(kind: str, item_id: str, body: Any) -> None:
-    """A row as an earlier page wrote it, kept in its table as it was: no row was read as its kind's model before alpha
+    """A row as an earlier page wrote it, saved in its table as it was: no row was read as its kind's model before alpha
     2.2 E.0b."""
     async def keep() -> None:
         async with db.session() as s:
@@ -757,7 +757,7 @@ def test_a_runbooks_lock_digest_reads_the_same_through_the_state():
 @pytest.mark.parametrize(("kind", "item_id", "value", "words"), [
     ("depositions", "dep-1", {**DEPOSITION, "state": "paused"},
      "this depositions row does not read as a deposition: state: Input should be 'staged', 'running' or 'closed'; "
-     "nothing was kept"),
+     "nothing was saved"),
     ("depositions", "dep-1", {**DEPOSITION, "entries": [{"id": "de-1", "value": 7.2}]},
      "does not read as a deposition: entries[0].measureId: Field required"),
     ("measuredEvidence", "me-1", {k: v for k, v in MEASURED.items() if k != "conditions"},
@@ -769,13 +769,13 @@ def test_a_runbooks_lock_digest_reads_the_same_through_the_state():
      "this trains row does not read as a train the Builder saved: train.name: Field required"),
     ("overrides", "proforma:sc-1", [{**PANEL[0], "value": True}],
      "the override of a_placeholder_key in proforma:sc-1 does not read as an override: value: an override's value, "
-     "low and high are numbers or words, never true or false; nothing was kept"),
+     "low and high are numbers or words, never true or false; nothing was saved"),
     ("overrides", "proforma:sc-1", [{k: v for k, v in PANEL[1].items() if k != "ref"}],
      "names its reading as <deposition id>/<entry id> (ref)"),
     ("overrides", "proforma:sc-1", [{**PANEL[0], "unit": "placeholder-unit"}],
      "the override of a_placeholder_key in proforma:sc-1 does not read as an override: the row: the override of "
      "a_placeholder_key keeps a unit of its own for a deposition's reading alone, and a person's assumption is in "
-     "its parameter's unit; nothing was kept"),
+     "its parameter's unit; nothing was saved"),
 ])
 def test_a_row_that_does_not_read_as_its_kind_is_refused_in_words_and_nothing_is_kept(kind, item_id, value, words):
     with pytest.raises(project_state.StateRefused) as refused:
@@ -787,9 +787,8 @@ def test_a_row_that_does_not_read_as_its_kind_is_refused_in_words_and_nothing_is
 
 
 def test_a_live_conversation_is_served_whole_an_older_turn_among_them():
-    """A conversation is Postdoc's own record, read from the whole of what it
-    keeps: every field of each turn is in the answer, one a turn kept before
-    the field existed among them (served as its model's default)."""
+    """A conversation is Postdoc's own record, read from the whole of what it keeps: every field of each turn is in the
+    answer, one a turn saved before the field existed among them (served as its model's default)."""
     project_state.put("conversations", "lc-1", LIVE, "Ada Moreno")
     older = {k: v for k, v in KEPT["turns"][0].items() if k not in ("by", "artifactIds")}
 
@@ -809,9 +808,8 @@ def test_a_live_conversation_is_served_whole_an_older_turn_among_them():
     ("trains", "tr-2", BUILT, "kept", "a train a model built"),
 ])
 def test_a_write_naming_a_row_another_kind_keeps_is_refused_in_words_and_the_row_stays(kind, item_id, row, other, words):
-    """Bug hunt H5-03: a study's scenario and a model's kept train share
-    their tables with a page's scenarios and trains; a page's write under
-    one's id is refused, naming that row, and the row stays as it was."""
+    """Bug hunt H5-03: a study's scenario and a model's saved train share their tables with a page's scenarios and
+    trains; a page's write under one's id is refused, naming that row, and the row stays as it was."""
     table = project_state.KINDS[kind].table
     kept = {"id": item_id, "a placeholder field": "as the other door kept it"}
 

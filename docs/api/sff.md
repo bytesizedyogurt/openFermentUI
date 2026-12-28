@@ -12,10 +12,9 @@ file, what openFerment adds to a file it writes, and the routes. The code is
   `e236e3250414f45cf9fd7b8b854f1afc67fc2cad` of
   [pisces-standard-flowsheet-format](https://github.com/sustainability-software-lab/pisces-standard-flowsheet-format)
   (MIT), recorded in `core/licences.toml` (`[vendored.pisces_sff]`).
-- **Schema 0.2.4.** openFerment writes files at 0.2.4 and checks every file against the 0.2.4
-  schema and the toolkit's semantic checks (`core/vendor/pisces_sff/validate/sff_checks.md`),
-  whatever version the file declares. A record keeps both: `sffVersion` (what the file says) and
-  `validation.schemaVersion` (what it was checked against).
+- **Schema 0.2.4.** openFerment writes files at 0.2.4 and checks every file against the 0.2.4 schema and the toolkit's
+  semantic checks (`core/vendor/pisces_sff/validate/sff_checks.md`), whatever version the file declares. A record
+  stores both: `sffVersion` (what the file says) and `validation.schemaVersion` (what it was checked against).
 - The toolkit imports BioSTEAM, so it runs in the Proforma worker only. Validation, scoring and export are worker ops
   (`docs/api/workers.md`); reading a file's graph is plain JSON, in the service.
 
@@ -56,8 +55,8 @@ host's resolution through the TLS handshake and the headers to the file's last b
 is a setting.
 
 - **https only.** The address must be https and name a host; one that names a user or a password is refused too, since
-  the record keeps the address as its source. A redirect is followed to another https address only, held to every rule
-  here, at most five times.
+  the record stores the address as its source. A redirect is followed to another https address only, held to every
+  rule here, at most five times.
 - **A public address alone** (D10's amendment at C.6). Before connecting, and again for each
   redirect's address, the host is read as an address when it names one by its digits (a dotted
   quad, an IPv6 address, or a short or numeric form such as `127.1` or `2130706433`, read as the
@@ -73,11 +72,11 @@ is a setting.
   rest is read; a compressed body is held to the size it decompresses to.
 - **Fixture mode.** With `OPENFERMENT_FIXTURES` set the network is refused, as every collector
   refuses it there, in the collectors' words.
-- **Kept as an uploaded file is.** The bytes are read, checked by the toolkit in the worker, drawn and kept byte for
+- **Saved as an uploaded file is.** The bytes are read, checked by the toolkit in the worker, drawn and kept byte for
   byte with their sha256, under the same rules: `origin` is `imported`, or `library` when the file hashes as one of
   the reference flowsheets; `source` names the address (for a reference flowsheet, its own words followed by `fetched
-  from <address>`) and `url` holds it. The address is kept whole, its query included, in `source` and in `url`, so a
-  person names an address that has no secret. The same file kept again is the record already held, whichever address
+  from <address>`) and `url` holds it. The address is saved whole, its query included, in `source` and in `url`, so a
+  person names an address that has no secret. The same file saved again is the record already held, whichever address
   served it, so the same address serving the same bytes twice is one record; of two imports of one file in flight
   together, the first keeps its record and the second answers with it.
 
@@ -87,7 +86,7 @@ the network refused in fixture mode, and for a file no graph can be read from (t
 served something that is no JSON, what it served: `the address served an HTML page (text/html), and an SFF file is
 JSON`); 502 when the host name could not be found, the host refused the connection, could not be reached, or was not
 read in time, or it answered an error; 503 when the worker could not check the file. The log keeps each failure's
-exception in its own words. A refused request keeps nothing. The guard's list of hosts the service answers to is
+exception in its own words. A refused request saves nothing. The guard's list of hosts the service answers to is
 unchanged: the fetch is outbound.
 
 ## The graph
@@ -103,8 +102,8 @@ unchanged: the fetch is outbound.
 - `feeds` and `products`: every stream entering from or leaving to the boundary, with the unit it
   enters or leaves, the display name the metadata gives it (feedstocks and products named in
   `metadata`), its mass flow and its price.
-- `dangling`: streams that name a unit the file does not list; counted, never drawn. A stream with
-  both ends at the boundary is neither drawn nor counted (the toolkit holds its flows at zero).
+- `dangling`: streams that name a unit the file does not list; counted, never drawn. A stream with both ends at the
+  boundary is neither drawn nor counted (the toolkit has its flows at zero).
 - Units: mass flow in kg/hr, price in USD/kg, read in either style a file writes them (a bare
   number under `quantity_units_global`, or an inline `{value, units}` in files of SFF 0.0.6 and
   before). A value stated in any other unit is left out, never converted.
@@ -134,15 +133,15 @@ input the file writes as a bare number takes the unit BioSTEAM's source counts i
   duty of an exchanger with a stream on either side). A column takes and gives at once, so its `duty` is what is left of the
   two. What the units take adds up to the loads of the heating loops, and what they give to those of the cooling loops with
   the users the loads leave out; `passed` is in neither. Where the file gives one id to two units, the second is `<id>#2`,
-  both have a `note`, and the streams, which say the id only, stand on the first: each unit's utilities, costs and values
-  are its own, no parameter sets either, and no stream confirms them.
+  both have a `note`, and the streams, which say the id only, are based on the first: each unit's utilities, costs and
+  values are its own, no parameter sets either, and no stream confirms them.
 - **Areas** come from the hundreds of the unit ids (`Area 400`), a unit with no such number joins the area all its connections lead to, and
   the rest are in `Site and shared`. The labels are openFerment's; the file states no areas.
 - **Recycles** are the groups of units that each feed the others, with the streams that close them.
   **The main route** follows back from the named product by the widest mass flow entering each unit.
 - **Findings** are the validation's, set on the units and streams their paths name, and one of the sheet's own:
-  `INPUT-LIMITS`, an error on a unit that holds an input at a value no unit of its class can have. The value
-  itself says it in `impossible`.
+  `INPUT-LIMITS`, an error on a unit that has an input at a value no unit of its class can have. The value itself says
+  it in `impossible`.
 - `settable` on a value is the run parameter a scenario may set for it. A record with no run alongside it has none,
   and `notRunnable` says why.
 - **Loops** (`loops`) are the heating and cooling loops, below.
@@ -207,7 +206,7 @@ carries, in its loop's counted load (where the agent gives more heat than reache
 heat it gives, and the words name both), and a unit's installed or purchase cost in the sum over the units the file
 prices; `gap` names what the record lacks with words to search for it; `usedBy` the values whose own trace names this
 one; and `settable` the run parameters, `input` when the value depends on one by steps that close and `same-unit` when
-it only stands on the same unit or stream.
+it only is based on the same unit or stream.
 
 The relations are an exchanger's duty by its streams' enthalpies and by U·A·LMTD, a heater's or
 condenser's against its utility with the utility's stated efficiency, a column's duties, a pump's
@@ -216,8 +215,8 @@ against its users, the cost correlations and totals, and the run's economic outp
 
 ## The probe
 
-`GET /api/flowsheets/{id}/probe?a=&b=` answers `ProbeResult` (`engine/sheet_probe.py`): how two refs
-relate. A value stands on its unit or stream.
+`GET /api/flowsheets/{id}/probe?a=&b=` answers `ProbeResult` (`engine/sheet_probe.py`): how two refs relate. A value
+is based on its unit or stream.
 
 | `relation` | When |
 |---|---|
@@ -226,12 +225,13 @@ relate. A value stands on its unit or stream.
 | `parallel` | neither feeds the other, and their branches part at `split`, meet at `join`, or both; `branches` set side by side what both state in one unit, and `branchWords` says so when nothing is |
 | `shared` | no stream joins them, and both use one heating or cooling utility, or the traces of both values depend on one input |
 | `none` | the record shows nothing; `noPath` is `disconnected` when every stream near them is resolved, `missing-data` when a stream names a unit the file does not list, a unit touches no stream, or a utility's pipes would be the tie |
-| `same` | both stand on one thing |
+| `same` | both are based on one thing |
 
-`loop` names the heating or cooling loop two units both stand on, `{id, label, words}`, whatever else relates them;
-where they stand on none together, the one their heat meets in because a supplier hands its own loop's heat on. A loop
-is an end too: alongside a unit on it, or one whose heat reaches it that way, the answer is `shared`, alongside
-another loop the units that stand on both, and alongside anything else the streams to the nearest unit on it.
+`loop` names the heating or cooling loop two units both are based on, `{id, label, words}`, whatever else relates
+them; where they are based on none together, the one their heat meets in because a supplier hands its own loop's heat
+on. A loop is an end too: alongside a unit on it, or one whose heat reaches it that way, the answer is `shared`,
+alongside another loop the units that are based on both, and alongside anything else the streams to the nearest unit
+on it.
 
 Utilities are duties on units in an SFF file, and `limits` says that their pipes are not drawn. Nearly
 every unit of a plant draws electricity, so it is listed in `shared` and is no relation by itself. Two
@@ -268,11 +268,10 @@ value of the input and what it gave; and `here`, whether the open run is one of 
 `outside` them all, with `why`. A question about a whole unit is answered by the input of it the runs changed, and the verdict's title names that
 input. `tested` is null where no two runs can be set side by side.
 
-What stands upstream went into the solution of the whole plant, so it is `connected` and `used` stays
-`unknown` until the trace reaches it. A relation that only balances a flow against its neighbours says
-nothing of which was set first, and leaves `used` `unknown` too, as does a second way the trace holds a
-number against. A unit's duty and its one utility are one heat when they are the same number, and are
-answered alike.
+What stands upstream went into the solution of the whole plant, so it is `connected` and `used` stays `unknown` until
+the trace reaches it. A relation that only balances a flow against its neighbours says nothing about which was set
+first, and leaves `used` `unknown` too, as does a second way the trace holds a number against. A unit's duty and its
+one utility are one heat when they are the same number, and are answered alike.
 
 Streams and loops carry material and heat. A price, a cost or a term of the cash flow is tied to a flow
 or a duty by a trace or a pair of runs alone. A unit the supplier's total leaves out of a loop is tied to
@@ -347,10 +346,9 @@ go inward from the sheet.
 | `contents` | `stream`, `constituent`, `molecule` |
 | `calculation` | `calculation`: a value and what it is worked out from, four steps in, at most forty values |
 
-A unit is looked into through its largest outlet, a value through the unit or stream it stands on, and a
-loop through its supplier. `parent` names the stop one step nearer the sheet. `skipped` lists what a
-path lacks for this focus, each with its reason, and a path with no stop is missing from `paths` and has
-its reason there.
+A unit is looked into through its largest outlet, a value through the unit or stream it is based on, and a loop
+through its supplier. `parent` names the stop one step nearer the sheet. `skipped` lists what a path lacks for this
+focus, each with its reason, and a path with no stop is missing from `paths` and has its reason there.
 
 A stop has a `span` only where a length is known, and `basis` says whose it is: `recorded` by the file,
 `derived` from the file's numbers, `defined` by a standard, or `stated` by a source the stop names (the one a
@@ -419,10 +417,10 @@ the same one the ladder's `constituent` and `molecule` stops hold.
   lump, a polymer's repeat unit or an average composition has no structure here. `registryId` is a CAS
   number: the file's, else the one the chemical was found under, and the ladder's stop says which. Another
   word in the registry's place is given on the stop as the file's own entry.
-- **`atoms` and `bonds`** are a structural formula laid out by `engine/molecule.py`: which atoms are
-  joined and by what bond. Its angles and lengths are the drawing's own. A salt, a metal's oxide or silica
-  holds no separate molecule: its structure is one formula unit, and the stop's label, its sizes and
-  `drawnFrom` say so. A sugar the package holds as an open chain says that it also closes into a ring.
+- **`atoms` and `bonds`** are a structural formula laid out by `engine/molecule.py`: which atoms are joined and by
+  what bond. Its angles and lengths are the drawing's own. A salt, a metal's oxide or silica has no separate molecule:
+  its structure is one formula unit, and the stop's label, its sizes and `drawnFrom` say so. A sugar the package holds
+  as an open chain says that it also closes into a ring.
 - **`properties`** are the pure chemical's at the stream's temperature, from tables and from equations fitted to
   measurements, each with its method and the temperature it is at. Estimates from critical constants are left out, so
   a sugar has no liquid density and no size. Yaws' table of boiling points, which marks no estimate as one, is left
@@ -455,7 +453,7 @@ train's name.
 The export writes the run's base case: a shelf flowsheet's warm plant set to the run's base values (with the price the
 run solved on its product), a library plant built afresh and set as its run set it, or a pureOS train rebuilt from the
 `train_run` request its run's basis gives and simulated whole as its run simulated it (`docs/api/workers.md`,
-`sff_export`). A run kept from one of the shelf's two retired reference entries (a `proforma.reference` or
+`sff_export`). A run saved from one of the shelf's two retired reference entries (a `proforma.reference` or
 `proforma_benchmark` artifact) writes no file of its own: the library plant it built (`cornstover`, `corn`) writes the
 same package's plant from its run, and the export is refused with a message naming it. A train has no TEA. The schema
 the toolkit ships at `e236e32` requires every file's `metadata.TEA_year` (`sff_schema.json`), the year its costs are
@@ -463,7 +461,7 @@ reported in, which the exporter reads from the system's TEA (`tea.duration[0]`, 
 computes no TEA and no TEA year. While the schema requires the year, the worker refuses a train's file in those words
 before it builds anything; a train run stores them as its `sffRefused` (`docs/api/runs.md`, A train run), and the
 record waits on the schema leaving the year to a file whose system no TEA prices. It does not write the grid or the
-samples. A file openFerment imports is kept as it came; nothing is added to it.
+samples. A file openFerment imports is saved as it came; nothing is added to it.
 
 A run of openFerment's own flowsheet (`cellulosic_ethanol_v0`) also has its recipe, embedded as the toolkit's runner
 embeds a model's: `metadata.reproducibility` holds the recipe's `load.py`, its `environment.yaml` and its
@@ -510,10 +508,10 @@ All act in the project the request names (ADR-005).
 | `GET /api/flowsheets/{id}/scales?ref=` | the views wider and closer that hold something for a ref, or for the plant (above). 404; 422 when the ref names nothing on the sheet |
 | `GET /api/flowsheets/{id}/constituent?component=&stream=` | one chemical of the file, in one stream when `stream` names one by its key or its ref (above). 404; 422 when the file has no such chemical or stream |
 | `POST /api/flowsheets/import` | multipart: `file`, `by`. Checked in the worker, drawn, kept. 413, 422, 503 |
-| `POST /api/flowsheets/import-url` | `{"url", "by"}`: the file a public https address serves, fetched as Intake fetches a document and kept as an uploaded file is, the address its source (above). 413, 422, 502, 503 |
+| `POST /api/flowsheets/import-url` | `{"url", "by"}`: the file a public https address serves, fetched as Intake fetches a document and saved as an uploaded file is, the address its source (above). 413, 422, 502, 503 |
 | `GET /api/flowsheets/library` | the reference flowsheets and which are fetched here; fetches nothing |
-| `POST /api/flowsheets/library/{id}` | `{"by"}`: fetched (or found here), hash checked, checked in the worker, kept with origin `library`. 404, 502 (fetch or hash), 503 |
-| `POST /api/flowsheets/export` | `{"artifactId", "by"}`: a saved run (a shelf run, a library run or a pureOS train run) exported, checked and kept with origin `run`. 404, 409 in the worker's words (the run's base case cannot be built; for a train run, the toolkit wrote no file, at `e236e32` for want of a TEA year), 422 (no run, or a run kept from a retired reference entry, the refusal naming its library plant), 503 |
+| `POST /api/flowsheets/library/{id}` | `{"by"}`: fetched (or found here), hash checked, checked in the worker, saved with origin `library`. 404, 502 (fetch or hash), 503 |
+| `POST /api/flowsheets/export` | `{"artifactId", "by"}`: a saved run (a shelf run, a library run or a pureOS train run) exported, checked and saved with origin `run`. 404, 409 in the worker's words (the run's base case cannot be built; for a train run, the toolkit wrote no file, at `e236e32` for want of a TEA year), 422 (no run, or a run saved from a retired reference entry, the refusal naming its library plant), 503 |
 
 ## Measured (2026-10-30, BioSTEAM 2.54.0, biorefineries 2.35.1)
 

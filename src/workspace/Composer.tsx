@@ -52,7 +52,7 @@ const unsent = {
       if (text) sessionStorage.setItem(unsentKey(home), text);
       else sessionStorage.removeItem(unsentKey(home));
     } catch {
-      /* a closed store keeps nothing, and the box works without it */
+      /* a closed store saves nothing, and the box works without it */
     }
   },
 };

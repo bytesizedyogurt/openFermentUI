@@ -2,7 +2,7 @@
 // export-competence-fixtures, and never shown in the app (it was Guild's
 // "sample team" until the sample left the screens).
 //
-// HOW IT IS BUILT. A table says roughly where each person stands on each
+// HOW IT IS BUILT. A table says roughly where each person is based on each
 // skill; `sampleGuild` writes the entries that would put them there, dated
 // back from the day it is built. Nothing downstream reads the table:
 // `competenceOf` computes every level from the entries only, which makes the

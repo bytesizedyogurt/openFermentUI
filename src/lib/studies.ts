@@ -55,7 +55,7 @@ export type ComputedBasis = S['ComputedBasis'];
 export type Artifact = S['Artifact'];
 /** One engine run in a project: a row of `runs` (GET /api/runs). */
 export type EngineRun = S['EngineRun'];
-/** A value a run's computation reports about itself, kept on the run alongside its outputs. */
+/** A value a run's computation reports about itself, saved on the run alongside its outputs. */
 export type RunDiagnostic = S['RunDiagnostic'];
 /** GET /api/runs/{id}: a run with its computation, its SFF record and its parameters as the panel reads them. */
 export type RunReport = S['RunReport'];
@@ -245,7 +245,7 @@ export const listFlowsheets = (signal?: AbortSignal, project?: string | null) =>
 export const flowsheetLibrary = (signal?: AbortSignal) => call<SFFLibraryEntry[]>('/api/flowsheets/library', { signal });
 export const importLibraryFlowsheet = (fileId: string, by: string) =>
   call<SFFFlowsheet>(`/api/flowsheets/library/${id(fileId)}`, post({ by }));
-/** An SFF file the person chose, kept in the project as the toolkit checked it (a file that fails validation is saved with its findings). */
+/** An SFF file the person chose, saved in the project as the toolkit checked it (a file that fails validation is saved with its findings). */
 export function importFlowsheet(file: File, by: string): Promise<SFFFlowsheet> {
   const form = new FormData();
   form.append('file', file);
@@ -253,7 +253,7 @@ export function importFlowsheet(file: File, by: string): Promise<SFFFlowsheet> {
   return call<SFFFlowsheet>('/api/flowsheets/import', { method: 'POST', body: form });
 }
 /**
- * The SFF file an https address serves, fetched by the service and kept in the project as an uploaded file is, the
+ * The SFF file an https address serves, fetched by the service and saved in the project as an uploaded file is, the
  * address its source. A refusal comes back in the service's words: an address that is not https, a file past the size
  * an import takes, a host that failed or answered an error, a file that is not an SFF flowsheet.
  */

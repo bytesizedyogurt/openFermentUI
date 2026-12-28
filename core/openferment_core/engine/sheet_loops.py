@@ -170,13 +170,14 @@ def less(loop: Loop) -> str:
 # ── who is on a loop ────────────────────────────────────────────────────
 
 
-# One step from a loop to the next: the loop a unit stands on, the supplier that gives all its heat on, and the loop it gives it to.
+# One step from a loop to the next: the loop a unit is based on, the supplier that gives all its heat on, and the loop
+# it gives it to.
 Step = tuple["Loop", Unit, "Loop"]
 
 
 def loops_reached(read: Read, unit: str) -> dict[str, list[Step]]:
-    """Every loop the heat of a unit is part of, with the steps that lead there: none for a loop it stands on, and one for
-    each supplier that gives its own loop's heat on to another."""
+    """Every loop the heat of a unit is part of, with the steps that lead there: none for a loop it is based on, and one
+    for each supplier that gives its own loop's heat on to another."""
     out: dict[str, list[Step]] = {x.agent: [] for x in read.loops.values() if unit in x.members - x.left_out}
     todo = deque(x for x in read.loops.values() if unit in {u.id for u, _ in x.drawing})
     while todo:
@@ -192,7 +193,7 @@ def loops_reached(read: Read, unit: str) -> dict[str, list[Step]]:
 
 
 def handed_words(unit: str, steps: list[Step]) -> str:
-    """How a unit's heat reaches a loop it does not stand on, step by step."""
+    """How a unit's heat reaches a loop it does not are based on, step by step."""
     out = f"{role_of(steps[0][0], unit)}."
     for first, maker, second in steps:
         q = abs(maker.heat[second.agent])
@@ -317,7 +318,7 @@ def _water(read: Read, loop: Loop) -> Water | None:
 
 
 def loops_of(read: Read, put: Callable[..., SheetValue]) -> list[UtilityLoop]:
-    """Every loop of the file, each of its values kept under its ref by `put`."""
+    """Every loop of the file, each of its values saved under its ref by `put`."""
     out = []
     for agent in read.agents:
         loop = _read_loop(read, agent)
@@ -658,9 +659,8 @@ def _loop_beyond(read: Read, a: str, b: str) -> ProbeLoop | None:
 
 
 def common_loop(read: Read, a: str, b: str) -> ProbeLoop | None:
-    """The loop two units both stand on; when they share two, one whose total
-    counts both, and then the one that carries most of their heat. Where they
-    share none, the one their heat meets in."""
+    """The loop two units both are based on; when they share two, one whose total counts both, and then the one that
+    carries most of their heat. Where they share none, the one their heat meets in."""
     both = [x for x in read.loops.values() if a in x.members and b in x.members]
     if not both:
         return _loop_beyond(read, a, b)

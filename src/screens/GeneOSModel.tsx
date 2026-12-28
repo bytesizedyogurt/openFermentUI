@@ -1,7 +1,7 @@
 // geneOS → Model: the ceiling alongside what was reported.
 //
 // Pick a product, a sugar and a model. The service computes, for every model on the shelf that names a route to
-// the product, the most of it the network can make from the sugar (flux balance analysis, kept as an artifact),
+// the product, the most of it the network can make from the sugar (flux balance analysis, saved as an artifact),
 // and the view draws each as a dotted rule alongside every reported yield of that product in the store: gold,
 // verified, and the extractor's undecided candidates as hollow marks. A point above a rule is ringed and listed
 // for a reviewer to check its basis. Below sit the chosen model's production envelope and its sugar-mix line. A
@@ -14,7 +14,7 @@
 // names no product, the view says so.
 //
 // OPENING THE TAB KEEPS. Each computation the tab asks for (POST /api/geneos/ceiling per model, /frontier and
-// /mix) is kept as an artifact (lib/geneos.ts), so a first open with a new product, sugar or model writes
+// /mix) is saved as an artifact (lib/geneos.ts), so a first open with a new product, sugar or model writes
 // artifacts to the project; an artifact is saved once per tool, version and inputs, so a later open reads the same
 // ones back. The tab says so.
 //

@@ -6,7 +6,7 @@ Create Date: 2026-12-25
 
 A pin names units, streams and values of a saved flowsheet record by ref, with the
 question it answers and a note; a view keeps how the sheet was looked at. Each is a row
-of `pins`, kept whole by its id, as the page sends it.
+of `pins`, saved whole by its id, as the page sends it.
 """
 from __future__ import annotations
 

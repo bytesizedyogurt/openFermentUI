@@ -23,7 +23,7 @@
 //
 // **Price this in Proforma** opens New scenario on `custom_train_v1`, a vessel and a train
 // priced, with this design chosen as its fermenter; the dialog lists the train runs pureOS
-// keeps and, when it keeps none, says how one is made (pureOS → New train). Nothing is made
+// keeps and, when it has none, says how one is made (pureOS → New train). Nothing is made
 // until a person chooses a train run and makes the scenario.
 //
 // The chooser opens on a choice that is no source when none is chosen, so a saved fit can
@@ -314,7 +314,7 @@ export default function FermOSVessel() {
         setSimulations([]);
         setListProblem(problemOf(e));
       });
-    // The fits list also carries kept simulations (a simulation feeds Proforma as a fit
+    // The fits list also carries saved simulations (a simulation feeds Proforma as a fit
     // does); a simulation is chosen above as itself, so the fits offered here are the
     // kinetic fits and forecasts.
     fermosFits(VESSEL_FIT_FLOWSHEET, ctrl.signal)

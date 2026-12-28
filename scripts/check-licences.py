@@ -368,14 +368,13 @@ def _requirement_names(dist) -> list[str]:
 
 
 def engine_side(policy: Policy, lock_path: Path = LOCK, distributions=None, examples: Path = EXAMPLES) -> list[Package]:
-    """Every distribution installed in core/.venv that registers an entry
-    point in the group `openferment.engines` and that core/uv.lock does not
-    name, then each distribution one of them requires that the lock does not
-    name. An engine installed from a directory under examples/ is the
-    project's own and declares no licence: a declared one fails in words,
-    since a licence for the project is the owner's choice (ADR-012). Any
-    other engine, and every such dependency, is held to the ledger as any
-    dependency is. None of them enters THIRD_PARTY.md, which lists what
+    """Every distribution installed in core/.venv that registers an entry point in the
+    group `openferment.engines` and that core/uv.lock does not name, then each
+    distribution one of them requires that the lock does not name. An engine installed
+    from a directory under examples/ is the project's own and declares no licence: a
+    declared one fails with a message, since a licence for the project is the owner's
+    choice (ADR-012). Any other engine, and every such dependency, is held to the ledger
+    as any dependency is. None of them enters THIRD_PARTY.md, which lists what
     core/uv.lock installs."""
     lock = tomllib.loads(lock_path.read_text(encoding="utf-8"))
     locked = {canonical(e["name"]) for e in lock["package"]}

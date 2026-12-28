@@ -1,5 +1,5 @@
-// The units of the model on their way between its two pictures: from the flowsheet to the ground they stand on, area by
-// area, and back. Each is drawn as a plain shape between where one picture has it and where the other does.
+// The units of the model on their way between its two pictures: from the flowsheet to the ground they are based on,
+// area by area, and back. Each is drawn as a plain shape between where one picture has it and where the other does.
 export interface Carried {
   /** 0 on the flowsheet, 1 on the layout, or the other way about: as the two views were given. */
   draw: (q: number) => void;

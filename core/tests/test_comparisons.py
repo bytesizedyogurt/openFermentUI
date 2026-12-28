@@ -202,7 +202,7 @@ def test_a_value_the_runs_state_in_two_units_has_a_row_a_unit(monkeypatch):
     each unit has its own row, the key's two rows standing together, each run's value in
     the row of the unit its artifact states and null in the other. Each row reckons its
     change within its one unit: the third run's from the first's in g L-1, and the mg
-    L-1 row, whose first run states no value there, holds none, so no change reads the
+    L-1 row, whose first run states no value there, has none, so no change reads the
     same titre across the two units."""
     titres = _titres_in_two_units(monkeypatch)
     rep = comparisons.make(ComparisonCreate(title="One titre in two units", runIds=[r.id for r in titres]))
@@ -262,7 +262,7 @@ def test_runs_that_state_a_value_in_two_units_compare_at_version_3_and_one_kept_
 
 
 def test_a_library_run_and_a_contract_engines_run_compare_side_by_side(worker):
-    """A comparison that holds a run of another engine gives a library run the library's
+    """A comparison that has a run of another engine gives a library run the library's
     default for a value its plant declares, and an empty cell (value, unit, origin and
     by null) for any value its run has none of: the plant's run alongside the sample's
     value, the sample's run alongside the plant's."""
@@ -289,9 +289,9 @@ def test_a_library_run_and_a_contract_engines_run_compare_side_by_side(worker):
 
 def test_a_comparison_of_library_runs_keeps_version_1_and_one_kept_there_over_another_engine_replays_at_version_2(
         worker, monkeypatch):
-    """Library runs alone compare at `study comparison 1`, as they always
-    have. A comparison over a run of another engine kept at version 1 (as
-    stage B kept one) replays at version 2, and its first difference says so."""
+    """Library runs alone compare at `study comparison 1`, as they always have. A
+    comparison over a run of another engine saved at version 1 (as stage B kept one)
+    replays at version 2, and its first difference says so."""
     base, scen = base_and_scenario()
     library_only = comparisons.make(ComparisonCreate(title="Dearer cane", runIds=[base.id, scen.id])).artifact
     assert library_only.toolVersion == comparisons.VERSION

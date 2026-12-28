@@ -360,7 +360,7 @@ def test_the_drop_kinds_read_the_validators_own_words():
 
 
 def _keep(question_id, tag="t", **fields):
-    """A run kept with known values (placeholders) through the store a run is saved in."""
+    """A run saved with known values (placeholders) through the store a run is saved in."""
     import uuid
 
     from openferment_core import db, projects
@@ -575,9 +575,9 @@ def test_only_asks_the_questions_named_and_a_follow_up_in_its_questions_conversa
     with pytest.raises(evaluate.Refused, match="holds eq-price and eq-dearer: name eq-price too, so they are asked "
                                                "again together in a new conversation"):
         evaluate.run(api._answer, tag="t", only=["eq-dearer"])  # asked there again, it would read its own asking
-    with pytest.raises(evaluate.Refused, match="the tag 'other' holds no run of eq-price"):
+    with pytest.raises(evaluate.Refused, match="the tag 'other' has no run of eq-price"):
         evaluate.run(api._answer, tag="other", only=["eq-dearer"])
-    with pytest.raises(evaluate.Refused, match="holds no question nonesuch; it holds eq-price, eq-dearer"):
+    with pytest.raises(evaluate.Refused, match="has no question nonesuch; it has eq-price, eq-dearer"):
         evaluate.run(api._answer, tag="t", only=["nonesuch"])
     with pytest.raises(evaluate.Refused, match="no question is named"):
         evaluate.run(api._answer, tag="t", only=[])
@@ -831,7 +831,7 @@ def test_the_command_asks_only_the_questions_named_and_adds_the_rows(worker, cap
     assert evaluation.main(["run", "--tag", "t", "--only", "eq-dearer"]) == 2
     assert "name eq-price too" in capsys.readouterr().err
     assert evaluation.main(["run", "--only", "nonesuch"]) == 2
-    assert "holds no question nonesuch" in capsys.readouterr().err
+    assert "has no question nonesuch" in capsys.readouterr().err
     assert evaluation.main(["summary", "--rows"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert set(out) == {"suite", "tags", "judgesDisagree", "rows"}

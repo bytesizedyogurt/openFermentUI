@@ -92,7 +92,7 @@ export async function loadPractice(signal?: AbortSignal): Promise<Practice | nul
 
 export const draftScenario = (r: PracticeDraftRequest) => call<PracticeScenario>('/api/practice/draft', r);
 export const takeTurn = (r: PracticeTurnRequest) => call<PracticeSession>('/api/practice/turn', r);
-/** Ask the ledger again for a closed session it holds no entry for. */
+/** Ask the ledger again for a closed session it has no entry for. */
 export const recordSession = (sessionId: string) => call<PracticeSession>('/api/practice/record', { sessionId });
 
 /**

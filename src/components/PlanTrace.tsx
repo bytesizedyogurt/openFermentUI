@@ -28,7 +28,7 @@ function duration(ms: number): string {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
-/** Where a step's kept thing opens: a run's page, a comparison's page, or Studies for a scenario; null for a step that keeps none. */
+/** Where a step's kept thing opens: a run's page, a comparison's page, or Studies for a scenario; null for a step that has none. */
 export function keptLink(step: TraceStep): { to: string; words: string } | null {
   if (!step.ok || step.kind !== 'tool') return null;
   const run = /kept run ([0-9a-f]{16})\b/.exec(step.summary);

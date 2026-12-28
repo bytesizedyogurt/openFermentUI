@@ -15,9 +15,9 @@ from openferment_core.workers import geneos_worker as gw
 PACKAGE = Path(__file__).resolve().parents[1] / "openferment_core"
 
 
-# A product kept in the cell, defined by its metabolite: a STAND-IN on the
-# toy's intermediate, with a placeholder molar mass. The shelf holds no such
-# product since alpha 2.0 removed PHB (ADR-010); the demand rule stands.
+# A product saved in the cell, defined by its metabolite: a STAND-IN on the toy's
+# intermediate, with a placeholder molar mass. The shelf has no such product since alpha 2.0
+# removed PHB (ADR-010); the demand rule stands.
 STORED = {"name": "the stored intermediate (STAND-IN)", "label": "stored intermediate", "metabolite": "a_c",
           "formula": "C3H6O3", "molarMass": 100.0, "note": "a placeholder product kept in the cell, for the tests"}
 
@@ -328,7 +328,7 @@ def test_a_ceiling_is_kept_with_its_basis_and_replays(store):
 
 def test_an_add_on_route_is_named_in_the_basis(monkeypatch):
     # A route the worker adds to a model that lacks one (ADDONS) is named in the basis as
-    # the model it comes from. The shelf holds none since alpha 2.0 removed the phaCAB route
+    # the model it comes from. The shelf has none since alpha 2.0 removed the phaCAB route
     # (ADR-010): a STAND-IN entry has one.
     addon = {"id": "test-route", "source": "model: a published model (STAND-IN)", "metabolites": [],
              "reactions": [{"id": "TESTR", "equation": "a_c --> etoh_e", "lowerBound": 0.0}]}

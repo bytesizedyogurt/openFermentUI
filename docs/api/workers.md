@@ -58,15 +58,15 @@ any case (`docs/api/engines.md`, The worker). Each handler takes the request's `
 and returns the result object. The shapes of `EngineThing` and `EngineParameter` are those of
 `docs/api/openapi.json`.
 
-Every op that names a thing refuses one it does not run, by raising `Refused`. An answer outside
-the shapes below (a result key missing, outputs that are no list of names, values and units, a
-number that is NaN or infinite, two outputs of one name, an output's name blank or longer than
-200 characters, diagnostics outside the outputs' shape or more than 50 of them, a thing whose
-default or titled configuration is none of its configurations, a configuration's title blank or
-longer than 200 characters, a flowsheet that is no JSON object) breaks the contract: the service
-raises `EngineBroken`, keeps no runs row and answers 503 in words. A break in `run` keeps
-nothing; a break in `sff_export` comes after the run's artifact is kept, and the next ask answers
-the computation from it and asks `sff_export` again.
+Every op that names a thing refuses one it does not run, by raising `Refused`. An answer outside the
+shapes below (a result key missing, outputs that are no list of names, values and units, a number that
+is NaN or infinite, two outputs of one name, an output's name blank or longer than 200 characters,
+diagnostics outside the outputs' shape or more than 50 of them, a thing whose default or titled
+configuration is none of its configurations, a configuration's title blank or longer than 200
+characters, a flowsheet that is no JSON object) breaks the contract: the service raises `EngineBroken`,
+has no runs row and answers 503 with a message. A break in `run` saves nothing; a break in `sff_export`
+comes after the run's artifact is kept, and the next ask answers the computation from it and asks
+`sff_export` again.
 
 ### `things`
 
@@ -113,21 +113,21 @@ the engine has no plant, which the service keeps as the run's `sffRefused`.
 
 ## Proforma's flowsheet ops (Proforma worker, `proforma.py`)
 
-A flowsheet is an id in `flowsheets.KNOWN`: the shelf's ids and the test-only `toy`. Every op that
-names a `flowsheet` refuses an id outside it in the words of `flowsheets.load`'s `KeyError`, as
-written: `Refused: there is no flowsheet x; there are …`. The toy, `ethanol_glucose_v0` and
-`custom_train_v1` run case by case: the worker builds each once inside `package_defaults()` and
-keeps it warm, and each case sets its inputs on the built objects and simulates again. A scenario
-flowsheet prices every case on BioSTEAM's default utility prices and plant cost index.
-`custom_train_v1` is built from a `structure`, `{"fermenter", "train", "finance", "financeKeys"}`
-as `composite.structure_of` reads it from the run's basis, and the worker keeps its four newest
-structured builds (`STRUCTURES_KEPT`). A structure `custom_train_v1` cannot build (a TEA parameter
-the corn plant's TEA does not take, a train unit whose id clashes with the flowsheet's own, say) is
-refused in that module's words, through its own `Refused`. `evaluate`, `grid`, `montecarlo` and
-`run` refuse `custom_train_v1` without a `structure`, and any other flowsheet given one. The
-published plants of `biorefineries`, run whole on their package's defaults, are the library's
-(`library_run`, below); the shelf's two hand-written reference entries retired at alpha 2.2, and
-the runs a person kept from them replay through `replay_reference` and `replay_benchmark` alone.
+A flowsheet is an id in `flowsheets.KNOWN`: the shelf's ids and the test-only `toy`. Every op that names
+a `flowsheet` refuses an id outside it in the words of `flowsheets.load`'s `KeyError`, as written:
+`Refused: there is no flowsheet x; there are …`. The toy, `ethanol_glucose_v0` and `custom_train_v1` run
+case by case: the worker builds each once inside `package_defaults()` and keeps it warm, and each case
+sets its inputs on the built objects and simulates again. A scenario flowsheet prices every case on
+BioSTEAM's default utility prices and plant cost index. `custom_train_v1` is built from a `structure`,
+`{"fermenter", "train", "finance", "financeKeys"}` as `composite.structure_of` reads it from the run's
+basis, and the worker keeps its four newest structured builds (`STRUCTURES_KEPT`). A structure
+`custom_train_v1` cannot build (a TEA parameter the corn plant's TEA does not take, a train unit whose
+id clashes with the flowsheet's own, say) is refused in that module's words, through its own `Refused`.
+`evaluate`, `grid`, `montecarlo` and `run` refuse `custom_train_v1` without a `structure`, and any other
+flowsheet given one. The published plants of `biorefineries`, run whole on their package's defaults, are
+the library's (`library_run`, below); the shelf's two hand-written reference entries retired at alpha
+2.2, and the runs a person saved from them replay through `replay_reference` and `replay_benchmark`
+alone.
 
 ### `replay_benchmark`
 
@@ -180,20 +180,19 @@ spec of another kind is refused, and a refusal in any sample ends the op.
 
 ### `run`
 
-One whole run, which `proforma.py` keeps as one `proforma.run` artifact. Request
-`{"flowsheet", "base", "specs", "samples" (default 0), "seed" (default 0), "axes", "diagram",
-"structure"}`: `base`, `specs` and `axes` as `evaluate`, `montecarlo` and `grid` take them (`axes`
-null for no grid), `samples` the number of samples, `diagram` what the run's basis says of its
-diagram (true asks for it, false asks for none, null draws it where Graphviz's `dot` is on the
-path), and `structure` for `custom_train_v1`. The base case runs first, and its tables are read
-before any other case moves the objects; the grid runs next, then the samples. Result `{"base",
-"baseInfeasible", "tables", "grid", "montecarlo"}`. `base` is the base case's outputs, null when
-it failed, and `baseInfeasible` is then `"<ExceptionType>: <words>"`; `tables` (below) is null
-when the base case failed; `grid` is `grid`'s result, null without `axes`; `montecarlo` is
-`montecarlo`'s result, `{"n": 0, "seed", "samples": []}` when `samples` is 0.
+One whole run, which `proforma.py` keeps as one `proforma.run` artifact. Request `{"flowsheet", "base",
+"specs", "samples" (default 0), "seed" (default 0), "axes", "diagram", "structure"}`: `base`, `specs`
+and `axes` as `evaluate`, `montecarlo` and `grid` take them (`axes` null for no grid), `samples` the
+number of samples, `diagram` what the run's basis says about its diagram (true asks for it, false asks
+for none, null draws it where Graphviz's `dot` is on the path), and `structure` for `custom_train_v1`.
+The base case runs first, and its tables are read before any other case moves the objects; the grid runs
+next, then the samples. Result `{"base", "baseInfeasible", "tables", "grid", "montecarlo"}`. `base` is
+the base case's outputs, null when it failed, and `baseInfeasible` is then `"<ExceptionType>: <words>"`;
+`tables` (below) is null when the base case failed; `grid` is `grid`'s result, null without `axes`;
+`montecarlo` is `montecarlo`'s result, `{"n": 0, "seed", "samples": []}` when `samples` is 0.
 `proforma._run_scenario` reads `base`'s price output (the shelf's `priceOutput`), `costLines` and
-`readBack`; each sample's `inputs`, price output and `infeasible.reason`; each cell's price output
-and `costLines`; and every key of `tables`. A refusal in any case ends the run.
+`readBack`; each sample's `inputs`, price output and `infeasible.reason`; each cell's price output and
+`costLines`; and every key of `tables`. A refusal in any case ends the run.
 
 ### `replay_reference`
 
@@ -394,13 +393,13 @@ case sets every settable parameter to its library default and then its own value
 
 ## Thermo ops (Proforma worker, `thermo.py`)
 
-The worker looks up each chemical in thermosteam's library by its name and makes one property
-package per set of names, kept for the worker's life. A question naming a chemical the library
-lacks, or cannot build, is refused with a message naming it, and so is a set of chemicals
-thermosteam cannot make one property package of. A property the library cannot compute is null,
-with the library's reason in `notes`. A `T`, `P` or phase the request leaves out is the library's
-own Stream default, read from its signature. Temperatures are in K and pressures in Pa. `thermo.py`
-keeps each answer as one artifact (`thermo_props`, `volatility`).
+The worker looks up each chemical in thermosteam's library by its name and makes one property package
+per set of names, saved for the worker's life. A question naming a chemical the library lacks, or cannot
+build, is refused with a message naming it, and so is a set of chemicals thermosteam cannot make one
+property package of. A property the library cannot compute is null, with the library's reason in
+`notes`. A `T`, `P` or phase the request leaves out is the library's own Stream default, read from its
+signature. Temperatures are in K and pressures in Pa. `thermo.py` keeps each answer as one artifact
+(`thermo_props`, `volatility`).
 
 ### `thermo_props`
 
@@ -447,15 +446,15 @@ null. Result:
  "how", "notes": [string, …], "units": {key: unit}}
 ```
 
-`boilingPoint` and `partnerBoilingPoint` are each chemical's `Tb` as the library holds it, null
-when it holds none. `lighter` is the one that boils lower; the search scans its mole fraction
-(`searched`: 99 points from 0.01 to 0.99, then 60 halvings). `azeotrope` is true when the library's
-own vapour-liquid equilibrium gives the pair a minimum-boiling azeotrope at `P`, false when the
-scan finds none, and null when the search did not run (a boiling point is missing, or the library
-could not compute the bubble points the search reads); `notes` says why. `azeotropeMoleFraction`
-and `azeotropeMassFraction` are `chemical`'s fractions in that liquid, and `azeotropeT` is its
-bubble point at `P`. `units` gives K for the temperatures, Pa for `P`, and mol/mol and kg/kg for
-the fractions. The op refuses a missing `chemical` or `partner`, and the two the same.
+`boilingPoint` and `partnerBoilingPoint` are each chemical's `Tb` as the library holds it, null when it
+has none. `lighter` is the one that boils lower; the search scans its mole fraction (`searched`: 99
+points from 0.01 to 0.99, then 60 halvings). `azeotrope` is true when the library's own vapour-liquid
+equilibrium gives the pair a minimum-boiling azeotrope at `P`, false when the scan finds none, and null
+when the search did not run (a boiling point is missing, or the library could not compute the bubble
+points the search reads); `notes` says why. `azeotropeMoleFraction` and `azeotropeMassFraction` are
+`chemical`'s fractions in that liquid, and `azeotropeT` is its bubble point at `P`. `units` gives K for
+the temperatures, Pa for `P`, and mol/mol and kg/kg for the fractions. The op refuses a missing
+`chemical` or `partner`, and the two the same.
 
 ## Vessel and catalogue ops (Proforma worker, `vessel.py`, `pureos/catalogue.py`)
 
@@ -469,26 +468,25 @@ life (`vessel.worker_specs`, `catalogue.worker_specs`).
 ### `vessel_specs`
 
 What fermOS's vessel class takes and its own defaults (`flowsheets/vessel.py` `specs`). Request
-`{"kind": "aerobic" | "anaerobic"}`. Result `{"kind", "unitClass", "parameters": {name:
-{"default", "from"}}, "refuses": {name: {"atOrBelow", "from"}}, "biosteam", "thermosteam",
-"biorefineries", "chemicals", "operatingHours", "operatingHoursFrom", "costIndex",
-"costIndexYear"}`, and an aerobic vessel adds `"designs": {design: {"method", "optimize_power",
-"kW_per_m3", "runs", "solvesPower", "registered"}}`, `"defaultDesign"`, `"choices":
-{"vessel_material", "vessel_type", "heat_exchanger_configuration"}`, `"heatPerO2"`,
-`"heatPerO2From"`, `"aerationFloorMolPerS"` and `"aerationFloorFrom"`. `unitClass` is
-`AeratedBioreactor` for an aerobic vessel and `NRELAnaerobicBatchBioreactor` for an anaerobic one.
-`parameters` holds each parameter of the class's `_init` (the aerated class's with the stirred-tank
-family's) with its default and where it was read; `refuses` holds the value at or below which the
-class's setter refuses `N` or `V_max`. `designs` is keyed by BioSTEAM's design names
-(`Stirred tank`, `Bubble column`), each with the kLa method a unit of that design takes when
-nothing else is set, its `optimize_power` and `kW_per_m3`, the methods `get_kLa` runs (`runs`) and
-`get_agitation_power` solves (`solvesPower`), and every method BioSTEAM registers for it.
-`operatingHours` is the operating days of `biorefineries.corn`'s TEA (`default_tea_parameters`) in
-hours; `costIndex` is BioSTEAM's plant cost index, and `costIndexYear` the year BioSTEAM's source
-gives for its default index (null when the index is not that default); `heatPerO2` (kJ/kmol) is
-`biorefineries.cane`'s `Q_O2_consumption` default; `aerationFloorMolPerS` is the oxygen uptake
-(mol/s) at or below which `AeratedBioreactor` sizes no air, read from its `_run` (null when the
-worker finds no such test there). A `kind` other than `aerobic` or `anaerobic` is refused.
+`{"kind": "aerobic" | "anaerobic"}`. Result `{"kind", "unitClass", "parameters": {name: {"default",
+"from"}}, "refuses": {name: {"atOrBelow", "from"}}, "biosteam", "thermosteam", "biorefineries",
+"chemicals", "operatingHours", "operatingHoursFrom", "costIndex", "costIndexYear"}`, and an aerobic
+vessel adds `"designs": {design: {"method", "optimize_power", "kW_per_m3", "runs", "solvesPower",
+"registered"}}`, `"defaultDesign"`, `"choices": {"vessel_material", "vessel_type",
+"heat_exchanger_configuration"}`, `"heatPerO2"`, `"heatPerO2From"`, `"aerationFloorMolPerS"` and
+`"aerationFloorFrom"`. `unitClass` is `AeratedBioreactor` for an aerobic vessel and
+`NRELAnaerobicBatchBioreactor` for an anaerobic one. `parameters` has each parameter of the class's
+`_init` (the aerated class's with the stirred-tank family's) with its default and where it was read;
+`refuses` holds the value at or below which the class's setter refuses `N` or `V_max`. `designs` is
+keyed by BioSTEAM's design names (`Stirred tank`, `Bubble column`), each with the kLa method a unit of
+that design takes when nothing else is set, its `optimize_power` and `kW_per_m3`, the methods `get_kLa`
+runs (`runs`) and `get_agitation_power` solves (`solvesPower`), and every method BioSTEAM registers for
+it. `operatingHours` is the operating days of `biorefineries.corn`'s TEA (`default_tea_parameters`) in
+hours; `costIndex` is BioSTEAM's plant cost index, and `costIndexYear` the year BioSTEAM's source gives
+for its default index (null when the index is not that default); `heatPerO2` (kJ/kmol) is
+`biorefineries.cane`'s `Q_O2_consumption` default; `aerationFloorMolPerS` is the oxygen uptake (mol/s)
+at or below which `AeratedBioreactor` sizes no air, read from its `_run` (null when the worker finds no
+such test there). A `kind` other than `aerobic` or `anaerobic` is refused.
 
 ### `vessel_design`
 
@@ -531,13 +529,13 @@ or `batch-average`) and the peak the simulation states (`ourPeak`, or null). Res
 ```
 
 `design` is the design table, each row a value BioSTEAM holds with its unit and where it was read.
-`designResults` is BioSTEAM's `design_results`, and `used` holds each attribute the built unit
-holds (`T`, `P`, `tau`, `tau_0`, `V_wf`, `V_max`, `N`, `loading_time`, `kW_per_m3`, …). `scale` is
-`{"operatingHours", "operatingHoursFrom", "productKgPerH", "how"}` for a plant scale and
-`{"cycleH", "how"}` for a batch volume. `reaction` is `{"equation", "stoichiometry",
-"glucoseUsedShare", "impliedYxo", "notes"}` for the aerated vessel's one reaction and
-`{"equation", "fermentationShare", "growthShare", "theoreticalEthanolYield", "notes"}` for the NREL
-vessel's two. `oxygen` is null for an anaerobic vessel; an aerobic vessel's is:
+`designResults` is BioSTEAM's `design_results`, and `used` has each attribute the built unit holds (`T`,
+`P`, `tau`, `tau_0`, `V_wf`, `V_max`, `N`, `loading_time`, `kW_per_m3`, …). `scale` is
+`{"operatingHours", "operatingHoursFrom", "productKgPerH", "how"}` for a plant scale and `{"cycleH",
+"how"}` for a batch volume. `reaction` is `{"equation", "stoichiometry", "glucoseUsedShare",
+"impliedYxo", "notes"}` for the aerated vessel's one reaction and `{"equation", "fermentationShare",
+"growthShare", "theoreticalEthanolYield", "notes"}` for the NREL vessel's two. `oxygen` is null for an
+anaerobic vessel; an aerobic vessel's is:
 
 ```
 {"t", "our", "unit": "mmol L⁻¹ h⁻¹", "oxygenBasis", "balancedUptake", "scale",

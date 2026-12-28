@@ -459,7 +459,7 @@ def test_the_left_out_words_name_the_flowsheets_own_feed(monkeypatch, standin):
 
 
 def test_an_artifact_damaged_on_disk_under_a_vessel_scope_is_a_409_in_words(client, store):
-    """The params endpoints answered a bare 500 where the vessel's own route returns 409 in words."""
+    """The params endpoints answered a bare 500 where the vessel's own route returns 409 with a message."""
     from standins import plant_damaged
 
     aid = "0123456789abcdef"

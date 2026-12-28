@@ -43,7 +43,7 @@ export type GuildWithdrawal = S['GuildWithdrawal'];
  * recorded, or someone qualified takes over.
  */
 export type GuildPolicy = S['GuildPolicy'];
-/** Whether the gate holds a step or only warns. */
+/** Whether the gate has a step or only warns. */
 export type GateMode = GuildPolicy['routineGate'];
 
 /** The service stored nothing and said which rule held. Not an outage. */

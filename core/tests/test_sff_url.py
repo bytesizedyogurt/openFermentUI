@@ -297,7 +297,7 @@ def test_a_redirect_to_an_address_outside_the_public_internet_is_refused_before_
     host.answer(ADDRESS, httpx.Response(302, headers={"Location": "https://192.168.1.10/plants/small.sff.json"}))
     with pytest.raises(collectors.AddressRefused, match=re.escape(
             f"{ADDRESS} redirected to https://192.168.1.10/plants/small.sff.json: 192.168.1.10 is a private "
-            "address; a file is fetched from a public address alone")):
+            "address; only public addresses are allowed")):
         fetch()
     assert host.urls() == [ADDRESS], "the private address is never asked"
 
@@ -528,9 +528,9 @@ def test_the_same_address_and_bytes_twice_is_one_record(toolkit, host):  # noqa:
 
 
 def test_two_imports_of_one_file_in_flight_together_keep_the_first_record_whole(monkeypatch):
-    """Both imports find no record had before either writes (the stand-in toolkit holds
-    each check until both have begun), so the second write meets the first's row: it
-    keeps that row whole and answers with it."""
+    """Both imports find no record had before either writes (the stand-in toolkit has each
+    check until both have begun), so the second write meets the first's row: it keeps
+    that row whole and answers with it."""
     toolkit = StandInToolkit()
     both_checking = threading.Barrier(2, timeout=10)
 
@@ -615,11 +615,10 @@ def _stalls(request: httpx.Request) -> httpx.Response:
 
 @pytest.mark.parametrize(("answers", "url", "status", "said"), [
     ([], "http://flowsheets.example.org/small.sff.json", 422, "is not an https address"),
-    ([], "https://127.0.0.1:8443/small.sff.json", 422, "127.0.0.1 is a loopback address; a file is fetched from a "
-                                                       "public address alone"),
+    ([], "https://127.0.0.1:8443/small.sff.json", 422, "127.0.0.1 is a loopback address; only public addresses are allowed"),
     ([], "https://169.254.169.254/latest/meta-data/", 422, "is a link-local address"),
     ([httpx.Response(302, headers={"Location": "http://flowsheets.example.org/x.json"})], ADDRESS, 422,
-     "which is not an https address; a redirect is followed to another https address alone"),
+     "which is not an https address; only redirects to https addresses are followed"),
     ([httpx.Response(302, headers={"Location": "https://10.0.0.5/x.json"})], ADDRESS, 422,
      "redirected to https://10.0.0.5/x.json: 10.0.0.5 is a private address"),
     ([httpx.Response(200, content=b"{}", headers={**JSON, "Content-Length": str(sff.MAX_FILE + 1)})], ADDRESS, 413,

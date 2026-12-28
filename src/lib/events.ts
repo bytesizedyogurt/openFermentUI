@@ -59,9 +59,9 @@ interface Reader {
  * named for the project opens the EventSource and passes each event to the other tabs on a
  * BroadcastChannel of the same name. When that tab closes, the lock passes to a waiting tab,
  * which opens the stream from the last event it heard (`?after=`), so nothing is missed while
- * the service has it. A browser without Web Locks or BroadcastChannel holds one stream a
- * page, closed while the page is hidden and opened again, from the last event read, when it
- * is shown.
+ * the service has it. A browser without Web Locks or BroadcastChannel has one stream a page,
+ * closed while the page is hidden and opened again, from the last event read, when it is
+ * shown.
  */
 interface Shared {
   readers: Set<Reader>;
