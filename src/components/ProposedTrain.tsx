@@ -1,7 +1,7 @@
 // A train pureOS's proposer proposed, as the service sent it: what is missing
 // at the top, then each unit in order with its reason alongside it: the
 // property its rule read and the artifact that holds that property (a link to
-// BioRepo → Artifacts), in the service's words.
+// BioRepo → Computed results), in the service's words.
 //
 // Nothing here decides or computes. The units, their order, every reason and
 // every missing property are the service's (`core/openferment_core/pureos/

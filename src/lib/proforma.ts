@@ -322,7 +322,7 @@ function sampledPrice(quantiles: Record<string, unknown>, sensitivity: unknown, 
   const [p5, p50, p95] = [num(quantiles.p5), num(quantiles.p50), num(quantiles.p95)];
   if (p50 == null) return null;
   if (p5 === p95 && Array.isArray(sensitivity) && !sensitivity.length)
-    return { value: p50, basis, low: null, high: null, reads: 'no input has a range, so every sample gives this price' };
+    return { value: p50, basis, low: null, high: null, reads: 'the same in every sample that solved' };
   return { value: p50, basis, low: p5, high: p95, reads: 'median of the samples that solved' };
 }
 
@@ -941,15 +941,15 @@ const near = (a: unknown, b: unknown) => typeof a === 'number' && typeof b === '
 /**
  * The scenario's inputs whose value or source is no longer what a run was made with, by name, read against the names
  * the run's basis gives them (proforma.basis_inputs): `<key>`, `<key> low` and `<key> high` for a person's value,
- * `<key> record` for each record, `<key> fit` or `<key> vessel` for an artifact. A composite's Finance values, a
+ * `<key> record` for each record with its value, `<key> fit` or `<key> vessel` for an artifact. A composite's Finance values, a
  * person's by `finance.<key>`, are named as one.
  */
 export function changedSince(inputs: ScenarioInput[], overrides: Override[], basis: BasisInput[]): string[] {
   const named = new Map(basis.map((b) => [b.name, b]));
   const stands = (i: ScenarioInput): boolean => {
     if (i.binding === 'records') {
-      const used = basis.filter((b) => b.name === `${i.key} record`).map((b) => b.source.id);
-      return used.length === i.recordIds.length && i.recordIds.every((id) => used.includes(id));
+      const used = new Map(basis.filter((b) => b.name === `${i.key} record`).map((b) => [b.source.id, b.value]));
+      return used.size === i.records.length && i.records.every((r) => near(used.get(r.id), r.value));
     }
     if (i.binding === 'artifact') return (named.get(`${i.key} fit`) ?? named.get(`${i.key} vessel`))?.source.id === i.source?.id;
     const was = named.get(i.key);

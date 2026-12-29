@@ -1253,6 +1253,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     }).join('|') === '|price',
   );
   check(
+    'a scenario page names an input whose record was corrected after the run',
+    [0.4, 0.5].map((value) => {
+      const bound = { key: 'p', label: 'price', unit: 'USD/kg', binding: 'records', value, recordIds: ['r-1'], records: [{ id: 'r-1', value }] } as unknown as ScenarioInput;
+      return changedSince([bound], [], [{ name: 'p record', value: 0.4, unit: 'USD/kg', source: { kind: 'record' as const, id: 'r-1', by: null, note: null } }]).join();
+    }).join('|') === '|price',
+  );
+  check(
     'a run’s read-back credits a reading a person chose to its depositor as a reading, and a person’s value to them',
     JSON.stringify(rows.map((r) => [r.key, r.origin, r.by, r.reading ?? false])) === '[["finance.a","person","Grace",true],["finance.b","person","Ada",false]]',
     JSON.stringify(rows),
@@ -1360,7 +1367,22 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     JSON.stringify(revision?.predictions) === JSON.stringify(draft.predictions) && revision?.lockedAt === null &&
       S().runbooks.find((r) => r.id === drafted)?.lockHash === locked?.lockHash,
   );
-  useStore.setState({ runbooks: [], adoptedRunbookIds: [] });
+  const [first] = draft.predictions;
+  useStore.setState({ reviewer: 'Ada' });
+  S().reviseRunbookPrediction(revised!, first.id, first.value + 1);
+  const typed = S().runbooks.find((r) => r.id === revised)?.predictions?.[0];
+  check(
+    'a typed prediction names its person in place of the run',
+    typed?.value === first.value + 1 && typed.basis === `Entered by Ada, in place of the value from ${first.basis}` && !typed.artifactId && !typed.recordIds && !typed.interval && typed.kind !== 'interval',
+    JSON.stringify(typed),
+  );
+  useStore.setState({ reviewer: 'Grace' });
+  S().reviseRunbookPrediction(revised!, first.id, first.value + 2);
+  const again = S().runbooks.find((r) => r.id === revised)?.predictions?.[0];
+  check('the last person to type a prediction is the one it names', again?.basis === `Entered by Grace, in place of the value from ${first.basis}`, again?.basis);
+  useStore.setState({ reviewer: '' });
+  check('a prediction typed with no name set is not saved', !S().reviseRunbookPrediction(revised!, first.id, first.value) && S().runbooks.find((r) => r.id === revised)?.predictions?.[0].value === first.value + 2);
+  useStore.setState({ runbooks: [], adoptedRunbookIds: [], reviewer: '' });
 }
 
 // ── where a runbook stands (src/lib/studies.ts `runbookStatusOf`; RunbookDetail, Runbooks) ──
@@ -1469,6 +1491,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const moved = S().reviewIndex === 1 && S().decisionAt === decided;
   S().undoReview();
   check('Next moves on with no decision, and undo returns to that record', moved && S().reviewIndex === 0 && S().undoStack.length === 0);
+  S().advanceReview(1);
+  useStore.setState({ reviewQueue: ['r-second', 'r-first'], reviewIndex: 0 });
+  S().undoReview();
+  check('undo finds its record where the queue holds it now', S().reviewIndex === 1);
   useStore.setState({ reviewQueue: [], reviewIndex: 0, undoStack: [] });
 }
 
@@ -1949,7 +1975,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     check(
       'a refused correction returns the record to its published value and to the queue',
       back?.status === 'unverified' && back.value === 2.32 && !back.corrected && back.audit.length === 0 &&
-        state.reviewQueue.join() === `rec-next,${id}` && state.reviewIndex === 0 && state.toasts.length === 1 &&
+        state.reviewQueue.join() === `rec-next,${id}` && state.reviewIndex === 0 && state.toasts.length === 1 && state.undoStack.length === 0 &&
         Object.keys(snapshotOf(state).reviewDecisions).length === 0,
       JSON.stringify({ status: back?.status, value: back?.value, queue: state.reviewQueue, index: state.reviewIndex, toasts: state.toasts.map((t) => t.text) }),
     );

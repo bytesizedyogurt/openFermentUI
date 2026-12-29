@@ -103,11 +103,16 @@ function LockChip({ runbook }: { runbook: Runbook }) {
 }
 
 /**
- * The box a draft's prediction is edited in. It holds what is being typed, so it can be emptied and typed again; each
- * number typed is saved, and an empty box shows the saved value when focus leaves it.
+ * The box a draft's prediction is edited in. It holds what is being typed until Enter or until focus leaves it, then
+ * saves the number in the person's name; Escape, an empty box or no name leaves the saved value.
  */
 function PredictedValue({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
+  const save = async () => {
+    const v = Number(typed);
+    if (typed && isFinite(v) && v !== value && (await askName())) onChange(v);
+    setTyped(null);
+  };
   return (
     <input
       type="number"
@@ -115,12 +120,12 @@ function PredictedValue({ label, value, onChange }: { label: string; value: numb
       className="input font-num w-[170px] text-right py-0.5"
       value={typed ?? value}
       aria-label={`${label} predicted value`}
-      onChange={(e) => {
-        setTyped(e.target.value);
-        const v = Number(e.target.value);
-        if (e.target.value !== '' && isFinite(v)) onChange(v);
+      onChange={(e) => setTyped(e.target.value)}
+      onBlur={() => void save()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') void save();
+        if (e.key === 'Escape') setTyped(null);
       }}
-      onBlur={() => setTyped(null)}
     />
   );
 }

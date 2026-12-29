@@ -1,6 +1,6 @@
 // A deposition's record: where it is read, closed and compared with its
-// runbook. An open one that has no protocol goes back to its bench from here
-// (DepositionBench, src/screens/Deposition.tsx).
+// runbook. An open one goes back to its bench from here (DepositionBench,
+// src/screens/Deposition.tsx).
 //
 // A closed record opens with the comparison. Measured values sit above
 // observations, because the measurements are what can be reconciled and the
@@ -254,7 +254,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
         wrap
         actions={
           <>
-            {deposition.protocolId === null && deposition.state !== 'closed' && (
+            {deposition.state !== 'closed' && (
               <LinkButton to={`/runbooks/depositions/${encodeURIComponent(deposition.id)}/bench`} variant="primary" className="min-h-[44px]">
                 <Ruler size={14} /> Continue at the bench
               </LinkButton>

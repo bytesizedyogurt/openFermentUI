@@ -251,11 +251,13 @@ export default function Guild() {
     focusReview(focusId);
   }, [focusId, focusReview, queue.length]);
 
+  // On the record, so a card that only changes its place in the queue keeps what is being typed on it.
+  const under = queue[index];
   useEffect(() => {
     lastAt.current = Date.now();
     setRejecting(false);
     setEditing(false);
-  }, [index]);
+  }, [under]);
 
   const byId = useMemo(() => new Map(records.map((r) => [r.id, r])), [records]);
   const queueRecords = useMemo(

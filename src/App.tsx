@@ -425,6 +425,15 @@ export default function App() {
     };
   }, [unread, loadProjects, hydrateOverlay, hydrateCatalogues, hydrateProtocols, hydrateProjectState]);
 
+  // The service can fail one request while the project list stands. The project's documents and records are asked for
+  // again until it answers, which the pages say it is doing.
+  const away = useStore((s) => s.serviceUp === false && s.projectsProblem === null);
+  useEffect(() => {
+    if (!away) return;
+    const every = setInterval(() => document.visibilityState === 'visible' && void hydrateOverlay(), 6000);
+    return () => clearInterval(every);
+  }, [away, hydrateOverlay]);
+
   // A tab, a bookmark and the history name what is open. The map names its own pages.
   const openName = useStore((s) => s.projects?.find((p) => p.id === address.project)?.name ?? null);
   const place = placeNamed(address.path);

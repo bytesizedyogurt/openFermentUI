@@ -31,6 +31,7 @@ import {
   type Deposition,
   type MeasuredEvidence,
   type Provenance,
+  type Prediction,
   type Runbook,
   type SeriesRole,
 } from '@/lib/studies';
@@ -233,7 +234,8 @@ interface UndoFrame {
   records: ExtractionRecord[];
   /** The records this action changed. Undo restores these and only these. */
   recordIds: string[];
-  queueIndex: number;
+  /** The record the queue was at, which undo returns to wherever the queue holds it by then. */
+  under: string | undefined;
   label: string;
 }
 
@@ -431,8 +433,8 @@ function asServed(r: ExtractionRecord, d: ReviewDecision | undefined): Extractio
 }
 
 /**
- * The review after the service refused a decision: the record as the service has it, the decision dropped from this
- * browser, and the record last in the queue when the reviewer has passed it, so it is decided again.
+ * The review after the service refused a decision: the record as the service has it, the decision and its undo dropped
+ * from this browser, and the record last in the queue when the reviewer has passed it, so it is decided again.
  */
 function refusedReview(s: OFState, id: string): Partial<OFState> {
   const served = s.overlay?.records[id];
@@ -449,6 +451,7 @@ function refusedReview(s: OFState, id: string): Partial<OFState> {
     durableReview: s.durableReview && { ...s.durableReview, decisions },
     reviewQueue: again ? [...s.reviewQueue.filter((q) => q !== id), id] : s.reviewQueue,
     reviewIndex: again ? s.reviewIndex - 1 : s.reviewIndex,
+    undoStack: s.undoStack.filter((f) => !f.recordIds.includes(id)),
   };
 }
 
@@ -1394,7 +1397,7 @@ export const useStore = create<OFState>()((set, get) => ({
     const frame: UndoFrame = {
       records: structuredClone(s.records),
       recordIds: [id],
-      queueIndex: s.reviewIndex,
+      under: s.reviewQueue[s.reviewIndex],
       label: action,
     };
     const records = s.records.map((r) => {
@@ -1456,7 +1459,7 @@ export const useStore = create<OFState>()((set, get) => ({
     const frame: UndoFrame = {
       records: structuredClone(s.records),
       recordIds: [id],
-      queueIndex: s.reviewIndex,
+      under: s.reviewQueue[s.reviewIndex],
       label: 'edit',
     };
     const records = s.records.map((r) => {
@@ -1530,9 +1533,10 @@ export const useStore = create<OFState>()((set, get) => ({
     });
     const decisionAt = { ...s.decisionAt };
     for (const r of changed) decisionAt[r.id] = now;
+    const at = frame.under === undefined ? -1 : s.reviewQueue.indexOf(frame.under);
     set({
       records: s.records.map((r) => restored.get(r.id) ?? r),
-      reviewIndex: frame.queueIndex,
+      reviewIndex: at < 0 ? s.reviewIndex : at,
       undoStack: s.undoStack.slice(0, -1),
       decisionAt,
     });
@@ -1551,7 +1555,7 @@ export const useStore = create<OFState>()((set, get) => ({
     set((s) => ({
       reviewIndex: Math.max(0, Math.min(s.reviewIndex + delta, s.reviewQueue.length)),
       ...(delta > 0
-        ? { undoStack: [...s.undoStack.slice(-25), { records: s.records, recordIds: [], queueIndex: s.reviewIndex, label: 'next' }] }
+        ? { undoStack: [...s.undoStack.slice(-25), { records: s.records, recordIds: [], under: s.reviewQueue[s.reviewIndex], label: 'next' }] }
         : {}),
     })),
 
@@ -1856,14 +1860,20 @@ export const useStore = create<OFState>()((set, get) => ({
       });
       return false;
     }
-    if (!isFinite(value)) return false;
+    const who = reviewerName();
+    if (!isFinite(value) || !who) return false;
+    // A typed value has the person who typed it last as its origin, so it leaves the run or the records it replaced, and
+    // their interval with them.
+    const typed = ({ artifactId: _run, recordIds: _records, interval: _interval, ...p }: Prediction): Prediction => ({
+      ...p,
+      ...(p.kind === 'interval' && { kind: 'point' }),
+      value,
+      basis: `Entered by ${who}, in place of the value from ${p.basis.replace(/^Entered by .*?, in place of the value from /, '')}`,
+    });
     set((s) => ({
       runbooks: s.runbooks.map((x) =>
         x.id === runbookId
-          ? {
-              ...x,
-              predictions: predictionsOf(x).map((p) => (p.id === predictionId ? { ...p, value } : p)),
-            }
+          ? { ...x, predictions: predictionsOf(x).map((p) => (p.id === predictionId && p.value !== value ? typed(p) : p)) }
           : x,
       ),
     }));

@@ -166,7 +166,7 @@ export function CommandPalette() {
       command('whole', Maximize, 'Whole plant', 'fit the flowsheet', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
       ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
-  }, [sheet, report, runs, files, sheetScenarios, project, sheetProject]);
+  }, [sheet, report, runs, files, scenarios, sheetScenarios, project, sheetProject]);
 
   const waiting = records.filter((r) => r.status === 'unverified').length;
   const items = useMemo<Item[]>(() => {
