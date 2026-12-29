@@ -27,6 +27,8 @@ Working today:
 
 ## Waiting on Sean
 
+- **The interface plan.** `docs/UI-REFORM-PLAN.md` proposes one bar, a Directory of ten tools, and 466 changes
+  to controls. Section 11 lists two choices and seven removals to confirm. Nothing is built.
 - **Mac mini install.** Follow `docs/runbooks/live-host-install.md`. The scripts have never run on macOS.
 - **Review the Ethanol project.** 457 extracted values need a decision in BioRepo.
 - **Two unmerged branches.** `wip/pass-draft` (6 commits, drafts and comparisons) and `wip/pass-scales`
