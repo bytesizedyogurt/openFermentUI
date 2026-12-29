@@ -287,6 +287,29 @@ def test_docker_that_does_not_come_up_ends_the_start(mac):
     assert "open -a Docker" in mac.did()
 
 
+@pytest.mark.parametrize("role, did", [
+    # The role in compose.yaml: the database is this folder's container.
+    ("openferment:openferment", ["open -a Docker", "docker start this-folders-db"]),
+    # Any other role: a separate server, so Docker stays closed.
+    (f"someone:{SECRET}", []),
+])
+def test_a_closed_docker_is_opened_for_this_folders_database(mac, role, did):
+    mac.macos()
+    mac.tools()
+    (mac.home / "Applications" / "Docker.app").mkdir(parents=True)
+    _script(mac.bin / "docker", f'''case "$1 $2" in
+  "info ") grep -q "open -a Docker" "{mac.said}" ;;
+  "compose ps") echo this-folders-db ;;
+  "inspect -f") echo false ;;
+  start*) echo "docker $*" >> "{mac.said}"; exit 1 ;;
+esac''')
+    out = mac.start(mac.extract("one"), OPENFERMENT_PREVIEW_DOCKER_WAIT="5",
+                    OPENFERMENT_DATABASE_URL=f"postgresql://{role}@127.0.0.1:{_free_port()}/openferment_dev")
+    assert out.returncode == 1 and READY not in out.stdout
+    assert [x for x in mac.did() if "ocker" in x] == did
+    assert ("This folder's database did not start" if did else "is unavailable") in out.stderr
+
+
 def test_the_tools_are_asked_for_before_they_are_fetched(mac):
     mac.macos()
     out = mac.start(mac.extract("one"), OPENFERMENT_DATABASE_URL="postgresql://a@127.0.0.1:1/b")
