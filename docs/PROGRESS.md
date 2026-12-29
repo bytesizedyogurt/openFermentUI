@@ -5,21 +5,21 @@ Git history has the rest: `git log --oneline -30`.
 
 ## Status, 29 December 2026
 
-Alpha 2.2 is on `main`, with the flowsheet workspace, the map and the industry views.
+Alpha 2.2 is on `main`, with the flowsheet workspace, the map and the industry views. The new desktop interface is on
+`claude/one-frame`: one bar, the Directory, and the tools cut to their working controls (ADR-025).
 
 Working today:
 
 - **One bar and a Directory**: the map, the Directory and the open project in one press, and each of the ten tools in two.
 - **Map**: five documented plants, with their supply, industry, markets and water.
-- **Projects**: Intake, BioRepo, plant runs, scenarios, comparisons, runbooks and protocols.
+- **Ten tools**: Proforma, All runs, fermOS, pureOS, geneOS, Intake, BioRepo, Review queue, Runbooks and Postdoc.
 - **Flowsheet workspace**: trace a value, change an input, compare two runs on one drawing.
 - **Postdoc**: answers with cited claims, through the app or MCP. Needs an API key.
 - **Mac launcher**: `Start openFerment.command`, for Apple Silicon with Docker Desktop.
 
 ## Next
 
-1. Finish the interface plan, `docs/UI-REFORM-PLAN.md`. Pass 1, the frame, is built on `claude/one-frame`.
-   Pass 2 is the map and pass 3 the tools.
+1. Review `claude/one-frame` and merge it.
 2. Fix the open defects in `docs/KNOWN-ISSUES.md`, starting with the S2 and the S3 wrong numbers.
 3. Finish the model comparison. The Anthropic account hit its usage limit on 8 November, so it stopped
    partway. `docs/reports/model-routing-2026-11.md` lists the remaining commands under "To finish it".
@@ -44,6 +44,11 @@ Working today:
   3. Should the host scripts accept a quoted or `export`ed key line in `core/.env`?
 - **Licence.** None chosen yet.
 - **Try it by hand.** No trackpad, Safari or Firefox has been tested.
+
+## Set aside
+
+Protocols, Primer, and Guild's matrix, people, skills and checks keep their addresses. The bar, the Directory and Find
+leave them out.
 
 ## Ideas not started
 
