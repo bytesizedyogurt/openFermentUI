@@ -1,24 +1,23 @@
-// Validation. The screen a sceptical PI judges the platform by, so every number here is
-// either measured or explicitly marked as undefined. Metrics recompute from the live gold
-// set: promote a record in the review queue and these numbers move.
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+// Intake → Extraction scores. Every number is measured or marked undefined. The scores are
+// computed from the reference set as it stands: add a record to it in the review queue and
+// they change.
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   Download,
-  FileWarning,
-  Minus,
   ScrollText,
   ArrowUpDown,
 } from 'lucide-react';
-import type { Candidate, ExtractionRecord, ExtractorRun, ReviewDecision, RunOutput } from '@/lib/review';
+import { locateQuote, type Candidate, type ExtractionRecord, type ReviewDecision } from '@/lib/review';
 import type { Quantity } from '@/lib/studies';
-import { fieldName } from '@/data/ontology';
-import { useStore } from '@/store';
-import { computeRunMetrics, type FieldMetrics, type RunMetrics } from '@/engine/metrics';
+import { fieldName, ONTOLOGY, type FieldId } from '@/data/ontology';
+import { provenanceOf, useStore } from '@/store';
+import { computeRunMetrics, type FieldMetrics } from '@/engine/metrics';
 import { convert, fmt, sameFamily, toSI } from '@/engine/units';
 import { href } from '@/router';
 import { CitationChip } from '@/components/Chip';
+import { Unread, useUnread } from '@/components/NoProject';
 import { ProvenanceBadge, Tick } from '@/components/Provenance';
 import {
   Bar,
@@ -33,34 +32,12 @@ import {
   Sheet,
   cx,
 } from '@/components/ui';
-import { useCategorical } from '@/lib/viz';
 import { exportCSV } from '@/lib/csv';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { INTAKE_TABS } from '@/data/tabs';
 
-// ── run identity ───────────────────────────────────────────────────────
-
-// claude-1, the run that runs, arriving through the service's overlay.
-const RUN_ORDER: ExtractorRun[] = ['claude-1'];
-const RUN_LABEL: Record<ExtractorRun, string> = {
-  'claude-1': 'claude-1',
-};
-
 const NO_CANDIDATES: Candidate[] = [];
 const NO_DECISIONS: Record<string, ReviewDecision> = {};
-const RUN_BLURB: Record<ExtractorRun, string> = {
-  'claude-1': 'Every extracted value has a quote from the document.',
-};
-
-/** What a run says about itself: for claude-1, the models that answered,
- *  read from the papers' usage records (the service's `models`), never a
- *  model typed into the screen. */
-function runBlurb(run: RunOutput): string {
-  const base = RUN_BLURB[run.run] ?? run.run;
-  if (run.run !== 'claude-1') return base;
-  const models = run.models ?? [];
-  return `${models.length ? `Model: ${models.join(', then ')}` : 'Model not recorded'}. ${base}`;
-}
 
 const INSUFFICIENT_N = 5;
 
@@ -74,14 +51,14 @@ const OUTCOME_LABEL: Record<string, string> = {
 
 const OUTCOME_EXPLAIN: Record<string, string> = {
   value_mismatch:
-    'The run returned a value for this field, but it does not match the annotation within 2%. Counts as one false positive and one false negative.',
+    'The run returned a value for this field, but it does not match the annotation within 2%. Counts as one wrong and one missed.',
   unit_error:
-    'The run returned a value for this field, but its unit is not compatible with the annotation. Counts as one false positive and one false negative.',
+    'The run returned a value for this field, but its unit is not compatible with the annotation. Counts as one wrong and one missed.',
   span_error:
-    'The run found a matching value, but its quote was not found in the document text, so the value was refused. Counts as one false positive and one false negative.',
-  miss: 'The run returned no value for this field. Counts as one false negative.',
+    'The run found a matching value, but its quote was not found in the document text, so the value was refused. Counts as one wrong and one missed.',
+  miss: 'The run returned no value for this field. Counts as one missed.',
   spurious:
-    'A reviewer rejected this extracted value. Counts as one false positive.',
+    'A reviewer rejected this extracted value. Counts as one wrong.',
 };
 
 /** Severity colouring for the extracted side of a diff — never a provenance hue. */
@@ -101,10 +78,9 @@ interface SpanContext {
 }
 
 function spanContext(text: string, quote: string, radius = 260): SpanContext | null {
-  if (!quote) return null;
-  const at = text.indexOf(quote);
-  if (at < 0) return null;
-  const qEnd = at + quote.length;
+  const hit = quote ? locateQuote(text, quote) : null;
+  if (!hit) return null;
+  const { start: at, end: qEnd } = hit;
   const start = Math.max(0, at - radius);
   const end = Math.min(text.length, qEnd + radius);
   return {
@@ -118,45 +94,6 @@ function spanContext(text: string, quote: string, radius = 260): SpanContext | n
 // ── small display helpers ──────────────────────────────────────────────
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}`;
-
-function Delta({
-  now,
-  prev,
-  kind,
-  up,
-  down,
-  baseline,
-}: {
-  now: number | null;
-  prev: number | null;
-  kind: 'pp' | 'count';
-  up: string;
-  down: string;
-  baseline: boolean;
-}) {
-  if (baseline) return <span className="text-caption text-ink-soft">first run</span>;
-  if (now === null || prev === null)
-    return <span className="text-caption text-ink-soft">no comparable value</span>;
-  const raw = kind === 'pp' ? (now - prev) * 100 : now - prev;
-  const rounded = kind === 'pp' ? Number(raw.toFixed(1)) : raw;
-  const Icon = rounded > 0 ? ArrowUp : rounded < 0 ? ArrowDown : Minus;
-  const color = rounded > 0 ? up : rounded < 0 ? down : undefined;
-  const text =
-    kind === 'pp'
-      ? `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)} pp`
-      : `${rounded > 0 ? '+' : ''}${rounded}`;
-  return (
-    <span
-      className="text-caption inline-flex items-center gap-1 font-num"
-      style={color ? { color } : undefined}
-      title="Change against the previous extractor run"
-    >
-      <Icon size={11} aria-hidden />
-      {text}
-      <span className="text-ink-soft">vs previous</span>
-    </span>
-  );
-}
 
 function MetricValue({ value, defined }: { value: number | null; defined: boolean }) {
   if (!defined || value === null)
@@ -207,10 +144,62 @@ function relativeGap(
 
 type SortKey = 'field' | 'nGold' | 'precision' | 'recall' | 'f1' | 'topFailure';
 
+/** The records reviewers added to the reference set, by field: what the extracted values are compared with. */
+function ReferenceSet({ gold }: { gold: ExtractionRecord[] }) {
+  const paperCount = useStore((s) => s.papers.length);
+  const byField = useMemo(() => {
+    const counts = new Map<FieldId, number>();
+    for (const r of gold) counts.set(r.field, (counts.get(r.field) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1]);
+  }, [gold]);
+  const covered: [string, number, number | null][] = [
+    ['Records', gold.length, null],
+    ['Papers covered', new Set(gold.map((r) => r.paperId)).size, paperCount],
+    ['Fields covered', byField.length, ONTOLOGY.length],
+  ];
+
+  return (
+    <section className="mt-6">
+      <SectionTitle>Reference set</SectionTitle>
+      <Card className="p-3">
+        {gold.length === 0 ? (
+          <p className="text-body text-ink-soft">
+            No records in the reference set. To add one, press <span className="kbd">⇧A</span> in the review queue.
+          </p>
+        ) : (
+          <>
+            <div className="grid gap-3 grid-cols-3">
+              {covered.map(([label, n, of]) => (
+                <div key={label}>
+                  <div className="text-caption uppercase tracking-wide text-ink-soft">{label}</div>
+                  <div className="font-num text-display leading-tight">
+                    {n}
+                    {of !== null && <span className="text-section-title text-ink-soft ml-1.5">/ {of}</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <ul className="mt-3 space-y-1.5" aria-label="Records in the reference set by field">
+              {byField.map(([f, n]) => (
+                <li key={f} className="grid grid-cols-[minmax(0,1fr)_120px_36px] items-center gap-2">
+                  <span className="text-body truncate">{fieldName(f)}</span>
+                  <Bar value={n} max={byField[0][1]} className="bg-gold" />
+                  <span className="font-num text-caption text-right">{n}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Card>
+    </section>
+  );
+}
+
 export default function Witness() {
-  // Witness scores every record, paper and run the store has.
-  const runOutputs = useStore((s) => s.runOutputs);
+  // One extractor runs, so the service sends one run for the project, and none before a document is extracted.
+  const run = useStore((s) => s.runOutputs[0]);
   const records = useStore((s) => s.records);
+  const gold = useMemo(() => records.filter((r) => r.gold), [records]);
   const papers = useStore((s) => s.papers);
   // The project's candidates nobody has decided: unscored until a reviewer does.
   const overlayCandidates = useStore((s) => s.overlay?.candidates ?? NO_CANDIDATES);
@@ -225,45 +214,24 @@ export default function Witness() {
       return !mine || (mine.status === 'unverified' && !mine.gold);
     });
   }, [overlayCandidates, overlayRecords, records]);
-  const palette = useCategorical();
 
-  const [pickedRun, setPickedRun] = useState<ExtractorRun | null>(null);
+  // The service matches the run with the typed values: a value typed since the page loaded is scored by reading them again.
+  const unread = useUnread();
+  const hydrateOverlay = useStore((s) => s.hydrateOverlay);
+  useEffect(() => {
+    if (useStore.getState().overlay) void hydrateOverlay();
+  }, [hydrateOverlay]);
+
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'nGold', dir: -1 });
   const [tag, setTag] = useState<string>('all');
   const [open, setOpen] = useState<MismatchRow | null>(null);
 
-  const upColor = palette[0];
-  const downColor = palette[1];
-
-  const orderedRuns = useMemo<RunOutput[]>(
-    () =>
-      [...runOutputs].sort(
-        (a, b) => RUN_ORDER.indexOf(a.run) - RUN_ORDER.indexOf(b.run) || a.run.localeCompare(b.run),
-      ),
-    [runOutputs],
-  );
-
-  // Every run is scored, every render, from the live records array — a value a
-  // reviewer types during a review session moves these numbers immediately.
-  const allMetrics = useMemo<RunMetrics[]>(
-    () => orderedRuns.map((r) => computeRunMetrics(r, records)),
-    [orderedRuns, records],
-  );
+  const metrics = useMemo(() => (run ? computeRunMetrics(run, records) : null), [run, records]);
 
   const recordById = useMemo(
     () => new Map<string, ExtractionRecord>(records.map((r) => [r.id, r])),
     [records],
   );
-
-  const activeIdx = useMemo(() => {
-    const i = orderedRuns.findIndex((r) => r.run === pickedRun);
-    return i >= 0 ? i : orderedRuns.length - 1;
-  }, [orderedRuns, pickedRun]);
-
-  const run = orderedRuns[activeIdx];
-  const metrics = allMetrics[activeIdx];
-  const prevMetrics = activeIdx > 0 ? allMetrics[activeIdx - 1] : null;
-
 
   const mismatches = useMemo<MismatchRow[]>(() => {
     if (!run) return [];
@@ -271,14 +239,16 @@ export default function Witness() {
     for (const res of run.results) {
       if (res.outcome === 'match') continue;
       const rec = recordById.get(res.goldRecordId);
-      if (!rec || !rec.gold) continue;
+      // The value the run is scored against: a gold value, or a correction (witness.py's reviewed_records).
+      const typed = rec?.gold ?? rec?.corrected;
+      if (!rec || !typed) continue;
       out.push({
         key: `${run.run}:${res.goldRecordId}`,
         outcome: res.outcome,
         field: rec.field,
         paperId: rec.paperId,
         recordId: rec.id,
-        gold: rec.gold,
+        gold: typed,
         extracted: res.extracted ?? undefined,
       });
     }
@@ -288,6 +258,7 @@ export default function Witness() {
         outcome: 'spurious',
         field: fp.field,
         paperId: fp.paperId,
+        recordId: recordById.has(fp.id) ? fp.id : undefined,
         extracted: fp.extracted,
         note: fp.note,
       });
@@ -326,13 +297,14 @@ export default function Witness() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: -1 }));
   }, []);
 
-  const exportMetrics = () => {
-    const rows: unknown[][] = [];
+  const exportScores = () => {
+    if (!metrics) return;
+    const m = metrics;
     const basis = 'values reviewers typed';
-    for (const m of allMetrics) {
-      rows.push([
+    const rows: unknown[][] = [
+      [
         m.run,
-        RUN_LABEL[m.run as ExtractorRun] ?? m.run,
+        m.run,
         basis,
         'micro (all fields)',
         '',
@@ -340,31 +312,31 @@ export default function Witness() {
         m.micro.tp,
         m.micro.fp,
         m.micro.fn,
-        m.micro.tp + m.micro.fp > 0 ? m.micro.precision.toFixed(4) : 'undefined',
+        m.goldSize > 0 && m.micro.tp + m.micro.fp > 0 ? m.micro.precision.toFixed(4) : 'undefined',
         m.micro.tp + m.micro.fn > 0 ? m.micro.recall.toFixed(4) : 'undefined',
         m.micro.tp + m.micro.fp > 0 && m.micro.tp + m.micro.fn > 0 ? m.micro.f1.toFixed(4) : 'undefined',
         '',
         m.papersCovered,
+      ],
+    ];
+    for (const f of m.perField) {
+      const thin = f.nGold < INSUFFICIENT_N;
+      rows.push([
+        m.run,
+        m.run,
+        basis,
+        'field',
+        fieldName(f.field),
+        f.nGold,
+        f.tp,
+        f.fp,
+        f.fn,
+        thin ? 'insufficient gold data' : f.precision.toFixed(4),
+        thin ? 'insufficient gold data' : f.recall.toFixed(4),
+        thin ? 'insufficient gold data' : f.f1.toFixed(4),
+        f.topFailure,
+        '',
       ]);
-      for (const f of m.perField) {
-        const thin = f.nGold < INSUFFICIENT_N;
-        rows.push([
-          m.run,
-          RUN_LABEL[m.run as ExtractorRun] ?? m.run,
-          basis,
-          'field',
-          fieldName(f.field),
-          f.nGold,
-          f.tp,
-          f.fp,
-          f.fn,
-          thin ? 'insufficient gold data' : f.precision.toFixed(4),
-          thin ? 'insufficient gold data' : f.recall.toFixed(4),
-          thin ? 'insufficient gold data' : f.f1.toFixed(4),
-          f.topFailure,
-          '',
-        ]);
-      }
     }
     exportCSV(
       'openferment-validation-metrics.csv',
@@ -402,232 +374,141 @@ export default function Witness() {
     </>
   );
 
-  // With no extractor run, the screen says so and shows no number (actions 6–7): a score
-  // needs parsed source spans, a gold set annotated against them, and a run to compare with
-  // it.
-  if (!run || !metrics) {
+  // With no document extracted, or no value a reviewer typed or rejected, there is nothing to score, and the screen
+  // shows no number.
+  if (!run || !metrics || (metrics.goldSize === 0 && mismatches.length === 0)) {
     return (
       <>
-        {header(<LinkButton to="/biorepo">Open BioRepo</LinkButton>)}
-
-        <div className="max-w-3xl space-y-4">
-          <Callout kind="info" title="Extraction scores unavailable">
-            <p>
-              This project has <span className="font-num">{papers.length}</span>{' '}
-              {papers.length === 1 ? 'paper' : 'papers'}.
-            </p>
-          </Callout>
-
-          <Card className="p-4">
-            <h2 className="font-serif text-section-title font-semibold mb-2">To calculate scores</h2>
-            <ol className="list-decimal pl-5 space-y-1 text-body">
-              <li>Import documents in Intake.</li>
-              <li>Add reviewer annotations. In Guild, correct values or add them to the reference set.</li>
-              <li>Run extraction on the documents.</li>
-            </ol>
-            <div className="mt-3">
-              <LinkButton to="/intake/ingest" variant="primary">
-                Open Intake
-              </LinkButton>
-            </div>
-          </Card>
-        </div>
+        {header()}
+        <Card>
+          {unread ? (
+            <Unread />
+          ) : (
+            <EmptyState
+              title="No scores yet"
+              body={
+                run ? (
+                  <>
+                    {unscored.length > 0 && (
+                      <>
+                        <span className="font-num">{unscored.length}</span> extracted value
+                        {unscored.length === 1 ? ' waits' : 's wait'} for review.{' '}
+                      </>
+                    )}
+                    Scores need values reviewers typed. In the review queue, correct a value, or press{' '}
+                    <span className="kbd">⇧A</span> to add one to the reference set.
+                  </>
+                ) : (
+                  'Scores need extracted values and values reviewers typed. Add documents and extract them first.'
+                )
+              }
+              action={run ? <LinkButton to="/guild">Review queue</LinkButton> : <LinkButton to="/intake/ingest">Add documents</LinkButton>}
+            />
+          )}
+        </Card>
+        {gold.length > 0 && <ReferenceSet gold={gold} />}
       </>
     );
   }
 
-  const precisionDefined = metrics.micro.tp + metrics.micro.fp > 0;
+  // Precision is undefined until a reviewer types a value: rejected values alone would score it as zero.
+  const precisionDefined = metrics.goldSize > 0 && metrics.micro.tp + metrics.micro.fp > 0;
   const recallDefined = metrics.micro.tp + metrics.micro.fn > 0;
-  const f1Defined = precisionDefined && recallDefined;
-  const prevPrecisionDefined = prevMetrics ? prevMetrics.micro.tp + prevMetrics.micro.fp > 0 : false;
-  const prevRecallDefined = prevMetrics ? prevMetrics.micro.tp + prevMetrics.micro.fn > 0 : false;
-
   const partial = run.results.length < metrics.goldSize;
-  const isBaseline = activeIdx === 0;
-
-  // claude-1's numbers depend on the values reviewers typed; another run is marked assumed.
-  const headlineTick: 'assumed' | 'gold' = run.run === 'claude-1' ? 'gold' : 'assumed';
-  const headlineTitle = "Micro-average for all fields in this run, compared with reviewer annotations";
-
-  const headerActions = (
-    <>
-      <Button onClick={exportMetrics} title="Export overall and per-field scores for all runs">
-        <Download size={14} /> Export metrics CSV
-      </Button>
-      <LinkButton to="/guild">
-        <ScrollText size={14} /> Review queue
-      </LinkButton>
-    </>
-  );
+  const headline: { label: string; value: ReactNode; title: string }[] = [
+    {
+      label: 'Precision',
+      value: <MetricValue value={metrics.micro.precision} defined={precisionDefined} />,
+      title: 'The share of the scored extracted values that are correct, over all fields',
+    },
+    {
+      label: 'Recall',
+      value: <MetricValue value={metrics.micro.recall} defined={recallDefined} />,
+      title: 'The share of the reviewer annotations that were extracted correctly, over all fields',
+    },
+    {
+      label: 'F1 (micro)',
+      value: <MetricValue value={metrics.micro.f1} defined={precisionDefined && recallDefined} />,
+      title: 'The harmonic mean of precision and recall, over all fields',
+    },
+    {
+      label: 'Reviewer annotations',
+      value: <div className="font-num text-display leading-tight">{metrics.goldSize}</div>,
+      title: 'Values in the reference set and corrected values',
+    },
+    {
+      label: 'Papers covered',
+      value: <div className="font-num text-display leading-tight">{metrics.papersCovered}</div>,
+      title: 'Papers with at least one reviewer annotation',
+    },
+  ];
 
   return (
     <>
-      {header(headerActions)}
+      {header(
+        <>
+          <Button onClick={exportScores} title="Export the overall scores and the scores by field">
+            <Download size={14} /> Export scores CSV
+          </Button>
+          <LinkButton to="/guild">
+            <ScrollText size={14} /> Review queue
+          </LinkButton>
+        </>,
+      )}
 
-      {/* ── run selector + evaluation scheme ─────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 mb-4">
-        <div className="flex items-center gap-2">
-          <span className="text-caption uppercase tracking-wide text-ink-soft">Run</span>
-          <div className="flex rounded-input border border-line overflow-hidden" role="group" aria-label="Extractor run">
-            {orderedRuns.map((r, i) => (
-              <button
-                key={r.run}
-                onClick={() => setPickedRun(r.run)}
-                aria-pressed={i === activeIdx}
-                title={runBlurb(r)}
-                className={cx(
-                  'px-2.5 py-1 text-body font-num',
-                  i === activeIdx
-                    ? 'bg-accent-wash text-ink font-medium'
-                    : 'text-ink-soft hover:text-ink',
-                )}
-              >
-                {RUN_LABEL[r.run] ?? r.run}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <span className="text-caption uppercase tracking-wide text-ink-soft">Method</span>
-          <span className="chip">All annotations</span>
-          <Explain label="About these scores">
-            <p className="mb-2">
-              Scores compare extracted values with values in the reference set and with corrected values, on papers that
-              have been extracted. Values match if they differ by no more than 2% after unit conversion. Accepted values
-              that are not in the reference set are not scored.
-            </p>
-            <p>openFerment does not train the extraction model. Leave-one-out evaluation is not implemented.</p>
-          </Explain>
-        </div>
-
-        <div className="text-caption text-ink-soft">{runBlurb(run)}</div>
+      <div className="flex items-center gap-1.5 mb-4 text-caption text-ink-soft">
+        {run.models?.length ? `Extracted by ${run.models.join(', then ')}.` : 'The extraction model was not recorded.'}
+        <Explain label="About these scores">
+          Scores compare extracted values with values in the reference set and with corrected values, on papers that
+          have been extracted. Values match if they differ by no more than 2% after unit conversion. Accepted values
+          that are not in the reference set are not scored.
+        </Explain>
       </div>
 
       {partial && (
         <div className="mb-4">
           <Callout kind="warn" title="Partial results">
-            <span className="inline-flex items-start gap-1.5">
-              <FileWarning size={13} className="mt-[3px] shrink-0" aria-hidden />
-              <span>
-                {RUN_LABEL[run.run]} scored <span className="font-num">{run.results.length}</span> of
-                the <span className="font-num">{metrics.goldSize}</span> reviewer annotations. The other{' '}
-                <span className="font-num">{metrics.goldSize - run.results.length}</span> are not scored and are not
-                counted as missed.
-              </span>
-            </span>
+            Not scored: <span className="font-num">{metrics.goldSize - run.results.length}</span> of{' '}
+            <span className="font-num">{metrics.goldSize}</span> reviewer annotations. An annotation that is not scored does
+            not count as missed.
           </Callout>
         </div>
       )}
 
       {metrics.goldSize === 0 && (
         <div className="mb-4">
-          <Callout
-            kind="warn"
-            title="No reviewer annotations yet"
-          >
-            Precision and recall are undefined without reviewer annotations. In Guild, correct values or add them to
-            the reference set.
+          <Callout kind="warn" title="No reviewer annotations yet">
+            Precision and recall are undefined without reviewer annotations. In the review queue, correct values or add
+            them to the reference set.
           </Callout>
         </div>
       )}
 
       {/* ── band 1: headline ─────────────────────────────────────────── */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5 mb-2">
-        <Tick p={headlineTick} className="card py-3 pr-3" title={headlineTitle}>
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Precision</div>
-          <MetricValue value={metrics.micro.precision} defined={precisionDefined} />
-          <div className="mt-0.5">
-            <Delta
-              now={precisionDefined ? metrics.micro.precision : null}
-              prev={prevMetrics && prevPrecisionDefined ? prevMetrics.micro.precision : null}
-              kind="pp"
-              up={upColor}
-              down={downColor}
-              baseline={isBaseline}
-            />
-          </div>
-        </Tick>
-
-        <Tick p={headlineTick} className="card py-3 pr-3" title={headlineTitle}>
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Recall</div>
-          <MetricValue value={metrics.micro.recall} defined={recallDefined} />
-          <div className="mt-0.5">
-            <Delta
-              now={recallDefined ? metrics.micro.recall : null}
-              prev={prevMetrics && prevRecallDefined ? prevMetrics.micro.recall : null}
-              kind="pp"
-              up={upColor}
-              down={downColor}
-              baseline={isBaseline}
-            />
-          </div>
-        </Tick>
-
-        <Tick p={headlineTick} className="card py-3 pr-3" title={headlineTitle}>
-          <div className="text-caption uppercase tracking-wide text-ink-soft">F1 (micro)</div>
-          <MetricValue value={metrics.micro.f1} defined={f1Defined} />
-          <div className="mt-0.5">
-            <Delta
-              now={f1Defined ? metrics.micro.f1 : null}
-              prev={
-                prevMetrics && prevPrecisionDefined && prevRecallDefined ? prevMetrics.micro.f1 : null
-              }
-              kind="pp"
-              up={upColor}
-              down={downColor}
-              baseline={isBaseline}
-            />
-          </div>
-        </Tick>
-
-        <Tick p="gold" className="card py-3 pr-3" title="Values in the reference set and corrected values">
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Reviewer annotations</div>
-          <div className="font-num text-display leading-tight">{metrics.goldSize}</div>
-          <div className="mt-0.5">
-            <Delta
-              now={metrics.goldSize}
-              prev={prevMetrics ? prevMetrics.goldSize : null}
-              kind="count"
-              up={upColor}
-              down={downColor}
-              baseline={isBaseline}
-            />
-          </div>
-        </Tick>
-
-        <Tick p="gold" className="card py-3 pr-3" title="Papers with at least one reviewer annotation">
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Papers covered</div>
-          <div className="font-num text-display leading-tight">{metrics.papersCovered}</div>
-          <div className="mt-0.5">
-            <Delta
-              now={metrics.papersCovered}
-              prev={prevMetrics ? prevMetrics.papersCovered : null}
-              kind="count"
-              up={upColor}
-              down={downColor}
-              baseline={isBaseline}
-            />
-          </div>
-        </Tick>
+      <div className="grid gap-3 grid-cols-5 mb-2">
+        {headline.map((h) => (
+          <Tick key={h.label} p="gold" className="card py-3 pr-3" title={h.title}>
+            <div className="text-caption uppercase tracking-wide text-ink-soft">{h.label}</div>
+            {h.value}
+          </Tick>
+        ))}
       </div>
 
       <p className="text-caption text-ink-soft mb-6 max-w-4xl">
-        <span className="font-num">tp {metrics.micro.tp}</span> ·{' '}
-        <span className="font-num">fp {metrics.micro.fp}</span> ·{' '}
-        <span className="font-num">fn {metrics.micro.fn}</span>. Each value mismatch,
-        incompatible unit or quote not found counts as one false positive and one false negative. All runs are
-        scored against the same reviewer annotations.
+        <span className="font-num">{metrics.micro.tp}</span> correct,{' '}
+        <span className="font-num">{metrics.micro.fp}</span> wrong,{' '}
+        <span className="font-num">{metrics.micro.fn}</span> missed. A value mismatch, an incompatible unit or a quote
+        not found counts as one wrong and one missed.
       </p>
 
-      {run.run === 'claude-1' && unscored.length > 0 && (
+      {unscored.length > 0 && (
         <div className="mb-6 max-w-4xl">
           <Callout
             kind="info"
             title={`${unscored.length} value${unscored.length === 1 ? '' : 's'} not scored`}
           >
-            No reviewer annotation is available for these values. Review them in Guild. A rejected value counts as a
-            false positive.
+            These values have no reviewer annotation. Decide them in the review queue. A rejected value counts as
+            wrong.
           </Callout>
         </div>
       )}
@@ -647,16 +528,12 @@ export default function Witness() {
         {sortedFields.length === 0 ? (
           <EmptyState
             title="No fields scored"
-            body={
-              metrics.goldSize === 0
-                ? 'Add reviewer annotations in Guild to calculate scores.'
-                : 'No results in this run match a reviewer annotation.'
-            }
+            body="No extracted value has a reviewer annotation."
           />
         ) : (
           <table className="w-full border-collapse" style={{ fontSize: 'var(--table-fs)' }}>
             <caption className="sr-only">
-              Precision, recall and F1 by ontology field for run {RUN_LABEL[run.run]}
+              Precision, recall and F1 by field
             </caption>
             <thead>
               <tr className="border-b border-line">
@@ -664,8 +541,8 @@ export default function Witness() {
                   [
                     ['field', 'Field', false],
                     ['nGold', 'Annotations', true],
-                    ['precision', 'P', true],
-                    ['recall', 'R', true],
+                    ['precision', 'Precision', true],
+                    ['recall', 'Recall', true],
                     ['f1', 'F1', true],
                     ['topFailure', 'Most common failure', false],
                   ] as [SortKey, string, boolean][]
@@ -732,7 +609,7 @@ export default function Witness() {
                           {f.tp + f.fp + f.fn === 0 ? 'not scored' : f.topFailure}
                         </span>
                       ) : (
-                        <span title={`tp ${f.tp} · fp ${f.fp} · fn ${f.fn}`}>{f.topFailure}</span>
+                        <span title={`${f.tp} correct, ${f.fp} wrong, ${f.fn} missed`}>{f.topFailure}</span>
                       )}
                     </td>
                   </tr>
@@ -746,57 +623,57 @@ export default function Witness() {
       {/* ── band 3: mismatch browser ─────────────────────────────────── */}
       <SectionTitle
         right={
-          <span className="text-caption text-ink-soft font-num">
-            {visibleMismatches.length} of {mismatches.length}
-          </span>
+          tag !== 'all' && (
+            <span className="text-caption text-ink-soft font-num">
+              {visibleMismatches.length} of {mismatches.length}
+            </span>
+          )
         }
       >
         Differences
       </SectionTitle>
 
-      <div className="flex flex-wrap items-center gap-1.5 mb-2">
-        <button
-          className={cx('chip', tag === 'all' && 'chip-active')}
-          onClick={() => setTag('all')}
-          aria-pressed={tag === 'all'}
-        >
-          All <span className="font-num">{mismatches.length}</span>
-        </button>
-        {Object.keys(OUTCOME_LABEL)
-          .filter((k) => (tagCounts.get(k) ?? 0) > 0)
-          .map((k) => (
-            <button
-              key={k}
-              className={cx('chip', tag === k && 'chip-active')}
-              onClick={() => setTag(k)}
-              aria-pressed={tag === k}
-              title={OUTCOME_EXPLAIN[k]}
-            >
-              {OUTCOME_LABEL[k]} <span className="font-num">{tagCounts.get(k)}</span>
-            </button>
-          ))}
-      </div>
+      {tagCounts.size > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5 mb-2">
+          <button
+            className={cx('chip', tag === 'all' && 'chip-active')}
+            onClick={() => setTag('all')}
+            aria-pressed={tag === 'all'}
+          >
+            All <span className="font-num">{mismatches.length}</span>
+          </button>
+          {Object.keys(OUTCOME_LABEL)
+            .filter((k) => (tagCounts.get(k) ?? 0) > 0)
+            .map((k) => (
+              <button
+                key={k}
+                className={cx('chip', tag === k && 'chip-active')}
+                onClick={() => setTag(k)}
+                aria-pressed={tag === k}
+                title={OUTCOME_EXPLAIN[k]}
+              >
+                {OUTCOME_LABEL[k]} <span className="font-num">{tagCounts.get(k)}</span>
+              </button>
+            ))}
+        </div>
+      )}
 
       <Card className="overflow-x-auto">
         {mismatches.length === 0 ? (
           <EmptyState
-            title={metrics.goldSize === 0 ? 'No scores yet' : 'No differences in this run'}
-            body={
-              metrics.goldSize === 0
-                ? 'Add reviewer annotations in Guild to calculate scores.'
-                : 'All scored annotations match, and no extracted values were rejected.'
-            }
+            title="No differences"
+            body="All scored annotations match, and no extracted values were rejected."
           />
         ) : visibleMismatches.length === 0 ? (
           <EmptyState
             title="No matching differences"
-            body={`No ${(OUTCOME_LABEL[tag] ?? tag).toLowerCase()} results in ${RUN_LABEL[run.run]}.`}
+            body={`No ${(OUTCOME_LABEL[tag] ?? tag).toLowerCase()} results.`}
             action={<Button onClick={() => setTag('all')}>Show all differences</Button>}
           />
         ) : (
           <table className="w-full border-collapse" style={{ fontSize: 'var(--table-fs)' }}>
             <caption className="sr-only">
-              False positives, false negatives and value mismatches in run {RUN_LABEL[run.run]}
+              Extracted values that differ from the reviewer annotations
             </caption>
             <thead>
               <tr className="border-b border-line">
@@ -816,7 +693,7 @@ export default function Witness() {
                   Failure
                 </th>
                 <th scope="col" className="px-3 py-2">
-                  <span className="sr-only">Open comparison</span>
+                  <span className="sr-only">Show source</span>
                 </th>
               </tr>
             </thead>
@@ -876,7 +753,7 @@ export default function Witness() {
                         setOpen(m);
                       }}
                     >
-                      Compare
+                      Show source
                     </button>
                   </td>
                 </tr>
@@ -886,32 +763,18 @@ export default function Witness() {
         )}
       </Card>
 
-      <p className="text-caption text-ink-soft mt-3 max-w-4xl">
-        Select Compare to see both values with their source text.
-      </p>
+      {metrics.goldSize > 0 && <ReferenceSet gold={gold} />}
 
       {/* ── comparison sheet ─────────────────────────────────────────── */}
       <Sheet
         open={open !== null}
         onClose={() => setOpen(null)}
         width={720}
-        title={
-          open ? (
-            <span className="flex items-baseline gap-2">
-              <span>{fieldName(open.field)}</span>
-              <span className="font-num text-caption text-ink-soft">
-                {open.recordId ?? open.paperId}
-              </span>
-            </span>
-          ) : (
-            'Comparison'
-          )
-        }
+        title={open ? fieldName(open.field) : 'Source'}
       >
         {open && (
           <ComparisonBody
             row={open}
-            runLabel={RUN_LABEL[run.run] ?? run.run}
             record={open.recordId ? recordById.get(open.recordId) : undefined}
             paperSectionText={(() => {
               if (!open.recordId) return null;
@@ -962,12 +825,10 @@ function SpanBlock({
 
 function ComparisonBody({
   row,
-  runLabel,
   record,
   paperSectionText,
 }: {
   row: MismatchRow;
-  runLabel: string;
   record?: ExtractionRecord;
   paperSectionText: { heading: string; text: string } | null;
 }) {
@@ -979,7 +840,7 @@ function ComparisonBody({
     row.gold && extracted && typeof row.gold.value === 'number'
       ? relativeGap({ value: row.gold.value, unit: row.gold.unit }, extracted)
       : null;
-  const showExtractedSpan = row.outcome === 'value_mismatch' || row.outcome === 'unit_error';
+  const showExtractedSpan = row.outcome === 'value_mismatch' || row.outcome === 'unit_error' || (row.outcome === 'spurious' && !!record);
 
   return (
     <div className="space-y-4">
@@ -994,7 +855,6 @@ function ComparisonBody({
         >
           {OUTCOME_LABEL[row.outcome]}
         </span>
-        <span className="chip font-num">{runLabel}</span>
         <CitationChip paperId={row.paperId} recordId={row.recordId} />
         {record && (
           <a
@@ -1013,7 +873,7 @@ function ComparisonBody({
         <div className="card p-3">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="text-caption uppercase tracking-wide text-ink-soft">Reviewer annotation</div>
-            <ProvenanceBadge p="gold" compact />
+            {row.gold && <ProvenanceBadge p={record ? provenanceOf(record) : 'gold'} compact />}
           </div>
           {row.gold ? (
             <>
@@ -1032,28 +892,32 @@ function ComparisonBody({
             </div>
           )}
 
-          <div className="text-caption uppercase tracking-wide text-ink-soft mt-3 mb-1">
-            Source text{paperSectionText ? ` · ${paperSectionText.heading}` : ''}
-          </div>
-          <SpanBlock
-            text={paperSectionText?.text ?? null}
-            quote={record?.quote ?? ''}
-            markClass="span-gold"
-            emptyNote={
-              record
-                ? 'The quote was not found in this paper\u2019s saved text.'
-                : 'No source text is available for this row.'
-            }
-          />
+          {row.gold && (
+            <>
+              <div className="text-caption uppercase tracking-wide text-ink-soft mt-3 mb-1">
+                Source text{paperSectionText ? ` · ${paperSectionText.heading}` : ''}
+              </div>
+              <SpanBlock
+                text={paperSectionText?.text ?? null}
+                quote={record?.quote ?? ''}
+                markClass="span-gold"
+                emptyNote={
+                  record
+                    ? 'The quote was not found in this paper\u2019s saved text.'
+                    : 'No source text is available for this row.'
+                }
+              />
+            </>
+          )}
         </div>
 
         {/* extraction side */}
         <div className="card p-3">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="text-caption uppercase tracking-wide text-ink-soft">
-              {runLabel} extraction
+              Extracted value
             </div>
-            <ProvenanceBadge p="assumed" compact />
+            <ProvenanceBadge p={row.outcome === 'spurious' ? 'rejected' : 'unverified'} compact />
           </div>
           {row.extracted ? (
             <>
@@ -1092,7 +956,7 @@ function ComparisonBody({
                 ? 'The quote returned by the run was not found in the document text and was not saved.'
                 : row.outcome === 'miss'
                   ? 'The run returned no value, so there is no source text.'
-                  : 'The source text for rejected values is not saved.'}
+                  : 'This value is no longer among the extracted values, so its source text is not shown.'}
             </div>
           )}
 

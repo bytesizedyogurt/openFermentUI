@@ -14,13 +14,23 @@ import { useStore } from '@/store';
 import { CeilingGap } from './figures';
 import { productOfBasis, productWords, yieldsOnSugar } from '@/lib/geneos';
 import { fmt } from '@/engine/units';
+import { stampsIn } from '@/lib/proforma';
 import { href } from '@/router';
 import { ProvenanceBadge, Tick } from './Provenance';
 
-function sourceWords(input: BasisInput): string {
-  const s = input.source;
-  const what = s.id ?? s.note ?? '';
-  return [s.kind, what, s.by ? `(${s.by})` : ''].filter(Boolean).join(' ');
+/** A source's kind in words, its note or the package it names, and who set it. */
+function sourceWords({ source: s }: BasisInput): string {
+  const kinds: Record<typeof s.kind, string> = {
+    record: 'record',
+    artifact: 'computed result',
+    model: 'library',
+    assumption: 'assumed',
+    'model-estimate': 'estimated',
+    deposition: 'bench reading',
+    convention: 'convention',
+  };
+  const what = s.kind === 'model' ? s.id : s.note && stampsIn(s.note.replace(/^estimated on /, 'on '));
+  return [kinds[s.kind], s.by && `by ${s.by}`].filter(Boolean).join(' ') + (what ? `: ${what}` : '');
 }
 
 /**
@@ -76,7 +86,7 @@ export function EvidenceCard({ evidence, reads }: { evidence: Evidence; /** The 
                 <span className="font-num text-ink">
                   {typeof i.value === 'number' ? fmt(i.value) : i.value} {i.unit}
                 </span>
-                <span className="text-ink-soft">{sourceWords(i)}</span>
+                <span className="text-ink-soft" title={i.source.id ?? undefined}>{sourceWords(i)}</span>
               </li>
             ))}
           </ul>
@@ -84,7 +94,7 @@ export function EvidenceCard({ evidence, reads }: { evidence: Evidence; /** The 
             className="mt-1 inline-flex items-center gap-1 text-caption text-ink-soft hover:text-accent"
             href={href(artifactPath(b.artifactId))}
           >
-            Artifact {b.artifactId} <ExternalLink size={10} aria-hidden />
+            Open computed result <ExternalLink size={10} aria-hidden />
           </a>
         </details>
         {evidence.figure === 'ceiling' && typeof evidence.value === 'number' && <InlineCeiling evidence={evidence} />}

@@ -14,9 +14,10 @@
 // The provenance tick is the one the rest of the app uses: a claim is evidence,
 // and evidence in this system is ticked.
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { AlertTriangle, Crosshair, ExternalLink, HelpCircle, Quote, SearchX } from 'lucide-react';
+import { AlertTriangle, Crosshair, ExternalLink, Quote, SearchX } from 'lucide-react';
 import type { ExtractionRecord, Paper } from '@/lib/review';
 import type { AnswerPlan, Claim, ClaimValue, CoverageMap, Evidence, ModuleRow, Passage, RunbookDraft, TurnContext } from '@/lib/postdoc';
+import { artifactPath } from '@/lib/artifacts';
 import { taggedPieces } from '@/lib/tags';
 import { PROJECTS } from '@/data/nav';
 import { useStore, provenanceOf } from '@/store';
@@ -24,9 +25,8 @@ import { askName } from '@/lib/askName';
 import { navigate, href } from '@/router';
 import { fmt } from '@/engine/units';
 import { ProvenanceBadge, Tick } from './Provenance';
-import { ComponentTag } from './ComponentTag';
 import { Callout, Card } from './ui';
-import { cachedShare, formatCost } from '@/lib/postdoc';
+import { formatCost, MODULE_LABEL } from '@/lib/postdoc';
 import { PassageQuote } from './PassageQuote';
 import { EvidenceCard } from './EvidenceCard';
 import { STOPPED_WORDS } from './PlanTrace';
@@ -137,11 +137,11 @@ function RecordValue({ record }: { record: ExtractionRecord }) {
         </span>
         <ProvenanceBadge p={prov} compact />
         <button
-          className="font-num text-caption text-ink-soft hover:text-accent inline-flex items-center gap-1"
+          className="text-caption text-ink-soft hover:text-accent inline-flex items-center gap-1"
           onClick={() => navigate(`/biorepo/paper/${record.paperId}?span=${record.id}`)}
-          title="Open the source passage"
+          title={record.id}
         >
-          {record.id} <ExternalLink size={10} aria-hidden />
+          Open passage <ExternalLink size={10} aria-hidden />
         </button>
       </div>
       <div className="text-caption text-ink-soft mt-0.5 line-clamp-2">
@@ -149,6 +149,26 @@ function RecordValue({ record }: { record: ExtractionRecord }) {
         {record.quote}
       </div>
     </Tick>
+  );
+}
+
+/** The way to a value's record, or to its saved result, whose id heads the evidence id (`<artifact id>:<output>`). A value on a card has both there. */
+function ValueSource({ value, carded }: { value: ClaimValue; carded: boolean }) {
+  const source = value.source ?? '';
+  const isRecord = value.quantity.origin?.kind === 'record';
+  const record = useStore((s) => (isRecord ? s.records.find((r) => r.id === source) : undefined));
+  const artifact = carded ? null : /^([0-9a-f]{16})(?::|$)/.exec(source)?.[1];
+  const to = record ? `/biorepo/paper/${record.paperId}?span=${record.id}` : artifact ? artifactPath(artifact) : null;
+  if (carded && !isRecord) return null;
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-x-2 text-caption text-ink-soft">
+      {isRecord ? 'from a record' : !to && 'computed'}
+      {to && (
+        <a className="inline-flex items-center gap-1 hover:text-accent" href={href(to)}>
+          {record ? 'Open passage' : 'Open computed result'} <ExternalLink size={10} aria-hidden />
+        </a>
+      )}
+    </span>
   );
 }
 
@@ -183,9 +203,7 @@ function ClaimValues({ values, carded }: { values: ClaimValue[]; /** The compute
                 </span>
               </span>
             ) : (
-              <span className="font-num text-caption text-ink-soft">
-                {o?.kind === 'record' ? 'record' : 'computed'} {v.source}
-              </span>
+              <ValueSource value={v} carded={!!v.source && carded.includes(v.source)} />
             )}
             </div>
             </OnSheet>
@@ -202,11 +220,11 @@ const SUPPORT_NOTE: Record<Claim['support'], string | null> = {
   unsupported: 'This claim reports that the project has no matching records.',
 };
 
-/** Where a module row lives in the app, when it has a page. */
-function rowHref(row: ModuleRow): string {
-  const at: Record<string, string> = {
+/** The page a module row is on; null for a row whose page no screen links to. */
+function rowHref(row: ModuleRow): string | null {
+  const at: Record<string, string | null> = {
     'runbooks/runbook': `/runbooks/${row.id}`,
-    'runbooks/protocol': `/runbooks/protocols/${row.id}`,
+    'runbooks/protocol': null,
     // A deposition's record, and a reading or a released value on it.
     'runbooks/deposition': depositionPath(row.id),
     'fermos/deposition': depositionPath(row.id),
@@ -215,34 +233,45 @@ function rowHref(row: ModuleRow): string {
     'geneos/host': `/geneos/hosts/${row.id}`,
     'geneos/model': '/geneos/model',
     'proforma/scenario': `/proforma/scenario/${row.id}`,
-    'primer/lesson': `/primer/${row.id}`,
+    'primer/lesson': null,
+    'guild/person': null,
+    'guild/check': null,
     'intake/source': `/biorepo/paper/${row.id}`,
     'biorepo/artifact': '/biorepo/artifacts',
     'biorepo/witness-run': '/biorepo/witness',
     'home/review': '/guild',
-    'home/check': '/guild/checks',
+    'home/check': null,
   };
-  return at[`${row.module}/${row.kind}`] ?? (row.module === 'home' ? PROJECTS : `/${row.module}`);
+  const to = at[`${row.module}/${row.kind}`];
+  return to === undefined ? (row.module === 'home' ? PROJECTS : `/${row.module}`) : to;
 }
 
-/** The module rows a claim depends on, each with the state the service computed. */
+/** The rows of the project's tools a claim depends on, each with the state the service computed. */
 function ModuleRowChips({ refs, rows }: { refs: string[]; rows: Map<string, ModuleRow> }) {
   const cited = refs.map((r) => rows.get(r)).filter((r): r is ModuleRow => Boolean(r));
   if (cited.length === 0) return null;
   return (
     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1" data-testid="claim-module-rows">
-      {cited.map((row) => (
-        <a
-          key={row.ref}
-          href={href(rowHref(row))}
-          className="text-caption text-ink-soft hover:text-accent inline-flex items-baseline gap-1"
-          title={`${row.ref} · ${row.status}`}
-        >
-          <span className="font-num">{row.module}</span>
-          <span className="truncate max-w-[28ch]">{row.label}</span>
-          <span className="opacity-70">· {row.state}</span>
-        </a>
-      ))}
+      {cited.map((row) => {
+        const to = rowHref(row);
+        const words = (
+          <>
+            <span>{MODULE_LABEL[row.module]}</span>
+            <span className="truncate max-w-[28ch]">{row.label}</span>
+            <span className="opacity-70">· {row.state}</span>
+          </>
+        );
+        const look = 'text-caption text-ink-soft inline-flex items-baseline gap-1';
+        return to ? (
+          <a key={row.ref} href={href(to)} className={`${look} hover:text-accent`} title={row.status}>
+            {words}
+          </a>
+        ) : (
+          <span key={row.ref} className={look} title={row.status}>
+            {words}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -349,8 +378,8 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
       <div className="text-caption uppercase tracking-wide text-ink-soft">Runbook draft</div>
       <div className="font-serif text-section-title font-semibold">{draft.title}</div>
       <p className="text-caption text-ink-soft mb-2">
-        Postdoc chose what to predict and measure. The service calculated every value and interval from the artifact or
-        records listed with each prediction. Creating the runbook opens an unlocked draft for you to review and lock.
+        Postdoc chose what to predict and measure. The service calculated every value and interval from the computed
+        result or records listed with each prediction. Creating the runbook opens an unlocked draft for you to review and lock.
       </p>
       <ul className="space-y-1 text-body">
         {draft.predictions.map((p) => (
@@ -419,29 +448,16 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
   const passages = new Map((plan.passages ?? []).map((p) => [p.id, p]));
   const evidence = new Map((plan.evidence ?? []).map((e) => [e.id, e]));
   const rows = new Map((plan.rows ?? []).map((r) => [r.ref, r]));
-  const toolCalls = (plan.trace ?? []).filter((t) => t.kind === 'tool').length;
   // The loop answered only when its last step is a saved plan; a question no model answered, or an
   // answer that was not a plan, says so.
   const last = plan.trace?.[plan.trace.length - 1];
   const answered = last?.kind === 'final' && last.ok;
   const foot = (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
-      <ComponentTag
-        component="Postdoc"
-        action={
-          last?.kind === 'final' && !last.ok
-            ? 'no answer'
-            : plan.declined
-              ? 'declined'
-              : `${plan.claims.length} claim${plan.claims.length === 1 ? '' : 's'}`
-        }
-      />
-      {/* Cost is quiet but present: a person who spends the budget sees each question's price. The
-          models, the tokens with their cached share, and why the loop stopped sit alongside it. */}
+      {/* The models that answered, the price against the day's budget, and the limit that stopped the loop where one did. */}
       <span
         className="font-num text-caption text-ink-soft inline-flex flex-wrap items-center gap-x-1 gap-y-0.5"
         data-testid="plan-footer"
-        title={`${plan.usage.inputTokens} in / ${plan.usage.outputTokens} out`}
       >
         {plan.usage.models && plan.usage.models.length > 0 && (
           <>
@@ -449,27 +465,11 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
             <span className="opacity-45">·</span>
           </>
         )}
-        {plan.usage.inputTokens.toLocaleString()} tokens in / {plan.usage.outputTokens.toLocaleString()} out
-        {/* How much of the prompt the cache served. */}
-        {cachedShare(plan.usage) !== null && (
-          <>
-            <span className="opacity-45">·</span>
-            <span
-              title={`${(plan.usage.cacheReadTokens ?? 0).toLocaleString()} prompt tokens read from the cache, ${(plan.usage.cacheWriteTokens ?? 0).toLocaleString()} written to it`}
-            >
-              {cachedShare(plan.usage)}% of the prompt cached
-            </span>
-          </>
-        )}
-        <span className="opacity-45">·</span>
         {formatCost(plan.usage.costUsd)}
-        {plan.trace && plan.trace.length > 0 && (
+        {plan.trace && plan.trace.length > 0 && (!answered || (plan.stopped ?? 'done') !== 'done') && (
           <>
             <span className="opacity-45">·</span>
-            <span className="font-sans">
-              {toolCalls} tool {toolCalls === 1 ? 'call' : 'calls'};{' '}
-              {answered ? STOPPED_WORDS[plan.stopped ?? 'done'] : 'no answer came back'}
-            </span>
+            <span className="font-sans">{answered ? STOPPED_WORDS[plan.stopped ?? 'done'] : 'no answer came back'}</span>
           </>
         )}
       </span>
@@ -547,16 +547,17 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
             <AlertTriangle size={14} className="text-signal-warn shrink-0" aria-hidden />
             <span className="font-medium text-ink">
               <span className="font-num">{plan.rejected}</span>{' '}
-              {plan.rejected === 1 ? 'claim was' : 'claims were'} dropped by the validator
+              {plan.rejected === 1 ? 'claim was' : 'claims were'} removed
             </span>
           </div>
           <p className="text-body text-ink-soft">
-            Claims that fail validation are removed. Numbers are shown only as values linked to a source.
+            {plan.rejected === 1 ? 'It' : 'They'} failed the checks on an answer. Numbers are shown only as values linked to a source.
           </p>
           <ul className="mt-1.5 space-y-0.5">
             {plan.rejectionReasons.map((reason) => (
-              <li key={reason} className="font-num text-caption text-ink-soft">
-                {reason}
+              // The service puts the removed claim's id before the reason.
+              <li key={reason} className="text-caption text-ink-soft">
+                {reason.replace(/^c\d+: /, '')}
               </li>
             ))}
           </ul>
@@ -588,16 +589,17 @@ const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 const inWords = (n: number) => WORDS[n] ?? String(n);
 
 /**
- * Which modules the coverage pass searched and where it found what the question names, with the
- * modules read only in part.
+ * How many tools the coverage pass searched and where it found what the question names, with the
+ * tools read only in part.
  */
 function CoverageFooter({ coverage }: { coverage: CoverageMap }) {
   const found = coverage.modules.filter((m) => m.count > 0);
   const partial = coverage.modules.filter((m) => m.partial);
   return (
     <span className="text-caption text-ink-soft" data-testid="plan-coverage">
-      Searched {inWords(coverage.searched)} module{coverage.searched === 1 ? '' : 's'}, found it in {coverage.found ? inWords(coverage.found) : 'none'}
-      {found.length > 0 && <>: {found.map((m) => `${m.label} (${m.count})`).join(', ')}</>}
+      Searched {inWords(coverage.searched)} tool{coverage.searched === 1 ? '' : 's'} for what the question names: found in{' '}
+      {coverage.found ? inWords(coverage.found) : 'none'}
+      {found.length > 0 && <>, {found.map((m) => `${m.label} (${m.count})`).join(', ')}</>}
       {partial.length > 0 && (
         <span title={partial.map((m) => `${m.label}: ${m.partial}`).join('\n')}>
           {' '}
@@ -609,7 +611,7 @@ function CoverageFooter({ coverage }: { coverage: CoverageMap }) {
 }
 
 /** A question the service took and could not answer. Says exactly what to do. */
-export function PostdocDownNotice({ message, remedy }: { message: string; remedy: string }) {
+export function PostdocDownNotice({ message, remedy, children }: { message: string; remedy: string; children?: ReactNode }) {
   // A remedy writes a command between backticks; show it as one.
   const parts = remedy.split('`');
   return (
@@ -625,12 +627,7 @@ export function PostdocDownNotice({ message, remedy }: { message: string; remedy
           ),
         )}
       </p>
-      <p className="text-ink-soft mt-1.5 inline-flex items-start gap-1.5">
-        <HelpCircle size={13} className="shrink-0 mt-0.5" aria-hidden />
-        <span>
-          openFerment does not substitute another answer when the service fails.
-        </span>
-      </p>
+      {children}
     </Callout>
   );
 }

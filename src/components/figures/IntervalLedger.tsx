@@ -43,15 +43,22 @@ export function toTable(props: IntervalLedgerProps): FigureTable {
       r.prediction.unit,
       r.lockedAt ? r.lockedAt.slice(0, 10) : 'not locked',
       r.observed ? fmt(r.observed.value) : '',
-      r.held === null ? 'untested' : r.held ? 'held' : 'missed',
+      r.held === null ? 'untested' : r.held ? 'met' : 'not met',
     ]),
   };
 }
 
+/** What each kind of prediction is drawn as. The figure says it of the kinds it draws. */
+const DRAWN: Record<ReturnType<typeof kindOf>, string> = {
+  point: `A circle is the predicted value, with a line for its ±${CONFIRM_BAND_PCT} % band.`,
+  interval: 'An outlined bar is a predicted range.',
+  bound: 'A vertical line is a predicted maximum, with the allowed side shaded.',
+};
+
 const W = 640;
 const ROW = 46;
 const L = 200;
-const R = 90;
+const R = 110;
 
 function extent(r: IntervalLedgerRow): [number, number] {
   const p = r.prediction;
@@ -69,16 +76,21 @@ function extent(r: IntervalLedgerRow): [number, number] {
 
 export function IntervalLedger(props: IntervalLedgerProps) {
   const H = props.rows.length * ROW + 8;
+  const kinds = new Set(props.rows.map((r) => kindOf(r.prediction)));
+  const drawn = [
+    ...(Object.keys(DRAWN) as (keyof typeof DRAWN)[]).filter((k) => kinds.has(k)).map((k) => DRAWN[k]),
+    ...(props.rows.some((r) => r.observed) ? ['A filled diamond is the measured value.'] : []),
+  ].join(' ');
   return (
     <FigureFrame
       title={props.title}
-      drawn="Locked predictions are outlined. An interval is a bar, a single value has a ±10 % band, and a limit is a line with the allowed side shaded. A measured value is a filled diamond. A check mark means the prediction was met and a cross means it was missed."
-      axes={['each row has its own axis, in the prediction’s unit']}
+      drawn={drawn}
+      axes={props.rows.length > 1 ? ['Each row has its own axis.'] : undefined}
       table={toTable(props)}
       csvName={props.csvName ?? 'prediction-ledger'}
       empty={props.rows.length ? null : props.empty ?? { what: 'no predictions.', where: 'A runbook’s predictions appear here once they are written.' }}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="interval-ledger">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="interval-ledger">
         {props.rows.map((r, i) => {
           const [lo, hi] = extent(r);
           const x = (v: number) => L + ((v - lo) / (hi - lo)) * (W - L - R);
@@ -91,8 +103,7 @@ export function IntervalLedger(props: IntervalLedgerProps) {
                 {r.label}
               </text>
               <text x={L - 8} y={y + 10} fontSize={9} textAnchor="end" fill="currentColor" opacity={0.65}>
-                {p.unit}
-                {r.lockedAt ? ` · locked ${r.lockedAt.slice(0, 10)}` : ' · not locked'}
+                {`${predictedWords(p).replace(` within ${CONFIRM_BAND_PCT} %`, '')} ${p.unit}`}
               </text>
               <line x1={L} x2={W - R} y1={y + 12} y2={y + 12} stroke="currentColor" strokeOpacity={0.2} />
               {k === 'interval' && p.interval && (
@@ -116,6 +127,11 @@ export function IntervalLedger(props: IntervalLedgerProps) {
               <text x={W - R + 10} y={y + 4} fontSize={11} fill="currentColor">
                 {r.held === null ? 'untested' : r.held ? '✓ met' : '✗ not met'}
               </text>
+              {r.observed && (
+                <text x={W - R + 10} y={y + 17} fontSize={9} fill="currentColor" opacity={0.65}>
+                  measured {fmt(r.observed.value)}
+                </text>
+              )}
             </g>
           );
         })}

@@ -6,7 +6,7 @@
 // lib/literature.ts's.
 //
 // SAME DISCIPLINE AS lib/postdoc.ts. When the service is unreachable this says
-// so and names the command that starts it (`IntakeDown`).
+// so and says what to do (`IntakeDown`).
 //
 // The answers read here are the service's own shapes, generated from its
 // models into src/api/types.gen.ts (ADR-007): the extraction's answer and the
@@ -14,7 +14,7 @@
 // and reads is named in lib/review.ts.
 import type { components } from '@/api/types.gen';
 import type { DecisionCheck, Overlay, OverlayPaper, ReviewDecision } from './review';
-import { START_COMMAND, postdocHealth } from './postdoc';
+import { START_AGAIN, postdocHealth } from './postdoc';
 import { apiFetch } from './project';
 import { detailWords } from './http';
 
@@ -55,7 +55,7 @@ export class IntakeDown extends Error {
   constructor(
     message: string,
     /** How to fix it, when there is a fix the reader can carry out. */
-    readonly remedy: string = `Start it with ${START_COMMAND} from the repository root.`,
+    readonly remedy: string = START_AGAIN,
   ) {
     super(message);
     this.name = 'IntakeDown';
@@ -75,7 +75,7 @@ export async function explain(response: Response, signal?: AbortSignal): Promise
     try {
       await postdocHealth(signal);
     } catch {
-      throw new IntakeDown('The Intake service is not running.');
+      throw new IntakeDown('The service is not running.');
     }
   }
   let detail = '';
@@ -85,7 +85,7 @@ export async function explain(response: Response, signal?: AbortSignal): Promise
     /* not JSON — the status is the message */
   }
   throw new IntakeDown(
-    `The Intake service returned error ${response.status}${detail ? `: ${detail}` : ''}.`,
+    `The service returned error ${response.status}${detail ? `: ${detail}` : ''}.`,
     'Check the service log for details.',
   );
 }
@@ -123,7 +123,7 @@ export async function postDecision(decision: ReviewDecision, signal?: AbortSigna
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The Intake service is not running.');
+    throw new IntakeDown('The service is not running.');
   }
   if (response.status === 422) {
     let detail = '';
@@ -158,7 +158,7 @@ export async function checkDecision(decision: ReviewDecision, signal?: AbortSign
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The Intake service is not running.');
+    throw new IntakeDown('The service is not running.');
   }
   if (!response.ok) await explain(response, signal);
   return (await response.json()) as DecisionCheck;
@@ -182,7 +182,7 @@ export async function extractPaper(
     );
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The Intake service is not running.');
+    throw new IntakeDown('The service is not running.');
   }
   if (!response.ok) await explain(response, opts.signal);
   return (await response.json()) as ExtractResponse;

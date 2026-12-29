@@ -17,14 +17,10 @@ import { Inbox } from 'lucide-react';
 import { useStore, reviewerName } from '@/store';
 import { askName } from '@/lib/askName';
 import { navigate } from '@/router';
+import { MODULE_LABEL } from '@/lib/postdoc';
 import { carryOut, dismiss, listProposals, needsActing, shownProposals, type Proposal } from '@/lib/proposals';
 import { useGuild } from './GuildBits';
 import { Button, Card } from './ui';
-
-const MODULE_LABEL: Record<string, string> = {
-  runbooks: 'Runbooks', geneos: 'geneOS', fermos: 'fermOS', pureos: 'pureOS',
-  proforma: 'Proforma', biorepo: 'BioRepo', guild: 'Guild', primer: 'Primer', intake: 'Intake', home: 'Open items',
-};
 
 export function ProposalsCard() {
   const serviceUp = useStore((s) => s.serviceUp);

@@ -159,7 +159,7 @@ example = "openferment_engine_example.engine:ENGINE"
   `examples/`: a package placed there is picked up as it is.
 - **Every thing of an engine under `examples/engines/` runs on its own defaults, with no value
   set, so every parameter of every thing has a default.** The walk (step 9) runs the first thing
-  of each such engine from All runs, the engine chosen on the run card there, and reads the
+  of each such engine from Proforma, the engine chosen on the run card there, and reads the
   run's provenance, outputs and diagnostics on its page. Step 10 conforms every engine the service
   lists, an engine of `examples/` with no `--inputs` and no `--project`: checks 3, 4 and 5 run its
   first thing at its defaults, and check 8 runs a second thing or configuration at its defaults,
@@ -221,9 +221,9 @@ object, which runs in the service's process.
 - `configurations`: the configurations it runs in, each name 1 to 80 characters, or `[]` when it
   takes none. `defaultConfiguration` is one of them, or null.
 - `configurationTitles`, optional: the words a person reads for a configuration, by its name, each
-  title 1 to 200 characters; left out or null, it reads `{}`. The run card of All runs shows a
-  configuration by its title alongside its name, on its chooser and on the line for the run it
-  made, and by its name where the engine gives none. A title is words only: a run, its basis, its
+  title 1 to 200 characters; left out or null, it reads `{}`. Proforma's Run a plant card
+  shows a configuration by its title, on its chooser and on the line for the run it made, with its
+  name added on the chooser where two share a title, and by its name where the engine gives none. A title is words only: a run, its basis, its
   id and its replay name the configuration by its name, so a title the engine changes moves no
   run. A key outside `configurations`, or a title of spaces only, breaks the contract
   (`EngineBroken`), as a `defaultConfiguration` outside them does. The kinetics engine titles each
@@ -534,7 +534,7 @@ from that artifact and asks `sff_export` for the file again.
   When the version string moved since the run was kept, the first of its `differences` is `toolVersion`, the
   version it was saved at alongside the one it ran at; the nightly checks (`nightly_checks.py`) report such
   a run as stale and replay it no further.
-- **`GET /api/runs?engine=<name>`** lists one engine's runs; All runs shows the engine of
+- **`GET /api/runs?engine=<name>`** lists one engine's runs; All runs shows the tool of
   every run and filters by it, and a run's page shows each output with its origin.
 - **Tools.** `engine_plants`, `engine_parameters`, `engine_run` and `engine_report` take `engine` (default
   `biosteam`), so Postdoc and any MCP client list, read and report every engine's things and runs the same

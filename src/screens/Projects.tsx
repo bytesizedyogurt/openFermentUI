@@ -24,7 +24,7 @@ export default function Projects() {
             projects.length > 0 && (
               <ul className="space-y-2" aria-label="Projects">
                 {projects.map((p) => (
-                  <li key={p.id} className={cx('card px-4 py-3 flex items-center gap-4', p.id === projectId && 'border-accent')} data-testid="project-row">
+                  <li key={p.id} className={cx('card px-4 py-3 flex items-center gap-4', p.id === projectId && '!border-accent')} aria-current={p.id === projectId || undefined} data-testid="project-row">
                     <div className="min-w-0 flex-1">
                       <div className="text-[15px] leading-[20px] font-semibold truncate" title={p.name}>
                         {p.name}

@@ -1,63 +1,28 @@
-// fermOS — the reactor.
+// fermOS: what a vessel does over time. Its five views share one header.
 //
-//     fermOS answers: what DOES a real vessel achieve over time?
+// Fits (the default) sends a bench run's series to the service, which fits a growth rate and a kinetic model: the
+// closed-form logistic (`logistic_v0`: logistic growth, Luedeking–Piret production, the substrate balance) or
+// kinetics.py's batch family (`batch_v1`), chosen beside the run. Each fit is saved as an artifact with the deposition as
+// its source. Forecast draws a band from one fit's covariance, Simulate integrates a model family from its parameters,
+// and Vessel is the vessel BioSTEAM sizes for a saved simulation.
 //
-// WHAT IT HOLDS NOW. Fits of deposited runs, forecasts from those fits,
-// simulations of a model family, and the vessel a simulation needs. A
-// deposition whose readings carry sample times becomes time series; the service
-// fits a growth rate and a kinetic model to them — the closed-form logistic
-// (`logistic_v0`: logistic growth, Luedeking–Piret production, the substrate
-// balance), or kinetics.py's batch family (`batch_v1`), chosen on the Fits tab
-// — and keeps each fit as an artifact with the deposition as its source; a
-// forecast is a band drawn from one fit's covariance. Simulate
-// (FermOSSimulate.tsx) integrates a model family (batch, fed-batch, chemostat;
-// light as a socket that refuses) from its parameters. Vessel
-// (FermOSVessel.tsx) is the vessel BioSTEAM sizes for a saved simulation, with
-// the oxygen balance, so transport and scale are live. Fits is the default
-// view; Simulate, Vessel and Forecast sit alongside it, in the order a run is
-// made. Control is not built, and the shelf below says so.
+// A FIT TAKES ONLY MEASUREMENTS: the screen sends a deposition's own series and nothing else, because kinetic
+// parameters fitted to a run belong to that run in that vessel. A simulation may take its parameters from records, a
+// fit, a saved simulation, a person or a stated convention, each labelled with its source.
 //
-// THE RULE, AS OF-BLD-020 D1 AMENDS IT. A FIT takes only measurements: the
-// screen sends a deposition's own series and nothing else, because kinetic
-// parameters fitted to a run belong to that run in that vessel, and a fit has
-// no number from a paper. The service cannot see the browser's depositions, so
-// it takes the readings as sent, and each fit's basis says so. A SIMULATION may
-// take its parameters from records through the aggregate gate, from a fit or
-// forecast, from a saved simulation, from a named person's assumption, or from
-// a stated convention, each labelled with its source in the parameter panel and
-// in the artifact's basis; its provenance is basis_provenance over all of them,
-// so a simulation from unverified records shows as unverified and one with any
-// typed value as assumed. A simulation never pretends to be a measurement: its
-// curves are computed lines, and its card says what it was built from. With no
-// deposition to fit, the Fits tab names the readings to deposit and where (the
-// invented sample run left the screen).
-//
-// PROPERTIES OF A BROTH. Below the fits, a person picks an ethanol titre
-// record, and thermosteam (BioSTEAM's property engine, in the Proforma worker)
-// gives the density, heat capacity and boiling point of water and ethanol at
-// that titre (the preset `beer-at-titre-of`). A titre is a measured value, not
-// a kinetic parameter: it enters no fit and no forecast, and the card names the
-// record it read, the library's version and the artifact the answer is saved
-// as. With no titre record on file the card says what would fill it.
-//
-// RESERVED SEGMENTS. `simulate`, `vessel` and `forecast` are views under
-// /fermos (nav.ts); Simulate's "Design the vessel" links
-// to `/fermos/vessel?simulation=`, which FermOSVessel reads as its source.
-//
-// This screen may be extended. Keep this header's reasoning with it.
+// BROTH PROPERTIES. A person picks an ethanol titre record, and thermosteam (BioSTEAM's property engine, in the
+// Proforma worker) gives the properties of water and ethanol at that titre (the preset `beer-at-titre-of`). A titre
+// is a measured value: it enters no fit and no forecast.
 import { useEffect, useMemo, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { useStore } from '@/store';
 import { href, navigate, useRoute } from '@/router';
-import { Callout, EmptyState, PageHeader, SectionTitle } from '@/components/ui';
+import { Callout, EmptyState, PageHeader } from '@/components/ui';
 import { PropertiesPanel } from '@/components/PropertiesPanel';
 import { BEER, TITRE_FIELD } from '@/lib/thermo';
-import { ComponentTag } from '@/components/ComponentTag';
-import { SubsystemShelf } from '@/components/ReferenceView';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { TrajectoryBand } from '@/components/figures';
 import { FERMOS_TABS } from '@/data/tabs';
-import { stubsFor } from '@/data/subsystems';
 import { fmt } from '@/engine/units';
 import { shortTitle } from '@/lib/cite';
 import { plainNote } from '@/lib/proforma';
@@ -69,9 +34,11 @@ import {
   LOGISTIC,
   fermosFit,
   fitFigureSeries,
+  fitParamWords,
   fitSeriesOf,
   isFitFamily,
   qualifies,
+  runWords,
   simulateFromFitPath,
   type FermosFitResponse,
   type FermosSeries,
@@ -120,17 +87,19 @@ function ParamTable({ params }: { params: FitParam[] }) {
       <tbody>
         {params.map((p) => (
           <tr key={p.name} className="border-t border-line/60">
-            <td className="py-1 pr-2 font-num">{p.name}</td>
+            <td className="py-1 pr-2">
+              {fitParamWords(p.name)[0]} <span className="font-num text-ink-soft">{fitParamWords(p.name)[1]}</span>
+            </td>
             <td className="py-1 pr-2 font-num">{fmt(p.value, 4)}</td>
             <td className="py-1 pr-2 font-num">
               {fmt(p.low, 4)} to {fmt(p.high, 4)}
               {untrusted(p) && <span className="block font-sans text-caption text-signal-warn">interval is unreliable</span>}
             </td>
-            <td className="py-1 pr-2 font-num text-caption">{p.unit}</td>
+            <td className="py-1 pr-2 font-num text-caption">{p.unit.replace('h-1', 'h⁻¹')}</td>
             <td className="py-1 text-caption" data-testid="fit-param-why" data-key={p.name} data-why={(p.unidentifiedBy ?? []).join(',')}>
               {p.identified === true && 'identified'}
               {p.identified === false && <span className="text-signal-warn">not identified: {unidentifiedWords(p)}</span>}
-              {p.indistinguishableFromZero === true && <span className="text-ink-soft">not distinguishable from zero with this data</span>}
+              {p.identified !== false && p.indistinguishableFromZero === true && <span className="text-ink-soft">not distinguishable from zero with this data</span>}
             </td>
           </tr>
         ))}
@@ -144,15 +113,17 @@ function Fits() {
   const runbooks = useStore((s) => s.runbooks);
   const keepFit = useStore((s) => s.keepFermosFit);
   const route = useRoute();
-  // The runs Runbooks → Depositions shows whose readings can be fitted.
+  // The runs in Depositions whose readings can be fitted.
   const qualifying = useMemo(
     () => depositions.filter((d) => qualifies(d, runbooks.find((r) => r.id === d.runbookId))),
     [depositions, runbooks],
   );
   const options = qualifying.map((d) => d.id);
-  const chosen = route.query.get('run') ?? options[0] ?? null;
+  // Only a run with a biomass series is sent: the service saves every fit it is asked for, an empty one too.
+  const named = route.query.get('run');
+  const chosen = named && options.includes(named) ? named : (options[0] ?? null);
   // The family fitted: the closed-form logistic by default, or the batch
-  // family; Simulate's "Fit this family" names it.
+  // family; Simulate's "Fit this model to a bench run" names it.
   const asked = route.query.get('family');
   const family = isFitFamily(asked) ? asked : LOGISTIC;
   const goTo = (run: string | null, fam: string) => {
@@ -166,6 +137,7 @@ function Fits() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const nameOf = (id: string) => runWords(id, depositions, runbooks);
   const seriesFor = (id: string): FermosSeries[] => {
     const d = depositions.find((x) => x.id === id);
     const rb = runbooks.find((r) => r.id === d?.runbookId);
@@ -192,10 +164,12 @@ function Fits() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosen, depositions, family]);
 
+  const logistic = (result?.kinetic?.model ?? LOGISTIC) === LOGISTIC;
+
   return (
     <div className="space-y-4" data-testid="fermos-fits">
-      <div className="flex flex-wrap items-end gap-3">
-        {options.length > 0 && (
+      {options.length > 0 && (
+        <div className="flex flex-wrap items-end gap-3">
           <label className="text-caption text-ink-soft">
             <span className="block mb-0.5">Run</span>
             <select
@@ -206,24 +180,24 @@ function Fits() {
             >
               {options.map((id) => (
                 <option key={id} value={id}>
-                  {id}
+                  {nameOf(id)}
                 </option>
               ))}
             </select>
           </label>
-        )}
-        <label className="text-caption text-ink-soft">
-          <span className="block mb-0.5">Model fitted</span>
-          <select className="input" aria-label="Model fitted" value={family} onChange={(e) => goTo(chosen, e.target.value)} data-testid="fit-family">
-            {FIT_FAMILIES.map((f) => (
-              <option key={f} value={f}>
-                {f}: {FIT_FAMILY_WORDS[f]}
-              </option>
-            ))}
-          </select>
-        </label>
-        {busy && <span className="text-caption text-ink-soft">Fitting…</span>}
-      </div>
+          <label className="text-caption text-ink-soft">
+            <span className="block mb-0.5">Model fitted</span>
+            <select className="input" aria-label="Model fitted" value={family} onChange={(e) => goTo(chosen, e.target.value)} data-testid="fit-family">
+              {FIT_FAMILIES.map((f) => (
+                <option key={f} value={f}>
+                  {FIT_FAMILY_WORDS[f]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {busy && <span className="text-caption text-ink-soft">Fitting…</span>}
+        </div>
+      )}
 
       {options.length === 0 && (
         <div data-testid="fermos-empty">
@@ -232,9 +206,9 @@ function Fits() {
             title="No bench runs yet"
             body={
               <>
-                To fit a model, record a bench run in{' '}
+                A fit takes measurements only. Record a bench run in{' '}
                 <a href={href('/runbooks/depositions')} className="text-accent hover:underline">
-                  Runbooks → Depositions
+                  Depositions
                 </a>
                 . Record biomass at four or more sample times. To fit production and uptake, also record product and
                 substrate at the same times. In the deposition&rsquo;s Time series panel, enter the time of each
@@ -247,27 +221,27 @@ function Fits() {
 
       {problem && <Callout kind="warn">{problem}</Callout>}
 
-      {result && chosen && result.kinetic?.model && result.kinetic.model !== LOGISTIC && (
+      {result && chosen && !logistic && result.kinetic?.model && (
         <p className="text-caption text-ink-soft" data-testid="fit-family-note">
-          No curve is shown for a {result.kinetic.model} fit because it has no closed-form solution. Its parameters are below. To see a curve, use{' '}
+          No curve is shown for this model because it has no closed-form solution. To see a curve, use{' '}
           {result.kineticArtifactId ? (
             <a className="text-accent hover:underline" href={href(simulateFromFitPath(result.kinetic.model, result.kineticArtifactId))}>
               Simulate from this fit
             </a>
           ) : (
-            'fermOS → Simulate'
+            'Simulate'
           )}
           .
-          {(result.kinetic.notes ?? []).length > 0 && ` ${(result.kinetic.notes ?? []).map(plainNote).join(' ')}`}
         </p>
       )}
       {result && chosen && (
         <>
           <TrajectoryBand
-            title={`${chosen}: measurements and fitted curve`}
+            title={`${nameOf(chosen)}: measurements${logistic ? ' and fitted curve' : ''}`}
             series={fitFigureSeries(seriesFor(chosen), result.kinetic)}
             readingProvenance="measured"
-            notes={result.notes?.map(plainNote)}
+            // The service sends the logistic model's notes with every fit; the one on Xmax describes that model alone.
+            notes={result.notes?.filter((n) => logistic || !n.includes('Xmax')).map(plainNote)}
             csvName={`fit-${chosen}`}
           />
           <section aria-label="Growth rate" className="text-body" data-testid="growth-fit">
@@ -295,13 +269,9 @@ function Fits() {
           <p className="text-caption text-ink-soft">
             {Math.round(result.confirmedShare * 100)} % of the readings were confirmed by a person.{' '}
             {result.kineticArtifactId && (
-              <>
-                Saved as{' '}
-                <a className="font-num hover:text-accent" href={href(`/biorepo/artifacts/${result.kineticArtifactId}`)}>
-                  {result.kineticArtifactId}
-                </a>
-                , computed from the deposition.
-              </>
+              <a className="text-accent hover:underline" href={href(`/biorepo/artifacts/${result.kineticArtifactId}`)}>
+                Saved
+              </a>
             )}
           </p>
         </>
@@ -320,35 +290,31 @@ function BrothProperties() {
   );
   const [picked, setPicked] = useState('');
   const chosen = titres.find((r) => r.id === picked) ?? null;
+  /** A titre record as a choice names it: its value and the paper it came from. */
+  const titreWords = (r: (typeof titres)[number]) =>
+    `${fmt(r.value)} ${r.unit}, ${shortTitle(papers.find((p) => p.id === r.paperId)?.title ?? r.paperId, 60)}`;
   return (
-    <section className="mt-6" aria-labelledby="broth-properties-title" data-testid="broth-properties">
-      <SectionTitle
-        right={
-          titres.length > 0 && (
-            <label className="text-caption text-ink-soft flex items-center gap-1.5">
-              Titre record
-              <select className="input" aria-label="Titre record" value={picked} onChange={(e) => setPicked(e.target.value)}>
-                <option value="">select one</option>
-                {titres.map((r) => (
-                  <option key={r.id} value={r.id} title={r.id}>
-                    {fmt(r.value)} {r.unit} · {shortTitle(papers.find((p) => p.id === r.paperId)?.title ?? r.paperId, 40)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )
-        }
-      >
-        <span id="broth-properties-title">Broth properties</span>
-      </SectionTitle>
-      <p className="text-caption text-ink-soft mb-2">
-        thermosteam, BioSTEAM&rsquo;s property engine, calculates density, heat capacity, viscosity, and bubble and
-        dew points for a mixture of water and ethanol at a reported titre. The calculation excludes cells, residual
-        sugar and dissolved carbon dioxide.
+    <section className="space-y-4" aria-label="Broth properties" data-testid="broth-properties">
+      <p className="text-body text-ink-soft max-w-3xl">
+        Density, heat capacity, viscosity, bubble point and dew point of water and ethanol at a reported titre,
+        calculated with thermosteam. Cells, residual sugar and dissolved carbon dioxide are left out.
       </p>
+      {titres.length > 0 && (
+        <label className="block w-fit text-caption text-ink-soft">
+          <span className="block mb-0.5">Titre record</span>
+          <select className="input" aria-label="Titre record" value={picked} onChange={(e) => setPicked(e.target.value)}>
+            <option value="">select one</option>
+            {titres.map((r) => (
+              <option key={r.id} value={r.id}>
+                {titreWords(r)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {titres.length === 0 ? (
         <p className="text-body text-ink-soft" data-testid="broth-properties-empty">
-          No ethanol titre records yet. Extract one from a paper in{' '}
+          No ethanol titre records yet. Extract one from a document in{' '}
           <a href={href('/intake')} className="text-accent hover:underline">
             Intake
           </a>
@@ -357,11 +323,7 @@ function BrothProperties() {
       ) : chosen ? (
         <PropertiesPanel
           key={chosen.id}
-          title={
-            <>
-              Water and ethanol at the titre of <span className="font-num">{chosen.id}</span>
-            </>
-          }
+          title={`Water and ethanol at ${titreWords(chosen)}`}
           question={{ preset: BEER, recordId: chosen.id }}
         />
       ) : (
@@ -372,69 +334,25 @@ function BrothProperties() {
 }
 
 export default function FermOS() {
-  const route = useRoute();
-  const onForecast = route.path.startsWith('/fermos/forecast');
-  const onSimulate = route.path.startsWith('/fermos/simulate');
-  // 'vessel' is its own second segment: the vessel BioSTEAM designs for a saved
-  // simulation.
-  const onVessel = route.path.startsWith('/fermos/vessel');
-  const stubs = stubsFor('fermOS');
-
+  const view = useRoute().path.split('/')[2];
   return (
     <>
       <PageHeader
-        eyebrow="Reactor, kinetics, scale"
         title="fermOS"
         subtitle="Fit kinetic models to bench runs, forecast and simulate fermentations, and size vessels with BioSTEAM."
       />
       <OwnerTabs tabs={FERMOS_TABS} />
-
-      {onForecast ? <FermOSForecast /> : onSimulate ? <FermOSSimulate /> : onVessel ? <FermOSVessel /> : <Fits />}
-
-      <BrothProperties />
-
-      <div className="mt-6 space-y-4">
-        <Callout kind="warn" title="Fits and simulations">
-          <p className="text-ink">
-            The parameters of a <em>fit</em> come from measurements in a{' '}
-            <a href={href('/runbooks/depositions')} className="text-accent hover:underline">
-              deposition
-            </a>
-            . A <em>simulation</em> can use values from papers, fits, saved results, assumptions or
-            conventions. Each parameter shows its source, and the simulation&rsquo;s provenance is that of its least
-            certain source.
-          </p>
-        </Callout>
-
-        <Callout kind="info" title="How fermOS connects to geneOS and pureOS">
-          <p className="text-ink">
-
-            <a href={href('/geneos')} className="text-accent hover:underline">
-              geneOS
-            </a>{' '}
-            calculates the maximum theoretical yield from a genome-scale model. fermOS calculates concentrations over
-            time in a vessel.
-          </p>
-          <p className="text-ink mt-2">
-            The input to{' '}
-            <a href={href('/pureos')} className="text-accent hover:underline">
-              pureOS
-            </a>{' '}
-            depends on whether the product is{' '}
-            <strong>secreted or intracellular</strong>. A secreted product goes to centrifugation and filtration. An
-            intracellular product first needs cell lysis.
-          </p>
-        </Callout>
-      </div>
-
-      <SubsystemShelf owner="fermOS" />
-
-      <div className="mt-5">
-        <ComponentTag
-          component="fermOS"
-          action={`kinetics, operating modes, transport and scale available; ${stubs.length} subsystem${stubs.length === 1 ? '' : 's'} not built`}
-        />
-      </div>
+      {view === 'forecast' ? (
+        <FermOSForecast />
+      ) : view === 'simulate' ? (
+        <FermOSSimulate />
+      ) : view === 'vessel' ? (
+        <FermOSVessel />
+      ) : view === 'broth' ? (
+        <BrothProperties />
+      ) : (
+        <Fits />
+      )}
     </>
   );
 }

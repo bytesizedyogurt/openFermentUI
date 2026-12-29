@@ -72,7 +72,7 @@ export function toTable(props: PurityByStreamProps): FigureTable {
 /** What the figure says instead of drawing, or null when it draws. */
 export function emptyOf(props: PurityByStreamProps): { what: string; where: string } | null {
   if (props.streams.length === 0)
-    return { what: 'this run has no stream table.', where: 'Run the train in pureOS → Builder to create one.' };
+    return { what: 'this run has no stream table.', where: 'Run the train again to create one.' };
   return null;
 }
 
@@ -90,7 +90,7 @@ export function PurityByStream(props: PurityByStreamProps) {
   return (
     <FigureFrame
       title={props.title}
-      drawn={`One row per stream of the train, in the order the run's table lists them: the bar is the ${props.product} share of the stream's mass, a computed value read from the run's table and drawn as ${props.provenance} (${ENCODING[props.provenance].words}); the product stream the service names is outlined.`}
+      drawn={`One row per stream of the train: the bar is the ${props.product} share of the stream's mass. The product stream is outlined.`}
       axes={[`${props.product} share of the stream's mass (0 to the whole)`]}
       table={toTable(props)}
       csvName={props.csvName ?? 'purity-by-stream'}
@@ -98,7 +98,7 @@ export function PurityByStream(props: PurityByStreamProps) {
       empty={emptyOf(props)}
       notes={props.notes}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="purity-by-stream">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="purity-by-stream">
         <line x1={x(1)} x2={x(1)} y1={T} y2={H - T - 12} stroke="currentColor" strokeOpacity={0.35} strokeDasharray="2 3" />
         <text x={x(1)} y={H - 4} fontSize={10} textAnchor="middle" fill="currentColor" opacity={0.6}>
           100 %
@@ -135,7 +135,6 @@ export function PurityByStream(props: PurityByStreamProps) {
               )}
               <text x={W - R + 8} y={y0 + ROW / 2 + 4} fontSize={10} fill="currentColor" opacity={0.8} className="font-num">
                 {why ? '' : pct(s.productFraction)}
-                {isProduct ? ' · product stream' : ''}
                 {s.impurities.length > 0 ? ` · ${s.impurities[0].chemical} ${pct(s.impurities[0].massFraction)}` : ''}
               </text>
             </g>

@@ -5,7 +5,7 @@
 // service stores each question as a turn of its conversation, and a follow-up reads the earlier turns from what the
 // service keeps (`fetchConversation`).
 //
-// NO SILENT FALLBACK. When the service is unreachable this says so and says how to start it. An answer on the screen
+// NO SILENT FALLBACK. When the service is unreachable this says so and says what to do. An answer on the screen
 // always came from the service.
 //
 // Every shape here is the service's own, generated from its models into src/api/types.gen.ts (ADR-007): the health it
@@ -48,14 +48,17 @@ export interface ProposedChange {
 export type PriorTurn = S['PriorTurn'];
 /** The validated answer (models.py `AnswerPlan`): claims whose words have no number, each with what it depends on. */
 export type AnswerPlan = S['AnswerPlan'] & { changes?: ProposedChange[] };
-/** The tokens a plan took, the share the prompt cache served, its cost and the models that answered. */
-type AnswerPlanUsage = S['Usage'];
 /** One claim, each number it states typed with its origin (`ClaimValue`), and each sentence it quotes from a passage (`PassageRef`). */
 export type Claim = S['Claim'];
 export type ClaimValue = S['ClaimValue'];
 export type PassageRef = S['PassageRef'];
 /** A piece of a paper's own text, as a search returns it. */
 export type Passage = S['Passage'];
+/** The tool each module is of, as an answer's coverage names them (module_stores.LABEL). */
+export const MODULE_LABEL: Record<ModuleRow['module'], string> = {
+  runbooks: 'Runbooks', geneos: 'geneOS', fermos: 'fermOS', pureos: 'pureOS', proforma: 'Proforma',
+  biorepo: 'BioRepo', guild: 'Guild', primer: 'Primer', intake: 'Intake', home: 'Open items',
+};
 /** A computed value a claim may cite, with its basis; a geneOS ceiling and a fermOS forecast answer one too. */
 export type Evidence = S['Evidence'];
 /** One row of one module a claim depends on, and the sweep of every module before the loop's first turn. */
@@ -70,14 +73,14 @@ export type StopReason = AnswerPlan['stopped'];
 export type LiveTurn = S['LiveTurn'] & { plan?: AnswerPlan | null; context?: TurnContext | null };
 export type LiveConversation = Omit<S['LiveConversation'], 'turns'> & { turns: LiveTurn[] };
 
-/** Exactly what to type to start the service and the app: the project's own command, run from the repository root. */
-export const START_COMMAND = 'pnpm prototype:up';
+/** What a person does when the service does not answer. */
+export const START_AGAIN = 'Start openFerment again.';
 
 export class PostdocDown extends Error {
   constructor(
     message: string,
     /** How to fix it, when there is a fix the reader can carry out. */
-    readonly remedy: string = `Start it with ${START_COMMAND} from the repository root.`,
+    readonly remedy: string = START_AGAIN,
   ) {
     super(message);
     this.name = 'PostdocDown';
@@ -96,10 +99,10 @@ export async function postdocHealth(signal?: AbortSignal): Promise<Health> {
   try {
     response = await fetch('/api/health', { signal });
   } catch {
-    throw new PostdocDown('The Postdoc service is not running.');
+    throw new PostdocDown('The service is not running.');
   }
   if (!response.ok) {
-    throw new PostdocDown(`The Postdoc service returned error ${response.status}.`);
+    throw new PostdocDown(`The service returned error ${response.status}.`);
   }
   return (await response.json()) as Health;
 }
@@ -142,7 +145,7 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
   } catch (e) {
     // An aborted request is a person changing their mind, and it passes as one.
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new PostdocDown('The Postdoc service is not running.');
+    throw new PostdocDown('The service is not running.');
   }
 
   if (!response.ok) {
@@ -157,11 +160,11 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
       try {
         await postdocHealth(opts.signal);
       } catch {
-        throw new PostdocDown('The Postdoc service is not running.');
+        throw new PostdocDown('The service is not running.');
       }
     }
     throw new PostdocDown(
-      `The Postdoc service returned error ${response.status} ${response.statusText}.`,
+      `The service returned error ${`${response.status} ${response.statusText}`.trim()}.`,
       'Check the service log for details.',
     );
   }
@@ -175,7 +178,7 @@ interface StreamEvent {
 }
 
 /** Split a buffer of server-sent events into whole events and the rest. */
-export function parseEvents(buffer: string): { events: StreamEvent[]; rest: string } {
+function parseEvents(buffer: string): { events: StreamEvent[]; rest: string } {
   const events: StreamEvent[] = [];
   const blocks = buffer.replace(/\r\n/g, '\n').split('\n\n');
   const rest = blocks.pop() ?? '';
@@ -219,7 +222,11 @@ export async function askPostdocStream(
       if (e.event === 'step') onStep(e.data as TraceStep);
       else if (e.event === 'turn') opts.onTurn?.(e.data as Parameters<NonNullable<AskOptions['onTurn']>>[0]);
       else if (e.event === 'plan') return e.data as AnswerPlan;
-      else if (e.event === 'error') throw new PostdocDown(String((e.data as { message?: string }).message ?? 'Postdoc failed.'), checkLog);
+      else if (e.event === 'error') {
+        // The service ends its words with the exception's class and the remedy, which `checkLog` gives.
+        const said = String((e.data as { message?: string }).message ?? 'Postdoc failed.');
+        throw new PostdocDown(said.replace(/: \w+\. See the service log for details\.$/, '.'), checkLog);
+      }
     }
     if (done) throw new PostdocDown('The connection to Postdoc closed before the answer finished.', checkLog);
   }
@@ -230,18 +237,6 @@ export function formatCost(usd: number): string {
   if (usd === 0) return '$0';
   if (usd < 0.01) return `$${usd.toFixed(4)}`;
   return `$${usd.toFixed(3)}`;
-}
-
-/**
- * The share of the prompt the cache served, as a whole percent, or null when it served
- * none. The prompt is the uncached input plus the cache reads and writes, which the API
- * counts apart.
- */
-export function cachedShare(u: AnswerPlanUsage): number | null {
-  const read = u.cacheReadTokens ?? 0;
-  const prompt = u.inputTokens + read + (u.cacheWriteTokens ?? 0);
-  if (read <= 0 || prompt <= 0) return null;
-  return Math.round((read / prompt) * 100);
 }
 
 /**

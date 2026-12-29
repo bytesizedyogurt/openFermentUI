@@ -3,13 +3,13 @@
 // `ServiceDown`: no answer came that a person can read here. A fetch that
 // failed says one thing, that its answer did not arrive; whether the service
 // is up is a second question, which its health answers (`noAnswer`). Its
-// `kind` says what the two came to, and the remedy names the command that
-// starts the service only where health was silent too. `ServiceRefused`: the
+// `kind` says what the two came to, and the remedy is to start openFerment
+// again only where health was silent too. `ServiceRefused`: the
 // service answered and said no, in words (a 404 with a reason, a 409, a 422,
 // a 503). Nothing stands in for a result. Moved out of the retired
 // passage-search client (lib/rag.ts) when Sci RAG Kit became the literature
 // layer (alpha 2.0, ADR-002); every service client shares it.
-import { START_COMMAND, postdocHealth } from './postdoc';
+import { START_AGAIN, postdocHealth } from './postdoc';
 import { apiFetch } from './project';
 
 /** What a ServiceDown says when nothing answered, its health among it: the service is not running, and a write waits in this browser's outbox. */
@@ -20,7 +20,7 @@ const NO_ANSWER = 'The service’s response was lost.';
 export class ServiceDown extends Error {
   constructor(
     message: string,
-    readonly remedy: string = `Start it with ${START_COMMAND} from the repository root.`,
+    readonly remedy: string = START_AGAIN,
     /** `silent`: the call and the service's health both went unanswered. `lost`: the call did, and health answers. `error`: the service answered an error with no words of its own. */
     readonly kind: 'silent' | 'lost' | 'error' = 'silent',
   ) {

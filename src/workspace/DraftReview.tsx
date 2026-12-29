@@ -473,7 +473,7 @@ function NoModel({ sheet }: { sheet: FlowsheetSheet }) {
             Open one of {plural(runs.length, 'run')}
           </button>
         )}
-        <a className="btn btn-sm" href={href('/proforma/studies')}>
+        <a className="btn btn-sm" href={href('/proforma')}>
           Run a plant
         </a>
       </div>

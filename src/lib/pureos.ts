@@ -13,6 +13,8 @@
 // from a run, and a train a model kept. A stream, a train on file and a vessel
 // are named in lib/proforma.ts, which reads them for Proforma's pages too.
 import type { components } from '@/api/types.gen';
+import { UNIT_OPERATIONS_BY_ID, operationForClass } from '@/data/vocabulary';
+import { sentence } from './fermos';
 import { ServiceDown, ServiceRefused, call } from './http';
 import { inputsOf, type Override, type ParameterSpec } from './params';
 import {
@@ -25,8 +27,10 @@ import {
   type StreamRow,
   type TrainSummary,
   type VesselSummary,
+  stamp,
 } from './proforma';
-import { listRuns, titledConfiguration, type Artifact, type EngineInput } from './studies';
+import { plantNamed } from './library';
+import { listRuns, type Artifact, type EngineInput } from './studies';
 
 export { ServiceDown as PureosDown, ServiceRefused as PureosRefused };
 
@@ -65,6 +69,20 @@ export type TrainFromRunRequest = S['TrainFromRunRequest'];
 export type TrainFromRun = S['TrainFromRun'];
 /** `GET /api/pureos/trains-kept`: a train a model built, saved on the service. */
 export type KeptTrain = S['KeptTrain'];
+
+/** A catalogue unit type by its name; its id where the vocabulary has none. */
+export const unitWords = (type: string): string => UNIT_OPERATIONS_BY_ID[type]?.label ?? type;
+
+/** A BioSTEAM class by the vocabulary's step for it, else its name in separate words. */
+export const classWords = (unitClass: string): string => operationForClass(unitClass)?.label ?? unitClass.replace(/([a-z])([A-Z])/g, '$1 $2');
+
+/** A unit's type: BioSTEAM's own name for its class, or the class name when the run recorded no other. */
+export const unitType = (u: TrainUnit): string => u.line ?? u.unitClass;
+
+/** A stream's phase as the run's table gives it (thermosteam's letters), in words. */
+const PHASE_WORDS: Record<string, string> = { l: 'liquid', L: 'second liquid', g: 'gas', s: 'solid' };
+export const phaseWords = (phase: string | null | undefined): string =>
+  (phase ?? '').split('').map((p) => PHASE_WORDS[p] ?? p).join(', ') || '—';
 
 /** A train's units in order: each one it holds, and none when the train as sent left them out. */
 export const unitsOf = (t: Pick<TrainSpec, 'units'>): TrainUnitSpec[] => t.units ?? [];
@@ -108,10 +126,6 @@ export const proposeTrain = (ask: ProposeRequest, signal?: AbortSignal) =>
     body: JSON.stringify(ask),
     signal,
   });
-
-/** What a train's run was made from, in words the page shows alongside its numbers. */
-export const RUN_WORDS =
-  'Values are calculated from the stream table saved with the run.';
 
 // ── pureOS → Builder ───────────────────────
 //
@@ -164,6 +178,34 @@ export const INLET = 'inlet';
 export const NEW_TRAIN = 'new';
 /** A place's scope in a train: a unit's or the inlet's. */
 export const unitScope = (trainId: string, place: string) => `pureos:unit:${trainId}:${place}`;
+
+/**
+ * What a place still needs, from the service's refusals: a value with no source (`k waits (…)`) under its label, and a
+ * unit's need (`Distillation column waits for Light key and Heavy key: …`). A value that a need names is left out.
+ */
+export function needsOf(refusals: string[], specs: ParameterSpec[] = []): string[] {
+  const said = refusals.map((r) => r.replace(/^(?:the inlet|unit [\w-]+(?: \([\w-]+\))?): /, ''));
+  const needs = said.filter((s) => / waits for /.test(s) && !/ waits \(/.test(s));
+  return said.flatMap((s) => {
+    const key = /^(\S+) waits \(/.exec(s)?.[1];
+    if (!key)
+      return [
+        sentence(
+          s
+            .replace(' waits for ', ' needs ')
+            .replace(/, which .* do(?:es)? not hold: the train cannot build its stream/, ', which the chemicals the train is built on do not include. The train cannot use this stream'),
+        ),
+      ];
+    const label = specs.find((x) => x.key === key)?.label ?? key;
+    return needs.some((n) => n.includes(label)) ? [] : [`${label} needs a value`];
+  });
+}
+
+/** A place's notes under its panel: those that say how it is modelled. What it needs is listed above the panel. */
+export const placeNotes = (notes: string[], what = ''): string[] =>
+  notes
+    .filter((n) => !/^(Needs|Not offered:?) /.test(n) && !(what && n.toLowerCase().startsWith(what.toLowerCase())))
+    .map((n) => sentence(n.replace(/ \([^()]*§[^()]*\)/g, '').replace(/^Each default is \w+'s own in (BioSTEAM [\d.]*\d), .*$/, "Each library default is $1's own.").replace(' in the worker', '')));
 /** Where the Builder opens a train. */
 export const builderPath = (trainId: string) => `/pureos/build/${encodeURIComponent(trainId)}`;
 /**
@@ -190,20 +232,6 @@ export function trainOfRun(run: { engine: string; inputs: { name: string; quanti
   } catch {
     return null;
   }
-}
-
-/**
- * What a run ran, as a person reads it, from its runs row: a train run names its train's name alongside its id
- * (`trainOfRun`), any other its thing and the configuration it ran in, read by the engine's title for it alongside
- * its name where the reader holds the thing's titles (`titles`, `titledConfiguration`: the run card of All runs has them
- * from GET /api/engines).
- */
-export function ranWhat(
-  run: { engine: string; plant: string; configuration?: string | null; inputs: { name: string; quantity: { value: unknown } }[] },
-  titles?: Record<string, string> | null,
-): string {
-  const t = trainOfRun(run);
-  return t ? `${t.name} (${run.plant})` : run.plant + (run.configuration ? ` (${titledConfiguration(run.configuration, titles)})` : '');
 }
 
 /**
@@ -333,10 +361,15 @@ export interface RunChoice {
   /** The stream the run's flowsheet names as its broth on the shelf (`brothStream`); null when it names none. */
   broth: string | null;
   tool: string;
+  /** What the run is of, or a library plant's run by the plant's id and configuration (`choiceWords` names the plant). */
   label: string;
+  plant?: string;
   createdAt: string;
   streams: StreamRow[];
 }
+
+/** A run as a choice names it: what it is of, and when it was made. */
+export const choiceWords = (r: RunChoice): string => `${r.plant ? `Library run of ${plantNamed(r.plant)}${r.label}` : r.label}, ${stamp(r.createdAt)}`;
 
 /** The flowsheet a saved run names: its output's, else its basis's. */
 function flowsheetOfRun(a: Artifact): string | null {
@@ -367,9 +400,9 @@ export async function runChoices(
   const choices: RunChoice[] = [];
   const runs = (await pureosTrainRuns(signal).catch(said('pureOS’s train runs'))) ?? [];
   for (const r of runs) {
-    const t = await pureosTrain(r.artifactId, signal).catch(said(`train run ${r.artifactId}`));
+    const t = await pureosTrain(r.artifactId, signal).catch(said(`the run of ${r.trainName ?? 'a train'}, ${stamp(r.createdAt)}`));
     if (t)
-      choices.push({ artifactId: r.artifactId, ref: r.artifactId, scenarioId: null, broth: null, tool: r.tool, label: `train run of ${r.trainName ?? r.trainId ?? r.artifactId}`, createdAt: r.createdAt, streams: t.streams });
+      choices.push({ artifactId: r.artifactId, ref: r.artifactId, scenarioId: null, broth: null, tool: r.tool, label: `Run of ${r.trainName ?? 'a train without a name'}`, createdAt: r.createdAt, streams: t.streams });
   }
   // The shelf names each scenario flowsheet's broth.
   const shelf = (await proformaShelf(signal).catch(said('Proforma’s shelf'))) ?? [];
@@ -378,7 +411,7 @@ export async function runChoices(
   const listed = new Set(served.map((s) => s.id));
   const scenarios = [...served.map((s) => ({ id: s.id, name: s.name })), ...held.filter((s) => !listed.has(s.id))];
   for (const sc of scenarios) {
-    const a = await proformaNewestRun(sc.id, signal).catch(said(`the runs of ${sc.id}`));
+    const a = await proformaNewestRun(sc.id, signal).catch(said(`the runs of ${sc.name}`));
     if (!a) continue;
     const flowsheet = flowsheetOfRun(a);
     const broth = flowsheet ? (brothOf.get(flowsheet) ?? null) : null;
@@ -388,23 +421,25 @@ export async function runChoices(
       scenarioId: sc.id,
       broth,
       tool: a.tool,
-      label: `newest run of ${sc.name}${broth ? `, its broth ${broth}` : ''}`,
+      label: `Newest run of ${sc.name}${broth ? `, its broth ${broth}` : ''}`,
       createdAt: a.createdAt,
       streams: streamsOfArtifact(a),
     });
   }
+  // A library plant's run made by a scenario goes by the scenario's name too: two of one plant can be a minute apart.
+  const scenarioOf = new Map(((await pureosTrains(signal).catch(said('the scenarios’ names'))) ?? []).map((t) => [t.artifactId, t.scenarioName]));
   const library = (await listRuns(signal, 'biosteam').catch(said('the library plants’ runs'))) ?? [];
   for (const r of library) {
     if (r.tool !== 'library.run' || r.status !== 'done' || !r.artifactId) continue;
-    const a = await proformaArtifact(r.artifactId, signal).catch(said(`library run ${r.id}`));
+    const a = await proformaArtifact(r.artifactId, signal).catch(said(`the run of ${plantNamed(r.plant)}, ${stamp(r.at)}`));
     if (a)
-      choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `library run of ${r.plant}${r.configuration ? ` (${r.configuration})` : ''}`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
+      choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, plant: r.plant, label: [r.configuration, scenarioOf.get(a.id)].map((w) => (w ? `, ${w}` : '')).join(''), createdAt: a.createdAt, streams: streamsOfArtifact(a) });
   }
   const kept = (await keptReferenceRuns(signal).catch(said('the runs saved from the retired reference entries'))) ?? [];
   for (const a of kept) {
     const entry = retiredEntryOf(a);
     if (a.tool !== 'proforma.reference' || !entry) continue;
-    choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `reference run of ${entry}, saved from the retired entry`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
+    choices.push({ artifactId: a.id, ref: a.id, scenarioId: null, broth: null, tool: a.tool, label: `Reference run of ${entry.replace(/_/g, ' ')}`, createdAt: a.createdAt, streams: streamsOfArtifact(a) });
   }
   return { choices, problems };
 }

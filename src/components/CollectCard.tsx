@@ -1,27 +1,24 @@
 // Add to this project (ADR-002): a paper, a report or a strain entry by its
 // identifier, a file, or pasted text, collected into the open project's corpus
-// in Sci RAG Kit; and the documents the project has.
+// in Sci RAG Kit.
 //
 // Every addition is signed with the person's name and saved on the project's
-// link with the reason given, so the list can say who brought each document in
-// and why. Not collected is shown as the service said it, reason and all;
-// nothing is retried behind the reader's back.
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+// link with the reason given. Not collected is shown as the service said it,
+// reason and all; nothing is retried behind the reader's back.
+import { useState, type FormEvent } from 'react';
 import { ClipboardPaste, FileUp, Link2, Loader2 } from 'lucide-react';
 import { useStore } from '@/store';
 import { askName } from '@/lib/askName';
-import { IntakeDown, licenceWords } from '@/lib/intake';
+import { IntakeDown } from '@/lib/intake';
 import {
   LICENCE_CLASSES,
   collect,
   outcomeWords,
   pasteDocument,
-  projectDocuments,
   uploadDocument,
   type CollectOutcome,
-  type LiteratureDocument,
 } from '@/lib/literature';
-import { Button, Callout, Card, EmptyState, SectionTitle, cx } from '@/components/ui';
+import { Button, Card, SectionTitle, cx } from '@/components/ui';
 
 type Mode = 'identifier' | 'file' | 'paste';
 
@@ -31,23 +28,11 @@ const MODES: { mode: Mode; label: string; icon: typeof Link2 }[] = [
   { mode: 'paste', label: 'Paste', icon: ClipboardPaste },
 ];
 
-const COLLECTOR_NAMES: Record<string, string> = {
-  europepmc: 'Europe PMC',
-  osti: 'OSTI',
-  sgd: 'SGD',
-  upload: 'Upload',
-  paste: 'Pasted',
-};
-
 function said(e: unknown): string {
   return e instanceof IntakeDown ? `${e.message} ${e.remedy}` : String(e instanceof Error ? e.message : e);
 }
 
-/** How many of the project's documents this card lists, newest first: the column alongside it lists them all. */
-const NEWEST = 5;
-
 export function CollectCard() {
-  const projectId = useStore((s) => s.projectId);
   const serviceUp = useStore((s) => s.serviceUp);
   const hydrateOverlay = useStore((s) => s.hydrateOverlay);
   const [mode, setMode] = useState<Mode>('identifier');
@@ -61,24 +46,8 @@ export function CollectCard() {
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<CollectOutcome | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [documents, setDocuments] = useState<LiteratureDocument[] | null>(null);
-
-  const refresh = useCallback(async (signal?: AbortSignal) => {
-    try {
-      setDocuments(await projectDocuments(signal));
-      setProblem(null);
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return;
-      setProblem(said(e));
-    }
-  }, []);
-
-  useEffect(() => {
-    if (serviceUp !== true || !projectId) return;
-    const controller = new AbortController();
-    void refresh(controller.signal);
-    return () => controller.abort();
-  }, [serviceUp, projectId, refresh]);
+  // The browser keeps a file field's own choice: a new key after an addition empties it.
+  const [added, setAdded] = useState(0);
 
   const ready =
     mode === 'identifier' ? identifier.trim() !== '' : mode === 'file' ? file !== null : title.trim() !== '' && text.trim() !== '';
@@ -90,6 +59,7 @@ export function CollectCard() {
     if (!by) return;
     setBusy(true);
     setLast(null);
+    setProblem(null);
     try {
       const outcome =
         mode === 'identifier'
@@ -101,13 +71,14 @@ export function CollectCard() {
       if (outcome.status !== 'failed') {
         setIdentifier('');
         setFile(null);
+        setAdded((n) => n + 1);
         setTitle('');
         setText('');
         setUrl('');
         setReason('');
-        // The overlay brings the document as a paper: the board, BioRepo and
+        // The overlay brings the document as a paper: the list, BioRepo and
         // the reader see it without a reload.
-        await Promise.all([refresh(), hydrateOverlay()]);
+        await hydrateOverlay();
       }
     } catch (e) {
       setProblem(said(e));
@@ -118,27 +89,7 @@ export function CollectCard() {
 
   return (
     <Card className="p-3">
-      <SectionTitle
-        right={
-          documents ? (
-            <span className="text-caption text-ink-soft font-num">
-              {documents.length} in this project
-            </span>
-          ) : undefined
-        }
-      >
-        Add to this project
-      </SectionTitle>
-      <p className="text-caption text-ink-soft mb-2">
-        Documents you add are split into passages and saved in this project for search, answers and extraction. A paper
-        already in another project is linked to the existing copy.
-      </p>
-
-      {serviceUp === false && (
-        <Callout kind="warn" title="The service is not running">
-          Start the service, then reload this page to add documents.
-        </Callout>
-      )}
+      <SectionTitle>Add to this project</SectionTitle>
 
       <div className="flex gap-1 mb-2" role="tablist" aria-label="Import method">
         {MODES.map(({ mode: m, label, icon: Icon }) => (
@@ -148,7 +99,13 @@ export function CollectCard() {
             role="tab"
             aria-selected={mode === m}
             className={cx('btn btn-sm', mode === m && 'btn-primary')}
-            onClick={() => setMode(m)}
+            onClick={() => {
+              if (m === mode) return;
+              setMode(m);
+              setFile(null);
+              setLast(null);
+              setProblem(null);
+            }}
           >
             <Icon size={14} aria-hidden /> {label}
           </button>
@@ -161,13 +118,15 @@ export function CollectCard() {
             className="input w-full"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="PMC…, a DOI, PMID:…, OSTI:…, or an osti.gov or yeastgenome.org address"
+            placeholder="PMC…, DOI, PMID:…, OSTI:… or an SGD address"
+            title="A PMC number, a DOI, PMID:…, OSTI:…, or an osti.gov or yeastgenome.org address"
             aria-label="Identifier"
             maxLength={500}
           />
         )}
         {mode === 'file' && (
           <input
+            key={added}
             className="input w-full"
             type="file"
             accept=".pdf,.xml,.md,.markdown,.txt,.html,.htm"
@@ -213,7 +172,7 @@ export function CollectCard() {
           >
             {LICENCE_CLASSES.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.label}
+                {c.value === 'unknown' ? 'Licence not stated' : c.label}
               </option>
             ))}
           </select>
@@ -239,7 +198,8 @@ export function CollectCard() {
           className={cx('text-caption mt-2', last.status === 'failed' ? 'text-signal-error' : 'text-ink')}
           role="status"
         >
-          {last.title || last.identifier}: {outcomeWords(last)}
+          {/* Most of the service's reasons for a document it did not add quote what was asked for. */}
+          {last.status === 'failed' && last.reason?.includes(last.identifier) ? last.reason : `${last.title || last.identifier}: ${outcomeWords(last)}`}
           {last.status === 'failed' && last.transient ? ' Try again later.' : ''}
         </p>
       )}
@@ -247,31 +207,6 @@ export function CollectCard() {
         <p className="text-caption text-signal-error mt-2" role="alert">
           {problem}
         </p>
-      )}
-
-      {documents && documents.length === 0 && (
-        <div className="mt-3">
-          <EmptyState title="No documents yet" body="Documents you add appear here." />
-        </div>
-      )}
-      {documents && documents.length > 0 && (
-        <p className="mt-3 text-caption text-ink-soft">
-          The newest {Math.min(NEWEST, documents.length)} of the project&rsquo;s documents. The full list is next to this card.
-        </p>
-      )}
-      {documents && documents.length > 0 && (
-        <ul className="mt-1 divide-y divide-line" aria-label="The newest documents in this project">
-          {[...documents].sort((x, y) => y.linkedAt.localeCompare(x.linkedAt)).slice(0, NEWEST).map((d) => (
-            <li key={d.documentId} className="py-2">
-              <div className="text-body leading-snug">{d.title}</div>
-              <div className="text-caption text-ink-soft">
-                {COLLECTOR_NAMES[d.collector ?? ''] ?? d.collector ?? 'unknown source'}
-                {d.year ? ` · ${d.year}` : ''} · <span className="font-num">{d.chunks}</span> passage{d.chunks === 1 ? '' : 's'} ·{' '}
-                {licenceWords(d.licenceClass)} · added by {d.linkedBy}
-              </div>
-            </li>
-          ))}
-        </ul>
       )}
     </Card>
   );

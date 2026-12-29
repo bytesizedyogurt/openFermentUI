@@ -1,11 +1,9 @@
 // Paper reader. The left pane renders the paper with every extraction anchored to the exact quoted substring;
 // the right rail lists the same records. Selection is synchronised in both directions.
 //
-// SILENT DROPPING ENDS HERE. `locateSpans` finds each record's quote with indexOf and, until this increment, a
-// quote that failed to anchor simply vanished from the text and sank to the bottom of the rail. A section is
-// the paper's own text, so a quote that is not in the paper is exactly the record a reviewer needs to look at.
-// So on a fetched paper the rail lists those records under their own heading — pending verification — with a
-// link to the review card, and the count is in the heading where nobody can miss it.
+// A section is the paper's own text, so a record whose quote is not in it is one a reviewer needs to look at. The
+// rail lists those records under their own heading, pending verification, with their count and a link to the
+// review card.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
@@ -17,8 +15,10 @@ import {
 import { fieldName, type FieldId } from '@/data/ontology';
 import { useStore, provenanceOf, tickClass } from '@/store';
 import { href, navigate } from '@/router';
+import { Unread, useUnread } from '@/components/NoProject';
 import { Quantity } from '@/components/QuantityField';
 import { ProvenanceLegend, provMeta, type ProvKind } from '@/components/Provenance';
+import { ExtractButton } from '@/components/ExtractButton';
 import {
   Button,
   Card,
@@ -29,7 +29,6 @@ import {
 } from '@/components/ui';
 import { locateQuote, type ExtractionRecord } from '@/lib/review';
 import { fetchSourceName, licenceWords } from '@/lib/intake';
-import { idTail, shortCite } from '@/lib/cite';
 import { useSheet } from '@/workspace/state';
 
 interface Span {
@@ -105,6 +104,7 @@ export default function PaperReader({
   quote?: string;
 }) {
   const paper = useStore((s) => s.papers.find((p) => p.id === paperId));
+  const unread = useUnread();
   const records = useStore((s) => s.records);
   const unitMode = useStore((s) => s.ui.unitMode);
   const reducedMotion = useStore((s) => s.ui.reducedMotion);
@@ -258,12 +258,16 @@ export default function PaperReader({
     return (
       <div className="max-w-2xl">
         <Card className="p-6">
-          <EmptyState
-            title="Paper not found"
-            body={`${paperId} is not a document in this project.`}
-            action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
-            icon={<AlertTriangle size={22} />}
-          />
+          {unread ? (
+            <Unread />
+          ) : (
+            <EmptyState
+              title="Paper not found"
+              body="The paper this address names is not in this project."
+              action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
+              icon={<AlertTriangle size={22} />}
+            />
+          )}
         </Card>
       </div>
     );
@@ -281,12 +285,11 @@ export default function PaperReader({
   };
 
   const askQuery = topField
-    ? `What does ${paper.id} report for ${fieldName(topField)}, and under what culture conditions?`
-    : `Summarise the quantitative claims in ${paper.id} and identify any that are still unverified.`;
+    ? `What does “${paper.title}” report for ${fieldName(topField)}, and under what culture conditions?`
+    : `Summarise the quantitative claims in “${paper.title}” and identify any that are still unverified.`;
 
-  const fullText = paper.textSource === 'full-text';
-  /** On a fetched paper: the records whose quote the text does not contain. */
-  const pending = fullText ? railRecords.filter((x) => !x.located) : [];
+  /** The records whose quote the text does not contain. */
+  const pending = railRecords.filter((x) => !x.located);
 
   const totalChars = paper.sections.reduce((n, s) => n + s.text.length, 0) || 1;
 
@@ -336,8 +339,8 @@ export default function PaperReader({
           role="button"
           tabIndex={0}
           aria-pressed={activeId === r.id}
-          aria-label={`Extraction ${r.id}: ${fieldName(r.field)}, ${r.value} ${r.unit}. Select to show it in the Extractions panel.`}
-          title={`${r.id} · ${fieldName(r.field)} · ${r.value} ${r.unit}`}
+          aria-label={`Extraction ${railNumber.get(r.id) ?? ''}: ${fieldName(r.field)}, ${r.value} ${r.unit}. Select to show it in the Extractions panel.`}
+          title={`${fieldName(r.field)} · ${r.value} ${r.unit}`}
           className={cx(
             markClass(r),
             isActive && 'span-active',
@@ -396,10 +399,6 @@ export default function PaperReader({
         <a href={href('/biorepo')} className="inline-flex items-center gap-1 hover:text-accent">
           <ArrowLeft size={12} /> BioRepo
         </a>
-        <span aria-hidden>/</span>
-        <span className="truncate" title={paper.id}>
-          {shortCite(paper, 40)}
-        </span>
         {fromSheet && (
           <a href={href('/')} className="ml-auto shrink-0 inline-flex items-center gap-1 min-h-[24px] hover:text-accent" data-testid="back-to-sheet">
             <SheetIcon size={13} aria-hidden /> Back to the flowsheet
@@ -421,32 +420,29 @@ export default function PaperReader({
         </div>
       )}
 
-      {paper.textSource === 'full-text' && (
-        <div className="mt-2 text-caption text-accent flex items-start gap-1.5">
-          <span className="inline-block w-[3px] h-3 rounded-[1px] shrink-0 mt-[3px] bg-accent" aria-hidden />
-          <span>
-            {paper.source === 'paste' ? 'Pasted text' : `Full text from ${fetchSourceName(paper.source)}`}
-            {' · '}
-            {licenceWords(paper.licenceClass ?? 'unknown')}
-            {paper.license && /^https?:\/\//.test(paper.license) ? (
-              <>
-                {' · '}
-                <a className="underline underline-offset-2" href={paper.license} target="_blank" rel="noreferrer">
-                  source page
-                </a>
-              </>
-            ) : paper.license ? (
-              <>: {paper.license.trim().replace(/\.+$/, '')}</>
-            ) : null}
-            . Records whose quotes are not found in this text are listed as pending verification.
-          </span>
-        </div>
-      )}
+      <div className="mt-2 text-caption text-accent flex items-start gap-1.5">
+        <span className="inline-block w-[3px] h-3 rounded-[1px] shrink-0 mt-[3px] bg-accent" aria-hidden />
+        <span>
+          {paper.source === 'paste' ? 'Pasted text' : `Full text from ${fetchSourceName(paper.source)}`}
+          {' · '}
+          {licenceWords(paper.licenceClass ?? 'unknown')}
+          {paper.license && /^https?:\/\//.test(paper.license) ? (
+            <>
+              {' · '}
+              <a className="underline underline-offset-2" href={paper.license} target="_blank" rel="noreferrer">
+                source page
+              </a>
+            </>
+          ) : paper.license ? (
+            <>: {paper.license.trim().replace(/\.+$/, '')}</>
+          ) : null}
+        </span>
+      </div>
 
       <>
           {quote && sectionId && !paper.sections.some((s) => s.id === sectionId) && (
             <p className="mt-4 text-caption text-signal-warn" data-testid="quote-missing">
-              The passage is in section {sectionId}, which is not available here. Import the paper again in Intake to
+              The section that holds this passage is not in the stored document. Add the document again in Intake to
               read it.
             </p>
           )}
@@ -509,7 +505,7 @@ export default function PaperReader({
                       : 'text-ink-soft hover:text-ink',
                   )}
                 >
-                  {m === 'published' ? 'Published' : 'SI'}
+                  {m === 'published' ? 'As published' : 'SI'}
                 </button>
               ))}
             </div>
@@ -520,17 +516,17 @@ export default function PaperReader({
 
         {railRecords.length === 0 ? (
           <EmptyState
-            title="No extractions yet"
-            body="Select Extract beside this paper in Documents."
-            action={
-              <LinkButton to="/intake/ingest" size="sm">
-                Documents
-              </LinkButton>
+            title={paper.extraction ? 'No values saved' : 'No extractions yet'}
+            body={
+              paper.extraction
+                ? `The last extraction refused ${paper.extraction.refused} value${paper.extraction.refused === 1 ? '' : 's'} and saved none. A value is refused if its quote does not match the text.`
+                : 'Extract finds reported measurements with the AI model. A value is refused if its quote does not match the text.'
             }
+            action={<ExtractButton paper={paper} />}
           />
         ) : (
           <div ref={railListRef} className="max-h-[46vh] overflow-y-auto -mx-1 px-1">
-            {(fullText ? railRecords.filter((x) => x.located) : railRecords).map(({ record: r, located }) => {
+            {railRecords.filter((x) => x.located).map(({ record: r }) => {
               const p = provOf(r);
               const isActive = activeId === r.id;
               return (
@@ -539,17 +535,13 @@ export default function PaperReader({
                   ref={(el) => {
                     rowRefs.current[r.id] = el;
                   }}
-                  onClick={() => (located ? selectFromRail(r.id) : setActiveId(r.id))}
+                  onClick={() => selectFromRail(r.id)}
                   onMouseEnter={() => setHoverId(r.id)}
                   onMouseLeave={() => setHoverId(null)}
                   onFocus={() => setHoverId(r.id)}
                   onBlur={() => setHoverId(null)}
                   aria-pressed={isActive}
-                  title={
-                    located
-                      ? `Go to the quoted text for ${r.id}`
-                      : `${r.id}: the quoted text was not found in this paper's sections`
-                  }
+                  title="Go to the quoted text"
                   className={cx(
                     'w-full text-left rounded-input pr-1.5 py-1.5 mb-0.5 border transition-colors',
                     tickClass(p),
@@ -564,14 +556,14 @@ export default function PaperReader({
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate">{fieldName(r.field)}</span>
                     <span className="font-num text-caption text-ink-soft" title={r.id}>
-                      {idTail(r.id)}
+                      {railNumber.get(r.id)}
                     </span>
                   </span>
                   <span className="flex items-baseline justify-between gap-2 mt-0.5">
                     <Quantity value={r.value} unit={r.unit} si={r.si} mode={unitMode} />
                     <span className="text-caption text-ink-soft font-num shrink-0">
                       {r.status === 'unverified'
-                        ? `conf ${r.confidence.toFixed(2)}`
+                        ? `confidence ${r.confidence.toFixed(2)}`
                         : r.status === 'rejected'
                           ? 'rejected'
                           : r.gold
@@ -579,18 +571,12 @@ export default function PaperReader({
                             : 'verified'}
                     </span>
                   </span>
-                  {!located && (
-                    <span className="mt-1 text-caption text-signal-warn flex items-center gap-1">
-                      <AlertTriangle size={11} />
-                      Quote not found in the text
-                    </span>
-                  )}
                 </button>
               );
             })}
 
             {/* The records the paper's own text does not contain. */}
-            {fullText && pending.length > 0 && (
+            {pending.length > 0 && (
               <section className="mt-3 pt-3 border-t border-line" aria-labelledby="pending-verification">
                 <h3
                   id="pending-verification"
@@ -620,15 +606,10 @@ export default function PaperReader({
                         className="w-full text-left"
                         onClick={() => setActiveId(r.id)}
                         aria-pressed={isActive}
-                        title={`${r.id}: the quoted text was not found in this paper's sections`}
+                        title={r.id}
                       >
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="min-w-0 flex-1 truncate">{fieldName(r.field)}</span>
-                          <span className="font-num text-caption text-ink-soft" title={r.id}>
-                            {idTail(r.id)}
-                          </span>
-                        </span>
-                        <span className="flex items-baseline justify-between gap-2 mt-0.5">
+                        <span className="block truncate">{fieldName(r.field)}</span>
+                        <span className="block mt-0.5">
                           <Quantity value={r.value} unit={r.unit} si={r.si} mode={unitMode} />
                         </span>
                         {r.quote && (
@@ -651,28 +632,16 @@ export default function PaperReader({
           </div>
         )}
 
-        <div className="pt-2 mt-2 border-t border-line">
-          <ProvenanceLegend />
-        </div>
+        {recs.length > 0 && (
+          <div className="pt-2 mt-2 border-t border-line">
+            <ProvenanceLegend used={recs.map(provOf)} />
+          </div>
+        )}
       </Card>
 
-      <Card className="p-3">
-        <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">Paper actions</div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            onClick={() =>
-              navigate(`/postdoc?q=${encodeURIComponent(askQuery)}&scope=${encodeURIComponent(paper.id)}`)
-            }
-            title={askQuery}
-          >
-            <MessageSquare size={13} /> Ask about this paper
-          </Button>
-        </div>
-        <p className="text-caption text-ink-soft mt-2">
-          To extract values, select Extract on the import page.
-        </p>
-      </Card>
+      <Button className="self-start" onClick={() => navigate(`/postdoc?draft=${encodeURIComponent(askQuery)}`)}>
+        <MessageSquare size={13} aria-hidden /> Ask about this paper
+      </Button>
     </aside>
   );
 

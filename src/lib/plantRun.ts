@@ -1,4 +1,4 @@
-// A plant run on its package's own values, asked for on a project's empty sheet or on All runs, and followed to
+// A plant run on its package's own values, asked for on a project's empty sheet or on Proforma, and followed to
 // its end whichever screen is open.
 //
 // The service computes one run once: an ask of a run that is under way joins it, and an ask of one it keeps is answered

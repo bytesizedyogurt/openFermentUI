@@ -6,6 +6,7 @@ import { href } from '@/router';
 import { cx } from '@/components/ui';
 import { projectDocuments, searchLiterature, type LiteratureDocument, type SearchResponse } from '@/lib/literature';
 import { plantName, streamName, streamRef, streamValue, type FlowsheetSheet, type SheetStream } from '@/lib/sheet';
+import { usePlantNames } from '@/lib/library';
 import type { EngineRun } from '@/lib/studies';
 import { Reading, Section, Tag, passageAt, refWords } from './bits';
 import { day } from './Chrome';
@@ -93,6 +94,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
 
 export function RunsDrawer() {
   const s = useSheet();
+  usePlantNames();
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
   const runs = (s.runs ?? []).filter((r) => !q || `${titleOfRun(r, s)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
@@ -156,6 +158,10 @@ export function RunsDrawer() {
       )}
       <p className="text-[12.5px] text-ink-soft mt-4">
         To run another plant, open{' '}
+        <a className="inline-block py-1 -my-1 underline" href={href('/proforma')}>
+          Proforma
+        </a>
+        . To export runs, open{' '}
         <a className="inline-block py-1 -my-1 underline" href={href('/proforma/studies')}>
           All runs
         </a>

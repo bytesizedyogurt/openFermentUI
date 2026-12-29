@@ -1,4 +1,4 @@
-// What a plant's run is doing and what came of it, in the same words on the empty sheet and on All runs.
+// What a plant's run is doing and what came of it, in the same words on the empty sheet and on Proforma.
 import { Loader2, TriangleAlert } from 'lucide-react';
 import { usePlantRun, type RunProblem } from '@/lib/plantRun';
 import { useSeconds } from '@/workspace/DraftLine';

@@ -1,8 +1,8 @@
 // fermOS → Simulate (D1, D2, D5, D6, D14, E.1‴).
 //
 // WHAT IT DOES. A person chooses a model family (kinetics.py's, each shown with its equations in plain
-// Unicode and one line saying what it is; the light socket is listed and cannot be chosen, in its own
-// words), the strain whose records bind (or every strain on file), the product and the sugar, and where the
+// Unicode and one line saying what it is; a family the service declares and cannot run, `socket`, is left
+// out), the strain whose records bind (or every strain on file), the product and the sugar, and where the
 // parameters start from: the records, a fit fermOS keeps, or a saved simulation. The service binds every
 // parameter the family declares (fermos.bind_parameters): a fit a person chose, the records through the
 // aggregate gate, a saved simulation, a named person's value, a stated convention. The parameter panel shows
@@ -22,8 +22,9 @@
 // chemostat its steady state too: X, S, P and D·P, or washout, whether washout is a second stable state, and
 // which one the run reached, each the service's number), the ceiling card (Yp/s alongside each geneOS
 // ceiling the service read for the strain's host models: flagged when above, never clamped, D11), the
-// parameters with their sources and intervals, and the basis. From there: Fit this family to a deposition
-// (Fits, with the family chosen), Design the vessel (fermOS → Vessel), Use as a train's inlet (pureOS →
+// parameters with their sources and intervals, and the basis. A simulation started from a fit is drawn with the
+// fitted run's own readings as filled points. From there: Fit this model to a bench run
+// (Fits, with the model chosen), Design the vessel (fermOS → Vessel), Use as a train's inlet (pureOS →
 // Builder opens a new train whose inlet is this simulation's broth at harvest, which the service reads from
 // the saved series), and Send to Proforma (the OF-BLD-019 §5.1 bridge, which reads a simulation's end state
 // as it reads a fit's forecast).
@@ -46,22 +47,31 @@ import { CARBON_SOURCES } from '@/data/vocabulary';
 import { PRODUCT_WORDS, productWords } from '@/lib/geneos';
 import { strainWords } from '@/lib/catalogues';
 import { paramScope, type ParameterSpec, type ParameterValue, type ParamScope } from '@/lib/params';
-import { FIT_TOOL_WORDS, fermosFits, plainNote, proformaShelf } from '@/lib/proforma';
+import { fermosFits, plainNote, proformaShelf } from '@/lib/proforma';
 import { exportCSV } from '@/lib/csv';
 import { fmt } from '@/engine/units';
 import {
   FermosDown,
   FermosRefused,
   FIT_LENGTH,
+  LOGISTIC,
   UNTIL_RUN_OUT,
   familyScope,
   fermosBind,
   fermosFamilies,
   fermosSimulate,
   fermosSimulations,
+  fitSeriesOf,
+  fitWords,
+  forecastFits,
   isFitFamily,
+  keptFits,
   paramAskOf,
+  readingsOn,
+  sentence,
+  simulationWords,
   timeCourseOf,
+  takesVessel,
   vesselPath,
   type FamilyInfo,
   type FermosBinding,
@@ -105,28 +115,42 @@ function originWords(v: ParameterValue): string {
   }
 }
 
+/**
+ * A family's equations. The service sends one note: a paragraph naming the family, the equations, then how the code
+ * computes them, which restates an equation where the two differ. The restated equation is the one computed, so it
+ * stands in the equation's place.
+ */
+function equationsOf(note: string): string {
+  const [, equations = '', ...asComputed] = note.split(/\n\s*\n/);
+  const left = (line: string) => line.split(' = ')[0];
+  const restated = new Map((asComputed.join('\n').match(/^d\w\/dt = .*$/gm) ?? []).map((l) => [left(l), l]));
+  return equations
+    .split('\n')
+    .map((l) => restated.get(left(l)) ?? l)
+    .join('\n');
+}
+
 function FamilyChooser({ families, chosen, onChoose }: { families: FamilyInfo[]; chosen: string; onChoose: (id: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Model family" className="grid grid-cols-1 md:grid-cols-2 gap-2" data-testid="simulate-families">
+    <div role="radiogroup" aria-label="Model family" className="grid grid-cols-1 md:grid-cols-3 gap-2 items-start" data-testid="simulate-families">
       {families.map((f) => {
         const on = f.id === chosen;
         return (
-          <div key={f.id} className={`card p-3 ${on ? 'ring-2 ring-accent' : ''}`} data-testid="simulate-family" data-family={f.id} data-socket={f.socket ? 'true' : 'false'}>
+          <div key={f.id} className={`card p-3 ${on ? 'ring-2 ring-accent' : ''}`} data-testid="simulate-family" data-family={f.id}>
             <button
               type="button"
               role="radio"
               aria-checked={on}
-              disabled={f.socket}
               onClick={() => onChoose(f.id)}
-              className="text-left w-full min-h-[44px] disabled:cursor-not-allowed disabled:opacity-70"
+              className="text-left w-full"
             >
-              <span className="font-medium text-body">{f.title}</span> <span className="font-num text-caption text-ink-soft">{f.id}</span>
+              <span className="font-medium text-body">{f.title}</span>
               <span className="block text-caption text-ink-soft">{f.what}</span>
             </button>
             <details className="mt-1" open={on}>
               <summary className="text-caption text-ink-soft cursor-pointer hover:text-accent">Equations</summary>
               <pre className="text-caption whitespace-pre-wrap font-num mt-1" data-testid="simulate-equations">
-                {f.equations}
+                {equationsOf(f.equations)}
               </pre>
             </details>
           </div>
@@ -136,38 +160,42 @@ function FamilyChooser({ families, chosen, onChoose }: { families: FamilyInfo[];
   );
 }
 
-function BuiltFrom({ r }: { r: SimulationResult }) {
+function BuiltFrom({ r, specs }: { r: SimulationResult; specs: ParameterSpec[] }) {
   const groups = new Map<string, string[]>();
   for (const v of [...r.parameters, ...r.start]) {
     const w = originWords(v);
-    groups.set(w, [...(groups.get(w) ?? []), v.key]);
+    const s = specs.find((x) => x.key === v.key);
+    groups.set(w, [...(groups.get(w) ?? []), s?.symbol || s?.label || v.key]);
   }
   return (
     <div className="card p-3" data-testid="simulation-built-from" data-provenance={r.provenance}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">
-          Simulation: {r.title} ({r.family})
+          Simulation: {r.title}
         </span>
         <ProvenanceBadge p={r.provenance} />
       </div>
       <p className="text-caption text-ink-soft mt-1">
         Provenance is that of the least certain parameter source
-        {r.provenance === 'assumed' ? ' (assumed, because it uses a value a person entered)' : ''}. Saved as{' '}
-        <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${r.artifactId}`)}>
-          {r.artifactId}
+        {r.provenance === 'assumed' ? ' (assumed, because it uses a value a person entered)' : ''}.{' '}
+        <a className="hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${r.artifactId}`)}>
+          Saved
         </a>
         ; <EngineRunLink artifactId={r.artifactId} engine="kinetics" />.
       </p>
       <ul className="text-caption mt-1 space-y-0.5">
-        {[...groups.entries()].map(([w, keys]) => (
+        {[...groups.entries()].map(([w, names]) => (
           <li key={w}>
-            <span className="text-ink-soft">From {w}:</span> <span className="font-num">{keys.join(', ')}</span>
+            <span className="text-ink-soft">From {w}:</span> <span className="font-num">{names.join(', ')}</span>
           </li>
         ))}
       </ul>
     </div>
   );
 }
+
+/** The service's words on a steady state, without the values the card lists and the name it gives the washout expression. */
+const steadyWords = (words: string) => words.replace(/^Steady state at D = .*? h⁻¹\. /, '').replace(/D5's (.*?) reads /, '$1 is ');
 
 /** A chemostat's steady state: the service's X, S, P and D·P, or washout, in its own words. */
 function SteadyStateCard({ ss, units }: { ss: SteadyState; units: Record<string, string> }) {
@@ -198,14 +226,23 @@ function SteadyStateCard({ ss, units }: { ss: SteadyState; units: Record<string,
           ))}
         </ul>
       )}
-      <p className={`text-caption mt-1 ${ss.washout || (ss.bistable && ss.reached === 'washout') ? 'text-signal-warn' : 'text-ink-soft'}`}>{ss.words}</p>
+      <p className={`text-caption mt-1 ${ss.washout || (ss.bistable && ss.reached === 'washout') ? 'text-signal-warn' : 'text-ink-soft'}`}>{steadyWords(ss.words)}</p>
     </div>
   );
 }
 
-function EndState({ r }: { r: SimulationResult }) {
+/** What the service says of a parameter the chosen fit's run did not identify (fermos.py): its key, then why. */
+const UNIDENTIFIED_FLAG = /^(\w+) is bound to fit \w+, whose run did not identify it: /;
+
+function EndState({ r, specs }: { r: SimulationResult; specs: ParameterSpec[] }) {
   const u = r.units;
   const conc = u.P ?? u.Q ?? u.X ?? '';
+  const unidentified = r.flags.flatMap((f) => f.match(UNIDENTIFIED_FLAG)?.[1] ?? []);
+  // The parameters table shows an out-of-bounds value's flag on its own row.
+  const onRows = new Set([...r.parameters, ...r.start].map((v) => v.outOfBounds));
+  // The steady state's own heading says that the cells wash out.
+  const others = r.flags.filter((f) => !UNIDENTIFIED_FLAG.test(f) && !onRows.has(f) && !(r.steadyState?.washout && f.startsWith('No steady culture')));
+  const error = fmt(r.massBalance.closure * 100, 2);
   return (
     <section className="card p-3" aria-label="End state" data-testid="simulation-end">
       <h3 className="font-medium text-body mb-1">Results at harvest</h3>
@@ -232,11 +269,18 @@ function EndState({ r }: { r: SimulationResult }) {
           ; harvested at <span className="font-num">{fmt(r.harvestH, 4)}</span> h.
         </li>
       </ul>
-      <p className={`text-caption mt-1 ${r.massBalance.ok ? 'text-ink-soft' : 'text-signal-warn'}`}>{plainNote(r.massBalance.note)}</p>
+      <p className={`text-caption mt-1 ${r.massBalance.ok ? 'text-ink-soft' : 'text-signal-warn'}`} title={r.massBalance.note}>
+        {r.massBalance.ok ? `The sugar mass balance closes within ${r.massBalance.closure < 1e-4 ? '0.01' : error} %.` : `The sugar mass balance does not close. Its error is ${error} %.`}
+      </p>
       {r.steadyState && <SteadyStateCard ss={r.steadyState} units={u} />}
-      {r.flags.map((f) => (
-        <p key={f} className="text-caption text-signal-warn" data-testid="simulation-flag">
-          {f}
+      {unidentified.length > 0 && (
+        <p className="text-caption text-signal-warn mt-1" data-testid="simulation-flag">
+          The fitted run did not identify {unidentified.map((k) => specs.find((s) => s.key === k)?.symbol || k).join(', ')}. {unidentified.length > 1 ? 'Their true values may lie outside the intervals shown.' : 'Its true value may lie outside the interval shown.'}
+        </p>
+      )}
+      {others.map((f) => (
+        <p key={f} className="text-caption text-signal-warn mt-1" data-testid="simulation-flag">
+          {sentence(f)}
         </p>
       ))}
       {r.our.note && <p className="text-caption text-ink-soft mt-1">{plainNote(r.our.note)}</p>}
@@ -284,9 +328,9 @@ function CeilingCard({ r }: { r: SimulationResult }) {
           )}
           {c.empty && (
             <p className="text-caption text-ink-soft" data-testid="simulation-ceiling-empty">
-              {c.empty}{' '}
+              {plainNote(c.empty)}{' '}
               <a className="text-accent hover:underline" href={href(c.computeAt)}>
-                geneOS → Model
+                Open Maximum yield
               </a>
             </p>
           )}
@@ -336,7 +380,7 @@ function ParamTable({ r, specs }: { r: SimulationResult; specs: ParameterSpec[] 
               return (
                 <tr key={v.key} className="border-t border-line/60" data-testid="simulation-param" data-key={v.key} data-origin={v.origin}>
                   <td className="py-1 pr-2">
-                    {s?.label ?? v.key} <span className="font-num text-ink-soft">{s?.symbol || v.key}</span>
+                    {s?.label ?? v.key} <span className="font-num text-ink-soft">{s?.symbol}</span>
                   </td>
                   <td className="py-1 pr-2 font-num">{shown(v.value)}</td>
                   <td className="py-1 pr-2 font-num">{v.low != null && v.high != null && v.low !== v.high ? `${shown(v.low)} to ${shown(v.high)}` : ''}</td>
@@ -358,6 +402,8 @@ function ParamTable({ r, specs }: { r: SimulationResult; specs: ParameterSpec[] 
 export default function FermOSSimulate() {
   const route = useRoute();
   const strains = useStore((s) => s.strains);
+  const depositions = useStore((s) => s.depositions);
+  const runbooks = useStore((s) => s.runbooks);
   const [families, setFamilies] = useState<FamilyInfo[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [family, setFamily] = useState<string>(route.query.get('family') ?? '');
@@ -373,6 +419,8 @@ export default function FermOSSimulate() {
   const [kept, setKept] = useState<string>(route.query.get('simulation') ?? '');
   const [preset, setPreset] = useState<SimulateAsk['durationPreset']>(UNTIL_RUN_OUT);
   const [fits, setFits] = useState<FermosFitInfo[] | null>(null);
+  // The model each saved kinetic fit is of, by the fit's artifact id; a fit that gave no parameters has none.
+  const [models, setModels] = useState<Record<string, string>>({});
   const [sims, setSims] = useState<SimulationSummary[] | null>(null);
   const [listProblem, setListProblem] = useState<string | null>(null);
   const [scopeData, setScopeData] = useState<ParamScope | null>(null);
@@ -382,6 +430,8 @@ export default function FermOSSimulate() {
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [runProblem, setRunProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The overrides the result shown was run with.
+  const [ranWith, setRanWith] = useState('');
 
   // The families.
   useEffect(() => {
@@ -401,16 +451,19 @@ export default function FermOSSimulate() {
   const productDefault = freeProduct ? (products.includes('ethanol') ? 'ethanol' : (products[0] ?? '')) : '';
   const productChosen = product === '' ? '' : product && products.includes(product) ? product : productDefault;
   const strainChosen = strains.some((s) => s.id === strain) ? strain : '';
-  const ready = start === 'records' || (start === 'fit' && !!fit) || (start === 'simulation' && !!kept);
+  // A model starts from a fit of its own, a logistic fit or a forecast, which rests on one.
+  const offered = fits?.filter((f) => [undefined, LOGISTIC, chosen?.id].includes(models[f.artifactId])) ?? null;
+  const fitChosen = !offered || offered.some((f) => f.artifactId === fit) ? fit : '';
+  const ready = start === 'records' || (start === 'fit' && !!fitChosen) || (start === 'simulation' && !!kept);
   const ask: SimulateAsk | null = chosen
     ? {
         family: chosen.id,
         strain: strainChosen || null,
         product: productChosen || null,
         sugar: sugar || null,
-        fitArtifact: start === 'fit' && fit ? fit : null,
-        startFrom: start === 'fit' && fit ? 'fit' : start === 'simulation' && kept ? `simulation:${kept}` : 'records',
-        durationPreset: start === 'fit' && fit ? preset : UNTIL_RUN_OUT,
+        fitArtifact: start === 'fit' && fitChosen ? fitChosen : null,
+        startFrom: start === 'fit' && fitChosen ? 'fit' : start === 'simulation' && kept ? `simulation:${kept}` : 'records',
+        durationPreset: start === 'fit' && fitChosen ? preset : UNTIL_RUN_OUT,
       }
     : null;
   const askKey = JSON.stringify(ask);
@@ -432,7 +485,11 @@ export default function FermOSSimulate() {
             // the first one a scenario can name; the fits are the same for any.
             const flowsheet = shelf[0];
             if (!flowsheet) throw new FermosRefused(422, 'Fits could not be loaded because no scenario flowsheet is available.');
-            return fermosFits(flowsheet.id, ctrl.signal).then((all) => setFits(all.filter((x) => x.tool !== 'fermos.simulation')));
+            return Promise.all([fermosFits(flowsheet.id, ctrl.signal), keptFits(ctrl.signal)]).then(([all, saved]) => {
+              const of = Object.fromEntries(forecastFits({}, saved).map(([id, f]) => [id, f.kinetic?.model ?? LOGISTIC]));
+              setModels(of);
+              setFits(all.filter((x) => x.tool === 'growth_forecast' || x.artifactId in of));
+            });
           })
         : fermosSimulations(ctrl.signal).then(setSims);
     load.catch((e: unknown) => !ctrl.signal.aborted && setListProblem(problemOf(e)));
@@ -474,6 +531,8 @@ export default function FermOSSimulate() {
   }, [askKey, overridesKey, ready]);
 
   const label = (key: string) => specs.find((s) => s.key === key)?.label ?? key;
+  // The panel states its own notes; these are the ones only the binding adds.
+  const notes = (binding?.notes ?? []).filter((n) => !scopeData?.notes.includes(n));
   const waiting = binding?.waiting ?? [];
   // What the family would refuse though nothing waits holds the button, in the run's own words
   // (fermos.run_refusal).
@@ -487,13 +546,21 @@ export default function FermOSSimulate() {
     setBusy(true);
     setRunProblem(null);
     fermosSimulate(ask, overrides, specs, by)
-      .then(setResult)
+      .then((r) => {
+        setResult(r);
+        setRanWith(overridesKey);
+      })
       .catch((e: unknown) => {
         setResult(null);
         setRunProblem(problemOf(e));
       })
       .finally(() => setBusy(false));
   };
+
+  // The readings of the run the chosen fit was made on, drawn over the simulation it started.
+  const run = start === 'fit' ? depositions.find((d) => d.id === fits?.find((f) => f.artifactId === fitChosen)?.depositionId) : undefined;
+  const runbook = runbooks.find((r) => r.id === run?.runbookId);
+  const readings = result && run && runbook ? readingsOn(result, fitSeriesOf(run, runbook)) : [];
 
   const strainLabel = (id: string) => {
     const s = strains.find((x) => x.id === id);
@@ -508,7 +575,7 @@ export default function FermOSSimulate() {
       </p>
       {problem && <Callout kind="warn">{problem}</Callout>}
       {families === null && !problem && <p className="text-caption text-ink-soft">Loading models…</p>}
-      {families && <FamilyChooser families={families} chosen={chosen?.id ?? ''} onChoose={setFamily} />}
+      {families && <FamilyChooser families={runnable} chosen={chosen?.id ?? ''} onChoose={setFamily} />}
 
       {chosen && (
         <div className="flex flex-wrap items-end gap-3" data-testid="simulate-choosers">
@@ -552,16 +619,15 @@ export default function FermOSSimulate() {
               <option value="simulation">A saved simulation</option>
             </select>
           </label>
-          {start === 'fit' && fits && fits.length > 0 && (
+          {start === 'fit' && offered && offered.length > 0 && (
             <>
               <label className="text-caption text-ink-soft">
                 <span className="block mb-0.5">Fit</span>
-                <select className="input" aria-label="Fit" value={fit} onChange={(e) => setFit(e.target.value)} data-testid="simulate-fit">
+                <select className="input" aria-label="Fit" value={fitChosen} onChange={(e) => setFit(e.target.value)} data-testid="simulate-fit">
                   <option value="">select one</option>
-                  {fits.map((f) => (
+                  {offered.map((f) => (
                     <option key={f.artifactId} value={f.artifactId}>
-                      {FIT_TOOL_WORDS[f.tool] ?? f.tool} {f.artifactId}
-                      {f.depositionId ? ` · run ${f.depositionId}` : ''}
+                      {fitWords(f, depositions, runbooks, models[f.artifactId])}
                     </option>
                   ))}
                 </select>
@@ -582,7 +648,8 @@ export default function FermOSSimulate() {
                 <option value="">select one</option>
                 {sims.map((s) => (
                   <option key={s.artifactId} value={s.artifactId}>
-                    {s.title} · {s.strain ?? 'every strain'} · {s.artifactId}
+                    {simulationWords(s)}
+                    {s.strain ? `, ${strainLabel(s.strain)}` : ''}
                   </option>
                 ))}
               </select>
@@ -591,13 +658,9 @@ export default function FermOSSimulate() {
         </div>
       )}
       {listProblem && <Callout kind="warn">{listProblem}</Callout>}
-      {start === 'fit' && fits && fits.length === 0 && (
+      {start === 'fit' && offered && offered.length === 0 && (
         <p className="text-caption" data-testid="simulate-no-fit">
-          No fits yet. Fit a bench run in{' '}
-          <a className="text-accent hover:underline" href={href('/fermos')}>
-            fermOS → Fits
-          </a>
-          .
+          No fits this model can start from. Fit a bench run first.
         </p>
       )}
       {start === 'simulation' && sims && sims.length === 0 && (
@@ -605,20 +668,20 @@ export default function FermOSSimulate() {
           No saved simulations yet.
         </p>
       )}
-      {chosen && !ready && <p className="text-caption text-ink-soft">Choose the {start === 'fit' ? 'fit' : 'saved simulation'} to start from.</p>}
+      {chosen && !ready && (start === 'fit' ? !!offered?.length : !!sims?.length) && <p className="text-caption text-ink-soft">Choose the {start === 'fit' ? 'fit' : 'saved simulation'} to start from.</p>}
 
       {chosen && ready && (
         <section aria-label="Parameters" className="card p-3" data-testid="simulate-panel">
           <SectionTitle>
-            <span>Parameters of {chosen.title}</span>
+            <span>{chosen.title} parameters</span>
           </SectionTitle>
-          {scopeProblem && <Callout kind="warn">{scopeProblem}</Callout>}
+          {scopeProblem && <Callout kind="warn">{sentence(scopeProblem)}</Callout>}
           {!scopeData && !scopeProblem && <p className="text-caption text-ink-soft">Loading parameter sources…</p>}
           <ParameterPanel scope={scope} data={scopeData} request={ask ? paramAskOf(ask) : undefined} groups={SIMULATE_GROUPS} />
-          {binding && binding.notes.length > 0 && (
+          {scopeData && notes.length > 0 && (
             <ul className="text-caption text-ink-soft space-y-0.5 mt-2" data-testid="simulate-notes">
-              {binding.notes.map((n) => (
-                <li key={n} title={n}>{plainNote(n)}</li>
+              {notes.map((n) => (
+                <li key={n} title={n}>{sentence(n)}</li>
               ))}
             </ul>
           )}
@@ -627,26 +690,19 @@ export default function FermOSSimulate() {
 
       {chosen && ready && (
         <div className="space-y-2" data-testid="simulate-run">
-          {bindProblem && <Callout kind="warn">{bindProblem}</Callout>}
+          {bindProblem && bindProblem !== scopeProblem && <Callout kind="warn">{sentence(bindProblem)}</Callout>}
           {!binding && !bindProblem && <p className="text-caption text-ink-soft">Checking what is missing…</p>}
           {binding && waiting.length > 0 && (
             <div className="text-caption" data-testid="simulate-waiting" data-keys={waiting.join(',')}>
               <p className="font-medium text-signal-warn">
-                {waiting.length === 1 ? 'One parameter needs a value' : `${waiting.length} parameters need values`} before {chosen.id} can run:
+                {waiting.length === 1 ? 'One parameter needs a value' : `${waiting.length} parameters need values`} before the simulation can run: {waiting.map(label).join(', ')}.
               </p>
-              <ul className="ml-3 list-disc">
-                {waiting.map((k) => (
-                  <li key={k}>
-                    <span className="font-num">{k}</span> ({label(k)}): {plainNote(binding.values.find((v) => v.key === k)?.detail ?? 'no value')}
-                  </li>
-                ))}
-              </ul>
               <p className="text-ink-soft mt-1">Enter each value in the panel, or choose a strain, sugar or fit that provides it.</p>
             </div>
           )}
           {binding && waiting.length === 0 && refused && (
             <p className="text-caption text-signal-warn" data-testid="simulate-refused">
-              The service will not run these values: {refused}
+              These values cannot be simulated: {sentence(refused)}
             </p>
           )}
           {binding && waiting.length === 0 && !refused && (
@@ -657,32 +713,40 @@ export default function FermOSSimulate() {
           <Button variant="primary" onClick={simulate} disabled={!canRun} data-testid="simulate-button">
             {busy ? 'Simulating…' : 'Simulate'}
           </Button>
-          {runProblem && <Callout kind="warn">{runProblem}</Callout>}
+          {runProblem && <Callout kind="warn">{sentence(runProblem)}</Callout>}
         </div>
       )}
 
       {result && (
         <div className="space-y-4" data-testid="simulation-result" data-artifact={result.artifactId}>
-          <BuiltFrom r={result} />
+          {overridesKey !== ranWith && (
+            <p className="text-caption text-signal-warn" data-testid="simulation-stale">
+              A parameter has changed since this simulation. Simulate again to update these results.
+            </p>
+          )}
+          <BuiltFrom r={result} specs={specs} />
           <TimeCourse
-            title={`Simulated ${result.title.toLowerCase()} culture of ${result.strain ? strainLabel(result.strain) : 'all strains'}${result.product ? `, making ${productWords(result.product).short}` : ''}${result.sugar ? ` from ${result.sugar}` : ''}`}
-            {...timeCourseOf(result)}
+            title={`Simulated ${result.title.toLowerCase()} culture${result.strain ? ` of ${strainLabel(result.strain)}` : ''}${result.product ? `, making ${productWords(result.product).short}` : ''}${result.sugar ? ` from ${result.sugar}` : ''}`}
+            {...timeCourseOf(result, specs)}
+            readings={readings}
             csvName={`simulation-${result.artifactId}`}
           />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <EndState r={result} />
+            <EndState r={result} specs={specs} />
             <CeilingCard r={result} />
           </div>
           <ParamTable r={result} specs={specs} />
           <div className="flex flex-wrap items-center gap-2" data-testid="simulation-actions">
             {isFitFamily(result.family) && (
               <a className="btn" href={href(`/fermos?family=${encodeURIComponent(result.family)}`)} data-testid="simulation-fit-link">
-                Fit this family to a deposition
+                Fit this model to a bench run
               </a>
             )}
-            <a className="btn" href={href(vesselPath(result.artifactId))} data-testid="simulation-vessel-link">
-              Design the vessel
-            </a>
+            {takesVessel(result) && (
+              <a className="btn" href={href(vesselPath(result.artifactId))} data-testid="simulation-vessel-link">
+                Design the vessel
+              </a>
+            )}
             {/* The broth that leaves fermOS is the stream that enters pureOS. */}
             <a className="btn" href={href(builderInletPath({ kind: 'simulation', id: result.artifactId }))} data-testid="simulation-train-inlet">
               Use as the inlet of a train

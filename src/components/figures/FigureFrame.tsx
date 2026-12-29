@@ -3,7 +3,8 @@
 // A title that states the question, one line saying what is drawn, the axis
 // units, a "View as table" twin built from the same rows the chart draws, the
 // sources as chips, CSV export, and the basis of anything computed. An empty
-// figure says what would fill it and which screen produces that (rule 6).
+// figure says what is missing, and what a person does to fill it when there is
+// something to do (rule 6).
 import { useState, type ReactNode } from 'react';
 import { Download, Table2 } from 'lucide-react';
 import type { ComputedBasis, Provenance } from '@/lib/studies';
@@ -11,12 +12,47 @@ import { exportCSV } from '@/lib/csv';
 import { plainNote } from '@/lib/proforma';
 import { artifactPath } from '@/lib/artifacts';
 import { href } from '@/router';
+import { CitationChip } from '@/components/Chip';
+import { depositionPath } from '@/components/ReadingOrigin';
 import { cx } from '@/components/ui';
 import { DASH_ARRAY, ENCODING, LINE_WIDTH, markColor } from './encoding';
 
 export interface FigureTable {
   headers: string[];
   rows: (string | number)[][];
+}
+
+/** Where an input came from, by its source's kind in the basis. */
+export const SOURCE_WORDS: Record<string, string> = {
+  record: 'record',
+  assumption: 'assumption',
+  'model-estimate': 'AI model estimate',
+  deposition: 'bench measurement',
+  model: 'reference model',
+  artifact: 'saved result',
+  convention: 'convention',
+};
+
+/** An input's source as a basis list shows it: a citation for a record, a link for a saved result or a bench measurement, then who gave it and its note. */
+export function BasisSourceWords({ source }: { source: ComputedBasis['inputs'][number]['source'] }) {
+  const words = SOURCE_WORDS[source.kind] ?? source.kind;
+  const link = 'underline underline-offset-2 hover:text-accent';
+  const [deposition, entry] = (source.id ?? '').split('/');
+  return (
+    <>
+      {source.id && source.kind === 'record' ? (
+        <CitationChip recordId={source.id} />
+      ) : source.id && source.kind === 'artifact' ? (
+        <a className={link} href={href(artifactPath(source.id))}>{words}</a>
+      ) : deposition && source.kind === 'deposition' ? (
+        <a className={link} href={href(depositionPath(deposition, entry))}>{words}</a>
+      ) : (
+        `${words}${source.id ? ` ${source.id}` : ''}`
+      )}
+      {source.by ? ` by ${source.by}` : ''}
+      {source.note ? ` (${plainNote(source.note)})` : ''}
+    </>
+  );
 }
 
 interface FigureFrameProps {
@@ -33,7 +69,7 @@ interface FigureFrameProps {
   /** The basis of each computed thing drawn. */
   basis?: ComputedBasis[];
   /** Shown in place of the chart when there is nothing to draw. */
-  empty?: { what: string; where: string } | null;
+  empty?: { what: string; where?: string } | null;
   /** Lines under the chart that the figure always states. */
   notes?: string[];
   children: ReactNode;
@@ -51,7 +87,7 @@ export function FigureFrame({ title, drawn, axes, table, csvName, sources, basis
       {empty ? (
         <div className="rounded-input border border-dashed border-line p-4 text-body text-ink-soft" data-testid="figure-empty">
           <p className="text-ink">No data to display: {empty.what}</p>
-          <p className="mt-1">{empty.where}</p>
+          {empty.where && <p className="mt-1">{empty.where}</p>}
         </div>
       ) : asTable ? (
         <TableTwin table={table} />
@@ -82,31 +118,24 @@ export function FigureFrame({ title, drawn, axes, table, csvName, sources, basis
           <span className="flex flex-wrap items-center gap-1 text-ink-soft">
             Sources:
             {sources.map((id) => (
-              <a key={id} className="chip font-num" href={href(`/biorepo/paper/${id}`)}>
-                {id}
-              </a>
+              <CitationChip key={id} paperId={id} />
             ))}
           </span>
         )}
       </div>
       {basis && basis.length > 0 && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent">How the computed lines were calculated</summary>
+          <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent">Inputs and sources</summary>
           <ul className="mt-1 space-y-1.5">
             {basis.map((b) => (
               <li key={b.artifactId} className="text-caption">
-                <div className="text-ink">
-                  {b.tool} <span className="font-num text-ink-soft">{b.toolVersion}</span> ·{' '}
-                  <a className="font-num hover:text-accent" href={href(artifactPath(b.artifactId))}>
-                    {b.artifactId}
-                  </a>
-                </div>
+                <a className="underline underline-offset-2 hover:text-accent" href={href(artifactPath(b.artifactId))}>
+                  Open saved result
+                </a>
                 <ul className="ml-3">
                   {b.inputs.map((i) => (
                     <li key={`${i.name}-${i.source.kind}-${i.source.id ?? ''}`} className="text-ink-soft">
-                      {i.name}: <span className="font-num text-ink">{String(i.value)} {i.unit}</span> — {i.source.kind}
-                      {i.source.id ? ` ${i.source.id}` : ''}
-                      {i.source.note ? ` (${plainNote(i.source.note)})` : ''}
+                      {i.name}: <span className="font-num text-ink">{String(i.value)} {i.unit}</span>, <BasisSourceWords source={i.source} />
                     </li>
                   ))}
                 </ul>

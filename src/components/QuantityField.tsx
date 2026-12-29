@@ -5,7 +5,6 @@
 import { useEffect, useState } from 'react';
 import { ONTOLOGY_BY_ID, type FieldId } from '@/data/ontology';
 import { parseQuantity, toSI, sameFamily, fmt, explainRefusal } from '@/engine/units';
-import { ComponentTag } from './ComponentTag';
 import { cx } from './ui';
 
 export interface QuantityValue {
@@ -94,7 +93,6 @@ export function QuantityField({
                 {explainRefusal(parsed.unit, def.canonicalUnit)}
               </div>
             )}
-            <ComponentTag unnamed="the unit engine" action="conversion refused" />
           </div>
         )}
         {showTwin && (

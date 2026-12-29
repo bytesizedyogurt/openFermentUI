@@ -53,9 +53,9 @@ export function Frontier(props: FrontierProps) {
       table={toTable(props)}
       csvName={props.csvName ?? 'frontier'}
       basis={props.basis ? [props.basis] : undefined}
-      empty={pts.length ? null : { what: 'no envelope computed for this model and feed.', where: 'Envelopes are computed in geneOS → Model.' }}
+      empty={pts.length ? null : { what: 'no maximum yield at any growth rate was calculated for this model and sugar.' }}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="frontier">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="frontier">
         <polygon points={region} fill="currentColor" fillOpacity={0.07} />
         <polyline points={curve} fill="none" {...lineStroke('computed')} />
         <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="currentColor" strokeOpacity={0.4} />

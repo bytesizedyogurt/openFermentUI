@@ -1,7 +1,7 @@
 // A measurement origin in words (ADR-006's `measurement`): a reading a person
-// deposited at the bench, named as `<deposition id>/<entry id>`, with the time
-// it was taken, linked to the deposition's record (DepositionDetail), which
-// opens at the reading, marked. The tables it sits in name the depositor in
+// deposited at the bench, with the time it was taken, linked to the
+// deposition's record (DepositionDetail), which opens at the reading, marked.
+// Its ref is `<deposition id>/<entry id>`. The tables it sits in name the depositor in
 // their own column, and `by` adds it here where none does. The service filled
 // each from the deposition's rows when the value was set (measurements.py);
 // nothing here reads a deposition.
@@ -35,26 +35,17 @@ export function ReadingOrigin({ origin, by = false }: { origin: Pick<Origin, 're
   const reading = readingOf(origin.ref);
   return (
     <span data-testid="measurement-origin" data-ref={origin.ref ?? ''}>
-      a bench measurement
       {reading ? (
-        <>
-          ,{' '}
-          <a
-            className="text-accent underline underline-offset-2"
-            href={href(depositionPath(reading.deposition, reading.entry))}
-            data-testid="measurement-deposition"
-            data-deposition={reading.deposition}
-          >
-            reading <span className="font-num whitespace-nowrap">{reading.entry}</span> of deposition{' '}
-            <span className="font-num whitespace-nowrap">{reading.deposition}</span>
-          </a>
-        </>
+        <a
+          className="text-accent underline underline-offset-2"
+          href={href(depositionPath(reading.deposition, reading.entry))}
+          data-testid="measurement-deposition"
+          data-deposition={reading.deposition}
+        >
+          a bench measurement
+        </a>
       ) : (
-        origin.ref && (
-          <>
-            , <span className="font-num whitespace-nowrap">{origin.ref}</span>
-          </>
-        )
+        'a bench measurement'
       )}
       {by && origin.by && <>, recorded by {origin.by}</>}
       {origin.at && (
@@ -78,7 +69,6 @@ export function ReadingChoice({
   chosen,
   onChoose,
   testid,
-  disabled = false,
 }: {
   reading: DepositionReading;
   label: string;
@@ -87,12 +77,11 @@ export function ReadingChoice({
   chosen: boolean;
   onChoose: () => void;
   testid: string;
-  disabled?: boolean;
 }) {
   const converted = reading.inUnit != null && reading.unit !== unit;
   return (
     <label
-      className={cx('card p-2 flex items-start gap-2 min-h-[44px]', disabled ? 'opacity-60' : 'cursor-pointer', chosen && 'border-accent')}
+      className={cx('card p-2 flex items-start gap-2 min-h-[44px] cursor-pointer', chosen && '!border-accent')}
       data-testid={testid}
       data-ref={reading.ref}
     >
@@ -101,9 +90,7 @@ export function ReadingChoice({
         className="mt-1"
         name={name}
         checked={chosen}
-        disabled={disabled}
         onChange={onChoose}
-        aria-label={`Reading ${reading.ref}`}
       />
       <span className="min-w-0">
         {/* What the reading measured, and what it would set: the pairing is the person's to choose, and the service has the unit only. */}
@@ -123,7 +110,7 @@ export function ReadingChoice({
         <span className="block text-caption text-ink-soft">
           {reading.runbook ? <>runbook {reading.runbook}</> : <>runbook {reading.runbookId ?? 'not named'}, which is not in this project</>} · taken{' '}
           <span className="font-num">{minute(reading.at)}</span>
-          {reading.hours != null && <> at hour {reading.hours}</>} · recorded by {reading.by} · <span className="font-num">{reading.ref}</span>
+          {reading.hours != null && <> at hour {reading.hours}</>} · recorded by {reading.by}
         </span>
       </span>
     </label>

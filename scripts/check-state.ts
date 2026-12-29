@@ -4,9 +4,9 @@
  * everything from the first write the service did not answer; and the overlay a project's pages load
  * (src/lib/intake.ts), where a service that answers and refuses is running and says why, and a candidate it brings
  * enters the store as a record when the ontology names its field (src/lib/review.ts, `recordOf`); the configurations a
- * plant is offered in (src/lib/library.ts), and those a thing of another engine is offered in on the run card of All runs,
- * each by the engine's title for it alongside its name (src/lib/studies.ts, `offeredConfigurations`), as the card's
- * line for the run it made names it (src/lib/pureos.ts, `ranWhat`); the refusals an SFF import answers in the
+ * plant is offered in (src/lib/library.ts), and those a model of another engine is offered in on Proforma's Run a plant card,
+ * each by the engine's title for it (src/lib/studies.ts, `offeredConfigurations`), as the pages outside the flowsheet
+ * label its run (src/workspace/runNames.ts, `runLabel`); the refusals an SFF import answers in the
  * service's words (src/lib/http.ts), a refusal of a request's own fields among them, and an answer lost on the way,
  * which the service's health tells from a service that is down; and the unit each person's change is sent in
  * (src/lib/params.ts, `inputsOf`), a panel that shows part of its scope among them, a deposition's reading sent as the
@@ -18,11 +18,11 @@
  * page's binding with a person's value and a reading laid on (`laidOn`) and the questions it asks
  * (`modellerQuestions`), the Proforma assumptions an older build reads holding a person's values alone (src/store.ts,
  * `assumptionOfOverride`), a scenario card's counts (`inputCounts`, an input the vessel design binds apart from a
- * chosen fit), the reference run a plant's page reads in its default configuration (`referenceRunOf`) and the runs
- * saved from the retired reference entries it lists (`keptRunsOf`), and a run's grid read where it has a dimension at
+ * chosen fit), the reference run a plant's page reads in its default configuration (`referenceRunOf`) and the
+ * retired reference entry a saved run was made from (`retiredEntryOf`), and a run's grid read where it has a dimension at
  * one value (src/engine/interp.ts); and the runbooks a page makes (src/store.ts): a draft's predictions and measures
- * saved as the service wrote them, the lock taken over them, and a runbook adopted, revised or promoted on the page
- * among the rows the page sends; and the words every screen, component and module shows, which put a project's rows
+ * saved as the service wrote them, the lock taken over them, and a runbook adopted or revised on the page among the
+ * rows the page sends; and the words every screen, component and module shows, which put a project's rows
  * with the service and keep in this browser its preferences and the writes that wait for the service (ADR-014); and a
  * reader's link to a record, which moves the page once, to the record's words, and brings its rail row into view
  * inside the rail (src/screens/PaperReader.tsx, `revealInList`); and a corrected record, which reads as published the
@@ -67,23 +67,24 @@ import { publishedOf, recordOf, type Candidate, type Overlay, type ReviewDecisio
 import { ONTOLOGY } from '../src/data/ontology';
 import { bodyWords, edited, type CatalogueEntry } from '../src/lib/catalogues';
 import { NOT_RUNNING, ServiceDown, ServiceRefused, call, detailWords } from '../src/lib/http';
-import { START_COMMAND } from '../src/lib/postdoc';
+import { START_AGAIN } from '../src/lib/postdoc';
 import { offered, runnable, type LibraryPlant, type LibraryShelf } from '../src/lib/library';
 import { inputsOf, readingLeftTheList } from '../src/lib/params';
-import { ranWhat, trainInputs, unitScope, type TrainSpec } from '../src/lib/pureos';
+import { trainInputs, unitScope, type TrainSpec } from '../src/lib/pureos';
 import {
   ceilingQuery,
   inputCounts,
   isReading,
-  keptRunsOf,
   laidOn,
   modellerQuestions,
+  changedSince,
   readBackRows,
   referenceRunOf,
   retiredEntryOf,
   runBody,
   plainNote,
   runSpecs,
+  stamp,
   stampsIn,
 } from '../src/lib/proforma';
 import { TOOLS } from '../src/data/nav';
@@ -91,7 +92,6 @@ import { atlasOf } from '../src/router';
 import { askName, useAsking } from '../src/lib/askName';
 import { siteRecord } from '../src/lib/location';
 import { positionIn, positionWords, editionWords, siteWords } from '../src/lib/studyPlaces';
-import { stubsFor, type SubsystemOwner } from '../src/data/subsystems';
 import { idTail, shortCite } from '../src/lib/cite';
 import { fmt } from '../src/engine/units';
 import { interpolate } from '../src/engine/interp';
@@ -883,7 +883,7 @@ const aCandidate = (id: string, field: string): Candidate => ({
   check('the plants offered are those that built here, openFerment’s own flowsheet first', plants.map((p) => p.id).join() === 'library,own' && first?.id === 'own' && offered(shelf(['library', 'plant', true])).first?.id === 'library' && offered(shelf()).first === null, `${plants.map((p) => p.id).join()} | ${first?.id}`);
 }
 
-// ── the configurations a thing of another engine is offered in (src/lib/studies.ts) ──
+// ── the configurations a model of another engine is offered in (src/lib/studies.ts) ──
 
 {
   const aThing = (configurations: string[], defaultConfiguration: string | null, configurationTitles: Record<string, string> = {}): EngineThing => ({
@@ -903,8 +903,8 @@ const aCandidate = (id: string, field: string): Candidate => ({
     shown(titled),
   );
   check(
-    'a configuration the engine titles reads its title beside its name, and one it titles none reads its name',
-    shown(titled) === '[["another way","another way"],["one way","one way"],["a third way","A placeholder way, in words · a third way"]]',
+    'a configuration the engine titles reads its title, and one it titles none reads its name',
+    shown(titled) === '[["another way","another way"],["one way","one way"],["a third way","A placeholder way, in words"]]',
     shown(titled),
   );
   const newestFirst = aThing(['a newer placeholder', 'an older placeholder'], null, {
@@ -914,17 +914,21 @@ const aCandidate = (id: string, field: string): Candidate => ({
   check(
     'a thing with no default is offered in the engine’s order (the kinetics engine’s, newest first)',
     shown(newestFirst) ===
-      '[["a newer placeholder","A placeholder kind, kept at a placeholder time · a newer placeholder"],["an older placeholder","Another placeholder kind, kept at a placeholder time · an older placeholder"]]',
+      '[["a newer placeholder","A placeholder kind, kept at a placeholder time"],["an older placeholder","Another placeholder kind, kept at a placeholder time"]]',
     shown(newestFirst),
   );
-  check('a thing that takes no configuration runs in its own', shown(aThing([], null)) === '[[null,"its own"]]', shown(aThing([], null)));
-  const ran = { engine: 'a-placeholder-engine', plant: 'a-thing', configuration: 'a third way', inputs: [] };
+  const alike = aThing(['one', 'two'], null, { one: 'The same words', two: 'The same words' });
+  check('two configurations of one title each read their name too', shown(alike) === '[["one","The same words · one"],["two","The same words · two"]]', shown(alike));
+  check('a model that takes no configuration is offered in its default', shown(aThing([], null)) === '[[null,"default"]]', shown(aThing([], null)));
+  const { runLabel } = await import('../src/workspace/runNames');
+  const ran = { engine: 'a-placeholder-engine', plant: 'a-thing', configuration: 'a third way', inputs: [], at: AT } as unknown as EngineRun;
+  const titles = titled.configurationTitles;
   check(
-    'the card’s line for a run it made names the configuration as the chooser does, and by its name where it holds no title',
-    ranWhat(ran, titled.configurationTitles) === 'a-thing (A placeholder way, in words · a third way)' &&
-      ranWhat({ ...ran, configuration: 'one way' }, titled.configurationTitles) === 'a-thing (one way)' &&
-      ranWhat(ran) === 'a-thing (a third way)',
-    ranWhat(ran, titled.configurationTitles),
+    'a run is labelled by its plant, its configuration as the chooser words it, its scenario and its date',
+    runLabel(ran, { titles, scenario: 'A placeholder scenario' }) === `a-thing (A placeholder way, in words), A placeholder scenario, ${stamp(AT)}` &&
+      runLabel({ ...ran, configuration: 'one way' }, { titles }) === `a-thing (one way), ${stamp(AT)}` &&
+      runLabel(ran) === `a-thing (a third way), ${stamp(AT)}`,
+    runLabel(ran, { titles, scenario: 'A placeholder scenario' }),
   );
 }
 
@@ -978,7 +982,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const [lost, partway, write] = [await loseAnswer(true), await loseAnswer(true, {}, 200), await loseAnswer(true, { method: 'POST' })];
   check(
     'an answer lost before it begins or part of the way through is said as lost, with the service running and nothing about starting it',
-    [lost, partway, write].every((r) => kind(r) === 'lost' && r.asked === 1 && !says(r).includes(START_COMMAND) && !says(r).includes(NOT_RUNNING)),
+    [lost, partway, write].every((r) => kind(r) === 'lost' && r.asked === 1 && !says(r).includes(START_AGAIN) && !says(r).includes(NOT_RUNNING)),
     [lost, partway].map(says).join(' | '),
   );
   const [unread, wordless] = [await loseAnswer(true, { method: 'POST' }, 422), await callAgainst({ status: 422 })];
@@ -986,7 +990,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     kind(unread) === 'lost' && unread.asked === 1 && wordless instanceof ServiceRefused && wordless.message === 'The service returned error 422.', `${says(unread)} | ${wordless}`);
   check('a write whose answer was lost may be done, and the words say to look first', /may have completed the request/.test(says(write)) && !/may have completed/.test(says(lost)), says(write));
   const down = await loseAnswer(false);
-  check('a service whose health goes unanswered too is said to be down, with the command that starts it', kind(down) === 'silent' && says(down).startsWith(NOT_RUNNING) && says(down).includes(START_COMMAND), says(down));
+  check('a service whose health goes unanswered too is said to be down, with what to do', kind(down) === 'silent' && says(down).startsWith(NOT_RUNNING) && says(down).includes(START_AGAIN), says(down));
   const left = new AbortController();
   left.abort();
   const late = AbortSignal.timeout(1);
@@ -1027,7 +1031,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const typed = (key: string): Override => anOverride('a-scope', key, 1);
   const changes = [typed('x0'), typed('mu_max')];
   const units = (specs: ParameterSpec[]) => inputsOf(changes, specs).map((i) => `${i.name} ${i.quantity.unit}`).join(', ');
-  // FermOSForecast's batch fit shows part of its family's scope and resolves with all of it (ParameterPanel's unitSpecs).
+  // Each change is sent in the unit its own spec names, so the specs given are the whole scope's.
   check('a panel that shows part of its scope sends each change in the unit its scope’s every spec names', units(scope) === 'x0 placeholder-unit-a, mu_max placeholder-unit-b', units(scope));
   check('the shown specs alone would send a change typed elsewhere on the scope with no unit', units(shownOnly) === 'x0 placeholder-unit-a, mu_max ', units(shownOnly));
   const expanded = inputsOf([typed('split.Water')], [aSpec('split', 'placeholder-share', 'Separation')]);
@@ -1241,6 +1245,14 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     { name: 'finance.b', value: 2, unit: '', source: { kind: 'assumption', id: null, by: 'Ada', note: null } },
   ]);
   check(
+    'a scenario page names the input a person changed after the run it shows, and none while they stand',
+    [0.4, 0.5].map((value) => {
+      const typed = { key: 'p', label: 'price', unit: 'USD/kg', binding: 'assumption', value, low: 0.4, high: value, recordIds: [] } as unknown as ScenarioInput;
+      const basis = ['', ' low', ' high'].map((part) => ({ name: `p${part}`, value: 0.4, unit: 'USD/kg', source: { kind: 'assumption' as const, id: null, by: 'Ada', note: null } }));
+      return changedSince([typed], [], basis).join();
+    }).join('|') === '|price',
+  );
+  check(
     'a run’s read-back credits a reading a person chose to its depositor as a reading, and a person’s value to them',
     JSON.stringify(rows.map((r) => [r.key, r.origin, r.by, r.reading ?? false])) === '[["finance.a","person","Grace",true],["finance.b","person","Ada",false]]',
     JSON.stringify(rows),
@@ -1286,7 +1298,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a plant’s reference run is its run in the default configuration', referenceRunOf('placeholder-plant', runs, 'S1')?.id === 'run-S1');
   check('and a plant that takes none is found with none', referenceRunOf('other', runs)?.id === 'run-null' && referenceRunOf('placeholder-plant', runs) === null);
 
-  // The runs saved from the retired reference entries map to the library plant each entry built.
+  // A run saved from a retired reference entry names that entry.
   const art = (tool: string, flowsheet?: string): Artifact => ({
     id: `${tool}-${flowsheet ?? ''}`, tool, toolVersion: '', output: {}, outputHash: '', provenance: 'assumed', createdAt: AT,
     durationMs: 0, seed: null,
@@ -1294,18 +1306,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   });
   const kept = [art('proforma.reference', 'corn_drygrind'), art('proforma_benchmark'), art('proforma.reference', 'cornstover_benchmark'), art('library.run')];
   check('a kept reference run names its retired entry, the benchmark the corn stover entry', retiredEntryOf(kept[0]) === 'corn_drygrind' && retiredEntryOf(kept[1]) === 'cornstover_benchmark' && retiredEntryOf(kept[3]) === null);
-  check(
-    'and each plant’s page lists the runs kept from its entry alone',
-    keptRunsOf('corn', kept).map((a) => a.id).join() === 'proforma.reference-corn_drygrind' &&
-      keptRunsOf('cornstover', kept).map((a) => a.id).join() === 'proforma_benchmark-,proforma.reference-cornstover_benchmark',
-  );
 }
 
 // ── the runbooks a page makes (src/store.ts) ───────────
 // A runbook is the generated Runbook, served as kept: a draft's prediction may hold its kind, interval, artifact and
 // records as null or leave them out, and a measure may leave its prediction out. lock.ts and runbook_lock.py read the
 // two apart, so the page stores each as the service wrote it. Every runbook the page makes is one of the project's
-// rows: adopted from a draft, opened to revise a locked one, or promoted from a research one.
+// rows: adopted from a draft, or opened to revise a locked one.
 
 {
   const S = () => useStore.getState();
@@ -1341,13 +1348,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     String(locked?.lockHash),
   );
   const revised = S().supersedeRunbook(drafted);
-  useStore.setState((x) => ({ runbooks: x.runbooks.map((r) => (r.id === drafted ? { ...r, status: 'complete' as const } : r)) }));
-  const promoted = S().promoteRunbook(drafted);
   const sent = new Set(projectStateOf(S()).runbooks.map((r) => r.id));
   check(
-    'a runbook adopted, revised or promoted on the page is among the rows the page sends, each under an id that holds across reloads',
-    revised !== null && promoted !== null && sent.has(drafted) && sent.has(revised) && sent.has(promoted) &&
-      [revised, promoted].every((id) => /^rb-[0-9a-z]+-\d+$/.test(id ?? '')),
+    'a runbook adopted or revised on the page is among the rows the page sends, each under an id that holds across reloads',
+    revised !== null && sent.has(drafted) && sent.has(revised) && /^rb-draft-[0-9a-z]+-\d+$/.test(drafted) && /^rb-[0-9a-z]+-\d+$/.test(revised),
     JSON.stringify([...sent]),
   );
   const revision = S().runbooks.find((r) => r.id === revised);
@@ -1360,9 +1364,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 }
 
 // ── where a runbook stands (src/lib/studies.ts `runbookStatusOf`; RunbookDetail, Runbooks) ──
-// A runbook a study or Postdoc makes keeps `draft` in its row, and the bench moves it on: locked, it waits for the
-// bench; a deposition staged against it runs it; closed, the deposition has it for a person's reconciliation; and
-// reconciled, it is complete. The runbook's page heads with where it stands, and the board files it in that column.
+// A runbook a study or Postdoc makes keeps `draft` in its row, and the bench moves it on: an open deposition puts it at
+// the bench, a closed one has it to compare, and a recorded outcome compares it. The runbook's page heads with where it
+// stands, and the board files it in that column.
 
 {
   const S = () => useStore.getState();
@@ -1411,6 +1415,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const look = () => seen.push(`${heading(page())} in ${columns()}`);
   look();
   S().lockRunbook(id);
+  const drawn = page();
   look();
   const started = S().openDeposition(id, null, 1);
   look();
@@ -1421,19 +1426,18 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const reconciled = page();
   look();
   check(
-    'a runbook made from a study leaves Draft as the bench takes it: running with a deposition open, held for a person once it is closed, complete once a person records the reconciliation, on its page and on the board',
+    'a runbook leaves Draft as the bench takes it: At the bench, To compare, then Compared, on its page and on the board',
     JSON.stringify(seen) ===
-      JSON.stringify(['Draft in draft', 'Draft in draft', 'Running in running', 'Needs review in needs_review', 'Complete in complete']),
+      JSON.stringify(['Draft in draft', 'Draft in draft', 'At the bench in running', 'To compare in needs_review', 'Compared in complete']),
     JSON.stringify(seen),
   );
   check(
-    'a closed deposition’s page panel sends the person to reconcile it, and offers no ruling on a boundary map',
-    started !== null && held.includes(`/runbooks/depositions/${started.depositionId}`) && held.includes('Compare results') &&
-      !held.includes('Accept the boundary map'),
+    'a closed deposition’s page panel sends the person to compare it',
+    started !== null && held.includes(`/runbooks/depositions/${started.depositionId}`) && held.includes('Compare results'),
   );
   check(
-    'once reconciled the page says the outcome a person recorded, and the locked draft no longer reads as scoped only',
-    reconciled.includes('Reconciled · confirmed') && !reconciled.includes('No bench run yet'),
+    'once compared the page says the outcome a person recorded, and no longer that no bench run exists',
+    reconciled.includes('Outcome of the bench run: confirmed') && drawn.includes('no bench run yet') && !reconciled.includes('no bench run yet'),
   );
   const at = (state: Deposition['state'], reconciliation: Deposition['reconciliation'] = null) => aDeposition(`dep-${state}`, { runbookId: 'rb-s', state, reconciliation });
   const recorded = { at: AT, outcome: 'refuted' as const, deltas: [], note: '' };
@@ -1448,11 +1452,24 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     read(lockedRow, [{ ...at('closed', recorded), runbookId: 'rb-other' }]),
   ]);
   check(
-    'a closed deposition waiting for its reconciliation outranks an open one, an open one beside a reconciled one still runs, an unlocked row stays a draft, a status a stage set stands, and another runbook’s deposition moves nothing',
-    got === JSON.stringify(['needs_review', 'running', 'draft', 'awaiting_budget', 'draft']),
+    'a closed deposition waiting for its reconciliation outranks an open one, an open one beside a reconciled one still runs, an unlocked row stays a draft, the bench decides whatever status the row holds, and another runbook’s deposition moves nothing',
+    got === JSON.stringify(['needs_review', 'running', 'draft', 'complete', 'draft']),
     got,
   );
   useStore.setState({ runbooks: [], adoptedRunbookIds: [], ...was });
+}
+
+// ── Next in the review queue (src/store.ts `advanceReview`, `undoReview`) ──
+
+{
+  const S = () => useStore.getState();
+  useStore.setState({ reviewQueue: ['r-first', 'r-second'], reviewIndex: 0, undoStack: [] });
+  const decided = S().decisionAt;
+  S().advanceReview(1);
+  const moved = S().reviewIndex === 1 && S().decisionAt === decided;
+  S().undoReview();
+  check('Next moves on with no decision, and undo returns to that record', moved && S().reviewIndex === 0 && S().undoStack.length === 0);
+  useStore.setState({ reviewQueue: [], reviewIndex: 0, undoStack: [] });
 }
 
 // ── a run's grid with a dimension of one value (src/engine/interp.ts) ──
@@ -1693,15 +1710,16 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     plainNote('Off when absent, said so, never Ki = 0 (D5 as built, 4). Left out (CARBON_RULE).'),
   ];
   check(
-    'a kept note reads on a screen with its decision tags, build documents and constants dropped, its plain parentheses kept',
+    'a kept note reads on a screen with its decision tags, build documents and constants dropped, each record field by its name, its plain parentheses kept',
     said.join(' | ') ===
       'No death or decay term: zero when absent. | Until the sugar runs out: the first hour. A run stops. | ' +
-        'Absent: anaerobic. A record of biomass_yield_oxygen binds it. | the medium belongs to the experimenter. | ' +
+        'Absent: anaerobic. A record of biomass yield on oxygen binds it. | the medium belongs to the experimenter. | ' +
         'Off when absent, never Ki = 0. Left out.' &&
       plainNote("waits for a source: a fit a person chooses, a record of growth_rate_mu through the aggregate gate, a kept simulation, a named person's assumption. No record of growth_rate_mu on glucose binds") ===
-        'Needs a value from a fit you choose, a record of growth_rate_mu, a saved simulation or your assumption. No matching record of growth_rate_mu on glucose was found' &&
+        'Needs a value from a fit you choose, a record of specific growth rate, a saved simulation or your assumption. No matching record of specific growth rate on glucose was found' &&
       plainNote("waits for a source: a named person's assumption, a model's estimate or a reading deposited at the bench") ===
         "Needs a value from your assumption, a model's estimate or a bench measurement" &&
+      plainNote("simulation 0123456789abcdef's own harvest hour; S0 of logistic_v0 kinetic fit 0123456789abcdef") === "a saved simulation's own harvest hour; S0 of a saved fit" &&
       plainNote('the Haldane term (Haldane) and 2026-11-08T03:23:03Z') === 'the Haldane term (Haldane) and 2026-11-08 03:23 UTC',
     said.join(' | '),
   );
@@ -1728,16 +1746,6 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   }
   check('a link back to a tool names it as the Directory does', misnamed.length === 0, misnamed.join('; '));
   check("a destination's tab carries no link back to another destination in its header", backFromTab.length === 0, backFromTab.join(', '));
-
-  // A subsystem the shelf lists as not built has no route of its own on the service (the shelf once called Audit unbuilt
-  // while GET /api/audit served the trail).
-  const served = new Set(Object.keys((JSON.parse(readFileSync(join(SRC, '..', 'docs', 'api', 'openapi.json'), 'utf8')) as { paths: Record<string, unknown> }).paths));
-  const OWNERS: SubsystemOwner[] = ['Intake', 'BioRepo', 'geneOS', 'fermOS', 'pureOS', 'Proforma', 'Guild'];
-  const builtAfterAll = OWNERS.flatMap((o) => stubsFor(o)).filter((st) => {
-    const [owner, part] = st.id.split('.');
-    return served.has(`/api/${part}`) || served.has(`/api/${owner}/${part}`);
-  });
-  check('no subsystem the shelf calls unbuilt has a route the service serves', builtAfterAll.length === 0, builtAfterAll.map((st) => st.id).join(', '));
 }
 
 // The reader's link to a record (src/screens/PaperReader.tsx): the page moves once, to the record's words, and the
@@ -1815,7 +1823,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     };
     const overlay: Overlay = { papers: { 'P-held': held }, records: { [id]: corrected }, candidates: [candidate], runs: [] };
     const fresh = {
-      projectId: 'p', records: [], overlay: null, decisionAt: {}, durableReview: null, refusedDecisions: {},
+      projectId: 'p', records: [], overlay: null, decisionAt: {}, durableReview: null,
       reviewQueue: [], reviewIndex: 0, undoStack: [], toasts: [], notices: [],
     };
     useStore.setState(fresh);
@@ -1925,6 +1933,27 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
         named.audit[0]?.from === '2.32 USD gal⁻¹' && publishedOf(named).value === 2.32,
       JSON.stringify(named && { corrected: named.corrected, reviewer: named.reviewer, audit: named.audit }),
     );
+
+    // The service refuses a correction and the accept on it: the record reads as the service has it, waits at the end
+    // of the queue, and the reviewer is told once.
+    const answering = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ detail: 'quote: the value is not in the quote' }), { status: 422 })) as typeof fetch;
+    useStore.setState({ ...fresh, reviewer: 'Ada', serviceUp: true });
+    useStore.getState().applyOverlay({ ...overlay, papers: { 'P-held': { ...held, sections: [{ id: 's1', heading: 'Results', text: candidate.quote }] } }, records: {} });
+    useStore.setState({ reviewQueue: [id, 'rec-next'], reviewIndex: 0 });
+    useStore.getState().editRecord(id, 2.5, 'USD gal⁻¹');
+    useStore.getState().reviewDecide(id, 'accept');
+    await new Promise((r) => setTimeout(r, 0));
+    const back = mine();
+    const state = useStore.getState();
+    check(
+      'a refused correction returns the record to its published value and to the queue',
+      back?.status === 'unverified' && back.value === 2.32 && !back.corrected && back.audit.length === 0 &&
+        state.reviewQueue.join() === `rec-next,${id}` && state.reviewIndex === 0 && state.toasts.length === 1 &&
+        Object.keys(snapshotOf(state).reviewDecisions).length === 0,
+      JSON.stringify({ status: back?.status, value: back?.value, queue: state.reviewQueue, index: state.reviewIndex, toasts: state.toasts.map((t) => t.text) }),
+    );
+    globalThis.fetch = answering;
 
     // A decision the browser had is signed by the reviewer who made it (round 2's check of this fix): a correction an
     // older page had with no reviewer on it is never sent under a name set since, and the page says so; one held
@@ -2046,8 +2075,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
 // ── the jobs tray (src/store.ts `loadProjects`, `jobsAfterEvent`; src/components/JobsTray.tsx) ──
 // The service says each engine run on the project's event stream as it starts and as it ends (`job.*`,
-// core/openferment_core/engine/runs.py), whichever screen asked for it: a Proforma scenario, a library plant or a
-// reference rerun on All runs, a pureOS train. The page opens the stream once its project settles, and the tray
+// core/openferment_core/engine/runs.py), whichever screen asked for it: a Proforma scenario, a library plant, a
+// pureOS train. The page opens the stream once its project settles, and the tray
 // lists each run while it runs and ends it as the stream says it ended. The stream here is a stand-in for
 // EventSource, and the project list a stand-in for `fetch`.
 {
@@ -3429,8 +3458,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       const still = values() === '301' && W().sheet?.runId === 'r1' && D()?.status === 'running';
       up = true;
       await wait;
-      check('while the service answers nothing the draft says that, with the command that starts it, and keeps its values over the same run; a press meanwhile asks nothing, and the draft finds its run once the service answers',
-        !!silent && silent.status === 'running' && /not responding/.test(silent.problem ?? '') && !!silent.problem?.includes(START_COMMAND) && still && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && count('run') === 1 && count('make') === 1,
+      check('while the service answers nothing the draft says that, with what to do, and keeps its values over the same run; a press meanwhile asks nothing, and the draft finds its run once the service answers',
+        !!silent && silent.status === 'running' && /not responding/.test(silent.problem ?? '') && !!silent.problem?.includes(START_AGAIN) && still && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && count('run') === 1 && count('make') === 1,
         `${seen.join(', ')} ${silent?.problem} runs asked for ${count('run')}`);
       run = async () => reply({ run: { id: 'r2' } });
       const early = press();
@@ -4095,13 +4124,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a comparison is kept as its newest pin, on the part of the sheet asked about, and swapped it is another', on() === 'loop' && on({ area: null, grouped: true, loop: null }) === 'later' && on({ area: null, grouped: true, loop: 'water' }) === 'loop' && on({ area: 'one', grouped: true, loop: null }) === undefined && pinOfPair(pins, { base: 'run-b', other: 'run-a' })?.id === 'swapped');
   const { readFileSync } = await import('node:fs');
   const words = (file: string, from: string, quote: RegExp) => new Map([...readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').split(from)[1].split(/\n\};?\n/)[0].matchAll(quote)].map((m) => [m[1], m[2].replace(/’/g, "'")]));
-  const [page, sheet] = [words('src/screens/ProformaComparison.tsx', 'const OUTPUT_WORDS', /'([\w.]+)': '([^']+)'/g), words('core/openferment_core/engine/sheet.py', '_RUN_LABELS = {', /"([\w.]+)": "([^"]+)"/g)];
+  const [page, sheet] = [words('src/lib/studies.ts', 'const OUTPUT_WORDS', /'([\w.]+)': '([^']+)'/g), words('core/openferment_core/engine/sheet.py', '_RUN_LABELS = {', /"([\w.]+)": "([^"]+)"/g)];
   check('a comparison’s page calls each output what the sheet calls it', sheet.size > 10 && page.size === sheet.size && [...sheet].every(([k, w]) => page.get(k) === w), [...sheet].filter(([k, w]) => page.get(k) !== w).map(([k]) => k).join());
 }
 
 {
   // One name for a run, wherever it is named: the scenario's, or what is behind it where no scenario made it.
-  const { givenTo, holding, plantOf, setWords, titleOfId, titleOfRun, titleOnSheet } = await import('../src/workspace/runNames');
+  const { givenTo, holding, plantOf, ranOn, setWords, titleOfId, titleOfRun, titleOnSheet } = await import('../src/workspace/runNames');
   type Known = Parameters<typeof titleOfRun>[1] & object;
   type Run = Parameters<typeof titleOfRun>[0];
   const given = (name: string, value: number, kind = 'person-assumption', unit = 'K') => ({ name, quantity: { value, unit, origin: { kind } } });
@@ -4116,6 +4145,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     titleOfRun(own, all) === 'Package default run' && titleOnSheet(sheet('1'), all) === titleOfRun(own, all) && titleOfId('1', all) === titleOfRun(own, all) && titleOfRun(named, all) === 'A warmer outlet' && titleOnSheet(sheet('2', { scenarioTitle: 'A warmer outlet' }), all) === titleOfId('2', all) && titleOnSheet(sheet(null), all) === 'Imported file' && titleOfId('9', all) === null,
   );
   check('a run somebody set values for outside a scenario is named by them, on its sheet too', titleOfRun(unnamed, all) === setWords(unnamed, all) && /^E1 T 26/.test(titleOfRun(unnamed, all)) && titleOnSheet(sheet('4'), all) === titleOfRun(unnamed, all), titleOfRun(unnamed, all));
+  const { useStore } = await import('../src/store');
+  const before = useStore.getState().scenarios;
+  useStore.setState({ scenarios: [{ id: 'p', name: 'A Proforma scenario' }] as never });
+  check('a run of a Proforma scenario is named by the scenario', titleOfRun(run('6', [given('unit.E1.T', 300)], { scenarioId: 'p' }), all) === 'A Proforma scenario');
+  useStore.setState({ scenarios: before });
+  const parts = run('7', [], { configuration: 'vessel a1b2, train run c3d4' });
+  check('a flowsheet built from a vessel and a train is named without their ids', plantOf(parts, known([own, parts])) === 'one' && ranOn(parts) === 'one', ranOn(parts));
   check('the plant is said beside a run where the project has run more than one', plantOf(own, all) === null && plantOf(other, known([own, other])) === 'Another plant' && plantOf(own, known([own, other])) === 'one');
   const draft = (value: number, unit = 'K') => ({ plant: 'one', configuration: null, set: [{ key: 'unit.E1.T', value, unit }] });
   check(

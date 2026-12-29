@@ -1913,7 +1913,7 @@ function outOfFrame(f: Frame, parts: string[]): string[] {
 const RUN_ASK = /\/api\/studies\/scenarios\/([^/]+)\/run$/;
 const isRunAsk = (url: URL) => RUN_ASK.test(url.pathname);
 /** What a person reads when the app takes a cut connection for a service that is down. */
-const START_IT = /prototype:up|start it with|\b(re)?start the service\b|\bservice (is|was) (not running|down|stopped)|\bservice (isn[’']t|is no longer) running/i;
+const START_IT = /prototype:up|start it with|start openferment again|\b(re)?start the service\b|\bservice (is|was) (not running|down|stopped)|\bservice (isn[’']t|is no longer) running/i;
 /** A service that cannot be reached, in the words of a build that puts no data-kind on what it says. */
 const NO_SERVICE = /not running|\b(is|was) down\b|unreachable|(not|n[’']t) (answer|be reached|respond)|no answer/i;
 
@@ -4323,7 +4323,7 @@ async function firstRun(c: Case): Promise<void> {
     c.hold(cut === 1 && kept.length === 1 && solves === 1, 'with its answer cut on the way', `the sheet opened by itself; ${kept.length} run kept, ${solves} solve, ${cut} answer cut`);
     await c.picture(v, 'the sheet');
     const waits = other.getByTestId('run-progress');
-    c.hold(await until(async () => (await waits.count()) === 0, 5000), 'the other window, on All runs when it ended', (await waits.count()) ? 'it still waits for the run' : 'it waits no longer');
+    c.hold(await until(async () => (await waits.count()) === 0, 5000), 'the other window, on Proforma when it ended', (await waits.count()) ? 'it still waits for the run' : 'it waits no longer');
     await other.close();
     wire.close();
   });

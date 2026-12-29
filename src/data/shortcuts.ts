@@ -50,19 +50,17 @@ export const SHORTCUTS: { context: string; keys: { key: string; does: string }[]
     keys: [
       { key: '↑ ↓', does: 'Move between rows' },
       { key: 'Enter', does: 'Open focused row' },
-      { key: 'e', does: 'Export current filtered view' },
     ],
   },
   {
     context: 'Review queue',
     keys: [
-      { key: 'a', does: 'Accept' },
-      { key: 'r', does: 'Reject (opens reason picker)' },
-      { key: 'e', does: 'Edit value' },
-      { key: 's', does: 'Skip' },
-      { key: '⇧a', does: 'Accept and add to the reference set' },
-      { key: 'u', does: 'Undo last decision' },
-      { key: 'j / k', does: 'Next / previous record' },
+      { key: 'A', does: 'Accept' },
+      { key: 'R', does: 'Reject, then choose a reason' },
+      { key: 'E', does: 'Edit value' },
+      { key: '⇧A', does: 'Accept and add to the reference set' },
+      { key: 'U', does: 'Undo the last action' },
+      { key: 'J K', does: 'Next or previous value, without deciding' },
     ],
   },
   {

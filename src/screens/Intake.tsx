@@ -1,22 +1,21 @@
-// Extract — the dense extraction table. Every quantitative row in the system lives here, faceted,
-// unit-switchable, and exportable with its provenance attached. This is the screen that makes the corpus
-// auditable.
+// Extracted values: every value taken from the project's documents, with filters, a unit switch and an export that
+// carries each row's provenance. The record fields the values belong to are listed under the table.
 import { useCallback, useMemo, useState } from 'react';
-import { ClipboardCheck, Download, Gauge, Table2 } from 'lucide-react';
+import { ClipboardCheck, Download, Table2 } from 'lucide-react';
 import { publishedOf, type ExtractionRecord } from '@/lib/review';
-import { fieldName } from '@/data/ontology';
+import { ONTOLOGY, fieldName, type ParameterDef } from '@/data/ontology';
 import { useStore, provenanceOf } from '@/store';
 import { href, navigate, useRoute } from '@/router';
 import { unitFamily } from '@/engine/units';
 import { DataTable, type Column, type FacetDef } from '@/components/DataTable';
 import { CitationChip } from '@/components/Chip';
+import { Unread, useUnread } from '@/components/NoProject';
 import { idTail, shortTitle } from '@/lib/cite';
 import { ProvenanceLegend, type ProvKind } from '@/components/Provenance';
 import { Quantity } from '@/components/QuantityField';
 import {
   Bar,
   Button,
-  Callout,
   Card,
   EmptyState,
   LinkButton,
@@ -26,7 +25,6 @@ import {
 import { exportCSV } from '@/lib/csv';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { INTAKE_TABS } from '@/data/tabs';
-import { SubsystemShelf } from '@/components/ReferenceView';
 
 // ── row model ──────────────────────────────────────────────────────────
 
@@ -121,9 +119,59 @@ function StatusCell({ r }: { r: ExtractionRecord }) {
   );
 }
 
+// ── record fields ──────────────────────────────────────────────────────
+
+const FIELD_COLUMNS: Column<ParameterDef>[] = [
+  { key: 'name', header: 'Field', width: '26%', render: (d) => d.name, value: (d) => d.name },
+  {
+    key: 'id',
+    header: 'Field id',
+    width: '22%',
+    render: (d) => <span className="font-num text-ink-soft">{d.id}</span>,
+    value: (d) => d.id,
+  },
+  {
+    key: 'unit',
+    header: 'Canonical unit',
+    render: (d) => <span className="font-num">{d.canonicalUnit || <span className="text-ink-soft">dimensionless</span>}</span>,
+    value: (d) => d.canonicalUnit,
+  },
+  {
+    key: 'definition',
+    header: 'Definition',
+    render: (d) => <span className="text-ink-soft">{d.definition}</span>,
+    value: (d) => d.definition,
+  },
+];
+
+/** The fields a value can belong to, each with its unit and definition. */
+function Fields() {
+  return (
+    <details className="mt-6" data-testid="record-fields">
+      <summary className="cursor-pointer font-serif text-section-title font-semibold">
+        Fields <span className="font-num text-ink-soft">{ONTOLOGY.length}</span>
+      </summary>
+      <div className="mt-3">
+        {/* The definitions and units are written by hand in core/openferment_core/schema/fields.yaml. */}
+        <DataTable<ParameterDef>
+          rows={ONTOLOGY}
+          columns={FIELD_COLUMNS}
+          rowKey={(d) => d.id}
+          searchOf={(d) => `${d.name} ${d.id} ${d.canonicalUnit} ${d.definition}`}
+          exportName="openferment-record-fields"
+          maxHeight="520px"
+          emptyTitle="No fields match"
+          emptyBody="Clear or change the filter to see fields."
+        />
+      </div>
+    </details>
+  );
+}
+
 // ── screen ─────────────────────────────────────────────────────────────
 
 export default function Intake() {
+  const unread = useUnread();
   const route = useRoute();
   const paperParam = route.query.get('paper');
 
@@ -261,12 +309,12 @@ export default function Intake() {
       key: 'id',
       header: 'Record',
       width: '96px',
-      priority: 1,
+      defaultHidden: true,
       render: ({ rec }) => (
         <a
           href={href(`/biorepo/paper/${rec.paperId}?span=${rec.id}`)}
           className="font-num text-accent hover:underline whitespace-nowrap"
-          title={`Open ${rec.id} anchored in ${rec.paperId}`}
+          title={rec.id}
           onClick={(e) => e.stopPropagation()}
         >
           {idTail(rec.id)}
@@ -333,9 +381,14 @@ export default function Intake() {
       header: 'Quoted span',
       priority: 2,
       render: ({ rec }) => (
-        <span className="font-serif italic text-ink-soft block truncate" title={rec.quote}>
+        <a
+          href={href(`/biorepo/paper/${rec.paperId}?span=${rec.id}`)}
+          className="font-serif italic text-ink-soft hover:text-accent hover:underline block truncate"
+          title={rec.quote}
+          onClick={(e) => e.stopPropagation()}
+        >
           “{truncate(rec.quote, 96)}”
-        </span>
+        </a>
       ),
       value: ({ rec }) => rec.quote,
     },
@@ -355,7 +408,7 @@ export default function Intake() {
     },
     {
       key: 'confidence',
-      header: 'Conf.',
+      header: 'Confidence',
       width: '104px',
       numeric: true,
       priority: 2,
@@ -392,7 +445,7 @@ export default function Intake() {
       width: '96px',
       priority: 3,
       render: ({ rec }) =>
-        rec.reviewer ? <span>{rec.reviewer}</span> : <span className="text-ink-soft">—</span>,
+        rec.reviewer ? <span className="whitespace-nowrap">{rec.reviewer}</span> : <span className="text-ink-soft">—</span>,
       value: ({ rec }) => rec.reviewer ?? '',
     },
     {
@@ -400,7 +453,7 @@ export default function Intake() {
       header: 'Updated',
       width: '124px',
       priority: 3,
-      render: ({ updated }) => <span className="font-num text-ink-soft">{updated}</span>,
+      render: ({ updated }) => <span className="font-num text-ink-soft whitespace-nowrap">{updated}</span>,
       value: ({ updated }) => updated,
     },
   ];
@@ -485,8 +538,8 @@ export default function Intake() {
           <button
             className="text-ink-soft hover:text-ink ml-1"
             onClick={() => navigate('/intake')}
-            aria-label={`Clear the ${paperParam} scope`}
-            title="Show every record again"
+            aria-label="Show every record"
+            title="Show every record"
           >
             ×
           </button>
@@ -497,32 +550,6 @@ export default function Intake() {
 
   // ── states ───────────────────────────────────────────────────────────
 
-  const headerActions = (
-    <>
-      <Button
-        variant="primary"
-        onClick={startSession}
-        disabled={filteredUnverified.length === 0}
-        title={
-          filteredUnverified.length === 0
-            ? 'No unverified records match these filters'
-            : `Queue the ${filteredUnverified.length} unverified record${
-                filteredUnverified.length === 1 ? '' : 's'
-              } currently in view`
-        }
-      >
-        <ClipboardCheck size={14} /> Start review session
-        <span className="font-num">({filteredUnverified.length})</span>
-      </Button>
-      <Button onClick={exportBoth} title="CSV with both unit forms and the provenance of every row">
-        <Download size={14} /> Export CSV
-      </Button>
-      <LinkButton to="/biorepo/witness">
-        <Gauge size={14} /> Extraction scores
-      </LinkButton>
-    </>
-  );
-
   if (rows.length === 0) {
     return (
       <>
@@ -530,37 +557,38 @@ export default function Intake() {
           eyebrow="Intake"
           title="Extracted values"
           subtitle="Values from the project's documents, with the source text for each."
-          actions={headerActions}
         />
         <OwnerTabs tabs={INTAKE_TABS} />
         <Card>
-          <EmptyState
-            icon={<Table2 size={22} />}
-            title={paperParam ? `No records for ${paperParam}` : 'No extraction records yet'}
-            body={
-              paperParam
-                ? scopedPaper
-                  ? `${scopedPaper.title} has no extracted values yet. Extract them in Documents.`
-                  : `${paperParam} is not a document in this project.`
-                : 'Import a paper and extract its values. They appear here for review.'
-            }
-            action={
-              paperParam ? (
-                <div className="flex gap-2">
-                  <Button onClick={() => navigate('/intake')}>Show every record</Button>
-                  {scopedPaper && (
-                    <LinkButton to={`/biorepo/paper/${scopedPaper.id}`}>Open the paper</LinkButton>
-                  )}
-                </div>
-              ) : (
-                <LinkButton to="/intake/ingest">Open import page</LinkButton>
-              )
-            }
-          />
+          {unread ? (
+            <Unread />
+          ) : (
+            <EmptyState
+              icon={<Table2 size={22} />}
+              title={paperParam && !scopedPaper ? 'Document not found' : 'No extracted values yet'}
+              body={
+                paperParam
+                  ? scopedPaper
+                    ? `Open ${scopedPaper.title} to extract its values.`
+                    : 'The document this address names is not in this project.'
+                  : 'Add a document and extract its values. They appear here for review.'
+              }
+              action={
+                paperParam ? (
+                  <div className="flex gap-2">
+                    <Button onClick={() => navigate('/intake')}>Show every record</Button>
+                    {scopedPaper && (
+                      <LinkButton to={`/biorepo/paper/${scopedPaper.id}`}>Open the paper</LinkButton>
+                    )}
+                  </div>
+                ) : (
+                  <LinkButton to="/intake/ingest">Add documents</LinkButton>
+                )
+              }
+            />
+          )}
         </Card>
-        {/* The subsystems stand whatever the table has: with no record yet the shelf still says what is
-            built. */}
-        <SubsystemShelf owner="Intake" />
+        <Fields />
       </>
     );
   }
@@ -574,35 +602,40 @@ export default function Intake() {
         eyebrow="Intake"
         title="Extracted values"
         subtitle="Values from the project's documents, with the source text for each. Review a value before you use it."
-        actions={headerActions}
+        actions={
+          <>
+            <Button
+              variant="primary"
+              onClick={startSession}
+              disabled={filteredUnverified.length === 0}
+              title={
+                filteredUnverified.length === 0
+                  ? 'No unverified records match these filters'
+                  : `Queue the ${filteredUnverified.length} unverified record${
+                      filteredUnverified.length === 1 ? '' : 's'
+                    } currently in view`
+              }
+            >
+              <ClipboardCheck size={14} /> Start review session
+              <span className="font-num">({filteredUnverified.length})</span>
+            </Button>
+            <Button onClick={exportBoth} title="CSV with both unit forms and the provenance of every row">
+              <Download size={14} /> Export CSV
+            </Button>
+          </>
+        }
       />
       <OwnerTabs tabs={INTAKE_TABS} />
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mb-3 text-caption text-ink-soft">
-        <span>
-          <span className="font-num text-ink">{rows.length}</span> records
-        </span>
         <span>
           <span className="font-num text-ink">{unverifiedCount}</span> awaiting review
         </span>
         <span>
           <span className="font-num text-gold">{goldCount}</span> in the reference set
         </span>
-        <ProvenanceLegend />
+        <ProvenanceLegend used={rows.map((r) => r.prov)} />
       </div>
-
-      {scopedPaper && (
-        <div className="mb-3">
-          <Callout kind="info" title={`Scoped to ${shortTitle(scopedPaper.title, 60)}`}>
-            Showing only records extracted from{' '}
-            <span className="font-serif">{scopedPaper.title}</span>. Filter counts include only these records.{' '}
-            <button className="text-accent hover:underline" onClick={() => navigate('/intake')}>
-              Show every record
-            </button>
-            .
-          </Callout>
-        </div>
-      )}
 
       <DataTable
         rows={rows}
@@ -621,19 +654,12 @@ export default function Intake() {
         }
         emptyTitle="No records match"
         emptyBody="Clear or change a filter to see records."
-        exportNote={
-          unitMode === 'si'
-            ? 'SI values are converted from the published value and unit.'
-            : undefined
-        }
+        exportNote={`Double-click a row (or press Enter) to open the quoted span inside the paper.${
+          unitMode === 'si' ? ' SI values are converted from the published value and unit.' : ''
+        }`}
       />
 
-      <SubsystemShelf owner="Intake" />
-
-      <p className="text-caption text-ink-soft mt-3 max-w-3xl">
-        Double-click a row (or press Enter) to open the quoted span inside the paper. Export CSV includes published
-        values, SI values and provenance.
-      </p>
+      <Fields />
     </>
   );
 }

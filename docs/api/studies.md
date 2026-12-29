@@ -109,7 +109,7 @@ scenario (`project_state.run_request`, `proforma.inputs_of`), and set in the par
 interface, the conversion stated in the value's note. A typed value or the row's slider replaces it with the person's
 own. The state interface keeps a reading in its own unit on a Proforma scenario's scope only, and refuses one on any
 other scope in words. A deposition records readings at the bench against a locked runbook's measures only, with no
-protocol's steps (RunbookDetail, *Only the readings*, `/runbooks/depositions/<id>/bench`), once the person has given
+protocol's steps (RunbookDetail, *Start a deposition*, `/runbooks/depositions/<id>/bench`), once the person has given
 their name, which the first press asks for.
 
 A reading's ref keeps naming one entry: each deposition, entry, observation and measured evidence id is unique across
@@ -304,7 +304,7 @@ The browser reads every list and report above and computes nothing of its own (`
 
 | Path | Screen | What it shows |
 |---|---|---|
-| `#/proforma/studies` | `ProformaStudies.tsx` | The project's runs (two or more compared from here), scenarios (each run again from here), comparisons and study runbooks; the export package to download |
+| `#/proforma/studies` | `ProformaStudies.tsx` | The project's runs (two or more compared from here), scenarios made from a run (each run again from here) and comparisons; the export package to download |
 | `#/proforma/runs/{id}` | `ProformaRun.tsx` | One run: its parameters in the parameter panel, read-only (the values the run set first, all of them on asking), its basis with each origin, the package's own test, the `RunReport` sections over its artifact (a library run's as one case, a Proforma scenario's with its sensitivity and price distribution over its samples), a contract engine's run's outputs, its SFF file, and a runbook made from its numbers (a library run's `price.<key>` and `outputs.<key>`, any other run's `values.<name>`) |
 | `#/proforma/comparisons/{id}` | `ProformaComparison.tsx` | The runs in order, each output's change from the first as a `Tornado` in the figure grammar's `FigureFrame` (the comparison's provenance on every bar), every number run by run, and the values the runs set with their origins |
 | `#/runbooks/{id}` | `RunbookDetail.tsx` | A study's runbook alongside a person's: each prediction links to the run it came from, and the page locks it under the same digest the service writes |

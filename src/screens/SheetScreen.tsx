@@ -453,7 +453,7 @@ function FirstRun({ project }: { project: string }) {
                 </p>
               )}
               {problem?.kind === 'refused' ? (
-                <a className="btn of-lime !py-2 !px-4 !text-[14px] mt-4" href={href('/proforma/studies')} data-testid="first-run-other">
+                <a className="btn of-lime !py-2 !px-4 !text-[14px] mt-4" href={href('/proforma')} data-testid="first-run-other">
                   <Factory size={15} aria-hidden /> Choose another plant
                 </a>
               ) : (
@@ -494,8 +494,8 @@ function Start({ project }: { project: string }) {
   const some = (s.records?.length ?? 0) > 0;
   const ways = [
     some
-      ? { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose an example plant and run it to see its flowsheet.' }
-      : { icon: FlaskConical, to: '/proforma/studies', title: 'Choose another plant', words: 'Choose from the installed plants and configurations.' },
+      ? { icon: FlaskConical, to: '/proforma', title: 'Run a plant', words: 'Choose an example plant and run it to see its flowsheet.' }
+      : { icon: FlaskConical, to: '/proforma', title: 'Choose another plant', words: 'Choose from the installed plants and configurations.' },
     { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'Open a flowsheet file (SFF).' },
     { icon: BookOpen, to: '/intake', title: 'Start from papers', words: 'Import documents and extract their values.' },
   ];

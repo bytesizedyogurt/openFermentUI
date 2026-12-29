@@ -19,9 +19,8 @@
 //                sent. With no name given yet, the first change kept asks for one (lib/askName.ts);
 //   the service  is asked after each change, debounced, to lay the scope's
 //                overrides on, each sent as a typed input in its spec's unit (`POST
-//                /api/params/{scope}/resolve`, lib/params.ts; a caller that shows fewer specs than its scope
-//                holds passes the scope's own as `unitSpecs`, so a value typed elsewhere on the scope goes in
-//                its unit too), and its answer, its out-of-bounds warnings included, is what each row shows. A
+//                /api/params/{scope}/resolve`, lib/params.ts), and its answer, its out-of-bounds warnings
+//                included, is what each row shows. A
 //                value outside the bounds is kept, never clamped. The service binds the scope with the overrides
 //                as a run of it binds them, so a refusal here is the run's refusal, in its words: the caller
 //                hears it (`onRefused`) and holds Run. With the service down the panel says so, and the override
@@ -34,6 +33,7 @@ import { overrideEnds, overridesFor, reviewerName, useStore } from '@/store';
 import { askName } from '@/lib/askName';
 import {
   ParamsDown,
+  refusalOf,
   resolveParams,
   type Override,
   type ParamAsk,
@@ -43,6 +43,7 @@ import {
   type ParamScope,
 } from '@/lib/params';
 import { NOT_RUNNING } from '@/lib/http';
+import { plainNote } from '@/lib/proforma';
 import { ParameterRow, type ChosenReading, type ParameterChange } from './ParameterRow';
 
 interface ParameterPanelProps {
@@ -64,8 +65,6 @@ interface ParameterPanelProps {
   readOnly?: boolean;
   /** What a record-bound value's link opens, by key (Proforma passes the records chooser it had); by default the records as citation chips. */
   recordsOf?: (key: string, value: ParameterValue) => ReactNode;
-  /** The specs that name each override's unit when `data` shows fewer than the scope holds (FermOSForecast's batch fit shows its start values and run length); by default `data`'s own. */
-  unitSpecs?: ParameterSpec[];
   /** Offer, on each numeric row a person may change, the project's readings deposited at the bench it may take (a Proforma scenario's panel). */
   readings?: boolean;
 }
@@ -121,13 +120,13 @@ function groupOrder(specs: ParameterSpec[], groups: string[] = []): string[] {
 /** The time an override is saved at: now, to the second, in UTC. */
 const nowStamp = () => `${new Date().toISOString().slice(0, 19)}Z`;
 
-export function ParameterPanel({ scope, data, request, onChange, onResolved, onRefused, groups, readOnly, recordsOf, unitSpecs, readings = false }: ParameterPanelProps) {
+export function ParameterPanel({ scope, data, request, onChange, onResolved, onRefused, groups, readOnly, recordsOf, readings = false }: ParameterPanelProps) {
   const overrides = useStore(overridesFor(scope));
   const named = useStore((s) => !!s.reviewer.trim());
   const setOverride = useStore((s) => s.setOverride);
   const clearOverride = useStore((s) => s.clearOverride);
   const [resolved, setResolved] = useState<{ asked: string; result: ParamResolveResult } | null>(null);
-  const [problem, setProblem] = useState<{ down: boolean; away: boolean; words: string } | null>(null);
+  const [problem, setProblem] = useState<{ down: boolean; away: boolean; words: string; key: string | null } | null>(null);
   const resolvedRef = useRef(onResolved);
   resolvedRef.current = onResolved;
   const refusedRef = useRef(onRefused);
@@ -148,7 +147,7 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
     }
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
-      resolveParams(scope, overrides, unitSpecs ?? data.specs, JSON.parse(askKey) as ParamAsk, ctrl.signal)
+      resolveParams(scope, overrides, data.specs, JSON.parse(askKey) as ParamAsk, ctrl.signal)
         .then((result) => {
           setResolved({ asked, result });
           resolvedRef.current?.(result);
@@ -159,8 +158,9 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
           resolvedRef.current?.(null);
           const down = e instanceof ParamsDown;
           const words = down ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e);
-          setProblem({ down, away: down && e.message === NOT_RUNNING, words });
-          if (!down) refusedRef.current?.(words);
+          const refusal = down ? null : refusalOf(words, data.specs);
+          setProblem({ down, away: down && e.message === NOT_RUNNING, words: refusal?.words ?? words, key: refusal?.key ?? null });
+          if (!down) refusedRef.current?.(refusal?.words ?? words);
         });
     }, RESOLVE_AFTER_MS);
     return () => {
@@ -213,7 +213,7 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
 
   return (
     <div data-testid="parameter-panel" data-scope={scope} data-resolved={fresh ? 'true' : 'false'}>
-      {problem && (
+      {problem && !problem.key && (
         <p className="text-caption text-signal-warn mb-2" role="status" data-testid="param-problem" data-down={problem.down ? 'true' : 'false'}>
           {problem.away
             ? `The service could not check these values: ${problem.words} Your changes are saved in this browser until the service responds. They are sent to the project with the run.`
@@ -238,11 +238,12 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
                   override={o}
                   named={named}
                   readOnly={readOnly}
-                  warning={value?.outOfBounds ?? null}
+                  warning={problem?.key === spec.key ? `${problem.words}.` : value?.outOfBounds ?? null}
                   records={value && value.origin === 'record' && recordsOf ? recordsOf(spec.key, value) : undefined}
                   onSet={(c) => void change(spec, c)}
                   onReset={() => reset(spec)}
-                  offersReadings={readings}
+                  // The finance group is the TEA's rates, years and yearly costs, which no bench reading gives.
+                  offersReadings={readings && g !== 'Finance'}
                   scope={scope}
                   onRead={(r, note) => void read(spec, r, note)}
                 />
@@ -253,7 +254,7 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
       {data.notes.length > 0 && (
         <ul className="text-caption text-ink-soft space-y-0.5 mt-2" data-testid="param-notes">
           {data.notes.map((n) => (
-            <li key={n}>{n}</li>
+            <li key={n} title={n}>{plainNote(n)}</li>
           ))}
         </ul>
       )}

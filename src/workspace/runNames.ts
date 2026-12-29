@@ -1,9 +1,12 @@
 // What a run is called. The sheet's title, the lists, the held card, the pins, the ladder and a saved comparison's
 // page all name one from here, so a person meets one name for it everywhere: its scenario's title, or what is behind
 // it where no scenario made it. Alongside the name goes the run's id, by its first six characters (runWords, held.ts).
+import { configurationNamed, plantNamed } from '@/lib/library';
 import { plantName, type FlowsheetSheet } from '@/lib/sheet';
-import { ranWhat } from '@/lib/pureos';
+import { stamp } from '@/lib/proforma';
+import { trainOfRun } from '@/lib/pureos';
 import type { EngineRun } from '@/lib/studies';
+import { useStore } from '@/store';
 import { inputName, inputWords } from './inputs';
 import { SET_BY, useSheet, type SheetState } from './state';
 
@@ -26,10 +29,32 @@ export function setWords(run: EngineRun, { sheet, report, units }: Known): strin
   return set.length ? `${set.slice(0, 2).map(of).join(', ')}${set.length > 2 ? ` and ${set.length - 2} more` : ''}` : null;
 }
 
-/** A run by its name. */
+/** A run by its name: its scenario's, made from a run or in Proforma, or else what was set for it. */
 export function titleOfRun(run: EngineRun, known: Known = useSheet.getState()): string {
-  const scenario = known.scenarios?.find((x) => x.id === run.scenarioId)?.title;
-  return scenario ?? (run.engine === 'biosteam' ? (setWords(run, known) ?? OWN) : ranWhat(run));
+  const scenario =
+    known.scenarios?.find((x) => x.id === run.scenarioId)?.title ?? useStore.getState().scenarios.find((x) => x.id === run.scenarioId)?.name;
+  return scenario ?? (run.engine === 'biosteam' ? (setWords(run, known) ?? OWN) : ranOn(run));
+}
+
+/** The configuration of a flowsheet built from a vessel and a train, which is their two ids (`parts_configuration`, core/openferment_core/proforma.py): a name leaves it out, and its scenario says which. */
+const PARTS = /^vessel \S+, train run \S+$/;
+const configurationOf = (run: EngineRun, titles?: Record<string, string> | null) =>
+  run.configuration && !PARTS.test(run.configuration) ? (titles?.[run.configuration] ?? configurationNamed(run.plant, run.configuration)) : null;
+
+/** What a run ran: its train, or its plant and configuration. `titles` as in `runLabel`. */
+export function ranOn(run: EngineRun, titles?: Record<string, string> | null): string {
+  const configuration = configurationOf(run, titles);
+  return (trainOfRun(run)?.name ?? plantNamed(run.plant)) + (configuration ? ` (${configuration})` : '');
+}
+
+/**
+ * A run as the pages outside the flowsheet label it: its plant and configuration, its scenario where one made it, and
+ * when it ran. A page that calls it calls `usePlantNames` too, which reads the plants' names. `scenario` is the
+ * scenario's title. `titles` are the engine's titles of its configurations: a fermOS configuration is the id of a saved
+ * fit or simulation, and its title says which.
+ */
+export function runLabel(run: EngineRun, { scenario, titles }: { scenario?: string | null; titles?: Record<string, string> | null } = {}): string {
+  return [ranOn(run, titles), scenario, stamp(run.at)].filter(Boolean).join(', ');
 }
 
 /** A sheet by the run it shows, or by the kind of file it is where nobody here ran it. */
@@ -50,7 +75,7 @@ export function plantOf(run: EngineRun, { runs, records }: Known): string | null
   const of = (r: EngineRun) => JSON.stringify([r.engine, r.plant, r.configuration ?? null]);
   if (run.engine !== 'biosteam' || !runs?.some((r) => of(r) !== of(run))) return null;
   const title = records?.find((r) => r.id === run.sff?.recordId)?.title;
-  return [title ? plantName(title) : run.plant, run.configuration].filter(Boolean).join(', ');
+  return [title ? plantName(title) : plantNamed(run.plant), configurationOf(run)].filter(Boolean).join(', ');
 }
 
 /** What a run was given, or a draft would give one: the values set, each by its key. */

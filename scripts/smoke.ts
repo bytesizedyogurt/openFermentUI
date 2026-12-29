@@ -1,6 +1,6 @@
 /**
  * The smoke: the app starts, and every tool and view that Find lists (src/data/nav.ts) opens on an empty project, with
- * the screens beside them (`ALSO`: the Directory, Settings, the catalogues' other tabs, the Primer and the protocols).
+ * the screens beside them (`ALSO`: the Directory, Settings, and the pages reached by their address alone).
  * The service runs with no model key whatever the shell or core/.env holds, as the proof's does (an empty key is over
  * core/.env's, which the service loads without overriding what is set), so every screen opens with none, and Postdoc's says so; its empty list of conversations says the service
  * stores each one with the project.
@@ -17,7 +17,7 @@
  * open inside it.
  *
  * The map comes before all of them (ADR-021): the bare address, a site, its case and a pair draw it with no name asked
- * and no dialog, and the bar offers no project until one has been opened in this browser; a project's own map is at its
+ * and no dialog, and the bar names the service's one project, which opens by itself; a project's own map is at its
  * address, and the project's name in the bar then opens its flowsheet.
  *
  *   pnpm build && pnpm smoke
@@ -48,6 +48,10 @@ const PROJECT = { name: 'Smoke', by: 'Smoke Test' };
 const ALSO = [
   { label: 'Directory', to: DIRECTORY },
   { label: 'Settings', to: '/settings' },
+  { label: 'Your name and data', to: '/settings/corpus' },
+  { label: 'About', to: '/settings/about' },
+  { label: 'Guild policy', to: '/settings/guild' },
+  { label: 'Figure grammar', to: '/settings/figures' },
   { label: 'Skills', to: '/catalogues/skills' },
   { label: 'Lessons', to: '/catalogues/lessons' },
   { label: 'Primer', to: '/primer' },
@@ -63,6 +67,8 @@ const DRAWS: Record<string, string> = {
   '/catalogues/skills': 'catalogues',
   '/catalogues/lessons': 'catalogues',
   '/flowsheets': 'flowsheets-held',
+  '/settings/about': 'about',
+  '/settings/figures': 'figure-gallery',
 };
 /** What a screen says with no model key: Postdoc's callout, which the service's health makes it draw. */
 const NO_KEY: Record<string, string> = { '/postdoc': 'postdoc-no-key' };
@@ -212,9 +218,8 @@ async function main(): Promise<number> {
             // Opened by the address, the project is the one this browser goes on with.
             await page.waitForFunction((p) => Object.values(localStorage).some((v) => v.includes(p)), project, { timeout: 8000 });
           } else {
-            // Nobody has opened a project in this browser, so there is none to go on with.
-            await page.getByTestId('go-directory').waitFor({ timeout: 8000 });
-            if (await page.getByTestId('go-project').count()) problems.push('the bar names a project nobody opened here');
+            // The one project the service has opens by itself.
+            await page.getByTestId('atlas').getByTestId('go-project').getByText(PROJECT.name).waitFor({ timeout: 8000 });
             const stays = await page.evaluate(() => window.location.hash || '#/');
             if (stays !== `#${at}`) problems.push(`the address became ${stays}`);
           }

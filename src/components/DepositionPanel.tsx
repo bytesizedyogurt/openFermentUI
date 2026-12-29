@@ -17,7 +17,6 @@ import type { Deposition, Measure } from '@/lib/studies';
 import { useStore } from '@/store';
 import { matchToSchema, readBackText, type CaptureMatch } from '@/engine/capture';
 import { awaitingReadBack, correctedBy } from '@/engine/readings';
-import { ComponentTag } from './ComponentTag';
 import { Button, cx } from './ui';
 
 export function DepositionPanel({
@@ -236,13 +235,6 @@ export function DepositionPanel({
           </ul>
         </div>
       )}
-
-      <div className="mt-3">
-        <ComponentTag
-          component="Deposition"
-          action={closed ? 'closed to new entries' : 'recording'}
-        />
-      </div>
     </section>
   );
 }

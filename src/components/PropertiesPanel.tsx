@@ -103,7 +103,7 @@ export function PropertiesPanel({ title, question }: { title: ReactNode; questio
       {state.kind === 'asking' && <p className="text-caption text-ink-soft">Calculating with thermosteam…</p>}
       {state.kind === 'refused' && (
         <p className="text-caption text-ink" data-testid="thermo-refused">
-          thermosteam could not calculate these properties: {state.text}
+          thermosteam could not calculate these properties: {state.text.replace(/ \(\w+Error: [^)]*\)/g, '')}
         </p>
       )}
       {state.kind === 'down' && (
@@ -154,9 +154,7 @@ function Answer({ answer }: { answer: ThermoPropsAnswer }) {
           Computed by {p.library}
         </span>
         <a className="inline-flex items-center gap-1 text-ink-soft hover:text-accent" href={href(`/biorepo/artifacts/${art.id}`)}>
-          <span>
-            Artifact <span className="font-num">{art.id}</span>
-          </span>
+          <span>Saved result</span>
           <ExternalLink size={10} aria-hidden />
         </a>
       </div>

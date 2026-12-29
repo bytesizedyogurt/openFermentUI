@@ -16,7 +16,7 @@ export interface FieldMetrics {
   topFailure: string;
 }
 
-export interface RunMetrics {
+interface RunMetrics {
   run: string;
   micro: { precision: number; recall: number; f1: number; tp: number; fp: number; fn: number };
   perField: FieldMetrics[];

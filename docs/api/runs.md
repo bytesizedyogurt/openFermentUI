@@ -132,7 +132,7 @@ waits for a source, a value its input cannot take, a part of a composite that ca
 nothing.
 
 A scenario's latest run (`GET /api/proforma/runs?scenarioId=`, `proforma.latest_run`, the run Proforma's
-pages, pureOS's train page, BioRepo Compare and `selling_price` read) is the one asked for last: the same
+pages, pureOS's train page and `selling_price` read) is the one asked for last: the same
 request asked again is answered by the run it kept, and that run becomes the latest again
 (`proforma.asked`, saved by scenario in the project's settings under `proformaAsked`). A run saved with
 no request behind it (`proforma.run_flowsheet`, a test's or a fixture's) is at the time it was saved.

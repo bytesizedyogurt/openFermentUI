@@ -5,8 +5,7 @@ import { PROJECTS } from './nav';
 export const BIOREPO_TABS: OwnerTab[] = [
   { label: 'Papers', to: '/biorepo' },
   { label: 'Search', to: '/biorepo/search' },
-  { label: 'Compare', to: '/biorepo/compare' },
-  { label: 'Artifacts', to: '/biorepo/artifacts' },
+  { label: 'Computed results', to: '/biorepo/artifacts' },
 ];
 
 export const INTAKE_TABS: OwnerTab[] = [
@@ -17,12 +16,15 @@ export const INTAKE_TABS: OwnerTab[] = [
   { label: 'Projects', to: PROJECTS },
 ];
 
+/** The tabs on the protocol list, which opens at its address alone. */
 export const RUNBOOK_TABS: OwnerTab[] = [
   { label: 'Runbooks', to: '/runbooks' },
   { label: 'Protocols', to: '/runbooks/protocols' },
   { label: 'Depositions', to: '/runbooks/depositions' },
-  { label: 'Ledger', to: '/runbooks/ledger' },
+  { label: 'Prediction ledger', to: '/runbooks/ledger' },
 ];
+/** The tabs of the board, the depositions and the prediction ledger. */
+export const RUNBOOK_VIEW_TABS = RUNBOOK_TABS.filter((t) => t.to !== '/runbooks/protocols');
 
 // The project's lessons keep /primer, so every link to it that exists today
 // still lands on it; a person's path sits alongside it.
@@ -32,10 +34,9 @@ export const PRIMER_TABS: OwnerTab[] = [
   { label: 'Practice', to: '/primer/practice' },
 ];
 
-// Review keeps /guild, so every link into the queue that exists today still
-// lands on it; the workforce views sit alongside it. Checks is shown to the
-// lead and to assessors: `GuildTabs` in src/components/GuildBits.tsx is the
-// only place that decides, for every Guild view alike.
+// The strip of Guild's workforce views, with the review queue, which draws no
+// strip of its own. Checks is shown to the lead and to assessors: `GuildTabs`
+// in src/components/GuildBits.tsx is the only place that decides.
 export const GUILD_TABS: OwnerTab[] = [
   { label: 'Review', to: '/guild' },
   { label: 'Matrix', to: '/guild/matrix' },
@@ -44,33 +45,24 @@ export const GUILD_TABS: OwnerTab[] = [
   { label: 'Checks', to: '/guild/checks' },
 ];
 
-// FermOS's first tab set: fits of deposited runs, and forecasts from those
-// fits. OF-BLD-020 §3.3 adds Simulate (a model family integrated from its
-// sources) and §4.2 Vessel (the fermenter BioSTEAM designs for a saved
-// simulation), in the order a run is made.
+// fermOS: fits of deposited runs, forecasts from those fits, a model family integrated from its sources, the fermenter
+// BioSTEAM designs for a saved simulation, and the properties of water and ethanol at a reported titre.
 export const FERMOS_TABS: OwnerTab[] = [
   { label: 'Fits', to: '/fermos' },
+  { label: 'Forecast', to: '/fermos/forecast' },
   { label: 'Simulate', to: '/fermos/simulate' },
   { label: 'Vessel', to: '/fermos/vessel' },
-  { label: 'Forecast', to: '/fermos/forecast' },
+  { label: 'Broth properties', to: '/fermos/broth' },
 ];
 
-// PureOS's views: the trains on file (its front page), the Builder (a train
-// built unit by unit from the catalogue) and a train read from a run, in the
-// order a train is made and read.
-export const PUREOS_TABS: OwnerTab[] = [
-  { label: 'Trains', to: '/pureos' },
-  { label: 'Builder', to: '/pureos/build' },
-];
-
-/** pureOS's tabs on one train's page: the two above and the train it shows, a tab only while its id is in the address. */
-export const pureosTrainTabs = (key: string): OwnerTab[] => [...PUREOS_TABS, { label: 'Train', to: `/pureos/train/${encodeURIComponent(key)}` }];
-
-// The project's catalogues, one tab a kind: the strains (the destination's own
-// path), the products, Guild's skills and Primer's lessons.
+// The project's catalogues, one tab a kind.
 export const CATALOGUE_TABS: OwnerTab[] = [
   { label: 'Strains', to: '/catalogues' },
   { label: 'Products', to: '/catalogues/products' },
+];
+/** The tabs on the skill and the lesson catalogue, which open at their addresses alone. */
+export const ALL_CATALOGUE_TABS: OwnerTab[] = [
+  ...CATALOGUE_TABS,
   { label: 'Skills', to: '/catalogues/skills' },
   { label: 'Lessons', to: '/catalogues/lessons' },
 ];

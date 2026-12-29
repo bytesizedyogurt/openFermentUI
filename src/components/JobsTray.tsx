@@ -18,6 +18,8 @@ const ENGINE_COMPONENT = new Map<string, ComponentName>([
   ['train', 'pureOS'],
 ]);
 export const componentOf = (j: Pick<Job, 'kind' | 'engine'>): ComponentName => ENGINE_COMPONENT.get(j.engine ?? '') ?? JOB_COMPONENT[j.kind];
+/** An engine by its tool's name. An engine from another package keeps its own. */
+export const toolOf = (engine: string): string => ENGINE_COMPONENT.get(engine) ?? engine;
 
 const STATE: Record<Job['status'], string> = { running: 'running', done: 'finished', failed: 'failed' };
 const clock = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

@@ -1,6 +1,5 @@
 // Shared pieces of Guild's workforce views: the header with its tab strip and Acting as, one
-// ledger entry, the sign-off sheet, the form that adds a person, and the ledger export. The
-// review queue in src/screens/Guild.tsx shares only the tab strip.
+// ledger entry, the sign-off sheet, the form that adds a person, and the ledger export.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, Download, UserPlus, X } from 'lucide-react';
 import type { Skill } from '@/lib/catalogues';
@@ -67,7 +66,7 @@ export function useChecks(): { all: GuildCheck[]; loaded: boolean } {
  * count of open checks they may see, and for anyone already on it, so the
  * strip never points at a tab other than the page it sits on.
  */
-export function GuildTabs() {
+function GuildTabs() {
   const ctx = useGuild();
   const { all } = useChecks();
   const route = useRoute();
@@ -749,9 +748,7 @@ function exportLedger(ctx: GuildContext, personId: string) {
   ].join('\n');
   const file = `guild-ledger-${person.id.replace(/^p-/, '')}-${ctx.today}.csv`;
   download(file, body);
-  const st = useStore.getState();
-  st.logExport(file, rows.length);
-  st.toast({ text: `Exported ${file}, ${rows.length} entries`, kind: 'success' });
+  useStore.getState().toast({ text: `Exported ${file}, ${rows.length} entries`, kind: 'success' });
 }
 
 export function ExportLedgerButton({ ctx, personId }: { ctx: GuildContext; personId: string }) {

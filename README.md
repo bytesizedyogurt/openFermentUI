@@ -53,6 +53,7 @@ map's public figures are the exception, and no simulation uses them.
 ```
 pnpm install --frozen-lockfile
 cd core && uv sync --frozen --all-extras && cd ..
+pnpm geneos:fetch                 # the metabolic models geneOS calculates maximum yields on, once
 pnpm db:up && pnpm db:migrate     # PostgreSQL 16+ with pgvector, or name a server in core/.env
 pnpm prototype:up                 # service on 127.0.0.1:8000, app on 127.0.0.1:4173
 ```

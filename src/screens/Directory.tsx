@@ -17,7 +17,7 @@ export default function Directory() {
       <ul className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(224px,1fr))]">
         {TOOLS.map((t) => (
           <li key={t.to}>
-            <a className="card h-full min-h-[116px] p-4 flex gap-3 hover:border-accent/60" href={opens(t.to)} data-testid="tool-card">
+            <a className="card h-full min-h-[116px] p-4 flex gap-3 hover:!border-accent/60" href={opens(t.to)} data-testid="tool-card">
               <span className={cx('w-9 h-9 shrink-0 rounded-md grid place-items-center', t.label === 'Postdoc' ? 'bg-violet/10 text-violet' : 'bg-accent-wash text-accent')}>
                 <t.icon size={18} aria-hidden />
               </span>

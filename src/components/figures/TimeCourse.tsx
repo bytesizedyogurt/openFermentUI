@@ -86,6 +86,8 @@ const W = 640;
 const H = 170;
 const L = 56;
 const R = 56;
+// The yield panel's left margin, wide enough for its row labels.
+const LY = 120;
 const T = 24;
 const B = 28;
 
@@ -119,7 +121,7 @@ function StatePanel({
   const y2 = (v: number) => H - B - (v / ourHi) * (H - T - B);
   const ourStyle = ENCODING[provenance].line;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`${state.label} over time`} data-testid="timecourse-panel" data-state={state.key}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={`${state.label} over time`} data-testid="timecourse-panel" data-state={state.key}>
       <text x={L} y={12} fontSize={11} fill="currentColor">
         {state.label} ({state.unit}){our ? `; oxygen uptake rate (${our.unit}) on the right axis` : ''}
       </text>
@@ -159,7 +161,7 @@ function StatePanel({
         </text>
       ))}
       {ticks(lo, hi).map((v) => (
-        <text key={`v${v}`} x={L - 5} y={y(v) + 3} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.7}>
+        <text key={`v${v}`} x={L - 9} y={y(v) + 3} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.7}>
           {fmt(Math.abs(v) < 0.005 ? 0 : v, 2)}
         </text>
       ))}
@@ -176,14 +178,14 @@ function StatePanel({
 function YieldPanel({ yields, provenance }: { yields: NonNullable<TimeCourseProps['yields']>; provenance: Provenance }) {
   const vals = [...yields.ceilings.map((c) => c.value), ...yields.points.map((p) => p.value ?? 0)];
   const hi = Math.max(...vals, 1e-9) * 1.15;
-  const x = (v: number) => L + (v / hi) * (W - L - R);
+  const x = (v: number) => LY + (v / hi) * (W - LY - R);
   const rowH = 20;
   const shown = yields.points.filter((p) => p.value != null);
   const h = T + rowH * Math.max(1, shown.length) + B;
   return (
-    <svg viewBox={`0 0 ${W} ${h}`} className="w-full h-auto" role="img" aria-label="Yield compared with maximum yields" data-testid="timecourse-yield">
-      <text x={L} y={12} fontSize={11} fill="currentColor">
-        Yield ({yields.unit}): lines show calculated maximums and do not limit the simulation
+    <svg viewBox={`0 0 ${W} ${h}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label="Yield compared with maximum yields" data-testid="timecourse-yield">
+      <text x={LY} y={12} fontSize={11} fill="currentColor">
+        Yield ({yields.unit}){yields.ceilings.length > 0 ? ': lines show calculated maximums and do not limit the simulation' : ''}
       </text>
       {yields.ceilings.map((c) => (
         <g key={c.label} data-testid="timecourse-ceiling" data-provenance={c.provenance}>
@@ -200,13 +202,13 @@ function YieldPanel({ yields, provenance }: { yields: NonNullable<TimeCourseProp
           <g key={p.label} data-testid="timecourse-yield-point" data-above={above ? 'true' : 'false'}>
             <title>{`${p.label}: ${fmt(p.value!)} ${yields.unit}${above ? ', above a maximum: flagged for review' : ''}`}</title>
             <Mark p={provenance} x={x(p.value!)} y={cy} size={4} flagged={above} />
-            <text x={L - 5} y={cy + 3} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.8}>
+            <text x={LY - 5} y={cy + 3} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.8}>
               {p.label}
             </text>
           </g>
         );
       })}
-      <line x1={L} x2={W - R} y1={h - B} y2={h - B} stroke="currentColor" strokeOpacity={0.4} />
+      <line x1={LY} x2={W - R} y1={h - B} y2={h - B} stroke="currentColor" strokeOpacity={0.4} />
       {ticks(0, hi).map((v) => (
         <text key={v} x={x(v)} y={h - B + 13} textAnchor="middle" fontSize={10} fill="currentColor" opacity={0.7}>
           {fmt(v, 2)}
@@ -223,13 +225,13 @@ export function TimeCourse(props: TimeCourseProps) {
   return (
     <FigureFrame
       title={props.title}
-      drawn={`${props.states.length} computed curve${props.states.length === 1 ? '' : 's'} (${ENCODING[props.provenance].words.split('; ')[1] ?? ''}, the simulation's ${props.provenance})${props.our ? ', the oxygen uptake rate on the right axis' : ''}${props.readings?.length ? ', the run’s readings as filled points' : ''}${props.bands?.length ? ', a band' : ''}${props.yields ? ', and the yield with each maximum as a line' : ''}. These are simulated values.`}
+      drawn={`${props.states.length} simulated curve${props.states.length === 1 ? '' : 's'} (${ENCODING[props.provenance].words.split('; ')[1] ?? ''})${props.our ? ', the oxygen uptake rate on the right axis' : ''}${props.readings?.length ? ', the run’s readings as filled points' : ''}${props.bands?.length ? ', a band' : ''}${props.yields ? `, and the yield${props.yields.ceilings.length ? ' with each maximum as a line' : ''}` : ''}.`}
       axes={['hours into the run', ...props.states.map((s) => `${s.label} (${s.unit})`), ...(props.our ? [`oxygen uptake rate (${props.our.unit})`] : []), ...(props.yields ? [`yield (${props.yields.unit})`] : [])]}
       table={toTable(props)}
       csvName={props.csvName ?? 'time-course'}
       basis={props.basis}
       notes={props.notes}
-      empty={empty ? { what: 'no time course.', where: 'Run a simulation in fermOS → Simulate to show one.' } : null}
+      empty={empty ? { what: 'no time course.', where: 'Run a simulation in fermOS to show one.' } : null}
     >
       <div className="space-y-1" data-testid="timecourse">
         {props.states.map((s) => (

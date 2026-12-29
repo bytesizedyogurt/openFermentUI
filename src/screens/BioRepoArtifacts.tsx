@@ -1,15 +1,17 @@
-// BioRepo → Artifacts: what the service computed, saved with the inputs it was computed from, and replayable.
+// BioRepo → Computed results: what the service computed, saved with the inputs it was computed from, and replayable.
 //
 // Every value here was computed by the running service; none is a paper's number. Its provenance is the one the
 // service computed from its inputs (`basis_provenance`), shown as it arrived. With the service down this view says so
-// and names the command that starts it; it shows no stand-in.
+// and shows no stand-in.
 import { useEffect, useState } from 'react';
 import { Box, RotateCcw } from 'lucide-react';
 import type { Artifact, BasisSource } from '@/lib/studies';
-import { ArtifactRefused, ArtifactsDown, artifactPath, getArtifact, headline, listArtifacts, replayArtifact, type ReplayResult } from '@/lib/artifacts';
-import { listComparisons } from '@/lib/studies';
+import { ArtifactRefused, ArtifactsDown, artifactPath, getArtifact, headline, listArtifacts, replayArtifact, toolName, type ReplayResult, type Titles } from '@/lib/artifacts';
+import { plantTitle } from '@/lib/library';
+import { libraryShelf, listComparisons } from '@/lib/studies';
 import { stamp, stampsIn } from '@/lib/proforma';
-import { href, navigate } from '@/router';
+import { href } from '@/router';
+import { useStore } from '@/store';
 import { CitationChip } from '@/components/Chip';
 import { depositionPath } from '@/components/ReadingOrigin';
 import { ProvenanceBadge, Tick } from '@/components/Provenance';
@@ -19,8 +21,12 @@ import { BIOREPO_TABS } from '@/data/tabs';
 
 type Load<T> = { state: 'loading' } | { state: 'down'; error: ArtifactsDown } | { state: 'refused'; why: string } | { state: 'ok'; data: T };
 
+/** Whether the service was away when the page last read it: what this page shows is read again as that changes. */
+const useAway = () => useStore((s) => s.serviceUp === false);
+
 function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: string): Load<T> {
   const [result, setResult] = useState<Load<T>>({ state: 'loading' });
+  const down = useAway();
   useEffect(() => {
     const ctrl = new AbortController();
     setResult({ state: 'loading' });
@@ -34,7 +40,7 @@ function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: string): Loa
     );
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, down]);
   return result;
 }
 
@@ -42,40 +48,43 @@ function ServiceDown({ error }: { error: ArtifactsDown }) {
   return (
     <EmptyState
       icon={<Box size={28} />}
-      title="Artifacts need the service"
+      title="Computed results did not load"
       body={
         <>
-          {error.message} This page lists computed results saved on the service. {error.remedy}
+          {error.message} {error.remedy}
         </>
       }
     />
   );
 }
 
-const day = (iso: string) => iso.slice(0, 10);
-
 export default function BioRepoArtifacts({ artifactId }: { artifactId?: string }) {
   return artifactId ? <ArtifactPage id={artifactId} /> : <ArtifactList />;
 }
 
-/** The project's comparisons' titles, by id, as All runs lists them: a comparison artifact is named by its title. */
-function useComparisonTitles(): Map<string, string> {
-  const [titles, setTitles] = useState<Map<string, string>>(new Map());
+/** The titles of the project's comparisons and the library's plants, by id, as All runs and the plant chooser show them. */
+function useTitles(): Titles {
+  const [titles, setTitles] = useState<Titles>({ comparisons: new Map(), plants: new Map() });
+  const down = useAway();
   useEffect(() => {
     const ctrl = new AbortController();
     listComparisons(ctrl.signal).then(
-      (all) => setTitles(new Map(all.map((c) => [c.id, c.title]))),
+      (all) => setTitles((t) => ({ ...t, comparisons: new Map(all.map((c) => [c.id, c.title])) })),
+      () => undefined,
+    );
+    libraryShelf(ctrl.signal).then(
+      (shelf) => setTitles((t) => ({ ...t, plants: new Map((shelf.plants ?? []).map((p) => [p.id, plantTitle(p)])) })),
       () => undefined,
     );
     return () => ctrl.abort();
-  }, []);
+  }, [down]);
   return titles;
 }
 
 /** The page a saved run or comparison opens on, alongside its artifact; null for an artifact of another tool. */
 function ownPage(a: Artifact): { to: string; words: string } | null {
-  if (a.tool === 'library.run' || a.tool.startsWith('proforma.')) return { to: `/proforma/runs/${a.id}`, words: 'The run’s page' };
-  if (a.tool === 'study.comparison') return { to: `/proforma/comparisons/${a.id}`, words: 'The comparison’s page' };
+  if (a.tool === 'library.run' || a.tool.startsWith('engine.') || a.tool.startsWith('proforma.')) return { to: `/proforma/runs/${a.id}`, words: 'Open the run' };
+  if (a.tool === 'study.comparison') return { to: `/proforma/comparisons/${a.id}`, words: 'Open the comparison' };
   return null;
 }
 
@@ -83,13 +92,13 @@ function ArtifactList() {
   // Every artifact the service lists.
   const load = useLoad((signal) => listArtifacts(signal), 'list');
   const shown = load.state === 'ok' ? load.data : [];
-  const titles = useComparisonTitles();
+  const titles = useTitles();
   return (
     <div>
       <PageHeader
         eyebrow="BioRepo"
-        title="Artifacts"
-        subtitle="Results computed by the service, saved with their inputs and sources. Open one to inspect or recalculate it."
+        title="Computed results"
+        subtitle="Each result is saved with its inputs and their sources. Open one to inspect or recalculate it."
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
       {load.state === 'loading' && <p className="text-body text-ink-soft">Loading…</p>}
@@ -108,7 +117,7 @@ function ArtifactList() {
             <thead>
               <tr className="border-b border-line text-caption text-ink-soft">
                 <th className="text-left font-medium px-3 py-2">Result</th>
-                <th className="text-left font-medium px-3 py-2">Tool</th>
+                <th className="text-left font-medium px-3 py-2">Calculation</th>
                 <th className="text-left font-medium px-3 py-2">Provenance</th>
                 <th className="text-left font-medium px-3 py-2">Computed</th>
               </tr>
@@ -121,7 +130,7 @@ function ArtifactList() {
                     <td className="px-3 py-2">
                       <Tick p={a.provenance}>
                         <a className="text-accent hover:underline" href={href(`/biorepo/artifacts/${a.id}`)}>
-                          {h.label ?? a.id}
+                          {h.label ?? toolName(a.tool)}
                         </a>
                         {h.value !== null && (
                           <span className="font-num text-ink-soft ml-2">
@@ -131,11 +140,11 @@ function ArtifactList() {
                         )}
                       </Tick>
                     </td>
-                    <td className="px-3 py-2 font-mono text-caption">{a.tool}</td>
+                    <td className="px-3 py-2">{toolName(a.tool)}</td>
                     <td className="px-3 py-2">
                       <ProvenanceBadge p={a.provenance} compact />
                     </td>
-                    <td className="px-3 py-2 font-num text-caption text-ink-soft">{day(a.createdAt)}</td>
+                    <td className="px-3 py-2 font-num text-caption text-ink-soft whitespace-nowrap">{stamp(a.createdAt)}</td>
                   </tr>
                 );
               })}
@@ -153,11 +162,11 @@ function SourceChip({ source }: { source: BasisSource }) {
       return source.id ? <CitationChip recordId={source.id} /> : <span className="text-ink-soft">a record, unnamed</span>;
     case 'artifact':
       return source.id ? (
-        <a className="chip font-mono" href={href(artifactPath(source.id))}>
-          artifact {source.id}
+        <a className="chip" href={href(artifactPath(source.id))} title={source.id}>
+          {source.note || 'computed result'}
         </a>
       ) : (
-        <span className="text-ink-soft">an artifact, unnamed</span>
+        <span className="text-ink-soft">a computed result, unnamed</span>
       );
     case 'model-estimate':
       return (
@@ -177,12 +186,11 @@ function SourceChip({ source }: { source: BasisSource }) {
       // A reading (`<deposition id>/<entry id>`) or a whole deposition's series: each opens the deposition's record.
       const [deposition, entry] = (source.id ?? '').split('/');
       return deposition ? (
-        <a className="chip font-mono" href={href(depositionPath(deposition, entry))}>
-          deposition {source.id}
-          {source.by ? ` — recorded by ${source.by}` : ''}
+        <a className="chip" href={href(depositionPath(deposition, entry))} title={source.id ?? undefined}>
+          {[entry ? 'bench reading' : 'deposition', source.note && stampsIn(source.note), source.by && `recorded by ${source.by}`].filter(Boolean).join(', ')}
         </a>
       ) : (
-        <span className="chip font-mono">deposition, unnamed</span>
+        <span className="chip">deposition, unnamed</span>
       );
     }
     case 'model':
@@ -194,7 +202,8 @@ function SourceChip({ source }: { source: BasisSource }) {
 
 function ArtifactPage({ id }: { id: string }) {
   const load = useLoad((signal) => getArtifact(id, signal), id);
-  const titles = useComparisonTitles();
+  const titles = useTitles();
+  const own = load.state === 'ok' ? ownPage(load.data) : null;
   const [replay, setReplay] = useState<{ busy: boolean; result?: ReplayResult; error?: string }>({ busy: false });
 
   const run = async () => {
@@ -210,19 +219,13 @@ function ArtifactPage({ id }: { id: string }) {
     <div>
       <PageHeader
         eyebrow="BioRepo"
-        title={load.state === 'ok' ? (headline(load.data, titles).label ?? `Artifact ${id}`) : `Artifact ${id}`}
-        subtitle="A computed result with all its inputs."
+        title={load.state === 'ok' ? (headline(load.data, titles).label ?? toolName(load.data.tool)) : 'Computed result'}
         actions={
-          <>
-            {load.state === 'ok' && ownPage(load.data) && (
-              <a className="btn btn-sm" href={href(ownPage(load.data)!.to)}>
-                {ownPage(load.data)!.words}
-              </a>
-            )}
-            <Button onClick={() => navigate('/biorepo/artifacts')} size="sm">
-              All artifacts
-            </Button>
-          </>
+          own && (
+            <a className="btn btn-sm" href={href(own.to)}>
+              {own.words}
+            </a>
+          )
         }
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
@@ -262,22 +265,10 @@ function ArtifactBody({
           <ProvenanceBadge p={a.provenance} />
         </div>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 mt-3 text-body">
-          <dt className="text-ink-soft">Tool</dt>
-          <dd className="font-mono">{a.tool}</dd>
-          <dt className="text-ink-soft">Version</dt>
-          <dd className="font-mono break-all">{a.toolVersion}</dd>
+          <dt className="text-ink-soft">Calculation</dt>
+          <dd>{toolName(a.tool)}</dd>
           <dt className="text-ink-soft">Computed</dt>
-          <dd className="font-num">
-            {stamp(a.createdAt)} · {a.durationMs} ms
-          </dd>
-          {a.seed !== null && (
-            <>
-              <dt className="text-ink-soft">Seed</dt>
-              <dd className="font-num">{a.seed}</dd>
-            </>
-          )}
-          <dt className="text-ink-soft">Id</dt>
-          <dd className="font-mono">{a.id}</dd>
+          <dd className="font-num">{stamp(a.createdAt)}</dd>
         </dl>
       </Card>
 
@@ -297,8 +288,9 @@ function ArtifactBody({
                 <tr key={`${i.name}-${n}`} className="border-b border-line last:border-0">
                   <td className="px-3 py-2">{i.name}</td>
                   <td className="px-3 py-2 font-num">
-                    {String(i.value)}
-                    {i.unit ? ` ${i.unit}` : ''}
+                    {/* A saved run given as an input goes by the first six characters of its id, as the flowsheet names it. */}
+                    {i.source.kind === 'artifact' && i.value === i.source.id ? i.source.id.slice(0, 6) : String(i.value)}
+                    {i.unit && i.unit !== '1' ? ` ${i.unit}` : ''}
                   </td>
                   <td className="px-3 py-2">
                     <SourceChip source={i.source} />
@@ -360,7 +352,10 @@ function ArtifactBody({
           </div>
         )}
         <Card className="p-3">
-          <pre className="font-mono text-caption whitespace-pre-wrap break-all">{JSON.stringify(a.output, null, 2)}</pre>
+          <details>
+            <summary className="cursor-pointer">Raw output</summary>
+            <pre className="mt-2 font-mono text-caption whitespace-pre-wrap break-all">{JSON.stringify(a.output, null, 2)}</pre>
+          </details>
         </Card>
       </section>
     </div>

@@ -7,7 +7,6 @@
 // is. Only a service that cannot be reached throws (IntakeDown).
 import type { components } from '@/api/types.gen';
 import { IntakeDown, explain } from './intake';
-import { parseEvents } from './postdoc';
 import { apiFetch } from './project';
 
 type S = components['schemas'];
@@ -29,7 +28,7 @@ async function asked<T>(input: string, init: RequestInit = {}, signal?: AbortSig
     response = await apiFetch(input, { ...init, signal });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The Intake service is not running.');
+    throw new IntakeDown('The service is not running.');
   }
   if (!response.ok) await explain(response, signal);
   return (await response.json()) as T;
@@ -95,56 +94,4 @@ export function outcomeWords(outcome: CollectOutcome): string {
 export function searchLiterature(q: string, opts: { topK?: number; signal?: AbortSignal } = {}): Promise<SearchResponse> {
   const params = new URLSearchParams({ q, topK: String(opts.topK ?? 10) });
   return asked<SearchResponse>(`/api/literature/search?${params}`, {}, opts.signal);
-}
-
-/** One source of a cited answer, as the kit reports it. */
-export interface AnswerSource {
-  index: number;
-  title: string;
-  citation: string | null;
-  license_class: string;
-  document_id: string | null;
-  passage_id: string | null;
-  section_path: string | null;
-  cited: boolean;
-}
-
-/**
- * A cited answer over the open project's documents, streamed: `onText` with
- * each piece of the answer as it is written; the promise resolves with the
- * sources, each saying whether the answer cited it. An `error` event throws
- * IntakeDown with the service's words, a missing key among them.
- */
-export async function answerFromLiterature(
-  question: string,
-  onText: (text: string) => void,
-  signal?: AbortSignal,
-): Promise<AnswerSource[]> {
-  let response: Response;
-  try {
-    response = await apiFetch('/api/literature/answer', { ...json({ question }), signal });
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The Intake service is not running.');
-  }
-  if (!response.ok) await explain(response, signal);
-  if (!response.body) throw new IntakeDown('The service returned an empty response.');
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let sources: AnswerSource[] = [];
-  for (;;) {
-    const { done, value } = await reader.read();
-    buffer += decoder.decode(value, { stream: !done });
-    const parsed = parseEvents(done ? `${buffer}\n\n` : buffer);
-    buffer = parsed.rest;
-    for (const e of parsed.events) {
-      const data = e.data as { text?: string; citations?: AnswerSource[]; message?: string };
-      if (e.event === 'delta' && data.text) onText(data.text);
-      else if (e.event === 'citations') sources = data.citations ?? [];
-      else if (e.event === 'error') throw new IntakeDown(String(data.message ?? 'The answer failed.'), 'Check the service log for details.');
-      else if (e.event === 'done') return sources;
-    }
-    if (done) return sources;
-  }
 }

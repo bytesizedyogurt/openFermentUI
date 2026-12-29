@@ -1,66 +1,50 @@
-// Proforma's index, rebuilt around the shelf of flowsheets.
+// Proforma's index: plants to run, the flowsheets a scenario starts from, and the project's Proforma scenarios.
 //
-// Three rows, each read from the service or the store, none written here:
-//
-//   Reference runs  the library shelf's reference plants, the
-//                   corn stover plant (the NREL 2011 design, OF-BLD-014 §8.2's benchmark) and the dry-grind corn
-//                   plant, each run whole on its package's own values: the price of its newest run the project
-//                   keeps, when it ran, its provenance and how many of its package test's values it holds, a Run or
-//                   Rerun in the person's name with the simulator's status line, and a link to its page
-//                   (/proforma/reference/:plant), read at GET /api/library and GET /api/runs. Before Proforma prices
-//                   anything new, they reproduce published biorefineries.
-//   Flowsheets      every flowsheet on the shelf, with the inputs it takes
-//                   and New scenario from this.
-//   Scenarios       every BioSTEAM scenario of the project (alpha 2.2 D9):
-//                   the price of the newest run (read from its artifact) or
-//                   "not run yet", how its inputs stand as the service binds
-//                   each (GET /api/proforma/scenarios), and pin.
-//
-// New scenario opens a chooser over the shelf (components/NewScenarioDialog)
-// and makes a `biosteam` scenario that opens on its page. NOTHING here is
-// disabled because a list is empty: an empty row says why and what fills it.
+//   Run a plant     any plant the installed package holds, or openFerment's own flowsheet, in a configuration it built
+//                   in here (GET /api/library), on its default values in the person's name
+//                   (POST /api/library/{plant}/run). A plant the project has run on those values shows that run's
+//                   price in place of Run, because the service answers the same request from the saved run. The card
+//                   also runs the models of the other engines registered here (GET /api/engines, docs/api/engines.md),
+//                   each on its engine's defaults (POST /api/engines/{name}/run).
+//   Flowsheets      every flowsheet on the shelf, with the inputs it takes.
+//   Scenarios       every BioSTEAM scenario of the project: the price of its newest run, read from its artifact, and
+//                   how its inputs stand as the service binds each (GET /api/proforma/scenarios).
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, FlaskConical, GitCompare, LineChart, Pin, PinOff, Play, Plus } from 'lucide-react';
+import { BookOpen, FlaskConical, LineChart, Network, Play, Plus } from 'lucide-react';
 import type { FlowsheetInfo, ProformaScenarioInfo, Scenario } from '@/lib/proforma';
-import type { Artifact, EngineRun } from '@/lib/studies';
+import type { Artifact, EngineInfo, EngineRun, RunReport } from '@/lib/studies';
 import { overridesFor, proformaScope, useStore } from '@/store';
 import { askName } from '@/lib/askName';
 import { href } from '@/router';
 import { fmt } from '@/engine/units';
-import { PageHeader, Card, Button, LinkButton, cx, EmptyState } from '@/components/ui';
+import { PageHeader, Card, Button, LinkButton, EmptyState } from '@/components/ui';
+import { toolOf } from '@/components/JobsTray';
+import { RunProgress, RunTrouble } from '@/components/PlantRun';
 import { Tick, ProvenanceBadge } from '@/components/Provenance';
-import { SubsystemShelf } from '@/components/ReferenceView';
 import { NewScenarioDialog, NoFlowsheetLine, inputSourceWords } from '@/components/NewScenarioDialog';
 import {
   ProformaDown,
-  REFERENCE_PLANTS,
-  SIMULATOR_SAYS,
   type PriceRead,
-  type SimulatorStatus,
+  firstSentence,
   inputCounts,
-  keptReferenceRuns,
-  keptRunsOf,
   libraryPrice,
   newestRunId,
-  packageChecks,
   proformaArtifact,
   proformaNewestRun,
   proformaScenarios,
   proformaShelf,
-  proformaStatus,
   referencePath,
   referenceRunOf,
-  retiredEntryOf,
   runPrice,
   stamp,
 } from '@/lib/proforma';
-import { runnable, type LibraryPlant, type LibraryShelf } from '@/lib/library';
-import { StudiesRefused, libraryShelf, listRuns, listScenarios, runPlant } from '@/lib/studies';
+import { offered, plantTitle, runnable, usePlantNames, type LibraryShelf } from '@/lib/library';
+import { useKeptRun, usePlantRun } from '@/lib/plantRun';
+import { builderCopyPath, builderPath } from '@/lib/pureos';
+import { StudiesRefused, libraryShelf, listEngines, listRuns, listScenarios, offeredConfigurations, runEngine } from '@/lib/studies';
+import { runLabel } from '@/workspace/runNames';
 
 const problemOf = (e: unknown) => (e instanceof ProformaDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
-
-/** When an artifact was computed, as a date and a minute, in UTC as the service writes it. */
-const when = stamp;
 
 function Price({ price, provenance, testid }: { price: PriceRead; provenance: Artifact['provenance']; testid?: string }) {
   return (
@@ -81,136 +65,266 @@ function Price({ price, provenance, testid }: { price: PriceRead; provenance: Ar
   );
 }
 
-// ── Reference runs ──────────────────────────────────────────────────────
+// ── Run a plant ─────────────────────────────────────────────────────────
 
-function ReferenceCard({
-  plant,
-  shelf,
-  run,
-  kept,
-  status,
-  onRan,
-}: {
-  plant: LibraryPlant;
-  shelf: LibraryShelf;
-  /**
-   * The plant's newest run on its package's own values the project keeps; null when none, undefined until the runs
-   * answer, 'unread' when they could not be read.
-   */
-  run: EngineRun | null | undefined | 'unread';
-  /** The runs the project saved from the retired reference entry for this plant, newest first. */
-  kept: Artifact[];
-  status: SimulatorStatus | null;
-  onRan: () => void;
-}) {
-  const [art, setArt] = useState<Artifact | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+/** A run on default values: its price where it has one, its page and its flowsheet. A refused run gives the engine's words. */
+function Ran({ run, titles }: { run: EngineRun; titles?: Record<string, string> }) {
+  const price = run.engine === 'biosteam' ? libraryPrice(run.outputs) : null;
+  const test = run.outputs.regression as { within: number; of: number } | undefined;
+  usePlantNames();
+  return (
+    <div className="pt-2 space-y-1.5" data-testid="run-plant-ran" data-run={run.id} data-status={run.status} data-engine={run.engine}>
+      {run.status !== 'done' && <p className="text-body text-signal-warn">The engine rejected this run: {run.refused}</p>}
+      {price && run.provenance && <Price price={price} provenance={run.provenance} testid="reference-price" />}
+      {run.status === 'done' && run.engine === 'biosteam' && !price && (
+        <p className="text-body text-ink-soft">Price unavailable. The plant may have no cost model (TEA), or the cost model may not have solved.</p>
+      )}
+      {test && (
+        <p className="text-caption font-num" data-testid="reference-within">
+          {test.within} of {test.of} values are within the tolerance of the package&rsquo;s test.
+        </p>
+      )}
+      <p className="text-caption text-ink-soft flex flex-wrap items-center gap-1.5">
+        {run.provenance && <ProvenanceBadge p={run.provenance} compact />}
+        <a className="hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${run.id}`)} data-testid="ran-run">
+          {runLabel(run, { titles })}
+        </a>
+      </p>
+      {run.sffRefused && <p className="text-caption text-ink-soft">No flowsheet file: {run.sffRefused}</p>}
+      {run.sff && (
+        <a className="btn btn-primary" href={href(`/sheet/${run.sff.recordId}`)} data-testid="ran-sheet">
+          <Network size={14} /> Open flowsheet
+        </a>
+      )}
+    </div>
+  );
+}
 
-  const artifactId = run && run !== 'unread' ? run.artifactId : null;
+/** A select of the card under its label. */
+function Choice({ label, value, options, onChoose, testid }: { label: string; value: string; options: { value: string; words: string }[]; onChoose: (value: string) => void; testid: string }) {
+  return (
+    <label className="text-caption text-ink-soft min-w-0">
+      {label}
+      <select className="input text-body block mt-0.5 max-w-full" value={value} onChange={(e) => onChoose(e.target.value)} disabled={options.length <= 1} data-testid={testid}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.words}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * The installed package's plants and openFerment's own flowsheet. `runs` are the project's BioSTEAM runs, newest first:
+ * undefined until they answer, null when they could not be read.
+ */
+function Plants({ shelf, runs, onRan }: { shelf: LibraryShelf; runs: EngineRun[] | null | undefined; onRan: () => void }) {
+  const project = useStore((s) => s.projectId);
+  const { asked, report, problem, ask, clear } = usePlantRun();
+  const { plants, first } = useMemo(() => offered(shelf), [shelf]);
+  const [chosen, setChosen] = useState({ plant: first?.id ?? '', configuration: first ? (runnable(first).configurations[0] ?? null) : null });
+  useKeptRun(project);
+  // A run that ends is shown on its own plant, which a run asked for on another page names.
   useEffect(() => {
-    setArt(null);
-    if (!artifactId) return;
-    const ctrl = new AbortController();
-    proformaArtifact(artifactId, ctrl.signal)
-      .then(setArt)
-      .catch((e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e)));
-    return () => ctrl.abort();
-  }, [artifactId]);
+    if (!report) return;
+    setChosen({ plant: report.run.plant, configuration: report.run.configuration ?? null });
+    onRan();
+  }, [report]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const plant = plants.find((p) => p.id === chosen.plant) ?? null;
+  if (!plant) return <p className="text-body text-ink-soft">No plants are available.</p>;
+  const titleOf = (id: string) => plantTitle(plants.find((p) => p.id === id) ?? { id });
+  const { configurations } = runnable(plant);
+  const latest = report && report.run.plant === plant.id && (report.run.configuration ?? null) === chosen.configuration ? report.run : null;
+  const run = (runs && referenceRunOf(plant.id, runs, chosen.configuration)) ?? latest;
+  const go = async () => {
+    if (!project) return;
+    const by = await askName();
+    if (by) ask({ project, plant: plant.id, configuration: chosen.configuration, by });
+  };
+  return (
+    <>
+      <Choice
+        label="Plant"
+        value={plant.id}
+        options={plants.map((p) => ({ value: p.id, words: plantTitle(p) }))}
+        onChoose={(id) => {
+          const to = plants.find((p) => p.id === id);
+          setChosen({ plant: id, configuration: to ? (runnable(to).configurations[0] ?? null) : null });
+          clear();
+        }}
+        testid="run-plant-plant"
+      />
+      {configurations.some((c) => c !== null) && (
+        <Choice
+          label="Configuration"
+          value={chosen.configuration ?? ''}
+          options={configurations.map((c) => ({ value: c ?? '', words: c ?? 'default' }))}
+          onChoose={(c) => {
+            setChosen({ plant: plant.id, configuration: c || null });
+            clear();
+          }}
+          testid="run-plant-configuration"
+        />
+      )}
+      {run?.status !== 'done' && (
+        <Button variant="primary" disabled={!!asked || runs === undefined} onClick={() => void go()} data-testid="run-plant-go">
+          <Play size={14} /> {asked ? 'Running…' : 'Run'}
+        </Button>
+      )}
+      <a className="btn" href={href(referencePath(plant.id))} data-testid="reference-title">
+        <BookOpen size={14} /> Open plant page
+      </a>
+      <div className="basis-full space-y-3 empty:hidden">
+        {runs === null && (
+          <p className="text-caption text-signal-warn" data-testid="reference-runs-unread">
+            The project&rsquo;s runs could not be loaded, so an earlier run of this plant is not shown.
+          </p>
+        )}
+        {asked && <RunProgress after="The result is shown here when the run ends." title={titleOf(asked.plant)} />}
+        {problem && <RunTrouble problem={problem} title={titleOf(problem.plant)} />}
+        {run && <Ran run={run} />}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Where a person sets the values of a core engine's model, by the model's kind (docs/api/engines.md, The core's
+ * `kinetics` and `train`). A train a model built is changed on a copy of it.
+ */
+const SETS_VALUES: Record<string, Record<string, { to: (model: string) => string; words: string }>> = {
+  kinetics: { vessel: { to: () => '/fermos/vessel', words: 'fermOS, Vessel' } },
+  train: {
+    made: { to: builderPath, words: 'pureOS, Builder' },
+    kept: { to: builderCopyPath, words: 'a copy of it in pureOS, Builder' },
+  },
+};
+
+/** An engine's models that run on their defaults. A fermOS family has parameters with no default, so it runs from fermOS, Simulate. */
+const modelsOf = (engine: EngineInfo) => (engine.things ?? []).filter((t) => engine.name !== 'kinetics' || t.kind !== 'family');
+
+/** Another engine's models (docs/api/engines.md), each on the engine's own defaults in a configuration it names. */
+function EngineModels({ engine, onRan }: { engine: EngineInfo; onRan: () => void }) {
+  const models = modelsOf(engine);
+  const [id, setId] = useState(models[0].id);
+  const model = models.find((t) => t.id === id) ?? models[0];
+  const configurations = offeredConfigurations(model);
+  const [configuration, setConfiguration] = useState(configurations[0].configuration);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [report, setReport] = useState<RunReport | null>(null);
+  const setsValues = SETS_VALUES[engine.name]?.[model.kind ?? ''];
   const go = async () => {
     const by = await askName();
     if (!by) return;
     setBusy(true);
     setProblem(null);
-    runPlant(plant.id, null, by)
-      .then((report) => {
-        if (report.artifact) setArt(report.artifact);
+    setReport(null);
+    runEngine(engine.name, model.id, configuration, by)
+      .then((r) => {
+        setReport(r);
         onRan();
       })
-      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plant.id} was rejected: ${e.message}` : problemOf(e)))
+      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `The engine rejected this run: ${e.message}` : problemOf(e)))
       .finally(() => setBusy(false));
   };
-
-  const price = art ? libraryPrice(art) : null;
-  // How many of the package test's values this run has.
-  const checks = packageChecks(art);
-  const within = checks.filter((c) => c.within).length;
-  const test = plant.tests?.find((t) => t === `test_${plant.id}`) ?? plant.tests?.[0] ?? null;
+  const change = (next: string, to: string | null) => {
+    setId(next);
+    setConfiguration(to);
+    setReport(null);
+    setProblem(null);
+  };
   return (
-    <Card className="p-4 flex flex-col" data-testid="reference-card" data-plant={plant.id}>
-      <div className="flex items-start justify-between gap-2 mb-1">
-        <span className="chip font-num">{plant.id}</span>
-        <span className="chip">reference</span>
-      </div>
-      <a href={href(referencePath(plant.id))} className="font-serif text-section-title font-semibold leading-snug hover:text-accent" data-testid="reference-title">
-        {plant.title ?? plant.id}
-      </a>
-      <p className="text-caption text-ink-soft mb-3 flex-1">
-        From <span className="font-num">{shelf.package}, {plant.module}</span>
-        {test && (
-          <>
-            {' '}
-            · tested against <span className="font-num">{test}</span>
-          </>
-        )}
-      </p>
-      {problem && <p className="text-body text-signal-warn mb-2">{problem}</p>}
-      {run === 'unread' && !art && (
-        <p className="text-body text-signal-warn mb-2" data-testid="reference-runs-unread">
-          The newest run could not be loaded.
-        </p>
+    <>
+      <Choice
+        label="Model"
+        value={model.id}
+        options={models.map((t) => ({ value: t.id, words: t.title || t.id }))}
+        onChoose={(next) => change(next, offeredConfigurations(models.find((t) => t.id === next) ?? null)[0].configuration)}
+        testid="run-engine-thing"
+      />
+      {configurations.some((c) => c.configuration !== null) && (
+        <Choice
+          label="Configuration"
+          value={configuration ?? ''}
+          options={configurations.map((c) => ({ value: c.configuration ?? '', words: c.words }))}
+          onChoose={(c) => change(model.id, c || null)}
+          testid="run-engine-configuration"
+        />
       )}
-      {run === null && !art && (
-        <p className="text-body mb-2" data-testid="reference-not-run">
-          {kept.length > 0 ? 'This plant has no runs in this project.' : 'No runs in this project.'}
-        </p>
-      )}
-      {art && (
-        <div className="space-y-1.5 mb-2" data-testid="reference-result">
-          {price ? (
-            <Price price={price} provenance={art.provenance} testid="reference-price" />
-          ) : (
-            <p className="text-body text-ink-soft">Price unavailable. The plant may have no cost model (TEA), or the cost model may not have solved.</p>
-          )}
-          {checks.length > 0 && (
-            <p className="text-caption font-num" data-testid="reference-within">
-              {within} of {checks.length} values in <span className="font-num">{test ?? 'the package’s test'}</span>{' '}
-              are within the package&rsquo;s tolerance.
-            </p>
-          )}
-          <p className="text-caption text-ink-soft flex flex-wrap items-center gap-1.5">
-            <ProvenanceBadge p={art.provenance} compact /> Ran <span className="font-num">{when(art.createdAt)}</span> ·
-            saved as{' '}
-            <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${art.id}`)}>
-              {art.id}
+      <Button variant="primary" disabled={busy} onClick={() => void go()} data-testid="run-engine-go">
+        <Play size={14} /> {busy ? 'Running…' : 'Run'}
+      </Button>
+      <div className="basis-full space-y-1.5 empty:hidden">
+        {setsValues && (
+          <p className="text-caption text-ink-soft" data-testid="run-engine-sets-values">
+            Runs on default values. To set values, open{' '}
+            <a className="text-accent hover:underline" href={href(setsValues.to(model.id))}>
+              {setsValues.words}
             </a>
+            .
           </p>
-        </div>
-      )}
-      {kept.length > 0 && (
-        <div className="text-caption text-ink-soft mb-2" data-testid="reference-kept">
-          {kept.length === 1 ? 'One run' : `${kept.length} runs`} saved from the retired entry{' '}
-          <span className="font-num">{retiredEntryOf(kept[0])}</span>, the newest{' '}
-          <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${encodeURIComponent(kept[0].id)}`)}>
-            {kept[0].id}
-          </a>{' '}
-          of <span className="font-num">{when(kept[0].createdAt)}</span>. See the plant page for the list.
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-2 mt-auto pt-1">
-        <Button onClick={go} disabled={busy} data-testid="reference-run">
-          <Play size={13} /> {busy ? 'Running…' : art ? 'Rerun' : 'Run'}
-        </Button>
-        <LinkButton to={referencePath(plant.id)}>
-          <BookOpen size={13} /> Open plant page
-        </LinkButton>
-        <span className="text-caption text-ink-soft" data-testid="reference-status">
-          {status ? SIMULATOR_SAYS[status.status] : 'The simulator is the service’s.'}
-          {status?.error && <> {status.error}</>}
-          {busy && ' The first run takes a minute or two while the simulator starts.'}
-        </span>
+        )}
+        {engine.conformance && !engine.conformance.ok && (
+          <p className="text-caption text-signal-warn">The last conformance check of the {toolOf(engine.name)} engine failed.</p>
+        )}
+        {report && <Ran run={report.run} titles={model.configurationTitles} />}
+        {problem && <Refusal words={problem} />}
       </div>
+    </>
+  );
+}
+
+/**
+ * A refusal in the engine's words: its first sentence, with the rest (each parameter that needs a value, each limit)
+ * folded under it. The words this page puts before them are part of that sentence.
+ */
+function Refusal({ words }: { words: string }) {
+  const lead = /^The engine rejected this run:\s*/.exec(words)?.[0].length ?? 0;
+  const at = words.slice(lead).search(/[.:;](\s|$)/);
+  const cut = at >= 0 ? lead + at + 1 : words.length;
+  const rest = words.slice(cut).trim();
+  return (
+    <div className="text-caption text-signal-warn" data-testid="run-plant-problem">
+      {rest ? (
+        <details>
+          <summary className="cursor-pointer">{words.slice(0, cut)}</summary>
+          <p className="mt-1">{rest}</p>
+        </details>
+      ) : (
+        <p>{words}</p>
+      )}
+    </div>
+  );
+}
+
+function RunAPlant({ shelf, runs, engines, onRan }: { shelf: LibraryShelf; runs: EngineRun[] | null | undefined; engines: EngineInfo[]; onRan: () => void }) {
+  const [name, setName] = useState('biosteam');
+  const others = engines.filter((e) => !e.error && e.name !== 'biosteam' && modelsOf(e).length > 0);
+  const broken = engines.filter((e) => e.error);
+  const other = others.find((e) => e.name === name);
+  return (
+    <Card className="p-4" data-testid="studies-run-plant">
+      <div className="flex flex-wrap items-end gap-2">
+        {others.length > 0 && (
+          <Choice
+            label="Tool"
+            value={name}
+            options={['biosteam', ...others.map((e) => e.name)].map((n) => ({ value: n, words: toolOf(n) }))}
+            onChoose={setName}
+            testid="run-plant-engine"
+          />
+        )}
+        {other ? <EngineModels key={other.name} engine={other} onRan={onRan} /> : <Plants shelf={shelf} runs={runs} onRan={onRan} />}
+      </div>
+      {broken.length > 0 && (
+        <p className="text-caption text-signal-warn mt-2" data-testid="run-plant-unusable">
+          Not available: {broken.map((e) => `${toolOf(e.name)} (${e.error})`).join('; ')}.
+        </p>
+      )}
     </Card>
   );
 }
@@ -220,25 +334,24 @@ function ReferenceCard({
 function FlowsheetCard({ info, onNew }: { info: FlowsheetInfo; onNew: () => void }) {
   return (
     <Card className="p-4 flex flex-col" data-testid="flowsheet-card" data-flowsheet={info.id}>
-      <div className="flex items-start justify-between gap-2 mb-1">
-        <span className="chip font-num">{info.id}</span>
-      </div>
-      <h3 className="font-serif text-section-title font-semibold leading-snug">{info.title}</h3>
-      <p className="text-caption text-ink-soft mb-2">
-        From <span className="font-num">{info.source}</span>
+      <h3 className="font-serif text-section-title font-semibold leading-snug mb-1">{info.title}</h3>
+      <p className="text-body text-ink-soft mb-2">{firstSentence(info.description)}</p>
+      <p className="text-caption mb-2" data-testid="flowsheet-inputs">
+        <span className="text-ink-soft">Inputs:</span> {info.inputs.map((i) => i.name).join(', ')}.
       </p>
-      <p className="text-body text-ink-soft mb-2">{info.description}</p>
-      <div className="text-caption uppercase tracking-wide text-ink-soft mb-0.5">Inputs</div>
-      <ul className="text-caption mb-2 space-y-0.5 flex-1" data-testid="flowsheet-inputs">
-        {info.inputs.map((i) => (
-          <li key={i.key}>
-            <span className="text-ink">{i.name}</span>
-            {i.unit && <span className="font-num text-ink-soft"> ({i.unit})</span>}
-            <span className="text-ink-soft">: {inputSourceWords(i)}</span>
-          </li>
-        ))}
-      </ul>
-      {info.priceBasis && <p className="text-caption text-ink-soft mb-3">The price is {info.priceBasis}.</p>}
+      <details className="text-caption text-ink-soft mb-3 flex-1">
+        <summary className="cursor-pointer hover:text-ink">Full description, input sources and price basis</summary>
+        <p className="mt-1">{info.description}</p>
+        <ul className="mt-1.5 space-y-0.5">
+          {info.inputs.map((i) => (
+            <li key={i.key}>
+              <span className="text-ink">{i.name}</span>
+              {i.unit && <span className="font-num"> ({i.unit})</span>}: {inputSourceWords(i)}
+            </li>
+          ))}
+        </ul>
+        {info.priceBasis && <p className="mt-1.5">The price is {info.priceBasis}.</p>}
+      </details>
       <Button variant="primary" className="justify-center" onClick={onNew} data-testid="new-from-flowsheet">
         <Plus size={14} /> New scenario from this
       </Button>
@@ -247,20 +360,6 @@ function FlowsheetCard({ info, onNew }: { info: FlowsheetInfo; onNew: () => void
 }
 
 // ── Scenarios ───────────────────────────────────────────────────────────
-
-function PinButton({ scenario }: { scenario: Scenario }) {
-  const togglePin = useStore((s) => s.togglePin);
-  return (
-    <button
-      className={cx('btn btn-sm', scenario.pinned && 'text-accent border-accent/40')}
-      onClick={() => togglePin(scenario.id)}
-      aria-pressed={scenario.pinned}
-      title={scenario.pinned ? 'Unpin from compare' : 'Pin to compare'}
-    >
-      {scenario.pinned ? <Pin size={13} /> : <PinOff size={13} />}
-    </button>
-  );
-}
 
 function BiosteamCard({
   scenario,
@@ -290,7 +389,6 @@ function BiosteamCard({
   const runId = newestRunId(served, scenario.lastRunId);
   const flowsheetId = scenario.flowsheetId ?? scenario.modelId;
 
-
   useEffect(() => {
     setArt(null);
     setProblem(null);
@@ -315,13 +413,6 @@ function BiosteamCard({
   const price = art ? runPrice(art, shelf) : null;
   return (
     <Card className="p-4 flex flex-col" data-testid="biosteam-card" data-scenario={scenario.id}>
-      <div className="flex items-start justify-between gap-2 mb-1">
-        <span className="chip font-num">{flowsheetId}</span>
-        <div className="flex items-center gap-1.5">
-          <span className="chip">BioSTEAM</span>
-          <PinButton scenario={scenario} />
-        </div>
-      </div>
       <a href={href(`/proforma/scenario/${scenario.id}`)} className="font-serif text-section-title font-semibold hover:text-accent leading-snug">
         {scenario.name}
       </a>
@@ -330,7 +421,7 @@ function BiosteamCard({
         {scenario.createdAt && (
           <>
             {' '}
-            · made <span className="font-num">{when(scenario.createdAt)}</span>
+            · created <span className="font-num">{stamp(scenario.createdAt)}</span>
           </>
         )}
       </p>
@@ -341,26 +432,24 @@ function BiosteamCard({
             No runs yet.
           </p>
         )}
-        {runId && problem && <p className="text-caption text-signal-warn">The newest run, {runId}, could not be loaded: {problem}</p>}
+        {runId && problem && <p className="text-caption text-signal-warn">The newest run could not be loaded. {problem}</p>}
         {art && price && <Price price={price} provenance={art.provenance} testid="scenario-price" />}
         {art && !price && <p className="text-body text-ink-soft">Price unavailable.</p>}
         {art && (
           <p className="text-caption text-ink-soft mt-1">
-            Ran <span className="font-num">{when(art.createdAt)}</span> ·{' '}
-            <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${art.id}`)}>
-              {art.id}
-            </a>{' '}
-            (<a className="hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${art.id}`)}>artifact</a>)
+            <a className="hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${art.id}`)}>
+              Run of <span className="font-num">{stamp(art.createdAt)}</span>
+            </a>
           </p>
         )}
       </div>
       {refused && (
         <p className="text-caption text-signal-warn mb-3" data-testid="scenario-refused">
-          The service will not accept these inputs: {refused}
+          These inputs were rejected. {refused}
         </p>
       )}
       {counts && (
-        <p className="text-caption text-ink-soft mb-3 font-num" data-testid="scenario-inputs">
+        <p className="text-caption text-ink-soft font-num" data-testid="scenario-inputs">
           {counts.total} inputs: {counts.records} {counts.bound ? 'from records' : 'can use records'}
           {counts.computed > 0 && `, ${counts.computed} from fermOS fits`}
           {counts.kept > 0 && `, ${counts.kept} from ${counts.keptBy.join(' and ')}`}
@@ -369,9 +458,6 @@ function BiosteamCard({
           {counts.conventions > 0 && `, ${counts.conventions} from conventions`}, {counts.waiting} with no value
         </p>
       )}
-      <LinkButton to={`/proforma/scenario/${scenario.id}`} variant="primary" className="justify-center">
-        Open scenario
-      </LinkButton>
     </Card>
   );
 }
@@ -393,20 +479,11 @@ export default function Proforma() {
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null);
   // The project's runs of the biosteam engine, newest first; undefined until they answer, null when they cannot be read.
   const [runs, setRuns] = useState<EngineRun[] | null | undefined>(undefined);
-  // The runs saved from the shelf's retired reference entries; [] until they answer or when unread.
-  const [kept, setKept] = useState<Artifact[]>([]);
-  const [status, setStatus] = useState<SimulatorStatus | null>(null);
+  // The engines registered here; with none listed, the library's plants are still offered.
+  const [engines, setEngines] = useState<EngineInfo[]>([]);
   const [ranAt, setRanAt] = useState(0);
-  // The studies' scenarios, counted: the empty state names them when the project has no Proforma scenario.
-  const [studyScenarios, setStudyScenarios] = useState<number | null>(null);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    listScenarios(ctrl.signal).then(
-      (all) => setStudyScenarios(all.length),
-      () => undefined,
-    );
-    return () => ctrl.abort();
-  }, []);
+  // The scenarios made from runs, counted: the empty state names them when the project has no Proforma scenario.
+  const [fromRuns, setFromRuns] = useState(0);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -417,24 +494,23 @@ export default function Proforma() {
     libraryShelf(ctrl.signal)
       .then(setLibrary)
       .catch((e: unknown) => !ctrl.signal.aborted && setLibraryProblem(problemOf(e)));
-    // The service binds every scenario of the project (GET /api/proforma/scenarios, OF-BLD-019 §3.2's contract (b)).
     proformaScenarios({ host: null }, ctrl.signal)
       .then(setBound)
       .catch(() => !ctrl.signal.aborted && setBound([]));
+    listScenarios(ctrl.signal).then(
+      (all) => setFromRuns(all.length),
+      () => undefined,
+    );
     return () => ctrl.abort();
   }, []);
 
-  // The reference plants' runs, read again after a card runs one; the simulator's status with them.
+  // Read again after a run made here: a run can give a model of another engine a configuration.
   useEffect(() => {
     const ctrl = new AbortController();
     listRuns(ctrl.signal, 'biosteam')
       .then(setRuns)
       .catch(() => !ctrl.signal.aborted && setRuns(null));
-    keptReferenceRuns(ctrl.signal).then(
-      (k) => !ctrl.signal.aborted && setKept(k),
-      () => !ctrl.signal.aborted && setKept([]),
-    );
-    proformaStatus(ctrl.signal).then(setStatus, () => !ctrl.signal.aborted && setStatus(null));
+    listEngines(ctrl.signal).then(setEngines, () => undefined);
     return () => ctrl.abort();
   }, [ranAt]);
 
@@ -453,14 +529,9 @@ export default function Proforma() {
     setUI({ newScenarioOpen: true });
   };
 
-  const references = REFERENCE_PLANTS.map((id) => library?.plants?.find((p) => p.id === id)).filter((p): p is LibraryPlant => !!p);
-  const flowsheets = shelf ?? [];
-  const pinnedCount = scenarios.filter((s) => s.pinned).length;
-
   return (
     <div>
       <PageHeader
-        eyebrow="Cost and scale"
         title="Proforma"
         subtitle="Techno-economic analysis with BioSTEAM. Run published plants or create scenarios with your own inputs."
         actions={
@@ -468,12 +539,8 @@ export default function Proforma() {
             <LinkButton to="/proforma/studies">
               <BookOpen size={14} /> All runs
             </LinkButton>
-            <LinkButton to="/biorepo/compare">
-              <GitCompare size={14} /> Compare
-              {pinnedCount > 0 && <span className="font-num text-caption ml-1">({pinnedCount} pinned)</span>}
-            </LinkButton>
             <Button variant="primary" onClick={() => openDialog(null)} data-testid="new-scenario">
-              <Plus size={14} /> New scenario
+              <Plus size={14} /> New scenario from a flowsheet
             </Button>
           </>
         }
@@ -485,90 +552,64 @@ export default function Proforma() {
         </Card>
       )}
 
-      <section className="mb-6" data-testid="reference-runs">
-        <h2 className="font-serif text-section-title font-semibold mb-1 flex items-center gap-2">
-          <BookOpen size={16} className="text-ink-soft" /> Reference runs
-        </h2>
-        <p className="text-body text-ink-soft mb-3">
-          Published plant models from the BioSTEAM <span className="font-num">biorefineries</span>{' '}
-          package, run with default settings. Each card shows how many results match the package&rsquo;s test values.
-          Run other plants from All runs.
-        </p>
-        {library && references.length === 0 && (
-          <p className="text-body text-ink-soft">No reference plants available.</p>
-        )}
-        {runs === null && <p className="text-caption text-ink-soft mb-2">Runs could not be loaded, so the newest run is not shown on each card.</p>}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {library &&
-            references.map((p) => (
-              <ReferenceCard
-                key={p.id}
-                plant={p}
-                shelf={library}
-                run={runs === undefined ? undefined : runs === null ? 'unread' : referenceRunOf(p.id, runs, runnable(p).configurations[0] ?? null)}
-                kept={keptRunsOf(p.id, kept)}
-                status={status}
-                onRan={() => setRanAt(Date.now())}
-              />
-            ))}
-        </div>
-      </section>
+      {library && (
+        <section className="mb-6" data-testid="reference-runs">
+          <h2 className="font-serif text-section-title font-semibold mb-1 flex items-center gap-2">
+            <Play size={16} className="text-ink-soft" /> Run a plant
+          </h2>
+          <p className="text-body text-ink-soft mb-3">
+            Plant models from BioSTEAM&rsquo;s <span className="font-num">biorefineries</span> package, each run with its default values.
+          </p>
+          <RunAPlant shelf={library} runs={runs} engines={engines} onRan={() => setRanAt(Date.now())} />
+        </section>
+      )}
 
       <section className="mb-6" data-testid="flowsheets">
-        <h2 className="font-serif text-section-title font-semibold mb-1 flex items-center gap-2">
+        <h2 className="font-serif text-section-title font-semibold mb-3 flex items-center gap-2">
           <FlaskConical size={16} className="text-ink-soft" /> Flowsheets
         </h2>
-        <p className="text-body text-ink-soft mb-3">
-          Flowsheets available for scenarios.
-        </p>
-        {shelf && flowsheets.length === 0 && (
+        {shelf?.length === 0 && (
           <p className="text-body">
             <NoFlowsheetLine />
           </p>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {flowsheets.map((f) => (
+        <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
+          {shelf?.map((f) => (
             <FlowsheetCard key={f.id} info={f} onNew={() => openDialog(f.id)} />
           ))}
         </div>
       </section>
 
       <section data-testid="scenarios">
-        <h2 className="font-serif text-section-title font-semibold mb-1 flex items-center gap-2">
+        <h2 className="font-serif text-section-title font-semibold mb-3 flex items-center gap-2">
           <LineChart size={16} className="text-ink-soft" /> Scenarios
         </h2>
         {scenarios.length === 0 ? (
           <EmptyState
-            title={studyScenarios ? 'No Proforma scenarios yet' : 'No scenarios yet'}
+            title={fromRuns ? 'No Proforma scenarios yet' : 'No scenarios yet'}
             body={
-              studyScenarios
-                ? `${studyScenarios} scenario${studyScenarios === 1 ? ' is' : 's are'} listed in All runs. To create a Proforma scenario, select New scenario and choose a flowsheet.`
-                : 'Select New scenario and choose a flowsheet.'
+              <>
+                {fromRuns > 0 && `${fromRuns} scenario${fromRuns === 1 ? '' : 's'} made from a run ${fromRuns === 1 ? 'is' : 'are'} listed in All runs. `}
+                To create a scenario here, select New scenario from this on a flowsheet.
+              </>
             }
             icon={<LineChart size={28} />}
             action={
-              <span className="flex flex-wrap gap-2 justify-center">
-                <Button variant="primary" onClick={() => openDialog(null)}>
-                  <Plus size={14} /> New scenario
-                </Button>
-                {studyScenarios ? (
-                  <LinkButton to="/proforma/studies">
-                    <BookOpen size={14} /> All runs
-                  </LinkButton>
-                ) : null}
-              </span>
+              fromRuns > 0 && (
+                <LinkButton to="/proforma/studies">
+                  <BookOpen size={14} /> All runs
+                </LinkButton>
+              )
             }
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
             {scenarios.map((sc) => (
               <BiosteamCard key={sc.id} scenario={sc} shelf={shelf ?? []} info={bound === null ? undefined : (bound.find((b) => b.id === sc.id) ?? null)} />
             ))}
           </div>
         )}
       </section>
-
-      <SubsystemShelf owner="Proforma" />
 
       <NewScenarioDialog open={dialogOpen} onClose={() => setUI({ newScenarioOpen: false })} initialFlowsheet={preset} />
     </div>

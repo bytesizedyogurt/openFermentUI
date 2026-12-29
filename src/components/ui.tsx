@@ -1,5 +1,5 @@
 // Shared UI primitives. Border-first elevation; one shadow reserved for overlays.
-import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X, AlertTriangle, Info, CheckCircle2, XCircle } from 'lucide-react';
 import { useStore } from '@/store';
@@ -265,6 +265,51 @@ export function Popover({
 
 // ── Sheet (right-side drawer) ──────────────────────────────────────────
 
+/** A dialog's keyboard: focus moves into it once, Tab stays inside it, Escape closes it, and focus goes back once it closes. */
+function useDialogKeys(open: boolean, onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  // The keyboard comes in once and goes back once, however often the page around it is drawn.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    if (!ref.current?.contains(prev)) ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      // Find is over it with its own keys.
+      if (useStore.getState().ui.paletteOpen) return;
+      if (e.key === 'Escape') close.current();
+      if (e.key === 'Tab' && ref.current) {
+        const f = [
+          ...ref.current.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])',
+          ),
+        ].filter((x) => !x.matches(':disabled') && x.getClientRects().length > 0);
+        if (f.length === 0) return;
+        const first = f[0];
+        const last = f[f.length - 1];
+        const at = document.activeElement;
+        // Tab takes a group of radio buttons as one stop.
+        const on = (end: HTMLElement) =>
+          at === end || (end instanceof HTMLInputElement && at instanceof HTMLInputElement && end.type === 'radio' && at.type === 'radio' && at.name === end.name);
+        if (e.shiftKey && (on(first) || at === ref.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && on(last)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      prev?.focus();
+    };
+  }, [open]);
+  return ref;
+}
+
 export function Sheet({
   open,
   onClose,
@@ -278,40 +323,8 @@ export function Sheet({
   children: ReactNode;
   width?: number;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  // The keyboard comes in once and goes back once, however often the page around it is drawn.
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      // Find is over it with its own keys.
-      if (useStore.getState().ui.paletteOpen) return;
-      if (e.key === 'Escape') close.current();
-      if (e.key === 'Tab' && ref.current) {
-        const f = ref.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        );
-        if (f.length === 0) return;
-        const first = f[0];
-        const last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      prev?.focus();
-    };
-  }, [open]);
+  const ref = useDialogKeys(open, onClose);
+  const titleId = useId();
 
   if (!open) return null;
   return createPortal(
@@ -322,11 +335,12 @@ export function Sheet({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         className="relative h-full overflow-y-auto bg-surface-1 border-l border-line anim-in"
         style={{ width: Math.min(width, window.innerWidth - 24) }}
       >
         <div className="sticky top-0 bg-surface-1 border-b border-line px-4 py-3 flex items-center justify-between gap-4 z-10">
-          <div className="font-serif text-section-title font-semibold">{title}</div>
+          <div id={titleId} className="font-serif text-section-title font-semibold">{title}</div>
           <button className="btn btn-sm" onClick={onClose} aria-label="Close">
             <X size={14} />
           </button>
@@ -353,23 +367,22 @@ export function Modal({
   children: ReactNode;
   width?: number;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const ref = useDialogKeys(open, onClose);
+  const titleId = useId();
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink/30" onClick={onClose} />
       <div
+        ref={ref}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         className="relative overlay rounded-card anim-in"
         style={{ width: Math.min(width, window.innerWidth - 32) }}
       >
-        <div className="px-4 py-3 border-b border-line font-serif text-section-title font-semibold">
+        <div id={titleId} className="px-4 py-3 border-b border-line font-serif text-section-title font-semibold">
           {title}
         </div>
         <div className="p-4">{children}</div>

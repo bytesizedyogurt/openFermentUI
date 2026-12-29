@@ -117,6 +117,8 @@ export function ProvDot({ p, size = 8 }: { p: ProvKind; size?: number }) {
 
 /** The levels in the order the legend shows them. */
 const LEGEND_ORDER: ProvKind[] = ['measured', 'gold', 'verified', 'curated', 'computed', 'unverified', 'industry-estimate', 'user', 'assumed'];
+/** The same order for the marks a table shows, with the one a rejected record takes. */
+const MARK_ORDER: ProvKind[] = [...LEGEND_ORDER, 'rejected'];
 
 /**
  * Whether a verified primary record at this level enters a median, a range
@@ -137,9 +139,15 @@ const entersAggregates = (p: Provenance): boolean =>
  *
  * Collapsed by default. Nine levels inline is the compact form eight screens
  * already rely on; the table is for the reader who stops to ask.
+ *
+ * With `used`, the marks drawn on the page, the legend names those alone, and
+ * a page with no mark has no legend.
  */
-export function ProvenanceLegend() {
-  const rows = LEGEND_ORDER.filter((p): p is Provenance => p !== 'rejected').map((p) => ({
+export function ProvenanceLegend({ used }: { used?: Iterable<ProvKind> }) {
+  const drawn = used && new Set(used);
+  const marks = drawn ? MARK_ORDER.filter((p) => drawn.has(p)) : LEGEND_ORDER;
+  if (marks.length === 0) return null;
+  const rows = marks.filter((p): p is Provenance => p !== 'rejected').map((p) => ({
     p,
     label: META[p].label,
     counted: entersAggregates(p),
@@ -148,14 +156,14 @@ export function ProvenanceLegend() {
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-soft">
-      {LEGEND_ORDER.map((p) => (
+      {marks.map((p) => (
         <span key={p} className="inline-flex items-center gap-1.5">
           <ProvDot p={p} />
           {META[p].label}
         </span>
       ))}
       {excluded.length > 0 && (
-        <Explain label={`${excluded.length} of these are excluded from averages`} width={460}>
+        <Explain label="Marks excluded from averages" width={460}>
           <div className="text-body">
             <p className="mb-2 text-ink">
               Each mark shows where a number came from. Levels marked No are excluded from averages. An industry estimate

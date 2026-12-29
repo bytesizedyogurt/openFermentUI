@@ -8,11 +8,10 @@
 // with them.
 
 /**
- * Where a unit operation sits in a downstream train, fermenter to vial. The
- * order of `UNIT_OP_STAGE_ORDER` below is the display order; a train's own
- * units, in the order the train has them (a pureOS train's `units`), are the
- * authority on its actual order, because two trains can use the same operation
- * at different points.
+ * Where a unit operation sits in a downstream train. A train's own units, in
+ * the order the train has them (a pureOS train's `units`), are the authority on
+ * its actual order, because two trains can use the same operation at different
+ * points.
  */
 export type UnitOperationStage =
   | 'harvest'
@@ -37,14 +36,10 @@ export interface UnitOperation {
   id: string;
   label: string;
   stage: UnitOperationStage;
-  /** Scale band where the operation is used at all, when it is not universal. */
-  scale?: string;
-  /** Chemistry detail, e.g. the resin family for a chromatography step. */
-  resin?: string;
   note?: string;
   /**
    * The BioSTEAM unit classes this step is, so a unit in a train a flowsheet
-   * ran links to the step it performs. Names only, as BioSTEAM spells its
+   * ran is named by the step it performs. Names only, as BioSTEAM spells its
    * classes; a step BioSTEAM has no class for names none.
    */
   biosteamClasses?: string[];
@@ -110,7 +105,6 @@ export const UNIT_OPERATIONS: UnitOperation[] = [
     id: 'centrifugation',
     label: 'Centrifugation',
     stage: 'harvest',
-    scale: 'all',
     note: 'disc-stack at production scale',
     biosteamClasses: [
       'SolidsCentrifuge',
@@ -142,7 +136,6 @@ export const UNIT_OPERATIONS: UnitOperation[] = [
     id: 'bead-mill',
     label: 'Bead milling',
     stage: 'cell disruption',
-    scale: 'bench-pilot',
   },
   {
     id: 'uf-df',
@@ -166,7 +159,6 @@ export const UNIT_OPERATIONS: UnitOperation[] = [
     id: 'iex',
     label: 'Ion exchange chromatography',
     stage: 'capture/polish',
-    resin: 'Q / SP',
   },
   {
     id: 'hic',
@@ -459,34 +451,7 @@ const byId = <T extends { id: string }>(xs: T[]): Record<string, T> =>
 
 export const UNIT_OPERATIONS_BY_ID = byId(UNIT_OPERATIONS);
 
-/**
- * The vocabulary's step for a BioSTEAM unit class, or null. A class names at
- * most one step, so a unit in a train links to one entry or to none.
- */
+/** The vocabulary's step for a BioSTEAM unit class, or null. A class names at most one step. */
 export function operationForClass(unitClass: string): UnitOperation | null {
   return UNIT_OPERATIONS.find((op) => op.biosteamClasses?.includes(unitClass)) ?? null;
 }
-
-/**
- * Display order for the stage vocabulary, fermenter to vial. Used to group the
- * unit-operation facet sheet; a product's own array order still wins when its
- * train is drawn, because the same operation lands at different points in
- * different processes (IEX captures for Taq and polishes for brazzein).
- */
-export const UNIT_OP_STAGE_ORDER: UnitOperationStage[] = [
-  'harvest',
-  'clarification',
-  'cell disruption',
-  'recovery',
-  'capture',
-  'capture/polish',
-  'polish',
-  'concentration',
-  'desalting',
-  'isolation',
-  'purification',
-  'drying',
-  'formulation',
-  'finishing',
-  'utility',
-];

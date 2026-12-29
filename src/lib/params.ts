@@ -52,6 +52,22 @@ export type ParamResolveResult = S['ParamResolveResult'];
 
 export { ServiceDown as ParamsDown };
 
+/** An input's name: its parameter's label, else its key without the engine's prefix ("unit.H301.T" reads "H301 T"). */
+export const inputLabel = (key: string, specs?: ParameterSpec[] | null): string =>
+  specs?.find((s) => s.key === key)?.label ?? key.replace(/^(unit|stream|rxn)\./, '').replace(/[._]/g, ' ');
+
+/**
+ * The service's refusal of one value (params.py), as the value's row says it: the parameter it names, and what is wrong
+ * by the names of the row's fields. Null when it names no parameter of `specs`.
+ */
+export function refusalOf(words: string, specs: ParameterSpec[]): { key: string; words: string } | null {
+  const named = /^the override of (\S+) (.+)$/s.exec(words);
+  const spec = named && specs.find((s) => s.key === named[1]);
+  if (!spec) return null;
+  const wrong = named[2].replace('within its own low and high', 'between its Low and High').replace('with a finite low and high', 'with a finite Low and High');
+  return { key: spec.key, words: `${spec.label} ${wrong}` };
+}
+
 /**
  * What a scope is asked with besides its name, the resolve's body without its inputs: a Proforma scenario names its
  * flowsheet (one not yet saved binds by it, ADR-014); host and fits bind as Proforma's binding does; a vessel scope

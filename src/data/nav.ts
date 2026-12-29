@@ -33,14 +33,14 @@ export const TOOLS: Place[] = [
     label: 'Proforma',
     to: '/proforma',
     does: 'Cost a plant and run library plants',
-    aliases: ['simulate', 'simulation', 'economics', 'cost', 'scenarios', 'benchmark', 'reference plant'],
+    aliases: ['simulate', 'simulation', 'economics', 'cost', 'scenarios', 'run a plant', 'benchmark', 'reference plant'],
     icon: LineChart,
   },
   {
     label: 'All runs',
     to: '/proforma/studies',
-    does: 'Every run of every engine, with comparisons and the export',
-    aliases: ['runs', 'studies', 'comparisons', 'export', 'run a plant'],
+    does: 'Every run in the project, with comparisons and the export',
+    aliases: ['runs', 'studies', 'comparisons', 'export'],
     icon: Play,
   },
   {
@@ -114,7 +114,7 @@ export const VIEWS: Place[] = [
     label: 'Extracted values',
     to: '/intake',
     does: 'Values found in the documents, with their quotes',
-    aliases: ['extract', 'extraction', 'records'],
+    aliases: ['extract', 'extraction', 'records', 'units', 'unit system', 'record fields', 'ontology'],
     icon: Inbox,
   },
   {
@@ -132,31 +132,31 @@ export const VIEWS: Place[] = [
     icon: Inbox,
   },
   {
-    label: 'Hosts',
-    to: '/geneos/hosts',
-    does: 'Strains and what is recorded of each',
-    aliases: ['organisms', 'strains', 'hosts', 'chassis'],
-    icon: Dna,
-  },
-  {
-    label: 'Model',
-    to: '/geneos/model',
-    does: 'Maximum predicted yields compared with reported yields',
-    aliases: ['maximum yield', 'ceiling', 'yield ceiling', 'flux balance', 'fba', 'genome-scale model', 'cobra', 'frontier', 'sugar mix'],
-    icon: Dna,
-  },
-  {
     label: 'Strains',
-    to: '/catalogues',
-    does: 'Add and edit strains',
-    aliases: ['catalogue', 'catalogues', 'strain catalogue', 'aliases', 'other names'],
+    to: '/geneos/hosts',
+    does: 'What is recorded of each strain',
+    aliases: ['organisms', 'hosts', 'chassis'],
     icon: Dna,
   },
   {
-    label: 'Products',
+    label: 'Maximum yield',
+    to: '/geneos/model',
+    does: 'The yield a metabolic model allows, with the reported yields',
+    aliases: ['model', 'pathway', 'ceiling', 'yield ceiling', 'flux balance', 'fba', 'genome-scale model', 'cobra', 'frontier', 'sugar mix'],
+    icon: Dna,
+  },
+  {
+    label: 'Edit strains',
+    to: '/catalogues',
+    does: 'Add or change a strain and its other names',
+    aliases: ['catalogue', 'catalogues', 'add a strain', 'strain catalogue', 'aliases', 'other names'],
+    icon: Dna,
+  },
+  {
+    label: 'Edit products',
     to: '/catalogues/products',
-    does: 'Add and edit products, with their class and sequence',
-    aliases: ['product catalogue', 'product class', 'secreted', 'intracellular', 'sequence'],
+    does: 'Add or change a product, its class and its sequence',
+    aliases: ['add a product', 'product catalogue', 'product class', 'secreted', 'intracellular', 'sequence'],
     icon: Dna,
   },
   {
@@ -181,10 +181,17 @@ export const VIEWS: Place[] = [
     icon: FlaskConical,
   },
   {
-    label: 'Builder',
-    to: '/pureos/build',
+    label: 'Broth properties',
+    to: '/fermos/broth',
+    does: 'Density, heat capacity and viscosity of a broth',
+    aliases: ['thermosteam', 'thermodynamic properties', 'density', 'viscosity', 'heat capacity', 'bubble point', 'dew point'],
+    icon: FlaskConical,
+  },
+  {
+    label: 'New train',
+    to: '/pureos/build/new',
     does: 'Build a downstream train and run it in BioSTEAM',
-    aliases: ['build a train', 'new train', 'train builder', 'unit catalogue', 'purity', 'downstream train'],
+    aliases: ['builder', 'build a train', 'train builder', 'unit catalogue', 'purity', 'downstream train'],
     icon: Filter,
   },
   {
@@ -209,10 +216,10 @@ export const VIEWS: Place[] = [
     icon: LibraryIcon,
   },
   {
-    label: 'Artifacts',
+    label: 'Computed results',
     to: '/biorepo/artifacts',
-    does: 'Computed results and their inputs',
-    aliases: ['computed', 'computed results', 'basis', 'replay'],
+    does: 'Results saved by the tools, with their inputs',
+    aliases: ['artifacts', 'computed', 'basis', 'replay'],
     icon: LibraryIcon,
   },
 ];
@@ -243,6 +250,9 @@ const REDIRECTS: Record<string, string> = {
   '/projects': PROJECTS,
   '/overview': DIRECTORY,
   '/settings/architecture': DIRECTORY,
+  '/settings/units': '/intake',
+  '/settings/export': '/settings/appearance',
+  '/geneos/pathway': '/geneos/model',
   '/protocols': '/runbooks/protocols',
   '/depositions': '/runbooks/depositions',
   '/witness': '/biorepo/witness',
@@ -250,7 +260,8 @@ const REDIRECTS: Record<string, string> = {
   // ── Paths that moved between owners ─────────────────────
   '/biorepo/papers': '/biorepo/paper',
   '/biorepo/ingest': '/intake/ingest',
-  '/proforma/compare': '/biorepo/compare',
+  '/biorepo/compare': '/proforma/studies',
+  '/proforma/compare': '/proforma/studies',
   // The benchmark's card and the old BioSTEAM page became the reference page of the corn stover
   // plant; alpha 2.2 D8 — the shelf's two hand-written reference entries retired, and their pages
   // are the library shelf's plants' own.
@@ -266,7 +277,7 @@ const REDIRECTS: Record<string, string> = {
   '/extract/validation': '/biorepo/witness',
   '/library/papers': '/biorepo/paper',
   '/library/ingest': '/intake/ingest',
-  '/simulate/compare': '/biorepo/compare',
+  '/simulate/compare': '/proforma/studies',
   '/ask': '/postdoc',
   '/library': '/biorepo',
   '/extract': '/intake',
@@ -287,8 +298,8 @@ const REDIRECTS: Record<string, string> = {
  */
 const PATTERN_REDIRECTS: [RegExp, string][] = [
   // /proforma/sc-s1 → /proforma/scenario/sc-s1 (but not /proforma/scenario/…, nor the reserved
-  // /proforma/reference, nor the studies' /proforma/studies, /proforma/runs and
-  // /proforma/comparisons, execution prompt §9.1 step 5)
+  // /proforma/reference, nor All runs' /proforma/studies, /proforma/runs and
+  // /proforma/comparisons)
   [/^\/proforma\/(?!(?:scenario|reference|studies|runs|comparisons)(?:\/|$))([^/]+)$/, '/proforma/scenario/$1'],
   // /simulate/sc-s1 → /proforma/scenario/sc-s1. The `compare` exclusion is
   // redundant now that exact entries run first, and is kept so the pattern is

@@ -12,10 +12,7 @@ import {
   FileDown,
   Gauge,
   Pencil,
-  SkipForward,
-  Timer,
   Undo2,
-  AlertTriangle,
 } from 'lucide-react';
 import { ONTOLOGY_BY_ID, fieldName } from '@/data/ontology';
 import { useStore, provenanceOf, reviewerName } from '@/store';
@@ -34,10 +31,9 @@ import {
 } from '@/lib/review';
 import { useRoute, href } from '@/router';
 import { checkDecision } from '@/lib/intake';
-import { fmt, toSI } from '@/engine/units';
+import { fmt } from '@/engine/units';
 import { CitationChip } from '@/components/Chip';
-import { idTail } from '@/lib/cite';
-import { ProvenanceBadge, Tick, type ProvKind } from '@/components/Provenance';
+import { ProvenanceBadge, type ProvKind } from '@/components/Provenance';
 import { QuantityField, type QuantityValue } from '@/components/QuantityField';
 import {
   Bar,
@@ -51,8 +47,6 @@ import {
   cx,
 } from '@/components/ui';
 import { DISCLOSURE, exportText } from '@/lib/csv';
-import { SubsystemShelf } from '@/components/ReferenceView';
-import { GuildTabs } from '@/components/GuildBits';
 
 // ── reject reasons (numbered so they are one keystroke away) ────────────
 
@@ -162,7 +156,7 @@ export default function Guild() {
   const papers = useStore((s) => s.papers);
   const queue = useStore((s) => s.reviewQueue);
   const index = useStore((s) => s.reviewIndex);
-  const stats = useStore((s) => s.reviewStats);
+  const startedAt = useStore((s) => s.reviewStartedAt);
   const undoDepth = useStore((s) => s.undoStack.length);
   const startReview = useStore((s) => s.startReview);
   const reviewDecide = useStore((s) => s.reviewDecide);
@@ -184,8 +178,6 @@ export default function Guild() {
   const [editing, setEditing] = useState(false);
   const [editBase, setEditBase] = useState<QuantityValue>({ value: 0, unit: '' });
   const [draft, setDraft] = useState<QuantityValue | null>(null);
-  const [undoneCount, setUndoneCount] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
   const [frozenEnd, setFrozenEnd] = useState<number | null>(null);
 
   const lastAt = useRef(Date.now());
@@ -211,10 +203,9 @@ export default function Guild() {
   );
 
   const waiting = useMemo(() => records.filter((r) => r.status === 'unverified'), [records]);
-  const hiddenByFilter = useMemo(
-    () => (keepableOnly ? waiting.filter((r) => !keepable(r)).length : 0),
-    [keepableOnly, waiting, keepable],
-  );
+  /** The unverified values whose paper is not saved here, which are the ones the filter acts on. */
+  const unkeepable = useMemo(() => waiting.filter((r) => !keepable(r)).length, [waiting, keepable]);
+  const hiddenByFilter = keepableOnly ? unkeepable : 0;
 
   // Arriving without a queue (deep link, refresh) fills it with everything
   // still unverified, so the screen is never a dead end. Re-run whenever the
@@ -261,11 +252,6 @@ export default function Guild() {
   }, [focusId, focusReview, queue.length]);
 
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
-
-  useEffect(() => {
     lastAt.current = Date.now();
     setRejecting(false);
     setEditing(false);
@@ -285,7 +271,7 @@ export default function Guild() {
     if (!complete && frozenEnd !== null) setFrozenEnd(null);
   }, [complete, frozenEnd]);
 
-  const elapsed = (frozenEnd ?? now) - stats.startedAt;
+  const elapsed = (frozenEnd ?? Date.now()) - startedAt;
 
   // ── what the service would say  ───────────────────
   //
@@ -344,15 +330,15 @@ export default function Guild() {
   const blocked = useRef<Partial<Record<'accept' | 'reject' | 'gold', Refusal | null>>>({});
 
   const decide = useCallback(
-    async (action: 'accept' | 'reject' | 'skip' | 'gold', reason?: string) => {
+    async (action: 'accept' | 'reject' | 'gold', reason?: string) => {
       const target = useStore.getState();
       const id = target.reviewQueue[target.reviewIndex];
       if (!id) return;
-      if (action !== 'skip' && blocks(blocked.current[action] ?? null)) {
+      if (blocks(blocked.current[action] ?? null)) {
         toast({ text: blocked.current[action]!.why, kind: 'error' });
         return;
       }
-      if (action !== 'skip' && !(reviewerName() ?? (await askName()))) return;
+      if (!(reviewerName() ?? (await askName()))) return;
       recordTiming();
       reviewDecide(id, action, reason ? { reason } : undefined);
       setRejecting(false);
@@ -360,6 +346,12 @@ export default function Guild() {
     },
     [recordTiming, reviewDecide, toast],
   );
+
+  /** Leave the record undecided and go to the next one, which Undo takes back. */
+  const next = useCallback(() => {
+    recordTiming();
+    advanceReview(1);
+  }, [advanceReview, recordTiming]);
 
   const openEdit = useCallback(() => {
     const state = useStore.getState();
@@ -390,13 +382,8 @@ export default function Guild() {
       if (thenAccept) {
         recordTiming();
         reviewDecide(id, 'accept');
-      } else {
-        toast({
-          text: changed
-            ? `Correction saved for ${id}. The original extraction stays in the audit trail`
-            : `No change to ${id}`,
-          kind: changed ? 'success' : 'info',
-        });
+      } else if (!changed) {
+        toast({ text: 'The value was not changed', kind: 'info' });
       }
       setEditing(false);
     },
@@ -405,23 +392,29 @@ export default function Guild() {
 
   const doUndo = useCallback(() => {
     if (useStore.getState().undoStack.length === 0) {
-      toast({ text: 'No decisions to undo', kind: 'info' });
+      toast({ text: 'Nothing to undo', kind: 'info' });
       return;
     }
     undoReview();
     timings.current.pop();
     lastAt.current = Date.now();
-    setUndoneCount((n) => n + 1);
     setRejecting(false);
     setEditing(false);
   }, [toast, undoReview]);
 
-  // ── keyboard (capture phase, so 'g' never leaks to the global rail nav) ─
+  // ── keyboard (capture phase, so a key used here stops before the page's own) ─
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (useAsking.getState().answer) return;
+      // The editor's own field has the focus while a value is edited, so its Escape is read before the fields' rule.
+      if (editing && e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setEditing(false);
+        return;
+      }
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
@@ -438,10 +431,7 @@ export default function Guild() {
       }
       if (!record) return;
 
-      if (editing) {
-        if (e.key === 'Escape') own(() => setEditing(false));
-        return;
-      }
+      if (editing) return;
 
       if (rejecting) {
         const n = Number(e.key);
@@ -463,12 +453,10 @@ export default function Guild() {
           return own(() => setRejecting(true));
         case 'e':
           return own(openEdit);
-        case 's':
-          return own(() => void decide('skip'));
         case 'u':
           return own(doUndo);
         case 'j':
-          return own(() => advanceReview(1));
+          return own(next);
         case 'k':
           return own(() => advanceReview(-1));
         default:
@@ -477,7 +465,7 @@ export default function Guild() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [advanceReview, complete, decide, doUndo, editing, openEdit, record, rejecting, undoDepth]);
+  }, [advanceReview, complete, decide, doUndo, editing, next, openEdit, record, rejecting, undoDepth]);
 
   // ── session log ──────────────────────────────────────────────────────
 
@@ -492,18 +480,11 @@ export default function Guild() {
       `Session duration        ${mmss(elapsed)}`,
       `Median per record       ${med === null ? '—' : `${(med / 1000).toFixed(1)} s`}`,
       '',
-      'Actions taken (includes undone actions)',
-      `  accepted              ${stats.accepted}`,
-      `  rejected              ${stats.rejected}`,
-      `  edited                ${stats.edited}`,
-      `  skipped               ${stats.skipped}`,
-      `  added to reference set ${stats.gold}`,
-      `  undone                ${undoneCount}`,
-      '',
-      'Queue outcome (final state of each record)',
+      'Queue outcome',
       `  verified              ${queueRecords.filter((r) => r.status === 'verified').length}`,
       `  rejected              ${queueRecords.filter((r) => r.status === 'rejected').length}`,
       `  still unverified      ${queueRecords.filter((r) => r.status === 'unverified').length}`,
+      `  corrected             ${queueRecords.filter((r) => r.corrected).length}`,
       `  in reference set      ${queueRecords.filter((r) => r.gold).length}`,
       '',
       '--- Records -------------------------------------------------------',
@@ -546,40 +527,36 @@ export default function Guild() {
   // ── empty queue ──────────────────────────────────────────────────────
 
   if (queue.length === 0) {
+    // The queue is filled once the service has answered; until then nothing is known to be missing.
+    if (serviceUp === null) return <PageHeader title="Review queue" />;
     return (
       <>
         <PageHeader
-          eyebrow="Guild"
-          title="Guild"
+          title="Review queue"
           subtitle="Compare each extracted value with its source. Accept, edit or reject it."
         />
-        <GuildTabs />
         <Card className="max-w-2xl">
           <EmptyState
             icon={<ClipboardCheck size={22} />}
             title="No values to review"
             body={
               records.length === 0
-                ? 'This project has no extracted values. Import a document in Intake, run the extractor, then add values to this queue from the Extract table.'
-                : 'Every extracted value in this project has been reviewed. To review values again, add them from the Extract table. Filter the table first to add only those rows.'
+                ? 'This project has no extracted values. Add a document in Intake and extract its values.'
+                : hiddenByFilter > 0
+                  ? `${hiddenByFilter} unverified value${hiddenByFilter === 1 ? ' is' : 's are'} from papers not saved here, so the service cannot save a decision on ${hiddenByFilter === 1 ? 'it' : 'them'}.`
+                  : 'Every extracted value in this project has been reviewed.'
             }
             action={
               <div className="flex gap-2">
                 <LinkButton to="/intake" variant="primary">
-                  Extracted values
+                  Open Intake
                 </LinkButton>
-                <LinkButton to="/biorepo/witness">Extraction scores</LinkButton>
+                {hiddenByFilter > 0 && <Button onClick={() => setFilter(false)}>Review in this browser</Button>}
+                {records.length > 0 && <LinkButton to="/biorepo/witness">Extraction scores</LinkButton>}
               </div>
             }
           />
         </Card>
-
-        {/* Mounted on the BETWEEN-TASKS returns only. Guild's own header sets
-            the target at twenty records mouse-free in under four minutes, and
-            putting reference tables between a reviewer and the record they are
-            judging works directly against that. Here the queue is empty and
-            there is nothing to get in the way of. */}
-        <SubsystemShelf owner="Guild" />
       </>
     );
   }
@@ -605,46 +582,35 @@ export default function Guild() {
         <div className="min-w-[220px] flex-1">
           <div className="text-caption uppercase tracking-wide text-ink-soft">This queue</div>
           <div className="text-body">
-            <span className="font-num">{queue.length}</span> record{queue.length === 1 ? '' : 's'} ·{' '}
+            <span className="font-num">{queue.length}</span> value{queue.length === 1 ? '' : 's'} ·{' '}
             <span className="font-num">{papersInQueue}</span> paper{papersInQueue === 1 ? '' : 's'} ·{' '}
             <span className="font-num">{fieldsInQueue}</span> field{fieldsInQueue === 1 ? '' : 's'}
           </div>
           <div className="text-caption text-ink-soft">
             {origin === 'extract'
-              ? 'Added from the filtered Extract table.'
-              : 'Contains every unverified record that matches the filter below.'}
+              ? 'The unverified rows shown in Extracted values.'
+              : 'Unverified values in the project.'}
           </div>
-          <label className="mt-1.5 flex items-start gap-2 text-caption">
-            <input
-              type="checkbox"
-              id="keepable-only"
-              checked={keepableOnly}
-              onChange={(e) => setFilter(e.target.checked)}
-              className="mt-0.5"
-            />
-            <span className="text-ink-soft">
-              Only papers in this project
-              {hiddenByFilter > 0 && (
-                <>
-                  {' '}
-                  — hiding <span className="font-num">{hiddenByFilter}</span> record
-                  {hiddenByFilter === 1 ? '' : 's'} on papers that are not in this project
-                </>
-              )}
-            </span>
-          </label>
-        </div>
-
-        <div>
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Session</div>
-          <div
-            className="font-num text-section-title leading-tight inline-flex items-center gap-1.5"
-            role="timer"
-            aria-label={`Session elapsed ${mmss(elapsed)}`}
-          >
-            <Timer size={14} className="text-ink-soft" aria-hidden />
-            {mmss(elapsed)}
-          </div>
+          {unkeepable > 0 && (
+            <label className="mt-1.5 flex items-start gap-2 text-caption">
+              <input
+                type="checkbox"
+                id="keepable-only"
+                checked={keepableOnly}
+                onChange={(e) => setFilter(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span className="text-ink-soft">
+                Only values whose paper is saved here
+                {hiddenByFilter > 0 && (
+                  <>
+                    {' '}
+                    · <span className="font-num">{hiddenByFilter}</span> hidden
+                  </>
+                )}
+              </span>
+            </label>
+          )}
         </div>
 
         <Button
@@ -652,12 +618,12 @@ export default function Guild() {
           disabled={undoDepth === 0}
           title={
             undoDepth === 0
-              ? 'No decisions to undo yet'
+              ? 'Nothing to undo yet'
               : `Undo the last of ${undoDepth} action${undoDepth === 1 ? '' : 's'} and restore the queue position`
           }
         >
           <Undo2 size={14} /> Undo
-          <Hint k="u" faded={usedKeyboard} />
+          <Hint k="U" faded={usedKeyboard} />
         </Button>
       </div>
     </Card>
@@ -667,69 +633,32 @@ export default function Guild() {
 
   if (complete) {
     const med = median(timings.current);
-    const verified = queueRecords.filter((r) => r.status === 'verified').length;
-    const rejected = queueRecords.filter((r) => r.status === 'rejected').length;
-    const untouched = queueRecords.filter((r) => r.status === 'unverified').length;
-    const goldNow = queueRecords.filter((r) => r.gold).length;
-
-    const tally: { label: string; n: number; tone?: string }[] = [
-      { label: 'Accepted', n: stats.accepted, tone: 'text-accent' },
-      { label: 'Rejected', n: stats.rejected, tone: 'text-signal-error' },
-      { label: 'Edited', n: stats.edited },
-      { label: 'Skipped', n: stats.skipped },
-      { label: 'Added to reference set', n: stats.gold, tone: 'text-gold' },
-      { label: 'Undone', n: undoneCount },
+    const outcome: { label: string; n: number; tone?: string }[] = [
+      { label: 'Verified', n: queueRecords.filter((r) => r.status === 'verified').length, tone: 'text-accent' },
+      { label: 'Rejected', n: queueRecords.filter((r) => r.status === 'rejected').length, tone: 'text-signal-error' },
+      { label: 'Corrected', n: queueRecords.filter((r) => r.corrected).length },
+      { label: 'In reference set', n: queueRecords.filter((r) => r.gold).length, tone: 'text-gold' },
+      { label: 'Still unverified', n: queueRecords.filter((r) => r.status === 'unverified').length, tone: 'text-ink-soft' },
     ];
 
     return (
       <>
         <PageHeader
-          eyebrow="Guild"
-          title="Guild — queue complete"
+          title="Review queue"
           subtitle="You have reached the end of the queue."
         />
-        <GuildTabs />
         {topStrip}
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
           <Card className="p-4">
             <SectionTitle>Session summary</SectionTitle>
-
-            <div className="text-caption uppercase tracking-wide text-ink-soft mt-3 mb-1.5">
-              Actions taken
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {tally.map((t) => (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-3">
+              {outcome.map((t) => (
                 <div key={t.label} className="rounded-card border border-line p-2.5">
                   <div className={cx('font-num text-display leading-tight', t.tone)}>{t.n}</div>
                   <div className="text-caption text-ink-soft">{t.label}</div>
                 </div>
               ))}
-            </div>
-            <p className="text-caption text-ink-soft mt-2">
-              Includes actions you later undid. Queue outcome shows the current state of each record.
-            </p>
-
-            <div className="text-caption uppercase tracking-wide text-ink-soft mt-5 mb-1.5">
-              Queue outcome
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-card border border-line p-2.5">
-                <div className="font-num text-display leading-tight text-accent">{verified}</div>
-                <div className="text-caption text-ink-soft">Verified</div>
-              </div>
-              <div className="rounded-card border border-line p-2.5">
-                <div className="font-num text-display leading-tight text-signal-error">{rejected}</div>
-                <div className="text-caption text-ink-soft">Rejected</div>
-              </div>
-              <div className="rounded-card border border-line p-2.5">
-                <div className="font-num text-display leading-tight text-gold">{goldNow}</div>
-                <div className="text-caption text-ink-soft">In reference set</div>
-              </div>
-              <div className="rounded-card border border-line p-2.5">
-                <div className="font-num text-display leading-tight text-ink-soft">{untouched}</div>
-                <div className="text-caption text-ink-soft">Still unverified</div>
-              </div>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3">
@@ -780,7 +709,6 @@ export default function Guild() {
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="truncate text-body">{fieldName(r.field)}</span>
-                      <span className="font-num text-caption text-ink-soft shrink-0">{r.id}</span>
                     </div>
                     <div className="flex items-baseline justify-between gap-2 text-caption">
                       <span className="font-num">
@@ -795,23 +723,19 @@ export default function Guild() {
                               : 'text-signal-error',
                         )}
                       >
-                        {r.gold ? 'gold' : r.status}
+                        {r.gold ? 'in reference set' : r.status}
                       </span>
                     </div>
                   </div>
                 ))}
               {queueRecords.every((r) => r.status === 'unverified' && !r.gold) && (
                 <div className="text-body text-ink-soft">
-                  No records changed. Every record was skipped.
+                  No records changed. Every record is still unverified.
                 </div>
               )}
             </div>
           </Card>
         </div>
-
-        {/* The other between-tasks return: the queue is finished, so the
-            reference shelf is not standing between anybody and a decision. */}
-        <SubsystemShelf owner="Guild" />
       </>
     );
   }
@@ -821,17 +745,15 @@ export default function Guild() {
   if (!record) {
     return (
       <>
-        <PageHeader eyebrow="Guild" title="Review queue" />
-        <GuildTabs />
+        <PageHeader title="Review queue" />
         {topStrip}
         <Card className="p-4 max-w-2xl">
           <Callout kind="warn" title="Record not found">
             <p className="mb-2">
-              <span className="font-num">{queue[index]}</span> is in the queue but no longer exists in this project.
-              Decisions you already made are saved.
+              This record is in the queue but no longer exists in this project. Decisions you already made are saved.
             </p>
-            <Button size="sm" onClick={() => advanceReview(1)}>
-              Skip <ChevronRight size={13} />
+            <Button size="sm" onClick={next}>
+              Next <ChevronRight size={13} />
             </Button>
           </Callout>
         </Card>
@@ -849,7 +771,6 @@ export default function Guild() {
   // What the paper published, which a correction leaves as it is; the
   // correction shows alongside it.
   const published = publishedOf(record);
-  const draftSI = draft ? toSI(draft.value, draft.unit) : null;
 
   // What the service would refuse. The predicate in review.ts is the fallback; while the service is
   // up the card asks it directly (F1.5), so the screen is gated on the rules themselves rather than
@@ -867,7 +788,6 @@ export default function Guild() {
   return (
     <>
       <PageHeader
-        eyebrow="Guild"
         title="Review queue"
         subtitle="Compare each extracted value with its source. Accept, edit or reject it."
         actions={
@@ -875,54 +795,47 @@ export default function Guild() {
             <Button
               onClick={() => advanceReview(-1)}
               disabled={index === 0}
-              title="Previous record without deciding"
-              aria-label="Previous record"
+              title="Previous value, without deciding (K)"
             >
-              <ChevronLeft size={14} /> Prev
-              <Hint k="k" faded={usedKeyboard} />
+              <ChevronLeft size={14} /> Previous
+              <Hint k="K" faded={usedKeyboard} />
             </Button>
             <Button
-              onClick={() => advanceReview(1)}
-              title="Next record without deciding"
-              aria-label="Next record"
+              onClick={next}
+              title="Next value, without deciding (J)"
             >
               Next <ChevronRight size={14} />
-              <Hint k="j" faded={usedKeyboard} />
+              <Hint k="J" faded={usedKeyboard} />
             </Button>
           </>
         }
       />
-      <GuildTabs />
 
       {topStrip}
 
       <p className="sr-only" aria-live="polite">
         {`Record ${index + 1} of ${queue.length}. ${fieldName(record.field)}, ${fmt(record.value)} ${
           record.unit
-        }, confidence ${record.confidence.toFixed(2)}, from ${record.paperId}.`}
+        }, confidence ${record.confidence.toFixed(2)}, from ${paper?.title ?? 'a paper that is not saved here'}.`}
       </p>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
         {/* ── centre card ────────────────────────────────────────────── */}
         <Card className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span className="font-num text-caption text-ink-soft" title={record.id}>
-              Record {idTail(record.id)}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-serif text-section-title font-semibold">{def.name}</h2>
             <ProvenanceBadge
               p={prov}
               confidence={record.status === 'unverified' ? record.confidence : undefined}
             />
           </div>
-
-          <h2 className="font-serif text-section-title font-semibold">{def.name}</h2>
           <p className="text-body text-ink-soft mt-1 max-w-2xl">{def.definition}</p>
           <p className="text-caption text-ink-soft mt-1">
             Canonical unit <span className="font-num">{def.canonicalUnit || '(dimensionless)'}</span>
           </p>
 
           {/* value block */}
-          <div className="grid sm:grid-cols-3 gap-3 mt-4">
+          <div className="grid grid-flow-col auto-cols-fr gap-3 mt-4">
             <div className="rounded-card border border-line p-3" data-testid="review-as-published">
               <div className="text-caption uppercase tracking-wide text-ink-soft">As published</div>
               <div className="font-num text-display leading-tight">
@@ -944,7 +857,7 @@ export default function Guild() {
             {record.si.unit !== record.unit && (
               <div className="rounded-card border border-line p-3">
                 <div className="text-caption uppercase tracking-wide text-ink-soft">
-                  {record.corrected ? 'Corrected, in the field’s unit' : 'In the field’s unit'}
+                  {record.corrected ? 'Corrected, in SI units' : 'In SI units'}
                 </div>
                 <div className="font-num text-display leading-tight">
                   {fmt(record.si.value)}
@@ -971,18 +884,6 @@ export default function Guild() {
             </div>
           </div>
 
-          {record.corrected && (
-            <div className="mt-3">
-              <Callout kind="info" title="Already corrected">
-                The original value is in the audit trail. The current value is{' '}
-                <span className="font-num">
-                  {fmt(record.corrected.value)} {record.corrected.unit}
-                </span>
-                .
-              </Callout>
-            </div>
-          )}
-
           {/* inline editor */}
           {editing && (
             <div className="mt-4 rounded-card border border-accent/45 bg-accent-wash/40 p-3 anim-in">
@@ -1006,12 +907,9 @@ export default function Guild() {
                 <Button onClick={() => saveEdit(false)} disabled={!draft}>
                   Save correction only
                 </Button>
-                <Button onClick={() => setEditing(false)}>Cancel</Button>
-                {draftSI && draft && (
-                  <span className="text-caption text-ink-soft font-num">
-                    stores {fmt(draft.value)} {draft.unit} = {fmt(draftSI.value)} {draftSI.unit}
-                  </span>
-                )}
+                <Button onClick={() => setEditing(false)}>
+                  Cancel <span className="kbd">Esc</span>
+                </Button>
               </div>
               <p className="text-caption text-ink-soft mt-2">
                 The original value,{' '}
@@ -1106,29 +1004,11 @@ export default function Guild() {
             </ol>
           )}
 
-          <div className="mt-4 pt-3 border-t border-line">
-            <div className="text-caption uppercase tracking-wide text-ink-soft mb-1.5">
-              Source of this record
-            </div>
-            <>
-                <Tick p={provOf(record)} title="Extracted by the extractor from the document's text">
-                  <div className="text-body">Extracted from the project&rsquo;s document</div>
-                  <div className="font-num text-caption text-ink-soft">
-                    field {record.field} · confidence {record.confidence.toFixed(2)}
-                    {record.extractorRun ? ` · run ${record.extractorRun}` : ''}
-                  </div>
-                </Tick>
-                {record.absentFromRun && (
-                  <p className="text-caption text-ink-soft mt-2" data-testid="absent-from-run">
-                    The latest extraction did not return this value. Your decision is still saved.
-                  </p>
-                )}
-                <p className="text-caption text-ink-soft mt-2">
-                  The AI model extracted this value. openFerment checked that the quote appears in the section and
-                  contains the value. A rejected value counts as a false positive in the extraction scores.
-                </p>
-            </>
-          </div>
+          {record.absentFromRun && (
+            <p className="text-caption text-ink-soft mt-4 pt-3 border-t border-line" data-testid="absent-from-run">
+              The latest extraction did not return this value. Your decision is still saved.
+            </p>
+          )}
 
           {(record.organism || record.carbonSource) && (
             <div className="mt-4 pt-3 border-t border-line">
@@ -1143,21 +1023,27 @@ export default function Guild() {
                   </span>
                 )}
               </div>
-              {record.componentTag && (
-                <div className="text-caption text-ink-soft">component · {record.componentTag}</div>
-              )}
             </div>
           )}
         </Card>
       </div>
 
-      {/* ── action bar ───────────────────────────────────────────────── */}
-      <div className="sticky bottom-0 mt-4 z-20">
+      {record.confidence < 0.7 && !editing && (
+        <div className="mt-4 max-w-3xl">
+          <Callout kind="warn" title="Low confidence">
+            Confidence <span className="font-num">{record.confidence.toFixed(2)}</span> is below{' '}
+            <span className="font-num">0.70</span>. Check the source text and the unit before accepting.
+          </Callout>
+        </div>
+      )}
+
+      {/* ── action bar, away while the editor has its own ─────────────── */}
+      <div className={cx('sticky bottom-0 mt-4 z-20', editing && 'hidden')}>
         <Card className="p-3">
           {rejecting ? (
             <div className="anim-in">
               <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">
-                Reject — why?
+                Reason for rejecting
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {REASONS.map((r, i) => (
@@ -1185,7 +1071,7 @@ export default function Guild() {
                 title={acceptBlocked?.why ?? 'Accept this value as verified (A)'}
               >
                 <Check size={14} /> Accept
-                <Hint k="a" faded={usedKeyboard} />
+                <Hint k="A" faded={usedKeyboard} />
               </Button>
               <Button
                 onClick={() => setRejecting(true)}
@@ -1193,21 +1079,14 @@ export default function Guild() {
                 title={rejectBlocked?.why ?? 'Reject and select a reason (R)'}
               >
                 <Ban size={14} /> Reject
-                <Hint k="r" faded={usedKeyboard} />
+                <Hint k="R" faded={usedKeyboard} />
               </Button>
               <Button
                 onClick={openEdit}
-                title="Correct the value inline — shortcut e"
+                title="Correct the value (E)"
               >
                 <Pencil size={14} /> Edit value
-                <Hint k="e" faded={usedKeyboard} />
-              </Button>
-              <Button
-                onClick={() => decide('skip')}
-                title="Leave undecided and go to the next record (S)"
-              >
-                <SkipForward size={14} /> Skip
-                <Hint k="s" faded={usedKeyboard} />
+                <Hint k="E" faded={usedKeyboard} />
               </Button>
               <Button
                 onClick={() => decide('gold')}
@@ -1217,13 +1096,6 @@ export default function Guild() {
                 <Award size={14} /> Add to reference set
                 <Hint k="⇧A" faded={usedKeyboard} />
               </Button>
-
-              <div className="flex-1" />
-
-              <span className="text-caption text-ink-soft hidden md:inline">
-                <span className="kbd">j</span> / <span className="kbd">k</span> move ·{' '}
-                <span className="kbd">u</span> undo
-              </span>
             </div>
           )}
           {!rejecting && (rejectBlocked || acceptBlocked || goldBlocked) && (
@@ -1237,21 +1109,6 @@ export default function Guild() {
           )}
         </Card>
       </div>
-
-      {record.confidence < 0.7 && !editing && (
-        <div className="mt-3 max-w-3xl">
-          <Callout kind="warn" title="Low confidence on this record">
-            <span className="inline-flex items-start gap-1.5">
-              <AlertTriangle size={13} className="mt-[3px] shrink-0" aria-hidden />
-              <span>
-                Confidence <span className="font-num">{record.confidence.toFixed(2)}</span> is below
-                the <span className="font-num">0.70</span> threshold. Check the source text and the unit before
-                accepting.
-              </span>
-            </span>
-          </Callout>
-        </div>
-      )}
     </>
   );
 }

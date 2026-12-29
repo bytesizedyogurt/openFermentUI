@@ -8,7 +8,6 @@
 //   GET  /api/studies/scenarios/{id}/run-state  what became of the scenario's run, for a page whose answer was lost
 //   GET  /api/studies/comparisons[/{id}]        the comparisons, or one with its artifact
 //   POST /api/studies/comparisons               runs set side by side, kept
-//   GET  /api/studies/runbooks                  the runbooks studies made
 //   POST /api/studies/runbooks                  a runbook predicting a run's outputs
 //   GET  /api/studies/export                    the export package, one zip
 //   GET  /api/flowsheets/{id}/file              an SFF file, byte for byte as held
@@ -74,15 +73,15 @@ export type ComparisonReport = S['ComparisonReport'];
 export type RunbookCreate = S['RunbookCreate'];
 /**
  * A runbook as the project stores it, a person's or a study's, served as kept (studies/runbooks.py,
- * project_state.py): a field its row never set stays out of the answer. A reader reads its stages, predictions,
- * measures and outputs through `stagesOf`, `predictionsOf`, `measuresOf` and `outputsOf`, and its note and its
- * progress as a row may leave them out, which the document names as present for their defaults.
+ * project_state.py): a field its row never set stays out of the answer. A reader reads its stages, predictions and
+ * measures through `stagesOf`, `predictionsOf` and `measuresOf`, and its note as a row may leave it out, which the
+ * document names as present for its default.
  */
 export type Runbook = S['Runbook'];
-export type RunbookStatus = Runbook['status'];
+/** Where a runbook stands: the board's columns, among the statuses a row may hold. */
+export type RunbookStatus = Extract<Runbook['status'], 'draft' | 'running' | 'needs_review' | 'complete'>;
 /** One stage of a runbook and where it stands. */
 export type RunbookStage = S['RunbookStage'];
-export type RunbookStageStatus = RunbookStage['status'];
 /**
  * A claim a runbook makes before anything runs, and a value the bench records against it. A prediction's kind,
  * interval, artifact and records, and a measure's prediction, stand absent or null as the service or the page wrote
@@ -109,26 +108,25 @@ export const stagesOf = (r: Pick<Runbook, 'stages'>): RunbookStage[] => r.stages
 export const predictionsOf = (r: Pick<Runbook, 'predictions'>): Prediction[] => r.predictions ?? [];
 /** A runbook's measures, the bench's schema; a row that set none has none. */
 export const measuresOf = (r: Pick<Runbook, 'measurementSchema'>): Measure[] => r.measurementSchema ?? [];
-/** What a complete runbook hands over; a row that set none hands over none. */
-export const outputsOf = (r: Pick<Runbook, 'outputs'>): string[] => r.outputs ?? [];
+
+/** Where a deposition stands, by the names of a runbook's states: open at the bench, to compare, or compared. */
+export const depositionStatusOf = (d: Pick<Deposition, 'state' | 'reconciliation'>): RunbookStatus =>
+  d.state !== 'closed' ? 'running' : d.reconciliation == null ? 'needs_review' : 'complete';
 
 /**
- * Where a runbook stands, as its page and the board read it. A stage, a spend a person authorised or a person's
- * ruling moves a row's status (src/store.ts), and the bench moves a row those left at `draft` once its predictions are
- * locked: a closed deposition that waits for its reconciliation holds it for a person, a deposition staged or running
- * runs it, and a reconciliation recorded completes it. A screen computes it from the row and the project's
- * depositions each time it reads them, as the ledger's counts are computed (src/engine/ledger.ts).
+ * Where a runbook stands, as its page, the board and Find read it. Its lock and its depositions decide it: a closed
+ * deposition that waits for its comparison comes first, then an open one, then a recorded outcome, and a runbook that
+ * is unlocked or has no deposition is a draft. The status its row stores is left out, since a row stays `draft` as the
+ * bench takes the runbook on. A screen computes it each time it reads the rows, as the ledger's counts are computed
+ * (src/engine/ledger.ts).
  */
 export function runbookStatusOf(
-  r: Pick<Runbook, 'id' | 'status' | 'lockedAt'>,
+  r: Pick<Runbook, 'id' | 'lockedAt'>,
   depositions: Pick<Deposition, 'runbookId' | 'state' | 'reconciliation'>[],
 ): RunbookStatus {
-  if (r.status !== 'draft' || r.lockedAt == null) return r.status;
-  const mine = depositions.filter((d) => d.runbookId === r.id);
-  if (mine.some((d) => d.state === 'closed' && d.reconciliation == null)) return 'needs_review';
-  if (mine.some((d) => d.state !== 'closed')) return 'running';
-  if (mine.some((d) => d.reconciliation != null)) return 'complete';
-  return 'draft';
+  if (r.lockedAt == null) return 'draft';
+  const mine = new Set(depositions.filter((d) => d.runbookId === r.id).map(depositionStatusOf));
+  return (['needs_review', 'running', 'complete'] as const).find((s) => mine.has(s)) ?? 'draft';
 }
 
 /** One of the toolkit's reference SFF files at the pinned commit. */
@@ -137,34 +135,25 @@ export type SFFLibraryEntry = components['schemas']['SFFLibraryEntry'];
 export type EngineInfo = components['schemas']['EngineInfo'];
 export type EngineThing = components['schemas']['EngineThing'];
 
-/**
- * A configuration as a person reads it on the run card of All runs: the engine's title for it alongside its name
- * (`EngineThing.configurationTitles`; the kinetics engine's names the kind of artifact the configuration names and when
- * the project kept it), or its name where the engine gives none.
- */
-export const titledConfiguration = (configuration: string, titles?: Record<string, string> | null): string =>
-  titles?.[configuration] ? `${titles[configuration]} · ${configuration}` : configuration;
-
-/**
- * A configuration a thing of another engine is offered in on the run card of All runs: its name, null for a thing that takes
- * none and runs in its own, and the words the card shows for it.
- */
+/** A configuration a model is offered in on Proforma's Run a plant card: its name, null for a model that takes none, and its words. */
 interface OfferedConfiguration {
   configuration: string | null;
   words: string;
 }
 
 /**
- * The configurations a thing of another engine is offered in on the run card of All runs: its default first, then the rest in
- * the engine's order (the kinetics engine's, newest first), each read by the engine's title for it alongside its name
- * (`titledConfiguration`); a thing that takes no configuration is offered in its own.
+ * The configurations a model of another engine is offered in: its default first, then the rest in the engine's order
+ * (the kinetics engine's, newest first). Each reads as the engine titles it (`EngineThing.configurationTitles`), with
+ * its name added where two share a title, or as its name where the engine gives no title.
  */
 export function offeredConfigurations(thing: EngineThing | null): OfferedConfiguration[] {
   const named = thing?.configurations ?? [];
-  if (!thing || named.length === 0) return [{ configuration: null, words: 'its own' }];
+  if (!thing || named.length === 0) return [{ configuration: null, words: 'default' }];
   const own = thing.defaultConfiguration;
+  const titles = thing.configurationTitles ?? {};
+  const words = (c: string) => (!titles[c] ? c : named.some((o) => o !== c && titles[o] === titles[c]) ? `${titles[c]} · ${c}` : titles[c]);
   const ordered = own !== null && named.includes(own) ? [own, ...named.filter((c) => c !== own)] : named;
-  return ordered.map((c) => ({ configuration: c, words: titledConfiguration(c, thing.configurationTitles) }));
+  return ordered.map((c) => ({ configuration: c, words: words(c) }));
 }
 
 /**
@@ -174,10 +163,15 @@ export function offeredConfigurations(thing: EngineThing | null): OfferedConfigu
  */
 export type DepositionReading = components['schemas']['DepositionReading'];
 import { downloadBlob } from './csv';
+import { STATE_WORDS } from './fermos';
 import { ServiceDown, ServiceRefused, call, detailWords, noAnswer } from './http';
 import { PROJECT_HEADER, apiFetch } from './project';
 
 export { ServiceDown as StudiesDown, ServiceRefused as StudiesRefused };
+
+/** What a page says of a run, a comparison or a file the project does not hold; null for any other failure. */
+export const missingWords = (e: unknown, what: string): string | null =>
+  e instanceof ServiceRefused && e.status === 404 ? `This project has no ${what} at this address. The link may be from another project.` : null;
 
 const post = (body: unknown, signal?: AbortSignal): RequestInit => ({
   method: 'POST',
@@ -214,7 +208,6 @@ export const comparisonReport = (comparisonId: string, signal?: AbortSignal) =>
   call<ComparisonReport>(`/api/studies/comparisons/${id(comparisonId)}`, { signal });
 export const compareRuns = (asked: ComparisonCreate) => call<ComparisonReport>('/api/studies/comparisons', post(asked));
 
-export const listStudyRunbooks = (signal?: AbortSignal) => call<Runbook[]>('/api/studies/runbooks', { signal });
 export const getFlowsheet = (recordId: string, signal?: AbortSignal) =>
   call<SFFFlowsheet>(`/api/flowsheets/${id(recordId)}`, { signal });
 export const makeRunbook = (asked: RunbookCreate) => call<Runbook>('/api/studies/runbooks', post(asked));
@@ -241,6 +234,8 @@ export const makeScenario = (asked: ScenarioCreate, project?: string) => call<St
 export const depositionReadings = (unit: string | null, signal?: AbortSignal) =>
   call<DepositionReading[]>(unit === null ? '/api/depositions/readings' : `/api/depositions/readings?unit=${id(unit)}`, { signal });
 
+/** A file's title without openFerment's note of what its own flowsheet is composed from. */
+export const fileTitle = (title: string) => title.replace(/\s*\(openFerment [^()]*\)/, '');
 export const listFlowsheets = (signal?: AbortSignal, project?: string | null) => call<SFFFlowsheet[]>('/api/flowsheets', within(project, { signal }));
 export const flowsheetLibrary = (signal?: AbortSignal) => call<SFFLibraryEntry[]>('/api/flowsheets/library', { signal });
 export const importLibraryFlowsheet = (fileId: string, by: string) =>
@@ -288,6 +283,55 @@ export const downloadExport = (by: string) => fetchFile(`/api/studies/export?by=
 
 /** A run's SFF file, byte for byte as the project has it. */
 export const downloadFlowsheet = (recordId: string) => fetchFile(`/api/flowsheets/${id(recordId)}/file`, `${recordId}.sff.json`);
+
+/**
+ * An output's name in words, by its key in the comparison (`price.<attribute>`, the run's price block;
+ * `outputs.<key>`, a flowsheet's outputs), as the sheet names each (_RUN_LABELS,
+ * core/openferment_core/engine/sheet.py; `check:state` holds the two together).
+ */
+const OUTPUT_WORDS: Record<string, string> = {
+  'price.solvedPrice': 'Calculated minimum selling price',
+  'price.packagePrice': 'Product price set in the package',
+  'price.IRR': 'Internal rate of return',
+  'price.sales': 'Annual sales',
+  'price.material_cost': 'Annual material cost',
+  'price.utility_cost': 'Annual utility cost',
+  'price.installed_equipment_cost': 'Installed equipment cost',
+  'price.TCI': 'Total capital investment',
+  'price.FCI': 'Fixed capital investment',
+  'price.FOC': 'Annual fixed operating cost',
+  'price.VOC': 'Annual variable operating cost',
+  'price.NPV': 'Net present value at the package’s price',
+  'price.feedstockKgPerH': 'Feedstock flow',
+  'outputs.mespUsdPerKg': 'Minimum selling price, per kg',
+  'outputs.mespUsdPerGal': 'Minimum selling price, per gallon',
+  'outputs.ethanolKgPerH': 'Ethanol product flow',
+  'outputs.dryFeedKgPerH': 'Dry feedstock flow',
+  'outputs.ethanolKgPerKgDryFeed': 'Ethanol yield on dry feedstock',
+  'outputs.ethanolDensityKgPerGal': 'Ethanol density in the package',
+};
+/** The outputs of a Proforma scenario, fermOS and pureOS that end in a percentile, state, role, unit or stream (`values_of`, core/openferment_core/engine/runs.py). */
+const OUTPUT_FAMILIES: Record<string, (of: string) => string> = {
+  quantiles: (p) => `Minimum selling price, ${p === 'p50' ? 'median' : `${p.slice(1)}th percentile`} of the samples`,
+  end: (state) => (state === 't' ? 'Simulated time' : `${STATE_WORDS[state] ?? state} at the end`),
+  finals: (role) => `${role.charAt(0).toUpperCase()}${role.slice(1)} at the end`,
+  design: (row) => row,
+  recovery: (unit) => `Product recovery in ${unit}`,
+  massFlow: (stream) => `Mass flow of stream ${stream}`,
+  purity: (stream) => `Product mass fraction in stream ${stream}`,
+};
+const ENGINE_OUTPUTS: Record<string, string> = {
+  harvestH: 'Harvest time',
+  sugarRunsOutH: 'Time the sugar runs out',
+  overallRecovery: 'Overall product recovery',
+  productOut: 'Product delivered',
+};
+/** An output by its name in words; one with no words by its own name, without the `values.` a runbook's prediction puts before it. */
+export function outputName(key: string): string {
+  const bare = key.replace(/^values\./, '');
+  const [family, of] = [bare.split('.', 1)[0], bare.slice(bare.indexOf('.') + 1)];
+  return OUTPUT_WORDS[key] ?? ENGINE_OUTPUTS[bare] ?? (of !== bare ? OUTPUT_FAMILIES[family]?.(of) : undefined) ?? bare;
+}
 
 /**
  * The numbers a run answers that a runbook may predict, each with its unit, in the order the service gives them:

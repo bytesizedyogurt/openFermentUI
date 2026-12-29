@@ -39,10 +39,8 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 | H3-05 | S3 | Changing the hour of a corrected reading brings back the wrong value. | `measurements.py`, `TimeSeriesPanel` |
 | H3-14 | S3 | Unconfirmed readings show the "Measured" badge. | `DepositionDetail.tsx` |
 | H7-02 | S3 | If a page loads while the service is down, its data stays missing until a second reload. | `src/store.ts` |
-| H7-06 | S3 | With the service down, some pages say an item does not exist. | `RunbookDetail`, `DepositionDetail`, `PaperReader`, `GuildSkills`, `Postdoc` |
+| H7-06 | S3 | With the service down, some pages say an item does not exist. | `RunbookDetail`, `DepositionDetail`, `GuildSkills` |
 | H7-07 | S3 | Two bench buttons are smaller than 44 px. | `Deposition.tsx` |
-| H14-04 | S3 | Extraction scores shows 0.0% precision when there is no gold set. | `Witness.tsx` |
-| H7-09 | S4 | Settings says a reload can't lose a bench run. A reload does end it. | `Settings.tsx` |
 
 ## Postdoc, tools and spending
 

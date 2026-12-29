@@ -52,6 +52,8 @@ export function SffGraph({ graph, title = 'The flowsheet' }: { graph: SFFGraph; 
   };
   const feedLine = nth(graph.feeds);
   const productLine = nth(graph.products);
+  // Room above the first row for its stacked names and for a recycle's arc.
+  const above = Math.max(6, ...graph.feeds.map((f) => (feedLine.get(f.id) ?? 0) * LINE - (at.get(f.unit)?.y ?? 0)));
   return (
     <figure className="m-0" data-testid="sff-graph" data-units={graph.nodes.length} data-streams={graph.edges.length}>
       <figcaption className="text-caption text-ink-soft mb-1.5">
@@ -65,8 +67,8 @@ export function SffGraph({ graph, title = 'The flowsheet' }: { graph: SFFGraph; 
       <div className="overflow-auto border border-line rounded-md bg-surface-1" style={{ maxHeight: 520 }}>
         <svg
           width={width}
-          height={height}
-          viewBox={`0 0 ${width} ${height}`}
+          height={height + above}
+          viewBox={`0 ${-above} ${width} ${height + above}`}
           role="img"
           aria-label={`${title}: ${graph.nodes.length} units and ${graph.edges.length} streams`}
           className="block"

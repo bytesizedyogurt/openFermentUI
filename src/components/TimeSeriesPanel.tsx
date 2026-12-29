@@ -36,7 +36,7 @@ export function TimeSeriesPanel({ deposition, runbook }: { deposition: Depositio
           csvName={`series-${deposition.id}`}
         />
       )}
-      {measures.length === 0 && <p className="text-body text-ink-soft">{open ? 'No measurements yet. Enter them at the bench or import a CSV below.' : 'No measurements were recorded.'}</p>}
+      {measures.length === 0 && <p className="text-body text-ink-soft">No measurements yet. Enter them at the bench or import a CSV below.</p>}
       {measures.map((m) => {
         const s = series.find((x) => x.measureId === m.id);
         return (
@@ -62,7 +62,11 @@ export function TimeSeriesPanel({ deposition, runbook }: { deposition: Depositio
               </label>
             </div>
             <p className="text-caption text-ink-soft">
-              {s ? `A series of ${s.points.length} readings in time order.` : 'Not a series yet. Add a time to at least two measurements.'}
+              {s
+                ? `A series of ${s.points.length} readings in time order.`
+                : open
+                  ? 'Not a series yet. Add a time to at least two measurements.'
+                  : 'No series: fewer than two of its measurements have a time.'}
             </p>
             <ul className="mt-1 space-y-1">
               {deposition.entries

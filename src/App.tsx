@@ -46,7 +46,6 @@ import ProformaReference from '@/screens/ProformaReference';
 import ProformaRun from '@/screens/ProformaRun';
 import ProformaComparison from '@/screens/ProformaComparison';
 import ProformaStudies from '@/screens/ProformaStudies';
-import Compare from '@/screens/Compare';
 import Primer from '@/screens/Primer';
 import PrimerLesson from '@/screens/PrimerLesson';
 import PrimerPath from '@/screens/PrimerPath';
@@ -79,7 +78,7 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error |
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="card p-4 border-signal-error/40 max-w-[720px]" role="alert" data-testid="screen-error">
+      <div className="card p-4 !border-signal-error/40 max-w-[720px]" role="alert" data-testid="screen-error">
         <div className="font-medium text-ink">This screen could not be displayed.</div>
         <p className="text-body text-ink-soft mt-1">
           Other screens still work. Reload the page to try again. The browser&rsquo;s console has the details.
@@ -191,8 +190,8 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   if (route.project && (!a || a === 'sheet')) return <SheetScreen project={route.project} recordId={a ? b : undefined} at={route.query.get('ref') ?? undefined} />;
   if (a === 'directory') return <Directory />;
   if (a === 'flowsheets') return b ? <FlowsheetPage recordId={b} /> : <Flowsheets />;
-  // The project's catalogues, a tab a kind: /catalogues (the strains), /catalogues/products, /catalogues/skills,
-  // /catalogues/lessons.
+  // The project's catalogues: /catalogues (the strains) and /catalogues/products; /catalogues/skills and
+  // /catalogues/lessons at their addresses alone.
   if (a === 'catalogues') return <Catalogues view={b} />;
   switch (a) {
     case 'intake':
@@ -210,7 +209,6 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
             quote={route.query.get('quote') ?? undefined}
           />
         );
-      if (b === 'compare') return <Compare />;
       if (b === 'witness') return <Witness />;
       // 'search' and 'artifacts' are reserved second segments.
       if (b === 'search') return <BioRepoSearch />;
@@ -224,8 +222,8 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       if (b === 'hosts' && c) return <StrainPage strainId={c} />;
       return <GeneOS />;
     case 'fermos':
-      // OF-BLD-011 §3 moved the strain catalogue to geneOS. 'simulate', 'vessel' and 'forecast' are reserved second
-      // segments: FermOS reads the path and shows the view; nothing under it takes an id.
+      // 'forecast', 'simulate', 'vessel' and 'broth' are reserved second segments: FermOS reads the path and shows the
+      // view; nothing under it takes an id.
       return <FermOS />;
     case 'pureos':
       // 'train' is a reserved second segment: the units of the run Proforma priced, by scenario id or the run's
@@ -238,13 +236,10 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
     case 'proforma':
       if (b === 'scenario' && c) return <ProformaScenario scenarioId={c} />;
       // 'reference' is a reserved second segment: a reference plant's page by its id on the library shelf; with no
-      // id, the index, whose Reference runs row lists them. Keyed by id: a run still in flight when the reader moves
-      // to the other reference lands on the page that asked, never on this one.
+      // id, the index, whose Run a plant card lists them. Keyed by id, so a run in flight lands on the page that asked.
       if (b === 'reference') return c ? <ProformaReference key={c} plantId={c} /> : <Proforma />;
-      // Execution prompt §9.1 step 5 — 'studies', 'runs' and 'comparisons' are
-      // reserved too: the project's studies, an engine run by its id, a
-      // comparison by its artifact's id. Keyed by id, so one page opened over
-      // another starts from its own state.
+      // 'studies', 'runs' and 'comparisons' are reserved too: All runs, an engine run by its id, a comparison by its
+      // artifact's id. Keyed by id, so one page opened over another starts from its own state.
       if (b === 'studies') return <ProformaStudies />;
       if (b === 'runs') return c ? <ProformaRun key={c} runId={c} /> : <ProformaStudies />;
       if (b === 'comparisons') return c ? <ProformaComparison key={c} comparisonId={c} /> : <ProformaStudies />;

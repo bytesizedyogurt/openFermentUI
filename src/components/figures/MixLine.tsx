@@ -57,9 +57,9 @@ export function MixLine(props: MixLineProps) {
       table={toTable(props)}
       csvName={props.csvName ?? 'sugar-mix'}
       basis={props.basis ? [props.basis] : undefined}
-      empty={pts.length ? null : { what: 'no mixture computed for this model.', where: 'Mixtures are computed in geneOS → Model.' }}
+      empty={pts.length ? null : { what: 'no maximum yield was calculated for this model on a mixture of the two sugars.' }}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="mix-line">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="mix-line">
         <polyline points={pts.map((p) => `${x(p.share)},${y(p.value)}`).join(' ')} fill="none" {...lineStroke('computed')} />
         <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="currentColor" strokeOpacity={0.4} />
         <line x1={L} x2={L} y1={T} y2={H - B} stroke="currentColor" strokeOpacity={0.4} />

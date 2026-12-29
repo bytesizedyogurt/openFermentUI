@@ -34,7 +34,8 @@ import { navigate } from '@/router';
 import { RUNBOOK_STATUS_LABEL } from '@/data/labels';
 import { strainWords } from '@/lib/catalogues';
 import { DIRECTORY, TOOLS, VIEWS } from '@/data/nav';
-import { streamName, streamRef, unitRef, type SheetUnit } from '@/lib/sheet';
+import { plantName, streamName, streamRef, unitRef, type SheetUnit } from '@/lib/sheet';
+import { runbookStatusOf } from '@/lib/studies';
 import { lensesOf } from '@/workspace/lens';
 import { useAsking } from '@/workspace/asking';
 import { askAbout } from '@/workspace/bits';
@@ -108,6 +109,7 @@ export function CommandPalette() {
   const papers = useStore((s) => s.papers);
   const strains = useStore((s) => s.strains);
   const runbooks = useStore((s) => s.runbooks);
+  const depositions = useStore((s) => s.depositions);
   const scenarios = useStore((s) => s.scenarios);
   const records = useStore((s) => s.records);
   const project = useStore((s) => s.projectId);
@@ -115,6 +117,7 @@ export function CommandPalette() {
   const sheet = useSheet((s) => s.sheet);
   const report = useSheet((s) => s.report);
   const runs = useSheet((s) => s.runs);
+  const files = useSheet((s) => s.records);
   const sheetScenarios = useSheet((s) => s.scenarios);
   const sheetProject = useSheet((s) => s.project);
   const beside = useOnSheet() && !!sheet;
@@ -149,7 +152,7 @@ export function CommandPalette() {
       ...sheet.streams.map((x): Item => ({ id: `st-${x.key}`, group: 'Sheet', label: `Stream ${streamName(x)}`, hint: `${x.from ?? 'outside'} → ${x.to ?? 'outside'}`, aliases: [x.id ?? '', x.name ?? ''].filter(Boolean), icon: GitBranch, run: go(streamRef(x.key)) })),
       ...sheet.areas.map((a): Item => ({ id: `ar-${a.id}`, group: 'Sheet', label: a.label, hint: `${plural(a.unitIds.length, 'unit')}: ${a.leading.join(', ')}`, icon: SheetIcon, run: () => goSheet(() => s().goScope({ area: a.id, grouped: s().scope.grouped }, { sel: null, frame: 'fit' })) })),
       ...sheet.loops.map((l): Item => ({ id: `lo-${l.id}`, group: 'Sheet', label: l.label, hint: `${l.kind} utility, ${plural(l.users.length, 'unit')}`, aliases: ['utility', 'utilities'], icon: Droplets, run: () => goSheet(() => openLoop(l)) })),
-      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: titleOfRun(r), hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
+      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: titleOfRun(r), hint: `${plantName(files?.find((x) => x.id === r.sff!.recordId)?.title ?? r.plant)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
       command('probe', Spline, 'Probe: how are two items related?', 'P', () => s().setTool('probe'), ['related', 'relationship', 'between']),
       command('compare', GitCompareArrows, 'Compare with another run', 'C', () => s().set({ drawer: 'runs', choosing: true })),
       ...(sheet.runnable ? [command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if'])] : []),
@@ -163,7 +166,7 @@ export function CommandPalette() {
       command('whole', Maximize, 'Whole plant', 'fit the flowsheet', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
       ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
-  }, [sheet, report, runs, sheetScenarios, project, sheetProject]);
+  }, [sheet, report, runs, files, sheetScenarios, project, sheetProject]);
 
   const waiting = records.filter((r) => r.status === 'unverified').length;
   const items = useMemo<Item[]>(() => {
@@ -187,7 +190,6 @@ export function CommandPalette() {
       })),
       { id: 'n-set', group: 'Navigate', label: 'Settings', aliases: ['preferences', 'theme', 'density'], icon: SettingsIcon, run: () => navigate('/settings/appearance') },
       { id: 'n-name', group: 'Navigate', label: 'Your name', aliases: ['reviewer', 'signature'], icon: SettingsIcon, run: () => navigate('/settings/corpus') },
-      { id: 'n-units', group: 'Navigate', label: 'Units', aliases: ['unit system'], icon: SettingsIcon, run: () => navigate('/settings/units') },
       { id: 'n-abt', group: 'Navigate', label: 'About', aliases: ['version'], icon: SettingsIcon, run: () => navigate('/settings/about') },
     ];
     for (const p of papers) {
@@ -218,7 +220,7 @@ export function CommandPalette() {
         id: `rb-${r.id}`,
         group: 'Navigate',
         label: r.title,
-        hint: `${r.kind} runbook · ${RUNBOOK_STATUS_LABEL[r.status]}`,
+        hint: `runbook · ${RUNBOOK_STATUS_LABEL[runbookStatusOf(r, depositions)]}`,
         icon: GitBranch,
         run: () => navigate(`/runbooks/${r.id}`),
       });
@@ -276,7 +278,7 @@ export function CommandPalette() {
     ];
 
     return [...nav, ...actions];
-  }, [papers, strains, runbooks, scenarios, waiting, project, name]);
+  }, [papers, strains, runbooks, depositions, scenarios, waiting, project, name]);
 
   const results = useMemo(() => {
     // With nothing typed the list opens on the sheet's commands and the tools; its units, streams and views wait for a word.

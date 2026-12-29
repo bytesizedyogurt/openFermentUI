@@ -53,14 +53,10 @@ export function downloadBlob(filename: string, blob: Blob) {
 
 export function exportCSV(filename: string, headers: string[], rows: unknown[][]) {
   download(filename, toCSV(headers, rows));
-  const st = useStore.getState();
-  st.logExport(filename, rows.length);
-  st.toast({ text: `Exported ${filename} — ${rows.length} rows`, kind: 'success' });
+  useStore.getState().toast({ text: `Exported ${filename}, ${rows.length} row${rows.length === 1 ? '' : 's'}`, kind: 'success' });
 }
 
 export function exportText(filename: string, content: string) {
   download(filename, content, 'text/plain');
-  const st = useStore.getState();
-  st.logExport(filename, content.split('\n').length);
-  st.toast({ text: `Exported ${filename}`, kind: 'success' });
+  useStore.getState().toast({ text: `Exported ${filename}`, kind: 'success' });
 }

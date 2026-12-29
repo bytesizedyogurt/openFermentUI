@@ -1,6 +1,5 @@
-// pureOS → Propose a train: a small chooser on pureOS's index — a product, the host
-// it is made in, and optionally the train's inlet
-// — whose answer is the service's, never the browser's.
+// pureOS → Propose a train: a chooser on pureOS's page, opened by the button at its head — a product, the strain it is
+// made in, and optionally the train's inlet — whose answer is the service's.
 //
 // THE RULES ARE THE SERVICE'S. `POST /api/pureos/propose` reads the product's class
 // and the properties its class's rule splits on (thermosteam's volatility,
@@ -15,7 +14,7 @@
 // every parameter at its library default or waiting.
 //
 // The products offered are the ones fermOS and geneOS have words for (lib/geneos.ts's
-// PRODUCT_WORDS) and then the products on file; the hosts are the strains on file;
+// PRODUCT_WORDS) and then the products on file; the strains are the ones on file;
 // the inlet is none (typed in the Builder) or a saved simulation's harvest. The
 // products and the strains on file are the project's catalogue entries
 // (lib/catalogues.ts), saved on the Catalogues screen. The service refuses what does
@@ -26,11 +25,12 @@ import { PureosDown, PureosRefused, proposeTrain, type TrainProposal } from '@/l
 import { PRODUCT_WORDS, productWords } from '@/lib/geneos';
 import { strainWords } from '@/lib/catalogues';
 import { href } from '@/router';
-import { fermosSimulations, type SimulationSummary } from '@/lib/fermos';
-import { Button, Callout, Card, SectionTitle } from '@/components/ui';
+import { fermosSimulations, simulationWords, type SimulationSummary } from '@/lib/fermos';
+import { Button, Callout, Card } from '@/components/ui';
 import { ProposedTrainView } from '@/components/ProposedTrain';
 
-const problemOf = (e: unknown) =>
+/** Why a read or a write failed, with the remedy where the service names one. */
+export const problemOf = (e: unknown) =>
   e instanceof PureosDown
     ? `${e.message} ${e.remedy ?? ''}`.trim()
     : e instanceof PureosRefused
@@ -39,13 +39,13 @@ const problemOf = (e: unknown) =>
         ? e.message
         : String(e);
 
-export function ProposeTrain() {
+/** The chooser and its answer. `open` shows it; closed, it keeps what was chosen and answered. */
+export function ProposeTrain({ open }: { open: boolean }) {
   const hosts = useStore((s) => s.strains);
   const products = useStore((s) => s.products);
   const keepProposedTrain = useStore((s) => s.keepProposedTrain);
   const named = useMemo(() => Object.keys(PRODUCT_WORDS), []);
   const catalogue = useMemo(() => products.filter((p) => !named.includes(p.id)), [products, named]);
-  const [open, setOpen] = useState(false);
   const [product, setProduct] = useState('');
   const [host, setHost] = useState('');
   const [inlet, setInlet] = useState('');
@@ -77,110 +77,98 @@ export function ProposeTrain() {
       .finally(() => setBusy(false));
   };
 
+  if (!open) return null;
   return (
-    <section className="mt-5" aria-labelledby="pureos-propose" data-testid="pureos-propose">
-      <SectionTitle
-        right={
-          <Button size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="pureos-propose-open">
-            Propose a train
-          </Button>
-        }
-      >
-        <span id="pureos-propose">Propose a train</span>
-      </SectionTitle>
-      <p className="text-body text-ink-soft">
-        pureOS selects units with fixed rules. For small molecules, it uses boiling points and azeotropes from
-        thermosteam. For proteins, it uses isoelectric point and molecular weight from ProtParam. It also uses the
-        product location. Set any missing parameters in the Builder.
-      </p>
-      {open && (
-        <Card className="p-4 mt-3 space-y-3" data-testid="pureos-propose-chooser">
-          <div className="grid gap-3 md:grid-cols-3">
-            <label className="block text-caption text-ink-soft">
-              Product
-              <select
-                className="input mt-1 w-full"
-                aria-label="Product"
-                value={productChosen}
-                onChange={(e) => setProduct(e.target.value)}
-                data-testid="propose-product"
-              >
-                <optgroup label="From fermOS and geneOS">
-                  {named.map((p) => (
-                    <option key={p} value={p}>
-                      {productWords(p).option}
+    <section aria-label="Propose a train" data-testid="pureos-propose">
+      <Card className="p-4 mt-3 space-y-3" data-testid="pureos-propose-chooser">
+        <p className="text-body text-ink-soft">
+          For small molecules, pureOS selects units by boiling points and azeotropes from thermosteam.
+        </p>
+        <div className="grid gap-3 md:grid-cols-3">
+          <label className="block text-caption text-ink-soft">
+            Product
+            <select
+              className="input mt-1 w-full"
+              aria-label="Product"
+              value={productChosen}
+              onChange={(e) => setProduct(e.target.value)}
+              data-testid="propose-product"
+            >
+              <optgroup label="Built in">
+                {named.map((p) => (
+                  <option key={p} value={p}>
+                    {productWords(p).option}
+                  </option>
+                ))}
+              </optgroup>
+              {catalogue.length > 0 && (
+                <optgroup label="From the catalogue">
+                  {catalogue.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
                     </option>
                   ))}
                 </optgroup>
-                {catalogue.length > 0 && (
-                  <optgroup label="Products in this project">
-                    {catalogue.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-            </label>
-            <label className="block text-caption text-ink-soft">
-              Host
-              <select
-                className="input mt-1 w-full"
-                aria-label="Host"
-                value={hostChosen}
-                onChange={(e) => setHost(e.target.value)}
-                data-testid="propose-host"
-              >
-                {hosts.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {strainWords(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-caption text-ink-soft">
-              Inlet
-              <select
-                className="input mt-1 w-full"
-                aria-label="Inlet"
-                value={inlet}
-                onChange={(e) => setInlet(e.target.value)}
-                data-testid="propose-inlet"
-              >
-                <option value="">None (enter it in the Builder)</option>
-                {(sims ?? []).map((s) => (
-                  <option key={s.artifactId} value={s.artifactId}>
-                    {`${s.title} simulation ${s.artifactId}${s.product ? `, ${productWords(s.product).short}` : ''}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={propose} disabled={busy || !productChosen || !hostChosen} data-testid="propose-submit">
-              {busy ? 'Proposing…' : 'Propose'}
-            </Button>
-            {!hostChosen && (
-              <span className="text-caption text-ink-soft" data-testid="propose-no-host">
-                No hosts yet. Add a strain in{' '}
-                <a className="text-accent hover:underline" href={href('/catalogues')}>
-                  Catalogues screen
-                </a>
-                .
-              </span>
-            )}
-          </div>
-          {problem && (
-            <div data-testid="propose-problem">
-              <Callout kind="warn" title="No train was proposed">
-                <p className="text-ink">{problem}</p>
-              </Callout>
-            </div>
+              )}
+            </select>
+          </label>
+          <label className="block text-caption text-ink-soft">
+            Strain
+            <select
+              className="input mt-1 w-full"
+              aria-label="Strain"
+              value={hostChosen}
+              onChange={(e) => setHost(e.target.value)}
+              data-testid="propose-host"
+            >
+              {hosts.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {strainWords(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-caption text-ink-soft">
+            Inlet
+            <select
+              className="input mt-1 w-full"
+              aria-label="Inlet"
+              value={inlet}
+              onChange={(e) => setInlet(e.target.value)}
+              data-testid="propose-inlet"
+            >
+              <option value="">None (enter it in the Builder)</option>
+              {(sims ?? []).map((s) => (
+                <option key={s.artifactId} value={s.artifactId}>
+                  {simulationWords(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="primary" onClick={propose} disabled={busy || !productChosen || !hostChosen} data-testid="propose-submit">
+            {busy ? 'Proposing…' : 'Propose'}
+          </Button>
+          {!hostChosen && (
+            <span className="text-caption text-ink-soft" data-testid="propose-no-host">
+              Add a strain in{' '}
+              <a className="text-accent hover:underline" href={href('/catalogues')}>
+                Catalogues
+              </a>
+              .
+            </span>
           )}
-          {result && <ProposedTrainView proposal={result.proposal} trainId={result.trainId} />}
-        </Card>
-      )}
+        </div>
+        {problem && (
+          <div data-testid="propose-problem">
+            <Callout kind="warn" title="No train was proposed">
+              <p className="text-ink">{problem}</p>
+            </Callout>
+          </div>
+        )}
+        {result && <ProposedTrainView proposal={result.proposal} trainId={result.trainId} />}
+      </Card>
     </section>
   );
 }
