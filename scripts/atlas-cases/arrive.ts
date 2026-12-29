@@ -50,13 +50,13 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const track = (await page.locator('.at-rail-track').boundingBox())!;
     const n = (await page.getByTestId('rail-stop').count()) - 1;
     const x = (v: number) => track.x + (track.width * v) / n;
-    await page.mouse.move(x(2), track.y + 26);
+    await page.mouse.move(x(0), track.y + 26);
     await page.mouse.down();
     const read = () =>
       page.locator('.st-lane[data-lane=published] .st-row > li > .st-block').evaluateAll((all) => all.map((e) => Number(getComputedStyle(e).opacity)));
     const at: Record<string, number[]> = {};
     for (const p of [0.25, 0.45, 0.6, 0.45, 0.25]) {
-      await page.mouse.move(x(2 + p), track.y + 26, { steps: 4 });
+      await page.mouse.move(x(p), track.y + 26, { steps: 4 });
       await page.waitForTimeout(80);
       const now = await read();
       say(now.every((v, i) => !i || v <= now[i - 1] + 0.001), `at ${p} the blocks stand at ${now.map((v) => v.toFixed(2)).join(' ')}`);

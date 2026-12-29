@@ -85,7 +85,7 @@
         "unit": "The Jewell plant",
         "process-in-general": "The two processes in general"
       },
-      "question": "What is the difference between using corn grain here and corn stover in the example model?",
+      "question": "What is the difference between using corn grain here and corn stover in NREL’s 2002 design?",
       "answer": [
         {
           "head": "Two parts of one crop",
@@ -97,7 +97,7 @@
         },
         {
           "head": "What that changes in the plant",
-          "says": "In the dry mill process POET certified it follows, the grain is ground, cooked with enzymes and fermented with yeast. NREL’s 2002 design for stover treats it with hot dilute acid first, then adds cellulase enzymes that free glucose from the cellulose. Both routes use enzymes. The acid step and the cellulase mark the stover route. The example model follows a later NREL design, of 2011, which could not be opened here. As it opens, the model too uses dilute acid and then cellulase.",
+          "says": "In the dry mill process POET certified it follows, the grain is ground, cooked with enzymes and fermented with yeast. NREL’s 2002 design for stover treats it with hot dilute acid first, then adds cellulase enzymes that free glucose from the cellulose. Both routes use enzymes. The acid step and the cellulase mark the stover route.",
           "facts": [
             "route",
             "dry-mill",

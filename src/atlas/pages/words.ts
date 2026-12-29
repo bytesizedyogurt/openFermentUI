@@ -1,16 +1,6 @@
 // Words and small rules the pages share.
 import { madeWord, type ReferenceSite } from '../sites';
 
-/** The general example a person can open: a model plant of openFerment's own, tied to no place. */
-export const EXAMPLE = {
-  name: 'Corn stover to ethanol',
-  feedstock: 'corn stover',
-  says: 'A model plant based on the BioSTEAM authors’ cellulosic ethanol design. It has no real location.',
-};
-/** What a reader should know before they open it from this site. */
-export const exampleFrom = (site: ReferenceSite) =>
-  `The model uses ${EXAMPLE.feedstock}. The documented feedstock here is ${site.feedstockShort.toLowerCase()}, so the model’s results do not describe this plant.`;
-export const NO_MODEL = 'No verified facility model linked';
 /** What is in the example's place, for a product the library has no plant for. */
 export const noModelWords = (site: ReferenceSite) => `openFerment has no example model of a plant that makes ${madeWord(site.family)}. This page shows published information only.`;
 

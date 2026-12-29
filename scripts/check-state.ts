@@ -89,7 +89,7 @@ import {
 import { TOOLS } from '../src/data/nav';
 import { atlasOf } from '../src/router';
 import { askName, useAsking } from '../src/lib/askName';
-import { projectId, siteRecord } from '../src/lib/startStudy';
+import { siteRecord } from '../src/lib/location';
 import { positionIn, positionWords, editionWords, siteWords } from '../src/lib/studyPlaces';
 import { stubsFor, type SubsystemOwner } from '../src/data/subsystems';
 import { idTail, shortCite } from '../src/lib/cite';
@@ -4279,7 +4279,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const from = site.sources.find((x) => x.id === site.position.source)!;
   const kept = siteRecord({ recordId: 'ctx-1', ground: { site, edition: EDITION }, note: ' why ' }, 'Ada', '2026-12-26T00:00:00Z');
   check(
-    'a study started from a site keeps the site and its edition, the point’s own document, and the word assumed',
+    'a project placed at a plant keeps the plant and its edition, the point’s own document, and the word assumed',
     kept.kind === 'site' && kept.standing === 'assumed' && kept.reference?.site === site.id && kept.reference.edition === EDITION && kept.latitude === site.position.latitude && kept.longitude === site.position.longitude && kept.sourceUrl === from.url && !!kept.source.includes(from.title) && kept.by === 'Ada' && kept.note === 'why',
     JSON.stringify(kept),
   );
@@ -4292,13 +4292,10 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const older = siteWords({ name: site.name, standing: 'assumed', reference: { site: site.id, edition: '2000-01-01' } });
   const gone = siteWords({ name: 'A mill', standing: 'assumed', reference: { site: 'a-mill', edition: '2000-01-01' } });
   check(
-    'a study names its site with the edition it was read in, and says when the directory has a newer one of that site',
+    'a project names its plant with the edition it was read in, and says when the directory has a newer one of that site',
     now.newer === null && now.says.includes(`one of the ${editionWords(EDITION)}`) && editionWords('2026-12-26.2') === 'reference sites of 26 December 2026 (edition 2 of that day)' && older.says.includes('1 January 2000') && !!older.newer?.startsWith('The reference sites have a newer edition.') && gone.newer === null && gone.says.includes('A mill'),
     JSON.stringify([now, older, gone]),
   );
-
-  const ids = [projectId('São João, 2 field', 'k3'), projectId('研究', 'k3'), projectId('a'.repeat(90), 'k3')];
-  check('a project made at a place has a readable id of its own', ids[0] === 'sao-joao-2-field-k3' && ids[1] === 'study-k3' && ids[2].length === 51, ids.join());
 
   const typed = ['42.36, -93.63', '42.36,−93.63', '-12.5 130.25', '91, 0', '0, 181', 'Lagos', '42.36'].map((w) => JSON.stringify(positionIn(w)));
   check(

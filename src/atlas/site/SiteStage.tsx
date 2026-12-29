@@ -1,12 +1,12 @@
 // What stands closer than the map at a site: its published process with a general model alongside it, one step of it
 // with everything it depends on, and the model itself. The map keeps its place underneath.
-import { ArrowLeft, ArrowRight, ChevronRight, Map as MapIcon } from 'lucide-react';
+import { ChevronRight, Map as MapIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { begins, inHand, listen, type Turn } from '@/lib/gesture';
 import { plural } from '@/workspace/format';
 import type { Deep } from '../pages/props';
 import { at } from '../pages/words';
-import { EDITION, howExact, marks, siteOf, type ReferenceSite } from '../sites';
+import { howExact, marks, siteOf, type ReferenceSite } from '../sites';
 import { Board } from './Board';
 import { LOOK, PINCH, type Pinched } from './fingers';
 import { across, into, MAP, mapUnder, out, placeOf, to, wayIn, wayOut, type Place, type Way } from './ladder';
@@ -14,7 +14,6 @@ import { modelOf } from './models';
 import { passage, usePair } from './passage';
 import { ahead, usePreview } from './previews';
 import { Push } from './push';
-import { Dots } from './Rail';
 import { regionOf } from './says';
 import { StepView } from './StepView';
 import './site.css';
@@ -287,7 +286,6 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
               </li>
             ))}
           </ol>
-          <Dots place={place} />
         </nav>
         {tools}
       </header>
@@ -414,13 +412,11 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
   const step = deep.at === 'step' ? site.pathway.find((s) => s.id === deep.step) : undefined;
   if (step) {
     const i = site.pathway.indexOf(step);
-    const beside = (way: -1 | 1) => site.pathway[i + way];
     const aside = (way: -1 | 1) => {
-      const next = beside(way);
+      const next = site.pathway[i + way];
       if (next) across(to.step(site.id, next.id));
     };
     const model4 = model && wayIn(to.model(site.id, { job: step.does }), 'the example model');
-    const [last, next] = [beside(-1), beside(1)];
     return (
       <Frame
         view={`step:${site.id}:${step.id}`}
@@ -430,16 +426,7 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
         wider={wayOut(board, site.name)}
         hands={{ closer: () => model4, aside }}
       >
-        <StepView site={site} step={step} model={model} held={held} openModel={model4?.go ?? null}>
-          <div className="st-beside">
-            <button type="button" className="btn at-act" disabled={!last} onClick={() => aside(-1)} data-testid="step-before">
-              <ArrowLeft size={15} aria-hidden /> <span className="truncate">{last?.label ?? 'The first'}</span>
-            </button>
-            <button type="button" className="btn at-act" disabled={!next} onClick={() => aside(1)} data-testid="step-after">
-              <span className="truncate">{next?.label ?? 'The last'}</span> <ArrowRight size={15} aria-hidden />
-            </button>
-          </div>
-        </StepView>
+        <StepView site={site} step={step} model={model} held={held} />
       </Frame>
     );
   }
@@ -469,15 +456,15 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
       tools={
         <>
           {model && <Lenses site={site} on="board" />}
-          <button type="button" className="of-float of-tool st-ground" onClick={() => out(to.ground(site.id))} title="Show the map around the plant without panels" data-testid="site-ground">
-            <MapIcon size={16} aria-hidden /> Ground
+          <button type="button" className="of-float of-tool st-ground" onClick={() => out(to.ground(site.id))} title="Show the map around the plant, without panels" data-testid="site-ground">
+            <MapIcon size={16} aria-hidden /> Map around the plant
           </button>
         </>
       }
     >
       <Board site={site} model={model} held={held}>
         <p className="st-place" data-testid="board-place">
-          <span className="font-medium text-ink">{howExact(site)}.</span> {marks(site)} {plural(site.sources.length, 'document')} reviewed or listed, reference sites edition {EDITION}. <a href={at.case(site.id)}>All evidence</a>
+          <span className="font-medium text-ink">{howExact(site)}.</span> {marks(site)} {plural(site.sources.length, 'document')} reviewed or listed. <a href={at.case(site.id)}>View evidence</a>
         </p>
       </Board>
     </Frame>

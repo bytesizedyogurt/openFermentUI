@@ -1,14 +1,13 @@
-// Where a person is between the markets of a plant and the inside of a unit, as one line along the foot of the glass. It says little at
-// rest. A zoom, a pointer or the keyboard opens it to the names of its stops. A press on one goes there through what lies
-// between, and a thumb in hand moves the map and the passages themselves (level.ts, passage.ts).
+// Where a person is between the map around a plant and the inside of a unit, as one line along the foot of the glass. It says little at
+// rest. A passage, a pointer or the keyboard opens it to the names of its stops. A press on one goes there through what lies
+// between, and a thumb in hand moves the passages themselves (level.ts, passage.ts).
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { begins, inHand, type Turn } from '@/lib/gesture';
 import { still } from '@/lib/motion';
-import type { ViewId } from '../chain/types';
 import type { AtlasMapHandle } from '../contract';
 import type { ReferenceSite } from '../sites';
-import { MAP, placeAt, placeOf, type Place } from './ladder';
-import { AT, closerOf, KM, kmOfLevel, levelOf, STOPS, useInside, widerOf } from './level';
+import { MAP, placeAt, placeOf } from './ladder';
+import { AT, closerOf, levelOf, REGION, STOPS, useInside, widerOf } from './level';
 import { modelOf } from './models';
 import { passage, usePair } from './passage';
 import { usePreview } from './previews';
@@ -30,18 +29,13 @@ async function until(done: () => boolean, ms = 3000): Promise<boolean> {
 
 export interface RailProps {
   map: RefObject<AtlasMapHandle>;
-  /** The place in hand: the one looked at, the one chosen, or the nearest. */
+  /** The plant in hand. */
   site: ReferenceSite;
-  /** Called with a listener that hears each frame of the map. */
-  hears: (tell: () => void) => () => void;
   onBoard: (id: string) => void;
-  onWorld: () => void;
-  /** Opens a view of the chosen plant's chain, where it has one. The first three stops are those views. */
-  onView?: (view: ViewId) => void;
   style: CSSProperties;
 }
 
-export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: RailProps) {
+export function Rail({ map, site, onBoard, style }: RailProps) {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const plant = modelOf(site.id)?.plant ?? null;
@@ -49,8 +43,8 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
   const inside = useInside((s) => s.n);
   const at = here();
   const n = !plant ? AT.model : !preview ? AT.unit : at.depth === 6 && inside < 2 ? AT.inside : AT.inside + 1;
-  const live = useRef({ site, preview, n, onBoard, onWorld, onView });
-  live.current = { site, preview, n, onBoard, onWorld, onView };
+  const live = useRef({ site, preview, n, onBoard });
+  live.current = { site, preview, n, onBoard };
   /** The stop nearest to where the view stands, said to a screen reader and set at full ink. */
   const [stop, setStop] = useState(0);
   const trip = useRef(0);
@@ -58,13 +52,12 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
 
   // ── where it stands ────────────────────────────────────────────────
   const value = useCallback((): number => {
-    const km = map.current?.across() ?? KM[0];
     const { pair } = usePair.getState();
-    if (pair) return levelOf(pair.from, km) + (levelOf(pair.to, km) - levelOf(pair.from, km)) * passage.p;
-    const l = levelOf(here(), km);
+    if (pair) return levelOf(pair.from) + (levelOf(pair.to) - levelOf(pair.from)) * passage.p;
+    const l = levelOf(here());
     const { n: stops, i } = useInside.getState();
     return l === AT.unit && stops > 1 ? l + i / (stops - 1) : l;
-  }, [map]);
+  }, []);
   const shown = useRef(-1);
   const rests = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const show = useCallback(() => {
@@ -83,12 +76,12 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
     rests.current = setTimeout(() => delete el.dataset.moves, STAYS);
   }, [value]);
   useEffect(() => {
-    const off = [hears(show), passage.follows(show), useInside.subscribe(show)];
+    const off = [passage.follows(show), useInside.subscribe(show)];
     return () => {
       off.forEach((f) => f());
       clearTimeout(rests.current);
     };
-  }, [hears, show]);
+  }, [show]);
   useEffect(() => {
     shown.current = Math.min(shown.current, -1);
     show();
@@ -105,17 +98,14 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
         for (let i = 0; i < 12 && mine === trip.current; i++) {
           const now = here();
           const { site: s, preview: p } = live.current;
-          const l = now.depth ? levelOf(now, 0) : 0;
+          const l = levelOf(now);
           const m = map.current;
           let next;
           if (!now.depth) {
-            if (to <= AT.supply && live.current.onView) return live.current.onView((['markets', 'industry', 'supply'] as const)[to]);
-            if (to === AT.markets) return live.current.onWorld();
-            const close = Math.min(to, AT.supply);
-            const left = to > AT.supply ? Math.max(160, WHOLE_WAY * 0.32 - (performance.now() - from)) : WHOLE_WAY * 0.7;
-            if (to <= AT.supply || (m && m.across() > KM[AT.supply] * 1.2)) m?.near(s.id, KM[close], left);
-            if (to <= AT.supply) return;
-            await until(() => !m || m.across() <= KM[AT.supply] * 1.05, left + 400);
+            if (to === AT.map) return m?.near(s.id, REGION, WHOLE_WAY * 0.7);
+            const left = Math.max(160, WHOLE_WAY * 0.32 - (performance.now() - from));
+            if (m && m.across() > REGION * 1.2) m.near(s.id, REGION, left);
+            await until(() => !m || m.across() <= REGION * 1.05, left + 400);
             if (mine !== trip.current) return;
             next = () => live.current.onBoard(s.id);
           } else if (to > l && l < AT.unit) next = closerOf(now, s, p, to > AT.step)?.go;
@@ -159,18 +149,19 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
       const now = here();
       const { pair } = usePair.getState();
       if (pair) {
-        const [a, b] = [levelOf(pair.from, KM[AT.supply]), levelOf(pair.to, KM[AT.supply])];
+        const [a, b] = [levelOf(pair.from), levelOf(pair.to)];
         const share = (v - a) / (b - a);
         if (share > 0) return passage.scrub(share, turn());
         passage.back(1, turn());
       }
-      const l = levelOf(now, KM[AT.supply]);
-      const m = map.current;
+      const l = levelOf(now);
       if (!now.depth) {
-        m?.near(s.id, kmOfLevel(Math.min(v, AT.supply)), 0);
-        if (v <= AT.supply) return;
+        const m = map.current;
+        // The plant comes into the middle of the glass first, and its board then opens from its mark.
+        if (m && m.across() > REGION * 1.2) return m.near(s.id, REGION, 0);
+        if (v < 0.02) return;
         begins();
-        return passage.push(MAP, placeOf(s.id, { at: 'board' }), () => live.current.onBoard(s.id), v - AT.supply, turn());
+        return passage.push(MAP, placeOf(s.id, { at: 'board' }), () => live.current.onBoard(s.id), v, turn());
       }
       if (l === AT.unit && v >= l) {
         const { n: stops, i, open } = useInside.getState();
@@ -237,7 +228,7 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
     void go(Math.max(0, Math.min(n - 1, to)));
   };
   const says = useMemo(() => {
-    const what = ['where its products go', 'the surrounding plants', 'where its feedstock comes from', 'published process', 'one step', 'example model', 'one unit of the model', 'inside the unit'][stop];
+    const what = ['its surroundings', 'published process', 'one step', 'example model', 'one unit of the model', 'inside the unit'][stop];
     return `${STOPS[stop]}: ${site.name}, ${what}`;
   }, [stop, site]);
   return (
@@ -272,11 +263,3 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
     </div>
   );
 }
-/** On a phone: which stop of the eight this is, under the way back in words. */
-export const Dots = ({ place }: { place: Place }) => (
-  <span className="st-dots" aria-hidden data-testid="dots" data-level={levelOf(place, 0)}>
-    {STOPS.map((s, i) => (
-      <i key={s} data-on={i === levelOf(place, 0) || undefined} />
-    ))}
-  </span>
-);

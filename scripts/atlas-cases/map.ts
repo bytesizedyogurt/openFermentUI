@@ -160,7 +160,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
   'map-shows-all': async (page) => {
     const told: string[] = [];
-    for (const [w, h] of [[1280, 800], [1440, 900], [1024, 640], [390, 844]]) {
+    for (const [w, h] of [[1280, 800], [1440, 900], [1024, 640]]) {
       await open(page, w, h);
       const free = (await map(page).getAttribute('data-free'))!.split(',').map(Number);
       const box = (await map(page).boundingBox())!;
@@ -179,14 +179,14 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const middles = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
       const on = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.id !== b.id && (a.mark && b.mark ? middles(a.b, b.b) < Math.max(a.b.w, b.b.w) - 0.1 : meets(a.b, b.b))).map((b) => `${a.id} on ${b.id}`));
       say(!on.length, `at ${w}×${h}: ${on.join(', ')}`);
-      if (w > 760) say(tags.every((t) => t.side !== 'none' || t.id.startsWith('study-')), `without words at ${w}×${h}: ${tags.filter((t) => t.side === 'none').map((t) => t.id).join(', ')}`);
+      say(tags.every((t) => t.side !== 'none' || t.id.startsWith('study-')), `without words at ${w}×${h}: ${tags.filter((t) => t.side === 'none').map((t) => t.id).join(', ')}`);
       told.push(`${w}×${h}`);
     }
     return `every point stands clear in the free map at ${told.join(', ')}`;
   },
   'map-second-plant': async (page) => {
     const told: string[] = [];
-    for (const [w, h] of [[1280, 800], [1024, 640], [390, 844]])
+    for (const [w, h] of [[1280, 800], [1024, 640]])
       for (const from of ['site/jewell', 'case/jewell', 'compare/panipat']) {
         await page.setViewportSize({ width: w, height: h });
         await page.goto('about:blank');
@@ -259,7 +259,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return `keys zoom, move and show all; Tab and Enter choose ${id}, heard as “${named}”`;
   },
   'map-pinch': async (page) => {
-    const { box } = await open(page, 390, 844);
+    const { box } = await open(page);
     await near(page, box);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });

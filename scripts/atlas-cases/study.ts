@@ -1,5 +1,4 @@
-// A name asked where something is signed, a study started from a place and found again, and the way between a sheet and
-// the map.
+// A name asked where something is signed, a project given its place on the map, and the way between a sheet and the map.
 import type { Locator, Page } from 'playwright';
 import type { Project } from '../../src/lib/project';
 import type { ContextRecord } from '../../src/lib/contexts';
@@ -21,7 +20,7 @@ const projects = async (page: Page) => (await (await page.request.get('/api/proj
 const named = async (page: Page, name: string) => (await projects(page)).filter((p) => p.name === name);
 const siteOf = async (page: Page, project: string) => {
   const state = (await (await page.request.get('/api/state', { headers: { 'X-OpenFerment-Project': project } })).json()) as { contexts: ContextRecord[] };
-  need(state.contexts.length === 1, `the study keeps ${state.contexts.length} records of its surroundings`);
+  need(state.contexts.length === 1, `the project keeps ${state.contexts.length} records of its surroundings`);
   return state.contexts[0];
 };
 const sign = async (page: Page, name = ADA) => {
@@ -58,9 +57,15 @@ const DRAWING = {
   chemicals: [],
   utilities: {},
 };
+const makes = async (page: Page, name: string) => (await (await page.request.post('/api/projects', { data: { name: `${name} ${short()}`, by: ADA } })).json()) as Project;
+/** Choose the first place the search finds, on the map that is open. */
+const choose = async (page: Page, words: string) => {
+  await t(page, 'place-search').fill(words);
+  await t(page, 'place-hits').getByRole('button').first().click();
+  await t(page, 'place-use').click();
+};
 async function drawn(page: Page): Promise<string> {
-  const made = await page.request.post('/api/projects', { data: { name: `A drawing ${short()}`, by: ADA } });
-  const { id } = (await made.json()) as Project;
+  const { id } = await makes(page, 'A drawing');
   const kept = await page.request.post('/api/flowsheets/import', {
     headers: { 'X-OpenFerment-Project': id },
     multipart: { by: ADA, file: { name: 'drawing.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(DRAWING)) } },
@@ -84,12 +89,14 @@ const stands = (page: Page) =>
 
 export const cases: Record<string, (page: Page) => Promise<string>> = {
   async 'name-cancelled'(page) {
+    const { id } = await makes(page, 'No keeper');
     const sent = writes(page);
-    await page.goto('/#/site/' + SITES[0].id);
-    await t(page, 'start-study').click();
-    await t(page, 'study-notes').fill('Typed before any name');
-    await t(page, 'study-name').fill('A study with no keeper');
-    await t(page, 'study-make').click();
+    await page.goto(`/#/p/${id}/map`);
+    await t(page, 'place-this-study').click();
+    await choose(page, 'lagos');
+    await t(page, 'location-notes').fill('Typed before any name');
+    await t(page, 'location-name').fill('A field with no keeper');
+    await t(page, 'location-save').click();
     await t(page, 'ask-name').getByText('Your name appears on records you save. Anyone with access to the project can see it. This browser remembers it.').waitFor();
     need((await focused(page)) === 'ask-name-field', 'the keyboard is elsewhere than in the name');
     // An empty name is said to be missing, and stays asked.
@@ -97,222 +104,163 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'ask-name').getByRole('alert').getByText(/Enter a name/).waitFor();
     await t(page, 'ask-name-cancel').click();
     await t(page, 'ask-name').waitFor({ state: 'detached' });
-    need((await t(page, 'study-name').inputValue()) === 'A study with no keeper' && (await t(page, 'study-notes').inputValue()) === 'Typed before any name', 'what was typed is gone');
-    await page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.testid === 'study-make');
+    need((await t(page, 'location-name').inputValue()) === 'A field with no keeper' && (await t(page, 'location-notes').inputValue()) === 'Typed before any name', 'what was typed is gone');
+    await page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.testid === 'location-save');
     // Escape answers the question only; the form under it stays.
     await page.keyboard.press('Enter');
     await t(page, 'ask-name').waitFor();
     await page.keyboard.press('Escape');
     await t(page, 'ask-name').waitFor({ state: 'detached' });
-    need(await t(page, 'start-study-form').isVisible(), 'Escape closed the form too');
+    need(await t(page, 'location-form').isVisible(), 'Escape closed the form too');
     await page.keyboard.press('Escape');
-    await t(page, 'start-study-form').waitFor({ state: 'detached' });
-    await page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.testid === 'start-study');
+    await t(page, 'location-map').waitFor();
+    await page.keyboard.press('Escape');
+    await t(page, 'location-layer').waitFor({ state: 'detached' });
+    await page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.testid === 'place-this-study');
     need(!sent.length, `a cancelled name sent ${sent.join(', ')}`);
     // Going on without one: search, read and look at the projects.
     await page.goto('/#/intake/projects');
     await page.locator('#new-project-name').fill('Carried on');
     need((await page.getByRole('dialog').count()) === 0, 'something asks again by itself');
-    return 'the notes, the name of the study and the keyboard stayed, nothing was sent, and the person went on';
+    return 'the notes, the name of the location and the keyboard stayed, nothing was sent, and the person went on';
   },
 
-  async 'study-and-back'(page) {
-    const [one, two] = SITES;
-    const form = t(page, 'start-study-form');
+  async 'location-and-back'(page) {
+    const { id } = await makes(page, 'Back');
+    const layer = t(page, 'location-layer');
     const at = (hash: string) => page.waitForFunction((h) => location.hash === h, hash);
-    await page.goto(`/#/case/${one.id}`);
-    await page.goto(`/#/case/${two.id}`);
-    await t(page, 'start-study').click();
-    await t(page, 'study-name').fill('Typed for the second');
-    await t(page, 'study-notes').fill('Its notes');
+    const open = async () => {
+      await t(page, 'atlas').getByTestId('place-this-study').click();
+      await choose(page, 'lagos');
+    };
+    await page.goto(`/#/case/${SITES[0].id}`);
+    await page.goto(`/#/p/${id}/map`);
+    await open();
     await page.goBack();
-    await at(`#/case/${one.id}`);
-    await form.waitFor({ state: 'detached' });
-    // The first site's dialog is its own, and the second's comes back as it was left.
-    await t(page, 'start-study').click();
-    need((await t(page, 'study-name').inputValue()) === `${one.name} study` && (await t(page, 'study-notes').inputValue()) === '', 'one site’s words stand in another’s dialog');
-    await page.goForward();
-    await at(`#/case/${two.id}`);
-    await form.waitFor({ state: 'detached' });
-    await t(page, 'start-study').click();
-    need((await t(page, 'study-name').inputValue()) === 'Typed for the second' && (await t(page, 'study-notes').inputValue()) === 'Its notes', 'what was typed is gone');
+    await at(`#/case/${SITES[0].id}`);
+    await layer.waitFor({ state: 'detached' });
     // Called off at the name, over a page that has moved, it closes too.
-    await t(page, 'study-make').click();
+    await page.goForward();
+    await at(`#/p/${id}/map`);
+    await open();
+    await t(page, 'location-save').click();
     await t(page, 'ask-name').waitFor();
     await page.goBack();
-    await at(`#/case/${one.id}`);
+    await at(`#/case/${SITES[0].id}`);
     await t(page, 'ask-name').waitFor({ state: 'detached' });
-    await form.waitFor({ state: 'detached' });
-    // A save under way is left alone, and leads to what it made.
-    await page.goForward();
-    await at(`#/case/${two.id}`);
-    await t(page, 'start-study').click();
-    const called = `Kept through Back ${short()}`;
-    await t(page, 'study-name').fill(called);
-    let release = () => {};
-    const held = new Promise<void>((r) => (release = r));
-    await page.route('**/api/state/contexts/*', async (r) => {
-      if (r.request().method() === 'PUT') await held;
-      await r.fallback();
-    });
-    await t(page, 'study-make').click();
-    await sign(page);
-    await form.getByText('Creating…').waitFor();
-    await page.goBack();
-    await at(`#/case/${one.id}`);
-    need(await form.isVisible(), 'the dialog left while its study was being made');
-    release();
-    const id = await opened(page);
-    need((await named(page, called)).length === 1 && (await siteOf(page, id)).reference?.site === two.id, 'the study was made twice, or of another site');
-    // Made, it is done with: the next one here starts afresh.
-    await page.goto(`/#/case/${two.id}`);
-    await t(page, 'start-study').click();
-    need((await t(page, 'study-notes').inputValue()) === '', 'the study made comes back as a draft');
-    return 'Back closes the dialog, each site keeps what was typed for it, and a study being made goes on to its end';
+    await layer.waitFor({ state: 'detached' });
+    return 'Back closes the dialog, from the form and from the name it asks for';
   },
 
-  /** What a person presses while a study is on its way, and what is said when only the answer is lost. */
-  async 'study-holds'(page) {
-    const called = `Held ${short()}`;
-    const form = t(page, 'start-study-form');
-    await page.goto(`/#/case/${SITES[2].id}`);
-    await t(page, 'start-study').click();
-    await t(page, 'study-name').fill(called);
+  /** What a person presses while a location is on its way, and what is said when only the answer is lost. */
+  async 'location-holds'(page) {
+    const { id } = await makes(page, 'Held');
+    const form = t(page, 'location-form');
+    await page.goto(`/#/p/${id}/map`);
+    await t(page, 'place-this-study').click();
+    await choose(page, 'lagos');
     let release = () => {};
     const held = new Promise<void>((r) => (release = r));
-    let posts = 0;
-    // The service makes the project, and its answer never comes.
-    await page.route('**/api/projects', async (r) => {
-      if (r.request().method() !== 'POST' || posts++) return r.fallback();
+    let puts = 0;
+    // The service saves the location, and its answer never comes.
+    await page.route('**/api/state/contexts/*', async (r) => {
+      if (r.request().method() !== 'PUT' || puts++) return r.fallback();
       await held;
       await r.fetch();
       await r.abort();
     });
-    await t(page, 'study-make').click();
+    await t(page, 'location-save').click();
     await sign(page);
-    await form.getByText('Creating…').waitFor();
+    await form.getByText('Saving…').waitFor();
     await page.keyboard.press('Escape');
-    need(await form.isVisible(), 'Escape closed the form while its study was being made');
-    need(await form.getByRole('button', { name: 'Close' }).isDisabled(), 'the form can be closed while its study is being made');
+    need(await form.isVisible(), 'Escape closed the form while the location was being saved');
+    need(await form.getByRole('button', { name: 'Cancel' }).isDisabled(), 'the form can be closed while the location is being saved');
     release();
-    await t(page, 'study-problem').waitFor();
-    const said = await t(page, 'study-problem').innerText();
-    need((await named(page, called)).length === 1 && /may already exist/.test(said) && !/was not created/.test(said), `the project stands, and it says “${said}”`);
-    need(await t(page, 'study-name').isDisabled(), 'the name can change while it may be kept');
-    await t(page, 'study-make').click();
-    const id = await opened(page);
-    need((await named(page, called)).length === 1 && (await siteOf(page, id)).reference?.site === SITES[2].id, 'the second press made another');
-    return `Escape and the close button wait for a study being made, and a lost answer reads “${said}”`;
+    await t(page, 'location-problem').waitFor();
+    const said = await t(page, 'location-problem').innerText();
+    const first = await siteOf(page, id);
+    need(/may already be saved/.test(said), `the location stands, and it says “${said}”`);
+    await t(page, 'location-save').click();
+    await form.waitFor({ state: 'detached' });
+    need((await siteOf(page, id)).id === first.id, 'the second press saved another');
+    return `Escape and Cancel wait for a location being saved, and a lost answer reads “${said}”`;
   },
 
-  /** Escape goes back one layer, and what was typed for a point outlives a change of the point. */
+  /** Escape goes back one layer, and the notes typed for a point outlive a change of the point. */
   async 'point-again'(page) {
-    await page.goto('/#/');
-    await t(page, 'place-a-study').click();
-    await t(page, 'place-search').fill('lagos');
-    await t(page, 'place-hits').getByRole('button').first().click();
-    await t(page, 'place-use').click();
-    await t(page, 'study-name').fill('A field of cane');
-    await t(page, 'study-notes').fill('Its notes');
+    const { id } = await makes(page, 'Two points');
+    await page.goto(`/#/p/${id}/map`);
+    await t(page, 'place-this-study').click();
+    await choose(page, 'lagos');
+    await t(page, 'location-notes').fill('Its notes');
     await page.keyboard.press('Escape');
-    await t(page, 'place-study').waitFor();
+    await t(page, 'location-map').waitFor();
     need(/\d° N/.test(await t(page, 'place-position').innerText()), 'the point chosen is gone');
     await t(page, 'place-use').click();
-    need((await t(page, 'study-name').inputValue()) === 'A field of cane' && (await t(page, 'study-notes').inputValue()) === 'Its notes', 'what was typed is gone');
+    need((await t(page, 'location-notes').inputValue()) === 'Its notes', 'what was typed is gone');
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await t(page, 'start-study-layer').waitFor({ state: 'detached' });
-    return 'Escape gives back the point, then the map, and the words typed stand';
+    await t(page, 'location-layer').waitFor({ state: 'detached' });
+    return 'Escape gives back the point, then the map, and the notes typed stand';
   },
 
-  /** One place a study: a second window learns of the first one's, and moving it keeps the only record. */
+  /** One place a project: a second window learns of the first one's, and moving it keeps the only record. */
   async 'place-moves'(page) {
-    const made = await page.request.post('/api/projects', { data: { name: `Two windows ${short()}`, by: ADA } });
-    const { id } = (await made.json()) as Project;
+    const { id } = await makes(page, 'Two windows');
     const other = await page.context().newPage();
-    const choose = async (p: Page, words: string) => {
-      await t(p, 'place-search').fill(words);
-      await t(p, 'place-hits').getByRole('button').first().click();
-      await t(p, 'place-use').click();
-    };
     for (const p of [page, other]) {
       await p.goto(`/#/p/${id}/map`);
       await t(p, 'place-this-study').click();
     }
     await choose(page, '-12.5, 130.25');
-    await t(page, 'study-place-name').fill('First place');
-    await t(page, 'study-make').click();
+    await t(page, 'location-name').fill('First place');
+    await t(page, 'location-save').click();
     await sign(page);
-    await t(page, 'start-study-form').waitFor({ state: 'detached' });
+    await t(page, 'location-form').waitFor({ state: 'detached' });
     await choose(other, '10, 20');
-    await t(other, 'study-make').click();
+    await t(other, 'location-save').click();
     // The name was given in this browser a moment ago, and this window may have read it already.
-    await t(other, 'ask-name').or(t(other, 'study-problem')).first().waitFor();
+    await t(other, 'ask-name').or(t(other, 'location-problem')).first().waitFor();
     if (await t(other, 'ask-name').isVisible()) await sign(other);
-    await t(other, 'study-problem').getByText(/already has a location: First place/).waitFor();
+    await t(other, 'location-problem').getByText(/already has a location: First place/).waitFor();
     const first = await siteOf(page, id);
     need(first.name === 'First place', `the second window wrote over it: ${first.name}`);
     await other.close();
     await t(page, 'own-panel').getByTestId('move-place').click();
     await choose(page, '41, -93');
-    await t(page, 'study-place-name').fill('Second place');
-    await t(page, 'study-preview').getByText(/The current location, First place, will be replaced/).waitFor();
-    await t(page, 'study-make').click();
-    await t(page, 'start-study-form').waitFor({ state: 'detached' });
+    await t(page, 'location-name').fill('Second place');
+    await t(page, 'location-preview').getByText(/The current location, First place, will be replaced/).waitFor();
+    await t(page, 'location-save').click();
+    await t(page, 'location-form').waitFor({ state: 'detached' });
     await t(page, 'own-panel').getByText(/Second place/).first().waitFor();
     const now = await siteOf(page, id);
     need(now.id === first.id && now.latitude === 41 && now.longitude === -93, `it keeps ${JSON.stringify(now)}`);
     const listed = ((await (await page.request.get('/api/places')).json()) as { projectId: string }[]).filter((p) => p.projectId === id);
-    need(listed.length === 1, `${listed.length} places for one study`);
+    need(listed.length === 1, `${listed.length} places for one project`);
     return 'a second window is told of the place kept in the first, and the place moves within its one record';
   },
 
-  /** A study saved under an earlier edition of the sites, whose point has been read again since. */
+  /** A project saved under an earlier edition of the sites, whose point has been read again since. */
   async 'older-edition'(page) {
     const site = SITES[0];
-    const made = await page.request.post('/api/projects', { data: { name: `Earlier edition ${short()}`, by: ADA } });
-    const { id, name } = (await made.json()) as Project;
+    const { id, name } = await makes(page, 'Earlier edition');
     const at = '2026-01-01T00:00:00Z';
     const record = { id: 'site-then', kind: 'site', name: site.name, latitude: site.position.latitude + 0.02, longitude: site.position.longitude - 0.03, span: null, readings: [], note: null, standing: 'assumed', by: ADA, at, source: 'An earlier edition', sourceUrl: null, date: null, scope: null, reference: { site: site.id, edition: '2026-01-01' } };
     const kept = await page.request.put('/api/state/contexts/site-then', { headers: { 'X-OpenFerment-Project': id }, data: { value: record, by: ADA } });
     need(kept.ok(), `the record was refused: ${await kept.text()}`);
-    // One site on the map, with the study under it.
+    // One site on the map, with the project under it.
     await page.goto(`/#/site/${site.id}`);
     await t(page, 'site-panel').getByRole('link', { name }).waitFor();
     need((await t(page, 'atlas-map').getByRole('button', { name: new RegExp(`^${site.name}`) }).count()) === 1, 'the site stands twice on the map');
-    // The study's own map keeps the point it was started from, and says that the sites have moved on.
+    // The project's own map keeps the point it was started from, and says that the sites have moved on.
     await page.goto(`/#/p/${id}/map`);
     const own = t(page, 'own-panel');
     await own.getByText(/one of the reference sites of 1 January 2026/).waitFor();
-    await own.getByText(/have a newer edition\. This study still uses the earlier one/).waitFor();
+    await own.getByText(/have a newer edition\. This project still uses the earlier one/).waitFor();
     await own.getByText(`${record.latitude.toFixed(4)}° N`).waitFor();
     const now = await siteOf(page, id);
     need(now.latitude === record.latitude && now.longitude === record.longitude && now.reference?.edition === '2026-01-01', `reading it moved it: ${JSON.stringify(now)}`);
-    return 'one site on the map, the study listed under it, and its point and its edition as they were kept';
-  },
-
-  async 'example-model'(page) {
-    const called = `Example ${short()}`;
-    await page.goto(`/#/case/${SITES[0].id}`);
-    await t(page, 'explore-example').click();
-    const form = t(page, 'open-example');
-    await form.getByText(new RegExp(`not linked to ${SITES[0].name}`)).waitFor();
-    await page.keyboard.press('Escape');
-    await form.waitFor({ state: 'detached' });
-    need(await t(page, 'explore-example').evaluate((e) => e === document.activeElement), 'the keyboard is not back on the button');
-    await t(page, 'explore-example').click();
-    await t(page, 'example-name').fill(called);
-    await t(page, 'example-open').click();
-    await sign(page);
-    const id = await opened(page);
-    await t(page, 'first-run-go').waitFor();
-    need((await named(page, called)).length === 1, 'the example made more than one project');
-    const kept = ((await (await page.request.get('/api/places')).json()) as { projectId: string }[]).some((p) => p.projectId === id);
-    need(!kept, 'the example was given a place');
-    await page.goto('/#/intake/projects');
-    await t(page, 'project-row').filter({ hasText: called }).getByTestId('open-project').click();
-    need((await opened(page)) === id, 'the list opened another project');
-    return 'two presses from a plant’s page to the example, ready to run and tied to no place, and listed among the projects';
+    return 'one site on the map, the project listed under it, and its point and its edition as they were kept';
   },
 
   /** A double press counts once where the first one brought something new under the finger. */
@@ -322,34 +270,36 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const b = (await what.boundingBox())!;
       await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2, { delay: 40 });
     };
-    for (const size of [{ width: 390, height: 844 }, { width: 1024, height: 640 }]) {
-      await page.setViewportSize(size);
-      await page.goto('/#/site/sarina');
-      await settled(page, t(page, 'site-panel'));
-      await twice(page.getByRole('link', { name: 'Compare sites' }));
-      await page.waitForTimeout(500);
-      need(new URL(page.url()).hash === '#/compare/sarina', `at ${size.width} Compare sites led to ${new URL(page.url()).hash}`);
-      await page.goto('/#/');
-      await t(page, 'place-a-study').click();
-      await t(page, 'place-search').fill('lagos');
-      await t(page, 'place-hits').getByRole('button').first().click();
-      await settled(page, t(page, 'place-chosen'));
-      await twice(t(page, 'place-use'));
-      await page.waitForTimeout(500);
-      need(await t(page, 'start-study-form').isVisible(), `at ${size.width} the second press closed the form`);
-      await page.goto('/#/intake/projects');
-    }
-    return 'a double press on Compare sites and on Use this point does what one does, on a phone and at 1024 by 640';
+    const { id } = await makes(page, 'Pressed twice');
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await page.goto('/#/site/sarina');
+    await settled(page, t(page, 'site-panel'));
+    await twice(t(page, 'compare-sites'));
+    await page.waitForTimeout(500);
+    need(new URL(page.url()).hash === '#/compare/sarina', `the comparison led to ${new URL(page.url()).hash}`);
+    await page.goto(`/#/p/${id}/map`);
+    await t(page, 'place-this-study').click();
+    await t(page, 'place-search').fill('lagos');
+    await t(page, 'place-hits').getByRole('button').first().click();
+    await settled(page, t(page, 'place-chosen'));
+    await twice(t(page, 'place-use'));
+    await page.waitForTimeout(500);
+    need(await t(page, 'location-form').isVisible(), 'the second press closed the form');
+    return 'a double press on the comparison and on Use this point does what one does, at 1024 by 640';
   },
 
-  async 'study-unread'(page) {
+  async 'location-unread'(page) {
+    const { id } = await makes(page, 'Every plant');
+    await page.goto(`/#/p/${id}/map`);
+    await t(page, 'place-this-study').click();
     for (const site of SITES) {
-      await page.goto(`/#/case/${site.id}`);
-      await t(page, 'start-study').click();
-      const says = (await t(page, 'study-preview').getByText('That document could not be opened').count()) > 0;
+      await t(page, 'place-search').fill(site.name);
+      await t(page, 'place-hits').getByRole('button', { name: /Plant, / }).first().click();
+      await t(page, 'place-use').click();
+      const says = (await t(page, 'location-preview').getByText('That document could not be opened').count()) > 0;
       need(says === (site.position.review !== 'read in the document'), `${site.name}: the dialog ${says ? 'warns of' : 'keeps quiet about'} its document`);
       await page.keyboard.press('Escape');
-      await t(page, 'start-study-form').waitFor({ state: 'detached' });
+      await t(page, 'location-map').waitFor();
     }
     return 'the dialog says of a point whose document stayed closed that nobody has checked it';
   },
@@ -379,87 +329,82 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'the pressed project was made once, in the name given, and the next asked for none';
   },
 
-  async 'study-from-a-site'(page) {
+  async 'location-at-a-plant'(page) {
     const site = SITES[0];
-    const called = `Mill study ${short()}`;
-    await page.goto(`/#/site/${site.id}`);
-    await t(page, 'start-study').click();
-    const preview = t(page, 'study-preview');
-    await preview.getByText(/No facility model is included/).waitFor();
+    const { id, name } = await makes(page, 'Mill');
+    await page.goto(`/#/p/${id}/map`);
+    await t(page, 'place-this-study').click();
+    await choose(page, site.name);
+    const preview = t(page, 'location-preview');
+    await preview.getByText(/has no verified model of/).waitFor();
     await preview.getByText(`one of the ${editionWords(EDITION)}`).first().waitFor();
-    await t(page, 'study-name').fill(called);
-    await preview.getByText(new RegExp(called)).waitFor();
-    await t(page, 'study-notes').fill('What the yield rests on');
-    // The site's record fails once: the page says what stands made, and the next press goes on with it.
+    await t(page, 'location-notes').fill('What the yield rests on');
+    // The record fails once, and the next press goes on with it.
     let failed = 0;
     await page.route('**/api/state/contexts/*', (r) => (r.request().method() === 'PUT' && !failed++ ? r.abort() : r.fallback()));
-    await t(page, 'study-make').click();
+    await t(page, 'location-save').click();
     await sign(page);
-    await t(page, 'study-problem').waitFor();
-    const said = (await t(page, 'study-problem').innerText()).replace(/\s+/g, ' ');
-    need(said.includes(`${called} was created`), `it says ${said}`);
-    need((await named(page, called)).length === 1, 'the project it speaks of is missing');
-    await t(page, 'study-make').click();
-    const id = await opened(page);
-    need((await named(page, called)).length === 1, 'a second press made a second project');
+    await t(page, 'location-problem').waitFor();
+    await t(page, 'location-save').click();
+    await t(page, 'location-form').waitFor({ state: 'detached' });
     const kept = await siteOf(page, id);
-    need(kept.reference?.site === site.id && kept.reference.edition === EDITION && kept.standing === 'assumed' && kept.by === ADA && kept.kind === 'site', `it keeps ${JSON.stringify(kept)}`);
+    need(kept.reference?.site === site.id && kept.reference.edition === EDITION && kept.standing === 'assumed' && kept.by === ADA && kept.kind === 'site' && kept.note === 'What the yield rests on', `it keeps ${JSON.stringify(kept)}`);
     need(kept.latitude === site.position.latitude && !!kept.sourceUrl && kept.sourceUrl === site.sources.find((s) => s.id === site.position.source)?.url, 'the place or its document is another');
-    const first = t(page, 'first-run');
-    await first.getByText(/represents no specific facility/).waitFor();
+    await t(page, 'own-panel').getByText(new RegExp(site.name)).first().waitFor();
+    // Found by its plant on the map of every plant, on the plant's evidence page, and on its own flowsheet page.
+    for (const [address, where] of [['site', 'site-panel'], ['case', 'case-page']]) {
+      await page.goto(`/#/${address}/${site.id}`);
+      await t(page, where).getByTestId('site-studies').getByRole('link', { name }).waitFor();
+    }
+    await t(page, 'case-page').getByRole('link', { name }).click();
+    need((await opened(page)) === id, 'the plant leads to another project');
     await page.getByText(new RegExp(`Refers to ${site.name}`)).waitFor();
-    // Back to the map in one press, and found there, among the projects, and after a reload.
-    await t(page, 'go-map').click();
-    await t(page, 'atlas-map').waitFor();
-    await page.reload();
-    await t(page, 'go-project').getByText(called).waitFor();
-    await page.goto(`/#/site/${site.id}`);
-    await t(page, 'site-panel').getByRole('link', { name: called }).click();
-    need((await opened(page)) === id, 'the site leads to another study');
-    await page.goto('/#/intake/projects');
-    await t(page, 'project-row').filter({ hasText: called }).waitFor();
-    return 'one private project and one assumed place, made over a failure in two presses, found on the map, by its site and among the projects after a reload';
+    return 'one assumed place, saved over a failure in two presses, and found by its plant on the map and on its evidence page';
   },
 
-  async 'study-at-a-point'(page) {
-    const called = `A field ${short()}`;
-    await page.goto('/#/');
-    await t(page, 'place-a-study').click();
+  async 'location-at-a-point'(page) {
+    const { id, name } = await makes(page, 'A field');
+    const before = (await projects(page)).length;
+    await page.goto(`/#/p/${id}/map`);
+    await t(page, 'place-this-study').click();
     await t(page, 'place-search').fill('lagos');
     await t(page, 'place-hits').getByRole('button').first().click();
     const found = await t(page, 'place-position').innerText();
     await settled(page, t(page, 'place-chosen'));
     await page.waitForTimeout(700);
     // A press on the map takes that very point.
-    const glass = (await t(page, 'place-study').getByTestId('atlas-map').boundingBox())!;
+    const glass = (await t(page, 'location-map').getByTestId('atlas-map').boundingBox())!;
     const [x, y] = [glass.x + glass.width * 0.62, glass.y + glass.height * 0.3];
     await page.mouse.click(x, y);
     await page.waitForFunction((was) => document.querySelector('[data-testid=place-position]')?.textContent !== was, found);
-    const mark = await t(page, 'place-study').getByRole('button', { name: /Your point/ }).evaluate((e) => {
+    const mark = await t(page, 'location-map').getByRole('button', { name: /Your point/ }).evaluate((e) => {
       const r = (e.querySelector('svg') ?? e).getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     });
     need(Math.hypot(mark.x - x, mark.y - y) < 12, `pressed ${x}, ${y}, and the mark stands at ${JSON.stringify(mark)}`);
     const point = await t(page, 'place-position').innerText();
-    await t(page, 'place-chosen').getByText(/This is an assumed study location/).waitFor();
+    await t(page, 'place-chosen').getByText(/This is an assumed location/).waitFor();
     await t(page, 'place-use').click();
-    await t(page, 'study-preview').getByText(/not linked to any plant or business near this point/).waitFor();
-    need((await t(page, 'study-preview').innerText()).includes(point), 'the preview gives another point');
-    await t(page, 'study-name').fill(called);
-    await t(page, 'study-place-name').fill('Trial field');
-    await t(page, 'study-make').click();
+    await t(page, 'location-preview').getByText(/not linked to any plant or business near this point/).waitFor();
+    need((await t(page, 'location-preview').innerText()).includes(point), 'the preview gives another point');
+    await t(page, 'location-name').fill('Trial field');
+    await t(page, 'location-save').click();
     await sign(page);
-    const id = await opened(page);
+    await t(page, 'location-form').waitFor({ state: 'detached' });
+    await t(page, 'own-panel').getByRole('heading', { name }).waitFor();
+    await t(page, 'own-panel').getByText(/Trial field/).first().waitFor();
     const kept = await siteOf(page, id);
     const [lat, lon] = [...point.matchAll(/(\d+\.\d+)° ([NSEW])/g)].map(([, n, way]) => Number(n) * (/[SW]/.test(way) ? -1 : 1));
     need(Math.abs(kept.latitude! - lat) < 1e-4 && Math.abs(kept.longitude! - lon) < 1e-4, `said ${point}, kept ${kept.latitude}, ${kept.longitude}`);
     need(kept.standing === 'assumed' && !kept.reference && kept.name === 'Trial field' && kept.source === `Chosen on the map by ${ADA}`, `it keeps ${JSON.stringify(kept)}`);
+    need((await projects(page)).length === before, 'setting a location made another project');
     // On the map of every place it is its own point, which opens it.
-    await t(page, 'go-map').click();
+    await page.goto('/#/');
     await t(page, 'show-all').click();
-    await t(page, 'atlas-map').getByRole('button', { name: new RegExp(`^${called}`) }).click();
+    await t(page, 'atlas-map').getByRole('button', { name: new RegExp(`^${name}`) }).click();
     need((await opened(page)) === id, 'its point opens another project');
-    return `the point pressed, ${point}, kept as assumed in one new project and joined to nothing near it`;
+    await page.getByText(/Trial field/).first().waitFor();
+    return `the point pressed, ${point}, kept as assumed in the open project and joined to nothing near it`;
   },
 
   async 'sheet-and-map'(page) {
@@ -539,28 +484,5 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const words = (await page.locator('[data-testid=stream-cut] text', { hasText: 'No overall composition' }).boundingBox())!;
     need(words.x >= box.x && words.x + words.width <= box.x + box.width, 'what the record leaves out went off the glass');
     return `three tags and a flow: “${said}”, with its one sentence still whole on the glass`;
-  },
-
-  async 'place-a-project'(page) {
-    const made = await page.request.post('/api/projects', { data: { name: `Unplaced ${short()}`, by: ADA } });
-    const { id } = (await made.json()) as Project;
-    await page.goto(`/#/p/${id}/map`);
-    await t(page, 'place-this-study').click();
-    await t(page, 'place-search').fill('-12.5, 130.25');
-    await t(page, 'place-hits').getByRole('button').first().click();
-    await t(page, 'place-use').click();
-    const before = (await projects(page)).length;
-    await t(page, 'study-place-name').fill('Northern site');
-    await t(page, 'study-make').click();
-    await sign(page);
-    await t(page, 'start-study-form').waitFor({ state: 'detached' });
-    await t(page, 'own-panel').getByRole('heading', { name: /^Unplaced / }).waitFor();
-    await t(page, 'own-panel').getByText(/Northern site/).first().waitFor();
-    const kept = await siteOf(page, id);
-    need(kept.latitude === -12.5 && kept.longitude === 130.25 && kept.standing === 'assumed', `it keeps ${JSON.stringify(kept)}`);
-    need((await projects(page)).length === before, 'placing a project made another');
-    await page.goto(`/#/p/${id}`);
-    await page.getByText(/Northern site/).first().waitFor();
-    return 'an open project given a place by its latitude and longitude, on its map at once and on its flowsheet';
   },
 };

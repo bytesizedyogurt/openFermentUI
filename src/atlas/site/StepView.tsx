@@ -1,7 +1,6 @@
 // One step of a published process, with everything it depends on, what is still open about it, and which units of
 // the general model do the same job.
-import { useEffect, type ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { useEffect } from 'react';
 import { plural } from '@/workspace/format';
 import { factOf, quantitiesOf, type PathwayStep, type ReferenceSite } from '../sites';
 import { Evidence } from '../pages/Evidence';
@@ -11,7 +10,7 @@ import { Waiting } from './Waiting';
 import { JOB_WORDS, type BesideModel } from './models';
 import type { Held } from './previews';
 
-export function StepView({ site, step, model, held, openModel, children }: { site: ReferenceSite; step: PathwayStep; model: BesideModel | null; held: Held | null; openModel: (() => void) | null; children: ReactNode }) {
+export function StepView({ site, step, model, held }: { site: ReferenceSite; step: PathwayStep; model: BesideModel | null; held: Held | null }) {
   const facts = step.facts.flatMap((k) => factOf(site, k) ?? []);
   const differ = site.differ.filter((d) => d.sides.some((s) => 'fact' in s && step.facts.includes(s.fact)));
   const units = model && held?.preview ? unitsFor(held.preview, step.role === 'aside' ? [step.does] : jobsUnder(model, step)) : null;
@@ -37,7 +36,6 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
             {step.label}
           </h2>
           <p>{step.words}</p>
-          {children}
         </div>
         <div className="st-rests" data-scrolls="">
           <section aria-label="Statements in the documents">
@@ -107,11 +105,6 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
                 </>
               ) : (
                 <p>The model does not include this step.</p>
-              )}
-              {openModel && (
-                <button type="button" className="btn at-act" onClick={openModel} data-testid="step-model-open">
-                  Open model at this step <ArrowRight size={15} aria-hidden />
-                </button>
               )}
             </section>
           )}

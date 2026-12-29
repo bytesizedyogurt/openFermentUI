@@ -3773,7 +3773,7 @@ async function mapPassage(c: Case, g: Ground): Promise<void> {
     await v.t('place-search').fill('12.5, 41.25');
     await v.t('place-hits').getByRole('button').first().click();
     await v.t('place-use').click();
-    await v.t('study-place-name').fill('A place for the check');
+    await v.t('location-name').fill('A place for the check');
     await v.page.keyboard.press('Enter');
     // The first thing signed in a fresh browser asks who signs it.
     await sign(v);

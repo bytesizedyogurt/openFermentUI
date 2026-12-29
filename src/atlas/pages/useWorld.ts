@@ -11,7 +11,7 @@ export function askOf(route: AtlasRoute): Ask | null {
   if (route.view === 'good') return route.a ? { good: route.a } : { goods: true };
   return route.view === 'country' && route.a ? { country: route.a, make: route.b } : null;
 }
-export function useWorld(map: RefObject<AtlasMapHandle>, route: AtlasRoute, folded: boolean) {
+export function useWorld(map: RefObject<AtlasMapHandle>, route: AtlasRoute) {
   const found = askOf(route);
   const key = found && askKey(found);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -37,12 +37,6 @@ export function useWorld(map: RefObject<AtlasMapHandle>, route: AtlasRoute, fold
     // The list of goods leaves the map as it is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
-  useEffect(() => {
-    if (!folded || !view) return;
-    const room = requestAnimationFrame(() => goes(true));
-    return () => cancelAnimationFrame(room);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folded]);
   useEffect(() => {
     if (book) document.title = `${view!.title} · openFerment`;
   }, [book, view]);

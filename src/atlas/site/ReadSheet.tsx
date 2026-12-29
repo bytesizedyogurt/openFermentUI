@@ -21,7 +21,7 @@ export const READS = [
   { id: 'process', label: 'Process' },
   { id: 'temperature', label: 'Temperature' },
   { id: 'flow', label: 'Flow' },
-  { id: 'duty', label: 'Heat' },
+  { id: 'duty', label: 'Duty' },
   { id: 'cost', label: 'Cost' },
 ] as const;
 const PLAIN: Marks = { draft: new Set(), diff: new Map(), inside: new Map(), side: null, set: new Map(), finding: new Set(), never: new Set(), pinned: new Set(), pathShown: 0 };
@@ -63,18 +63,15 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
     });
   }, []);
   const whole = useMemo(() => {
-    const c = fitTo({ x: 0, y: 0, w: plan.w, h: plan.h }, size, size.w < 520 ? { ...ROOM, left: 6, right: 6 } : ROOM, 10, 1.5);
+    const c = fitTo({ x: 0, y: 0, w: plan.w, h: plan.h }, size, ROOM, 10, 1.5);
     // Where a plant is longer than the glass at a size that reads, it starts at its first area.
     return plan.h * c.k > size.h - ROOM.top ? { ...c, y: ROOM.top + 6 } : c;
   }, [plan, size]);
   useLayoutEffect(() => {
     if (!size.w) return;
-    // On a phone the whole plant is too small to read, so it opens at the width of the glass, from its first area.
-    const wide = (size.w - 20) / plan.w;
-    const opens = size.w < 520 && wide > whole.k * 1.4 ? { k: Math.min(wide, 0.62), x: (size.w - plan.w * Math.min(wide, 0.62)) / 2, y: whole.y } : whole;
-    setSeen({ s: textScale(opens.k), detail: detailAt(opens.k) });
-    apply(opens);
-  }, [whole, plan, size.w, apply]);
+    setSeen({ s: textScale(whole.k), detail: detailAt(whole.k) });
+    apply(whole);
+  }, [whole, size.w, apply]);
 
   const s = Math.min(seen.s, plan.words);
   const far = tooFar(plan, s);

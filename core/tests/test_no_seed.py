@@ -326,9 +326,9 @@ def test_a_side_of_a_difference_is_named_or_said_in_words_and_carries_no_quantit
             assert name in held[kind]
 
 
-def test_only_the_study_s_own_making_reads_a_site_outside_the_map():
-    """Alongside the map, the client's readers of the directory are the ones that make and name a study's place."""
+def test_two_client_files_read_plants_outside_the_map():
+    """Alongside the map, the client's readers of the directory are the ones that save and name a project's place."""
     door = re.compile(r"""from\s+['"](?:@/|\.\./|\./)+atlas/sites(?:/\w+)?['"]""")
     outside = sorted(str(p.relative_to(SRC)) for p in _code(".ts", ".tsx")
                      if ATLAS not in p.parents and SRC in p.parents and door.search(p.read_text(encoding="utf-8")))
-    assert outside == ["lib/startStudy.ts", "lib/studyPlaces.ts"], outside
+    assert outside == ["lib/location.ts", "lib/studyPlaces.ts"], outside

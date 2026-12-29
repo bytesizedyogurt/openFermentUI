@@ -2,7 +2,6 @@
 // browser with no service (chain/casefile.ts). The file is made here, in the page, and goes to the person only.
 import { Download } from 'lucide-react';
 import { useState } from 'react';
-import { cx } from '@/components/ui';
 import { download } from '@/lib/csv';
 import { useQuestions } from '@/lib/questions';
 import { HELD, world, type Ground } from '../base';
@@ -15,7 +14,7 @@ import { useDay } from './day';
 const WAITS = 25_000;
 const today = () => new Date().toLocaleDateString('en-CA');
 
-export function TakeAway({ site, className }: { site: ReferenceSite; className?: string }) {
+export function TakeAway({ site }: { site: ReferenceSite }) {
   const [state, setState] = useState<'ready' | 'making' | 'failed'>('ready');
   const questions = useQuestions(site.id);
   const make = async () => {
@@ -34,7 +33,7 @@ export function TakeAway({ site, className }: { site: ReferenceSite; className?:
     }
   };
   return (
-    <button type="button" className={cx('btn at-act', className)} onClick={() => void make()} disabled={state === 'making'} title={`Download one HTML file with this plant’s supply and market data, tables${site.model ? ', sources and example model' : ' and sources'}. It opens without openFerment.`} data-testid="take-away">
+    <button type="button" className="btn at-act" onClick={() => void make()} disabled={state === 'making'} title={`Download one HTML file with this plant’s supply and market data, tables${site.model ? ', sources and example model' : ' and sources'}. It opens without openFerment.`} data-testid="take-away">
       <Download size={15} aria-hidden /> {state === 'making' ? 'Preparing file…' : state === 'failed' ? 'Export failed. Try again' : 'Export case file'}
     </button>
   );

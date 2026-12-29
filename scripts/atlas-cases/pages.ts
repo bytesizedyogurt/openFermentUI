@@ -94,10 +94,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.waitForFunction(() => !!document.activeElement?.closest('[data-testid=site-panel]')).catch(() => {
       throw new Error('the keyboard is elsewhere than on the place chosen');
     });
-    // Nothing found is said, and one press undoes it.
+    // Nothing found is said, and the field's own button undoes it.
     await field.fill('zebra');
     await t(page, 'find-results').getByText(/No plant, good or country/).waitFor();
-    await t(page, 'find-results').getByRole('button', { name: 'Clear the search' }).click();
+    await page.getByRole('button', { name: 'Clear the search' }).click();
     need((await field.inputValue()) === '' && !(await faint(page, 'jewell')), 'the search was not cleared');
     // Escape takes back the search first.
     await field.fill('corn');
@@ -115,7 +115,6 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await by.press(point(page, s.id));
       await panel(page).getByRole('heading', { name: s.name }).waitFor();
       need(by.presses === 1, `${s.name} opens in ${by.presses}`);
-      await panel(page).getByText('No verified facility model linked').waitFor();
       await by.press(panel(page).locator('[data-testid=opens-source][data-fact=position]'));
       const link = panel(page).getByTestId('source-link');
       need((await link.getAttribute('href')) === sourceOf(s, s.position.source)!.url, `${s.name}: the point’s source is another`);
@@ -198,7 +197,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
           const state = site.facts.find((f) => f.state);
           need(of('Unit status')!.cells[side].words.includes(state ? state.state! : 'Not stated in the documents reviewed'), `${site.name}: its state is missing`);
         }
-        for (const [w, h] of [[1024, 640], [390, 844], [1280, 800]]) {
+        for (const [w, h] of [[1024, 640], [1280, 800]]) {
           await page.setViewportSize({ width: w, height: h });
           await fits(page, `${a.name} beside ${b.name} at ${w}`);
         }
@@ -307,28 +306,30 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await back.waitFor({ state: 'detached' });
     await t(page, 'show-all').click();
     await page.waitForFunction(() => document.querySelectorAll('[data-testid=atlas-map] button').length > 3);
-    need((await panel(page).count()) === 1, 'Show all let the place go');
-    return 'a place dragged out of sight comes back by its name, and stays in hand through Show all';
+    need((await panel(page).count()) === 1, 'Fit all plants let the place go');
+    return 'a place dragged out of sight comes back by its name, and stays in hand through Fit all plants';
   },
 
   async filters(page) {
     await onMap(page);
     const family = (f: string) => page.locator(`[data-testid=family-filter][data-family=${f}]`);
-    await family('cellulosic').click();
-    need((await t(page, 'filter-count').innerText()).includes(`2 of ${SITES.length}`), `it says ${await t(page, 'filter-count').innerText()}`);
-    need((await faint(page, 'jewell')) && !(await faint(page, 'panipat')), 'the map shows another choice');
     await t(page, 'open-list').click();
+    await family('cellulosic').click();
+    need((await faint(page, 'jewell')) && !(await faint(page, 'panipat')), 'the map shows another choice');
     need((await t(page, 'site-list').getByTestId('site-row').count()) === 2, 'the list shows another choice');
+    // With the list closed, its button says that some are left out.
     await page.keyboard.press('Escape');
+    need((await t(page, 'filter-count').innerText()).includes(`2 of ${SITES.length}`), `it says ${await t(page, 'filter-count').innerText()}`);
+    await t(page, 'open-list').click();
     await t(page, 'filter-off').click();
-    need((await t(page, 'filter-count').count()) === 0 && !(await faint(page, 'jewell')), 'Show all left some out');
+    need((await t(page, 'filter-count').count()) === 0 && !(await faint(page, 'jewell')), 'Clear filter left some out');
     // A search and a filter with nothing in common.
     await t(page, 'atlas-find').fill('rice straw');
-    // Off the search, on a part of the bar that does nothing: the rail lies along the foot of the glass.
+    // Off the search, on a part of the bar that does nothing.
     await page.locator('body').click({ position: { x: 800, y: 28 } });
     await family('molasses').click();
     await t(page, 'nothing-left').getByText(/No plant here matches rice straw in molasses ethanol/).waitFor();
-    await t(page, 'nothing-left').getByRole('button', { name: /Show all/ }).click();
+    await t(page, 'nothing-left').getByRole('button', { name: 'Clear the search' }).click();
     for (const s of SITES) need(!(await faint(page, s.id)), `${s.name} is still left out`);
     return `2 of ${SITES.length} on the map and in the list; nothing in common is said and undone in one press`;
   },
@@ -352,52 +353,19 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await page.keyboard.press('Escape');
       await t(page, 'evidence-panel').waitFor({ state: 'detached' });
       need((await body.getByTestId('case-fact').count()) === s.facts.length, `${s.name}: facts missing`);
-      for (const words of ['Conceptual pathway', 'Open questions', 'Next research question', 'All sources', ...(s.model ? ['No verified facility model linked', 'Corn stover to ethanol'] : [noModelWords(s)])]) need((await body.innerText()).includes(words), `${s.name}: no ${words}`);
-      for (const [w, h] of [[1280, 800], [1024, 640], [390, 844]]) {
+      for (const words of ['Conceptual pathway', 'Open questions', 'Next research question', 'All sources', ...(s.model ? ['from the BioSTEAM library', 'It represents no specific facility.'] : [noModelWords(s)])]) need((await body.innerText()).includes(words), `${s.name}: no ${words}`);
+      for (const [w, h] of [[1280, 800], [1024, 640]]) {
         await page.setViewportSize({ width: w, height: h });
         await fits(page, `${s.name} at ${w}`);
       }
       await page.setViewportSize({ width: 1280, height: 800 });
+      if (s.model) {
+        await t(page, 'explore-example').click();
+        await at(page, `#/site/${s.id}/model`);
+      }
     }
     need(asked.size === SITES.length, 'two pages ask the same question');
-    await t(page, 'show-on-map').click();
-    await panel(page).waitFor();
-    return `${SITES.length} questions, every part of every pathway opens its facts, and nothing runs past the edge at three widths`;
-  },
-
-  async phone(page) {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await onMap(page);
-    const small = async (where: string) => {
-      const under = await page.locator('[data-testid=atlas] :is(button, a, input):visible').evaluateAll((all) =>
-        all.filter((e) => !e.closest('[data-testid=atlas-map]') && !(e as HTMLButtonElement).disabled && (e.classList.contains('at-act') || e.classList.contains('at-row') || e.classList.contains('at-field'))).flatMap((e) => (e.getBoundingClientRect().height < 43.5 ? [`${e.textContent?.trim() || e.getAttribute('aria-label')} ${e.getBoundingClientRect().height}`] : [])),
-      );
-      need(!under.length, `${where}: too small to touch: ${under.join(', ')}`);
-    };
-    for (const s of SITES) {
-      const box = await point(page, s.id).boundingBox();
-      need(box && box.x > -20 && box.x + box.width / 2 < 390, `${s.name} stands outside the window`);
-    }
-    await small('the map');
-    await point(page, 'panipat').click();
-    const sheet = await panel(page).boundingBox();
-    need(sheet && sheet.x === 0 && Math.abs(sheet.y + sheet.height - 844) < 2 && sheet.y > 300, `the sheet stands at ${JSON.stringify(sheet)}`);
-    await page.waitForFunction((y) => {
-      const p = document.querySelector('[data-testid=atlas-map] button[aria-pressed=true]')?.getBoundingClientRect();
-      return !!p && p.top > 112 && p.bottom < y;
-    }, sheet!.y);
-    await small('a place');
-    await panel(page).locator('[data-fact=position]').first().click();
-    await panel(page).getByTestId('source-link').scrollIntoViewIfNeeded();
-    await fits(page, 'the sheet');
-    await t(page, 'compare-sites').click();
-    await t(page, 'choose-second').locator('[data-site=costa-pinto]').click();
-    await t(page, 'compare-page').waitFor();
-    await fits(page, 'the comparison');
-    const [one, two] = await t(page, 'compare-row').first().getByRole('cell').evaluateAll((c) => c.map((e) => e.getBoundingClientRect().top));
-    need(two > one, 'the columns stand beside each other on a phone');
-    await small('the comparison');
-    return 'every place in sight, a sheet from the foot with its point above it, 44 px to touch, and a comparison in groups';
+    return `${SITES.length} questions, every part of every pathway opens its facts, each example model opens from its page, and nothing runs past the edge at two widths`;
   },
 
   async offline(page) {
@@ -409,7 +377,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'evidence').getByTestId('source-link').waitFor();
     await t(page, 'view-evidence').click();
     await t(page, 'side-by-side').waitFor();
-    await page.getByRole('link', { name: 'Compare sites' }).click();
+    await t(page, 'compare-sites').click();
     await t(page, 'choose-second').locator('[data-site=sarina]').click();
     await t(page, 'compare-page').waitFor();
     await t(page, 'atlas-find').fill('straw');
@@ -418,7 +386,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return 'the map, a source, a page, a comparison and the search with the service switched off, which the page says';
   },
 
-  /** The network goes while a page is open, on the map and in a study, and comes back. */
+  /** The network goes while a page is open, on the map and in a project, and comes back. */
   async 'network-lost'(page) {
     const made = await page.request.post('/api/projects', { data: { name: `Kept open ${Date.now().toString(36)}`, by: 'Ada Placeholder' } });
     const { id } = (await made.json()) as { id: string };
@@ -436,7 +404,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     need(await t(page, 'first-run').isVisible(), 'the page went away with the service');
     await page.context().setOffline(false);
     await t(page, 'service-away').waitFor({ state: 'detached' });
-    return 'the map and a study say that the service is out of reach as it goes, keep what they show, and stop saying it as it returns';
+    return 'the map and a project say that the service is out of reach as it goes, keep what they show, and stop saying it as it returns';
   },
 
   /** The ways back that are on a page, and the two zoom buttons, each pressed. */
@@ -454,7 +422,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'back-to-map').click();
     await panel(page).waitFor();
     await at(page, '#/site/jewell');
-    await page.getByRole('link', { name: 'Compare sites' }).click();
+    await t(page, 'compare-sites').click();
     await t(page, 'choose-second').getByRole('button', { name: 'Stop comparing' }).click();
     await at(page, '#/site/jewell');
     const named = await page.title();

@@ -9,8 +9,8 @@ export interface Shows {
 }
 export const useShows = create<Shows>(() => ({ grows: true, goes: true }));
 const ROWS: { key: keyof Shows; label: string; says: string }[] = [
-  { key: 'grows', label: 'Feedstock origins', says: 'Where each plant’s feedstock comes from, with 2020 cropland. Cropland shows where a crop grew. It does not identify suppliers.' },
-  { key: 'goes', label: 'Product destinations', says: 'Where each plant’s products go, with national US fuel ethanol exports by country.' },
+  { key: 'grows', label: 'Feedstock origins', says: 'With 2020 cropland, which shows where a crop grew. It does not identify suppliers.' },
+  { key: 'goes', label: 'Product destinations', says: 'With US fuel ethanol exports by country.' },
 ];
 
 export function ShowMenu() {
@@ -36,7 +36,7 @@ export function ShowMenu() {
       }}
     >
       <button ref={button} type="button" className="of-float of-tool at-listed" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="show-menu">
-        <Layers2 size={16} aria-hidden /> Show
+        <Layers2 size={16} aria-hidden /> Layers
       </button>
       {open && (
         <div className="of-float at-shows" role="group" aria-label="Map layers" data-testid="shows">

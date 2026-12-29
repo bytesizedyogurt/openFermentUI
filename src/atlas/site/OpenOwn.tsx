@@ -1,6 +1,5 @@
-// A study of a person's own from the general model: a project is made, the same plant runs in it on the library's own
+// The general model in a project of a person's own: the project is made, the same plant runs in it on the library's own
 // values, and it opens on the unit the person was looking at. Nothing said of the site goes along.
-import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { askName } from '@/lib/askName';
@@ -47,7 +46,7 @@ export function OpenOwn({ model, from, onClose }: { model: OwnModel; from: strin
     }
   };
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 max-sm:items-end max-sm:p-0" onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}>
       <form
         ref={box}
         role="dialog"
@@ -71,20 +70,15 @@ export function OpenOwn({ model, from, onClose }: { model: OwnModel; from: strin
         }}
         data-testid="own-study"
       >
-        <header className="flex items-start gap-2 pl-5 pr-2 pt-4">
-          <h2 id={title} className="flex-1 text-[22px] leading-[25px] font-semibold">
-            Open the model as a study
-          </h2>
-          <button type="button" className="of-tool -mt-1" onClick={onClose} disabled={busy} aria-label="Close">
-            <X size={17} aria-hidden />
-          </button>
-        </header>
+        <h2 id={title} className="px-5 pt-4 text-[22px] leading-[25px] font-semibold">
+          Run and edit this model
+        </h2>
         <div className="px-5 pt-3 pb-5 space-y-4 text-[13.5px] leading-[20px]">
           <p>
             This creates a new project with the same plant model{model.unit && `, opened at ${model.unit}`}. It starts from the library’s default values, which you can change. The project is not linked to {from}.
           </p>
           <label className="block">
-            <span className="block text-[13.5px] leading-[18px] font-semibold">Project name</span>
+            <span className="block text-[13.5px] leading-[18px] font-semibold">Name</span>
             <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" value={name} maxLength={120} disabled={busy} aria-invalid={!name.trim()} onChange={(e) => setName(e.target.value)} data-testid="own-name" />
           </label>
           {problem && (
@@ -94,7 +88,7 @@ export function OpenOwn({ model, from, onClose }: { model: OwnModel; from: strin
           )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[13.5px]" aria-disabled={busy || !name.trim()} data-testid="own-open">
-              {busy ? 'Opening…' : 'Open study'}
+              {busy ? 'Opening…' : 'Open'}
             </button>
             <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={onClose} disabled={busy}>
               Cancel

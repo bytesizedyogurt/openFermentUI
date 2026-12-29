@@ -1,12 +1,12 @@
 // The map as the app shows it: a person's own places on it, and the way to the open project's flowsheet (ADR-021).
 import { Noted } from '@/components/Noted';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { useStore } from '@/store';
 import { navigate, type Route } from '@/router';
 import { Atlas, type AtlasRoute, type LinkedStudy, type OwnPlace } from '@/atlas/Atlas';
 import type { MapPoint, MapRegion } from '@/atlas/contract';
-import { StartStudy } from '@/atlas/StartStudy';
+import { SetLocation } from '@/atlas/SetLocation';
 import { PlaceWords } from '@/components/StudySite';
 import type { ContextRecord } from '@/lib/contexts';
 import { leavesMap } from '@/workspace/scale/passage';
@@ -17,7 +17,7 @@ const pointOf = (id: string, p: Pick<StudyPlace, 'name' | 'latitude' | 'longitud
   id,
   kind: 'study',
   name: p.name,
-  tag: 'Study',
+  tag: 'Project',
   family: 'study',
   precision: p.standing === 'verified' ? 'facility point' : 'assumed',
   uncertaintyKm: null,
@@ -37,13 +37,15 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   const records = useStore((s) => (s.stateSeen ? s.contexts : null));
   const places = useStudyPlaces();
   const [placing, setPlacing] = useState(false);
+  // Leaving the project's map closes the dialog, so a way back to it finds the map.
+  useEffect(() => setPlacing(false), [own]);
   /** Whether the project has a flowsheet to go back to; so until its records say it has none. */
   const drawn = useSheet((s) => s.project !== own || s.records?.length !== 0);
   const nameOf = (id: string) => projects?.find((p) => p.id === id)?.name ?? null;
 
   const studies: LinkedStudy[] = places.flatMap((p) => (p.site ? [{ id: p.projectId, name: p.projectName, site: p.site.id, href: `#/p/${encodeURIComponent(p.projectId)}` }] : []));
 
-  // A study of a reference site is listed with its site. One placed elsewhere has its own point.
+  // A project at one of the plants is listed with it. One placed elsewhere has its own point.
   const mine = useMemo(() => places.flatMap((p, i) => (p.site ? [] : [{ ...pointOf(`study-${p.projectId}-${i}`, p), name: p.projectName, href: `#/p/${encodeURIComponent(p.projectId)}` }])), [places]);
 
   // The open project's own rows say more than the list, and hold what was kept a moment ago.
@@ -68,7 +70,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
       points,
       regions: held ? regionsOf(held) : [],
       open: sheet,
-      enter: at ? { id: at, label: left ? 'Back to the flowsheet' : drawn ? 'Open the flowsheet' : 'Open the project', go: sheet } : null,
+      enter: at ? { id: at, label: drawn ? 'the flowsheet' : 'the project', go: sheet } : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [own, from, held, places, projects, drawn]);
@@ -93,8 +95,8 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
 
   return (
     <>
-      <Atlas route={route} project={project && { ...project, note }} studies={studies} mine={own ? undefined : mine} onPlace={own ? undefined : () => setPlacing(true)} />
-      {placing && <StartStudy place={{ name: '' }} {...(own ? { project: { id: own, name: nameOf(own) ?? own }, moves: site ?? undefined, onMade: () => {} } : {})} onClose={() => setPlacing(false)} />}
+      <Atlas route={route} project={project && { ...project, note }} studies={studies} mine={own ? undefined : mine} />
+      {placing && own && <SetLocation project={{ id: own, name: nameOf(own) ?? own }} moves={site ?? undefined} onClose={() => setPlacing(false)} />}
     </>
   );
 }

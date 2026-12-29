@@ -8,7 +8,7 @@ import { lengthWords } from '@/workspace/scale/ladder';
 import type { Deep } from '../pages/props';
 import type { ReferenceSite } from '../sites';
 import { Waiting } from './Waiting';
-import { across, cameByStep, into, out, to, wayOut, type Place, type Way } from './ladder';
+import { cameByStep, into, out, to, wayOut, type Place, type Way } from './ladder';
 import { drawingOf, useAlone } from './draw/alone';
 import { Layout } from './Layout';
 import { JOB_WORDS, type BesideModel } from './models';
@@ -117,9 +117,6 @@ export default function ModelStage({ site, model, held, deep, place, live, busy,
           {deep.job && lit.size > 0 && !picked && (
             <p className="of-float st-lit" data-testid="model-lit">
               {plural(lit.size, 'unit')}: {JOB_WORDS[deep.job as Job]?.toLowerCase() ?? deep.job}
-              <button type="button" className="of-tool" onClick={() => across(whole)}>
-                The whole model
-              </button>
             </p>
           )}
           {picked && preview && <UnitCard preview={preview} id={picked.id} onClose={() => setSel(null)} onOpen={() => openUnit(picked.id)} />}
@@ -133,21 +130,19 @@ let last: { site: string; hash: string } | null = null;
 const remembers = (site: string, hash: string) => (last = { site, hash });
 const unitCameFrom = (site: string, area: string) => (last?.site === site ? last.hash : to.model(site, { area }));
 
-/** What the model is, always in sight, and the only way on from it: a study of a person's own. */
+/** What the model is, always in sight, and the only way on from it: a project of a person's own. */
 function Band({ model, preview, onOwn }: { model: BesideModel; preview: Preview | null; onOwn: () => void }) {
   return (
     <div className="st-band" data-testid="model-band">
       <p>
         <b>Example model: {model.name} from the BioSTEAM library, with the library’s default values.</b> It represents no specific facility.{' '}
-        <span className="st-badge" title={model.why} data-testid="model-fit">
-          {model.fit}
-        </span>
-        <span className="st-why">
-          {[model.why, ...(preview?.changes ?? []).map((c) => `Changed so that it runs here: ${c}.`)].join(' ')}
+        <span data-testid="model-fit">{model.fit}.</span> <span className="st-why">
+          {model.why}
+          {!!preview?.changes.length && <span title={preview.changes.join('. ')}> openFerment adapts it to the installed version of BioSTEAM.</span>}
         </span>
       </p>
       <button type="button" className="btn of-lime at-act" onClick={onOwn} data-testid="open-own">
-        Open as a study
+        Run and edit this model
       </button>
     </div>
   );

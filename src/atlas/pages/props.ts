@@ -52,6 +52,4 @@ export interface AtlasProps {
   studies?: LinkedStudy[];
   /** A person's studies that stand away from every site, on the map outside a project. A press opens one. */
   mine?: (MapPoint & { href: string })[];
-  /** Choose a point on the map for a new study. */
-  onPlace?: () => void;
 }

@@ -1,4 +1,4 @@
-// The ladder as one line from the markets of a plant to the inside of a unit: which stops it has, where a view is based on it, and
+// The ladder as one line from the map around a plant to the inside of a unit: which stops it has, where a view is based on it, and
 // what lies one stop closer or wider. The rail draws it (Rail.tsx) and the tour goes along it.
 import { create } from 'zustand';
 import type { ReferenceSite } from '../sites';
@@ -6,22 +6,13 @@ import { cameByModel, cameByStep, MAP, mapUnder, out, placeAt, to, wayIn, type P
 import type { Preview } from './previews';
 import { regionOf, sourcesOf } from './says';
 
-export const STOPS = ['Markets', 'Industry', 'Supply', 'Plant', 'Step', 'Model', 'Unit', 'Inside'] as const;
-export const AT = { markets: 0, industry: 1, supply: 2, plant: 3, step: 4, model: 5, unit: 6, inside: 7 };
+export const STOPS = ['Map', 'Plant', 'Step', 'Model', 'Unit', 'Inside'] as const;
+export const AT = { map: 0, plant: 1, step: 2, model: 3, unit: 4, inside: 5 };
 
-/** The ground across the free map at the first three stops, in km. */
-export const KM = [6000, 2400, 300];
-export function levelOfKm(km: number): number {
-  const [markets, industry, supply] = KM;
-  const v = km > industry ? 1 - Math.log(km / industry) / Math.log(markets / industry) : 1 + Math.log(industry / km) / Math.log(industry / supply);
-  return Math.max(0, Math.min(AT.supply, v));
-}
-export function kmOfLevel(v: number): number {
-  const i = v < 1 ? 0 : 1;
-  return KM[i] * Math.pow(KM[i + 1] / KM[i], v - i);
-}
-/** Where a closer view stands, by its place on the ladder. The map is where its ground says. */
-export const levelOf = (p: Place, km: number): number => (p.depth === 0 ? levelOfKm(km) : p.depth <= 3 ? p.depth + 1 : p.depth <= 5 ? AT.model : AT.unit);
+/** The ground across the free map as it shows one plant and where its feedstock comes from, in km. */
+export const REGION = 300;
+/** Where a view stands on the line, by its place on the ladder. */
+export const levelOf = (p: Place): number => (p.depth === 0 ? AT.map : p.depth <= 3 ? p.depth - 1 : p.depth <= 5 ? AT.model : AT.unit);
 
 // ── the inside of the unit in hand ───────────────────────────────────
 /** The stops of the unit that is open, as its view gives them. */

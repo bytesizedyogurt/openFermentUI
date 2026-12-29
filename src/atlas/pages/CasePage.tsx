@@ -1,16 +1,18 @@
 // A site's page: one question, what its documents answer, and everything the answer depends on.
-import { ArrowLeft, GitCompareArrows, MapPin, X } from 'lucide-react';
+import { ArrowLeft, GitCompareArrows, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
-import { ABOUT, OPERATOR, POSITION, aboutWord, apart, dateWord, dated, distance, howExact, operatorWords, sourceOf, type Drawn, type ReferenceSite } from '../sites';
+import { ABOUT, EDITION, OPERATOR, POSITION, aboutWord, apart, dateWord, dated, distance, howExact, operatorWords, sourceOf, type Drawn, type ReferenceSite } from '../sites';
 import { dateOf, documentsOf, latest, stands, type Dated } from '../chain/asof';
 import { AsOf, AsOfDay, AsOfOpener } from './AsOf';
 import { EvidencePanel, SourceLine, type Asked } from './Evidence';
+import { YourProjects } from './Inspector';
 import { Pathway } from './Pathway';
 import { TakeAway } from './TakeAway';
+import { to } from '../site/ladder';
 import { useDay } from './day';
 import type { LinkedStudy } from './props';
-import { EXAMPLE, NO_MODEL, at, exampleFrom, noModelWords } from './words';
+import { at, noModelWords } from './words';
 
 interface Open {
   key: string;
@@ -38,7 +40,7 @@ function Part({ title, note, children, id }: { title: string; note?: ReactNode; 
   );
 }
 
-export function CasePage({ site, studies, onStart, onExample, busy }: { site: ReferenceSite; studies: LinkedStudy[]; onStart: () => void; onExample: () => void; busy: boolean }) {
+export function CasePage({ site, studies }: { site: ReferenceSite; studies: LinkedStudy[] }) {
   const [open, setOpen] = useState<Open | null>(null);
   const panel = useRef<HTMLElement>(null);
   const from = useRef<HTMLElement | null>(null);
@@ -62,7 +64,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
     page.current?.focus({ preventScroll: true });
   }, [site.id]);
   useEffect(() => {
-    if (!open || busy) return;
+    if (!open) return;
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
@@ -88,17 +90,14 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
             <ArrowLeft size={15} aria-hidden /> Back to the map
           </a>
           <span className="flex-1" />
-          <a className="btn at-act" href={at.compare(site.id)}>
-            <GitCompareArrows size={15} aria-hidden /> Compare sites
+          <a className="btn at-act" href={at.compare(site.id)} data-testid="compare-sites">
+            <GitCompareArrows size={15} aria-hidden /> Compare with another plant
           </a>
           <TakeAway site={site} />
-          <button type="button" className="btn of-lime at-act" onClick={onStart} data-testid="start-study">
-            Start a study here
-          </button>
         </nav>
         <header className="pt-5 max-w-[860px]">
           <p className="text-[13.5px] leading-[20px] text-ink-soft">
-            Reference site · <b className="font-semibold text-ink">{site.name}</b> · {site.place}
+            Plant · <b className="font-semibold text-ink">{site.name}</b> · {site.place}
           </p>
           <h1 className="at-question">{site.question}</h1>
           <AsOfDay all={[site.operator]} of={(o) => ({ since: o.asOf, undated: !o.asOf })} what="operator’s name">
@@ -109,7 +108,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
             )}
           </AsOfDay>
           <div className="max-w-[520px] pt-2">
-            <AsOf documents={() => documentsOf(site)} />
+            <AsOf documents={() => documentsOf(site)} opens />
             <AsOfOpener />
           </div>
         </header>
@@ -242,7 +241,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                   </ul>
                 )}
               </AsOfDay>
-              <p className="pt-3 text-[12px] text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. They are not live data.</p>
+              <p className="pt-3 text-[12px] text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. Edition {EDITION}, with no live data.</p>
             </Part>
           </div>
 
@@ -280,52 +279,35 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                   </details>
                 )}
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <a className="btn at-act" href={at.site(site.id)} data-testid="show-on-map">
-                    <MapPin size={15} aria-hidden /> Show on the map
-                  </a>
                   <button type="button" className="btn at-act" aria-expanded={open?.key === POSITION} onClick={() => show({ key: POSITION, title: 'Map location', facts: [POSITION] })}>
                     Source
                   </button>
                 </div>
               </section>
               <section className="card p-4">
-                <h2 className="text-[15px] font-semibold">Models and studies</h2>
-                <p className="mt-1 text-[13.5px]">{NO_MODEL}.</p>
-                {studies.length > 0 && (
-                  <ul className="mt-2" data-testid="site-studies">
-                    {studies.map((s) => (
-                      <li key={s.id} className="flex items-center gap-2 min-h-11 text-[13.5px]">
-                        <span className="flex-1 min-w-0 truncate" title={s.name}>
-                          {s.name}
-                        </span>
-                        <a className="btn btn-sm at-act" href={s.href} aria-label={`Open study ${s.name}`}>
-                          Open study
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="mt-3 pt-3 border-t border-line text-[13.5px] leading-[19px]" data-testid="example-model">
+                <h2 className="text-[15px] font-semibold">Example model</h2>
+                <p className="mt-1 text-[13.5px] leading-[20px]" data-testid="example-model">
                   {site.model ? (
                     <>
-                      <p className="font-semibold">{EXAMPLE.name}</p>
-                      <p className="text-ink-soft">
-                        {EXAMPLE.says} {exampleFrom(site)}
-                      </p>
-                      <button type="button" className="btn at-act mt-2.5" onClick={onExample} data-testid="explore-example">
-                        Explore an example model
-                      </button>
+                      {site.model.name[0].toUpperCase() + site.model.name.slice(1)}, from the BioSTEAM library. {site.model.why} It represents no specific facility.{' '}
+                      <a className="underline underline-offset-2" href={to.model(site.id)} data-testid="explore-example">
+                        See the example model
+                      </a>
                     </>
                   ) : (
-                    <p className="text-ink-soft">{noModelWords(site)}</p>
+                    noModelWords(site)
                   )}
-                </div>
+                </p>
               </section>
+              {studies.length > 0 && (
+                <section className="card p-4 text-[13.5px]">
+                  <YourProjects of={studies} />
+                </section>
+              )}
             </div>
           </aside>
         </div>
       </div>
-      {open && <button type="button" className="at-scrim" aria-label="Close sources" onClick={close} tabIndex={-1} />}
     </div>
   );
 }

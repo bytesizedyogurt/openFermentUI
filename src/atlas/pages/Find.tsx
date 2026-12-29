@@ -162,9 +162,6 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
               <p>
                 No plant, good or country here matches <b className="font-semibold break-words">{query.trim()}</b>.
               </p>
-              <button type="button" className="btn mt-2.5" onClick={clear}>
-                Clear the search
-              </button>
             </div>
           )}
         </div>

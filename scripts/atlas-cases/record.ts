@@ -26,10 +26,11 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await open(page, '/site/jewell/supply', 'chain-view');
     const now = await count(page, 'figure');
     say(!(await count(page, 'held')), 'something is held back today');
+    // The date is chosen on the plant's evidence page, and holds on every page of the map.
+    await open(page, '/case/jewell', 'asof-open');
     await t(page, 'asof-open').click();
     say((await t(page, 'asof').getAttribute('data-day')) === 'today', 'it opens on another day than today');
-    say((await count(page, 'figure')) === now, 'opening the control held something back');
-    await t(page, 'asof-day').fill('2026-01-31');
+    await open(page, '/site/jewell/supply?asof=2026-01-31', 'chain-view');
     await t(page, 'held').first().waitFor();
     const then = await count(page, 'figure');
     say(then < now, `${then} figures stand on the day, ${now} today`);
@@ -68,8 +69,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const words = () => page.locator('.of-shape-word').count();
     await page.waitForFunction(() => document.querySelectorAll('.of-shape-word').length > 3);
     const now = await words();
-    await t(page, 'asof-open').click();
-    await t(page, 'asof-day').fill('2020-01-01');
+    await open(page, '/site/jewell/supply?asof=2020-01-01', 'chain-view');
     await page.waitForFunction(() => !document.querySelector('.of-shape-word'));
     await t(page, 'map-day').waitFor();
     say((await t(page, 'map-day').innerText()).includes('1 January 2020'), await t(page, 'map-day').innerText());
@@ -89,8 +89,6 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.getByText('Copied.').waitFor();
     const message = await page.evaluate(() => navigator.clipboard.readText());
     say(message.includes(words) && message.includes('Address in openFerment: #/site/jewell/supply?figure=corn-50') && message.includes('Sources:') && message.includes('USDA'), `the message reads ${message}`);
-    const link = new URL((await t(page, 'question-send').getAttribute('href'))!);
-    say(link.host === 'github.com' && link.searchParams.get('body')!.includes(words), `the link goes to ${link.host}`);
     await t(page, 'figure-back').click();
     await t(page, 'all-questions').waitFor();
     say(await page.locator('[data-asked]').count(), 'the figure carries no mark');
@@ -102,20 +100,22 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(!sent.length, `raising a question sent ${sent.join()}`);
     return 'a question stands beside its figure over a reload, leaves as a message its writer sends, and nothing went out by itself';
   },
-  'question-in-study': async (page) => {
-    // A study of the plant, made as a person makes one, takes the question; the map reads it back from the service.
+  'question-in-project': async (page) => {
+    // A project at the plant takes the question; the map reads it back from the service.
     const name = `Asked of ${Math.random().toString(36).slice(2, 8)}`;
-    await open(page, '/case/jewell', 'start-study');
-    await t(page, 'start-study').click();
-    await t(page, 'study-name').fill(name);
-    await t(page, 'study-make').click();
+    const made = await page.request.post('/api/projects', { data: { name, by: 'Ada Atlas' } });
+    const { id: project } = (await made.json()) as { id: string };
+    await open(page, `/p/${project}/map`, 'place-this-study');
+    await t(page, 'place-this-study').click();
+    await t(page, 'place-search').fill('Jewell');
+    await t(page, 'place-hits').getByRole('button').first().click();
+    await t(page, 'place-use').click();
+    await t(page, 'location-save').click();
     const field = t(page, 'ask-name-field');
     await field.waitFor();
     await field.fill('Ada Atlas');
     await t(page, 'ask-name-save').click();
-    await page.waitForFunction(() => /^#\/p\/[^/]+$/.test(window.location.hash));
-    const project = decodeURIComponent(new URL(page.url()).hash.slice('#/p/'.length));
-    await t(page, 'workspace').or(t(page, 'first-run')).first().waitFor();
+    await t(page, 'location-form').waitFor({ state: 'detached' });
     await page.goto('/#/site/jewell/supply?figure=corn-50');
     await t(page, 'questions').waitFor();
     const words = `What did they buy in ${name.slice(9)}?`;
@@ -126,15 +126,15 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.reload();
     const mine = page.locator(`[data-testid=question][data-study="${project}"]`);
     await mine.waitFor();
-    say((await mine.innerText()).includes(words) && (await mine.innerText()).includes(`Saved in the study ${name}`), await mine.innerText());
+    say((await mine.innerText()).includes(words) && (await mine.innerText()).includes(`Saved in ${name}`), await mine.innerText());
     const state = (await (await page.request.get('/api/state', { headers: { 'X-OpenFerment-Project': project } })).json()) as { questions: { words: string; by: string }[] };
     say(state.questions.length === 1 && state.questions[0].words === words && state.questions[0].by === 'Ada Atlas', JSON.stringify(state.questions));
     await mine.getByTestId('question-remove').click();
     await mine.waitFor({ state: 'detached' });
-    return 'a question moves into a study, the map reads it back from the service, and it leaves when its writer says so';
+    return 'a question moves into a project, the map reads it back from the service, and it leaves when its writer says so';
   },
   'case-taken-away': async (page) => {
-    await open(page, '/site/jewell', 'take-away');
+    await open(page, '/case/jewell', 'take-away');
     const [file] = await Promise.all([page.waitForEvent('download', { timeout: 45_000 }), t(page, 'take-away').click()]);
     say(/^jewell-case-\d{4}-\d\d-\d\d\.html$/.test(file.suggestedFilename()), file.suggestedFilename());
     const at = `${await file.path()}`;

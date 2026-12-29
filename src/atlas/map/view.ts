@@ -650,10 +650,7 @@ export class MapView {
     if (past) this.cam = this.beyond(past);
     this.cloths.land = this.props.grows ?? null;
     const hand = this.point(this.props.selected) ?? this.point(this.said.card);
-    // Under an open panel on a phone the map keeps a strip. Its key and its credit have no room there, so the land waits too.
-    const tight = this.free.h < 220;
-    this.parts.root.toggleAttribute('data-tight', tight);
-    const crop = tight ? null : this.cloths.cropAt(hand ? { ...placeOf(hand), family: hand.family } : null, this.cam);
+    const crop = this.cloths.cropAt(hand ? { ...placeOf(hand), family: hand.family } : null, this.cam);
     this.plate.dressed = `${crop}.${this.cloths.edition}`;
     this.plate.instant = still();
     this.plate.cloth = (pen, sheet, cam, size, thing) => this.cloths.lay(pen, sheet.name, cam, size, crop, thing);

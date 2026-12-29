@@ -83,20 +83,4 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say((await hash(page)) === '#/site/costa-pinto/water', `Back leads to ${await hash(page)}`);
     return 'the model’s flows stand in their own box, and its page opens and gives this one back';
   },
-  'water-phone': async (page) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, '/site/sarina/water');
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
-    say(wide <= 390, `the page is ${wide} px wide`);
-    const m = page.locator('[data-testid=month][data-key=m03]');
-    await m.scrollIntoViewIfNeeded();
-    const box = (await m.boundingBox())!;
-    say(box.width >= 24 && box.height >= 44, `a month is ${box.width.toFixed(0)} by ${box.height.toFixed(0)} px under a thumb`);
-    await m.click();
-    await page.waitForFunction(() => window.location.hash === '#/site/sarina/water/m03');
-    await t(page, 'show-on-map').click();
-    await still(page);
-    say((await t(page, 'legend-chain').first().innerText()).includes('Water withdrawn in March'), 'the key says another month');
-    return `a month is ${box.width.toFixed(0)} by ${box.height.toFixed(0)} px, and the map follows it`;
-  },
 };

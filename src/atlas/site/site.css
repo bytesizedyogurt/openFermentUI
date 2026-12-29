@@ -163,31 +163,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Which of the eight stops this is, where the rail has no room. */
-.st-dots {
-  display: none;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 0 7px;
-}
-.st-dots i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: rgb(var(--ink) / 0.28);
-}
-.st-dots i[data-on] {
-  background: rgb(var(--ink));
-  transform: scale(1.5);
-}
-@media (max-width: 760px) {
-  .st-dots {
-    display: flex;
-  }
-  .st-ways button {
-    max-width: 48%;
-  }
-}
 .st-ways > :only-child {
   margin-right: auto;
 }
@@ -307,17 +282,15 @@
 .st-under:empty {
   display: none;
 }
-@media (min-width: 761px) {
-  .st-lane[data-lane='published'] .st-row {
-    grid-template-rows: auto auto;
-    row-gap: 10px;
-  }
-  .st-lane[data-lane='published'] .st-row > li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-  }
+.st-lane[data-lane='published'] .st-row {
+  grid-template-rows: auto auto;
+  row-gap: 10px;
+}
+.st-lane[data-lane='published'] .st-row > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-row: span 2;
+  grid-template-rows: subgrid;
 }
 /* The way from one step to the next. */
 .st-lane[data-lane='published'] .st-row > li:not([data-first])::before {
@@ -459,16 +432,6 @@
   margin-bottom: 11px;
   font-size: 13.5px;
   line-height: 19px;
-}
-.st-fit b,
-.st-badge {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 7px;
-  border: 1px dashed rgb(var(--violet));
-  border-radius: 6px;
-  color: rgb(var(--violet));
-  font-weight: 600;
 }
 .st-cell,
 .st-none {
@@ -619,15 +582,6 @@
   font-size: 15px;
   line-height: 23px;
 }
-.st-beside {
-  display: flex;
-  gap: 8px;
-  margin-top: 18px;
-}
-.st-beside .btn {
-  min-width: 0;
-  flex: 1 1 0;
-}
 .st-rests {
   overflow-y: auto;
   padding: 0 14px 20px 2px;
@@ -696,9 +650,6 @@
   background: rgb(var(--violet-wash) / 0.6);
   font-size: 13.5px;
   line-height: 19px;
-}
-.st-badge {
-  margin: 0 7px;
 }
 .st-why {
   color: rgb(var(--ink-soft));
@@ -942,11 +893,6 @@
   accent-color: rgb(var(--violet));
 }
 /* ── the way down, played ── */
-@media (max-width: 700px) {
-  .at-stage:has(> [data-tour]) .of-atlas-foot {
-    margin-bottom: 54px;
-  }
-}
 /* Its bar stands in the place of the rail and of the chips at the foot. */
 .at-stage:has(> [data-tour]) > [data-rail],
 .at-stage:has(> [data-tour]) .st-ways,
@@ -1496,81 +1442,6 @@
   }
   .st-closely > div {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 760px) {
-  .st-view {
-    padding: 114px 0 66px;
-  }
-  .st-board,
-  .st-step {
-    padding-inline: 14px;
-  }
-  .st-crumbs button {
-    min-width: 44px;
-  }
-  .st-crumbs {
-    flex: 1 1 100%;
-    margin: 0;
-  }
-  .st-lenses {
-    flex: 1;
-  }
-  .st-lenses .of-tool {
-    flex: 1 1 auto;
-    padding: 0 6px;
-    white-space: nowrap;
-  }
-  .st-ground {
-    padding: 0 9px;
-  }
-  .st-root[data-view='step'] .st-view,
-  .st-root[data-view='unit'] .st-view {
-    padding-top: 66px;
-  }
-  .st-reads {
-    right: 12px;
-    overflow-x: auto;
-  }
-  .st-lit {
-    top: auto;
-    bottom: 8px;
-    left: 12px;
-  }
-  .st-card {
-    top: auto;
-    bottom: 8px;
-    max-height: 62%;
-  }
-  .st-arranged,
-  .st-key {
-    right: 12px;
-    box-sizing: border-box;
-    max-width: calc(100% - 24px);
-  }
-  .st-unit {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .st-depth {
-    border-right: 0;
-    border-bottom: 1px solid rgb(var(--line));
-    gap: 6px;
-    padding: 6px 12px 8px;
-  }
-  .st-depth h2 span {
-    display: inline;
-    margin-left: 8px;
-  }
-  .st-depth ol {
-    display: flex;
-    overflow-x: auto;
-  }
-  .st-depth li {
-    flex-shrink: 0;
-  }
-  .st-facts {
-    max-height: 132px;
   }
 }
 @media (pointer: coarse) {

@@ -176,26 +176,17 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(Math.abs(Math.log2(a[2] / b[2])) < 0.01 && Math.hypot(a[0] - b[0], a[1] - b[1]) * a[2] < 3, `the map stood at ${a} and stands at ${b}`);
     return `the marks have their key, ${n} questions open, counties, twin plants and roads are told apart, every way back has the name of where it goes`;
   },
-  /** A panel folded for the map and opened again is where it was, and so is what a figure is closed to. */
-  'unfolds-where-it-was': async (page) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  /** A figure closes to where it was opened. */
+  'closes-where-it-was': async (page) => {
     await view(page, '/site/jewell/markets');
     const scroller = page.locator('[data-testid=chain-panel] .overflow-y-auto');
-    await scroller.evaluate((e) => (e.scrollTop = e.scrollHeight));
-    await page.waitForTimeout(80);
-    const low = await scroller.evaluate((e) => e.scrollTop);
-    await page.getByTestId('show-on-map').click();
-    await page.getByTestId('unfold').click();
-    await scroller.waitFor();
-    say(Math.abs((await scroller.evaluate((e) => e.scrollTop)) - low) < 2, 'unfolding loses the place');
     await scroller.evaluate((e) => (e.scrollTop = 0));
-    await page.waitForTimeout(80);
     await panel(page).locator('[data-testid=figure][data-figure=makes]').click();
     await page.getByTestId('figure-page').waitFor();
     await page.getByTestId('figure-back').click();
     await page.getByTestId('chain-line').first().waitFor();
     say((await scroller.evaluate((e) => e.scrollTop)) === 0, 'closing a figure lands somewhere else');
-    return `folded at ${Math.round(low)} px and opened there again, and a figure closes to where it was opened`;
+    return 'a figure closes to where it was opened';
   },
   'views-by-hand': async (page) => {
     await view(page, '/site/jewell/supply');
@@ -337,25 +328,6 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.keyboard.press('Escape');
     await page.getByTestId('card-lines').waitFor();
     return 'Enter opens a figure and gives it the focus, Escape gives it back to the number, and once more goes to the card';
-  },
-  'chain-phone': async (page) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, '/site/jewell/supply');
-    await page.getByTestId('chain-step').first().waitFor();
-    await page.waitForTimeout(600);
-    const wide = await page.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('[data-testid=chain-panel] *')].map((e) => e.getBoundingClientRect().right)].reduce((a, b) => Math.max(a, b), 0));
-    say(wide <= 391, `something reaches ${wide} px across`);
-    const small = await page.locator('[data-testid=chain-view], [data-testid=stat], [data-testid=bar], [data-testid=show-on-map]').evaluateAll((all) => all.map((e) => [e.getAttribute('data-testid'), e.getBoundingClientRect().height] as const).filter(([, h]) => h < 40));
-    say(!small.length, `too small for a thumb: ${JSON.stringify(small.slice(0, 4))}`);
-    await page.getByTestId('show-on-map').click();
-    await still(page);
-    await page.waitForTimeout(700);
-    const top = (await panel(page).boundingBox())!.y;
-    say(top > 500, `the folded panel starts at ${top}`);
-    const own = (await page.locator('[data-testid=map-point][data-id=jewell]').boundingBox())!;
-    say(own.y > 180 && own.y < 480, `the plant stands at ${own.y} on the open map`);
-    say((await words(page)).some((w) => /million bushels/.test(w)), `under the folded panel the map says ${(await words(page)).join(', ') || 'nothing'}`);
-    return `the list first, inside the screen's width, and the map with one press`;
   },
   'chain-offline': async (page) => {
     await page.route('**/api/**', (r) => r.abort());

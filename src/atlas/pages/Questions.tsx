@@ -1,9 +1,9 @@
 // What people ask alongside a figure: the questions standing there, a place to raise one, and the ways one leaves. Nothing
-// goes out by itself: a message is copied, or GitHub opens with it filled in, and its writer sends it.
+// goes out by itself: a message is copied, and its writer sends it.
 import { MessageCircleQuestion } from 'lucide-react';
 import { createContext, useContext, useId, useState, type FormEvent } from 'react';
 import { askName } from '@/lib/askName';
-import { issueLink, keepInStudy, messageOf, raise, takeBack, type Raised } from '@/lib/questions';
+import { keepInStudy, messageOf, raise, takeBack, type Raised } from '@/lib/questions';
 import { useStudyPlaces } from '@/lib/studyPlaces';
 import { plural } from '@/workspace/format';
 import { dateWord } from '../sites';
@@ -96,7 +96,7 @@ function One({ of, q }: { of: About; q: Raised }) {
       <p className="whitespace-pre-wrap break-words">{q.words}</p>
       <p className="ch-soft">
         {q.by === 'unnamed' ? '' : `${q.by}, `}
-        {dateWord(q.at.slice(0, 10))}. {q.study ? <>Saved in the study {q.study.name}.</> : 'Saved in this browser until you move it to a study.'}
+        {dateWord(q.at.slice(0, 10))}. {q.study ? <>Saved in {q.study.name}.</> : 'Saved in this browser until you save it to a project at this plant.'}
         {q.about !== of.about && <> This question was asked about an earlier value: {q.about}.</>}
       </p>
       <p className="ch-question-ways">
@@ -112,9 +112,6 @@ function One({ of, q }: { of: About; q: Raised }) {
         >
           Copy as a message
         </button>
-        <a href={issueLink(message)} target="_blank" rel="noreferrer" title="Opens a GitHub issue with the question filled in. If you submit it, anyone who can read the repository can read it." data-testid="question-send">
-          Open on GitHub
-        </a>
         {!q.study &&
           studies.map((s) => (
             <button key={s.projectId} type="button" disabled={busy} onClick={() => void signed((by) => keepInStudy(q, s.projectId, by))} data-testid="question-study">

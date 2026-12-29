@@ -138,7 +138,7 @@ export function Sourced({ site, fact, open, onToggle, label, children, says = fa
   );
 }
 
-/** The facts behind something pressed, alongside it: a column on a wide window, a sheet from the foot on a narrow one. */
+/** The facts behind something pressed, alongside it. */
 export function EvidencePanel({ site, title, facts, onClose, box }: { site: ReferenceSite; title: string; facts: Asked[]; onClose: () => void; box?: Ref<HTMLElement> }) {
   return (
     <section ref={box} tabIndex={-1} className="at-panel of-float outline-none" aria-label={`Sources: ${title}`} data-testid="evidence-panel">

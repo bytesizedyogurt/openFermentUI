@@ -1,11 +1,11 @@
 // A case as it was on a day: the days its documents came out on a line, a hand that moves along it, and what each part of
 // the page holds back.
-import { ChevronLeft, ChevronRight, Clock, Link2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { plural } from '@/workspace/format';
 import { endOf, sift, type Dated, type Document, type Kept } from '../chain/asof';
 import { EDITION, dateWord } from '../sites';
-import { addressOn, isDay, setDay, useDay } from './day';
+import { setDay, useDay } from './day';
 
 const DAY = 86_400_000;
 const TODAY = EDITION.slice(0, 10);
@@ -21,11 +21,11 @@ export function AsOfOpener() {
     </button>
   ) : null;
 }
-/** The control, at the head of a page while it is open or a day is chosen. It opens at today, and nothing is held back until
- *  the hand moves. */
-export function AsOf({ documents }: { documents: () => Document[] }) {
+/** The control, at the head of a page while a day is chosen, and on the evidence page (`opens`) from the moment it is asked
+ *  for. It opens at today, and nothing is held back until the hand moves. */
+export function AsOf({ documents, opens = false }: { documents: () => Document[]; opens?: boolean }) {
   const { day, open } = useDay();
-  return open || day ? <Control documents={documents()} day={day} asked={open} /> : null;
+  return day || (opens && open) ? <Control documents={documents()} day={day} asked={opens && open} /> : null;
 }
 function Control({ documents, day, asked }: { documents: Document[]; day: string | null; asked: boolean }) {
   const box = useRef<HTMLElement>(null);
@@ -36,7 +36,6 @@ function Control({ documents, day, asked }: { documents: Document[]; day: string
     box.current?.querySelector<HTMLElement>('input[type=range]')?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [copied, setCopied] = useState(false);
   const dated = documents.flatMap((d) => (d.date ? [{ ...d, end: endOf(d.date) }] : []));
   if (!dated.length) return null;
   const now = day ?? TODAY;
@@ -44,7 +43,7 @@ function Control({ documents, day, asked }: { documents: Document[]; day: string
   const from = Math.min(n(dated[Math.floor(dated.length / 10)].end), n(now)) - 60;
   const to = n(TODAY);
   const share = (at: number) => Math.max(0, Math.min(1, (at - from) / (to - from)));
-  const move = (d: string) => (setCopied(false), setDay(d >= TODAY ? null : d));
+  const move = (d: string) => setDay(d >= TODAY ? null : d);
   const days = [...new Set(dated.map((d) => d.end))].filter((d) => d <= TODAY);
   const before = days.filter((d) => d < now).pop();
   const after = days.find((d) => d > now);
@@ -72,25 +71,9 @@ function Control({ documents, day, asked }: { documents: Document[]; day: string
         <button type="button" className="of-tool" onClick={() => move(before!)} disabled={!before} aria-label="Previous document date" data-testid="asof-before">
           <ChevronLeft size={15} aria-hidden />
         </button>
-        <input type="date" value={now} min="1900-01-01" max={TODAY} onChange={(e) => isDay(e.target.value) && move(e.target.value)} aria-label="Day" data-testid="asof-day" />
         <button type="button" className="of-tool" onClick={() => move(after ?? TODAY)} disabled={!day} aria-label="Next document date" data-testid="asof-after">
           <ChevronRight size={15} aria-hidden />
         </button>
-        {day && (
-          <button
-            type="button"
-            className="of-tool"
-            onClick={() =>
-              void navigator.clipboard?.writeText(addressOn(day)).then(
-                () => setCopied(true),
-                () => setCopied(false),
-              )
-            }
-            data-testid="asof-link"
-          >
-            <Link2 size={14} aria-hidden /> {copied ? 'Copied' : 'Copy link'}
-          </button>
-        )}
       </div>
       <p className="ch-soft" data-testid="asof-count">
         {out.length} of {plural(documents.length, 'document')} published by this date{undated ? `, and ${undated} ${undated === 1 ? 'has' : 'have'} no date` : ''}.{last ? ` Most recent: ${last.title}, ${dateWord(last.date)}.` : ''}

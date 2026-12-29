@@ -1,7 +1,6 @@
-// Any good and any country: who grows, makes, sells and buys it, what a country trades, and a study that asks what it would
+// Any good and any country: who grows, makes, sells and buys it, what a country trades, and what it would
 // take to make a good there.
 import type { Page } from 'playwright';
-import type { ContextRecord } from '../../src/lib/contexts';
 
 const say = (ok: unknown, words: string) => {
   if (!ok) throw new Error(words);
@@ -113,37 +112,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const text = await t(page, 'chain-panel').innerText();
     for (const w of ['Making pectin in Brazil', 'Current imports', 'Possible feedstocks in Brazil', 'Unknown', 'Evidence needed']) say(text.includes(w), `the page lacks “${w}”`);
     say(await page.locator('[data-testid=chain-line][data-mark=if]').count(), 'no sentence is marked as an assumption');
-    await t(page, 'start-here').click();
-    await t(page, 'start-study-form').waitFor();
-    const name = await t(page, 'study-name').inputValue();
-    const notes = await t(page, 'study-notes').inputValue();
-    say(name === 'Pectin in Brazil' && notes.includes('#/country/bra/make/pectin'), `the form holds “${name}” and “${notes}”`);
-    await t(page, 'study-name').fill(`${name} ${Math.random().toString(36).slice(2, 8)}`);
-    await t(page, 'start-study-form').locator('button[type=submit]').click();
-    await t(page, 'ask-name-field').fill('Ada Atlas');
-    await t(page, 'ask-name-save').click();
-    await page.waitForFunction(() => /^#\/p\/[^/]+$/.test(window.location.hash));
-    const project = decodeURIComponent(new URL(page.url()).hash.slice('#/p/'.length));
-    const state = (await (await page.request.get('/api/state', { headers: { 'X-OpenFerment-Project': project } })).json()) as { contexts: ContextRecord[] };
-    say(state.contexts.length === 1, `the study keeps ${state.contexts.length} records of its surroundings`);
-    const kept = ((await (await page.request.get('/api/projects')).json()) as { id: string; description?: string }[]).find((p) => p.id === project);
-    say(kept?.description?.includes('/country/bra/make/pectin'), 'the study kept no way back to its question');
-    await t(page, 'noted-page').first().click();
-    await at(page, '#/country/bra/make/pectin');
-    return 'a study starts with the question and the place, and its note leads back to the figures';
-  },
-  'goods-phone': async (page) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-    const button = (await t(page, 'open-goods').boundingBox())!;
-    say(button.height >= 38 && button.x + button.width <= 390, `the way to the goods is ${JSON.stringify(button)}`);
-    for (const where of ['/good', '/good/corn', '/country/ind', '/country/ind/make/citric-acid']) {
-      await open(page, where);
-      await page.waitForTimeout(300);
-      const wide = await page.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('[data-testid=chain-panel] *')].map((e) => e.getBoundingClientRect().right)].reduce((a, b) => Math.max(a, b), 0));
-      say(wide <= 391, `${where} reaches ${Math.round(wide)} px across`);
-    }
-    return 'the list, a good, a country and a question inside the width of a phone';
+    return 'a good and a country open what is traded, what could feed it, what is assumed and what is missing';
   },
   'nothing-by-that-name': async (page) => {
     for (const where of ['/good/unobtainium', '/country/zzz', '/country/bra/make/unobtainium']) {

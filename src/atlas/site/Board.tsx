@@ -93,7 +93,7 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
             Example model <span>{model.name}, from the BioSTEAM library. It represents no specific facility.</span>
           </h3>
           <p className="st-fit" data-testid="fit">
-            <b>{model.fit}</b> {model.why}
+            {model.fit}. {model.why}
           </p>
           {cells ? (
             <>

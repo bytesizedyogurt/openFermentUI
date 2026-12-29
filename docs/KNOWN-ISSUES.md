@@ -115,5 +115,4 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 - pureOS stores its chemical set under the key `program`. The name is hashed into run ids.
 - A reload loses a Postdoc question's second pinned item and its suggested inputs.
 - A flowsheet scale view has no link of its own.
-- With many studies on one spot, a phone can push one map marker off screen.
 - No offline test uses a published genome-scale model.

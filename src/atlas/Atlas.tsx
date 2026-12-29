@@ -1,6 +1,6 @@
 // The first screen: the map, the places on it, and what each one's documents say. It paints from what ships with the
-// application, so it waits for no service, no name and no project. A study saved from a place, the projects and a new
-// study come from the service, and each says so where it stands when the service is out of reach.
+// application, so it waits for no service, no name and no project. The projects at a place come from the service, and the
+// page says so when the service is out of reach.
 import { ArrowLeft, Clock, List, MapPin, Minus, Package, Play, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FrameBar } from '@/components/FrameBar';
@@ -23,13 +23,13 @@ import { Legend, useTrade } from './pages/Legend';
 import { ShowMenu, useShows } from './pages/ShowMenu';
 import { useChainView } from './pages/useChainView';
 import { askOf, useWorld } from './pages/useWorld';
-import { low, page as worldPage, pageOf, the } from './chain/world';
-import { hasChain, type Book } from './chain';
+import { page as worldPage, pageOf } from './chain/world';
+import { hasChain } from './chain';
 import { LAND } from './land';
 import { SiteList } from './pages/SiteList';
 import { Lanes } from './site/Lanes';
 import { across, back, BOARD, CARD, UNFOLDS, into, MAP, openedFrom, opensFrom, out, placeOf, to } from './site/ladder';
-import { AT, KM } from './site/level';
+import { REGION } from './site/level';
 import { modelOf } from './site/models';
 import { OpenOwn, type OwnModel } from './site/OpenOwn';
 import { ask } from './site/previews';
@@ -40,9 +40,7 @@ import { LEVEL, passage, usePair } from './site/passage';
 import { Tune } from './site/Tune';
 import { Layers } from './site/SiteStage';
 import { at, go, leftAt } from './pages/words';
-import { OpenExample } from './OpenExample';
-import { EDITION, FAMILIES, SITES, apart, dateWord, familyWord, find, pointOf, siteOf, type ReferenceSite } from './sites';
-import { StartStudy, type StudyPlace } from './StartStudy';
+import { SITES, apart, dateWord, familyWord, find, pointOf, siteOf, type ReferenceSite } from './sites';
 
 export type { AtlasProps, AtlasRoute, LinkedStudy, OwnPlace } from './pages/props';
 
@@ -86,18 +84,8 @@ function nearestTo(sites: ReferenceSite[], cam: MapCam): ReferenceSite {
   return sites.reduce((a, b) => (apart(b.position, here) < apart(a.position, here) ? b : a));
 }
 
-/** The study a country's page asks for: its question, and the way back to the figures alongside it. No figure is copied. */
-function studyOf(book: Book, ask: { country: string; make?: string }): StudyPlace {
-  const land = book.countries().get(ask.country)!;
-  const good = book.shelf.goods.find((g) => g.id === ask.make)!;
-  return {
-    name: land.name,
-    at: { longitude: book.site.position.longitude, latitude: book.site.position.latitude },
-    asks: { name: `${good.name} in ${the(land.name)}`, notes: `What would it take to make ${low(good.name)} in ${the(land.name)}? Public data: ${pageOf({ country: ask.country, make: ask.make })}` },
-  };
-}
 /** A plant whose chain is written opens on the ground its feedstock comes from. */
-const near300 = (id: string) => (hasChain(id) ? { km: KM[AT.supply] } : undefined);
+const near300 = (id: string) => (hasChain(id) ? { km: REGION } : undefined);
 /** Where a point is on the glass, from the centre the map gives. */
 function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: DOMRect, room: Room): boolean {
   const s = Math.sin((p.latitude * Math.PI) / 180);
@@ -108,14 +96,12 @@ function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: D
   return px > room.left && px < box.width - room.right && py > room.top && py < box.height - room.bottom;
 }
 
-export function Atlas({ route, project = null, studies = [], mine, onPlace }: AtlasProps) {
+export function Atlas({ route, project = null, studies = [], mine }: AtlasProps) {
   const projectsProblem = useStore((s) => s.projectsProblem);
   const [query, setQuery] = useState('');
   const [family, setFamily] = useState<ReferenceSite['family'] | null>(null);
   /** What the search found is on show, or that it found nothing. */
   const [finding, setFinding] = useState(false);
-  const [starting, setStarting] = useState<string | StudyPlace | null>(null);
-  const [example, setExample] = useState<string | null>(null);
   const [owning, setOwning] = useState<(OwnModel & { from: string }) | null>(null);
   const settled = useSettled(`${route.view} ${route.a ?? ''} ${route.b ?? ''} ${route.lanes ? 'lanes' : ''} ${route.figure ?? ''} ${JSON.stringify(route.deep ?? '')}`);
   const [offlineSeen, setOfflineSeen] = useState(false);
@@ -136,9 +122,6 @@ export function Atlas({ route, project = null, studies = [], mine, onPlace }: At
   }, []);
 
   const mapped = route.view === 'map' || route.view === 'site' || askOf(route) !== null || (route.view === 'compare' && !(siteOf(route.a) && siteOf(route.b) && route.a !== route.b));
-  const onStart = useCallback((at: string | StudyPlace) => setStarting(at), []);
-  const at_ = typeof starting === 'string' ? siteOf(starting) : null;
-  const started: StudyPlace | null = at_ ? { site: { id: at_.id, edition: EDITION }, name: at_.name, at: { latitude: at_.position.latitude, longitude: at_.position.longitude } } : (starting as StudyPlace | null);
   const page = mapped ? null : route.view === 'case' ? siteOf(route.a) : null;
   const lost = (route.view === 'case' || route.view === 'site' || route.view === 'compare') && route.a !== undefined && !siteOf(route.a) ? route.a : route.view === 'compare' && route.b && !siteOf(route.b) ? route.b : null;
   // A project names the tab itself, on its map too.
@@ -172,9 +155,9 @@ export function Atlas({ route, project = null, studies = [], mine, onPlace }: At
       {lost ? (
         <NoSite id={lost} />
       ) : mapped ? (
-        <Stage {...{ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, picker, keyed }} busy={starting !== null || example !== null || owning !== null} onOwn={setOwning} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
+        <Stage {...{ route, project, studies, mine, query, setQuery, family, setFamily, finding, picker, keyed }} busy={owning !== null} onOwn={setOwning} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
       ) : page ? (
-        <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} onStart={() => onStart(page.id)} onExample={() => setExample(page.name)} busy={starting !== null || example !== null} />
+        <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} />
       ) : route.lanes ? (
         <Lanes a={siteOf(route.a)!} b={siteOf(route.b)!} job={route.lanes.job} />
       ) : (
@@ -182,12 +165,6 @@ export function Atlas({ route, project = null, studies = [], mine, onPlace }: At
       )}
       {TUNES && <Tune />}
       {owning && <OpenOwn model={owning} from={owning.from} onClose={() => setOwning(null)} />}
-      {example && <OpenExample from={example} onClose={() => setExample(null)} />}
-      {started && (
-        <Asked>
-          <StartStudy place={started} onClose={() => setStarting(null)} />
-        </Asked>
-      )}
     </div>
   );
 }
@@ -195,25 +172,13 @@ export function Atlas({ route, project = null, studies = [], mine, onPlace }: At
 /** `/?tune` opens the tuning sheet for motion over whatever is looked at. */
 const TUNES = new URLSearchParams(window.location.search).has('tune');
 
-/** Whatever is opened over the page gives the keyboard back to where it was called from. */
-function Asked({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    const from = document.activeElement as HTMLElement | null;
-    return () => {
-      requestAnimationFrame(() => from?.isConnected && from.focus({ preventScroll: true }));
-    };
-  }, []);
-  return <>{children}</>;
-}
-
-interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pick<AtlasProps, 'mine' | 'onPlace'> {
+interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pick<AtlasProps, 'mine'> {
   project: NonNullable<AtlasProps['project']> | null;
   query: string;
   setQuery: (q: string) => void;
   family: ReferenceSite['family'] | null;
   setFamily: (f: ReferenceSite['family'] | null) => void;
   finding: boolean;
-  onStart: (at: string | StudyPlace) => void;
   onOwn: (model: OwnModel & { from: string }) => void;
   picker: React.MutableRefObject<((id: string) => void) | null>;
   keyed: React.MutableRefObject<boolean>;
@@ -222,7 +187,7 @@ interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pi
   onOfflineSeen: () => void;
 }
 
-function Stage({ route, project, studies, mine, onPlace, query, setQuery, family, setFamily, finding, onStart, onOwn, picker, keyed, busy, offline, onOfflineSeen }: StageProps) {
+function Stage({ route, project, studies, mine, query, setQuery, family, setFamily, finding, onOwn, picker, keyed, busy, offline, onOfflineSeen }: StageProps) {
   const map = useRef<AtlasMapHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -230,9 +195,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const beside = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
   const listButton = useRef<HTMLButtonElement>(null);
-  const narrow = useMedia('(max-width: 760px)');
   const tight = useMedia('(max-width: 1100px)');
-  const touch = useMedia('(pointer: coarse)');
 
   // In a project the address stays the project's, so the way back stays in the bar; a place chosen there is this page's.
   // The project's place is in hand from the start, or as soon as it has been read.
@@ -258,9 +221,6 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
 
   const [open, setOpen] = useState<string | null>(null);
   const [listed, setListed] = useState(false);
-  /** On a phone the panel folds to its head while the map shows where things come from and go. */
-  const [folds, setFolds] = useState<string | null>(null);
-  const folded = narrow && folds !== null && folds === (chosen ?? (route.view === 'good' || route.view === 'country' ? `${route.a}/${route.b}` : null));
   const [looking, setLooking] = useState<string | null>(null);
   const [hint, setHint] = useState(() => !hinted());
   const [cam, setCam] = useState<MapCam | null>(left?.cam ?? null);
@@ -275,7 +235,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const [room, setRoom] = useState<Room>({ top: 64, right: EDGE, bottom: 64, left: EDGE });
 
   // A good or a country has the map and its panel to itself.
-  const world = useWorld(map, route, folded);
+  const world = useWorld(map, route);
   const asking = project ? null : world.ask;
 
   const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
@@ -292,7 +252,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
   const [carded, setCarded] = useState<string | null>(null);
   const touring = useTour((s) => s.site);
   const inHand = project || comparing ? null : siteOf(chosen ?? touring ?? carded);
-  const chain = useChainView({ map, site: inHand, viewing, covered: !!under, folded, hears });
+  const chain = useChainView({ map, site: inHand, viewing, covered: !!under, hears });
   const layers = useMemo(() => (asking ? world.layers : chain.layers?.filter((l) => (l.as === 'areas' ? shows.grows : l.as === 'bands' || l.as === 'rounds' ? shows.goes : true))), [asking, world.layers, chain.layers, shows]);
   const coloured = !!layers?.some((l) => l.as === 'areas');
   const day = useDay((s) => s.day);
@@ -323,13 +283,13 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       const of = (r: React.RefObject<HTMLElement>) => r.current?.getBoundingClientRect() ?? null;
       const [t, f, b, l] = [of(top), of(foot), of(beside), of(list)];
       // A second plant is chosen in a strip along the foot, which leaves the map the window's whole width.
-      const strip = !narrow && !!comparing && !!b;
+      const strip = !!comparing && !!b;
       if (strip) stage.current!.style.setProperty('--strip', `${Math.round(b!.height)}px`);
       const next: Room = {
-        top: Math.round(Math.max(t?.bottom ?? s.top, narrow && (b ?? l) && f ? f.bottom : s.top) - s.top + EDGE),
-        bottom: Math.round(s.bottom - (narrow && (b ?? l) ? Math.min(b?.top ?? s.bottom, l?.top ?? s.bottom) : strip ? b!.top - (f?.height ?? 0) - 12 : (f?.top ?? s.bottom)) + EDGE),
-        right: Math.round(!narrow && b && !strip ? s.right - b.left + EDGE : EDGE),
-        left: Math.round(!narrow && l ? l.right - s.left + EDGE : EDGE),
+        top: Math.round((t?.bottom ?? s.top) - s.top + EDGE),
+        bottom: Math.round(s.bottom - (strip ? b!.top - (f?.height ?? 0) - 12 : (f?.top ?? s.bottom)) + EDGE),
+        right: Math.round(b && !strip ? s.right - b.left + EDGE : EDGE),
+        left: Math.round(l ? l.right - s.left + EDGE : EDGE),
       };
       setClear((c) => ((n) => (c.left === n.left && c.right === n.right && c.of === n.of ? c : n))({ left: Math.round((f?.right ?? s.left) - s.left), right: next.right, of: Math.round(s.width) }));
       setRoom((r) => ((Object.keys(next) as (keyof Room)[]).every((k) => Math.abs(r[k] - next[k]) < 2) ? r : next));
@@ -338,7 +298,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     const eyes = new ResizeObserver(measure);
     for (const r of [stage, top, foot, beside, list]) if (r.current) eyes.observe(r.current);
     return () => eyes.disconnect();
-  }, [chosen, listed, narrow, comparing, folded, !!asking, world.book]);
+  }, [chosen, listed, comparing, !!asking, world.book]);
 
   // Choosing a place frames it. What a person chose it from is given back as it closes, while the map still is where the
   // choice put it; a map somebody has moved since stays where they left it.
@@ -374,11 +334,6 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
     }
     stay.current = false;
   }, [chosen, choosing]);
-
-  // It is folded for that one look. The plant chosen again has its panel whole.
-  useEffect(() => {
-    if (!chosen) setFolds(null);
-  }, [chosen, world.key]);
 
   // The address of the tour starts it on the map, and gives way to the address of each stop.
   const toured = useTour((s) => s.site);
@@ -532,13 +487,13 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         {family && ` in ${familyWord(family).toLowerCase()}`}.
       </p>
       <button type="button" className="btn at-act mt-2.5" onClick={everything}>
-        Show all {SITES.length} plants
+        Clear the search
       </button>
     </div>
   );
 
   return (
-    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-sheet={narrow && (chosen || listed || asking) ? '' : undefined} data-choosing={comparing && !narrow ? '' : undefined} data-deep={under ? '' : undefined}>
+    <div ref={stage} className="at-stage relative flex-1 min-h-0 overflow-hidden" data-choosing={comparing ? '' : undefined} data-deep={under ? '' : undefined}>
       <AtlasMap
         points={points}
         regions={project?.regions}
@@ -580,38 +535,28 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         }}
       />
 
-      <div ref={top} className="at-top" role="group" aria-label="Filter plants">
-        <button ref={listButton} type="button" className="of-float of-tool at-listed" aria-expanded={listed} onClick={() => setListed(!listed)} data-testid="open-list">
-          <List size={16} aria-hidden /> List
-        </button>
+      <div ref={top} className="at-top" role="group" aria-label="Map contents">
+        {!asking && (
+          <button ref={listButton} type="button" className="of-float of-tool at-listed" aria-expanded={listed} onClick={() => setListed(!listed)} data-testid="open-list">
+            <List size={16} aria-hidden /> List
+            {filtered && (
+              <span className="font-normal" role="status" data-testid="filter-count">
+                {shown.length} of {SITES.length}
+              </span>
+            )}
+          </button>
+        )}
         {!project && !comparing && (
-          <a className="of-float of-tool at-listed" href={worldPage.goods} aria-current={route.view === 'good' && !route.a ? 'page' : undefined} title="Production and trade data by product" data-testid="open-goods">
+          <a className="of-float of-tool at-listed" href={worldPage.goods} aria-current={route.view === 'good' && !route.a ? 'page' : undefined} title="Production and trade data by good" data-testid="open-goods">
             <Package size={16} aria-hidden /> Goods
           </a>
         )}
-        {!asking && <div className="of-float at-filters">
-          {FAMILIES.map((f) => (
-            <button key={f.id} type="button" className="of-tool" aria-pressed={family === f.id} title={f.says} onClick={() => setFamily(family === f.id ? null : f.id)} data-testid="family-filter" data-family={f.id}>
-              {f.label}
-            </button>
-          ))}
-          {filtered && (
-            <span className="flex items-center gap-1 pl-1.5 text-[13.5px]" data-testid="filter-count">
-              <span role="status">
-                {shown.length} of {SITES.length}
-              </span>
-              <button type="button" className="of-tool" onClick={everything} data-testid="filter-off">
-                Clear filter
-              </button>
-            </span>
-          )}
-        </div>}
         {!project && !asking && <ShowMenu />}
       </div>
 
       {filtered && shown.length === 0 && !listed && !finding && <div className="at-nothing of-float">{nothing}</div>}
 
-      {listed && <SiteList box={list} sites={shown} all={SITES.length} chosen={chosen} onPick={pick} onClose={closeList} onAll={filtered ? everything : undefined} empty={nothing} />}
+      {listed && !asking && <SiteList box={list} sites={shown} all={SITES.length} chosen={chosen} family={family} onFamily={setFamily} onPick={pick} onClose={closeList} onClear={filtered ? everything : undefined} empty={nothing} />}
 
       <div ref={foot} className="at-foot">
         <div className="of-float flex" role="group" aria-label="Map controls">
@@ -622,17 +567,12 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
             <Plus size={17} aria-hidden />
           </button>
           <button type="button" className="of-tool" onClick={() => map.current?.showAll()} data-testid="show-all">
-            Show all
+            Fit all plants
           </button>
         </div>
         {day && !project && (
           <button type="button" className="of-float of-tool at-day" onClick={() => setDay(null)} aria-label={`As of ${dateWord(day)}. Back to today`} data-testid="map-day">
             <Clock size={15} aria-hidden /> As of {dateWord(day)} <X size={14} aria-hidden />
-          </button>
-        )}
-        {onPlace && !comparing && (
-          <button type="button" className="of-float of-tool" onClick={onPlace} title="Choose a map location for your own study" data-testid="place-a-study">
-            <MapPin size={16} aria-hidden /> Place a study
           </button>
         )}
         {!project && !comparing && !asking && !chosen && !toured && low && cam && box && onGlass(near.position, cam, box, room) && (
@@ -667,7 +607,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         !toured &&
         !listed && (
           <p className="at-hint of-float" data-testid="map-hint">
-            Select a plant to see where its feedstock comes from and where its products go. {touch ? 'Pinch to zoom.' : 'Scroll or pinch to zoom.'}
+            Select a plant to see where its feedstock comes from and where its products go. Scroll or pinch to zoom.
           </p>
         )
       )}
@@ -690,9 +630,6 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           view={viewing.view}
           tab={viewing.tab}
           figure={viewing.figure}
-          folded={folded}
-          narrow={narrow}
-          onFold={(f) => setFolds(f ? site.id : null)}
           onView={(view) => (viewing.figure ? into : across)(to.view(site.id, view))}
           onTab={(tab) => across(to.view(site.id, viewing.view, { tab }))}
           onOpen={(figure) => into(to.view(site.id, viewing.view, { tab: viewing.tab, figure }))}
@@ -700,34 +637,21 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           onClose={letGo}
         />
       ) : site ? (
-        <SitePanel key={site.id} narrow={narrow} box={beside} site={site} book={chain.book} onView={(view) => into(to.view(site.id, view))} folded={folded} onUnfold={() => setFolds(null)} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onStart={() => onStart(site.id)} onProcess={() => enters(site.id, 'site')} onTour={() => {
-          playsTour(site.id);
-          go(at.map);
-        }} />
+        <SitePanel key={site.id} box={beside} site={site} book={chain.book} onView={(view) => into(to.view(site.id, view))} studies={studies.filter((s) => s.site === site.id)} open={open} onOpen={setOpen} onClose={letGo} onProcess={() => enters(site.id, 'site')} />
       ) : asking && world.book ? (
         <ChainPanel
           key={world.key}
           box={beside}
           name={world.book.site.name}
-          back={{ label: 'Back', go: () => back(at.map) }}
+          back={'goods' in asking ? undefined : { label: 'Back', go: () => back(at.map) }}
           book={world.book}
           view="industry"
           figure={route.figure}
-          folded={folded}
-          narrow={narrow && !('goods' in asking)}
-          onFold={(f) => setFolds(f ? `${route.a}/${route.b}` : null)}
           onView={() => back(pageOf(asking))}
           onTab={() => undefined}
           onOpen={(figure) => into(pageOf(asking, figure))}
           onBack={() => back(pageOf(asking))}
           onClose={letGo}
-          foot={
-            'country' in asking && asking.make ? (
-              <button type="button" className="btn of-lime at-act w-full" onClick={() => onStart(studyOf(world.book as Book, asking))} data-testid="start-here">
-                Start a study with this question
-              </button>
-            ) : undefined
-          }
         />
       ) : asking && world.book === false ? (
         <Panel box={beside} label="Not found" over="openFerment" title="No match on this map" onClose={letGo} closes="Close" testid="world-lost">
@@ -738,8 +662,8 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       ) : own && project ? (
         <OwnPanel box={beside} point={own} project={project} onClose={letGo} />
       ) : null}
-      {!project && !comparing && !narrow && !(route.view === 'site' && !site && !under) && (
-        <Rail map={map} site={near} hears={hears} onBoard={(id) => enters(id, id === chosen ? 'site' : 'map')} onWorld={wholeWorld} onView={site && chain.book ? (view) => (viewing ? across : into)(to.view(site.id, view)) : undefined} style={under ? { left: rail, right: rail } : { left: Math.max(clear.left + 16, clear.of / 2 - 235), right: Math.max(clear.right + 4, clear.of / 2 - 235) }} />
+      {!project && !comparing && (under || site) && (
+        <Rail map={map} site={under ?? site!} onBoard={(id) => enters(id, id === chosen ? 'site' : 'map')} style={under ? { left: rail, right: rail } : { left: Math.max(clear.left + 16, clear.of / 2 - 235), right: Math.max(clear.right + 4, clear.of / 2 - 235) }} />
       )}
       {!project && !comparing && <Tour map={map} />}
       {!project && !comparing && (
