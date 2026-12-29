@@ -125,14 +125,14 @@ function BasisAssumptions({ inputs, labels }: { inputs: BasisInput[]; labels: Re
   if (named.length === 0) return null;
   return (
     <p className="text-caption text-ink-soft mt-2" data-testid="run-basis-assumptions">
-      The run shown rests on{' '}
+      This run uses{' '}
       {named.map((i, n) => (
         <span key={i.name}>
           {n > 0 && (n === named.length - 1 ? ' and ' : ', ')}
-          {labels[i.name] ?? i.name} as an assumption by {i.source.by ?? 'nobody named'}
+          {labels[i.name] ?? i.name} (assumed by {i.source.by ?? 'name not recorded'})
         </span>
       ))}
-      , as its basis names them.
+      .
     </p>
   );
 }
@@ -146,7 +146,7 @@ function BasisReadings({ inputs, labels }: { inputs: BasisInput[]; labels: Recor
   if (read.length === 0) return null;
   return (
     <p className="text-caption text-ink-soft mt-1" data-testid="run-basis-readings">
-      The run shown sets{' '}
+      This run uses bench measurements:{' '}
       {read.map((i, n) => (
         <span key={i.name} data-key={i.name}>
           {n > 0 && (n === read.length - 1 ? ' and ' : ', ')}
@@ -154,7 +154,7 @@ function BasisReadings({ inputs, labels }: { inputs: BasisInput[]; labels: Recor
           <ReadingOrigin origin={{ ref: i.source.id, by: i.source.by, at: /^measured on (\S+?)(?:: |$)/.exec(i.source.note ?? '')?.[1] ?? null }} by />
         </span>
       ))}
-      , as its basis names them.
+      .
     </p>
   );
 }
@@ -209,10 +209,10 @@ function FermosFitSlot({
     if (Object.keys(feeds).length > 0) onChoose(feeds);
     setArrived(
       !found
-        ? `${sent} was sent from fermOS, but it is not a kinetic fit or forecast on file here.`
+        ? `${sent} is not a saved kinetic fit or forecast in this project.`
         : Object.keys(feeds).length > 0
-          ? `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent}, sent from fermOS, now feeds ${Object.keys(feeds).join(', ')}.`
-          : `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent} was sent from fermOS, but nothing here uses it: ${found.refused ?? found.feeds.map((f) => `${f.key}: ${f.refused}`).join('; ')}`,
+          ? `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent}now supplies ${Object.keys(feeds).join(', ')}.`
+          : `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent} can’t be used in this scenario: ${found.refused ?? found.feeds.map((f) => `${f.key}: ${f.refused}`).join('; ')}`,
     );
     navigate(route.path, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,42 +224,38 @@ function FermosFitSlot({
     <div className="mt-4 border-t border-line/60 pt-3" data-testid="fermos-fit-slot">
       <h3 className="font-medium text-body">Use a fermOS fit</h3>
       <p className="text-caption text-ink-soft mb-2">
-        A fit of a deposited run can give the fermenter its titre, its yield on sugar and its batch time. The service computes each
-        from the fit&rsquo;s forecast, drawn again to the hour its median sugar runs out (found between the forecast&rsquo;s points, so
-        the length it was asked to run does not move them): titre from the final product, yield from product made over sugar used,
-        and productivity as that titre over that hour. A simulation fermOS keeps gives its own end state instead, computed and never
-        measured: titre at harvest, the yield it achieved, and its harvest hour as the batch time. A productivity feeds the fermenter
-        only beside titre from the same fit or simulation, since the batch time is the titre over the productivity. The run then names
-        the fit or simulation as the source of each input it feeds; a value a person types in the panel, or a reading deposited at the
-        bench that a person chooses there, wins over it for that input.
+        A fermOS fit can supply the fermenter&rsquo;s titre, yield on sugar and productivity. They are calculated at
+        the time the forecast&rsquo;s median sugar concentration reaches zero. A simulation supplies its values at
+        harvest. Productivity is titre divided by batch time, so it can be used only with titre from the same fit or
+        simulation. Values you enter in the panel, and bench measurements you select, replace these values.
       </p>
       {arrived && (
         <p className="text-caption mb-2" data-testid="fermos-fit-arrived">
           {arrived}
         </p>
       )}
-      {problem && <p className="text-caption text-signal-warn">The fits fermOS keeps could not be read: {problem}</p>}
+      {problem && <p className="text-caption text-signal-warn">Fits could not be loaded: {problem}</p>}
       {!problem && fits === null && <p className="text-caption text-ink-soft">Loading fermOS fits…</p>}
       {fits !== null && fits.length === 0 && (
         <p className="text-caption" data-testid="fermos-fit-none">
-          No fermOS fit is on file yet. One is made from a run: deposit its readings in{' '}
+          No fermOS fits yet. Record a bench run in{' '}
           <a className="text-accent hover:underline" href={href('/runbooks/depositions')}>
             Runbooks → Depositions
           </a>{' '}
-          (the time of each sample, biomass at four or more times, product and sugar at the same times), then fit it in{' '}
+          with biomass at four or more times and product and sugar at the same times. Then fit it in{' '}
           <a className="text-accent hover:underline" href={href('/fermos')}>
             fermOS
           </a>
-          . A forecast on{' '}
+          . To get a batch time, run a forecast in{' '}
           <a className="text-accent hover:underline" href={href('/fermos/forecast')}>
             fermOS → Forecast
           </a>{' '}
-          run until the sugar is spent gives the batch time as well.
+          until the sugar runs out.
         </p>
       )}
       {missing.length > 0 && (
         <p className="text-caption text-signal-warn">
-          The fit this scenario uses, {missing.join(', ')}, is not on file here any more.{' '}
+          The fit this scenario uses, {missing.join(', ')}, was not found.{' '}
           <button className="underline hover:text-accent" onClick={() => onStop(missing)}>
             Stop using it
           </button>
@@ -284,7 +280,7 @@ function FermosFitSlot({
                   </a>
                   <ProvenanceBadge p={f.provenance} />
                   <span className="text-caption text-ink-soft">
-                    {f.tool === 'fermos.simulation' ? 'computed, not measured' : `run ${f.depositionId ?? 'not named'}`}
+                    {f.tool === 'fermos.simulation' ? 'simulated' : `run ${f.depositionId ?? 'not named'}`}
                     {f.productSeries && <> · product: {f.productSeries}</>}
                     {f.substrateSeries && <> · sugar: {f.substrateSeries}</>}
                   </span>
@@ -321,11 +317,10 @@ function FermosFitSlot({
                 <div className="mt-2">
                   {inUse ? (
                     <span className="text-caption">
-                      {used.length > 0 ? `In use for ${used.join(', ')}.` : 'In use for no input: a person’s value wins wherever it was chosen.'}{' '}
+                      {used.length > 0 ? `In use for ${used.join(', ')}.` : 'Not in use: entered values replace all of its inputs.'}{' '}
                       {beaten.length > 0 && (
                         <span data-testid="fermos-fit-overridden">
-                          Chosen for {beaten.map((k) => `${k}, where ${overridden[k]} wins`).join('; ')}: the run does not use the fit
-                          there.{' '}
+                          Replaced for {beaten.map((k) => `${k} by ${overridden[k]}`).join('; ')}.{' '}
                         </span>
                       )}
                       <button className="underline hover:text-accent" onClick={() => onStop([f.artifactId])} data-testid="fermos-fit-stop">
@@ -334,7 +329,7 @@ function FermosFitSlot({
                     </span>
                   ) : (
                     <Button onClick={() => onChoose(feeds)} disabled={Object.keys(feeds).length === 0} data-testid="fermos-fit-use">
-                      Use this fit for {Object.keys(feeds).join(', ') || 'nothing it can feed'}
+                      Use this fit for {Object.keys(feeds).join(', ') || 'no available inputs'}
                     </Button>
                   )}
                 </div>
@@ -349,9 +344,9 @@ function FermosFitSlot({
 
 /** How a ceiling-check row's flag reads in its chip. */
 const CEILING_FLAG_WORDS: Record<CeilingRow['flag'], string> = {
-  above: 'Above the ceiling: check the basis',
-  within: 'At or under the ceiling',
-  'no-yield': 'No yield to read yet',
+  above: 'Above the maximum yield: check the source and basis',
+  within: 'At or below the maximum yield',
+  'no-yield': 'No yield available',
 };
 
 /** A g g⁻¹ or mol mol⁻¹ value, or a dash where there is none. */
@@ -377,13 +372,13 @@ function CeilingYieldSource({ check }: { check: CeilingCheck }) {
         data-binding="measurement"
         data-ref={src?.id ?? ''}
       >
-        measured · deposited by {src?.by ?? 'nobody named'} · reading {src?.id}
+        measured · recorded by {src?.by ?? 'name not recorded'} · measurement {src?.id}
       </a>
     );
   if (check.yieldBinding === 'assumption')
     return (
       <span className="chip" data-testid="ceiling-yield-source" data-binding="assumption">
-        assumption by {src?.by ?? 'a named person'}
+        assumption by {src?.by ?? 'name not recorded'}
       </span>
     );
   if (check.yieldBinding === 'artifact' && src?.id)
@@ -394,7 +389,7 @@ function CeilingYieldSource({ check }: { check: CeilingCheck }) {
     );
   return (
     <span className="chip" data-testid="ceiling-yield-source" data-binding={check.yieldBinding}>
-      waiting
+      no value
     </span>
   );
 }
@@ -410,15 +405,14 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
   if (!check && !problem) return null;
   return (
     <Card className={cx('p-4', check?.flagged && 'border-signal-warn/50')} data-testid="ceiling-check" data-flagged={check?.flagged ? 'true' : 'false'}>
-      <h2 className="font-serif text-section-title font-semibold mb-1">Ceiling check</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Maximum yield check</h2>
       <p className="text-caption text-ink-soft mb-2">
-        The fermenter&rsquo;s yield beside the most a published reaction network of its organism can make from its sugar, as geneOS
-        computed and kept it. A flag, never a bound: a yield above a ceiling is marked for a reviewer to check its basis, and the run
-        keeps the yield as bound.
+        Compares the fermenter yield with the maximum from geneOS for the same organism and sugar. A yield above the
+        maximum is flagged for review. The run still uses it.
       </p>
       {problem && (
         <p className="text-caption text-signal-warn" data-testid="ceiling-problem">
-          The ceiling check could not be read: {problem}
+          The maximum yield check could not be loaded: {problem}
         </p>
       )}
       {check && (
@@ -426,7 +420,7 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
           <div className="text-body" data-testid="ceiling-yield">
             <span className="font-medium">The scenario&rsquo;s yield: </span>
             {check.yieldValue == null ? (
-              <span className="text-ink-soft">none yet</span>
+              <span className="text-ink-soft">not set</span>
             ) : (
               <>
                 <span className="font-num">{fmt(check.yieldValue, 4)}</span>
@@ -472,12 +466,12 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
                     <th className="py-1 pr-2 font-medium" />
                     <th className="py-1 pr-2 font-medium">g {r.product} per g {r.substrate}</th>
                     <th className="py-1 pr-2 font-medium">mol per mol</th>
-                    <th className="py-1 font-medium">Its basis</th>
+                    <th className="py-1 font-medium">Basis</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-t border-line/60 align-top" data-testid="ceiling-ceiling">
-                    <td className="py-1.5 pr-2">Ceiling, {r.modelId} on {r.substrate}</td>
+                    <td className="py-1.5 pr-2">Maximum yield, {r.modelId} on {r.substrate}</td>
                     <td className="py-1.5 pr-2 font-num" data-testid="ceiling-value">
                       {fmt(r.ceilingGPerG, 4)}
                     </td>
@@ -486,8 +480,8 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
                       <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/biorepo/artifacts/${r.artifactId}`)} data-testid="ceiling-artifact">
                         {r.artifactId}
                       </a>{' '}
-                      <ProvenanceBadge p={r.provenance} /> {r.modelBasis}, kept {stamp(r.createdAt)}
-                      {r.older > 0 && `; the newest of ${r.older + 1} on file`}
+                      <ProvenanceBadge p={r.provenance} /> {r.modelBasis}, saved {stamp(r.createdAt)}
+                      {r.older > 0 && `; newest of ${r.older + 1} saved results`}
                     </td>
                   </tr>
                   <tr className="border-t border-line/60 align-top" data-testid="ceiling-scenario">
@@ -502,7 +496,7 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
                       )}
                     </td>
                     <td className="py-1.5 pr-2 font-num">{ceilingNum(r.yieldMolPerMol)}</td>
-                    <td className="py-1.5 text-caption">{check.yieldWords}, at the ceiling&rsquo;s conventions</td>
+                    <td className="py-1.5 text-caption">{check.yieldWords}, using the same conventions</td>
                   </tr>
                 </tbody>
               </table>
@@ -513,9 +507,9 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
                 <ul className="text-caption mt-1 space-y-0.5">
                   {r.recordsAbove.map((id) => (
                     <li key={id} data-testid="ceiling-record-above">
-                      <span className="font-num">{id}</span> is above this ceiling.{' '}
+                      <span className="font-num">{id}</span> is above this maximum.{' '}
                       <a className="text-accent hover:underline" href={href(`/guild?record=${id}`)}>
-                        Ask a reviewer to check its basis
+                        Request a review of its basis
                       </a>
                       .
                     </li>
@@ -525,7 +519,7 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
               <p className="text-caption text-ink-soft mt-1">{r.matchWords}.</p>
               {r.conventions.length > 0 && (
                 <details className="mt-1">
-                  <summary className="text-caption text-ink-soft cursor-pointer hover:text-accent">The conventions the ceiling&rsquo;s basis names</summary>
+                  <summary className="text-caption text-ink-soft cursor-pointer hover:text-accent">Conventions used for the maximum yield</summary>
                   <ul className="text-caption text-ink-soft mt-1">
                     {r.conventions.map((c) => (
                       <li key={c}>{c}</li>
@@ -537,8 +531,8 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
           ))}
           {check.otherSugars.length > 0 && (
             <p className="text-caption text-ink-soft">
-              Ceilings of {check.models.join(', ')} on {check.otherSugars.join(', ')} are on file too; this scenario&rsquo;s sugar is{' '}
-              {check.substrate}, so they are left aside.
+              Results for {check.models.join(', ')} on {check.otherSugars.join(', ')} are not shown because this scenario uses{' '}
+              {check.substrate}.
             </p>
           )}
           <ul className="text-caption text-ink-soft space-y-0.5">
@@ -557,7 +551,7 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
 function StatusLine({ status, problem, running, elapsed }: { status: SimulatorStatus | null; problem: string | null; running: boolean; elapsed: number }) {
   return (
     <span className="text-caption text-ink-soft" data-testid="run-status" data-status={status?.status ?? 'unknown'}>
-      {status ? SIMULATOR_SAYS[status.status] : problem ? `The simulator's status could not be read: ${problem}` : "Asking the service for the simulator's status."}
+      {status ? SIMULATOR_SAYS[status.status] : problem ? `Simulator status could not be loaded: ${problem}` : "Checking simulator status…"}
       {status?.error && ` ${status.error}`}
       {running && (
         <>
@@ -765,7 +759,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
       Object.fromEntries(
         overrides
           .filter((o) => typeof o.value === 'number')
-          .map((o) => [o.key, o.origin === 'measurement' ? `the reading ${o.by} deposited` : `${o.by}’s value`]),
+          .map((o) => [o.key, o.origin === 'measurement' ? `the measurement from ${o.by}` : `${o.by}’s value`]),
       ) as Record<string, string>,
     [overrides],
   );
@@ -774,7 +768,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   // scope's changes names no input, and a panel that failed leaves the service to refuse them.
   const financeWaits =
     !!parts && panel === null && panelProblem === null && overrides.some((o) => !(info?.inputs ?? []).some((i) => i.key === o.key));
-  const priceBasis = bound?.priceBasis || flowsheet?.priceBasis || 'on the basis its flowsheet states';
+  const priceBasis = bound?.priceBasis || flowsheet?.priceBasis || 'price basis not available';
   const labels = inputLabels(bound?.inputs ?? null, flowsheet);
   const unitLabels = inputLabels(bound?.inputs ?? null, flowsheet, true);
 
@@ -851,28 +845,28 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
           Flowsheet: <span className="text-ink">{flowsheet ? flowsheet.title : flowsheetId}</span>
           {flowsheet && <>, from {flowsheet.source}</>}
         </span>
-        <span>· made in this project{scenario.createdAt ? ` ${stamp(scenario.createdAt)}` : ''}</span>
-        {view ? <ProvenanceBadge p={view.provenance} /> : <span className="chip">not run yet</span>}
+        <span>{scenario.createdAt ? ` · created ${stamp(scenario.createdAt)}` : ''}</span>
+        {view ? <ProvenanceBadge p={view.provenance} /> : <span className="chip">no runs</span>}
       </div>
       {parts && (
         <p className="mb-4 text-caption text-ink-soft" data-testid="scenario-parts" data-vessel={parts.vessel} data-train-run={parts.trainRun}>
-          Built from a vessel and a train: the fermenter is vessel design{' '}
+          The fermenter uses vessel design{' '}
           <a className="font-num text-accent hover:underline" href={href(vesselDesignPath(parts.vessel))} data-testid="scenario-vessel-link">
             {parts.vessel}
           </a>
-          , rebuilt as BioSTEAM&rsquo;s same class with every design parameter as the design holds it; the train is train run{' '}
+          . Downstream units come from train run{' '}
           <a className="font-num text-accent hover:underline" href={href(trainRunPath(parts.trainRun))} data-testid="scenario-train-link">
             {parts.trainRun}
           </a>
-          , its units with the values that run held, on the fermenter&rsquo;s beer (the train&rsquo;s own inlet is not an input).
+          . The fermenter output replaces the train&rsquo;s original inlet.
         </p>
       )}
 
       {(shelfProblem || (shelf && !flowsheet)) && (
         <div className="mb-4">
-          {shelfProblem && <Callout kind="warn">The shelf could not be read: {shelfProblem}</Callout>}
+          {shelfProblem && <Callout kind="warn">Flowsheets could not be loaded: {shelfProblem}</Callout>}
           {shelf && !flowsheet && (
-            <Callout kind="warn">The service&rsquo;s shelf holds no flowsheet {flowsheetId}, so this scenario cannot run on it.</Callout>
+            <Callout kind="warn">Flowsheet {flowsheetId} is not available, so this scenario can&rsquo;t run.</Callout>
           )}
         </div>
       )}
@@ -880,24 +874,22 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
       <div className="space-y-4">
         {!view && !runId && served !== undefined && (
           <Card className="p-4" data-testid="scenario-not-run">
-            <h2 className="font-serif text-section-title font-semibold mb-1">This scenario has not run yet</h2>
+            <h2 className="font-serif text-section-title font-semibold mb-1">No runs yet</h2>
             <p className="text-body text-ink-soft">
-              {`Made in this project${scenario.createdAt ? ` on ${stamp(scenario.createdAt)}` : ''}. `}
-              The service holds no run of it. It holds no input value of its own: a run binds its process inputs to
-              records and takes every other input from a named person&rsquo;s assumption or a reading deposited at the bench that a person
-              chose for it. Give every input that waits a source, then run it.
+              {`Created${scenario.createdAt ? ` on ${stamp(scenario.createdAt)}` : ' in this project'}. `}
+              Set all inputs that have no value, then select Run the scenario.
             </p>
           </Card>
         )}
 
         <Card className="p-4">
           <div className="flex flex-wrap items-end justify-between gap-3 mb-2">
-            <h2 className="font-serif text-section-title font-semibold">Inputs, and where each came from</h2>
+            <h2 className="font-serif text-section-title font-semibold">Inputs and sources</h2>
             {bound && bound.hosts.length > 0 && (
               <label className="text-caption text-ink-soft">
                 <span className="block mb-0.5">Host</span>
                 <select className="input" aria-label="Host" value={host ?? ''} onChange={(e) => setHost(e.target.value || null)}>
-                  <option value="">Every organism the binding reads</option>
+                  <option value="">All organisms</option>
                   {bound.hosts.map((h) => (
                     <option key={h} value={h}>
                       {h}
@@ -909,18 +901,18 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
           </div>
           {flowsheet && <p className="text-caption text-ink-soft mb-2">{flowsheet.description}</p>}
           <p className="text-caption text-ink-soft mb-3">
-            Records of an input&rsquo;s field pass the same gate statistics pass. Three or more give their median and range, sampled
-            triangular; two a pair, sampled uniform; one is held fixed. Every other input is a named person&rsquo;s assumption, a reading
-            deposited at the bench that a person chose for it on its row, or a convention the run states.
+            Inputs from records: with three or more records, values are sampled from a triangular distribution using
+            the median and range. With two, values are sampled uniformly between them. A single record is a fixed
+            value. Other inputs are assumptions, bench measurements or conventions.
           </p>
           {bindProblem && (
             <Callout kind="warn">
-              <span data-testid="bind-problem">The service could not bind this scenario&rsquo;s inputs: {bindProblem}</span>
+              <span data-testid="bind-problem">Input sources could not be loaded: {bindProblem}</span>
             </Callout>
           )}
           {panelProblem && (
             <Callout kind="warn">
-              <span data-testid="panel-problem">The service could not serve this scenario&rsquo;s parameters: {panelProblem}</span>
+              <span data-testid="panel-problem">Parameters could not be loaded: {panelProblem}</span>
             </Callout>
           )}
           {panel ? (
@@ -939,17 +931,16 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
                   {Object.entries(chosenFits).map(([key, id]) =>
                     key in overridden ? (
                       <span key={key} className="mr-3" data-testid="fit-line" data-key={key} data-overridden="true">
-                        {labels[key] ?? key}: {overridden[key]} replaces the fermOS {fitWord(key)} <span className="font-num">{id}</span>, and the run
-                        does not use the {fitWord(key)} here:{' '}
+                        {labels[key] ?? key}: {overridden[key]} replaces the fermOS {fitWord(key)} <span className="font-num">{id}</span>.{' '}
                         <button className="underline hover:text-accent min-h-[44px]" onClick={() => clearFit(scenario.id, key)} data-testid="fit-stop-input" data-key={key}>
-                          stop using it here
+                          Remove {fitWord(key)}
                         </button>
                       </span>
                     ) : (
                       <span key={key} className="mr-3" data-testid="fit-line" data-key={key} data-overridden="false">
                         {labels[key] ?? key} from the fermOS {fitWord(key)} <span className="font-num">{id}</span>:{' '}
                         <button className="underline hover:text-accent min-h-[44px]" onClick={() => clearFit(scenario.id, key)} data-testid="fit-stop-input" data-key={key}>
-                          stop using it here
+                          Remove {fitWord(key)}
                         </button>
                       </span>
                     ),
@@ -963,10 +954,10 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
               <table className="w-full text-body mt-2" data-testid="shelf-inputs">
                 <thead>
                   <tr className="text-caption text-ink-soft text-left">
-                    <th className="py-1 pr-2 font-medium">Input the flowsheet takes</th>
+                    <th className="py-1 pr-2 font-medium">Input</th>
                     <th className="py-1 pr-2 font-medium">Dimension</th>
                     <th className="py-1 pr-2 font-medium">Unit</th>
-                    <th className="py-1 font-medium">Where it comes from</th>
+                    <th className="py-1 font-medium">Source</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -998,7 +989,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
           <div className="mt-3 text-caption text-ink-soft">
             <div>The price is {priceBasis}.</div>
             {(bound?.leavesOut ?? flowsheet?.leavesOut ?? []).length > 0 && (
-              <div>What this flowsheet leaves out: {(bound?.leavesOut ?? flowsheet?.leavesOut ?? []).join('; ')}.</div>
+              <div>Not included in this flowsheet: {(bound?.leavesOut ?? flowsheet?.leavesOut ?? []).join('; ')}.</div>
             )}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -1012,29 +1003,29 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
             <StatusLine status={status} problem={statusProblem} running={running} elapsed={elapsed} />
             {starting && !running && (
               <span className="text-caption text-ink-soft" data-testid="run-waits">
-                Run waits until it has started; this line asks again every few seconds.
+                Run will be available when the simulator is ready.
               </span>
             )}
           </div>
           {financeWaits && (
             <p className="text-caption text-ink-soft mt-2" data-testid="run-waits-panel">
-              Run waits for the parameter panel, which names the unit of each Finance value this scenario sets.
+              Run is unavailable until the parameters load. They supply the units for the Finance values.
             </p>
           )}
           {refused !== null && (
             <p className="text-caption text-signal-warn mt-2" data-testid="run-held">
-              Run waits until the service takes these values, since a run of them would be refused in the same words: {refused}
+              Run is unavailable because the service will not accept these values: {refused}
             </p>
           )}
           {bound && bound.waiting.length > 0 && (
             <p className="text-caption text-signal-warn mt-2" data-testid="proforma-waiting">
-              Waiting for a source: {bound.waiting.map((k) => bound.inputs.find((i) => i.key === k)?.label ?? k).join(', ')}.
+              Inputs with no value: {bound.waiting.map((k) => bound.inputs.find((i) => i.key === k)?.label ?? k).join(', ')}.
             </p>
           )}
           {runProblem && (
             <div className="mt-2">
               <Callout kind="warn">
-                <span data-testid="run-problem">The run was refused: {runProblem}</span>
+                <span data-testid="run-problem">The run did not complete: {runProblem}</span>
               </Callout>
             </div>
           )}
@@ -1046,7 +1037,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
 
         {runId && loadProblem && !view && (
           <Callout kind="warn">
-            Its newest run, {runId}, could not be read: {loadProblem}
+            The newest run, {runId}, could not be loaded: {loadProblem}
           </Callout>
         )}
 
@@ -1056,7 +1047,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
 
         {view && (
           <p className="text-caption text-ink-soft">
-            pureOS reads this run&rsquo;s train, unit by unit:{' '}
+            To see this run&rsquo;s downstream units, open{' '}
             <a className="text-accent hover:underline" href={href(trainPath({ scenarioId: null, artifactId: view.artifactId }))}>
               pureOS → Train
             </a>
@@ -1073,7 +1064,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
               </Button>
             </div>
             <p className="text-caption text-ink-soft mb-2">
-              The inputs that rest on an assumption, the strongest mover first once a run has ranked them, and what the flowsheet leaves out.
+              Assumptions to review, with the largest effect on price first, and items not included in the flowsheet.
             </p>
             <ol className="list-decimal pl-5 space-y-1 text-body">
               {questions.map((q) => (
@@ -1085,7 +1076,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
             </ol>
             <ul className="list-disc pl-5 mt-2 text-caption text-ink-soft">
               {bound.leavesOut.map((l) => (
-                <li key={l}>left out: {l}</li>
+                <li key={l}>not included: {l}</li>
               ))}
             </ul>
           </Card>
@@ -1108,7 +1099,7 @@ export default function ProformaScenario({ scenarioId }: { scenarioId: string })
   const stateLoaded = useStore((s) => s.stateSeen !== null || s.stateProblem !== null);
   // The project's scenarios arrive with its rows, just after the page loads:
   // a deep link waits for them rather than say the scenario does not exist.
-  if (!scenario && !stateLoaded) return <p className="text-body text-ink-soft">Reading the project&rsquo;s scenarios…</p>;
+  if (!scenario && !stateLoaded) return <p className="text-body text-ink-soft">Loading scenarios…</p>;
   if (scenario?.kind !== 'biosteam')
     return (
       <EmptyState

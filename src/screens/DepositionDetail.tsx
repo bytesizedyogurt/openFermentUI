@@ -41,17 +41,17 @@ import {
 const STATE_COPY: Record<Deposition['state'], { label: string; note: string; tone: string }> = {
   staged: {
     label: 'Staged',
-    note: 'Quantities are scaled and the measurement schema is fixed. Nothing has been recorded yet.',
+    note: 'Ready to start. Nothing has been recorded yet.',
     tone: 'text-ink-soft',
   },
   running: {
     label: 'Running',
-    note: 'Open for entries. A correction adds a new entry and never overwrites an old one.',
+    note: 'Accepting entries. Corrections are added as new entries.',
     tone: 'text-signal-info',
   },
   closed: {
     label: 'Closed',
-    note: 'No further entries. What is here is what happened.',
+    note: 'No new entries can be added.',
     tone: 'text-accent',
   },
 };
@@ -88,7 +88,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
     <Card className="p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
         <div className="text-caption uppercase tracking-wide text-ink-soft inline-flex items-center gap-1.5">
-          <ScaleIcon size={13} aria-hidden /> Predicted vs observed
+          <ScaleIcon size={13} aria-hidden /> Predicted and measured
         </div>
         {done && (
           <span className={cx('chip', TONE[done.outcome])}>{done.outcome}</span>
@@ -99,7 +99,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
       {deltas.length > 0 && (
         <div className="mb-3">
           <IntervalLedger
-            title="What was predicted, and what did this run measure?"
+            title="Predicted and measured values"
             rows={deltas.flatMap((d) => {
               // A delta names a prediction of its runbook; one whose prediction the runbook no longer lists draws no row.
               const p = predictionsOf(runbook).find((x) => x.id === d.predictionId);
@@ -112,7 +112,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
       {deltas.length === 0 ? (
         <EmptyState
           title="Nothing to compare"
-          body="No measured value lines up with a prediction, so there is no comparison to make. That is a statement about this run, not about the runbook."
+          body="No measurement in this run matches a prediction in the runbook."
         />
       ) : (
         <ul className="space-y-3">
@@ -134,7 +134,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
                 </div>
                 {!d.confirmed && (
                   <div className="text-caption text-signal-warn mt-0.5">
-                    never read back — the parse behind this was not checked
+                    not confirmed by the operator
                   </div>
                 )}
               </li>
@@ -159,8 +159,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
             ))}
           </ul>
           <p className="text-caption text-ink-soft mt-1">
-            Absent rather than scored. Not measuring something is not evidence against it, and
-            counting it as a miss would make an incomplete run look like a refuted one.
+            Missing measurements are not counted as failed predictions.
           </p>
         </div>
       )}
@@ -168,7 +167,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
       {done ? (
         <div className="mt-3 pt-3 border-t border-line">
           <div className={cx('font-medium', TONE[done.outcome])}>
-            Recorded as {done.outcome}
+            Outcome recorded: {done.outcome}
           </div>
           {done.note && <p className="text-body text-ink-soft mt-1">{done.note}</p>}
           <div className="text-caption text-ink-soft mt-1 font-num">{done.at.slice(0, 16).replace('T', ' ')}</div>
@@ -180,15 +179,14 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
           </div>
           <p className="text-body text-ink-soft mt-0.5">{suggestion.why}</p>
           <p className="text-caption text-ink-soft mt-1">
-            The arithmetic is automatic; the verdict is not. Whether deviations were large enough to
-            void a comparison is a judgement about what happened in the room.
+            Decide whether deviations during the run make the comparison invalid, then record the outcome.
           </p>
           <textarea
             className="input mt-2"
             rows={2}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="What a reader six months from now needs to know about this run"
+            placeholder="Notes on this outcome, such as deviations or equipment problems"
             aria-label="Reconciliation note"
           />
           <div className="flex flex-wrap gap-2 mt-2">
@@ -271,7 +269,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
           <EmptyState
             icon={<ClipboardList size={22} aria-hidden />}
             title={`No deposition with the id “${depositionId}”`}
-            body="A deposition is started from a runbook, which is what supplies the predictions it will be judged against."
+            body="Start a deposition from a locked runbook."
             action={<LinkButton to="/runbooks">Open the runbook board</LinkButton>}
           />
         </Card>
@@ -290,7 +288,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
     <>
       <PageHeader
         eyebrow="Assay · Deposition"
-        title={protocol?.title ?? (deposition.protocolId === null ? 'Readings only' : 'Bench run')}
+        title={protocol?.title ?? (deposition.protocolId === null ? 'Measurements only' : 'Bench run')}
         subtitle={state.note}
         wrap
         actions={
@@ -302,7 +300,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
             )}
             {bench.kind === 'take-up' && (
               <Button variant="primary" className="min-h-[44px]" data-testid="deposition-take-up" onClick={() => setTakingUp(true)}>
-                <Play size={14} /> Take it up at the bench
+                <Play size={14} /> Continue at the bench
               </Button>
             )}
             {deposition.state !== 'closed' && (
@@ -333,12 +331,12 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
         )}
         {depositor && (
           <span className="chip text-ink-soft" data-testid="deposition-depositor">
-            deposited by {depositor}
+            recorded by {depositor}
           </span>
         )}
         {deposition.operatorId === null ? (
-          <span className="chip text-ink-soft" title="Nobody on Guild’s ledger was performing the steps when this run was written">
-            operator unattributed
+          <span className="chip text-ink-soft" title="No one was selected as the operator for this run">
+            operator not recorded
           </span>
         ) : (
           <a className="chip text-ink-soft hover:text-accent" href={href(`/guild/people/${deposition.operatorId}`)}>
@@ -349,20 +347,18 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
 
       {bench.kind === 'none' && bench.why === 'no-protocol' && protocolsRead && (
         <div className="mb-4" data-testid="deposition-no-protocol">
-          <Callout kind="warn" title="Its protocol is not here">
-            This deposition runs protocol {deposition.protocolId}, which the project does not hold, so no run can take it
-            up again. Closing it keeps every reading and observation it holds, and the reconciliation reads them.
+          <Callout kind="warn" title="Protocol not found">
+            Protocol {deposition.protocolId} is not in this project, so this run can&rsquo;t continue. You can close
+            the deposition and compare its measurements with the runbook.
           </Callout>
         </div>
       )}
 
       {unconfirmed > 0 && (
         <div className="mb-4">
-          <Callout kind="warn" title={`${unconfirmed} value${unconfirmed === 1 ? '' : 's'} never read back`}>
-            These entered the schema without the confirmation beat, so the parse was never checked
-            against what the operator actually said. They stay in the record and stay labelled —
-            removing them would lose data, and silently trusting them is how &ldquo;four two&rdquo;
-            becomes 42.
+          <Callout kind="warn" title={`${unconfirmed} value${unconfirmed === 1 ? '' : 's'} not confirmed`}>
+            The operator did not confirm these values, so a spoken number may have been misheard. Check them before
+            you use them.
           </Callout>
         </div>
       )}
@@ -379,8 +375,8 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
         <Card className="p-4">
           {deposition.entries.length === 0 ? (
             <EmptyState
-              title="Nothing measured"
-              body="No reported value matched the runbook's measurement schema. That is not necessarily a failure — it may mean the run has not reached a declared timepoint yet."
+              title="No measurements"
+              body="No reported value matches a planned measurement yet."
             />
           ) : (
             <ul className="space-y-3">
@@ -402,7 +398,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
                         {measureById[e.measureId]?.label ?? e.measureId}{' '}
                         {/* The reading's id: a measurement names it as <deposition id>/<entry id>. */}
                         <span className="font-num text-caption text-ink-soft whitespace-nowrap">{e.id}</span>
-                        {linked && <span className="text-caption text-accent"> · the reading the link names</span>}
+                        {linked && <span className="text-caption text-accent"> · linked measurement</span>}
                       </span>
                       <span className="font-num text-body shrink-0">
                         {e.value} <span className="text-ink-soft text-caption">{e.unit}</span>
@@ -412,7 +408,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
                             · corrected by <span className="whitespace-nowrap">{newer}</span>
                           </span>
                         ) : e.confirmed ? (
-                          <span className="text-accent text-caption"> · is the value for its measure</span>
+                          <span className="text-accent text-caption"> · used for comparison</span>
                         ) : (
                           <span className="text-signal-warn text-caption"> · unconfirmed</span>
                         )}
@@ -464,20 +460,17 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
           </span>
         </SectionTitle>
         <p className="text-caption text-ink-soft mb-2 max-w-3xl">
-          Everything the operator reported that no field was waiting for.{' '}
-          <Explain label="Why these are not a failure of the schema">
-            An unexpected result has no column by definition — if a schema had anticipated it, it
-            would not be unexpected. A capture that only accepted declared fields would discard
-            exactly the observation worth having, so these are kept word for word. Anything derived
-            from them later is stored beside the original, never over it: a mis-reading stays
-            recoverable, and a better model in six months can re-derive from source.
+          Reports that don&rsquo;t match a planned measurement.{' '}
+          <Explain label="About observations">
+            Observations are saved word for word. Structured values added later are stored separately, so the original
+            text does not change.
           </Explain>
         </p>
         <Card className="p-4">
           {deposition.observations.length === 0 ? (
             <EmptyState
-              title="Nothing unexpected recorded"
-              body="Either the run went exactly to plan, or nobody wrote down the part that did not. The second is more common than the first."
+              title="No observations"
+              body="Record anything that differs from the plan."
             />
           ) : (
             <ul className="space-y-3">
@@ -522,8 +515,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
             <span id="band-reconcile">Reconciliation</span>
           </SectionTitle>
           <p className="text-caption text-ink-soft mb-2 max-w-3xl">
-            The only ground truth the platform gets about its own predictions. Refuted is the
-            valuable outcome — nothing in the literature can tell you whether a yield model works.
+            Compares measurements with the runbook&rsquo;s predictions.
           </p>
           <ReconciliationPanel deposition={deposition} />
         </section>
@@ -552,7 +544,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
                     </div>
                     <div className="text-caption text-ink-soft mt-0.5">
                       {e.conditions.protocolId === null ? (
-                        'with no protocol’s steps'
+                        'without a protocol'
                       ) : (
                         <>
                           under {e.conditions.protocolId} at <span className="font-num">{e.conditions.scale}×</span> scale
@@ -567,11 +559,9 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
                 </li>
               ))}
             </ul>
-            <Callout kind="info" title="Evidence, not an override">
-              These are records with their conditions attached, and they pass the same aggregation
-              gate as everything else. One result under one set of conditions does not silently
-              shift a global parameter — a titre measured once in a run with logged deviations is a
-              fact about that run, not a correction to every model that mentions titre.
+            <Callout kind="info" title="How these records are used">
+              Each record includes the conditions of this run. Records from this run are combined with other records
+              under the same rules, so one result does not replace a model input by itself.
             </Callout>
           </Card>
         </section>
@@ -593,16 +583,16 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
       </div>
 
       {bench.kind === 'take-up' && (
-        <Modal open={takingUp} onClose={() => setTakingUp(false)} title="Take it up at the bench" width={520}>
+        <Modal open={takingUp} onClose={() => setTakingUp(false)} title="Continue at the bench" width={520}>
           <p className="text-body text-ink mb-3">
-            The run that wrote into this deposition ended with the page that ran it. A run on{' '}
-            {bench.protocol.title} v{bench.protocol.currentVersion} takes it up again:{' '}
+            The previous run ended when its page closed. Continue with{' '}
+            {bench.protocol.title} v{bench.protocol.currentVersion}:{' '}
             {deposition.state === 'staged'
-              ? 'it opens staged, and recording starts when you begin.'
-              : `its ${deposition.entries.length} measured and ${deposition.observations.length} observed entries are saved, and it opens at the step of the latest one. The steps marked in the ended run were not saved, so none shows as marked.`}
+              ? 'recording starts when you begin.'
+              : `its ${deposition.entries.length} measured and ${deposition.observations.length} observed entries are saved. The run opens at the step of the latest entry. Completed steps from the previous run are not marked.`}
           </p>
           <label className="block text-caption text-ink-soft mb-1" htmlFor="take-up-scale">
-            Scale versus the protocol&rsquo;s base batch, as the ended run held it
+            Scale relative to the protocol&rsquo;s base batch (from the previous run)
           </label>
           <input
             id="take-up-scale"
@@ -617,7 +607,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
           />
           <div className="flex justify-end gap-2 flex-wrap">
             <Button className="min-h-[44px]" onClick={() => setTakingUp(false)}>
-              Not yet
+              Cancel
             </Button>
             <Button
               variant="primary"
@@ -627,10 +617,10 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
                 setTakingUp(false);
                 const runId = resumeDeposition(deposition.id, scale);
                 if (runId) navigate(`/runbooks/protocols/${bench.protocol.id}/run/${runId}`);
-                else toast({ text: `Deposition ${deposition.id} could not be taken up: it is closed, or its protocol is not here.`, kind: 'error' });
+                else toast({ text: `Deposition ${deposition.id} can’t continue. It is closed, or its protocol is not in this project.`, kind: 'error' });
               }}
             >
-              <Play size={15} /> Take it up
+              <Play size={15} /> Continue
             </Button>
           </div>
         </Modal>
@@ -643,11 +633,11 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
           {unconfirmed > 0 && (
             <span className="text-signal-warn">
               {' '}
-              {unconfirmed} value{unconfirmed === 1 ? ' was' : 's were'} never read back and stay{unconfirmed === 1 ? 's' : ''} unconfirmed in the record.
+              {unconfirmed} value{unconfirmed === 1 ? ' was' : 's were'} not read back and will be recorded as unconfirmed.
             </span>
           )}{' '}
-          Closing stops new entries and ends any run at the bench that writes into it; the record is append-only either way,
-          and the reconciliation reads it once it is closed.
+          Closing ends any active bench run and prevents new entries. You can then compare the results with the
+          runbook.
         </p>
         <div className="flex justify-end gap-2 flex-wrap">
           <Button className="min-h-[44px]" onClick={() => setClosing(false)}>
@@ -662,7 +652,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
               const live = liveRunOf(runs, deposition.id);
               closeDeposition(deposition.id);
               if (live) finishRun(live.id);
-              toast({ text: 'Deposition closed. Reconcile it against the runbook when you are ready.', kind: 'success' });
+              toast({ text: 'Deposition closed. You can now compare it with the runbook', kind: 'success' });
             }}
           >
             <Check size={15} /> Close the deposition

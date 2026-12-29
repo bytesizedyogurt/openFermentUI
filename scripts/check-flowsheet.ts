@@ -2166,7 +2166,7 @@ async function lostReply(c: Case, g: Ground): Promise<void> {
     await c.picture(v, 'refused');
     const own = squeeze(words.split('\n')[0]);
     if (!own) throw new Error(`the service answered ${refused.status()} with no words of its own`);
-    c.hold(refused.status() === 422 && said.includes(own) && (kind === null ? /did not go through/i.test(said) : kind === 'refused'), 'a refusal of the engine', `${refused.status()}, all of ${reactant} to one reaction where others take ${others.toFixed(3)}: “${short(own, 170)}”${said.includes(own) ? ', in those words on the draft' : `, while the draft says “${short(said, 160)}”`}${kind === null ? '; this build puts no data-kind on it, so its heading is held' : `, data-kind “${kind}”`}`);
+    c.hold(refused.status() === 422 && said.includes(own) && (kind === null ? /service rejected this draft/i.test(said) : kind === 'refused'), 'a refusal of the engine', `${refused.status()}, all of ${reactant} to one reaction where others take ${others.toFixed(3)}: “${short(own, 170)}”${said.includes(own) ? ', in those words on the draft' : `, while the draft says “${short(said, 160)}”`}${kind === null ? '; this build puts no data-kind on it, so its heading is held' : `, data-kind “${kind}”`}`);
     const asked = RUN_ASK.exec(new URL(refused.url()).pathname)![1];
     const told = () => g.wire.of('job.failed', 'scenarioId', asked).find((e) => String(e.data.words).includes(own));
     await until(() => !!told(), 2000);
@@ -2723,7 +2723,7 @@ async function focus(c: Case, g: Ground): Promise<void> {
         'by its own button',
         true,
         async () => {
-          await v.t('probe-panel').getByRole('button', { name: /put the question away/i }).first().focus();
+          await v.t('probe-panel').getByRole('button', { name: /close probe/i }).first().focus();
           await v.page.keyboard.press('Enter');
         },
       ],
@@ -2914,7 +2914,7 @@ async function keys(c: Case, g: Ground): Promise<void> {
     const v = await start(look);
     await press(v, 'p', 'ArrowRight', 'ArrowRight', 'Escape', 'p', 'Enter');
     await still(v);
-    const second = await v.page.evaluate(() => /choose the second one/i.test(document.querySelector<HTMLElement>('[data-testid=probe-panel]')?.innerText ?? ''));
+    const second = await v.page.evaluate(() => /select the second item/i.test(document.querySelector<HTMLElement>('[data-testid=probe-panel]')?.innerText ?? ''));
     c.hold(second, 'Enter after a probe called off answers nothing', second ? 'the question waits for its second thing' : 'the thing lit before answered it');
     await press(v, 'Escape', 'ArrowRight');
     const beside = await v.page.evaluate(() => document.querySelector<HTMLElement>('[data-testid=unit-panel]')?.dataset.unit ?? null);
@@ -2931,7 +2931,7 @@ async function keys(c: Case, g: Ground): Promise<void> {
     await openRun(v, g.project, g.base.run);
     await v.t('sheet-canvas').focus();
     const toasts = () => v.page.evaluate(() => [...document.querySelectorAll('.fixed[aria-live=polite] > div')].map((e) => (e as HTMLElement).innerText.trim()));
-    for (const [k, words] of [['n', /unit or an area first/], [']', /unit or a stream first/], ['b', /first view/]] as const) {
+    for (const [k, words] of [['n', /unit or area first/], [']', /unit or stream first/], ['b', /no previous view/]] as const) {
       await press(v, k);
       await until(async () => (await toasts()).some((t) => words.test(t)), 2000);
       const told = (await toasts()).pop() ?? 'nothing';
@@ -3258,7 +3258,7 @@ async function lists(c: Case, g: Ground): Promise<void> {
     await compareWith(v, cool.run);
     await v.t('lens-evidence').click();
     await still(v);
-    const others = v.t('compare-panel').getByRole('button', { name: /, \d+ moved$/ });
+    const others = v.t('compare-panel').getByRole('button', { name: / \(\d+\)$/ });
     const names = await others.allInnerTexts();
     const duty = others.filter({ hasText: 'Duty' });
     if (await duty.count()) await duty.click();
@@ -3406,7 +3406,7 @@ async function scales(c: Case, g: Ground): Promise<void> {
       if (!/general reference/i.test(at.standing)) continue;
       const all = squeeze(await v.page.locator('[data-testid=scale-stage], #sheet-panel').evaluateAll((es) => es.flatMap((e) => [...e.querySelectorAll('*')].filter((x) => !x.closest('.sr-only')).flatMap((x) => [...x.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent))).join(' ')));
       const times = (re: RegExp) => (all.match(re) ?? []).length;
-      c.hold(times(/independent of this project/gi) === 1 && times(/cannot establish what caused/gi) === 1, `${at.title}, a general reference`, `says so ${times(/independent of this project/gi)} time, and that it cannot establish a cause ${times(/cannot establish what caused/gi)} time`);
+      c.hold(times(/independent of this project/gi) === 1 && times(/can’t show what caused/gi) === 1, `${at.title}, a general reference`, `says so ${times(/independent of this project/gi)} time, and that it cannot establish a cause ${times(/can’t show what caused/gi)} time`);
     }
   });
 
@@ -3545,7 +3545,7 @@ async function scales(c: Case, g: Ground): Promise<void> {
       await v.page.keyboard.press('Escape');
       await v.t('scale-stage').waitFor({ state: 'detached' });
     }
-    for (const [name, inPanel] of [['Look inside', true], ['Look wider', false]] as const) {
+    for (const [name, inPanel] of [['Open detail view', true], ['Wider view: plant boundary and site', false]] as const) {
       const button = (inPanel ? v.page.locator('#sheet-panel') : v.page.locator('body')).getByRole('button', { name, exact: true }).first();
       await button.focus();
       await v.page.keyboard.press('Enter');
@@ -3700,7 +3700,7 @@ async function zoom(c: Case, g: Ground): Promise<void> {
     for (let i = 0; i < 3; i++) bare.push(steps((await v.page.evaluate(playWheel, [paper, swipe(-60), 200] as [typeof mid, Pushed[], number])).frames));
     const end = v.t('scale-end');
     const notice = (await end.count()) ? await says(end) : '';
-    c.hold(bare.every((s) => s.length === 1) && /nothing is drawn closer here/i.test(notice), `inward over bare paper beside ${column.id}`, `it stays on ${bare.flat().join(', ')} and says “${notice}”`);
+    c.hold(bare.every((s) => s.length === 1) && /no closer detail here/i.test(notice), `inward over bare paper beside ${column.id}`, `it stays on ${bare.flat().join(', ')} and says “${notice}”`);
     await v.page.keyboard.press('f');
     await still(v);
 
@@ -3957,7 +3957,7 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
       await holds(what, run, `unit:${x.id}`, x.dutyRef, seen, x.inputRef, where);
       if (where === 'outside') c.hold(seen.inSight, `${what}, as the view opens`, seen.inSight ? 'the line that it is outside stands whole in the panel' : 'the line is out of sight');
       const panel = await says(seen.v.page.locator('#sheet-panel'));
-      c.hold(panel.includes(`Did an input of ${x.id} move`) && /leaves the material and the shape drawn here open/.test(panel), `${what}, the question over the answer`, 'it asks after an input, and leaves the material and the shape beside it open');
+      c.hold(panel.includes(`Did an input of ${x.id} affect`) && /material and shape shown here have not been tested/.test(panel), `${what}, the question over the answer`, 'it asks after an input, and leaves the material and the shape beside it open');
       const stage = await says(seen.v.t('scale-stage'));
       c.hold(/schematic/i.test(stage) && /no length/i.test(stage), `${what}, the drawing`, /schematic/i.test(stage) ? 'it says that it is a schematic with no length' : 'nothing says that it is a schematic');
       await c.picture(seen.v, what);
@@ -3981,7 +3981,7 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
     await toView(v, 'd');
     await v.t('influence-tested').waitFor();
     const said = await says(v.t('influence-tested'));
-    c.hold(new RegExp(`effect is open\\. Run ${own.id.slice(0, 6)} set nothing`).test(said), 'the first change after the package’s own run', `“${short(said, 360)}”`);
+    c.hold(new RegExp(`effect is not established\\. Run ${own.id.slice(0, 6)} has no changed inputs`).test(said), 'the first change after the package’s own run', `“${short(said, 360)}”`);
   });
   await c.scene('a file with no runs', async (look) => {
     const [file] = await got<{ id: string }[]>(g.second, '/api/flowsheets');
@@ -3995,7 +3995,7 @@ async function evidenceSaid(c: Case, g: Ground): Promise<void> {
     await toView(v, 'd');
     await v.t('influence-steps').first().waitFor();
     const why = (await v.t('influence-untried').count()) ? await says(v.t('influence-untried')) : '';
-    c.hold(/no run/i.test(why) && !(await v.t('influence-tested').count()), 'a file with no runs', why ? `“${short(why, 160)}”` : 'nothing says why no runs are compared');
+    c.hold(/not linked to a run in this project/.test(why) && !(await v.t('influence-tested').count()), 'a file with no runs', why ? `“${short(why, 160)}”` : 'nothing says why no runs are compared');
   });
   c.tell(`the answers about ${x.id} and ${column.id} name the input tried, the two runs with the values of their records, and whether the open run is one of them`);
 }
@@ -4120,7 +4120,7 @@ async function traceFirst(c: Case, g: Ground): Promise<void> {
     c.hold(priced.length === 1, 'the solved selling price in the list of results', `${priced.join(', ')} among ${refs.length}`);
     await valueRow(v, 'run:price.solvedPrice').click();
     await v.t('trace-check').waitFor();
-    const rests = v.t('trace-panel').getByRole('button', { name: /^What rests on it/ });
+    const rests = v.t('trace-panel').getByRole('button', { name: /^Used by/ });
     if (await rests.count()) await rests.click();
     c.hold(/per gallon/.test(await says(v.t('trace-panel'))), 'the price for a gallon', 'waits in what rests on the price');
   });
@@ -4134,8 +4134,8 @@ async function traceFirst(c: Case, g: Ground): Promise<void> {
     const key = v.t('sheet-legend').getByRole('button').first();
     if ((await key.getAttribute('aria-expanded')) === 'false') await key.click();
     const [panel, legend] = [await says(v.t('plant-inputs')), await says(v.t('sheet-legend'))];
-    const counted = Number(panel.match(/The (\d+) inputs? that belongs? to no unit/)?.[1] ?? 0);
-    c.hold(counted > 0 && new RegExp(`The whole plant’s own ${counted},`).test(legend), 'finance and utility inputs under Evidence', `the plant’s panel and the legend both count ${counted}`);
+    const counted = Number(panel.match(/The (\d+) plant-wide inputs?/)?.[1] ?? 0);
+    c.hold(counted > 0 && new RegExp(`The ${counted} plant-wide input`).test(legend), 'finance and utility inputs under Evidence', `the plant’s panel and the legend both count ${counted}`);
   });
 
   await c.scene('where a stream comes from, and what it is', async (look) => {
@@ -4233,8 +4233,8 @@ async function readBare(): Promise<Bare | null> {
 async function firstRun(c: Case): Promise<void> {
   if (bare) {
     c.hold(bare.map && !bare.asks, 'the bare address of a service with no project', bare.asks ? `the map, with “${short(bare.asks, 120)}”` : bare.map ? 'the map, asking for nothing' : 'no map');
-    c.hold(bare.locked && /name for the project/i.test(bare.missing) && bare.focus === 'new-project-name', 'its projects, before one is named', `${bare.locked ? 'disabled' : 'enabled'}, “${bare.missing}”, the keyboard in ${bare.focus || 'nothing'}`);
-    c.hold(/goes beside what you keep/.test(bare.asked) && bare.kept === 'A first project' && bare.back === 'new-project-name' && bare.made === 0, 'and its name asked, then cancelled', `“${short(bare.asked, 90)}”; the field holds “${bare.kept}”, the keyboard is in ${bare.back || 'nothing'}, ${bare.made} projects made`);
+    c.hold(bare.locked && /enter a project name/i.test(bare.missing) && bare.focus === 'new-project-name', 'its projects, before one is named', `${bare.locked ? 'disabled' : 'enabled'}, “${bare.missing}”, the keyboard in ${bare.focus || 'nothing'}`);
+    c.hold(/appears on records you save/.test(bare.asked) && bare.kept === 'A first project' && bare.back === 'new-project-name' && bare.made === 0, 'and its name asked, then cancelled', `“${short(bare.asked, 90)}”; the field holds “${bare.kept}”, the keyboard is in ${bare.back || 'nothing'}, ${bare.made} projects made`);
   } else c.note('the service held projects before this check, so its first page as an empty one is not read');
 
   await c.scene('from no name to the sheet', async (look) => {
@@ -4260,7 +4260,7 @@ async function firstRun(c: Case): Promise<void> {
     const lime = await v.page.locator('.of-lime:visible').allInnerTexts();
     c.hold(squeeze(await v.t('first-run-plant').innerText()) === PLANT && lime.length === 1, 'the empty project', `names ${squeeze(await v.t('first-run-plant').innerText())}; its marked actions: ${lime.map(squeeze).join(', ')}`);
     const says = squeeze(await v.t('first-run').innerText());
-    c.hold(/belongs to no facility/.test(says), 'the example says what it is', `“${short(says, 160)}”`);
+    c.hold(/represents no specific facility/.test(says), 'the example says what it is', `“${short(says, 160)}”`);
     await c.picture(v, 'the plant');
 
     // Another browser with no name, on the same empty project.
@@ -4378,7 +4378,7 @@ async function names(c: Case, g: Ground): Promise<void> {
       await v.t('ask-name').waitFor();
       const box = squeeze(await v.t('ask-name').innerText());
       if (way === 'Escape') {
-        c.hold(/goes beside what you keep/.test(box) && (await v.t('ask-name').locator('a').count()) === 0 && (await v.page.getByRole('dialog').count()) === 1, `${what}, pressed with no name`, `“${short(box, 120)}”`);
+        c.hold(/appears on records you save/.test(box) && (await v.t('ask-name').locator('a').count()) === 0 && (await v.page.getByRole('dialog').count()) === 1, `${what}, pressed with no name`, `“${short(box, 120)}”`);
         await c.picture(v, `${what} asks`);
         await v.page.keyboard.press('Escape');
       } else await v.t('ask-name-cancel').click();
@@ -4468,7 +4468,7 @@ async function names(c: Case, g: Ground): Promise<void> {
     await v.t('context-name').fill(called);
     await v.t('context-source').fill('A placeholder source');
     await v.t('context-assumed').check();
-    const sent = await asked(v, 'Keep it with the project', v.t('context-keep'));
+    const sent = await asked(v, 'Save site data', v.t('context-keep'));
     await v.t('context-form').waitFor({ state: 'detached' });
     await until(() => sent.length > 0, 5000);
     c.hold(sent.length === 1 && /contexts/.test(sent[0].path) && signedBy(sent[0]) && (sent[0].body.value as { name?: string } | undefined)?.name === called, 'and given a name', `${told(sent)} of “${(sent[0]?.body.value as { name?: string } | undefined)?.name}” by ${sent[0] && signedBy(sent[0]) ? BY : 'nobody'}`);
@@ -4490,7 +4490,7 @@ async function movedBy(c: Case, g: Ground): Promise<void> {
     await trace(v, x.dutyRef);
     const ask = v.t('own-inputs').locator('button').first();
     const asked = await says(ask);
-    c.hold(asked.includes(`Did an input of ${x.id} move this?`), 'the question', `“${asked}”`);
+    c.hold(asked.includes(`Did an input of ${x.id} affect this?`), 'the question', `“${asked}”`);
     await ask.click();
     const title = v.t('own-inputs').getByRole('heading');
     await title.first().waitFor();
@@ -4509,7 +4509,7 @@ async function movedBy(c: Case, g: Ground): Promise<void> {
     const said = await says(v.t('probe-panel'));
     const answer = v.t('own-inputs').getByRole('heading');
     await answer.first().waitFor();
-    c.hold(/first one again/.test(said), 'the thing itself, pressed', `“${await says(v.t('probe-same'))}”, and then “${await says(answer)}”`);
+    c.hold(/selected the same item/.test(said), 'the thing itself, pressed', `“${await says(v.t('probe-same'))}”, and then “${await says(answer)}”`);
     await c.picture(v, 'the first again');
   });
 }
@@ -4540,7 +4540,7 @@ async function byHand(c: Case, g: Ground): Promise<void> {
     await v.t('sheet-back').click();
     await still(v);
     const before = await place(v);
-    c.hold(!near(again, before), 'Back to the view before', cam(before));
+    c.hold(!near(again, before), 'Previous view', cam(before));
     await button('Every unit').click();
     await button('By area').waitFor();
     await still(v);
@@ -4576,15 +4576,15 @@ async function byHand(c: Case, g: Ground): Promise<void> {
     await v.t('look-closer').click();
     await v.t('scale-stage').waitFor();
     await v.t('scale-title').waitFor();
-    const mode = v.t('scale-stage').getByRole('radio', { name: 'Held' }).or(v.t('scale-stage').getByRole('button', { name: 'Held', exact: true })).first();
+    const mode = v.t('scale-stage').getByRole('radio', { name: 'Hold' }).or(v.t('scale-stage').getByRole('button', { name: 'Hold', exact: true })).first();
     await mode.click();
     const pressed = await mode.evaluate((e) => e.getAttribute('aria-checked') ?? e.getAttribute('aria-pressed'));
-    c.hold(pressed === 'true', 'Held', `marked ${pressed}`);
+    c.hold(pressed === 'true', 'Hold', `marked ${pressed}`);
     await v.t('scale-return').click();
     await v.t('scale-stage').waitFor({ state: 'detached' });
-    await v.t('held').getByRole('button', { name: 'Let go' }).click();
+    await v.t('held').getByRole('button', { name: 'Close' }).click();
     await v.t('held').waitFor({ state: 'detached' });
-    c.hold(true, 'Let go', 'the card is put away');
+    c.hold(true, 'Close', 'the card is put away');
   });
   await c.scene('the buttons of a draft', async (look) => {
     const v = await look(WIDE, g.signed);
@@ -4601,8 +4601,8 @@ async function byHand(c: Case, g: Ground): Promise<void> {
     await press('draft-reset', 0, 'Reset all');
     await press('draft-undo', 1, 'Undo after Reset all');
     await v.page.getByRole('button', { name: /^Discard…/ }).click();
-    await v.page.getByRole('button', { name: 'Keep it' }).click();
-    c.hold((await changes()) === 1, 'Discard…, then Keep it', `${await changes()} proposed`);
+    await v.page.getByRole('button', { name: 'Keep draft' }).click();
+    c.hold((await changes()) === 1, 'Discard…, then Keep draft', `${await changes()} proposed`);
     await v.page.getByRole('button', { name: /^Discard…/ }).click();
     await v.t('draft-discard').click();
     const gone = await until(async () => (await v.t('draft-review').count()) === 0, 4000);

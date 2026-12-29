@@ -67,14 +67,14 @@ export default function BioRepoSearch() {
       <PageHeader
         eyebrow="BioRepo"
         title="Search the papers"
-        subtitle="Passages of the project's documents, found for a question, each cited to its document and section."
+        subtitle="Search passages in this project's documents. Each result links to its document and section."
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
 
       {serviceUp === false && (
         <div className="mb-4">
           <Callout kind="warn" title="The service is not running">
-            Search reads the project&rsquo;s literature on the service; start it, then reload.
+            Start the service, then reload this page to search.
           </Callout>
         </div>
       )}
@@ -85,7 +85,7 @@ export default function BioRepoSearch() {
             className="input flex-1 min-w-[240px]"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="A question, or the words a passage would use"
+            placeholder="Enter a question or keywords"
             aria-label="Question"
             maxLength={2000}
           />
@@ -103,7 +103,7 @@ export default function BioRepoSearch() {
           </Button>
         </form>
         <p className="text-caption text-ink-soft mt-2">
-          Search asks no model. An answer is one model call over the passages it finds, kept to the day&rsquo;s budget.
+          Search does not use the AI model. An answer uses one model call from the daily budget.
         </p>
         {problem && (
           <p className="text-caption text-signal-error mt-2" role="alert">
@@ -138,7 +138,7 @@ export default function BioRepoSearch() {
           <EmptyState
             icon={<SearchIcon size={20} />}
             title="Nothing found"
-            body="No passage of the project's documents answers this. Documents enter through Intake; add the ones this question needs."
+            body="No matching passages in this project's documents. Try other keywords, or add documents in Intake."
           />
         </Card>
       )}
@@ -151,7 +151,7 @@ export default function BioRepoSearch() {
           </SectionTitle>
           {found.degradedStages.length > 0 && (
             <p className="text-caption text-ink-soft mb-2">
-              Not every layer answered ({found.degradedStages.join(', ')}); these are what the rest found.
+              Some search methods did not respond ({found.degradedStages.join(', ')}). These results may be incomplete.
             </p>
           )}
           <ol className="divide-y divide-line" aria-label="Passages found">
@@ -177,8 +177,8 @@ export default function BioRepoSearch() {
         <Card>
           <EmptyState
             icon={<SearchIcon size={20} />}
-            title="Ask the project's literature"
-            body="Search finds passages in the project’s documents. An answer cites them."
+            title="Search the project's documents"
+            body="Enter a question or keywords above."
           />
         </Card>
       )}

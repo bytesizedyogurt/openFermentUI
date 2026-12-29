@@ -37,7 +37,7 @@ const said = (e: unknown): State =>
     ? { kind: 'down', text: `${e.message} ${e.remedy}` }
     : e instanceof ThermoRefused
       ? e.status === 503
-        ? { kind: 'down', text: `${e.message.replace(/\.?\s*$/, '.')} Ask again once the simulator is ready.` }
+        ? { kind: 'down', text: `${e.message.replace(/\.?\s*$/, '.')} Try again when the simulator is ready.` }
         : { kind: 'refused', text: e.message }
       : { kind: 'down', text: String(e) };
 
@@ -89,21 +89,21 @@ export function PropertiesPanel({ title, question }: { title: ReactNode; questio
         <div className="text-body font-medium">{title}</div>
         {(state.kind === 'none' || state.kind === 'down') && (
           <button className="chip" onClick={ask}>
-            <FlaskConical size={12} aria-hidden /> Ask thermosteam
+            <FlaskConical size={12} aria-hidden /> Calculate properties
           </button>
         )}
       </div>
-      {state.kind === 'reading' && <p className="text-caption text-ink-soft">Reading what is stored…</p>}
+      {state.kind === 'reading' && <p className="text-caption text-ink-soft">Loading saved properties…</p>}
       {state.kind === 'none' && (
         <p className="text-caption text-ink-soft">
-          Not asked here yet. thermosteam computes it in the Proforma simulator, which takes a minute to start the
-          first time.
+          Not calculated yet. thermosteam calculates these values in the simulator, which takes about a minute to start
+          the first time.
         </p>
       )}
-      {state.kind === 'asking' && <p className="text-caption text-ink-soft">Asking thermosteam…</p>}
+      {state.kind === 'asking' && <p className="text-caption text-ink-soft">Calculating with thermosteam…</p>}
       {state.kind === 'refused' && (
         <p className="text-caption text-ink" data-testid="thermo-refused">
-          thermosteam did not answer: {state.text}
+          thermosteam could not calculate these properties: {state.text}
         </p>
       )}
       {state.kind === 'down' && (

@@ -272,7 +272,7 @@
      "value": 50,
      "unit": "%",
      "asWritten": "50%",
-     "measures": "The part of a citrus fruit that is pulp, peel and seeds, by weight"
+     "measures": "The share of a citrus fruit that is pulp, peel and seeds, by weight"
     }
    ]
   },
@@ -340,7 +340,7 @@
   },
   {
    "key": "to-europe",
-   "says": "Pectin works of Cargill’s in Europe still needed to bring in Brazilian orange peel, a business paper wrote in 2021.",
+   "says": "Cargill’s pectin plants in Europe still needed to bring in Brazilian orange peel, a business paper wrote in 2021.",
    "of": "Cargill",
    "quote": "ainda, necessita importar casca de laranja brasileira para suprir a oferta",
    "translated": "still needs to import Brazilian orange peel to meet supply",
@@ -370,25 +370,25 @@
      "value": 933943904,
      "unit": "kg",
      "asWritten": "933943904",
-     "measures": "Fruit juice declared at Matão for sending abroad, 2025"
+     "measures": "Fruit juice declared at Matão for export, 2025"
     },
     {
      "value": 612364608,
      "unit": "kg",
      "asWritten": "612364608",
-     "measures": "Fruit juice declared at Araraquara for sending abroad, 2025"
+     "measures": "Fruit juice declared at Araraquara for export, 2025"
     },
     {
      "value": 269994401,
      "unit": "kg",
      "asWritten": "269994401",
-     "measures": "Fruit juice declared at Colina for sending abroad, 2025"
+     "measures": "Fruit juice declared at Colina for export, 2025"
     },
     {
      "value": 181735305,
      "unit": "kg",
      "asWritten": "181735305",
-     "measures": "Fruit juice declared at Bebedouro for sending abroad, 2025"
+     "measures": "Fruit juice declared at Bebedouro for export, 2025"
     }
    ]
   },
@@ -604,7 +604,7 @@
    }
   },
   "mills-part": {
-   "says": "The mills’ part of the oranges Brazil had",
+   "says": "The mills’ share of the oranges Brazil had",
    "work": {
     "share": [
      "mills",
@@ -617,7 +617,7 @@
    }
   },
   "half": {
-   "says": "The part of a citrus fruit that is pulp, peel and seeds",
+   "says": "The share of a citrus fruit that is pulp, peel and seeds",
    "statement": "half",
    "show": {
     "unit": "%",
@@ -707,7 +707,7 @@
    "when": "2025"
   },
   "sp-part": {
-   "says": "São Paulo’s part of Brazil’s oranges",
+   "says": "São Paulo’s share of Brazil’s oranges",
    "work": {
     "share": [
      "ibge-sp",
@@ -720,7 +720,7 @@
    }
   },
   "to-matao": {
-   "says": "From the works to the middle of Matão",
+   "says": "From the plant to the center of Matão",
    "work": {
     "apart": [
      "plant",
@@ -736,7 +736,7 @@
    }
   },
   "to-casa": {
-   "says": "From the works to the middle of Casa Branca",
+   "says": "From the plant to the center of Casa Branca",
    "work": {
     "apart": [
      "plant",
@@ -752,7 +752,7 @@
    }
   },
   "to-mogi": {
-   "says": "From the works to the middle of Mogi Guaçu",
+   "says": "From the plant to the center of Mogi Guaçu",
    "work": {
     "apart": [
      "plant",
@@ -768,7 +768,7 @@
    }
   },
   "to-bebe": {
-   "says": "From the works to the middle of Bebedouro",
+   "says": "From the plant to the center of Bebedouro",
    "work": {
     "apart": [
      "plant",
@@ -826,7 +826,7 @@
    "when": "2022"
   },
   "size": {
-   "says": "Pectin the works said it can make in a year",
+   "says": "Pectin the operator said the plant can make in a year",
    "fact": "capacity",
    "show": {
     "unit": "thousand tonnes",
@@ -870,7 +870,7 @@
    }
   },
   "world": {
-   "says": "Pectin that crossed a border",
+   "says": "Pectin traded internationally",
    "cell": [
     "world-traded",
     "2024",
@@ -884,7 +884,7 @@
    "when": "2024"
   },
   "br-part": {
-   "says": "Brazil’s part of the pectin that crossed a border",
+   "says": "Brazil’s share of the pectin traded internationally",
    "work": {
     "share": [
      "br",
@@ -970,7 +970,7 @@
    "when": "2025"
   },
   "here-china": {
-   "says": "China’s part of it",
+   "says": "China’s share of it",
    "work": {
     "share": [
      "to-china-sent",
@@ -1007,7 +1007,7 @@
    }
   },
   "juice-world": {
-   "says": "Orange juice that crossed a border",
+   "says": "Orange juice traded internationally",
    "cell": [
     "world-traded",
     "2024",
@@ -1021,7 +1021,7 @@
    "when": "2024"
   },
   "juice-part": {
-   "says": "Brazil’s part of the orange juice that crossed a border",
+   "says": "Brazil’s share of the orange juice traded internationally",
    "work": {
     "share": [
      "juice",
@@ -1047,7 +1047,7 @@
    }
   },
   "oil-world": {
-   "says": "Orange oil that crossed a border",
+   "says": "Orange oil traded internationally",
    "cell": [
     "world-traded",
     "2024",
@@ -1061,7 +1061,7 @@
    "when": "2024"
   },
   "oil-part": {
-   "says": "Brazil’s part of the orange oil that crossed a border",
+   "says": "Brazil’s share of the orange oil traded internationally",
    "work": {
     "share": [
      "oil",
@@ -1074,7 +1074,7 @@
    }
   },
   "juice-matao": {
-   "says": "Fruit juice Matão declared for sending abroad",
+   "says": "Fruit juice Matão declared for export",
    "statement": "juice-towns",
    "n": 0,
    "show": {
@@ -1085,7 +1085,7 @@
    "when": "2025"
   },
   "juice-arar": {
-   "says": "Fruit juice Araraquara declared for sending abroad",
+   "says": "Fruit juice Araraquara declared for export",
    "statement": "juice-towns",
    "n": 1,
    "show": {
@@ -1096,7 +1096,7 @@
    "when": "2025"
   },
   "juice-colina": {
-   "says": "Fruit juice Colina declared for sending abroad",
+   "says": "Fruit juice Colina declared for export",
    "statement": "juice-towns",
    "n": 2,
    "show": {
@@ -1107,7 +1107,7 @@
    "when": "2025"
   },
   "juice-bebe": {
-   "says": "Fruit juice Bebedouro declared for sending abroad",
+   "says": "Fruit juice Bebedouro declared for export",
    "statement": "juice-towns",
    "n": 3,
    "show": {
@@ -1258,12 +1258,12 @@
   ],
   "made": [
    {
-    "says": "Pectin. In 2017 the works said it can make {size} a year."
+    "says": "Pectin. In 2017 the operator gave the capacity as {size} a year."
    }
   ],
   "out": [
    {
-    "says": "Customers in Brazil and large buyers abroad, whom it leaves unnamed.",
+    "says": "Customers in Brazil and large buyers abroad, which it does not name.",
     "rests": [
      "fact:buyers"
     ]
@@ -1287,13 +1287,13 @@
     "km": 420
    },
    "tour": {
-    "says": "Supply. Brazil grew {crop} of oranges in the year to June 2026, and {mills-part} went to mills that press juice. The peel they leave is what this works runs on."
+    "says": "Supply. Brazil grew {crop} of oranges in the year to June 2026, and {mills-part} went to mills that press juice. The peel they leave is this plant’s feedstock."
    },
    "layers": [
     {
      "as": "outline",
      "areas": "br-limeira",
-     "says": "Limeira, the municipality the works stands in"
+     "says": "Limeira, the municipality the plant stands in"
     },
     {
      "as": "places",
@@ -1309,7 +1309,7 @@
         -47.088,
         -21.801
        ],
-       "note": "The dot stands at the middle of the municipality."
+       "note": "The dot stands at the center of the municipality."
       },
       {
        "name": "Mogi Guaçu",
@@ -1317,7 +1317,7 @@
         -47.029,
         -22.232
        ],
-       "note": "The dot stands at the middle of the municipality."
+       "note": "The dot stands at the center of the municipality."
       }
      ]
     },
@@ -1334,7 +1334,7 @@
         -48.43,
         -21.61
        ],
-       "note": "The dot stands at the middle of the municipality."
+       "note": "The dot stands at the center of the municipality."
       },
       {
        "name": "Araraquara",
@@ -1342,7 +1342,7 @@
         -48.181,
         -21.792
        ],
-       "note": "The dot stands at the middle of the municipality."
+       "note": "The dot stands at the center of the municipality."
       },
       {
        "name": "Colina",
@@ -1350,7 +1350,7 @@
         -48.589,
         -20.746
        ],
-       "note": "The dot stands at the middle of the municipality."
+       "note": "The dot stands at the center of the municipality."
       },
       {
        "name": "Bebedouro",
@@ -1358,7 +1358,7 @@
         -48.511,
         -20.94
        ],
-       "note": "The dot stands at the middle of the municipality."
+       "note": "The dot stands at the center of the municipality."
       }
      ]
     }
@@ -1375,7 +1375,7 @@
        ]
       },
       {
-       "says": "Peel reaches it by way of a drying plant of its own at Matão, {to-matao} away.",
+       "says": "Peel reaches it through its own drying site at Matão, {to-matao} away.",
        "rests": [
         "fact:drying"
        ]
@@ -1419,7 +1419,7 @@
        "says": "If that holds at every mill, they were left with about {left} of it, wet."
       },
       {
-       "says": "Mills are where the peel is. How many oranges each town’s mills took in, nobody publishes.",
+       "says": "Mills are where the peel is. The quantity each town’s mills processed is not published.",
        "rests": [
         "belt"
        ],
@@ -1429,7 +1429,7 @@
     },
     {
      "as": "lines",
-     "head": "Oranges round the works",
+     "head": "Oranges around the plant",
      "note": "2025, by municipality",
      "lines": [
       {
@@ -1454,7 +1454,7 @@
        "says": "Buyers abroad. Brazil sent out {pulp-sent} in 2024 under the code that holds citrus pulp, with other plant leftovers for feed."
       },
       {
-       "says": "Cargill, which makes pectin at Bebedouro, {to-bebe} away: {rival} a year, a local paper wrote. Its works in Europe still needed Brazilian peel in 2021.",
+       "says": "Cargill, which makes pectin at Bebedouro, {to-bebe} away: {rival} a year, a local paper wrote. Its plants in Europe still needed Brazilian peel in 2021.",
        "rests": [
         "to-europe"
        ]
@@ -1469,7 +1469,7 @@
        ]
       },
       {
-       "says": "Whether any peel is promised before the fruit is picked, no document read here says.",
+       "says": "No document reviewed here says whether any peel is promised to buyers before the fruit is picked.",
        "rests": [
         "fact:suppliers"
        ],
@@ -1525,7 +1525,7 @@
          ]
         },
         {
-         "says": "The works has a drying plant at Matão, {to-matao} away."
+         "says": "The plant dries peel at a site at Matão, {to-matao} away."
         }
        ]
       },
@@ -1600,7 +1600,7 @@
     },
     {
      "as": "lines",
-     "head": "The months a works like this could run",
+     "head": "When a plant like this could run",
      "lines": [
       {
        "says": "Fruit is picked from May to January, and in February and March most mills slow down.",
@@ -1610,13 +1610,13 @@
        ]
       },
       {
-       "says": "Dried peel can be kept, so a pectin works can run through the months without fruit.",
+       "says": "Dried peel can be kept, so a pectin plant can run through the months without fruit.",
        "rests": [
         "spoils"
        ]
       },
       {
-       "says": "Which months this one runs, no document read here says.",
+       "says": "No document reviewed here says which months this plant runs.",
        "rests": [
         "fact:route"
        ],
@@ -1736,7 +1736,7 @@
    "parts": [
     {
      "as": "lines",
-     "head": "The works",
+     "head": "The plant",
      "lines": [
       {
        "says": "In 2017 this one said it can make {size} a year."
@@ -1754,13 +1754,13 @@
        ]
       },
       {
-       "says": "Cargill opened a works at Bebedouro in 2021: {rival} a year, a local paper wrote."
+       "says": "Cargill opened a plant at Bebedouro in 2021: {rival} a year, a local paper wrote."
       }
      ]
     },
     {
      "as": "bars",
-     "head": "Who sends pectin abroad",
+     "head": "Pectin exporters",
      "note": "2024",
      "rows": {
       "table": "world-sent",
@@ -1775,7 +1775,7 @@
     },
     {
      "as": "lines",
-     "head": "What crosses borders",
+     "head": "International trade in pectin",
      "note": "2024",
      "lines": [
       {
@@ -1788,7 +1788,7 @@
     },
     {
      "as": "series",
-     "head": "Pectin that crossed a border",
+     "head": "Pectin traded internationally",
      "note": "all countries, each year",
      "rows": {
       "table": "world-traded",
@@ -1871,14 +1871,14 @@
       },
       {
        "as": "lines",
-       "head": "What left Limeira",
+       "head": "Exports from Limeira",
        "note": "2025",
        "lines": [
         {
          "says": "Limeira declared {here-sent} sent abroad under a heading that holds pectin and other plant extracts. {here-china} of it went to China."
         },
         {
-         "says": "This is the one pectin works the documents read here place in the town.",
+         "says": "It is the only pectin plant in the town that these documents mention.",
          "rests": [
           "own-works"
          ]
@@ -1887,7 +1887,7 @@
       },
       {
        "as": "said",
-       "head": "The first buyers of it",
+       "head": "Main destinations",
        "note": "2025",
        "bars": [
         {
@@ -1961,7 +1961,7 @@
       {
        "as": "outline",
        "areas": "br-limeira",
-       "says": "Limeira, the municipality the works stands in"
+       "says": "Limeira, the municipality the plant stands in"
       }
      ],
      "parts": [
@@ -2027,11 +2027,11 @@
      "parts": [
       {
        "as": "lines",
-       "head": "The mills before it",
+       "head": "The juice mills that supply peel",
        "note": "2024",
        "lines": [
         {
-         "says": "The peel comes with juice, so it follows the juice trade. Brazil sent {juice} of orange juice abroad, {juice-part} of all that crossed a border."
+         "says": "Peel is a by-product of juice, so its supply follows juice production. Brazil sent {juice} of orange juice abroad, {juice-part} of international trade."
         },
         {
          "says": "Mills press an oil out of the skin first. Brazil sent {oil} of it, {oil-part} of the trade."
@@ -2092,7 +2092,7 @@
       40,
       80
      ],
-     "key": "Drawn in {month}, % of the water the month renews"
+     "key": "Water withdrawn in {month}, % of the renewable water available that month"
     },
     {
      "as": "outline",
@@ -2118,7 +2118,7 @@
        "says": "A later one, good until March 2030, allows {w-now} a day."
       },
       {
-       "says": "What it draws in truth, the register leaves out.",
+       "says": "The register does not say how much it actually draws.",
        "rests": [
         "w-permit"
        ],
@@ -2138,7 +2138,7 @@
      "note": "in a usual year",
      "table": "water-br",
      "row": "642786",
-     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews.",
+     "says": "In {month}, farms, towns and industry in the river basin around the plant withdraw {drawn} the renewable water available that month.",
      "year": [
       {
        "name": "Early fruit",
@@ -2184,10 +2184,10 @@
     },
     {
      "as": "lines",
-     "head": "When it is short",
+     "head": "Water demand by season",
      "lines": [
       {
-       "says": "September asks most of the basin, {w-sep} of what the month renews, and fruit is being picked then. January asks least, {w-jan}."
+       "says": "Demand on the basin is highest in September, {w-sep} of the renewable water available that month, while fruit is being picked. It is lowest in January, {w-jan}."
       }
      ]
     }
@@ -2213,7 +2213,7 @@
   },
   {
    "id": "runs",
-   "asks": "In which months does the works run, and when does it stop?",
+   "asks": "In which months does the plant run, and when does it stop?",
    "settles": "Its operating licence, or the operator.",
    "views": [
     "supply"
@@ -2221,8 +2221,8 @@
   },
   {
    "id": "size-now",
-   "asks": "What can the works make today, after the growth announced in 2019?",
-   "settles": "The owner’s next statement of what each works can make.",
+   "asks": "What is the plant’s capacity today, after the expansion announced in 2019?",
+   "settles": "The owner’s next statement of each plant’s capacity.",
    "views": [
     "industry"
    ]
@@ -2237,8 +2237,8 @@
   },
   {
    "id": "w-draw",
-   "asks": "How much water does the works draw, and was its permit of 2020 renewed?",
-   "settles": "The state water agency’s register, and the works’ own meter readings.",
+   "asks": "How much water does the plant draw, and was its permit of 2020 renewed?",
+   "settles": "The state water agency’s register, and the plant’s own meter readings.",
    "views": [
     "water"
    ]
@@ -2264,7 +2264,7 @@
   },
   {
    "id": "size",
-   "says": "The works said what it can make. The trade record of the same year holds more, under a heading that is wider than pectin.",
+   "says": "The operator gave the plant’s capacity. The trade record for the same year shows a larger quantity, under a heading that includes other products.",
    "sides": [
     {
      "figure": "size",

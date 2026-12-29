@@ -69,8 +69,8 @@ export interface ResultGrid {
 /** The worker's status in words, for the status line alongside every Run. */
 export const SIMULATOR_SAYS: Record<SimulatorStatus['status'], string> = {
   cold: 'The simulator has not started on this service yet.',
-  starting: 'The simulator is starting: importing BioSTEAM takes most of a minute.',
-  ready: 'The simulator is warm.',
+  starting: 'The simulator is starting. This takes about a minute.',
+  ready: 'The simulator is ready.',
   failed: 'The simulator failed to start.',
 };
 
@@ -104,7 +104,7 @@ export const referencePath = (plant: string) => `/proforma/reference/${encodeURI
  */
 const noEndpoint = (e: unknown) =>
   (e instanceof ServiceRefused && (e.status === 405 || (e.status === 404 && e.message === 'Not Found'))) ||
-  (e instanceof ServiceDown && /answered 40[45]\./.test(e.message));
+  (e instanceof ServiceDown && /returned error 40[45]\./.test(e.message));
 
 /** The values a plant's own package test asserts, read by the service from the installed file; null when it has none. */
 export const libraryRegression = (plant: string, signal?: AbortSignal) =>
@@ -207,13 +207,38 @@ export const stampsIn = (words: string) =>
 /**
  * A note as a page shows it, the build's own decision tags dropped: a leading `D8: `, and a parenthesis anywhere naming
  * a decision (`(D5 as built, 4)`), a build document (`(OF-BLD-020 §3.2 added the field)`) or a rule's constant
- * (`(CARBON_RULE)`, `(kinetics.RUN_OUT_SHARE)`). A basis keeps the words whole, its id hashing them, and so does a CSV;
+ * (`(CARBON_RULE)`, `(kinetics.RUN_OUT_SHARE)`), and the service's names for its own steps in plain words. A basis keeps the words whole, its id hashing them, and so does a CSV;
  * the full words stay in a title.
  */
 const LEADING_TAG = /^D\d+:\s+/;
 const TAG = /\s*\((?:D\d+\b[^()]*|OF-[A-Z]+-\d+[^()]*|Appendix \d+[^()]*|(?:[a-z_]+\.)?[A-Z][A-Z0-9]*_[A-Z0-9_]+)\)/g;
+/** What the service's stored notes call its own steps, and the words a page shows for each. */
+const PHRASES: [RegExp, string][] = [
+  [/, said so\b/g, ''],
+  [/\btyped (?=on \d|by )/g, 'entered '],
+  [/\bthe package's test holds no values for this plant\b/g, 'The package has no test values for this plant'],
+  [/ through the aggregate gate\b/g, ''],
+  [/\ba fit a person chooses\b/g, 'a fit you choose'],
+  [/\ba kept (simulation|artifact)\b/g, 'a saved $1'],
+  [/\ba named person's assumption\b/g, 'your assumption'],
+  [/\ba reading deposited at the bench\b/g, 'a bench measurement'],
+  [/\bNo record of (.+?) binds\b/g, 'No matching record of $1 was found'],
+  [/\bbinds it when it names\b/g, 'is used when it names'],
+];
+/** A value that waits, by what the service says can give it one: `waits for a source: a, b, c. …`. */
+const WAITS_FOR = /^waits for a source: ([^.]+)/;
+const needs = (list: string) => {
+  const ways = list.split(', ');
+  const last = ways.pop()!;
+  return `Needs a value from ${ways.length && !/ or /.test(last) ? `${ways.join(', ')} or ${last}` : [...ways, last].join(', ')}`;
+};
 export const plainNote = (note: string) =>
-  stampsIn(note.replace(LEADING_TAG, '').replace(TAG, '').replace(/\s+([.,;:])/g, '$1').trim());
+  stampsIn(
+    PHRASES.reduce((s, [said, shown]) => s.replace(said, shown), note.replace(LEADING_TAG, '').replace(TAG, ''))
+      .replace(WAITS_FOR, (_m, list: string) => needs(list))
+      .replace(/\s+([.,;:])/g, '$1')
+      .trim(),
+  );
 
 /** A price read from a run, with the words that say per what. */
 export interface PriceRead {
@@ -240,9 +265,9 @@ export function libraryPrice(art: Artifact): PriceRead | null {
   const solved = num(price.solvedPrice);
   const unitOf = (key: string) => (typeof units[key] === 'string' ? (units[key] as string) : 'USD/kg');
   if (solved != null)
-    return { value: solved, basis: `${unitOf('solvedPrice')} of ${product}`, low: null, high: null, reads: 'the price its TEA solves at the package\u2019s rate of return' };
+    return { value: solved, basis: `${unitOf('solvedPrice')} of ${product}`, low: null, high: null, reads: 'solved by the TEA at the package\u2019s rate of return' };
   const set = num(price.packagePrice);
-  return set == null ? null : { value: set, basis: `${unitOf('packagePrice')} of ${product}`, low: null, high: null, reads: 'the price as the package sets it' };
+  return set == null ? null : { value: set, basis: `${unitOf('packagePrice')} of ${product}`, low: null, high: null, reads: 'configured price from the package' };
 }
 
 // ── Held to its package's own test (ADR-013) ────────────────────────────
@@ -300,12 +325,12 @@ export function regressionTable(rows: RegressionRow[]) {
 export function runPrice(art: Artifact, shelf: FlowsheetInfo[]): PriceRead | null {
   const o = art.output as Record<string, unknown>;
   const flowsheet = typeof o.flowsheet === 'string' ? o.flowsheet : null;
-  const basis = shelf.find((f) => f.id === flowsheet)?.priceBasis ?? 'on the basis its flowsheet states';
+  const basis = shelf.find((f) => f.id === flowsheet)?.priceBasis ?? 'price basis not available';
   const q = (o.quantiles ?? {}) as Record<string, unknown>;
   const p50 = num(q.p50);
-  if (p50 != null) return { value: p50, basis, low: num(q.p5), high: num(q.p95), reads: 'median of the samples that ran' };
+  if (p50 != null) return { value: p50, basis, low: num(q.p5), high: num(q.p95), reads: 'median of the samples that solved' };
   const base = num(o.basePrice);
-  return base == null ? null : { value: base, basis, low: null, high: null, reads: 'the base case' };
+  return base == null ? null : { value: base, basis, low: null, high: null, reads: 'base case' };
 }
 
 /**
@@ -330,7 +355,7 @@ export function isReading(source: BasisSource | null | undefined): boolean {
  * custom_train_v1 scenario names (its source's note says so, composite.py), else a saved artifact.
  */
 function keptBindingWords(source: BasisSource | null | undefined): string {
-  return /vessel design/.test(source?.note ?? '') ? 'the vessel design' : 'a kept artifact';
+  return /vessel design/.test(source?.note ?? '') ? 'the vessel design' : 'a saved artifact';
 }
 
 interface InputCounts {
@@ -450,7 +475,7 @@ export async function proformaBind(flowsheet: string, ask: BindAsk, signal?: Abo
     return await call<ProformaScenarioInfo>(`/api/proforma/bind?${bindQuery(ask, { flowsheet })}`, { signal });
   } catch (e) {
     if (!noEndpoint(e)) throw e;
-    throw new ServiceRefused(404, 'This service has no bind endpoint, so it cannot bind the inputs of a scenario yet.');
+    throw new ServiceRefused(404, 'This version of the service can’t match scenario inputs to records.');
   }
 }
 
@@ -568,7 +593,7 @@ export async function fermosFits(flowsheet: string, signal?: AbortSignal): Promi
     return await call<FermosFitInfo[]>(`/api/fermos/fits?flowsheet=${encodeURIComponent(flowsheet)}`, { signal });
   } catch (e) {
     if (!noEndpoint(e)) throw e;
-    throw new ServiceRefused(404, 'This service has no fermOS fit list, so it cannot offer a fit to this scenario yet.');
+    throw new ServiceRefused(404, 'This version of the service can’t list fermOS fits.');
   }
 }
 
@@ -620,7 +645,7 @@ export async function ceilingCheck(ask: CeilingAsk, signal?: AbortSignal): Promi
     return await call<CeilingCheck>(`/api/proforma/ceiling-check?${q.toString()}`, { signal });
   } catch (e) {
     if (!noEndpoint(e)) throw e;
-    throw new ServiceRefused(404, 'This service has no ceiling check, so it cannot read this scenario\u2019s yield against a geneOS ceiling yet.');
+    throw new ServiceRefused(404, 'This version of the service can\u2019t compare this scenario\u2019s yield with a geneOS maximum yield.');
   }
 }
 
@@ -853,10 +878,10 @@ export function runInputs(view: RunView, flowsheet: FlowsheetInfo | null, labels
       return {
         key, label, kind: 'record', unit, count: records.length,
         low: vals.length ? Math.min(...vals) : null, high: vals.length ? Math.max(...vals) : null,
-        value: null, by: null, note: scale ? `scaled by the basis's convention ${String(scale.value)}${scale.source.note ? `, ${scale.source.note}` : ''}` : null,
+        value: null, by: null, note: scale ? `scaled by a convention:  ${String(scale.value)}${scale.source.note ? `, ${scale.source.note}` : ''}` : null,
       };
     }
-    if (!own) return { key, label, kind: 'absent', unit, count: 0, low: null, high: null, value: null, by: null, note: declared?.kind === 'convention' ? 'a convention the run states elsewhere in its basis' : null };
+    if (!own) return { key, label, kind: 'absent', unit, count: 0, low: null, high: null, value: null, by: null, note: declared?.kind === 'convention' ? 'a convention listed elsewhere in the run’s basis' : null };
     const part = (p: string) => num(view.basis.inputs.find((i) => i.name === `${key} ${p}`)?.value);
     const value = typeof own.value === 'number' || typeof own.value === 'string' ? own.value : null;
     return {
@@ -870,8 +895,14 @@ export function runInputs(view: RunView, flowsheet: FlowsheetInfo | null, labels
 /** A run's price: the median of the samples that ran with their 5th to 95th percentile, else the base case's. */
 export function viewPrice(view: RunView, basis: string): PriceRead | null {
   const p50 = num(view.quantiles.p50);
-  if (p50 != null) return { value: p50, basis, low: num(view.quantiles.p5), high: num(view.quantiles.p95), reads: 'median of the samples that ran' };
-  return view.basePrice == null ? null : { value: view.basePrice, basis, low: null, high: null, reads: 'the base case' };
+  if (p50 != null) return { value: p50, basis, low: num(view.quantiles.p5), high: num(view.quantiles.p95), reads: 'median of the samples that solved' };
+  return view.basePrice == null ? null : { value: view.basePrice, basis, low: null, high: null, reads: 'base case' };
+}
+
+/** What to show where a run has no price. It gives a cause only when the run records that every sample failed. */
+export function noPrice(view: RunView): string {
+  const failed = Object.values(view.infeasible).reduce((n, count) => n + count, 0);
+  return `Price unavailable.${view.samples > 0 && failed === view.samples ? ` All ${view.samples} samples failed.` : ''}`;
 }
 
 /** The base case in words: why it could not run, as the service said, without the exception's class name. */
@@ -891,8 +922,8 @@ export const diagramSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${e
 
 /** The words for an infeasible sample's reason (flowsheets/ethanol_glucose_v0.REASONS and custom_train_v1.REASONS). */
 export const INFEASIBLE_WORDS: Record<string, string> = {
-  yield: 'asked for a yield above the theoretical yield of ethanol on glucose',
-  concentration: 'asked for more glucose than a litre of feed can hold',
+  yield: 'needed a yield above the theoretical yield of ethanol on glucose',
+  concentration: 'needed a glucose concentration above the feed’s limit',
   convergence: 'did not converge in the simulator',
   product: 'left no product in the train\u2019s product stream',
   error: 'failed in the simulator',
@@ -900,7 +931,7 @@ export const INFEASIBLE_WORDS: Record<string, string> = {
 
 /** An infeasible reason's words for the flowsheet that gave it: a composite's yield is its vessel reaction's. */
 export function infeasibleWords(reason: string, flowsheet: string | null): string {
-  if (flowsheet === COMPOSITE_FLOWSHEET && reason === 'yield') return 'asked for a yield above what the vessel\u2019s reaction makes of the glucose';
+  if (flowsheet === COMPOSITE_FLOWSHEET && reason === 'yield') return 'needed a yield above the conversion of the vessel\u2019s reaction';
   return INFEASIBLE_WORDS[reason] ?? reason;
 }
 
@@ -933,7 +964,7 @@ const QUESTIONS: Record<string, Record<string, string>> = {
     feed_glucose_conc:
       'What glucose concentration in the fermenter’s feed does this yeast tolerate at scale, before the sugar or the ethanol it makes slows the batch?',
     titre: 'What ethanol titre at harvest is credible for this strain on a glucose batch, before the ethanol stops the yeast?',
-    yield: 'What ethanol yield on glucose is realistic at scale, and does the vessel’s reaction, as its simulation built it, make that much of a gram of glucose?',
+    yield: 'What ethanol yield on glucose is realistic at scale, and is it possible with the reaction the vessel design uses?',
     productivity: 'What volumetric productivity is realistic over a whole batch, and does the batch time it gives match the reacting time the vessel was designed for?',
     plant_scale: 'What plant size, in ethanol fermented a year, is a sensible first commercial train, and was the vessel designed at it?',
     glucose_price: 'What does a kilogram of glucose cost delivered to the fermenter, from the sugar this plant would buy?',
@@ -942,8 +973,8 @@ const QUESTIONS: Record<string, Record<string, string>> = {
     feed_glucose_conc:
       'What glucose concentration in the fermenter’s feed does this yeast tolerate at scale, before the sugar or the ethanol it makes slows the batch?',
     titre: 'What ethanol titre at harvest is credible for this strain on a glucose batch, before the ethanol stops the yeast?',
-    yield: 'What ethanol yield on glucose is realistic at scale, and how far below the theoretical yield do glycerol, cell mass and other by-products keep a real batch?',
-    productivity: 'What volumetric productivity is realistic over a whole batch, the lag and the slow finish included?',
+    yield: 'What ethanol yield on glucose is realistic at scale, and how much do glycerol, cell mass and other by-products reduce it below the theoretical yield?',
+    productivity: 'What volumetric productivity is realistic over a whole batch, including the lag phase and the slow finish?',
     plant_scale: 'What plant size, in ethanol fermented a year, is a sensible first commercial train for this process?',
     glucose_price: 'What does a kilogram of glucose cost delivered to the fermenter, from the sugar this plant would buy?',
   },
@@ -1111,11 +1142,11 @@ export function pinnedCard(pinned: Scenario[]): { prov: Provenance | null; words
   const authored = pinned.filter((s) => s.kind !== 'biosteam').length;
   const biosteam = pinned.length - authored;
   const head = `${pinned.length} pinned — open the comparison.`;
-  if (!biosteam) return { prov: 'assumed', words: `${head} Cost model v0 — illustrative economics, not validated.` };
-  if (!authored) return { prov: null, words: `${head} Each is compared from its newest run, with the provenance that run computes.` };
+  if (!biosteam) return { prov: 'assumed', words: `${head} These scenarios use Cost model v0, which is illustrative and not validated.` };
+  if (!authored) return { prov: null, words: `${head} Each scenario uses its newest run and that run’s provenance.` };
   return {
     prov: null,
-    words: `${head} The BioSTEAM scenarios are compared from their newest runs, each with its own provenance; the authored ones are Cost model v0 — illustrative economics, not validated.`,
+    words: `${head} BioSTEAM scenarios use their newest runs. The other scenarios use Cost model v0, which is illustrative and not validated.`,
   };
 }
 
@@ -1173,7 +1204,7 @@ export const trainRunPath = (artifactId: string) => `/pureos/train/${encodeURICo
 
 /**
  * Make a scenario on `custom_train_v1` from a vessel design and a train run, and return its id: what pureOS's
- * Builder's **Price this in Proforma** calls, and what the New scenario dialog makes when both are chosen. One of the
+ * Builder's **Estimate price in Proforma** calls, and what the New scenario dialog makes when both are chosen. One of the
  * project's rows, time-based id, not run; the scenario's page binds it and says what waits.
  */
 export function scenarioFromVesselAndTrain(vesselId: string, trainRunId: string, name?: string): string {

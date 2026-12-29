@@ -25,9 +25,9 @@ const PRICE_TOOLS: readonly string[] = [RUN_TOOL, LIBRARY_RUN_TOOL];
 /** The seams, in the words fermOS's page already uses. */
 const SEAMS = {
   afterCeiling:
-    'Upstream, geneOS is stoichiometry: a genome-scale model gives a yield ceiling with no time axis. fermOS is dynamics: the curve in a specific vessel.',
+    'geneOS calculates the maximum yield from stoichiometry, with no time axis. fermOS simulates concentrations over time in a specific vessel.',
   afterForecast:
-    'The link to pureOS is the harvest step. It carries a decision made in geneOS: secreted or intracellular.',
+    'The harvest step links to pureOS. It depends on whether the product is secreted or intracellular, which is set in geneOS.',
 };
 
 const basisOf = (a: Artifact): ComputedBasis => ({
@@ -88,7 +88,7 @@ function Figure({ link }: { link: Link }) {
     const reported = productWords(product).reported;
     return (
       <CeilingGap
-        title={`What is the most this network allows on ${sugar}?`}
+        title={`Maximum yield this network allows on ${sugar}`}
         records={yieldsOnSugar(records, sugar, product).on}
         unit="g g-1"
         quantity={`${reported.charAt(0).toUpperCase()}${reported.slice(1)} on substrate`}
@@ -101,7 +101,7 @@ function Figure({ link }: { link: Link }) {
     const bands = (o.bands as Band[]) ?? [];
     return (
       <TrajectoryBand
-        title="What would a run like the fitted one do?"
+        title="Forecast for a run like the fitted one"
         series={bands.map((b) => ({ role: b.role, label: b.role, unit: b.unit, readings: [] }))}
         forecast={{ times: (o.times as number[]) ?? [], bands, provenance: a.provenance }}
         basis={[basisOf(a)]}
@@ -118,7 +118,7 @@ function Figure({ link }: { link: Link }) {
     const said = priceNote(tea?.productPrice, view?.basePrice, unit);
     return (
       <CostWaterfall
-        title="What is the price made of?"
+        title="Price breakdown"
         lines={tea?.lines ?? []}
         total={waterfallTotal(tea?.productPrice, view?.basePrice)}
         unit={unit}
@@ -126,7 +126,7 @@ function Figure({ link }: { link: Link }) {
         annualUnit={view?.tables.tableUnits.annual ?? 'USD/yr'}
         provenance={a.provenance}
         basis={[basisOf(a)]}
-        empty={{ what: 'this run has no TEA breakdown.', where: 'Its report, with all its tables, is on the run’s page.' }}
+        empty={{ what: 'this run has no TEA breakdown.', where: 'See the run page for the full report and tables.' }}
         csvName={`dossier-price-${a.id}`}
       />
     );
@@ -135,7 +135,7 @@ function Figure({ link }: { link: Link }) {
   const infeasible = (o.infeasible as Record<string, number>) ?? {};
   return (
     <Distribution
-      title="What would the plant's product cost?"
+      title="Product price"
       quantity="Minimum selling price"
       unit="USD kg-1"
       bins={(o.histogram as HistogramBin[]) ?? []}
@@ -171,16 +171,16 @@ export function Dossier({ runbook }: { runbook: Runbook }) {
   return (
     <section className="mb-6" aria-labelledby="band-dossier" data-testid="dossier">
       <h2 id="band-dossier" className="font-serif text-section-title font-semibold mb-1">
-        Dossier: the chain behind these predictions
+        Evidence behind these predictions
       </h2>
       <p className="text-caption text-ink-soft mb-3 max-w-3xl">
-        Each figure is drawn from the artifact a prediction names, with its basis, in the order the product runs: the most the
-        organism's network allows, what a vessel does over time, what the plant's product costs.
+        Each figure uses the artifact linked to a prediction. The order is maximum yield, vessel simulation, then product
+        price.
       </p>
       {down && <Card className="p-4 text-body text-ink-soft" data-testid="dossier-down">{down}</Card>}
       {got?.failed.map((f) => (
         <p key={f.predictionLabel} className="text-caption text-signal-warn" data-testid="dossier-failed">
-          The artifact behind {f.predictionLabel} could not be read: {f.why}
+          The artifact behind {f.predictionLabel} could not be loaded: {f.why}
         </p>
       ))}
       {links && (
@@ -196,7 +196,7 @@ export function Dossier({ runbook }: { runbook: Runbook }) {
             return (
               <div key={`${l.predictionLabel}:${l.artifact.id}`} data-testid="dossier-link" data-tool={l.artifact.tool}>
                 <div className="text-caption text-ink-soft mb-1">
-                  Stands behind the prediction <span className="font-medium text-ink">{l.predictionLabel}</span>
+                  Supports the prediction <span className="font-medium text-ink">{l.predictionLabel}</span>
                 </div>
                 <Figure link={l} />
                 {seam && (

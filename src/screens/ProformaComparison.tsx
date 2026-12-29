@@ -78,21 +78,21 @@ function comparedOf(report: ComparisonReport): { runs: ComparedRun[]; rows: Comp
  * table does not name.
  */
 const OUTPUT_WORDS: Record<string, string> = {
-  'price.solvedPrice': 'Solved selling price',
-  'price.packagePrice': 'Product price in the package',
+  'price.solvedPrice': 'Calculated minimum selling price',
+  'price.packagePrice': 'Product price set in the package',
   'price.IRR': 'Internal rate of return',
-  'price.sales': 'Sales in a year',
-  'price.material_cost': 'Material cost in a year',
-  'price.utility_cost': 'Utility cost in a year',
+  'price.sales': 'Annual sales',
+  'price.material_cost': 'Annual material cost',
+  'price.utility_cost': 'Annual utility cost',
   'price.installed_equipment_cost': 'Installed equipment cost',
   'price.TCI': 'Total capital investment',
   'price.FCI': 'Fixed capital investment',
-  'price.FOC': 'Fixed operating cost in a year',
-  'price.VOC': 'Variable operating cost in a year',
+  'price.FOC': 'Annual fixed operating cost',
+  'price.VOC': 'Annual variable operating cost',
   'price.NPV': 'Net present value at the package’s price',
   'price.feedstockKgPerH': 'Feedstock flow',
-  'outputs.mespUsdPerKg': 'Least selling price, per kg',
-  'outputs.mespUsdPerGal': 'Least selling price, per gallon',
+  'outputs.mespUsdPerKg': 'Minimum selling price, per kg',
+  'outputs.mespUsdPerGal': 'Minimum selling price, per gallon',
   'outputs.ethanolKgPerH': 'Ethanol product flow',
   'outputs.dryFeedKgPerH': 'Dry feedstock flow',
   'outputs.ethanolKgPerKgDryFeed': 'Ethanol yield on dry feedstock',
@@ -186,7 +186,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
     v.key,
     ...v.values.map((x) =>
       x.origin == null
-        ? '— (this run has no such value)'
+        ? '— (no such input in this run)'
         : `${shown(x.value)} ${x.unit ?? ''} (${ORIGIN_WORDS[x.origin] ?? x.origin}${x.by ? `, ${x.by}` : ''}${x.ref ? `, reading ${x.ref}` : ''})`,
     ),
   ]);
@@ -201,7 +201,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             <span className="flex flex-wrap items-center gap-2">
               <ProvenanceBadge p={c.provenance} />
               <span>
-                {c.runIds.length} runs set side by side for {c.by || 'nobody named'}, {stamp(c.at)}. Each change is reckoned from {first}.{pin && ` Saved under Pins ${whereWords(scopeOf(pin), both?.base ?? null)}.`}
+                {c.runIds.length} runs. Created by {c.by || 'name not recorded'}, {stamp(c.at)}. Changes are relative to {first}.{pin && ` Saved in Pins ${whereWords(scopeOf(pin), both?.base ?? null)}.`}
               </span>
             </span>
           )
@@ -209,11 +209,11 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
         actions={
           <>
             {one && two && (
-              <button type="button" className="btn btn-primary" onClick={openThere} title={pin ? `Opens as it was saved, ${whereWords(scopeOf(pin), both?.base ?? null)}` : 'Opens the two runs side by side on the drawing'} data-testid="comparison-open">
-                <GitCompareArrows size={14} aria-hidden /> Open on the sheet
+              <button type="button" className="btn btn-primary" onClick={openThere} title={pin ? `Opens the saved view, ${whereWords(scopeOf(pin), both?.base ?? null)}` : 'Opens the two runs side by side on the flowsheet'} data-testid="comparison-open">
+                <GitCompareArrows size={14} aria-hidden /> Open flowsheet
               </button>
             )}
-            {c && <LinkButton to={`/biorepo/artifacts/${c.artifactId}`}>Its artifact</LinkButton>}
+            {c && <LinkButton to={`/biorepo/artifacts/${c.artifactId}`}>Open artifact</LinkButton>}
             <LinkButton to="/proforma/studies">
               <BookOpen size={14} /> Studies
             </LinkButton>
@@ -232,7 +232,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
       {report && c && out && (
         <div className="space-y-4">
           <Card className="p-4" data-testid="comparison-runs">
-            <h2 className="font-serif text-section-title font-semibold mb-1">The runs, in order</h2>
+            <h2 className="font-serif text-section-title font-semibold mb-1">Runs in this comparison</h2>
             <ol className="list-decimal pl-5 space-y-0.5 text-body">
               {out.runs.map((r, i) => (
                 <li key={r.artifactId}>
@@ -248,7 +248,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             </ol>
             {limits.length > 0 && (
               <div className="mt-3 pt-3 border-t border-line" data-testid="comparison-limits">
-                <h3 className="font-medium mb-1">What limits this comparison</h3>
+                <h3 className="font-medium mb-1">Limitations of this comparison</h3>
                 {limits.map((w) => (
                   <p key={w} className="text-body">
                     {w}
@@ -259,34 +259,34 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
           </Card>
 
           <Tornado
-            title={pair ? 'How far does the alternative move each output from the baseline?' : 'How far does each run move each output from the first?'}
-            drawn={`One row per output that moved, every later change a number, sorted by how far it moved; each bar is ${pair ? 'the alternative’s' : 'a later run’s'} change from ${first}.`}
+            title={pair ? 'Change in each output from the baseline' : 'Change in each output from run 1'}
+            drawn={`Outputs that changed, sorted by size of change. Bars show the change from ${first}.`}
             series={names.slice(1)}
             unit={`% from ${first}`}
             rows={moved}
             provenance={c.provenance}
             csvName={`comparison-${c.id}-changes`}
             empty={{
-              what: changed.length ? `no later run moved an output from ${first}.` : 'only some of these runs have a number for each output here.',
-              where: 'A bar is drawn for an output that is a number in every run. The table below has every number, run by run.',
+              what: changed.length ? `no output changed from ${first}.` : 'some runs have no value for these outputs.',
+              where: 'Bars appear only for outputs that have a value in every run. See the table below for all values.',
             }}
             notes={[
-              'Every change is relative to the first run’s value and was computed by the service.',
-              ...(still.length ? [`${still.length} of these outputs did not move: ${still.map((r) => r.label).join(', ')}.`] : []),
+              'Percentage changes are relative to the first run.',
+              ...(still.length ? [`${still.length} outputs did not change: ${still.map((r) => r.label).join(', ')}.`] : []),
             ]}
           />
 
           <Card className="p-4" data-testid="comparison-rows">
             <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-              <h2 className="font-serif text-section-title font-semibold">Every number, run by run</h2>
+              <h2 className="font-serif text-section-title font-semibold">Values by run</h2>
               <button className="chip" onClick={() => exportCSV(`comparison-${c.id}-rows.csv`, rowsHead, rowsBody)}>
                 <Download size={12} aria-hidden /> CSV
               </button>
             </div>
             <p className="text-caption text-ink-soft mb-2" data-testid="comparison-rows-units">
               {libraryOnly
-                ? 'The price block in BioSTEAM’s TEA units and a flowsheet’s outputs in theirs, read from each run’s artifact.'
-                : 'Each output in the unit its run’s artifact states, a library run’s price block in BioSTEAM’s TEA units, read from each run’s artifact.'}
+                ? 'Prices use BioSTEAM’s TEA units.'
+                : 'Outputs use the units saved with each run. Prices for library plants use BioSTEAM’s TEA units.'}
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-caption">
@@ -317,7 +317,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
 
           <Card className="p-4" data-testid="comparison-values">
             <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-              <h2 className="font-serif text-section-title font-semibold">The values the runs set</h2>
+              <h2 className="font-serif text-section-title font-semibold">Inputs changed from defaults</h2>
               {valuesBody.length > 0 && (
                 <button className="chip" onClick={() => exportCSV(`comparison-${c.id}-values.csv`, valuesHead, valuesBody)}>
                   <Download size={12} aria-hidden /> CSV
@@ -326,7 +326,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             </div>
             {valuesBody.length ? (
               <>
-                <p className="text-caption text-ink-soft mb-2">Each value any run set for itself, each run&rsquo;s with its origin. A library run that set none ran on the library&rsquo;s default, and a dash marks a run that holds no such value.</p>
+                <p className="text-caption text-ink-soft mb-2">Values that differ from the library default in at least one run. A dash means the run has no such input.</p>
                 <div className="overflow-x-auto">
                   <table className="w-full text-caption">
                     <thead>
@@ -361,7 +361,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
                 </div>
               </>
             ) : (
-              <p className="text-body text-ink-soft">Every run here ran on the library&rsquo;s own defaults: none set a value of its own.</p>
+              <p className="text-body text-ink-soft">All of these runs used the library&rsquo;s default values.</p>
             )}
           </Card>
         </div>

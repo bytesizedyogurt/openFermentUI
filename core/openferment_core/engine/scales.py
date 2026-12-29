@@ -46,10 +46,10 @@ DEPTH, MOST_VALUES = 4, 40
 WATER_CENTRE, MAX_SETS = "ProcessWaterCenter", 200_000
 # The kinds of context record from the plant outward: where one whose source states no size takes its place.
 _OUTWARD = ("site", "district", "city", "watershed", "weather", "region")
-_KIND = {"site": "The plant's site", "district": "The district round the plant", "city": "The city near the plant",
-         "watershed": "The watershed the plant draws on", "weather": "Weather kept for the plant", "region": "The region round the plant"}
-_QUESTIONS: dict[ScalePathKey, str] = {"site": "Where does the plant stand, and what is round it?", "construction": "What is it built of, and how big is it?",
-                                       "contents": "What is in it, down to a molecule?", "calculation": "What is the number worked out from?"}
+_KIND = {"site": "Plant site", "district": "District around the plant", "city": "City near the plant",
+         "watershed": "Watershed that supplies the plant", "weather": "Weather at the plant", "region": "Region around the plant"}
+_QUESTIONS: dict[ScalePathKey, str] = {"site": "Plant location and surroundings", "construction": "Dimensions and materials",
+                                       "contents": "Composition, down to molecules", "calculation": "Source values for this result"}
 _LABELS: dict[ScalePathKey, str] = {"site": "Site", "construction": "Construction", "contents": "Contents", "calculation": "Calculation"}
 
 
@@ -98,7 +98,7 @@ class _Ladder:
     def add(self, **said_: Any) -> ScaleStop:
         """A stop of this record, unless it says whose else it is."""
         mine = said_.get("standing", "record") == "record"
-        stop = ScaleStop(**{"standing": "record", "source": self.source, "date": self.date, "scope": "This plant, as the record states it" if mine else None, **said_})
+        stop = ScaleStop(**{"standing": "record", "source": self.source, "date": self.date, "scope": "This plant, from the flowsheet file" if mine else None, **said_})
         self.stops.append(stop)
         return stop
 
@@ -119,24 +119,24 @@ def _sheet(out: _Ladder) -> None:
     out.add(id="sheet", path="site", label=out.title, direction="here", view="sheet",
             facts=[ScaleFact(label="Units", value=str(len(s.units))), ScaleFact(label="Streams", value=str(len(s.streams))),
                    ScaleFact(label="Areas", value=str(len(s.areas)))],
-            words="The flowsheet the record holds. It states what joins what. It states no distances, so this view has no length.",
+            words="The flowsheet shows connections between units. It has no distances, so this view has no scale.",
             data=SheetData(units=len(s.units), streams=len(s.streams), areas=len(s.areas)))
 
 
 def _crossing(s: Stream, words: str | None) -> FenceStream:
     flow = s.q.get("massFlow")
     return FenceStream(ref=f"stream:{s.key}", label=s.id or s.key, unitId=s.source if s.sink is None else s.sink, mass=flow[0] if flow else None,
-                       unit=flow[1] if flow else "", words=words if flow else "The file states no mass flow for it.")
+                       unit=flow[1] if flow else "", words=words if flow else "The file has no mass flow for it.")
 
 
 def _outlet(read: Read, s: Stream, products: set[str]) -> tuple[bool, str | None]:
     """Whether what leaves is a product: the file lists it as one, or gives it a price above zero."""
     if s.key in products or s.id in products:
-        return True, "The file names it a product."
+        return True, "The file lists it as a product."
     price = s.q.get("price")
     if price and price[0] > 0:
         return True, f"The file gives it a price, {said(*price)}."
-    return False, f"The file gives it a cost to be rid of, {said(*price)}." if price and price[0] < 0 else None
+    return False, f"The file gives it a disposal cost, {said(*price)}." if price and price[0] < 0 else None
 
 
 def _summing(feeds: list[tuple[str, float]], total: float) -> list[str] | None:
@@ -196,8 +196,8 @@ def _fence(out: _Ladder) -> None:
     data, unknown, sent = FenceData(), [], _water_centre(read)
     inside = {*sent, *(f for fed in sent.values() for f in fed)}
     for key, fed in sorted(sent.items(), key=lambda x: -(read.streams[x[0]].q["massFlow"][0])):
-        same = "whose flows add up to it" if len(fed) > 1 else "whose flow is the same"
-        data.within.append(_crossing(read.streams[key], f"Goes to {_listed([read.streams[f].id or f for f in fed])}, {same}. The file draws no stream between them, so it writes this water once as leaving and once as entering."))
+        same = "whose flows add up to this flow" if len(fed) > 1 else "which has the same flow"
+        data.within.append(_crossing(read.streams[key], f"Goes to {_listed([read.streams[f].id or f for f in fed])}, {same}. The file has no stream between them, so it counts this water once as an outlet and once as an inlet."))
     for s in read.streams.values():
         if s.key in inside or (s.source is None) == (s.sink is None):
             continue
@@ -208,7 +208,7 @@ def _fence(out: _Ladder) -> None:
         if flow is None:
             unknown.append(s.id or s.key)
         if s.source is None:
-            data.feeds.append(_crossing(s, "The file names it a feedstock." if s.key in feedstocks or s.id in feedstocks else None))
+            data.feeds.append(_crossing(s, "The file lists it as a feedstock." if s.key in feedstocks or s.id in feedstocks else None))
         else:
             is_product, words = _outlet(read, s, products)
             (data.products if is_product else data.wastes).append(_crossing(s, words))
@@ -223,30 +223,30 @@ def _fence(out: _Ladder) -> None:
         facts += [ScaleFact(label="Mass in", value=said(into, unit)), ScaleFact(label="Products out", value=said(made, unit)),
                   ScaleFact(label="Wastes and vents out", value=said(lost, unit))]
         if data.within:
-            facts.append(ScaleFact(label="Water that goes round inside", value=said(math.fsum(r.mass or 0.0 for r in data.within), unit)))
+            facts.append(ScaleFact(label="Recirculated water", value=said(math.fsum(r.mass or 0.0 for r in data.within), unit)))
         apart = off(made + lost, into)
         words = f"{said(into, unit)} enters and {said(made + lost, unit)} leaves."
         at = None
         if apart <= CLOSES:
-            words += " The two agree to one part in a thousand."
+            words += " The two agree within 0.1 %."
         else:
             words += f" They differ by {percent(apart)}."
             at, gap = _unbalanced(read)
             if at is not None and abs(gap) * 2 >= abs(into - made - lost):
-                words += f" Most of it stands at {at}, where the record's streams take {said(abs(gap), unit)} more {'in than out' if gap > 0 else 'out than in'}."
+                words += f" Most of the difference is at {at}, where the streams take {said(abs(gap), unit)} more {'in than out' if gap > 0 else 'out than in'}."
             else:
-                at, words = None, words + " No one unit of the record accounts for most of it."
+                at, words = None, words + " No single unit accounts for most of the difference."
         if unknown:
             words += f" The file states no mass flow for {', '.join(unknown[:6])}, so the sum leaves {'it' if len(unknown) == 1 else 'them'} out."
         data.closure = FenceClosure(massIn=into, massOut=made + lost, unit=unit, off=apart, closes=apart <= CLOSES and not unknown, unitId=at, words=words)
-        facts.append(ScaleFact(label="Mass in against mass out", value=words))
+        facts.append(ScaleFact(label="Total mass in and out", value=words))
     data.utilities = [*_power(out), *_bought(out), *_heat(out)]
     facts += [ScaleFact(label=u.label, value=said(u.value, u.unit), ref=u.refs[0] if len(u.refs) == 1 else None) for u in data.utilities]
     if data.still:
-        facts.append(ScaleFact(label="Drawn with no flow", value=", ".join(data.still)))
-    out.add(id="fence", path="site", label="Plant fence", direction="out", view="fence", facts=facts, data=data,
-            words="What crosses the plant boundary on this record: feeds, products, wastes and utilities. The record holds no plot plan, so the fence has no length.")
-    out.skip("site", "Plot plan", "The record holds no plot plan: the fence and the distances between units have no length.")
+        facts.append(ScaleFact(label="Streams with no flow", value=", ".join(data.still)))
+    out.add(id="fence", path="site", label="Plant boundary", direction="out", view="fence", facts=facts, data=data,
+            words="Feeds, products, wastes and utilities that cross the plant boundary. There is no plot plan, so the boundary has no dimensions.")
+    out.skip("site", "Plot plan", "No plot plan is available, so distances are unknown.")
 
 
 def _unbalanced(read: Read) -> tuple[str | None, float]:
@@ -277,13 +277,13 @@ def _power(out: _Ladder) -> list[FenceUtility]:
         uses, makes = math.fsum(n for _, n, _ in used), math.fsum(n for _, n, _ in made)
         by = ", ".join(r.split(":")[1] for r, n, _ in made if n)
         net = makes - uses
-        words = f"What the site makes, less what its units use. The file's grid is {agent}."
-        rows_ += [FenceUtility(key="electricity", label="Electricity sold" if net > 0 else "Electricity bought", direction="out" if net > 0 else "in",
+        words = f"Electricity produced minus electricity used by units. The grid entry in the file is {agent}."
+        rows_ += [FenceUtility(key="electricity", label="Electricity sold" if net > 0 else "Electricity purchased", direction="out" if net > 0 else "in",
                                value=abs(net), unit=unit, refs=[r for r, _, _ in [*made, *used]][:12], words=words),
-                  FenceUtility(key="electricity-made", label="Electricity made on site", direction="within", value=makes, unit=unit,
-                               refs=[r for r, _, _ in made], words=f"Made by {by}." if by else "No unit of the record makes any."),
+                  FenceUtility(key="electricity-made", label="Electricity produced on site", direction="within", value=makes, unit=unit,
+                               refs=[r for r, _, _ in made], words=f"Produced by {by}." if by else "No unit produces electricity."),
                   FenceUtility(key="electricity-used", label="Electricity used on site", direction="within", value=uses, unit=unit,
-                               refs=[r for r, _, _ in used][:12], words=f"Drawn by {len([1 for _, n, _ in used if n])} units, the largest first.")]
+                               refs=[r for r, _, _ in used][:12], words=f"Used by {len([1 for _, n, _ in used if n])} units, largest first.")]
     return rows_
 
 
@@ -299,7 +299,7 @@ def _bought(out: _Ladder) -> list[FenceUtility]:
         name = agent.replace("_", " ").capitalize()
         by = ", ".join(r.split(":")[1] for r, n, _ in used if n)
         rows_.append(FenceUtility(key=agent, label=name, direction="in" if total >= 0 else "out", value=abs(total), unit=used[0][2],
-                                  refs=[r for r, _, _ in used][:12], words=f"Used by {by}." if by else f"The file writes a use of zero for {', '.join(r.split(':')[1] for r, _, _ in used)}."))
+                                  refs=[r for r, _, _ in used][:12], words=f"Used by {by}." if by else f"The file gives zero use for {', '.join(r.split(':')[1] for r, _, _ in used)}."))
     return rows_
 
 
@@ -316,7 +316,7 @@ def _heat(out: _Ladder) -> list[FenceUtility]:
             users, less = {u.id for u, _ in loop.counted}, off_the_duties(loop)
             apart = [(u.id, abs(q)) for u, q in loop.users if u.id in loop.left_out]
             if apart:
-                less += f". The total on {', '.join(makers)} leaves out {', '.join(x for x, _ in apart)}, on which the file writes {said(math.fsum(q for _, q in apart), unit)}"
+                less += f". The total on {', '.join(makers)} leaves out {', '.join(x for x, _ in apart)}, for which the file gives {said(math.fsum(q for _, q in apart), unit)}"
         else:
             got = [x for x in got if x[1]]
             if not got or len({x[2] for x in got}) > 1:
@@ -331,8 +331,8 @@ def _heat(out: _Ladder) -> list[FenceUtility]:
         rows_.append(FenceUtility(
             key=agent, label=name, direction="within" if makers else "in", value=made if makers else drawn, unit=unit,
             refs=[r for r, _, _ in got if r.split(":")[1] in (makers or users)][:12],
-            words=(f"Supplied on site by {', '.join(makers)}; the units that draw on it write {said(drawn, unit)}{less}." if makers
-                   else f"No unit of the record supplies it, so it comes from outside. The value is what the units draw{less}.")))
+            words=(f"Supplied on site by {', '.join(makers)}. Units that use it take {said(drawn, unit)}{less}." if makers
+                   else f"No unit supplies it, so it comes from outside the plant. The value is the total used by the units{less}.")))
     return sorted(rows_, key=lambda r: (r.direction != "in", -r.value))
 
 
@@ -368,9 +368,9 @@ def _place(record: ContextRecord, site: ContextRecord | None) -> ScalePlace | No
     if at is None or at.latitude is None or at.longitude is None:
         return None
     if at.kind == "site":
-        words = f"{at.name}, a site a study assumes. The flowsheet file names no place." if at.standing == "assumed" else f"{at.name}, the plant's site, verified by {at.by}."
+        words = f"{at.name}, a location assumed for a study. The flowsheet file has no location." if at.standing == "assumed" else f"{at.name}, the plant's site, verified by {at.by}."
     else:
-        words = f"At the coordinates kept for {at.name}."
+        words = f"At the saved coordinates for {at.name}."
     return ScalePlace(latitude=at.latitude, longitude=at.longitude, name=at.name, contextId=at.id, standing=at.standing, words=words)
 
 
@@ -382,11 +382,11 @@ def _context_stop(out: _Ladder, record: ContextRecord, site: ContextRecord | Non
     place = _place(record, site)
     assumed = record.standing == "assumed"
     rests = place is not None and place.contextId != record.id
-    words = _KIND[record.kind] + (", as a study assumes it." if assumed else f", verified by {record.by}.")
-    words += " Its source states no size, so it takes its place by its kind." if record.span is None else ""
-    words += f" It is centred on {place.words[:1].upper()}{place.words[1:]}" if rests and place else ""
-    words += " A person kept it, and no run reads it."
-    facts = [ScaleFact(label="Standing", value="A study's assumption" if assumed else "Verified"),
+    words = _KIND[record.kind] + (", assumed for a study." if assumed else f", verified by {record.by}.")
+    words += " Its source gives no size, so it is placed by record type." if record.span is None else ""
+    words += f" Its center is {place.words[:1].upper()}{place.words[1:]}" if rests and place else ""
+    words += " Added by a person. Simulations do not use it."
+    facts = [ScaleFact(label="Standing", value="Study assumption" if assumed else "Verified"),
              *(_reading(r.label, r.value, r.unit, r.period) for r in record.readings)]
     if record.latitude is not None and record.longitude is not None:
         facts.append(ScaleFact(label="Latitude and longitude", value=f"{record.latitude:g}°, {record.longitude:g}°"))
@@ -408,14 +408,14 @@ def _reference_stop(ref: Reference, site: ContextRecord | None) -> ScaleStop:
     words = f"{INDEPENDENT} {ref.words}"
     if place is not None:
         # The globe has a mark for a verified site only, and says so of an assumed one.
-        words += f" The mark on it is {place.words}" if place.standing == "verified" else f" {place.name} is a site a study assumes, so the globe carries no mark for it."
+        words += f" The mark on it is {place.words}" if place.standing == "verified" else f" {place.name} is a location assumed for a study, so it is not marked on the globe."
     return ScaleStop(
         id=ref.key, path="site", label=ref.label, direction="out", view=ref.view, standing="reference", ref=f"reference:{ref.key}",  # type: ignore[arg-type]
         span=ScaleSpan(metres=ref.metres, words=ref.measures.format(length=metres(ref.metres)), basis="defined") if ref.metres else None,
         features=[ScaleFeature(key=f.key, label=f.label, metres=f.metres, words=f.words) for f in ref.features],
         resolution=ScaleResolution(metres=land.more["resolutionMetres"], words=land.more["resolutionWords"]) if land else None,
         facts=[ScaleFact(label=f.label, value=metres(f.metres)) for f in ref.features]
-        + ([ScaleFact(label="Outline of the land", value=land.source)] if land else []),
+        + ([ScaleFact(label="Land outline", value=land.source)] if land else []),
         source=ref.source, sourceUrl=ref.sourceUrl, date=ref.read, scope="The same for every project", words=words,
         data=ReferenceData(view=ref.view, key=ref.key, place=place,  # type: ignore[arg-type]
                            outline=ScaleFact(label=land.label, value=land.source, ref=f"reference:{land.key}") if land else None))
@@ -435,12 +435,12 @@ def _outward(out: _Ladder, kept: list[ContextRecord]) -> None:
         order.insert(after[-1] + 1 if after else 0, (kind, stop))
     out.stops += [stop for _, stop in order]
     if site is None:
-        out.skip("site", "The plant's site", "This project keeps no site, and the record names no place. A person can keep one with its source; the land and the weather round "
-                                             "the plant are unknown until then.")
+        out.skip("site", "Plant site", "This project has no site record, and the flowsheet file has no location. Add a site with its source to see "
+                                             "land and weather data.")
     elif site.standing == "assumed":
-        out.skip("site", "A verified site", f"{site.name} is a site a study assumes. No one has verified that the plant stands there.")
+        out.skip("site", "Verified site", f"{site.name} is a location assumed for a study. It has not been verified as the plant location.")
     if not any(r.kind == "weather" for r in kept):
-        out.skip("site", "Weather", "This project keeps no weather record, and the flowsheet file states no weather.")
+        out.skip("site", "Weather", "This project has no weather record, and the flowsheet file has no weather data.")
 
 
 # ── inward: how a unit is built ─────────────────────────────────────────
@@ -492,15 +492,15 @@ def _construction(out: _Ladder, uid: str) -> None:
     if sizes.materials:
         _material_stops(out, uid, sizes, before)
     else:
-        sizes.missing.append(("Material", f"The record names no material for {uid}."))
+        sizes.missing.append(("Material", f"The file has no material for {uid}."))
     if not sizes.any:
-        why = f"The record states no size for {uid} ({_low(kind)})."
+        why = f"The file has no dimensions for {uid} ({_low(kind)})."
         out.skip("construction", "Construction" if not sizes.materials else "Sizes", why)
         return
     for label, why in sizes.missing:
         out.skip("construction", label, why)
     if data.nozzles:
-        out.skip("construction", "Nozzles", " ".join([f"The record names the {len(data.nozzles)} streams at {uid} and gives no nozzle a height or a bore.",
+        out.skip("construction", "Nozzles", " ".join([f"The record names the {len(data.nozzles)} streams at {uid} but does not give nozzle heights or diameters.",
                                                      *dict.fromkeys(n.words for n in data.nozzles if n.down is not None and n.words)]))
 
 
@@ -512,13 +512,13 @@ def _vessel_stops(out: _Ladder, uid: str, kind: str, sizes: Sizes) -> str:
     sized = [(x, name) for b in bodies for x, name in ((b.length, along or _long(b).capitalize()), (b.diameter, "Widest section" if len(bodies) > 1 else "Diameter"))
              if x is not None]
     longest, what = max(sized, key=lambda x: x[0].metres, default=(None, ""))
-    schematic = "" if longest else " No length of it is known, so this view is a schematic."
+    schematic = "" if longest else " No dimensions are known, so this view is not to scale."
     drawn = data.shape == "column" and all(b.length and b.diameter for b in bodies)
-    words = f"{uid} ({_low(kind)}), " + ("drawn to its recorded height and diameter." if drawn else "as far as the record describes it.")
+    words = f"{uid} ({_low(kind)}), " + ("drawn to its recorded height and diameter." if drawn else "with the available dimensions.")
     if len(bodies) > 1:
-        words += f" Its {' and '.join(b.label.lower() for b in bodies)} are two separate columns, which the record sizes one by one."
+        words += f" Its {' and '.join(b.label.lower() for b in bodies)} are two separate columns, with separate dimensions in the file."
     if not sizes.stated and longest:
-        words += " The file writes these lengths with no unit, and the words of each say how its unit was proved."
+        words += " The file does not give units for these lengths. Each value explains how its unit was determined."
     out.add(id="vessel", path="construction", label=uid, direction="in", view="vessel", ref=f"unit:{uid}", parent="sheet",
             span=_span(longest, what) if longest else None, features=_shell_features(bodies, ("length", "diameter", "wall", "spacing")),
             facts=_build_facts(out, uid, sizes), words=words + schematic, data=data)
@@ -531,7 +531,7 @@ def _vessel_stops(out: _Ladder, uid: str, kind: str, sizes: Sizes) -> str:
                 span=_span(b.spacing, "One tray spacing"),  # type: ignore[arg-type]
                 features=_shell_features(bodies, ("spacing", "weir", "diameter", "above", "below")),
                 facts=[f for f in _build_facts(out, uid, sizes) if re.search(r"stage|tray|weir", f.label, re.IGNORECASE)],
-                words=f"The record counts {counted}" + (f"; {fits}." if fits else ".") if counted else "The trays, by their recorded spacing.",
+                words=f"The file lists {counted}" + (f"; {fits}." if fits else ".") if counted else "Trays at their recorded spacing.",
                 data=data.model_copy(update={"view": "internals"}))
     walled = sizes.main if sizes.main and sizes.main.wall else None
     if walled is None:
@@ -539,13 +539,13 @@ def _vessel_stops(out: _Ladder, uid: str, kind: str, sizes: Sizes) -> str:
     out.add(id="wall", path="construction", label="Shell wall", direction="in", view="wall", ref=walled.wall.ref, parent="vessel",  # type: ignore[union-attr]
             span=_span(walled.wall, f"{walled.label} wall" if len(bodies) > 1 else "Wall"), features=_shell_features(bodies, ("wall",)),  # type: ignore[arg-type]
             facts=[f for f in _build_facts(out, uid, sizes) if re.search(r"thickness|weight|vessel material", f.label, re.IGNORECASE)],
-            words="The shell cut through, to its recorded thickness. The record states no lining, cladding or insulation."
-                  + (f" It names the metal, {sizes.data.material.value[:1].lower() + sizes.data.material.value[1:]}. {UNTESTED}" if sizes.data.material else ""),
+            words="Section through the shell at its recorded thickness. The file lists no lining, cladding or insulation."
+                  + (f" Material: {sizes.data.material.value[:1].lower() + sizes.data.material.value[1:]}. {UNTESTED}" if sizes.data.material else ""),
             data=data.model_copy(update={"view": "wall"}))
     return "wall"
 
 
-UNTESTED = "It states no heat treatment and no test of a sample."
+UNTESTED = "The file has no heat treatment or test results."
 
 
 def _material_stops(out: _Ladder, uid: str, sizes: Sizes, before: str) -> None:
@@ -558,17 +558,17 @@ def _material_stops(out: _Ladder, uid: str, sizes: Sizes, before: str) -> None:
         out.add(id="material", path="construction", label=names[0] if len(names) == 1 else " and ".join([names[0], *(n[:1].lower() + n[1:] for n in names[1:])]),
                 direction="in", view="material", ref=sizes.materials[0].ref, parent=before,
                 facts=[ScaleFact(label=m.part, value=m.name, ref=m.ref) for m in sizes.materials],
-                words=f"The material the record names for {uid}. {UNTESTED}", data=MaterialData(materials=sizes.materials))
+                words=f"Material listed for {uid}. {UNTESTED}", data=MaterialData(materials=sizes.materials))
         before = "material"
     if found is None:
-        out.skip("construction", "Structure of the material", f"No verified reference for the crystal structure of {main} is kept here, so the path ends at its name.")
+        out.skip("construction", "Structure of the material", f"The crystal structure of {main} is not available.")
         return
     out.add(id="crystal", path="construction", label=found.label, direction="in", view="material", ref=f"reference:{found.key}", parent=before, standing="representative",
             span=ScaleSpan(metres=found.metres, words=f"The edge of one cell: {metres(found.metres or 0)}.", basis="stated") if found.metres else None,
             features=[ScaleFeature(key=f.key, label=f.label, metres=f.metres, words=f.words) for f in found.features],
             facts=[ScaleFact(label="Cell", value=str(found.more["cell"])), ScaleFact(label="Atoms shown", value=str(found.more["element"]))],
             source=found.source, sourceUrl=found.sourceUrl, date=found.read, scope=f"Typical of {main[:1].lower() + main[1:]}",
-            words=f"A typical structure of the material. No specimen of {uid} was looked at. {INDEPENDENT} {found.words}",
+            words=f"Typical structure of this material, not measured on {uid} itself. {INDEPENDENT} {found.words}",
             data=MaterialData(materials=sizes.materials, crystal=ScaleCrystal(key=found.key, cell=found.more["cell"], element=found.more["element"], edge=found.metres or 0.0,
                                                                               sites=found.more["sites"])))
 
@@ -631,20 +631,20 @@ def _contents(out: _Ladder, key: str, component: str | None, uid: str | None, wh
         p.structured = chemicals.structured(read, p.component)
     near = [(k, d) for u in ([uid] if uid else []) for d, ks in (("out", read.units[u].outs), ("in", read.units[u].ins)) for k in ks if k != key]
     basis = "mass" if s.basis == "mass" else "moles"
-    words = (f"{name} by its constituents, by {basis}: those above {FLOOR * 100:.0f} % of it, largest first{f', and {component}' if named else ''}." + (f" {rest} more make{'s' if rest == 1 else ''} up {percent(rest_share)}." if rest else "") if parts
-             else f"The file states the shares of each phase of {name} and no phase's flow, so its shares of the whole stream are open." if s.by_phase
-             else f"The file leaves out shares of {name}, so its composition adds up to no whole." if s.composition else f"The file states no composition for {name}.")
+    words = (f"{name} composition by {basis}: components above {FLOOR * 100:.0f} % of the total, largest first{f', and {component}' if named else ''}." + (f" {rest} more make{'s' if rest == 1 else ''} up {percent(rest_share)}." if rest else "") if parts
+             else f"The file gives the composition of each phase of {name} but no phase flows, so the composition of the whole stream is unknown." if s.by_phase
+             else f"The composition of {name} is incomplete." if s.composition else f"The file states no composition for {name}.")
     words += f" {why}" if why else ""
     flows = any(v.value is not None for x in read.sheet.streams if x.key == key for v in x.values if v.ref.endswith(("massFlow", "molarFlow", "volumetricFlow")))
     out.add(id="stream", path="contents", label=name, direction="in", view="stream", ref=f"stream:{key}", parent="sheet",
             facts=[ScaleFact(label=v.label, value=said(v.value, v.unit), ref=v.ref) for x in read.sheet.streams if x.key == key for v in x.values if v.value is not None],
-            words=words + (" The record gives a stream a flow and a state and no diameter, so this view has no length." if flows
-                           else " The file states no flow and no diameter for it, so this view has no length."),
+            words=words + (" The file has no pipe diameter, so this view has no scale." if flows
+                           else " The file has no flow or pipe diameter, so this view has no scale."),
             data=StreamData(ref=f"stream:{key}", label=name, basis=s.basis, floor=FLOOR, parts=parts, rest=rest, restShare=rest_share, chosen=chosen,  # type: ignore[arg-type]
                             others=[StreamOther(ref=f"stream:{k}", label=_named(read.streams[k]), direction=d) for k, d in near]))  # type: ignore[arg-type]
-    out.skip("contents", "Pipe", f"The record holds no pipe schedule: {name} has {'a flow and a state, and no diameter' if flows else 'no stated flow and no diameter'}.")
+    out.skip("contents", "Pipe", f"No pipe data: {name} has {'a flow and a state, and no diameter' if flows else 'no stated flow and no diameter'}.")
     if chosen is None:
-        out.skip("contents", "Constituents", f"The file states no phase's flow for {name}, so no constituent has a share of the whole stream." if s.by_phase else f"The file states no composition for {name}.")
+        out.skip("contents", "Constituents", f"The file states no phase's flow for {name}, so the composition of the whole stream is unknown." if s.by_phase else f"The file states no composition for {name}.")
         return
     c = chemicals.constituent(read, chosen, s)
     _constituent_stops(out, c, name)
@@ -660,36 +660,36 @@ def _parts_named(read: Read, s: Stream, component: str) -> list[StreamPart]:
 
 
 def _constituent_stops(out: _Ladder, c: Constituent, stream: str) -> None:
-    facts = [ScaleFact(label="Formula", value=c.formula or "The file states none"),
-             ScaleFact(label="Molar mass", value=said(c.molarMass, "g/mol") if c.molarMass is not None else "The file states none")]
+    facts = [ScaleFact(label="Formula", value=c.formula or "Not given in the file"),
+             ScaleFact(label="Molar mass", value=said(c.molarMass, "g/mol") if c.molarMass is not None else "Not given in the file")]
     listed = next((x.registryId for x in out.read.sheet.components if x.id == c.id), None)
     if c.registryId:
-        facts.append(ScaleFact(label="CAS number", value=c.registryId if c.registryId == listed else f"{c.registryId}, by the data package. The file states none"))
+        facts.append(ScaleFact(label="CAS number", value=c.registryId if c.registryId == listed else f"{c.registryId} (from the data package; not given in the file)"))
     elif listed:
-        facts.append(ScaleFact(label="Registry entry in the file", value=f"{listed}, which is no CAS number"))
+        facts.append(ScaleFact(label="Registry entry in the file", value=f"{listed}, which is not a CAS number"))
     facts += [ScaleFact(label=p.label, value=said(p.value, p.unit) + (f" at {said(p.temperature, 'K')}" if p.temperature is not None else "")) for p in c.properties]
     structured = bool(c.atoms)
     out.add(id="constituent", path="contents", label=c.id, direction="in", view="constituent", ref=f"component:{c.id}", parent="stream", facts=facts,
-            words=f"{c.id} in {stream}. {c.usedBy}" + (" The properties are of the pure chemical, each by the method it names." if c.properties else ""),
-            source=out.source + (f"; its properties from {chemicals.packages_said()}" if c.properties else ""),
-            scope="This plant, as the record states it" + ("; the properties are the pure chemical's, the same for every project" if c.properties else ""), data=ConstituentData(view="constituent", constituent=c))
+            words=f"{c.id} in {stream}. {c.usedBy}" + (" Properties are for the pure chemical. Each lists its method." if c.properties else ""),
+            source=out.source + (f". Properties from {chemicals.packages_said()}" if c.properties else ""),
+            scope="This plant, from the flowsheet file" + (". Properties are for the pure chemical and are the same in every project" if c.properties else ""), data=ConstituentData(view="constituent", constituent=c))
     if not structured:
         out.skip("contents", "Molecule", c.drawnFrom)
         return
     size = c.size
     if size is None:
-        out.skip("contents", "Size of a molecule", next((m for m in c.missing if m.startswith("The size")), "The data packages give none."))
+        out.skip("contents", "Size of a molecule", next((m for m in c.missing if " size. " in m), "Not available in the data packages."))
     # The drawing leaves handedness out, and so does its name.
     name = re.sub(r"^(dl|d|l)-", "", c.name or c.id, flags=re.IGNORECASE)
     name = name[:1].lower() + name[1:] if name[1:] == name[1:].lower() else name
     one, _ = chemicals.whole(c.smiles)
     out.add(id="molecule", path="contents", label=f"{'An' if one == 'atom' else 'A'} {one} of {name}", direction="in", view="molecule", standing="reference", ref=f"component:{c.id}", parent="constituent",
             span=ScaleSpan(metres=size.metres, words=f"{metres(size.metres)}. {size.words}", basis="derived") if size else None,
-            features=[ScaleFeature(key="molecule", label="Edge of the cube it fills", metres=size.metres, words=size.words)] if size else [],
+            features=[ScaleFeature(key="molecule", label="Edge length of its volume as a cube", metres=size.metres, words=size.words)] if size else [],
             facts=[ScaleFact(label="Structure, as SMILES", value=c.smiles or ""), ScaleFact(label="CAS number", value=c.registryId or "")]
             + ([ScaleFact(label=f"Volume of one {one}", value=f"{c.volumePerMolecule.metres3 * 1e27:.4g} nm³")] if c.volumePerMolecule else []),
             source=f"The chemicals data package, {metadata.version('chemicals')}", sourceUrl=_home("chemicals"), date=None,
-            scope="The structure is the same for every project" + (". Its size is read at the temperature its words name" if size else ""),
+            scope="The structure is the same for every project" + (". Size at the stated temperature" if size else ""),
             words=f"{INDEPENDENT} {c.drawnFrom}", data=ConstituentData(view="molecule", constituent=c))
 
 
@@ -743,13 +743,13 @@ def _calculation(out: _Ladder, ref: str) -> None:
     data.nodes = list(nodes.values())
     data.edges = [CalculationEdge(source=a, target=b) for a, b in edges]
     if len(data.nodes) == 1:
-        out.skip("calculation", _LABELS["calculation"], f"{at.label} rests on no other value of the record. {trace.words}")
+        out.skip("calculation", _LABELS["calculation"], f"{at.label} does not depend on other values in the file. {trace.words}")
         return
     out.add(id="calculation", path="calculation", label=at.label, direction="in", view="calculation", ref=ref, parent="sheet",
             facts=[ScaleFact(label=at.label, value=said(at.value, at.unit), ref=ref)]
             + ([ScaleFact(label="Relation", value=trace.equation.text), ScaleFact(label="Check", value=trace.equation.check)] if trace.equation else [])
             + [ScaleFact(label=n.label, value=said(n.value, n.unit), ref=n.ref) for n in data.nodes if n.depth == 1 and n.value is not None],
-            words=trace.words + (" More stands behind the last values than is drawn." if data.cut else ""), data=data)
+            words=trace.words + (" The last values shown also depend on other values." if data.cut else ""), data=data)
 
 
 # ── what is looked at ───────────────────────────────────────────────────
@@ -764,7 +764,7 @@ def _inward(out: _Ladder, at: Resolved | None) -> None:
     value: str | None = None
     if at is None:
         value = next((v.ref for v in read.sheet.results if v.ref in read.values), None)
-        closed = "The plant is looked at whole. Open a unit to see how it is built.", "The plant is looked at whole. Open a unit or a stream to see what is in it."
+        closed = "Select a unit to see its dimensions and materials.", "Select a unit or stream to see its composition."
     else:
         kind, _, rest = (at.target or "").partition(":")
         value = at.ref if at.ref != at.target else None
@@ -788,36 +788,36 @@ def _inward(out: _Ladder, at: Resolved | None) -> None:
         drain = read.loops[rest].water.drain if at is not None and kind == "loop" and read.loops[rest].water is not None else None
         through = drain or _widest(read, unit)
         if drain:
-            why = f"It is what {unit} drains from the water that comes back to it."
+            why = f"Blowdown: water that {unit} drains from its returning water."
         elif through is not None:
             way, same = ("leaving", read.units[unit].outs) if through in read.units[unit].outs else ("entering", read.units[unit].ins)
             why = f"It is the {'one' if len(same) == 1 else 'largest'} stream {way} {unit}."
     if through is not None:
         _contents(out, through, component, unit, why)
     else:
-        out.skip("contents", _LABELS["contents"], f"{unit} joins no stream of the record." if unit else closed[1])
+        out.skip("contents", _LABELS["contents"], f"{unit} has no streams in the file." if unit else closed[1])
     if value is not None:
         _calculation(out, value)
     else:
         what = "The plant" if at is None else at.label
-        out.skip("calculation", _LABELS["calculation"], f"{what} has no one value to follow. Open a value to see what it is worked out from.")
+        out.skip("calculation", _LABELS["calculation"], f"{what} has several values. Select one to see its source values.")
 
 
 def _closed(out: _Ladder, at: Resolved, kind: str, rest: str) -> tuple[str, str]:
     """Why a focus has no construction or no contents, for one that has none."""
     if kind == "stream":
         name = _named(out.read.streams[rest])
-        return f"{name} is a stream, and the record holds no pipe schedule for it: a flow and a state, and no diameter, wall or material.", ""
+        return f"{name} is a stream. The file has no pipe diameter, wall thickness or material for it.", ""
     if kind == "area":
         held = next(a.unitIds for a in out.read.sheet.areas if a.id == rest)
         if len(held) == 1:
-            return f"{at.label} holds one unit, {held[0]}. Open {held[0]} to see how it is built.", f"{at.label} holds one unit, {held[0]}. Open {held[0]} to see what is in it."
-        return (f"{at.label} is {len(held)} units drawn together. Open one of them to see how it is built.",
-                f"{at.label} is {len(held)} units drawn together. Open a unit or a stream to see what is in it.")
+            return f"{at.label} contains one unit, {held[0]}. Open {held[0]} to see its dimensions and materials.", f"{at.label} contains one unit, {held[0]}. Open {held[0]} to see its composition."
+        return (f"{at.label} is {len(held)} units. Select one to see its dimensions and materials.",
+                f"{at.label} is {len(held)} units. Select a unit or stream to see its composition.")
     if kind == "loop":
-        return (f"The record names no unit that supplies the {at.label[:1].lower() + at.label[1:]}, and draws no pipe for it.",
-                f"The record gives the {at.label[:1].lower() + at.label[1:]} duties and draws no stream for it.")
-    return f"{at.label} is a result of the whole plant, and stands on no one unit.", f"{at.label} is a result of the whole plant, and stands on no one stream."
+        return (f"The file does not identify the unit that supplies the {at.label[:1].lower() + at.label[1:]}, and has no piping data for it.",
+                f"The file gives heat duties for the {at.label[:1].lower() + at.label[1:]} but no stream.")
+    return f"{at.label} is a result for the whole plant, not for one unit.", f"{at.label} is a result for the whole plant, not for one stream."
 
 
 def ladder(held: Read, ref: str, title: str, kept: list[ContextRecord]) -> ScaleLadder:

@@ -48,7 +48,7 @@ export function ProposalsCard() {
 
   const run = async (p: Proposal, verb: 'carry-out' | 'dismiss') => {
     if (verb === 'carry-out' && needsActing(p) && !guild.actingId) {
-      setProblem('Choose who you are acting as on Guild first: a check is asked for by a person on Guild.');
+      setProblem('Select your name under Acting as in Guild before you request a check.');
       return;
     }
     const by = await askName();
@@ -73,12 +73,12 @@ export function ProposalsCard() {
     <Card className="p-4" data-testid="home-proposals">
       <div className="flex items-baseline justify-between gap-2">
         <div className="text-caption uppercase tracking-wide text-ink-soft inline-flex items-center gap-1.5">
-          <Inbox size={13} aria-hidden /> Awaiting you
+          <Inbox size={13} aria-hidden /> Waiting for your approval
         </div>
         <span className="font-num text-caption text-ink-soft">{shown.length}</span>
       </div>
       <p className="text-caption text-ink-soft mt-1">
-        Postdoc asked for these at a gate and wrote nothing. Each waits for a person; the button carries it out in your name.
+        Postdoc proposed these actions and has not carried them out. Select an action to carry it out under your name.
       </p>
       {problem && (
         <p className="text-caption text-signal-warn mt-1" role="alert">

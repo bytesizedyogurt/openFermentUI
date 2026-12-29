@@ -35,7 +35,7 @@ export function ReadingOrigin({ origin, by = false }: { origin: Pick<Origin, 're
   const reading = readingOf(origin.ref);
   return (
     <span data-testid="measurement-origin" data-ref={origin.ref ?? ''}>
-      a reading deposited at the bench
+      a bench measurement
       {reading ? (
         <>
           ,{' '}
@@ -56,7 +56,7 @@ export function ReadingOrigin({ origin, by = false }: { origin: Pick<Origin, 're
           </>
         )
       )}
-      {by && origin.by && <>, deposited by {origin.by}</>}
+      {by && origin.by && <>, recorded by {origin.by}</>}
       {origin.at && (
         <>
           , taken <span className="font-num whitespace-nowrap">{minute(origin.at)}</span>
@@ -108,7 +108,7 @@ export function ReadingChoice({
       <span className="min-w-0">
         {/* What the reading measured, and what it would set: the pairing is the person's to choose, and the service has the unit only. */}
         <span className="block">
-          a reading of {reading.measure ?? `measure ${reading.measureId}`}:{' '}
+          a measurement of {reading.measure ?? `measure ${reading.measureId}`}:{' '}
           <span className="font-num" title={String(reading.value)}>
             {fmt(reading.value, 6)} {reading.unit}
           </span>
@@ -121,9 +121,9 @@ export function ReadingChoice({
           , set as <span className="font-medium">{label}</span>
         </span>
         <span className="block text-caption text-ink-soft">
-          {reading.runbook ? <>runbook {reading.runbook}</> : <>runbook {reading.runbookId ?? 'not named'}, which the project does not hold</>} · taken{' '}
+          {reading.runbook ? <>runbook {reading.runbook}</> : <>runbook {reading.runbookId ?? 'not named'}, which is not in this project</>} · taken{' '}
           <span className="font-num">{minute(reading.at)}</span>
-          {reading.hours != null && <> at hour {reading.hours}</>} · deposited by {reading.by} · <span className="font-num">{reading.ref}</span>
+          {reading.hours != null && <> at hour {reading.hours}</>} · recorded by {reading.by} · <span className="font-num">{reading.ref}</span>
         </span>
       </span>
     </label>

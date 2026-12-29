@@ -272,7 +272,7 @@ export function Frame({ view, place, live: isLive, crumbs, wider, hands, busy, t
       </section>
       {isLive && (<>
       <header className="st-head">
-        <nav className="st-crumbs of-float" aria-label="Where you are" data-testid="site-crumbs">
+        <nav className="st-crumbs of-float" aria-label="Current view" data-testid="site-crumbs">
           <ol>
             {crumbs.map((c, i) => (
               <li key={i}>
@@ -349,7 +349,7 @@ function Lenses({ site, on }: { site: ReferenceSite; on: 'board' | 'process' | '
     { id: 'layout', label: 'Layout', hash: to.model(site.id, { lens: 'layout' }) },
   ] as const;
   return (
-    <div className="of-float st-lenses" role="group" aria-label="What to look at">
+    <div className="of-float st-lenses" role="group" aria-label="Views of this plant">
       {all.map((l) => (
         <button key={l.id} type="button" className="of-tool" aria-pressed={on === l.id} onClick={() => on !== l.id && (l.id === 'board' ? out(l.hash) : on === 'board' ? into(l.hash) : across(l.hash))} data-testid="site-lens" data-lens={l.id}>
           {l.label}
@@ -387,7 +387,7 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
     let here = true;
     readyModel().then(
       () => here && setStage({ words: null }),
-      () => here && setStage({ words: 'This part of the page did not arrive. Load the page again once the service answers.' }),
+      () => here && setStage({ words: 'This part of the page did not load. Reload the page when the service is available.' }),
     );
     return () => {
       here = false;
@@ -405,7 +405,7 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
     return (
       <Frame view={`model:${site.id}`} {...{ place, live, busy }} crumbs={[...crumbs, { label: 'Example model' }]} wider={wayOut(board, site.name)} hands={{ closer: () => null }} label="Example model">
         <p className="st-wait" role="status">
-          {stage.words ?? 'Opening the example model.'}
+          {stage.words ?? 'Loading the example model.'}
         </p>
       </Frame>
     );
@@ -469,7 +469,7 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
       tools={
         <>
           {model && <Lenses site={site} on="board" />}
-          <button type="button" className="of-float of-tool st-ground" onClick={() => out(to.ground(site.id))} title="The ground round the plant, with nothing over it" data-testid="site-ground">
+          <button type="button" className="of-float of-tool st-ground" onClick={() => out(to.ground(site.id))} title="Show the map around the plant without panels" data-testid="site-ground">
             <MapIcon size={16} aria-hidden /> Ground
           </button>
         </>
@@ -477,7 +477,7 @@ export function SiteStage({ site, deep, live, host, busy, onWorld, onOwn }: Site
     >
       <Board site={site} model={model} held={held}>
         <p className="st-place" data-testid="board-place">
-          <span className="font-medium text-ink">{howExact(site)}.</span> {marks(site)} {plural(site.sources.length, 'document')} read or listed, reference sites edition {EDITION}. <a href={at.case(site.id)}>All the evidence</a>
+          <span className="font-medium text-ink">{howExact(site)}.</span> {marks(site)} {plural(site.sources.length, 'document')} reviewed or listed, reference sites edition {EDITION}. <a href={at.case(site.id)}>All evidence</a>
         </p>
       </Board>
     </Frame>

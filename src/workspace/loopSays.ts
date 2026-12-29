@@ -223,7 +223,7 @@ function take(plan: Plan, view: LensView, marks: Marks, s: number, now: Now, ove
     const v = loop[side];
     const at = side === 'supply' ? { x: scene.supply.x, y: scene.supply.y + half(side) + 13 * s } : { x: scene.back.x, y: scene.back.y - half(side) - 6 * s };
     const name = side === 'supply' ? 'Supply' : 'Return';
-    const spans: Span[] = v ? [{ text: `${name} `, as: 'quiet' }, { text: words(showValue(v, units)) }, ...changed(v.ref)] : [{ text: `${name}, temperature not stated`, as: 'quiet' }];
+    const spans: Span[] = v ? [{ text: `${name} `, as: 'quiet' }, { text: words(showValue(v, units)) }, ...changed(v.ref)] : [{ text: `${name}, temperature not recorded`, as: 'quiet' }];
     const it = add({ key: side, ref: v?.ref ?? loopRef(loop.id), kind: 'header', side, x: at.x, anchor: 'start', lines: [{ y: at.y, size: 12, strong: true, spans }] });
     if (side === 'supply' && it) from = it.box.x + it.box.w + 18 * s;
   }

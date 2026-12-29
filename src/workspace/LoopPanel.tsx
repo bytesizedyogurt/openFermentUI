@@ -23,7 +23,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
   const counted = loop.users.filter(piped);
   const apart = [
     { title: 'Saved by heat integration', users: loop.users.filter((u) => u.saves) },
-    { title: 'Outside the total', users: loop.users.filter((u) => !u.counted && !u.saves) },
+    { title: 'Not in the total', users: loop.users.filter((u) => !u.counted && !u.saves) },
   ].filter((x) => x.users.length);
   // The first two sentences say what the loop does; what the file shows for its temperatures and flow waits below.
   const units = useSheet((x) => x.units);
@@ -35,7 +35,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
       <h2 className={TITLE}>{loop.label}</h2>
       <p className="mt-2 text-[13.5px] leading-[20px]">{said.slice(0, 2).join(' ')}</p>
       <div className="mt-3">
-        <Actions first={[...(open ? [] : [{ label: 'Open the loop', icon: <RefreshCw size={13} aria-hidden />, run: () => openLoop(loop) }]), { label: 'Ask Postdoc', run: askAbout }]} />
+        <Actions first={[...(open ? [] : [{ label: 'Open loop', icon: <RefreshCw size={13} aria-hidden />, run: () => openLoop(loop) }]), { label: 'Ask Postdoc', run: askAbout }]} />
       </div>
       <div className="mt-3">
         {facts.map((v) => (
@@ -49,17 +49,17 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
             <span className="text-ink-soft">{sheet.units.find((u) => u.id === loop.supplier)?.type}</span>
           </div>
           <p className={cx('flex gap-1.5 text-[12.5px] leading-[18px]', loop.supplier && 'mt-1.5')}>
-            {loop.closes ? <Check size={14} className="text-accent shrink-0 mt-[2px]" aria-label="Adds up" /> : <TriangleAlert size={14} className="text-signal-warn shrink-0 mt-[2px]" aria-label="Left open" />}
+            {loop.closes ? <Check size={14} className="text-accent shrink-0 mt-[2px]" aria-label="Balances" /> : <TriangleAlert size={14} className="text-signal-warn shrink-0 mt-[2px]" aria-label="Not confirmed" />}
             {loop.supplierWords}
           </p>
         </Section>
         {said.length > 2 && (
-          <Section title="How its temperatures and flow agree" open={false}>
+          <Section title="Temperature, flow and duty check" open={false}>
             <p className="text-[12.5px] leading-[18px] break-words">{said.slice(2).join(' ')}</p>
           </Section>
         )}
         {counted.length > 0 && (
-          <Section title="Drawn on by" count={counted.length}>
+          <Section title="Users" count={counted.length}>
             {counted.map((u) => (
               <UserRow key={u.unitId} user={u} loop={loop} sheet={sheet} />
             ))}
@@ -76,7 +76,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
           </Section>
         ))}
         {loop.limits.length > 0 && (
-          <Section title="What the file leaves open" count={loop.limits.length}>
+          <Section title="Not recorded in this file" count={loop.limits.length}>
             <ul className="space-y-1.5 text-[12.5px] leading-[18px]">
               {loop.limits.map((l) => (
                 <li key={l}>{l}</li>
@@ -137,7 +137,7 @@ export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet })
           <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[19px]">
             <span>
               <span className="font-semibold">{loop.label}</span>
-              {user?.saves ? `: saves ${heat(user.duty, loop, units)} of its load` : user?.share != null ? `: ${percent(user.share)} of its load` : user?.counted ? ': takes some of its load off' : user ? ': outside its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
+              {user?.saves ? `: saves ${heat(user.duty, loop, units)} of its load` : user?.share != null ? `: ${percent(user.share)} of its load` : user?.counted ? ': reduces its load' : user ? ': not in its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
             </span>
             {here !== loop.id && (
               <button type="button" className="shrink-0 inline-flex items-center gap-1 min-h-[24px] text-[12.5px] text-violet hover:underline underline-offset-2" onClick={() => openLoop(loop, unitRef(u.id))} aria-label={`Open the ${loop.label.toLowerCase()}`} data-testid="open-loop">

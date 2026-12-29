@@ -443,7 +443,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
       };
       const lens = LENSES[Number(key) - 1]?.label;
       const other = lens ? `The ${lens} lens` : ON_SHEET[key];
-      if (other && !does[key]) does[key] = () => useScale.setState({ landed: `${other} (${key.toUpperCase()}) is for the sheet. Esc goes back to it.` });
+      if (other && !does[key]) does[key] = () => useScale.setState({ landed: `${other} (${key.toUpperCase()}) works on the flowsheet only. Press Esc to return to it.` });
       if (arrow) {
         if (!onGlass) return;
         slide((arrow[0] * c.w) / 10, (arrow[1] * c.h) / 10);
@@ -508,7 +508,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             style={{ left: RULER }}
             tabIndex={0}
             role="region"
-            aria-label={`${stop.label}, on the scale stage. Plus and minus magnify, arrows move, W goes wider, D closer, Escape goes back.`}
+            aria-label={`${stop.label}. Plus and minus zoom, arrow keys pan, W opens the next wider view, D the next closer view, Escape returns to the flowsheet.`}
             onPointerDown={down}
             onPointerMove={moveTo}
             onPointerUp={lift}
@@ -521,7 +521,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
               {!crowded && <g key={shown.stop.id} ref={ink} data-ink opacity={shown.fade} className={s.move.by === 'hand' ? 'sc-in' : undefined}>
                 <Guard key={worldOf(shown.stop) === 'vessel' ? 'vessel' : shown.stop.id} label={shown.stop.label}>
                   {metric && lost ? (
-                    <Tiny g={glassOf(props)} x={place(0, 0)[0]} y={place(0, -lost.span!.metres / 2)[1]} words={`${lost.label}, ${lengthWords(lost.span!.metres)}, is too small to draw at this width`} />
+                    <Tiny g={glassOf(props)} x={place(0, 0)[0]} y={place(0, -lost.span!.metres / 2)[1]} words={`${lost.label}, ${lengthWords(lost.span!.metres)}, is too small to show at this scale`} />
                   ) : metric ? (
                     createElement<Metric>(spec.metric!, props)
                   ) : spec.schematic ? (
@@ -530,7 +530,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
                     </g>
                   ) : (
                     <text x={middle.x} y={middle.y} textAnchor="middle" fontSize={14} fill="rgb(var(--ink-soft))">
-                      This view has no drawing here. Its facts are in the panel.
+                      No drawing is available for this view. Its data is in the side panel.
                     </text>
                   )}
                 </Guard>
@@ -540,7 +540,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             </svg>
             {crowded && (
               <div className="absolute z-[2] inset-x-4 text-[13px] leading-[19px] text-center text-ink-soft" style={{ top: middle.y - 40 }} data-testid="scale-crowded">
-                <p>The side panel leaves too little room to draw this view.</p>
+                <p>There is not enough room to draw this view with the side panel open.</p>
                 <button type="button" className="btn btn-sm mt-2" onClick={() => useSheet.setState({ sideOpen: false })}>
                   Close the panel
                 </button>
@@ -550,7 +550,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             {gap && !crowded && (
               <div className="absolute z-[2] of-float px-3.5 py-3 text-[13px] leading-[18px] w-[256px] -translate-y-1/2" style={{ left: clear.x + Math.max(0, clear.w * 0.24 - 128), top: middle.y }} data-testid="scale-gap">
                 <p>
-                  No length is recorded between <span className="whitespace-nowrap">{lengthWords(gap.from, 4)}</span> and <span className="whitespace-nowrap">{lengthWords(gap.to, 4)}</span>.
+                  No view has a recorded size between <span className="whitespace-nowrap">{lengthWords(gap.from, 4)}</span> and <span className="whitespace-nowrap">{lengthWords(gap.to, 4)}</span>.
                 </p>
                 <button type="button" className="btn btn-sm mt-2" onClick={gap.way > 0 ? s.closer : s.wider}>
                   Go to {goes((gap.way > 0 ? near : wide)!)}
@@ -585,8 +585,8 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
           )}
 
           <div className={cx('absolute z-[3] bottom-4 right-4 flex items-end justify-between pointer-events-none', slim ? 'flex-wrap gap-2' : 'gap-3')} style={{ left: RULER + 16 }}>
-            <div className="of-float p-[3px] inline-flex items-center h-[46px] shrink-0 pointer-events-auto" role="group" aria-label="The glass">
-              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="See more" title="See more around it (−)" onClick={() => step(1 / 1.5)}>
+            <div className="of-float p-[3px] inline-flex items-center h-[46px] shrink-0 pointer-events-auto" role="group" aria-label="Zoom controls">
+              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Zoom out" title="Zoom out (−)" onClick={() => step(1 / 1.5)}>
                 <Minus size={15} aria-hidden />
               </button>
               <span className="text-[12px] leading-[14px] text-center whitespace-nowrap" style={{ width: slim ? 70 : 104 }} data-testid="scale-span">
@@ -602,22 +602,22 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
                   </>
                 )}
               </span>
-              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Magnify" title="Magnify (+)" onClick={() => step(1.5)}>
+              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Zoom in" title="Zoom in (+)" onClick={() => step(1.5)}>
                 <Plus size={15} aria-hidden />
               </button>
               <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Fit this view" title="Fit this view (F)" onClick={s.fit}>
                 <Maximize size={15} aria-hidden />
               </button>
-              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Back" title={s.trail.length ? 'Back to the view before (B)' : 'Back to the sheet (B)'} onClick={s.back} data-testid="scale-back">
+              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Back" title={s.trail.length ? 'Previous view (B)' : 'Back to the flowsheet (B)'} onClick={s.back} data-testid="scale-back">
                 <Undo2 size={15} aria-hidden />
               </button>
             </div>
-            <div className={cx('of-float p-[3px] inline-flex items-center h-[46px] min-w-0 pointer-events-auto', slim && 'order-first mr-auto max-w-full')} role="group" aria-label="The next views">
+            <div className={cx('of-float p-[3px] inline-flex items-center h-[46px] min-w-0 pointer-events-auto', slim && 'order-first mr-auto max-w-full')} role="group" aria-label="Nearby views">
               <Step way={-1} next={wide} near={s.auto ? nearness(hands, stop.id, placeNow, -1) : 0} go={s.wider} tight={tight} />
               <span className="w-px h-7 bg-line shrink-0" aria-hidden />
               <Step way={1} next={near} near={s.auto ? nearness(hands, stop.id, placeNow, 1) : 0} go={s.closer} tight={tight} />
             </div>
-            <button type="button" className="sc-home shrink-0 pointer-events-auto" onClick={home} title={`${answer ? `Back to ${answer} on the sheet` : 'Back to the sheet'}, exactly as you left it (Esc)`} data-testid="scale-return">
+            <button type="button" className="sc-home shrink-0 pointer-events-auto" onClick={home} title={`${answer ? `Back to ${answer} on the flowsheet` : 'Back to the flowsheet'} (Esc)`} data-testid="scale-return">
               <ArrowLeftToLine size={17} aria-hidden className="shrink-0" />
               <span className={cx('min-w-0', slim ? 'max-w-[112px]' : w < 670 ? 'max-w-[104px]' : 'max-w-[190px]')}>
                 {answer && slim ? (
@@ -633,7 +633,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
                     </span>
                   </>
                 ) : (
-                  'Back to the sheet'
+                  'Back to the flowsheet'
                 )}
               </span>
             </button>
@@ -653,16 +653,16 @@ function EndHere({ end, stop, facing, at, go }: { end: End; stop: ScaleStop; fac
   const general = !!next && isGeneral(next.standing);
   const choose = stop.view === 'stream' && way > 0 && hasShares(stop);
   const words =
-    why === 'away' ? `Nothing is drawn closer here.${next ? ` The next view is ${next.label}.` : ''}`
-    : choose ? (facing ? 'The mixture is drawn no closer.' : 'Choose a component to look closer.')
-    : way < 0 ? (next ? 'This view ends here.' : 'Nothing wider is held.')
+    why === 'away' ? `There is no closer detail here.${next ? ` The next view is ${next.label}.` : ''}`
+    : choose ? (facing ? 'There is no closer view of the mixture.' : 'Select a component for a closer view.')
+    : way < 0 ? (next ? 'This view ends here.' : 'This is the widest view.')
     : stop.standing === 'record' ? 'No finer detail in this record.'
     : 'No finer detail in this view.';
   return (
     <div className="absolute z-[2] of-float px-3.5 py-2 text-[13px] leading-[18px] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 -translate-x-1/2 -translate-y-full w-max max-w-[min(440px,86%)]" style={{ left: at.x, top: at.y - 6 }} role="status" data-testid="scale-end" data-why={why}>
       <span>
         {words}
-        {general && !choose && <span className="text-ink-soft"> Past it: general reference.</span>}
+        {general && !choose && <span className="text-ink-soft"> Closer views use general reference data.</span>}
       </span>
       {next && !choose && why !== 'away' && (
         <button type="button" className="btn btn-sm" onClick={go} onPointerDown={(e) => e.stopPropagation()}>
@@ -671,7 +671,7 @@ function EndHere({ end, stop, facing, at, go }: { end: End; stop: ScaleStop; fac
       )}
       {choose && facing && (
         <button type="button" className="btn btn-sm" onClick={facing.enter} onPointerDown={(e) => e.stopPropagation()} data-testid="scale-facing">
-          Look into {facing.name}
+          Open {facing.name}
         </button>
       )}
     </div>
@@ -701,7 +701,7 @@ function Out({ f, at, clear, next, small, ends, go }: { f: { x: number; y: numbe
   const [dx, dy] = [x - mx, y - my];
   const t = Math.min(dx ? (clear.w / 2 - 62) / Math.abs(dx) : Infinity, dy ? (clear.h / 2 - 16) / Math.abs(dy) : Infinity);
   return (
-    <button ref={chip} type="button" className="absolute z-[2] of-float !rounded-full h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium -translate-x-1/2 -translate-y-1/2" style={{ left: RULER + mx + dx * t, top: my + dy * t }} onClick={go} title={`${next.label} is out of sight that way. Go to it (D)`} data-testid="scale-out">
+    <button ref={chip} type="button" className="absolute z-[2] of-float !rounded-full h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium -translate-x-1/2 -translate-y-1/2" style={{ left: RULER + mx + dx * t, top: my + dy * t }} onClick={go} title={`${next.label} is off screen in this direction. Open it (D)`} data-testid="scale-out">
       <ArrowUp size={14} style={{ transform: `rotate(${(Math.atan2(dx, -dy) * 180) / Math.PI}deg)` }} aria-hidden />
       <span className="max-w-[130px] truncate">{next.label}</span>
     </button>
@@ -745,9 +745,9 @@ function Title({ stop, of, span, zoom, plant, slim, width, foot, children }: { s
   return (
     <div className="absolute z-[3] top-2 pointer-events-none" style={{ left: RULER + 14, maxWidth: Math.max(200, foot) }}>
       <div className="sc-plate px-2.5 py-1.5 w-fit max-w-full pointer-events-auto">
-        <nav className="flex items-center gap-x-1 text-[12.5px] leading-[16px]" style={{ maxWidth: Math.max(150, width - 20) }} aria-label="Where this view stands">
-          <button type="button" className={crumb} onClick={() => close()} title={`${plant}: back to the sheet as you left it`}>
-            <span className="truncate">{plant || 'The sheet'}</span>
+        <nav className="flex items-center gap-x-1 text-[12.5px] leading-[16px]" style={{ maxWidth: Math.max(150, width - 20) }} aria-label="Location of this view">
+          <button type="button" className={crumb} onClick={() => close()} title={`${plant}: back to the flowsheet`}>
+            <span className="truncate">{plant || 'Flowsheet'}</span>
           </button>
           {!ours && run}
           {of && !chain.some((c) => c.label === of) && (
@@ -788,7 +788,7 @@ function Title({ stop, of, span, zoom, plant, slim, width, foot, children }: { s
           {slim && landed ? (
             <span className="whitespace-normal" role="status">{landed}</span>
           ) : span === null ? (
-            <span className="font-num text-[12px] shrink-0">{`Schematic, no length${zoom < 0.995 || zoom > 1.005 ? `, magnified ${zoom.toFixed(1)} times` : ''}`}</span>
+            <span className="font-num text-[12px] shrink-0">{`Schematic, no length scale${zoom < 0.995 || zoom > 1.005 ? `, ${zoom.toFixed(1)}× zoom` : ''}`}</span>
           ) : (
             !slim && <span className="font-num text-[12px] shrink-0">{across(span)}</span>
           )}
@@ -837,11 +837,11 @@ function Detail({ auto, set, named }: { auto: boolean; set: (auto: boolean) => v
           aria-checked={auto === a}
           tabIndex={auto === a ? 0 : -1}
           className="of-tool !h-7 !min-w-0 !px-2.5 !text-[12.5px]"
-          title={a ? 'The next view takes over as the glass reaches its size (H)' : 'This view stays however far you magnify (H)'}
+          title={a ? 'Switch to the next view as you zoom (H)' : 'Stay on this view as you zoom (H)'}
           onClick={() => set(a)}
           data-testid={a ? 'detail-auto' : 'detail-held'}
         >
-          {a ? 'Auto' : 'Held'}
+          {a ? 'Auto' : 'Hold'}
         </button>
       ))}
     </div>
@@ -854,12 +854,12 @@ function Step({ way, next, near, go, tight }: { way: -1 | 1; next: ScaleStop | n
   // Where the two have to give way, the longer name gives.
   const long = (next?.label.length ?? 0) > 12;
   return (
-    <button type="button" className="sc-step" style={{ flexShrink: long ? 1 : 0 }} disabled={!next} onClick={go} title={next ? `${words}: ${next.label} (${way < 0 ? 'W' : 'D'})` : `No ${words.toLowerCase()} is recorded for this`} data-testid={way < 0 ? 'scale-wider' : 'scale-closer'}>
+    <button type="button" className="sc-step" style={{ flexShrink: long ? 1 : 0 }} disabled={!next} onClick={go} title={next ? `${words}: ${next.label} (${way < 0 ? 'W' : 'D'})` : `There is no ${words.toLowerCase()} view`} data-testid={way < 0 ? 'scale-wider' : 'scale-closer'}>
       {!tight && <Icon size={16} className="shrink-0 text-ink-soft" aria-hidden />}
       <span className={cx('min-w-0', tight && 'pb-[3px]')}>
         <span className={cx('block text-ink-soft', tight ? 'text-[11px] leading-[11px]' : 'text-[11.5px] leading-[14px]')}>{words}</span>
         {/* On a narrow glass a long name takes a second line, so it is read whole. */}
-        <span className={cx('font-medium', tight ? 'max-w-[104px] line-clamp-2 text-[11.5px] leading-[12px]' : 'block truncate max-w-[176px]')}>{next ? (next.direction === 'here' ? 'The sheet' : next.label) : way < 0 ? 'The widest' : 'The closest'}</span>
+        <span className={cx('font-medium', tight ? 'max-w-[104px] line-clamp-2 text-[11.5px] leading-[12px]' : 'block truncate max-w-[176px]')}>{next ? (next.direction === 'here' ? 'Flowsheet' : next.label) : way < 0 ? 'Widest view' : 'Closest view'}</span>
       </span>
       {near > 0.12 && next && <span className="sc-near" style={{ width: `${near * 100}%` }} aria-hidden />}
     </button>
@@ -922,7 +922,7 @@ class Guard extends Component<{ label: string; children: ReactNode }, { failed: 
   render() {
     return this.state.failed ? (
       <text x={260} y={300} fontSize={14} fill="rgb(var(--ink))">
-        {this.props.label} could not be drawn. Its facts are in the panel.
+        {this.props.label} could not be drawn. Its data is in the side panel.
       </text>
     ) : (
       this.props.children

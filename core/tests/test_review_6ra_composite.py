@@ -195,7 +195,7 @@ def test_bind_on_a_flowsheet_with_no_finance_refuses_a_finance_key_as_the_run_do
     for key, value in (("IRR", 0.2), ("income_tax", 5.0), ("depreciation", 3.0)):
         typed_ = json.dumps(inputs_json([over(key, value)], {}))
         r = client.get("/api/proforma/bind", params={"flowsheet": "ethanol_glucose_v0", "inputs": typed_})
-        assert r.status_code == 422 and f"ethanol_glucose_v0 takes no input {key}" in r.json()["detail"], r.text
+        assert r.status_code == 422 and f"ethanol_glucose_v0 has no input {key}" in r.json()["detail"], r.text
 
 
 # ── the real worker (sim) ──────────────────────────────────────────────

@@ -164,7 +164,7 @@ async def _keep_answer(
         found = await rows.body(s, t.practice_sessions, pid, held.id, for_update=True)
         stored = PracticeSession.model_validate(found) if found is not None else None
         if stored is not None and len(stored.turns) != len(held.turns):
-            raise PracticeRefused("session", "another answer reached this session first; reload it", usage)
+            raise PracticeRefused("session", "this session has a newer answer. Reload the page", usage)
         held = held.model_copy(
             update={
                 "turns": [*held.turns, PracticeTurn(role="trainee", text=answer, at=_now()), reply],
@@ -743,7 +743,7 @@ def record(session_id: str) -> PracticeSession:
     if held is None:
         raise PracticeRefused("session", f"{session_id!r} is not a practice session")
     if held.closedAt is None:
-        raise PracticeRefused("session", f"{held.id} is still open; it goes on the ledger when it closes")
+        raise PracticeRefused("session", f"{held.id} is still in progress. It is recorded when it ends")
     if held.evidenceId or held.personId is None:
         return held
     sc = scenario(held.scenarioId)
@@ -759,9 +759,9 @@ def turn(request: PracticeTurnRequest, *, ask: Ask | None = None) -> PracticeSes
         raise PracticeRefused("scenario", f"{request.scenarioId!r} is not a practice scenario")
     answer = request.answer.strip()
     if len(answer) < 2:
-        raise PracticeRefused("answer", "write an answer before the tutor can question it")
+        raise PracticeRefused("answer", "enter an answer")
     if len(answer) > MAX_ANSWER_CHARS:
-        raise PracticeRefused("answer", "the answer is too long to read in one turn; say it in fewer words")
+        raise PracticeRefused("answer", "the answer is too long. Shorten it")
     _learner(request.personId)
     if request.sessionId:
         held = session(request.sessionId)

@@ -256,6 +256,6 @@ export async function reopen(pin: Pin): Promise<boolean> {
 function noLoop(pin: Pin, sheet: FlowsheetSheet, loop: string, target: string | null, area: string | null): string {
   const run = pin.runId ? `${runWords(pin.runId).charAt(0).toUpperCase()}${runWords(pin.runId).slice(1)}` : 'This record';
   const opened = area === null ? 'on the whole plant' : `in ${areaName(sheet, area)}, near ${refWords(sheet, target!)}`;
-  const none = target && !exists(sheet, target) ? 'so there is nothing of it to read here. The sheet' : 'so the sheet';
+  const none = target && !exists(sheet, target) ? 'so it can’t be shown here. The flowsheet' : 'so the flowsheet';
   return `“${pin.title}” was saved on the ${inSentence(loopName(sheet, loop))}. ${run} has no such loop, ${none} opened ${opened}.`;
 }

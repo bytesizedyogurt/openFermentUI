@@ -4,7 +4,7 @@
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react';
 import type { PathwayStep, ReferenceSite } from '../sites';
 
-const ROLE: Record<Exclude<PathwayStep['role'], 'aside'>, string> = { source: 'What goes in', step: 'Step', product: 'What comes out' };
+const ROLE: Record<Exclude<PathwayStep['role'], 'aside'>, string> = { source: 'Input', step: 'Step', product: 'Output' };
 
 export function Pathway({ site, open, onOpen }: { site: ReferenceSite; open: string | null; onOpen: (step: PathwayStep) => void }) {
   const main = site.pathway.filter((s) => s.role !== 'aside');
@@ -43,7 +43,7 @@ export function Pathway({ site, open, onOpen }: { site: ReferenceSite; open: str
         ))}
       </ol>
       {whole.length > 0 && (
-        <ul className="at-whole" aria-label="For the plant as a whole">
+        <ul className="at-whole" aria-label="Whole plant">
           {whole.map((s) => (
             <li key={s.id}>{box(s)}</li>
           ))}

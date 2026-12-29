@@ -84,16 +84,15 @@ function BenchPanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
       <Card className="p-4 border-signal-warn/40" data-testid="runbook-bench-state">
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Needs a person</div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
-          A closed deposition waits for its reconciliation.
+          A bench run is ready to compare with the predictions.
         </h2>
         <p className="text-body text-ink-soft mt-1.5 max-w-3xl">
-          Its readings stand beside these predictions on the deposition&rsquo;s page, where a person records whether
-          they held. The ledger counts a prediction once that outcome is recorded.
+          Open the deposition to compare its measurements with the predictions and record the outcome.
         </p>
         {waiting && (
           <div className="flex flex-wrap gap-2 mt-3">
             <LinkButton to={`/runbooks/depositions/${waiting.id}`}>
-              <FileCheck2 size={14} /> Reconcile the deposition
+              <FileCheck2 size={14} /> Compare results
             </LinkButton>
           </div>
         )}
@@ -107,10 +106,10 @@ function BenchPanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
       <Card className="p-4" data-testid="runbook-bench-state">
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">At the bench</div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
-          A deposition is recording against these predictions.
+          A bench run is in progress.
         </h2>
         <p className="text-body text-ink-soft mt-1.5 max-w-3xl">
-          Once it is closed, a person sets its readings beside the predictions and records what they found.
+          After it is closed, compare its measurements with the predictions.
         </p>
         {open && (
           <div className="flex flex-wrap gap-2 mt-3">
@@ -132,13 +131,12 @@ function BenchPanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     <Card className="p-4" data-testid="runbook-bench-state">
       <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Reconciled · {latest.r.outcome}</div>
       <h2 className="font-serif text-section-title font-semibold leading-snug">
-        A person recorded the bench&rsquo;s readings as {latest.r.outcome}.
+        Outcome of the bench run: {latest.r.outcome}.
       </h2>
       {latest.r.note && <p className="text-body text-ink-soft mt-1.5 max-w-3xl">{latest.r.note}</p>}
       {runbook.kind === 'research' && latest.r.outcome === 'confirmed' && (
         <p className="text-body text-ink-soft mt-1.5 max-w-3xl">
-          A research runbook that finds something becomes an industrial one in a single action, its host, its
-          product, its predictions and its measures carried across.
+          You can create an industrial runbook with the same host, product, predictions and measurements.
         </p>
       )}
       <div className="flex flex-wrap gap-2 mt-3">
@@ -153,7 +151,7 @@ function BenchPanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
               if (id) navigate(`/runbooks/${id}`);
             }}
           >
-            <GitBranch size={14} /> Promote to an industrial runbook
+            <GitBranch size={14} /> Create industrial runbook
           </Button>
         )}
       </div>
@@ -180,28 +178,25 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     return (
       <Card className="p-4 border-signal-error/40">
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-          Halted — and this is the system working
+          Stopped: missing source
         </div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
-          {blockedStage?.name ?? 'A stage'} tried to consume a number with no source.
+          {blockedStage?.name ?? 'A stage'} uses a number with no source.
         </h2>
         <p className="text-body text-ink-soft mt-1.5 max-w-3xl">
-          {blockedStage?.detail ?? 'The input has no provenance.'} The cascade stopped here rather
-          than carrying the figure forward, because a number without a source does not become one
-          by being used — it becomes several, one in each stage downstream, all of them looking
-          equally solid. openFerment will not launder an input by consuming it.
+          {blockedStage?.detail ?? 'The input has no provenance.'} Later stages will not run
+          until this is resolved.
         </p>
         <p className="text-body text-ink-soft mt-2 max-w-3xl">
-          Two ways forward, and both of them are honest. Attach a source and the value carries a
-          citation. Or mark it an explicit assumption and continue with it labelled as one — every
-          number downstream inherits the label, so the conclusion says out loud what it rests on.
+          Attach a source, or mark the value as an assumption. If you mark it as an assumption, all results that use
+          it are also marked.
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
           <Button variant="primary" onClick={() => resolveInput(runbook.id, 'source')}>
             <Link2 size={14} /> Attach a source
           </Button>
           <Button onClick={() => resolveInput(runbook.id, 'assumption')}>
-            <FileCheck2 size={14} /> Mark it an assumption and continue
+            <FileCheck2 size={14} /> Mark as an assumption and continue
           </Button>
         </div>
       </Card>
@@ -212,20 +207,19 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     return (
       <Card className="p-4 border-signal-warn/40">
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-          Priced, not authorised
+          Approval needed
         </div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
           {runbook.estCostUsd == null
-            ? 'This run has not been priced.'
-            : `Running this costs about $${runbook.estCostUsd} of compute.`}
+            ? 'No compute cost estimate is available.'
+            : `Estimated compute cost: $${runbook.estCostUsd}.`}
         </h2>
         <p className="text-body text-ink-soft mt-1.5 max-w-3xl">
-          A person authorises a runbook&rsquo;s compute before it is spent, and the board groups
-          the runbooks waiting on that in a column of their own. Nothing runs until you say yes.
+          The runbook will not run until you approve this cost.
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
           <Button variant="primary" onClick={() => authorise(runbook.id)}>
-            <Wallet size={14} /> Authorise
+            <Wallet size={14} /> Approve
             {runbook.estCostUsd == null ? '' : ` $${runbook.estCostUsd}`}
           </Button>
         </div>
@@ -240,13 +234,11 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
           Needs a person
         </div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
-          {reviewStage?.detail ?? 'Something here needs a human decision.'}
+          {reviewStage?.detail ?? 'This runbook needs a decision.'}
         </h2>
         <p className="text-body text-ink-soft mt-1.5 max-w-3xl">
-          Candidates sitting close to a claimed identity band are exactly what a person, not a
-          model, should rule on. The model can say where the boundary appears to be and how close
-          each candidate sits to it. Whether that distance is enough is a judgement with legal
-          consequences, and it is not the model&rsquo;s to make.
+          Some candidates are close to a claimed sequence-identity limit. This can have legal consequences. Review
+          each candidate before you decide.
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
           <Button
@@ -274,13 +266,11 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
           Resolved from cache
         </div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
-          A prior run already answered this, for{' '}
-          {runbook.estCostUsd == null ? 'nothing' : `$${runbook.estCostUsd.toFixed(2)}`}.
+          This result comes from an earlier run.
+          {runbook.estCostUsd == null ? '' : ` Estimated compute cost: $${runbook.estCostUsd.toFixed(2)}.`}
         </h2>
         <p className="text-body text-ink-soft mt-1.5 max-w-3xl">
-          {runbook.note} Caching artifacts rather than answers is what makes the second question
-          about a host and a train nearly free — and it is why the catalogue is worth building out
-          before the compute budget is.
+          {runbook.note}
         </p>
       </Card>
     );
@@ -290,15 +280,14 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     return (
       <Card className="p-4">
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-          Finished — and promotable
+          Complete
         </div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
-          A research runbook that finds something becomes an industrial one in a single action.
+          You can create an industrial runbook from these results.
         </h2>
         <p className="text-body text-ink-soft mt-1.5 max-w-3xl">
-          Promotion carries the finding across: what this runbook&rsquo;s finished stages found
-          becomes the industrial runbook&rsquo;s first stage, already done, and its host, its
-          product, its predictions and its measures come with it.
+          The new runbook copies the host, product, predictions and measurements. The results of the completed stages
+          become its first stage.
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
           <Button
@@ -308,7 +297,7 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
               if (id) navigate(`/runbooks/${id}`);
             }}
           >
-            <GitBranch size={14} /> Promote to an industrial runbook
+            <GitBranch size={14} /> Create industrial runbook
           </Button>
         </div>
       </Card>
@@ -320,13 +309,12 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     return (
       <Card className="p-4">
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-          {locked ? 'Locked, waiting for the bench' : 'Scoped only'}
+          {locked ? 'Locked, no bench run yet' : 'Draft'}
         </div>
         <h2 className="font-serif text-section-title font-semibold leading-snug">
           {stages[0]?.detail ??
-            (locked ? 'The predictions are frozen, and no deposition has started against them.' : 'Nothing has been run yet.')}
+            (locked ? 'The predictions are locked. Start a deposition to test them.' : 'No stages have run yet.')}
         </h2>
-        <p className="text-body text-ink-soft mt-1.5 max-w-3xl">{runbook.note}</p>
       </Card>
     );
   }
@@ -357,7 +345,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
     <Card className="p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-2">
         <div className="text-caption uppercase tracking-wide text-ink-soft inline-flex items-center gap-1.5">
-          <Target size={13} aria-hidden /> What this predicts
+          <Target size={13} aria-hidden /> Predictions
         </div>
         {runbook.lockedAt ? (
           <span
@@ -367,24 +355,24 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
             )}
             title={
               intact
-                ? `Frozen ${runbook.lockedAt}. Content hash ${runbook.lockHash}.`
-                : 'The stored content no longer matches the hash taken at lock time.'
+                ? `Locked ${runbook.lockedAt}. Content hash ${runbook.lockHash}.`
+                : 'The content has changed since it was locked. It no longer matches the saved hash.'
             }
           >
             <Lock size={11} aria-hidden />
-            {intact ? 'locked' : 'lock broken'}
+            {intact ? 'locked' : 'changed after lock'}
           </span>
         ) : (
           <span className="chip text-signal-warn border-signal-warn/40 text-[11px] py-0">
-            not yet locked
+            not locked
           </span>
         )}
       </div>
 
       {predictions.length === 0 ? (
         <EmptyState
-          title="Nothing predicted yet"
-          body="This runbook has no prediction with a number yet, so a bench result can’t confirm or refute it."
+          title="No predictions yet"
+          body="Add a numerical prediction to compare with bench results."
         />
       ) : (
         <ul className="space-y-3">
@@ -427,8 +415,8 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
                   </span>
                   <span className="text-caption text-ink-soft">
                     {tests.length === 0
-                      ? 'no measure tests this'
-                      : `tested at ${tests.map((m) => m.timepoint).join(', ')}`}
+                      ? 'no measurement planned'
+                      : `measured at ${tests.map((m) => m.timepoint).join(', ')}`}
                   </span>
                 </div>
                 <div className="text-caption text-ink-soft mt-0.5">
@@ -443,7 +431,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
                         href={href(runbook.id.startsWith('rb-study-') ? `/proforma/runs/${p.artifactId}` : artifactPath(p.artifactId))}
                         data-testid="prediction-artifact"
                       >
-                        {runbook.id.startsWith('rb-study-') ? 'the run' : 'its artifact'} {p.artifactId}
+                        {runbook.id.startsWith('rb-study-') ? 'the run' : 'the artifact'} {p.artifactId}
                       </a>
                     </>
                   )}
@@ -457,7 +445,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
       {unpredicted.length > 0 && (
         <div className="mt-3 pt-3 border-t border-line">
           <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-            Recorded, not predicted
+            Measurements without predictions
           </div>
           <ul className="space-y-0.5">
             {unpredicted.map((m) => (
@@ -467,8 +455,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
             ))}
           </ul>
           <p className="text-caption text-ink-soft mt-1">
-            Measured because it is worth having, not because anything forecast it. A value with no
-            prediction behind it cannot confirm or refute the runbook — it is context.
+            Recorded for information. They are not used to test the runbook.
           </p>
         </div>
       )}
@@ -477,12 +464,12 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
         {locked ? (
           <>
             <Button onClick={async () => { const id = (await askName()) && supersede(runbook.id); if (id) navigate(`/runbooks/${id}`); }}>
-              <GitBranch size={14} /> Supersede to revise
+              <GitBranch size={14} /> Create a revision
             </Button>
             <span className="text-caption text-ink-soft">
-              Frozen {runbook.lockedAt?.slice(0, 10)} · hash{' '}
-              <span className="font-num">{runbook.lockHash?.slice(0, 12)}</span>. Editing is
-              refused at the store, not discouraged by a note.
+              Locked {runbook.lockedAt?.slice(0, 10)} · hash{' '}
+              <span className="font-num">{runbook.lockHash?.slice(0, 12)}</span>. Locked predictions can&rsquo;t be
+              edited.
             </span>
           </>
         ) : (
@@ -496,8 +483,8 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
             </Button>
             <span className="text-caption text-ink-soft">
               {predictions.length === 0
-                ? 'Nothing to freeze yet.'
-                : 'Editable until frozen. After that the runbook is superseded, never rewritten.'}
+                ? 'Add a prediction before you lock.'
+                : 'You can’t edit predictions after locking. To change them, create a revision.'}
             </span>
           </>
         )}
@@ -506,7 +493,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
       <div className="mt-2">
         <ComponentTag
           component="Runbook"
-          action={locked ? `frozen ${runbook.lockedAt?.slice(0, 10)}` : 'predictions still editable'}
+          action={locked ? `locked ${runbook.lockedAt?.slice(0, 10)}` : 'predictions still editable'}
         />
       </div>
     </Card>
@@ -536,20 +523,17 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
 
   return (
     <Card className="p-4">
-      <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Assay</div>
+      <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Bench</div>
       <h3 className="font-serif text-section-title font-semibold leading-snug">
-        Take this to a bench
+        Test at the bench
       </h3>
       <p className="text-body text-ink-soft mt-1">
-        A Deposition records what actually happened, against what this runbook predicted. It is the
-        only ground truth the platform ever gets about its own numbers — nothing in the literature
-        can tell you whether a yield model works.
+        A deposition records bench measurements so you can compare them with these predictions.
       </p>
 
       {blocked && (
         <p className="text-body text-signal-warn mt-2">
-          Lock the predictions first. Running against predictions that can still be edited is how
-          the platform ends up grading its own homework.
+          Lock the predictions before you start.
         </p>
       )}
 
@@ -577,10 +561,9 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
         </ul>
       )}
 
-      <Modal open={pick} onClose={() => setPick(false)} title="How will you record it?" width={520}>
+      <Modal open={pick} onClose={() => setPick(false)} title="Start a deposition" width={520}>
         <p className="text-body text-ink-soft mb-3">
-          The runbook supplies the predictions and the measurement schema. A protocol, where you run one, supplies the
-          steps and the quantities.
+          Record measurements only, or follow a protocol with steps and amounts.
         </p>
         <button
           className="w-full text-left card p-3 mb-2 hover:border-accent/45 hover:bg-accent-wash/40 disabled:opacity-60"
@@ -593,21 +576,21 @@ function StartDeposition({ runbook }: { runbook: Runbook }) {
             if (started) navigate(`/runbooks/depositions/${encodeURIComponent(started.depositionId)}/bench`);
           }}
         >
-          <div className="font-medium">Readings only</div>
+          <div className="font-medium">Measurements only</div>
           <div className="text-caption text-ink-soft">
-            Each of this runbook&rsquo;s {measures.length} measure{measures.length === 1 ? '' : 's'} recorded at the
-            bench, with no protocol&rsquo;s steps around them
+            Record this runbook&rsquo;s {measures.length} measurement{measures.length === 1 ? '' : 's'} without a
+            protocol
           </div>
         </button>
         {protocols.length === 0 ? (
           <p className="text-body text-ink-soft mb-2" data-testid="no-protocols">
-            No protocol is on file yet; the runbook&rsquo;s measures can be recorded alone.
+            No protocols yet. You can record measurements only.
           </p>
         ) : (
           <>
-            <div className="text-caption uppercase tracking-wide text-ink-soft mt-3 mb-1">With a protocol&rsquo;s steps</div>
+            <div className="text-caption uppercase tracking-wide text-ink-soft mt-3 mb-1">With a protocol</div>
             <label className="block text-caption text-ink-soft mb-1" htmlFor="deposition-scale">
-              Scale versus the protocol&rsquo;s base batch
+              Scale relative to the protocol&rsquo;s base batch
             </label>
             <input
               id="deposition-scale"
@@ -656,7 +639,7 @@ function RunbookLedgerFigure({ runbook }: { runbook: Runbook }) {
   return (
     <div className="mb-4">
       <IntervalLedger
-        title={`What does ${runbook.title} predict, and what was measured?`}
+        title={`${runbook.title}: predicted and measured values`}
         rows={predictionsOf(runbook).map((p) => ({
           key: p.id,
           label: p.label,
@@ -695,7 +678,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
           <EmptyState
             icon={<GitBranch size={22} aria-hidden />}
             title={`No runbook with the id “${runbookId}”`}
-            body="This project has no runbook with that id. The link may be from another project. The board lists every runbook in the project, grouped by what it needs next."
+            body="The link may be from another project."
             action={<LinkButton to="/runbooks">Back to the board</LinkButton>}
           />
         </Card>
@@ -769,7 +752,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
             />
             <div className="text-caption text-ink-soft mt-1">
               <span className="font-num">{done}</span> of{' '}
-              <span className="font-num">{stages.length}</span> stages resolved
+              <span className="font-num">{stages.length}</span> stages complete
             </div>
           </div>
           <div>
@@ -787,7 +770,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
                 ? 'unpriced'
                 : `$${runbook.estCostUsd < 1 ? runbook.estCostUsd.toFixed(2) : runbook.estCostUsd}`}
             </div>
-            <div className="text-caption text-ink-soft">modeled, not a quotation</div>
+            <div className="text-caption text-ink-soft">estimate</div>
           </Tick>
         </div>
       </Card>
@@ -797,11 +780,11 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
       </div>
 
       <Card className="p-4 mb-6">
-        <Tick p="assumed" title="The runbook's note — modeled, not measured">
+        <Tick p="assumed" title="Note on this runbook (based on models)">
           <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-            Why this runbook is here
+            Purpose
           </div>
-          <p className="font-serif text-reading">{runbook.note || 'This runbook has no note about why it is here.'}</p>
+          <p className="font-serif text-reading">{runbook.note || 'No note.'}</p>
         </Tick>
       </Card>
 
@@ -828,8 +811,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
         <Card className="p-4">
           {stages.length === 0 && (
             <p className="text-body text-ink-soft" data-testid="runbook-no-stages">
-              This runbook holds no stages: a runbook made from a study or drafted by Postdoc
-              starts with its predictions and the measures that test them, below.
+              No stages. This runbook has predictions and planned measurements only.
             </p>
           )}
           <ol className="space-y-3">
@@ -865,9 +847,9 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
                           // labelled instead.
                           <span
                             className="chip text-ink-soft font-num text-[11px] py-0"
-                            title="This stage uses a term this version does not know. It is shown as written."
+                            title="This version of openFerment does not recognize this term."
                           >
-                            {s.value} · not in the vocabulary
+                            {s.value} · unknown term
                           </span>
                         ) : (
                           <span className="font-num text-body text-accent">{s.value}</span>
@@ -894,8 +876,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
                 ))}
               </div>
               <p className="text-caption text-ink-soft mt-2">
-                Artifacts, not files. This build names what a finished runbook hands over; it
-                does not generate the documents themselves.
+                Names of the planned outputs. openFerment does not generate these documents.
               </p>
             </div>
           )}
@@ -908,9 +889,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
           <span id="band-predictions">Predictions</span>
         </SectionTitle>
         <p className="text-caption text-ink-soft mb-2 max-w-3xl">
-          A runbook is a falsifiable claim. These are the numbers it commits to before anything is
-          run, and the measurements that will test them — frozen together, so the platform cannot
-          quietly move a prediction toward a result it has already seen.
+          Predicted values and the measurements that will test them. Lock them before bench work starts.
         </p>
         {predictionsOf(runbook).length > 0 && <RunbookLedgerFigure runbook={runbook} />}
         <Dossier runbook={runbook} />
@@ -932,16 +911,15 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
             strainId={runbook.strainId ?? null}
             emptyBody={
               product
-                ? `${product.name}'s catalogue entry has its class, where it leaves the cells and its sequence. Build a train for it in pureOS, unit by unit, or ask pureOS to propose one for a product and a host.`
-                : 'This runbook has no product, so it has no process train to draw.'
+                ? `Build a train for ${product.name} in pureOS, or ask pureOS to propose one.`
+                : 'This runbook has no product, so no process train is available.'
             }
           />
         </Card>
       </section>
 
-      <Callout kind="info" title="What this runbook is claiming">
-        Everything here is synthesised, and no stage output has been checked against a source
-        document. A runbook is a defensible starting point and a record of what was assumed.
+      <Callout kind="info" title="About these results">
+        Stage outputs come from models and have not been checked against source documents.
       </Callout>
     </>
   );

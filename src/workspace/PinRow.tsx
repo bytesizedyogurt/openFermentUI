@@ -59,7 +59,7 @@ export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
         <div>
           {what}
           <p className="mt-1 text-[12.5px] leading-[17px]" data-testid="pin-gone">
-            The record it was kept on is no longer in this project, so it cannot open. What the pin says is kept here.
+            This pin can’t open because its record is no longer in this project. The saved text is still here.
           </p>
         </div>
       ) : (
@@ -128,7 +128,7 @@ function Question({ p }: { p: Pin }) {
           maxLength={2000}
           className="input !text-[12.5px] !leading-[17px] resize-none"
           aria-label={`Your question on ${p.title}`}
-          placeholder="What do you want to find out here?"
+          placeholder="What do you want to find out?"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {

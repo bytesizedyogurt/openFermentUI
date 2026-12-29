@@ -67,7 +67,7 @@ interface SPoint {
 }
 
 const STATUS_FACET_LABEL: Record<string, string> = {
-  gold: 'In gold set',
+  gold: 'In reference set',
   verified: 'Verified',
   unverified: 'Unverified',
   rejected: 'Rejected',
@@ -95,7 +95,7 @@ interface FieldGroup {
 function heldReason(industry: number, secondary: number): string {
   const parts: string[] = [];
   if (industry > 0) parts.push(`${industry} industry estimate${industry === 1 ? '' : 's'}`);
-  if (secondary > 0) parts.push(`${secondary} quoting another record's measurement`);
+  if (secondary > 0) parts.push(`${secondary} quoting another paper`);
   return parts.join(' and ');
 }
 
@@ -262,7 +262,7 @@ function StripPlot({
   if (sorted.length === 0) {
     return (
       <div className="text-caption text-ink-soft py-3">
-        No plottable values — every record for this field is in a unit that cannot be converted to{' '}
+        No values to plot. The units for this field can&rsquo;t be converted to{' '}
         <span className="font-num">{unitLabel(def.canonicalUnit)}</span>.
       </div>
     );
@@ -344,7 +344,7 @@ function StripPlot({
                   }`}
                   aria-label={`${fmt(p.canonical)} ${unitLabel(def.canonicalUnit)}, ${p.rec.paperId}, record ${p.rec.id}, ${
                     rejected ? 'rejected' : p.prov
-                  }${excl && !rejected ? ', excluded from the statistics' : ''}. Opens the quoted span.`}
+                  }${excl && !rejected ? ', excluded from the statistics' : ''}. Opens the source text.`}
                 >
                   <ProvDot p={p.prov} size={i === active ? 11 : 9} />
                 </button>
@@ -379,22 +379,21 @@ function StripPlot({
                 className={activeExclusion === 'rejected' ? 'text-signal-error' : 'text-signal-warn'}
               >
                 {activeExclusion === 'not-primary' && activePoint.rec.citesRecordId
-                  ? `quotes ${activePoint.rec.citesRecordId} — excluded from statistics`
+                  ? `quotes ${activePoint.rec.citesRecordId} (excluded from statistics)`
                   : EXCLUSION_NOTE[activeExclusion]}
               </span>
             )}
           </span>
         ) : (
-          <span className="text-ink-soft">Hover or arrow through the dots to read a value.</span>
+          <span className="text-ink-soft">Point to a dot, or use the arrow keys, to see its value.</span>
         )}
       </div>
 
       {dense && (
         <div className="text-caption text-ink-soft mt-1">
-          <span className="font-num">{sorted.length}</span> records — drawn as density bins because
-          individual dots stop being legible past{' '}
-          <span className="font-num">{DENSITY_CAP}</span>. Switch to the table view to reach a single
-          row.
+          <span className="font-num">{sorted.length}</span> records, shown as density bins because there are more
+          than{' '}
+          <span className="font-num">{DENSITY_CAP}</span>. Use the table view to see each record.
         </div>
       )}
     </div>
@@ -426,7 +425,7 @@ function FieldRow({
       className="py-3 border-b border-line last:border-b-0"
       title={
         prov === 'gold'
-          ? 'At least one record for this field is in the gold set'
+          ? 'At least one record for this field is in the reference set'
           : prov === 'verified'
             ? 'At least one record for this field has been verified by a reviewer'
             : 'No record for this field has been reviewed yet'
@@ -448,7 +447,7 @@ function FieldRow({
               <span className="font-num text-ink">{g.verified}</span>
             </span>
             {g.gold > 0 && (
-              <span className="inline-flex items-center gap-1" title="In the gold set">
+              <span className="inline-flex items-center gap-1" title="In the reference set">
                 <ProvDot p="gold" />
                 <span className="font-num text-ink">{g.gold}</span>
               </span>
@@ -479,38 +478,38 @@ function FieldRow({
             </div>
           ) : g.usable.length > 0 ? (
             <div className="mt-1.5 text-caption text-signal-warn">
-              No median — every convertible record for this field is held out of the statistics.
+              No median. All records with convertible units are excluded from the statistics.
             </div>
           ) : (
             <div className="mt-1.5 text-caption text-signal-warn">
-              No convertible values — nothing to summarize.
+              No median. No values have convertible units.
             </div>
           )}
 
           {g.held.length > 0 && (
             <div className="mt-1.5 text-caption text-ink-soft">
               <span className="font-num">{g.held.length}</span> record
-              {g.held.length === 1 ? ' is' : 's are'} drawn but held out of the median and range —{' '}
+              {g.held.length === 1 ? ' is' : 's are'} shown but excluded from the median and range:{' '}
               {heldReason(g.heldIndustry, g.heldSecondary)}.
             </div>
           )}
 
           {g.verified === 0 && (
             <div className="mt-1.5 text-caption text-ink-soft">
-              No verified records yet —{' '}
+              No verified records.{' '}
               <span className="font-num text-ink">{g.unverified}</span> unverified.{' '}
               {unverifiedIds.length > 0 && (
                 <button
                   className="text-accent hover:underline"
                   onClick={() => onQueue(unverifiedIds, g.def.name)}
-                  title={`Queue exactly ${unverifiedIds.length === 1 ? 'this record' : `these ${unverifiedIds.length} records`} into the review workspace`}
+                  title={`Add ${unverifiedIds.length === 1 ? 'this record' : `these ${unverifiedIds.length} records`} to the review queue`}
                 >
                   Review them
                 </button>
               )}
               {g.stats && (
                 <span className="block">
-                  The median above is computed over unverified extractions only.
+                  The median uses unverified values only.
                 </span>
               )}
             </div>
@@ -521,9 +520,9 @@ function FieldRow({
               <AlertTriangle size={12} className="mt-[2px] shrink-0" />
               <span>
                 <span className="font-num">{g.unconvertible}</span> record
-                {g.unconvertible === 1 ? '' : 's'} in a unit that does not convert to{' '}
-                <span className="font-num">{unitLabel(g.def.canonicalUnit)}</span> — excluded from
-                the statistics and the plot.
+                {g.unconvertible === 1 ? '' : 's'} in units that can&rsquo;t be converted to{' '}
+                <span className="font-num">{unitLabel(g.def.canonicalUnit)}</span> (excluded from the statistics and
+                the plot).
               </span>
             </div>
           )}
@@ -727,7 +726,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
 
   const exportSummary = () => {
     if (groups.length === 0) {
-      toast({ text: 'Nothing to export — no records are attributed to this strain', kind: 'warn' });
+      toast({ text: 'No records to export for this strain', kind: 'warn' });
       return;
     }
     exportCSV(
@@ -805,7 +804,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
       priority: 1,
       render: ({ canonical }) =>
         canonical === null ? (
-          <span className="text-signal-warn" title="Unit does not convert to the canonical unit">
+          <span className="text-signal-warn" title="This unit can’t be converted to the standard unit">
             n/a
           </span>
         ) : (
@@ -899,7 +898,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   if (!strain && !cataloguesRead && !cataloguesProblem) {
     return (
       <>
-        <PageHeader eyebrow="geneOS · Hosts" title={strainId} subtitle="Reading the project's strain catalogue…" />
+        <PageHeader eyebrow="geneOS · Hosts" title={strainId} subtitle="Loading strains…" />
       </>
     );
   }
@@ -912,19 +911,19 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           title="Strain not found"
           subtitle={
             cataloguesProblem
-              ? `The project's strain catalogue could not be read: ${cataloguesProblem}`
-              : "The project's strain catalogue has no strain with this id."
+              ? `Strains could not be loaded: ${cataloguesProblem}`
+              : "This project has no strain with this ID."
           }
         />
         <Card>
           <EmptyState
             icon={<Microscope size={22} />}
             title={`No strain with the id “${strainId}”`}
-            body="Hosts lists every strain in the project's catalogue. Add strains on the Catalogues screen."
+            body="See Hosts for all strains in this project, or add one in Catalogues."
             action={
               <div className="flex gap-2">
                 <LinkButton to="/geneos/hosts">Back to hosts</LinkButton>
-                <LinkButton to="/catalogues">Open the Catalogues screen</LinkButton>
+                <LinkButton to="/catalogues">Open Catalogues</LinkButton>
               </div>
             }
           />
@@ -942,18 +941,18 @@ export default function StrainPage({ strainId }: { strainId: string }) {
       {strain.note ? (
         <p className="font-serif text-reading">{strain.note}</p>
       ) : (
-        <p className="text-body text-ink-soft">The strain&rsquo;s entry keeps no description.</p>
+        <p className="text-body text-ink-soft">No description.</p>
       )}
       <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-caption">
         <dt className="text-ink-soft">Other names</dt>
-        <dd data-testid="strain-aliases">{aliases.length > 0 ? aliases.join(', ') : 'none kept'}</dd>
+        <dd data-testid="strain-aliases">{aliases.length > 0 ? aliases.join(', ') : 'none'}</dd>
         {strain.program && (
           <>
             <dt className="text-ink-soft">Chemical set</dt>
             <dd className="font-num">{strain.program}</dd>
           </>
         )}
-        <dt className="text-ink-soft">Kept</dt>
+        <dt className="text-ink-soft">Added</dt>
         <dd>
           {strain.by || '—'}, {keptIn(strain)}
           {strain.at ? `, ${keptAt(strain.at)}` : ''}
@@ -961,7 +960,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         </dd>
       </dl>
       <a className="mt-2 inline-block text-caption text-accent hover:underline" href={href('/catalogues')}>
-        Edit it on the Catalogues screen
+        Edit in Catalogues
       </a>
     </>
   );
@@ -991,7 +990,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           className={cx('btn btn-sm', showRejected && 'chip-active')}
           onClick={() => setShowRejected((v) => !v)}
           aria-pressed={showRejected}
-          title="Rejected records are never counted in the statistics; this only draws them greyed on the plots"
+          title="Show rejected records in gray. They are not included in the statistics"
         >
           {showRejected ? 'Hide' : 'Show'} rejected{' '}
           <span className="font-num">({rejectedTotal})</span>
@@ -1036,7 +1035,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         }
         actions={
           <>
-            <Button onClick={exportSummary} title="CSV of the parameter summary below, one row per field">
+            <Button onClick={exportSummary} title="Export the parameter summary as CSV">
               <Download size={14} /> Export summary
             </Button>
             <LinkButton to="/geneos/hosts">
@@ -1052,11 +1051,11 @@ export default function StrainPage({ strainId }: { strainId: string }) {
 
       <Card className="p-4 mb-5" data-testid="strain-entry">
         {byHand ? (
-          <Tick p="curated" title="The strain's entry, written by hand on the Catalogues screen">
+          <Tick p="curated" title="Entered in Catalogues">
             {entryWords}
           </Tick>
         ) : (
-          <div title={`The strain's entry: ${keptIn(strain)}`}>{entryWords}</div>
+          <div title={`Source: ${keptIn(strain)}`}>{entryWords}</div>
         )}
       </Card>
 
@@ -1082,20 +1081,13 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           <span id="band-parameters">Parameter summary</span>
         </SectionTitle>
         <p className="text-caption text-ink-soft mb-2 max-w-3xl">
-          Every field with at least one record for this strain, normalized into the ontology&rsquo;s
-          canonical unit before any statistic is taken.{' '}
+          Values are converted to standard units.{' '}
           <Explain label="How these statistics are computed">
-            Records arrive in whatever unit the paper used. Each value is converted with the shared
-            unit engine into the field&rsquo;s canonical unit, then the median and range are taken
-            over the converted set. Four kinds of record are excluded from that statistic and
-            counted separately: rejected ones, ones whose unit belongs to a different dimensional
-            family, industry estimates, and ones quoting another paper&rsquo;s measurement rather
-            than reporting their own. The last two are still drawn — they are real values, just not
-            independent evidence, and counting a recitation twice would manufacture agreement.
-            Verifying a record in the review queue changes these numbers immediately — nothing here
-            is precomputed.
+            The median and range exclude rejected records, records with units that can&rsquo;t be converted, industry
+            estimates, and values quoted from another paper. Industry estimates and quoted values are still shown on
+            the plots. Results update when records are reviewed.
           </Explain>{' '}
-          One dot is one record; click a dot to open the quoted span in its paper.
+          Each dot is one record. Select a dot to open its source text.
         </p>
 
         {groups.length === 0 ? (
@@ -1103,7 +1095,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             <EmptyState
               icon={<FlaskConical size={22} />}
               title="No extraction records for this strain"
-              body={`No record in this project mentions ${strain.name}. The extraction table shows what the documents do cover.`}
+              body={`No records in this project name ${strain.name}. See Intake for all extracted values.`}
               action={
                 <div className="flex gap-2">
                   <LinkButton to="/intake">Open Intake</LinkButton>
@@ -1116,8 +1108,8 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           <Card>
             <EmptyState
               icon={<FlaskConical size={22} />}
-              title="No field matches that filter"
-              body={`“${fieldQuery}” excludes all ${groups.length} fields with records for this strain, in both the plot and the table view.`}
+              title="No matching fields"
+              body={`No fields match “${fieldQuery}”.`}
               action={<Button onClick={() => setFieldQuery('')}>Clear the filter</Button>}
             />
           </Card>
@@ -1130,13 +1122,13 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             facets={tableFacets}
             dense={density === 'dense'}
             exportName={`openferment-${strainId}-records`}
-            exportNote="Canonical values are converted from the stored published pair on every render, so the table and the plots can never disagree."
+            exportNote="Standard-unit values are converted from the published values."
             onOpen={({ rec }) => navigate(`/biorepo/paper/${rec.paperId}?span=${rec.id}`)}
             searchOf={({ rec }) =>
               `${rec.id} ${rec.paperId} ${fieldName(rec.field)} ${rec.unit} ${rec.componentTag ?? ''} ${rec.quote}`
             }
             emptyTitle="No records match"
-            emptyBody="Every record was filtered out. Clear a facet or widen the row filter."
+            emptyBody="Clear or change a filter to see records."
             maxHeight="640px"
           />
         ) : (
@@ -1150,8 +1142,8 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         {rejectedTotal > 0 && !showRejected && view === 'plots' && (
           <p className="text-caption text-ink-soft mt-1.5">
             <span className="font-num">{rejectedTotal}</span> rejected record
-            {rejectedTotal === 1 ? '' : 's'} for this strain {rejectedTotal === 1 ? 'is' : 'are'} not
-            drawn and never enter a statistic.
+            {rejectedTotal === 1 ? '' : 's'} for this strain {rejectedTotal === 1 ? 'is' : 'are'} hidden and not
+            included in the statistics.
           </p>
         )}
       </section>
@@ -1165,21 +1157,18 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           <span id="band-media">Media</span>
         </SectionTitle>
         <p className="text-caption text-ink-soft mb-2 max-w-3xl">
-          Medium composition as the corpus records it, and the media protocols in this workspace that
-          list {strain.species && <span className="italic">{strain.species} </span>}
+          Medium composition from extracted records, and media protocols that list {strain.species && <span className="italic">{strain.species} </span>}
           {strain.name}.
         </p>
 
         <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4">
           <Card className="p-4">
             <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">
-              Components extracted from the literature
+              Components from papers
             </div>
             {components.length === 0 ? (
               <div className="text-body text-ink-soft">
-                No <span className="font-num">medium_component_conc</span> records are attributed to
-                this strain. Medium composition for it would have to come from a protocol, not from
-                the corpus.
+                No <span className="font-num">medium_component_conc</span> records for this strain.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1203,7 +1192,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
                     {components.map((c) => (
                       <tr key={c.tag} className="border-b border-line/70 last:border-b-0 align-middle">
                         <td className="py-1.5">
-                          <Tick p={c.prov} title={`Strongest provenance among ${c.points.length} record${c.points.length === 1 ? '' : 's'}`}>
+                          <Tick p={c.prov} title={`Best provenance among ${c.points.length} record${c.points.length === 1 ? '' : 's'}`}>
                             {c.tag}
                           </Tick>
                         </td>
@@ -1238,18 +1227,16 @@ export default function StrainPage({ strainId }: { strainId: string }) {
                   <div className="text-caption text-signal-warn mt-2 flex items-start gap-1">
                     <AlertTriangle size={12} className="mt-[2px] shrink-0" />
                     <span>
-                      Some records are held in a unit that does not convert to{' '}
-                      <span className="font-num">g L⁻¹</span> — a molar concentration, which would
-                      need a molar mass the corpus does not carry, or a unit error still awaiting
-                      review. Those records are counted but never averaged.
+                      Some records have units that can&rsquo;t be converted to{' '}
+                      <span className="font-num">g L⁻¹</span> , such as molar concentrations without a molar mass.
+                      They are counted but not included in the median.
                     </span>
                   </div>
                 )}
                 {components.some((c) => c.held > 0) && (
                   <div className="text-caption text-ink-soft mt-2">
-                    Some records are listed and counted in n but held out of the median and range —
-                    industry estimates, and records quoting another paper&rsquo;s measurement rather
-                    than reporting their own.
+                    Industry estimates and values quoted from other papers are counted in n but excluded from the
+                    median and range.
                   </div>
                 )}
               </div>
@@ -1258,7 +1245,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
 
           <Card className="p-4">
             <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">
-              Media protocols in this workspace
+              Media protocols
             </div>
             {mediaProtocols.length === 0 ? (
               <div className="text-body text-ink-soft">
@@ -1282,9 +1269,9 @@ export default function StrainPage({ strainId }: { strainId: string }) {
                         {i === 0 && cited > 0 && (
                           <span
                             className="chip chip-active shrink-0 text-caption"
-                            title="Most literature-linked medium for this strain in this corpus"
+                            title="The medium with the most cited materials for this strain in this project"
                           >
-                            dominant
+                            most cited
                           </span>
                         )}
                       </div>
@@ -1321,7 +1308,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           <span id="band-assets">Linked assets</span>
         </SectionTitle>
         <p className="text-caption text-ink-soft mb-2 max-w-3xl">
-          Everything else in the workspace that names this organism or leans on its records.
+          Protocols, scenarios and papers linked to this strain.
         </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -1334,7 +1321,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
               <div className="text-body text-ink-soft">
                 No protocol lists this organism yet.{' '}
                 <a className="text-accent hover:underline" href={href('/runbooks/protocols')}>
-                  Open the protocol library
+                  Open Protocols
                 </a>
                 .
               </div>
@@ -1390,9 +1377,9 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             </div>
             {linkedScenarios.length === 0 ? (
               <div className="text-body text-ink-soft">
-                No scenario names this strain.{' '}
+                No scenario mentions this strain.{' '}
                 <a className="text-accent hover:underline" href={href('/proforma')}>
-                  Open the simulation index
+                  Open Proforma
                 </a>
                 .
               </div>
@@ -1409,13 +1396,13 @@ export default function StrainPage({ strainId }: { strainId: string }) {
                     <div className="text-caption text-ink-soft font-num">
                       {sc.modelId} · {sc.product}
                     </div>
-                    <div className="text-caption text-ink-soft mt-0.5">named in the scenario&rsquo;s name, description or product</div>
+                    <div className="text-caption text-ink-soft mt-0.5">mentioned in the scenario&rsquo;s name, description or product</div>
                   </li>
                 ))}
               </ul>
             )}
             <div className="text-caption text-ink-soft mt-2">
-              Cost model v0 — illustrative economics, not validated.
+              Cost results have not been validated.
             </div>
           </Card>
 
@@ -1429,7 +1416,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
                 {strainPapers.length === 1 ? ' holds' : 's hold'} its records
               </span>
               <a className="text-accent hover:underline" href={href('/biorepo')}>
-                Open the library
+                Open BioRepo
               </a>
             </div>
           </Card>
@@ -1437,26 +1424,23 @@ export default function StrainPage({ strainId }: { strainId: string }) {
       </section>
 
       {points.length > 0 && (
-        <Callout kind="info" title="What this page is claiming">
+        <Callout kind="info" title="About these statistics">
           Every number above is a summary of{' '}
           <span className="font-num">{points.length}</span> extraction record
           {points.length === 1 ? '' : 's'} drawn from{' '}
           <span className="font-num">{strainPapers.length}</span> paper
-          {strainPapers.length === 1 ? '' : 's'} the project holds — real, citable sources, and each
-          record is a candidate the extractor read from one of them until a reviewer decides it. Medians
-          over a handful of records describe this project&rsquo;s records, not the published literature.{' '}
+          {strainPapers.length === 1 ? '' : 's'} in this project. The medians describe these records only.{' '}
           <a className="text-accent hover:underline" href={href('/intake')}>
             Open the full extraction table
           </a>{' '}
-          to audit the rows behind them.
+          to see the records.
         </Callout>
       )}
 
       {points.length > 0 && verifiedTotal === 0 && (
         <div className="mt-3">
-          <Callout kind="warn" title="Nothing here has been reviewed">
-            All <span className="font-num">{points.length}</span> records for this strain are
-            unverified extractions.{' '}
+          <Callout kind="warn" title="No reviewed records">
+            All <span className="font-num">{points.length}</span> records for this strain are unverified.{' '}
             <button
               className="text-accent hover:underline"
               onClick={() =>
@@ -1466,7 +1450,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
                 )
               }
             >
-              <ClipboardCheck size={12} className="inline align-[-2px]" /> Queue them all for review
+              <ClipboardCheck size={12} className="inline align-[-2px]" /> Review all
             </button>
             .
           </Callout>

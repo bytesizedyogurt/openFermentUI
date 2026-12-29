@@ -99,24 +99,24 @@ export function rankPairs(
       const add = (kind: CheckReason['kind'], text: string) => reasons.push({ kind, skillId: skill.id, text });
       if (st.level === 3 && st.suspended) {
         const failed = mine.filter((e) => e.kind === 'witnessed' && e.outcome === 'fail').map((e) => e.at.slice(0, 10)).sort().pop();
-        add('suspended', `Did not meet every criterion at the witnessed check on ${failed}; a passed re-check lifts the suspension.`);
+        add('suspended', `The witnessed check on ${failed} did not meet every criterion. Passing a new check lifts the suspension.`);
       }
-      if (st.level === 3 && st.lapsed) add('lapsed', `Expired on ${st.lapsesAt}: the ledger shows no use within ${skill.recencyDays} days.`);
+      if (st.level === 3 && st.lapsed) add('lapsed', `Lapsed on ${st.lapsesAt}. The ledger shows no use within ${skill.recencyDays} days.`);
       else if (st.level === 3 && st.lapsesAt && daysBetween(today, st.lapsesAt) <= LAPSING_DAYS) add('lapsing', `Lapses on ${st.lapsesAt}.`);
       if (readyForCheck(st, skill))
-        add('ready', `Supervised runs done (${st.supervisedCount} of ${skill.supervisedRuns}); a passed check would make it Qualified.`);
+        add('ready', `Supervised runs are complete (${st.supervisedCount} of ${skill.supervisedRuns}). Passing a check would make this skill Qualified.`);
       const deviated = mine
         .filter((e) => e.kind === 'deviation' && daysBetween(e.at, today) <= DEVIATION_DAYS && daysBetween(e.at, today) >= 0)
         .map((e) => e.at.slice(0, 10))
         .sort()
         .pop();
-      if (deviated) add('deviation', `A deviation recorded on ${deviated}.`);
+      if (deviated) add('deviation', `A deviation was recorded on ${deviated}.`);
       if (st.level === 3 && !st.lapsed && !st.suspended && st.confidence === 'low')
-        add('confidence', 'Qualified and current, with low confidence on the ledger’s own evidence.');
+        add('confidence', 'Qualified and current, but the ledger’s evidence gives low confidence.');
       if (st.level === 3 && skill.criticality === 'critical' && policy.checksPerQuarter > 0) {
         const checked = mine.filter((e) => e.kind === 'witnessed' && e.at.slice(0, 10) >= quarter && e.at.slice(0, 10) <= today).length;
         if (checked < policy.checksPerQuarter)
-          add('rate', `A critical skill with ${checked} witnessed check${checked === 1 ? '' : 's'} this quarter; the lead asks for ${policy.checksPerQuarter}.`);
+          add('rate', `This critical skill had ${checked} witnessed check${checked === 1 ? '' : 's'} this quarter. The lead requires ${policy.checksPerQuarter}.`);
       }
       if (reasons.length === 0) continue;
       const score = reasons.reduce((n, r) => n + WEIGHT[r.kind], 0) + (skill.criticality === 'critical' ? 1 : 0);

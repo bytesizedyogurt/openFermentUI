@@ -132,8 +132,8 @@ async def _keep(pid: str, made: Proposal, effort: str | None, agent: str = "mode
                      and (p.module, p.action, p.target) == (made.module, made.action, made.target)), None)
         if twin is not None:
             on = f" on {made.target}" if made.target else ""
-            raise ProposalRefused(f"{made.module} {made.action}{on} is already proposed in this ask ({twin.id}) and "
-                                  "waits for a person")
+            raise ProposalRefused(f"{made.module} {made.action}{on} is already suggested in this conversation ({twin.id}) and "
+                                  "needs a decision")
         await _put(s, pid, made)
         await audit.add(pid, agent=agent, who=made.by, module=made.module, action=made.action, state="proposed",
                         target=made.target, ask_id=made.askId, effort=effort,
@@ -159,7 +159,7 @@ def _held_to_rule_one(*, title: str, why: str, note: str, target: str | None, fi
 def _person(person: str) -> str:
     name = (person or "").strip()
     if len(name) < 2 or name.lower() in gates.PLACEHOLDER_NAMES:
-        raise ProposalRefused("a proposal is carried out or dismissed by a named person: give that person's name")
+        raise ProposalRefused("enter your name to accept or dismiss a suggestion")
     return name
 
 

@@ -182,8 +182,8 @@ def run_plant(thing: str, configuration: str | None, inputs: Sequence[EngineInpu
     inputs = list(inputs)
     for i in inputs:
         if i.quantity.basis is not None:
-            raise EngineRefused(f"{i.name}: a library plant's parameter is set in its own unit, which says what it "
-                                f"is reckoned on; this quantity also carries the basis {i.quantity.basis!r}")
+            raise EngineRefused(f"{i.name}: remove the basis {i.quantity.basis!r}. The unit of a library plant's "
+                                "parameter already includes its basis")
     if not inputs:
         return runs.run(thing, cfg, [], by=by, scenario_id=scenario_id)
     params = _library_parameters(thing, cfg)

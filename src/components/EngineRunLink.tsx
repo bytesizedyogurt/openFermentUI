@@ -12,7 +12,7 @@ export function EngineRunLink({ artifactId, engine }: { artifactId: string; engi
       data-testid="engine-run-link"
       data-engine={engine}
     >
-      its run of the engine {engine}, listed with the project&rsquo;s runs
+      view the {engine} engine run
     </a>
   );
 }

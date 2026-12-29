@@ -104,7 +104,7 @@ def test_one_source_a_known_vessel_type_and_a_correlation_the_class_runs(marked)
     assert "runs Dewes for a bubble column; 'Riet' is not one" in wrong
     idle = tools.run("fermos_vessel", ask(simulationArtifact=AEROBIC_ID, klaMethod="Labik"), ctx()).error
     assert "Labik" in idle and "not implemented" in idle
-    assert "no kLa correlation" in tools.run("fermos_vessel", ask(simulationArtifact=ANAEROBIC_ID, klaMethod="Riet"),
+    assert "a kLa correlation does not apply" in tools.run("fermos_vessel", ask(simulationArtifact=ANAEROBIC_ID, klaMethod="Riet"),
                                              ctx()).error
     assert "fed-batch's feed" in tools.run("fermos_vessel", ask(simulationArtifact=FED_ID), ctx()).error
     assert "no artifact" in tools.run("fermos_vessel", ask(simulationArtifact="ffffffffffffffff"), ctx()).error

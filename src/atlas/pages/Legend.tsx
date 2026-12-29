@@ -51,11 +51,11 @@ export function Legend({ grows, trade }: { grows: string | null; trade: Trade | 
         >
           <i className="at-legend-lane" aria-hidden />
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="trade-figures">
-            The United States, fuel ethanol, {trade.about.year}, EIA
+            US fuel ethanol exports, {trade.about.year}, EIA
           </button>
           {open && (
             <div className="of-float at-trade" data-testid="trade" onWheel={(e) => e.stopPropagation()}>
-              <b>Fuel ethanol leaving the United States, {trade.about.year}</b>
+              <b>US fuel ethanol exports, {trade.about.year}</b>
               <table>
                 <tbody>
                   {trade.to.map((t) => (
@@ -66,7 +66,7 @@ export function Legend({ grows, trade }: { grows: string | null; trade: Trade | 
                   ))}
                 </tbody>
               </table>
-              <p>In {trade.about.unit}: the five largest destinations. This is a whole country’s trade, and says nothing of one plant’s. A lane joins two countries, and the way taken between them is unpublished.</p>
+              <p>The five largest destinations, in {trade.about.unit}. These are national totals. They do not show any one plant’s shipments. Lines join countries and do not show shipping routes.</p>
               <p className="mt-1.5 text-ink-soft">
                 Source:{' '}
                 <a href={trade.about.url} target="_blank" rel="noreferrer">

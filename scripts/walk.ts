@@ -495,7 +495,7 @@ async function main(): Promise<void> {
     const said = `came in at ${READING} ${READING_UNIT}`;
     await box.fill(said);
     await box.press('Enter');
-    const readBack = page.getByRole('button', { name: 'That is right' });
+    const readBack = page.getByRole('button', { name: 'Confirm', exact: true });
     await readBack.click();
     await readBack.waitFor({ state: 'detached' });
     await page.getByTestId('deposition-bench-close').click();
@@ -528,7 +528,7 @@ async function main(): Promise<void> {
     const offered = (await choice.innerText()).replace(/\s+/g, ' ').trim();
     await choice.locator('input[type="radio"]').check();
     if ((await maker.getByTestId('scenario-setting').count()) !== 1) throw new Error('the scenario sets more than the reading');
-    await maker.getByLabel("The scenario's title").fill('On the bench’s reading');
+    await maker.getByLabel('Scenario name').fill('On the bench’s reading');
     await maker.getByTestId('run-make-scenario-go').click();
     const opened = page.locator(`[data-testid="proforma-run"][data-status="done"]:not([data-run="${RUN}"])`);
     await opened.waitFor({ timeout: RUN_TIMEOUT });
@@ -575,7 +575,7 @@ async function main(): Promise<void> {
     await page.locator(`[data-testid="parameter-panel"][data-scope="${scope}"][data-resolved="true"]`).waitFor();
     await row.locator(`[data-testid="param-chip"][data-origin="measurement"][data-ref="${ref}"]`).waitFor();
     const detail = (await row.getByTestId('param-detail').innerText()).replace(/\s+/g, ' ').trim();
-    if (!detail.includes('as deposited')) throw new Error(`the row says "${detail}" of the reading`);
+    if (!detail.includes('as recorded')) throw new Error(`the row says "${detail}" of the reading`);
     const kept = await overrideHeld(page, scope, PANEL_PARAMETER);
     if (
       kept.origin !== 'measurement' ||

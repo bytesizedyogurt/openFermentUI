@@ -18,6 +18,7 @@ import { renderStepText } from '@/engine/scale';
 import { Card, Button, Callout } from './ui';
 import { CitationChip } from './Chip';
 import { ProvDot, ProvenanceBadge, Tick } from './Provenance';
+import { plural } from '@/workspace/format';
 
 type EmbedKind = Extract<LessonBlock, { kind: 'embed' }>['embed'];
 
@@ -42,16 +43,16 @@ function ChipDemo({ paperId }: { paperId: string }) {
 
   if (!paper || !record) {
     return (
-      <Frame label="Live component — citation chip">
+      <Frame label="Citation example">
         <p className="text-body text-ink-soft">
-          This project holds no record from {paperId}.
+          This project has no record from {paperId}.
         </p>
       </Frame>
     );
   }
 
   return (
-    <Frame label="Live component — hover the chip">
+    <Frame label="Citation example">
       <p className="text-reading font-serif">
         {paper.title} reports {fieldName(record.field)} of{' '}
         <span className="font-mono text-body">
@@ -60,11 +61,9 @@ function ChipDemo({ paperId }: { paperId: string }) {
         <CitationChip paperId={paperId} />.
       </p>
       <p className="text-caption text-ink-soft mt-2">
-        That chip is the same component used in agent answers, protocol references, and simulation
-        assumptions. Hover it for the source, click through to read the paper. The sentence above is
+        Hover over the citation for the source, click through to read the paper. The sentence above is
         assembled from record{' '}
-        <span className="font-mono">{record.id}</span> at render time — change the record and this
-        line changes with it.
+        <span className="font-mono">{record.id}</span> and updates when that record changes.
       </p>
     </Frame>
   );
@@ -76,14 +75,14 @@ function RecordCard({ recordId }: { recordId: string }) {
     return (
       <Frame label="Extraction record">
         <p className="text-body text-ink-soft">
-          This project holds no record {recordId}.
+          This project has no record {recordId}.
         </p>
       </Frame>
     );
   }
   const prov = provenanceOf(record);
   return (
-    <Frame label="Live extraction record">
+    <Frame label="Extraction record">
       <Tick p={prov}>
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
@@ -135,7 +134,7 @@ function MiniQueue() {
           <Check size={22} className="text-accent mx-auto mb-2" />
           <p className="text-body">
             {decided.length > 0
-              ? `${decided.length} decision${decided.length === 1 ? '' : 's'} recorded — they are live, and the strain pages and validation metrics have already moved.`
+              ? `${decided.length} decision${decided.length === 1 ? '' : 's'} saved. Strain pages and extraction metrics now include them.`
               : 'No unverified records to review.'}
           </p>
           <Button className="mt-3" onClick={() => navigate('/guild')}>
@@ -199,8 +198,7 @@ function MiniQueue() {
         </Button>
       </div>
       <p className="text-caption text-ink-soft mt-2">
-        These call the real store actions — whatever you decide here is what the rest of the platform
-        will show.
+        These decisions are saved to the project and appear throughout openFerment.
       </p>
     </Frame>
   );
@@ -215,13 +213,13 @@ function MetricsTiles() {
   if (!metrics) {
     return (
       <Frame label="Validation metrics">
-        <p className="text-body text-ink-soft">No extractor runs are loaded in this session.</p>
+        <p className="text-body text-ink-soft">Extraction scores unavailable.</p>
       </Frame>
     );
   }
 
   return (
-    <Frame label={`Live metrics — extractor ${metrics.run}`}>
+    <Frame label={`Extraction metrics: ${metrics.run}`}>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: 'Precision', value: metrics.micro.precision },
@@ -234,16 +232,16 @@ function MetricsTiles() {
           </Tick>
         ))}
         <Tick p="gold">
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Gold set</div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft">Reviewer annotations</div>
           <div className="font-num text-section-title">{metrics.goldSize}</div>
-          <div className="text-caption text-ink-soft">{metrics.papersCovered} papers</div>
+          <div className="text-caption text-ink-soft">{plural(metrics.papersCovered, 'paper')}</div>
         </Tick>
       </div>
       <p className="text-caption text-ink-soft mt-2">
-        Computed from the project's gold set. TP {metrics.micro.tp} · FP {metrics.micro.fp} · FN{' '}
+        Calculated against the project's reviewer annotations. TP {metrics.micro.tp} · FP {metrics.micro.fp} · FN{' '}
         {metrics.micro.fn}.{' '}
         <button className="text-accent hover:underline" onClick={() => navigate('/biorepo/witness')}>
-          Open the full dashboard
+          Open Witness
         </button>
       </p>
     </Frame>
@@ -277,7 +275,7 @@ function StripPlot({ field }: { field: FieldId }) {
   if (!def || points.length === 0) {
     return (
       <Frame label="Strip plot">
-        <p className="text-body text-ink-soft">This project has no record of this parameter yet.</p>
+        <p className="text-body text-ink-soft">This project has no records for this parameter yet.</p>
       </Frame>
     );
   }
@@ -294,7 +292,7 @@ function StripPlot({ field }: { field: FieldId }) {
   const held = points.filter((p) => !isAggregatable(p.r)).length;
 
   return (
-    <Frame label={`Live strip plot — ${def.name}`}>
+    <Frame label={`Records of ${def.name}`}>
       <div className="relative h-16">
         <div className="absolute left-0 right-0 top-7 h-px bg-line" />
         {points.map((p, i) => {
@@ -324,13 +322,13 @@ function StripPlot({ field }: { field: FieldId }) {
         </span>
       </div>
       <p className="text-caption text-ink-soft mt-1">
-        {points.length} record{points.length === 1 ? '' : 's'}, every one clickable through to its source span. Colour is
-        provenance, not value.
+        {points.length} record{points.length === 1 ? '' : 's'}. Select a point to open its source passage. Color shows
+        provenance.
         {held > 0 && (
           <>
             {' '}
-            {held} of them never enter a median or range — industry estimates, and records quoting
-            another paper&rsquo;s measurement rather than reporting their own.
+            {held} of them are excluded from medians and ranges. They are industry estimates or values cited from another
+            paper.
           </>
         )}
       </p>
@@ -349,12 +347,12 @@ function ProtocolCard({ protocolId }: { protocolId: string }) {
   }
   const v = protocol.versions.find((x) => x.version === protocol.currentVersion);
   return (
-    <Frame label="Live protocol">
+    <Frame label="Protocol">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <div className="font-serif text-section-title font-semibold">{protocol.title}</div>
           <div className="text-caption text-ink-soft font-num">
-            {protocol.id} · v{protocol.currentVersion} · {v?.steps?.length ?? 0} steps ·{' '}
+            {protocol.id} · v{protocol.currentVersion} · {plural(v?.steps?.length ?? 0, 'step')} ·{' '}
             {v?.estMinutes.active} min active / {v?.estMinutes.total} min total
           </div>
           <p className="text-body text-ink-soft mt-1">{protocol.purpose}</p>
@@ -380,7 +378,7 @@ function SkillSteps({ skillId }: { skillId: string }) {
   if (!skill) {
     return (
       <Frame label="Skill">
-        <p className="text-body text-ink-soft">{skillId || 'This embed'} names no skill the lab holds.</p>
+        <p className="text-body text-ink-soft">{skillId || 'This embed'} does not match a skill in this project.</p>
       </Frame>
     );
   }
@@ -393,7 +391,7 @@ function SkillSteps({ skillId }: { skillId: string }) {
       <p className="text-body text-ink-soft mb-2">
         {skill.summary}{' '}
         <a className="text-accent hover:underline" href={href(`/guild/skills/${skill.id}`)}>
-          The skill in Guild
+          Open skill in Guild
         </a>
       </p>
       <ol className="space-y-2.5">
@@ -406,12 +404,12 @@ function SkillSteps({ skillId }: { skillId: string }) {
               · step <span className="font-num">{st.id}</span>
             </div>
             <div className="text-body">{renderStepText(st, v, 1)}</div>
-            {st.note && <div className="text-caption text-ink-soft mt-0.5">Why: {st.note}</div>}
+            {st.note && <div className="text-caption text-ink-soft mt-0.5">Reason: {st.note}</div>}
           </li>
         ))}
       </ol>
       <div className="mt-3 pt-2 border-t border-line">
-        <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">What an assessor watches for</div>
+        <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Assessment criteria</div>
         <ul className="list-disc pl-5 space-y-0.5">
           {(skill.mastery ?? []).map((m) => (
             <li key={m} className="text-body">
@@ -433,7 +431,7 @@ function AskPrompt({ question }: { question: string }) {
           variant="primary"
           onClick={() => navigate(`/postdoc?q=${encodeURIComponent(question)}`)}
         >
-          Ask the agent <ArrowRight size={13} />
+          Ask Postdoc <ArrowRight size={13} />
         </Button>
       </div>
     </Frame>
@@ -454,7 +452,7 @@ function ScenarioWidget({ scenarioId }: { scenarioId: string }) {
     <Frame label={`Scenario — ${scenario.name}`}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-body text-ink-soft flex-1 min-w-[200px]">
-          {scenario.name} is simulated on the service. Its page shows every input with where it came from.
+          {scenario.name} runs on the service. Its page lists every input and its source.
         </p>
         <Button variant="primary" onClick={() => navigate(`/proforma/scenario/${encodeURIComponent(scenario.id)}`)}>
           Open in Proforma <ArrowRight size={13} />
@@ -468,7 +466,7 @@ function ScenarioWidget({ scenarioId }: { scenarioId: string }) {
 function Unnamed({ label, what }: { label: string; what: string }) {
   return (
     <Frame label={label}>
-      <p className="text-body text-ink-soft">This embed names no {what}.</p>
+      <p className="text-body text-ink-soft">This embed does not specify a {what}.</p>
     </Frame>
   );
 }
@@ -476,7 +474,7 @@ function Unnamed({ label, what }: { label: string; what: string }) {
 export function LessonEmbed({ embed, arg }: { embed: EmbedKind; arg?: string }) {
   switch (embed) {
     case 'chip-demo':
-      return arg ? <ChipDemo paperId={arg} /> : <Unnamed label="Citation chip" what="paper" />;
+      return arg ? <ChipDemo paperId={arg} /> : <Unnamed label="Citation" what="paper" />;
     case 'record-card':
       return arg ? <RecordCard recordId={arg} /> : <Unnamed label="Extraction record" what="record" />;
     case 'mini-queue':
@@ -497,9 +495,8 @@ export function LessonEmbed({ embed, arg }: { embed: EmbedKind; arg?: string }) 
       return (
         <div className="my-4">
           <Callout kind="warn">
-            This lesson asks for an embed of type <span className="font-num">{String(embed)}</span>,
-            which this build does not implement. Nothing is being hidden — the block simply has no
-            component behind it yet.
+            This lesson asks for an embed of type <span className="font-num">{String(embed)}</span>, which this version of
+            openFerment does not support.
           </Callout>
         </div>
       );

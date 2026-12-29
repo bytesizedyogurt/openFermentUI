@@ -242,7 +242,7 @@ def test_neither_scale_refuses_in_words_and_so_do_both(store, worker):
     with pytest.raises(vessel.VesselRefused, match="needs plant_scale .* or batch_volume"):
         vessel.design(vessel_request(simulation=AEROBIC_ID))
     both = [override(AEROBIC_ID, "plant_scale", 1000.0), override(AEROBIC_ID, "batch_volume", 50.0)]
-    with pytest.raises(vessel.VesselRefused, match="not both"):
+    with pytest.raises(vessel.VesselRefused, match="enter either plant_scale or batch_volume"):
         vessel.design(vessel_request(simulation=AEROBIC_ID, overrides=both))
     assert not [c for c in worker.calls if c[0] == "vessel_design"]
     assert runs.listed() == [], "a design the request's own rules refuse keeps nothing"

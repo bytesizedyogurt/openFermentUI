@@ -260,8 +260,8 @@ def test_a_refusal_inside_the_run_is_kept_as_a_receipt_and_answered_from_it(clie
 def test_a_run_whose_inputs_wait_keeps_nothing(client, standin):
     from openferment_core.engine import runs
 
-    with pytest.raises(proforma.ScenarioRefused, match="wait for a source"):
+    with pytest.raises(proforma.ScenarioRefused, match="need a value from a record, an assumption or a bench measurement"):
         proforma.run(ProformaRunRequest(scenarioId=HELD, samples=8, by="A test person"), pool=standin)
     r = client.post("/api/proforma/run", json={"scenarioId": HELD, "samples": 8, "by": "A test person"})
-    assert r.status_code == 422 and "wait for a source" in r.json()["detail"]
+    assert r.status_code == 422 and "need a value from a record, an assumption or a bench measurement" in r.json()["detail"]
     assert runs.listed() == [] and not [a for a in artifacts.all_artifacts() if a.tool == proforma.RUN]

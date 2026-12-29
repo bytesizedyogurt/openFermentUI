@@ -415,7 +415,7 @@ def test_run_flowsheet_with_an_input_waiting_returns_the_422s_words_and_keeps_no
     from openferment_core import audit
 
     r = tools.run("run_flowsheet", {"scenarioId": test_seed}, _pcx(_yeast_pool()))
-    assert r.error and r.error.startswith("run_flowsheet refused: these inputs wait for a source")
+    assert r.error and r.error.startswith("run_flowsheet refused: these inputs need a value from a record, an assumption or a bench measurement")
     assert "plant_scale" in r.error and "glucose_price" in r.error and "a model never supplies one" in r.error
     assert r.evidence == [] and audit.read() == [] and artifacts.all_artifacts() == []
     w = tools.run("proforma_write", {"action": "run", "target": test_seed, "fields": {}, "note": ""}, _pcx(_yeast_pool()))
@@ -452,7 +452,7 @@ def test_proforma_tools_run_a_scenario_the_project_keeps_as_its_page_runs_it(pro
     project_state.put("scenarios", sid, _kept_scenario(sid), who)
     c = _pcx(_yeast_pool())
     waits = tools.run("run_flowsheet", {"scenarioId": sid}, c).error
-    assert waits.startswith("run_flowsheet refused: these inputs wait for a source")
+    assert waits.startswith("run_flowsheet refused: these inputs need a value from a record, an assumption or a bench measurement")
     assert "plant_scale" in waits and "glucose_price" in waits
     price = tools.run("selling_price", {"scenarioId": sid}, c).error
     assert f"no run of {sid} is on file" in price and "glucose_price" in price

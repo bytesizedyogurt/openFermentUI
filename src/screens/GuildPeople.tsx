@@ -36,10 +36,10 @@ function PeopleIndex({ ctx }: { ctx: GuildContext }) {
   const quarter = quarterStart(ctx.today);
   return (
     <>
-      <GuildHeader title="People" subtitle="Everyone on the ledger, what they hold, and when anyone last recorded anything about them." />
+      <GuildHeader title="People" subtitle="Everyone on the ledger, their skills and their latest entry." />
       {ctx.guild.people.length === 0 ? (
         <Card className="max-w-2xl">
-          <EmptyState title="Nobody is on the ledger yet" body="The ledger starts with its lead. Add yourself below as the lead: you then add the team, one person at a time, and designate the first assessors." />
+          <EmptyState title="Nobody is on the ledger yet" body="Add yourself as lead below. You can then add the team and choose the first assessors." />
           <div className="px-6 pb-6 space-y-4">
             <AddPersonForm />
           </div>
@@ -48,11 +48,11 @@ function PeopleIndex({ ctx }: { ctx: GuildContext }) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {!adding && (
-              <Button onClick={() => setAdding(true)} disabled={!isLead} title={isLead ? undefined : 'Only the lead adds people'}>
+              <Button onClick={() => setAdding(true)} disabled={!isLead} title={isLead ? undefined : 'Only the lead can add people'}>
                 <UserPlus size={14} /> Add person
               </Button>
             )}
-            {!isLead && <span className="text-caption text-ink-soft">Only the lead adds people. Choose the lead with Acting as.</span>}
+            {!isLead && <span className="text-caption text-ink-soft">Only the lead can add people. Select the lead under Acting as.</span>}
           </div>
           {adding && (
             <Card className="p-4 max-w-2xl">
@@ -137,8 +137,8 @@ function Ledger({ ctx, personId }: { ctx: GuildContext; personId: string }) {
         <GuildHeader title="People" subtitle="Everyone on the ledger." />
         <Card className="max-w-2xl">
           <EmptyState
-            title="Nobody by that id"
-            body={`Nobody in this project’s ledger has the id ${personId}. The ledger may have changed since this page loaded.`}
+            title="Person not found"
+            body={`No one in this project’s ledger has the ID ${personId}. The ledger may have changed since this page loaded.`}
             action={<LinkButton to="/guild/people">All people</LinkButton>}
           />
         </Card>
@@ -265,7 +265,7 @@ function Ledger({ ctx, personId }: { ctx: GuildContext; personId: string }) {
           <SectionTitle right={<span className="text-caption text-ink-soft font-num">{entries.length} entries</span>}>Entries</SectionTitle>
           <Card className="px-4 py-1">
             {entries.length === 0 ? (
-              <p className="py-3 text-body text-ink-soft">Nothing recorded yet. Open a skill above to record a sign-off.</p>
+              <p className="py-3 text-body text-ink-soft">No entries yet. Open a skill above to record a sign-off.</p>
             ) : (
               <div className="divide-y divide-line">
                 {shown.map((e) => (

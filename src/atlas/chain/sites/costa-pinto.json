@@ -142,7 +142,7 @@
   },
   {
    "key": "why-near",
-   "says": "Cane is heavy and bulky, so hauling it far would cost too much, and the fields lie round the mill.",
+   "says": "Cane is heavy and bulky, so hauling it far would cost too much, and the fields lie around the mill.",
    "of": "Brazil",
    "quote": "o transporte da cana-de-açúcar, em face de seu peso e volume, não pode ultrapassar distâncias que importem num gasto exagerado de frete na formação do preço final do produto. Por esse motivo, as lavouras de cana-de-açúcar próprias ou de agricultores independentes tendem a estar nas áreas circunvizinhas das unidades de produção",
    "translated": "the transport of sugarcane, given its weight and volume, cannot exceed distances that bring an excessive freight cost into the final price. For this reason the fields, a mill’s own or those of independent farmers, tend to lie in the areas round the mills",
@@ -285,19 +285,19 @@
      "value": 92.6,
      "unit": "%",
      "asWritten": "92,6%",
-     "measures": "Santos’ part of the ethanol Brazil sent abroad, 2025"
+     "measures": "Santos’ share of the ethanol Brazil sent abroad, 2025"
     },
     {
      "value": 6.4,
      "unit": "%",
      "asWritten": "6,4%",
-     "measures": "Paranaguá’s part of the ethanol Brazil sent abroad, 2025"
+     "measures": "Paranaguá’s share of the ethanol Brazil sent abroad, 2025"
     },
     {
      "value": 99.6,
      "unit": "%",
      "asWritten": "99,6%",
-     "measures": "The part of Brazil’s exports that left by sea, 2025"
+     "measures": "The share of Brazil’s exports that left by sea, 2025"
     }
    ]
   },
@@ -339,7 +339,7 @@
      "value": 48,
      "unit": "%",
      "asWritten": "48%",
-     "measures": "Ethanol’s part of what light vehicles burnt in Brazil, 2025"
+     "measures": "Ethanol’s share of what light vehicles burnt in Brazil, 2025"
     },
     {
      "value": 30,
@@ -372,13 +372,13 @@
      "value": 3.2,
      "unit": "%",
      "asWritten": "3,2%",
-     "measures": "Cane’s part of the power fed into Brazil’s grid, 2025"
+     "measures": "Cane’s share of the power fed into Brazil’s grid, 2025"
     }
    ]
   },
   {
    "key": "w-drew",
-   "says": "The company’s works in Brazil drew 85.7 million cubic metres of water in the season 2024/25: 62.7 from rivers, 13.7 from wells and 9.3 out of the cane itself.",
+   "says": "The company’s sites in Brazil drew 85.7 million cubic metres of water in the season 2024/25: 62.7 from rivers, 13.7 from wells and 9.3 out of the cane itself.",
    "of": "the company in Brazil",
    "quote": "Captação de água por fonte (mil m³) […] Safra 24’25 Brasil […] Fontes superficiais 62.743 […] Fontes subterrâneas 13.651 […] Água produzida 9.349 […] TOTAL 85.743",
    "translated": "Water drawn by source (thousand m³), season 2024/25, Brazil: surface sources 62,743; underground sources 13,651; water produced 9,349; total 85,743.",
@@ -390,7 +390,7 @@
      "value": 85743,
      "unit": "thousand m³",
      "asWritten": "85.743",
-     "measures": "Water the company’s works in Brazil drew"
+     "measures": "Water the company’s sites in Brazil drew"
     },
     {
      "value": 13651,
@@ -414,7 +414,7 @@
   },
   {
    "key": "w-short",
-   "says": "The company says none of its works stands where water is short. It judged that by Aqueduct, the public map that colours the ground here.",
+   "says": "The company says none of its sites is in an area short of water. It judged that by Aqueduct, the public map that colours the ground here.",
    "of": "the company",
    "quote": "nenhuma de nossas unidades opera em áreas de estresse hídrico, pois todas estão localizadas em regiões com um nível mínimo de captação de água.",
    "translated": "none of our units operates in areas of water stress, since all are located in regions with a minimal level of water withdrawal.",
@@ -448,7 +448,7 @@
   },
   {
    "key": "w-pays",
-   "says": "Costa Pinto and four more of the company’s works pay for the river water they use, under the scheme of the Piracicaba, Capivari and Jundiaí basin.",
+   "says": "Costa Pinto and four more of the company’s sites pay for the river water they use, under the scheme of the Piracicaba, Capivari and Jundiaí basin.",
    "of": "the plant",
    "quote": "Costa Pinto, de Piracicaba, el más antiguo del grupo, y que, junto con otras cuatro unidades de la empresa está inserido en el sistema de cobro por el uso de agua en la cuenca de Piracicaba, Capivari y Jundiaí (PCJ).",
    "translated": "Costa Pinto, in Piracicaba, the oldest of the group, which with four other units of the company is part of the system of charging for the use of water in the basin of the Piracicaba, Capivari and Jundiaí.",
@@ -576,7 +576,7 @@
    }
   },
   "haul": {
-   "says": "Average way of São Paulo’s cane to its mill",
+   "says": "Average distance from field to mill in São Paulo",
    "statement": "haul",
    "n": 0,
    "show": {
@@ -691,7 +691,7 @@
    "when": "April to November 2025"
   },
   "season-part": {
-   "says": "The part made from April to November",
+   "says": "The share made from April to November",
    "work": {
     "share": [
      "cane-season",
@@ -773,7 +773,7 @@
    }
   },
   "fibre-part": {
-   "says": "Cellulosic ethanol’s part of all the ethanol Brazil made",
+   "says": "Cellulosic ethanol’s share of all the ethanol Brazil made",
    "work": {
     "share": [
      "fibre-made",
@@ -813,7 +813,7 @@
    }
   },
   "sent-part": {
-   "says": "The part of its ethanol Brazil sent abroad",
+   "says": "The share of its ethanol Brazil sent abroad",
    "work": {
     "share": [
      "sent-all",
@@ -838,7 +838,7 @@
    }
   },
   "korea-part": {
-   "says": "South Korea’s part of what Brazil sent abroad",
+   "says": "South Korea’s share of what Brazil sent abroad",
    "work": {
     "share": [
      "korea",
@@ -863,7 +863,7 @@
    }
   },
   "santos": {
-   "says": "Santos’ part of the ethanol sent abroad",
+   "says": "Santos’ share of the ethanol sent abroad",
    "statement": "ports",
    "n": 0,
    "show": {
@@ -892,7 +892,7 @@
    }
   },
   "cars": {
-   "says": "Ethanol’s part of what light vehicles burnt",
+   "says": "Ethanol’s share of what light vehicles burnt",
    "statement": "cars",
    "n": 0,
    "show": {
@@ -922,7 +922,7 @@
    "when": "2023/24"
   },
   "grid": {
-   "says": "Cane’s part of the power Brazil’s grid took",
+   "says": "Cane’s share of the power Brazil’s grid took",
    "statement": "cane-power",
    "show": {
     "unit": "%",
@@ -931,7 +931,7 @@
    "when": "2025"
   },
   "w-all": {
-   "says": "Water the company’s works in Brazil drew",
+   "says": "Water the company’s sites in Brazil drew",
    "statement": "w-drew",
    "n": 0,
    "show": {
@@ -1025,7 +1025,7 @@
     "mark": "unknown"
    },
    {
-    "says": "Piracicaba, round the plant, cut {cane-here} of cane in 2025."
+    "says": "Piracicaba, around the plant, cut {cane-here} of cane in 2025."
    }
   ],
   "made": [
@@ -1056,7 +1056,7 @@
     "km": 150
    },
    "tour": {
-    "says": "Supply. Cane is pressed for its juice, and the fibre left is bagasse. Piracicaba cut {cane-here} of cane in 2025. How much bagasse the plant took, the company does not say.",
+    "says": "Supply. Cane is pressed for its juice, and the fibre left is bagasse. Piracicaba cut {cane-here} of cane in 2025. The company does not say how much bagasse the plant used.",
     "rests": [
      "fact:feedstock"
     ]
@@ -1142,7 +1142,7 @@
        "name": "Hauled",
        "lines": [
         {
-         "says": "São Paulo’s cane travelled {haul} on average to its mill in 2014/15. It is heavy and bulky, so the fields lie round the mill.",
+         "says": "São Paulo’s cane travelled {haul} on average to its mill in 2014/15. It is heavy and bulky, so the fields lie around the mill.",
          "rests": [
           "why-near"
          ]
@@ -1174,7 +1174,7 @@
     },
     {
      "as": "said",
-     "head": "How far São Paulo’s cane travels",
+     "head": "Distance from field to mill in São Paulo",
      "note": "2014/15, the whole state",
      "bars": [
       {
@@ -1209,7 +1209,7 @@
      "head": "The season",
      "lines": [
       {
-       "says": "In 2025 {season-part} of Brazil’s cane ethanol was made from April to November. Bagasse comes with it, and what a mill keeps in heaps carries it through the other months, in amounts nobody publishes.",
+       "says": "In 2025, {season-part} of Brazil’s cane ethanol was made from April to November. Bagasse is produced in the same months. Mills store some for the rest of the year, but the amounts are not published.",
        "mark": "record"
       }
      ]
@@ -1461,7 +1461,7 @@
        "head": "This plant",
        "lines": [
         {
-         "says": "In June 2024 it was described as making and sending ethanol to Europe since 2016. No buyer or port was named.",
+         "says": "In June 2024 the company said it had been making and sending ethanol to Europe since 2016. No buyer or port was named.",
          "rests": [
           "fact:exports"
          ]
@@ -1553,7 +1553,7 @@
          "says": "The mill’s power plant burns bagasse and may make {boiler}."
         },
         {
-         "says": "How much of it the mill sells, the documents read here do not say.",
+         "says": "The documents reviewed here do not say how much of it the mill sells.",
          "rests": [
           "fact:bagasse-power"
          ],
@@ -1599,7 +1599,7 @@
       40,
       80
      ],
-     "key": "Drawn in {month}, % of the water the month renews"
+     "key": "Water withdrawn in {month}, % of the renewable water available that month"
     },
     {
      "as": "outline",
@@ -1616,7 +1616,7 @@
      "head": "This plant",
      "lines": [
       {
-       "says": "Costa Pinto and four more of the company’s works pay for the river water they use, a newspaper wrote in 2011.",
+       "says": "Costa Pinto and four more of the company’s sites pay for the river water they use, a newspaper wrote in 2011.",
        "rests": [
         "w-pays"
        ]
@@ -1632,14 +1632,14 @@
      "note": "in a usual year",
      "table": "water-br",
      "row": "642786",
-     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews."
+     "says": "In {month}, farms, towns and industry in the river basin around the plant withdraw {drawn} the renewable water available that month."
     },
     {
      "as": "lines",
-     "head": "When it is short",
+     "head": "Water demand by season",
      "lines": [
       {
-       "says": "September asks most of the basin, {w-sep} of what the month renews, and January least, {w-jan}. Mills run through September: {season-part} of Brazil’s cane ethanol is made from April to November."
+       "says": "Demand on the basin is highest in September, {w-sep} of the renewable water available that month, and lowest in January, {w-jan}. Mills run through September: {season-part} of Brazil’s cane ethanol is made from April to November."
       }
      ]
     },
@@ -1648,7 +1648,7 @@
      "head": "The company",
      "lines": [
       {
-       "says": "It says none of its works stands where water is short. It judged that by Aqueduct, the public map that colours the ground here.",
+       "says": "It says none of its sites is in an area short of water. It judged that by Aqueduct, the public map that colours the ground here.",
        "rests": [
         "w-short"
        ]
@@ -1658,7 +1658,7 @@
     {
      "as": "split",
      "head": "Where its water in Brazil comes from",
-     "note": "all its works, season 2024/25",
+     "note": "all its sites, season 2024/25",
      "whole": "w-all",
      "slices": [
       {
@@ -1677,7 +1677,7 @@
     },
     {
      "as": "model",
-     "head": "What a general model draws",
+     "head": "Water use in a general model",
      "says": "The model cleans its waste water and uses it again. This is what it still brings in.",
      "streams": [
       {
@@ -1686,7 +1686,7 @@
       },
       {
        "id": "recycled_process_water",
-       "says": "Water it uses again"
+       "says": "Water reused"
       },
       {
        "id": "ethanol",
@@ -1708,7 +1708,7 @@
   },
   {
    "id": "kept",
-   "asks": "How much bagasse is kept in heaps for the months without cane?",
+   "asks": "How much bagasse is stored for the months without cane?",
    "settles": "The mill’s stock of bagasse at the end of the season.",
    "views": [
     "supply"

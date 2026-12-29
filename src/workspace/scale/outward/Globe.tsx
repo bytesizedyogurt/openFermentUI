@@ -99,9 +99,9 @@ export function Globe(p: Metric) {
       <FootNote
         g={g}
         lines={[
-          ...(gone ? ['The outline of the land could not be loaded.'] : !polygons ? ['Drawing the land'] : []),
-          ...(site ? [] : kept ? [`${kept.name} is assumed for a study, so the globe shows a general view.`] : [`${project ? 'This project' : 'The project'} has no site, so the globe shows a general view.`]),
-          ...(cam.span < 1.2e6 && polygons ? ['The outline is drawn for a map of the whole world and is coarse at this magnification.'] : []),
+          ...(gone ? ['The land outline did not load.'] : !polygons ? ['Loading the land outline'] : []),
+          ...(site ? [] : kept ? [`${kept.name} is an assumed site, so it is not marked on the globe.`] : [`${project ? 'This project' : 'The project'} has no site, so the globe shows a general view.`]),
+          ...(cam.span < 1.2e6 && polygons ? ['The land outline has low resolution at this zoom.'] : []),
         ]}
       />
       {site && <circle cx={cx} cy={cy} r={2.4} fill={VIOLET} />}

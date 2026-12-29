@@ -263,7 +263,7 @@ export default function BioRepo() {
             <a
               href={href('/intake/ingest')}
               className="chip text-signal-error border-signal-error/40 hover:bg-signal-error/10"
-              title="Ingest halted — open the board for the reason and a retry"
+              title="Import failed. Open the import page to see why and retry"
               onClick={(e) => e.stopPropagation()}
             >
               <AlertTriangle size={11} /> Ingest halted
@@ -301,7 +301,7 @@ export default function BioRepo() {
     },
     {
       key: 'gold',
-      label: 'Gold set',
+      label: 'Reference set',
       valuesOf: (r) => [r.goldCount > 0 ? 'yes' : 'no'],
       labelOf: (v) => GOLD_FACET_LABEL[v] ?? v,
     },
@@ -323,7 +323,7 @@ export default function BioRepo() {
       title="Papers"
       subtitle={
         <>
-          Papers that arrived through Intake: <span className="font-num">{allRows.length}</span> paper{allRows.length === 1 ? '' : 's'} carrying{' '}
+          Papers imported through Intake: <span className="font-num">{allRows.length}</span> paper{allRows.length === 1 ? '' : 's'} with{' '}
           <span className="font-num">{records.length}</span> extraction record{records.length === 1 ? '' : 's'}. Filters combine with AND
           across groups and OR inside a group.
         </>
@@ -341,8 +341,8 @@ export default function BioRepo() {
         <Card>
           <EmptyState
             title="No papers in the corpus yet"
-            body="Documents arrive through Intake: a paper fetched there flows through fetch, parse, chunk, embed and extract, and lands here with its records."
-            action={<LinkButton to="/intake/ingest">Open the ingest board</LinkButton>}
+            body="Import papers in Intake. They appear here with the values extracted from them."
+            action={<LinkButton to="/intake/ingest">Open import page</LinkButton>}
           />
         </Card>
       </>
@@ -356,8 +356,8 @@ export default function BioRepo() {
       {brokenRows.length > 0 && (
         <div className="mb-3">
           <Callout kind="error" title={`${brokenRows.length} paper${brokenRows.length === 1 ? '' : 's'} failed to parse`}>
-            {brokenRows.map((r) => r.paper.id).join(', ')} could not be segmented into sections. Retry the
-            ingest or continue with abstract-only text on the{' '}
+            {brokenRows.map((r) => r.paper.id).join(', ')} could not be segmented into sections. Retry the import, or
+            continue with the abstract only, on the{' '}
             <a href={href('/intake/ingest')} className="text-accent hover:underline">
               ingest board
             </a>
@@ -369,7 +369,7 @@ export default function BioRepo() {
       {pinned.length > 0 && (
         <Card className="p-3 mb-3">
           <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">
-            Ingesting now — pinned
+            Importing now
           </div>
           <div className="space-y-2" aria-live="polite">
             {pinned.map((r) => {
@@ -406,7 +406,7 @@ export default function BioRepo() {
                       <div
                         className="h-full rounded-full bg-signal-info/40 animate-pulse"
                         style={{ width: `${((st.index + 0.5) / STAGE_LABELS.length) * 100}%` }}
-                        title="Progress within this stage is unknown — no worker is attached"
+                        title="Progress for this stage is not available"
                       />
                     )}
                   </div>
@@ -436,7 +436,7 @@ export default function BioRepo() {
           `${r.paper.id} ${r.paper.title} ${r.paper.authors.join(' ')}`
         }
         exportName="openferment-library"
-        exportNote="CSV exports start with a header that explains each provenance class and what its values are worth."
+        exportNote="CSV exports include a header that explains each provenance level."
         emptyTitle="No papers match"
         emptyBody="No records match these filters."
         bulkActions={(selected) => (

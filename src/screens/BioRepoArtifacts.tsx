@@ -45,7 +45,7 @@ function ServiceDown({ error }: { error: ArtifactsDown }) {
       title="Artifacts need the service"
       body={
         <>
-          {error.message} The service keeps every value it computed, and this view lists them. {error.remedy}
+          {error.message} This page lists computed results saved on the service. {error.remedy}
         </>
       }
     />
@@ -89,17 +89,17 @@ function ArtifactList() {
       <PageHeader
         eyebrow="BioRepo"
         title="Artifacts"
-        subtitle="Values the service computed, each saved with its inputs and their sources. None of them is a paper's number. Open one to see its basis or replay it."
+        subtitle="Results computed by the service, saved with their inputs and sources. Open one to inspect or recalculate it."
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
-      {load.state === 'loading' && <p className="text-body text-ink-soft">Asking the service…</p>}
+      {load.state === 'loading' && <p className="text-body text-ink-soft">Loading…</p>}
       {load.state === 'down' && <ServiceDown error={load.error} />}
       {load.state === 'refused' && <Callout kind="warn">{load.why}</Callout>}
       {load.state === 'ok' && shown.length === 0 && (
         <EmptyState
           icon={<Box size={28} />}
           title="Nothing computed yet"
-          body="The service saves a value here each time a tool computes one: a converted unit, a yield ceiling, a fitted rate, a price. None has run yet."
+          body="Computed results, such as unit conversions, maximum yields, fitted rates and prices, appear here."
         />
       )}
       {load.state === 'ok' && shown.length > 0 && (
@@ -107,7 +107,7 @@ function ArtifactList() {
           <table className="w-full border-collapse text-body" data-testid="artifact-table">
             <thead>
               <tr className="border-b border-line text-caption text-ink-soft">
-                <th className="text-left font-medium px-3 py-2">What it is</th>
+                <th className="text-left font-medium px-3 py-2">Result</th>
                 <th className="text-left font-medium px-3 py-2">Tool</th>
                 <th className="text-left font-medium px-3 py-2">Provenance</th>
                 <th className="text-left font-medium px-3 py-2">Computed</th>
@@ -162,14 +162,14 @@ function SourceChip({ source }: { source: BasisSource }) {
     case 'model-estimate':
       return (
         <span className="chip">
-          estimated by {source.by ?? 'no model named'}
+          estimated by {source.by ?? 'model not recorded'}
           {source.note ? ` — ${stampsIn(source.note.replace(/^estimated on /, 'on '))}` : ''}
         </span>
       );
     case 'assumption':
       return (
         <span className="chip">
-          assumed by {source.by ?? 'nobody named'}
+          assumed by {source.by ?? 'name not recorded'}
           {source.note ? ` — ${source.note}` : ''}
         </span>
       );
@@ -179,7 +179,7 @@ function SourceChip({ source }: { source: BasisSource }) {
       return deposition ? (
         <a className="chip font-mono" href={href(depositionPath(deposition, entry))}>
           deposition {source.id}
-          {source.by ? ` — deposited by ${source.by}` : ''}
+          {source.by ? ` — recorded by ${source.by}` : ''}
         </a>
       ) : (
         <span className="chip font-mono">deposition, unnamed</span>
@@ -211,7 +211,7 @@ function ArtifactPage({ id }: { id: string }) {
       <PageHeader
         eyebrow="BioRepo"
         title={load.state === 'ok' ? (headline(load.data, titles).label ?? `Artifact ${id}`) : `Artifact ${id}`}
-        subtitle="A value the service computed, with every input it was computed from."
+        subtitle="A computed result with all its inputs."
         actions={
           <>
             {load.state === 'ok' && ownPage(load.data) && (
@@ -226,7 +226,7 @@ function ArtifactPage({ id }: { id: string }) {
         }
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
-      {load.state === 'loading' && <p className="text-body text-ink-soft">Asking the service…</p>}
+      {load.state === 'loading' && <p className="text-body text-ink-soft">Loading…</p>}
       {load.state === 'down' && <ServiceDown error={load.error} />}
       {load.state === 'refused' && <Callout kind="warn">{load.why}</Callout>}
       {load.state === 'ok' && <ArtifactBody a={load.data} replay={replay} onReplay={run} />}
@@ -315,7 +315,7 @@ function ArtifactBody({
           right={
             <Button onClick={onReplay} disabled={replay.busy} size="sm">
               <RotateCcw size={14} className="mr-1" />
-              {replay.busy ? 'Replaying…' : 'Replay'}
+              {replay.busy ? 'Recalculating…' : 'Recalculate'}
             </Button>
           }
         >
@@ -329,24 +329,24 @@ function ArtifactBody({
               .filter((d) => d.path === 'toolVersion')
               .map((d) => (
                 <Callout key="version" kind="info">
-                  Kept at {String(d.stored)}; replayed with {String(d.replayed)}, the tool installed now.
+                  Saved with {String(d.stored)}. Recalculated with {String(d.replayed)}, the installed version.
                 </Callout>
               ))}
             {replay.result.identical ? (
-              <Callout kind="info">Replayed identically: the tool computed the same output from the same inputs.</Callout>
+              <Callout kind="info">The recalculated output is identical.</Callout>
             ) : replay.result.withinTolerance && replay.result.tolerance ? (
               <Callout kind="info">
-                Replayed within the precision its basis states ({replay.result.tolerance.why}):{' '}
-                {outputDifferences(replay.result)} number{outputDifferences(replay.result) === 1 ? '' : 's'} moved in
-                their last kept digit, and nothing else changed.
+                The recalculated output matches within the stated precision ({replay.result.tolerance.why}).{' '}
+                {outputDifferences(replay.result)} number{outputDifferences(replay.result) === 1 ? '' : 's'} changed in
+                the last saved digit.
               </Callout>
             ) : (
               <Callout kind="warn">
-                The replay differs from what was stored:
+                The recalculated output differs from the saved output:
                 <ul className="list-disc ml-5 mt-1">
                   {replay.result.differences.map((d, n) => (
                     <li key={n} className="font-mono text-caption">
-                      {d.path || 'output'}: stored {JSON.stringify(d.stored)}, replayed {JSON.stringify(d.replayed)}
+                      {d.path || 'output'}: stored {JSON.stringify(d.stored)}, recalculated {JSON.stringify(d.replayed)}
                     </li>
                   ))}
                 </ul>

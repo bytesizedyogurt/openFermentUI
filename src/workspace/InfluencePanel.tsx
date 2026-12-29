@@ -9,7 +9,7 @@ import { getInfluence, type Influence as Answer, type InfluenceRun, type Influen
 import { parseRef, targetOf, unitRef, type FlowsheetSheet, type SheetValue } from '@/lib/sheet';
 import { Section, valueAt } from './bits';
 import { differenceOf } from './compare';
-import { inUnits, paired, sentences, showChange, showValue, unsaid, words, type Units } from './format';
+import { inUnits, midway, paired, sentences, showChange, showValue, unsaid, words, type Units } from './format';
 import { named, owned, resultOn } from './held';
 import { titleOfId } from './runNames';
 import { exists, useSheet } from './state';
@@ -50,7 +50,7 @@ export function useInfluence(recordId: string, of: string, on: string) {
 
 const RUNG: Record<InfluenceStep['kind'], { title: string; mark: ReactNode }> = {
   connected: {
-    title: 'A physical connection',
+    title: 'Physical connection',
     mark: (
       <>
         <circle cx={7.6} cy={13} r={2.6} />
@@ -60,7 +60,7 @@ const RUNG: Record<InfluenceStep['kind'], { title: string; mark: ReactNode }> = 
     ),
   },
   used: {
-    title: 'An input the model used',
+    title: 'Input used by the model',
     mark: (
       <>
         <path d="M14 7.6h4.4v10.8H14" />
@@ -69,7 +69,7 @@ const RUNG: Record<InfluenceStep['kind'], { title: string; mark: ReactNode }> = 
     ),
   },
   demonstrated: {
-    title: 'An effect shown by comparable runs',
+    title: 'Effect shown by comparable runs',
     mark: (
       <>
         <path d="M9 18.2v-5M13.4 18.2V7.8M7 18.2h9" />
@@ -80,9 +80,9 @@ const RUNG: Record<InfluenceStep['kind'], { title: string; mark: ReactNode }> = 
 };
 /** What was read on a rung that shows no tie, for the line that says how far the record was followed. */
 const FOLLOWED: Record<InfluenceStep['kind'], string> = {
-  connected: 'every connection the file draws was followed',
-  used: 'every input the run read was looked through',
-  demonstrated: 'the comparable runs were set side by side',
+  connected: 'every recorded connection was checked',
+  used: 'every input the run used was checked',
+  demonstrated: 'the comparable runs were compared',
 };
 /** The rungs in a word each, for the line that stands for all three while they are folded. */
 const SHORT: Record<InfluenceStep['kind'], string> = { connected: 'connected', used: 'used', demonstrated: 'shown by runs' };
@@ -124,7 +124,7 @@ export function Influence({ of, on, recordId, dense }: { of: string; on: string;
   if (!answer)
     return (
       <p className="text-[13px] leading-[19px] text-ink-soft flex items-center gap-2 py-1" aria-live="polite" data-testid="influence" data-loading="true">
-        <Loader2 size={14} className="animate-spin shrink-0" aria-hidden /> Reading the record and its comparable runs
+        <Loader2 size={14} className="animate-spin shrink-0" aria-hidden /> Checking the record and comparable runs
       </p>
     );
   return <Shown a={answer} recordId={recordId} dense={!!dense} />;
@@ -138,7 +138,7 @@ export function InfluenceTold({ of, on, recordId }: { of: string; on: string; re
   return (
     <p className="pl-5 pt-0.5 text-[13px] leading-[19px]" data-testid="influence-told">
       {answer.verdict.title}
-      {t && <span className="block text-[12.5px] leading-[18px] text-ink-soft">Tried: {t.input.label}, in runs {t.runs.map((r) => r.runId.slice(0, 6)).join(' and ')}.</span>}
+      {t && <span className="block text-[12.5px] leading-[18px] text-ink-soft">Input changed: {t.input.label}, in runs {t.runs.map((r) => r.runId.slice(0, 6)).join(' and ')}.</span>}
     </p>
   );
 }
@@ -150,7 +150,7 @@ export function OwnInputs({ at, sheet, open }: { at: string; sheet: FlowsheetShe
   if (!of?.startsWith('unit:') || !on || on === of || valueAt(sheet, on)?.group === 'input') return null;
   return (
     <div className="mt-3" data-testid="own-inputs">
-      <Section title={`Did an input of ${named(sheet, of)} move ${on === at ? 'this' : owned(sheet, on)}?`} open={!!open}>
+      <Section title={`Did an input of ${named(sheet, of)} affect ${on === at ? 'this' : owned(sheet, on)}?`} open={!!open}>
         <Influence of={of} on={on} recordId={sheet.recordId} dense />
       </Section>
     </div>
@@ -165,8 +165,8 @@ function movedBy(r: InfluenceRun, from: InfluenceRun | undefined, by: number, on
 }
 
 const HERE: Record<InfluenceTested['here'], string> = {
-  pair: 'is one of the two',
-  another: 'is in another pair that tried the same input',
+  pair: 'is one of these two runs',
+  another: 'is in another pair that changed the same input',
   outside: 'is outside this comparison',
 };
 
@@ -181,19 +181,19 @@ function Tested({ a, recordId }: { a: Answer; recordId: string }) {
   const on = sheet ? owned(sheet, a.on.ref) : a.on.label;
   const say = (of: (r: InfluenceRun) => InfluenceRun['gave'], ref: string) => paired(showValue({ ...of(from), ref }, units), showValue({ ...of(to), ref }, units)).map(words);
   const even = t.moved === 'yes' && say((r) => r.gave, a.on.ref);
-  const change = t.moved === 'no' ? 'It held still.' : t.moved === 'unknown' ? ['The effect is open.', t.leftOpen && inUnits(t.leftOpen, units)].filter(Boolean).join(' ') : typeof to.change?.value === 'number' ? `${even && even[0] === even[1] ? 'The same at this rounding. ' : ''}Difference: ${movedBy(to, from, to.change.value, a.on, units)}.` : null;
+  const change = t.moved === 'no' ? 'The result did not change.' : t.moved === 'unknown' ? ['The effect is not established.', t.leftOpen && inUnits(t.leftOpen, units)].filter(Boolean).join(' ') : typeof to.change?.value === 'number' ? `${even && even[0] === even[1] ? 'Equal after rounding. ' : ''}Difference: ${movedBy(to, from, to.change.value, a.on, units)}.` : null;
   const told = new Set(t.runs.map((r) => r.runId));
   const more = [...new Set((a.steps.find((s) => s.kind === 'demonstrated')?.runs ?? []).map((r) => r.runId))].filter((id) => !told.has(id));
   const rows = [
-    { what: 'Input tried', name: t.input.label, is: say((r) => r.setTo, t.input.ref) },
-    { what: 'Result read', name: on, is: say((r) => r.gave, a.on.ref) },
+    { what: 'Input changed', name: t.input.label, is: say((r) => r.setTo, t.input.ref) },
+    { what: 'Result compared', name: on, is: say((r) => r.gave, a.on.ref) },
   ];
   // A finding that leaves the open run out says so before it gives the figures of the others.
   const out = t.here === 'outside';
   const place = (
     <p className={cx('border-line px-2 py-1.5', out ? 'border-b bg-ink/[0.06]' : 'border-t text-ink-soft')} data-testid="influence-here">
       <span className={cx(out && 'font-semibold')}>
-        The run on this sheet{sheet?.runId ? <>, <span className="font-num">{sheet.runId.slice(0, 6)}</span>,</> : null} {HERE[t.here]}.
+        The run on this flowsheet{sheet?.runId ? <>, <span className="font-num">{sheet.runId.slice(0, 6)}</span>,</> : null} {HERE[t.here]}.
       </span>
       {t.why && <> {inUnits(t.why, units)}</>}
     </p>
@@ -210,7 +210,7 @@ function Tested({ a, recordId }: { a: Answer; recordId: string }) {
                 <span className="block font-semibold">
                   Run <span className="font-num">{r.runId.slice(0, 6)}</span>
                 </span>
-                <span className="block break-words text-ink-soft">{r.recordId === recordId ? 'the run on this sheet' : (titleOfId(r.runId) ?? r.title)}</span>
+                <span className="block break-words text-ink-soft">{r.recordId === recordId ? 'the run on this flowsheet' : (titleOfId(r.runId) ?? r.title)}</span>
               </th>
             ))}
           </tr>
@@ -276,13 +276,13 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
       <button type="button" className="mt-2 w-full min-h-[32px] flex items-center gap-1.5 text-left text-[12.5px] leading-[18px] text-ink-soft hover:text-ink" aria-expanded={open} aria-controls={steps} onClick={turn} data-testid="influence-steps">
         {open ? <ChevronDown size={14} className="shrink-0" aria-hidden /> : <ChevronRight size={14} className="shrink-0" aria-hidden />}
         <span>
-          <span className="font-semibold text-ink">How far the record goes</span>
-          {!open && <>: {a.steps.map((s) => `${SHORT[s.kind]} ${SAYS[s.standing].toLowerCase()}`).join(', ')}</>}
+          <span className="font-semibold text-ink">Evidence</span>
+          {!open && <>: {a.steps.map((s) => `${SHORT[s.kind]} (${SAYS[s.standing].toLowerCase()})`).join(', ')}</>}
         </span>
       </button>
       {open && (
         <div id={steps}>
-          <ol className="mt-2" aria-label="How far the record goes">
+          <ol className="mt-2" aria-label="Evidence">
             {a.steps.map((s, i) => (
               <Rung key={s.kind} s={s} next={a.steps[i + 1]} recordId={recordId} on={a.on} />
             ))}
@@ -290,11 +290,11 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
           <dl className="mt-1 border-t border-line pt-2.5 text-[12.5px] leading-[18px] space-y-1.5">
             <div>
               <dt className="inline font-semibold">Last verified step: </dt>
-              <dd className="inline">{last ? (last.standing === 'yes' ? RUNG[last.kind].title.replace(/^A/, 'a') : FOLLOWED[last.kind]) : inUnits(a.lastVerified, units)}</dd>
+              <dd className="inline">{last ? (last.standing === 'yes' ? midway(RUNG[last.kind].title) : FOLLOWED[last.kind]) : inUnits(a.lastVerified, units)}</dd>
             </div>
             {a.missing && (
               <div>
-                <dt className="inline font-semibold">What is missing: </dt>
+                <dt className="inline font-semibold">Evidence needed: </dt>
                 <dd className="inline">{inUnits(a.missing.charAt(0).toLowerCase() + a.missing.slice(1), units)}</dd>
               </div>
             )}
@@ -354,7 +354,7 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
             <>
               <span className="min-w-0">
                 <span className="block truncate" title={titleOfId(r.runId) ?? r.title}>
-                  <span className="font-num">{r.runId.slice(0, 6)}</span> <span className="text-ink-soft">{r.recordId === recordId ? 'the run on this sheet' : (titleOfId(r.runId) ?? r.title)}</span>
+                  <span className="font-num">{r.runId.slice(0, 6)}</span> <span className="text-ink-soft">{r.recordId === recordId ? 'the run on this flowsheet' : (titleOfId(r.runId) ?? r.title)}</span>
                 </span>
                 <span className="block text-ink-soft">
                   set to <span className="font-num text-ink">{say(r.setTo)}</span>, gave <span className="font-num text-ink">{say(r.gave, on.ref)}</span>
@@ -362,7 +362,7 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
               </span>
               {r.against && r.change && typeof r.change.value === 'number' && (
                 <span className="text-right whitespace-nowrap">
-                  <span className={cx('block font-num font-semibold', held ? 'text-ink-soft' : 'text-violet')}>{held ? 'held still' : movedBy(r, from, r.change.value, on, units)}</span>
+                  <span className={cx('block font-num font-semibold', held ? 'text-ink-soft' : 'text-violet')}>{held ? 'no change' : movedBy(r, from, r.change.value, on, units)}</span>
                   <span className="block text-ink-soft">
                     from <span className="font-num">{r.against.slice(0, 6)}</span>
                   </span>
@@ -374,7 +374,7 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
           return (
             <li key={r.runId}>
               {base && r.recordId ? (
-                <button type="button" className={cx(look, 'hover:bg-ink/[0.05]')} onClick={() => void startCompare(base, r.recordId!)} title={`Compare it with run ${r.against!.slice(0, 6)} on the sheet`} data-testid="influence-run">
+                <button type="button" className={cx(look, 'hover:bg-ink/[0.05]')} onClick={() => void startCompare(base, r.recordId!)} title={`Compare with run ${r.against!.slice(0, 6)} on the flowsheet`} data-testid="influence-run">
                   {row}
                 </button>
               ) : (
@@ -425,11 +425,11 @@ function nextStep(a: Answer, sheet: FlowsheetSheet): { label: string; run: () =>
   if (shown?.standing === 'yes' || !a.missing || !sheet.runnable) return null;
   const v = valueAt(sheet, a.of.ref);
   const key = v?.settable ?? (a.of.ref.startsWith('run-input:') ? a.of.ref.slice('run-input:'.length) : null);
-  if (key) return { label: `Try a change to ${v ? owned(sheet, a.of.ref) : a.of.label}`, run: () => void tryChange(key, v ? a.of.ref : null) };
+  if (key) return { label: `Edit ${v ? owned(sheet, a.of.ref) : a.of.label}`, run: () => void tryChange(key, v ? a.of.ref : null) };
   const p = parseRef(a.of.ref);
-  if (v) return { label: `See what sets ${owned(sheet, a.of.ref)}`, run: () => void s.investigate(a.of.ref) };
+  if (v) return { label: `Trace ${owned(sheet, a.of.ref)}`, run: () => void s.investigate(a.of.ref) };
   const free = p?.kind === 'unit' && sheet.units.find((u) => u.id === p.id)?.values.some((x) => x.settable);
-  return free && exists(sheet, unitRef(p.id)) ? { label: `Try a change to one of ${p.id}’s inputs`, run: () => openInputs(unitRef(p.id)) } : null;
+  return free && exists(sheet, unitRef(p.id)) ? { label: `Edit one of ${p.id}’s inputs`, run: () => openInputs(unitRef(p.id)) } : null;
 }
 
 function Settle({ a, recordId }: { a: Answer; recordId: string }) {

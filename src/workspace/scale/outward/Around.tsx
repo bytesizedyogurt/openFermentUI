@@ -122,9 +122,9 @@ export function Around(p: Metric) {
   const loose = seen.filter((a) => !a.placed && !a.on);
   const inside = loose.filter((a) => (BOX.has(a.record.kind) ? Math.max(a.x, w - a.x, a.y, h - a.y) < a.r : Math.hypot(Math.max(a.x, w - a.x), Math.max(a.y, h - a.y)) < a.r));
   const notes = [
-    'Drawn to its stated span. It has no outline.',
-    ...(mine && !mine.placed ? ['It has no position, so it is drawn round the middle.'] : loose.length > inside.length ? ['Dashed: it has no position, so it is drawn round the middle.'] : []),
-    ...inside.slice(0, 1).map((a) => `The tint is ${a.record.name}, which has no position.`),
+    'Drawn to the span given. No outline is recorded.',
+    ...(mine && !mine.placed ? ['Its location is not recorded, so it is drawn at the center.'] : loose.length > inside.length ? ['Dashed: location not recorded, so it is drawn at the center.'] : []),
+    ...inside.slice(0, 1).map((a) => `The shaded area is ${a.record.name}. Its location is not recorded.`),
   ];
   return (
     <g data-testid="around">
@@ -174,7 +174,7 @@ export function Around(p: Metric) {
         return a.on ? (
           <g key={a.s.id}>{body}</g>
         ) : (
-          <Pickable key={a.s.id} id={a.s.id} on={false} pick={go} label={`${text}, ${sub} across. Go to it`}>
+          <Pickable key={a.s.id} id={a.s.id} on={false} pick={go} label={`${text}, ${sub} across. Open it`}>
             {body}
           </Pickable>
         );
@@ -200,11 +200,11 @@ export function Card({ stop, size }: { stop: ScaleStop; size: { w: number; h: nu
         {record.name}
       </text>
       <text x={x + 22} y={y + 54} fontSize={12.5} fill={SOFT}>
-        {record.scope ? record.scope.slice(0, 80) : 'The record states no area it speaks for.'}
+        {record.scope ? record.scope.slice(0, 80) : 'Geographic coverage not given.'}
       </text>
       {list.length === 0 && (
         <text x={x + 22} y={y + 96} fontSize={13.5} fill={INK}>
-          No reading is kept.
+          No readings recorded.
         </text>
       )}
       {list.map((r, i) => (
@@ -220,7 +220,7 @@ export function Card({ stop, size }: { stop: ScaleStop; size: { w: number; h: nu
         </g>
       ))}
       <text x={x + 22} y={y + h - 14} fontSize={12} fill={SOFT}>
-        No span is kept, so this view has no scale.
+        No span recorded, so this view has no scale.
       </text>
     </g>
   );

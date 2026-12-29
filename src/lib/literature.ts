@@ -29,7 +29,7 @@ async function asked<T>(input: string, init: RequestInit = {}, signal?: AbortSig
     response = await apiFetch(input, { ...init, signal });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('Intake service not running.');
+    throw new IntakeDown('The Intake service is not running.');
   }
   if (!response.ok) await explain(response, signal);
   return (await response.json()) as T;
@@ -83,11 +83,11 @@ export function outcomeWords(outcome: CollectOutcome): string {
     case 'ingested':
       return `stored in ${outcome.chunks} passage${outcome.chunks === 1 ? '' : 's'}`;
     case 'linked':
-      return 'already in this instance, and now in this project too';
+      return 'already stored, and now added to this project';
     case 'held':
       return 'this project already has it';
     default:
-      return outcome.reason ?? 'not collected';
+      return outcome.reason ?? 'not added';
   }
 }
 
@@ -125,10 +125,10 @@ export async function answerFromLiterature(
     response = await apiFetch('/api/literature/answer', { ...json({ question }), signal });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('Intake service not running.');
+    throw new IntakeDown('The Intake service is not running.');
   }
   if (!response.ok) await explain(response, signal);
-  if (!response.body) throw new IntakeDown('The service answered with no stream.');
+  if (!response.body) throw new IntakeDown('The service returned an empty response.');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -142,7 +142,7 @@ export async function answerFromLiterature(
       const data = e.data as { text?: string; citations?: AnswerSource[]; message?: string };
       if (e.event === 'delta' && data.text) onText(data.text);
       else if (e.event === 'citations') sources = data.citations ?? [];
-      else if (e.event === 'error') throw new IntakeDown(String(data.message ?? 'The answer failed.'), 'The service log says why.');
+      else if (e.event === 'error') throw new IntakeDown(String(data.message ?? 'The answer failed.'), 'Check the service log for details.');
       else if (e.event === 'done') return sources;
     }
     if (done) return sources;

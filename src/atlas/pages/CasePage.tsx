@@ -83,7 +83,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
   return (
     <div ref={page} tabIndex={-1} role="region" aria-label={site.name} className="flex-1 min-h-0 overflow-y-auto bg-surface-0 !outline-none" data-testid="case-page">
       <div className="at-case">
-        <nav className="flex flex-wrap items-center gap-2 pt-4" aria-label="From this page">
+        <nav className="flex flex-wrap items-center gap-2 pt-4" aria-label="Page actions">
           <a className="btn at-act" href={at.site(site.id)} data-testid="back-to-map">
             <ArrowLeft size={15} aria-hidden /> Back to the map
           </a>
@@ -154,7 +154,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                               {c.says} {rests(c, `side-${i}-${j}`, `${r.label}: ${site.sideBySide!.heads[j]}`)}
                             </>
                           ) : (
-                            <span className="text-ink-soft">Held back</span>
+                            <span className="text-ink-soft">Hidden</span>
                           )}
                         </span>
                       ))}
@@ -164,14 +164,14 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
               </Part>
             )}
 
-            <Part title="Conceptual pathway" note="A concept drawn from the documents. It shows the order of the steps, without equipment, pipes or sizes. Select any part to see its source.">
+            <Part title="Conceptual pathway" note="The order of the process steps, based on the documents. It does not show equipment, pipes or sizes. Select a step to see its source.">
               {/* One drawing on all of its documents: it is shown whole or held back whole. */}
               <AsOfDay all={[site]} of={() => datedBy(site, site.pathway.flatMap((s) => s.facts))} what="drawing">
                 {() => <Pathway site={site} open={open?.key.startsWith('step-') ? open.key.slice(5) : null} onOpen={(s) => show({ key: `step-${s.id}`, title: s.label, facts: s.facts })} />}
               </AsOfDay>
             </Part>
 
-            <Part title="What each statement is about" note="A figure for one of these does not apply to the others.">
+            <Part title="Scope of each statement" note="A figure for one scope does not apply to the others.">
               <div className="space-y-5" data-testid="case-facts">
                 {ABOUT.filter((a) => site.facts.some((f) => f.about === a)).map((a) => (
                   <div key={a}>
@@ -200,14 +200,14 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
             </Part>
 
             {site.differ.length > 0 && (
-              <Part title="Where the documents differ">
+              <Part title="Differences between documents">
                 <AsOfDay all={site.differ.map((d, i) => ({ d, i }))} of={({ d }) => datedBy(site, d.sides)} what="difference">
                   {(shown) => (
                 <ul className="at-lines max-w-[74ch]">
                   {shown.map(({ d, i }) => (
                     <li key={i}>
                       {d.says}{' '}
-                      <button type="button" className="at-rests" aria-expanded={open?.key === `differ-${i}`} onClick={() => show({ key: `differ-${i}`, title: 'Where the documents differ', facts: d.sides })} data-testid="differ">
+                      <button type="button" className="at-rests" aria-expanded={open?.key === `differ-${i}`} onClick={() => show({ key: `differ-${i}`, title: 'Differences between documents', facts: d.sides })} data-testid="differ">
                         {`Sources (${d.sides.length})`}
                       </button>
                     </li>
@@ -218,7 +218,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
               </Part>
             )}
 
-            <Part title="Still open">
+            <Part title="Open questions">
               <ul className="at-lines max-w-[74ch]">
                 {site.open.map((o) => (
                   <li key={o}>{o}</li>
@@ -242,17 +242,17 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                   </ul>
                 )}
               </AsOfDay>
-              <p className="pt-3 text-[12px] text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. Nothing here is a live reading.</p>
+              <p className="pt-3 text-[12px] text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. They are not live data.</p>
             </Part>
           </div>
 
-          <aside className={cx('at-side', open && 'is-open')} aria-label="The point, the model and the sources">
+          <aside className={cx('at-side', open && 'is-open')} aria-label="Location, models and sources">
             {open ? (
               <EvidencePanel box={panel} site={site} title={open.title} facts={open.facts} onClose={close} />
             ) : null}
             <div className="at-cards">
               <section className="card p-4">
-                <h2 className="text-[15px] font-semibold">The point on the map</h2>
+                <h2 className="text-[15px] font-semibold">Map location</h2>
                 <p className="mt-1 text-[13.5px] leading-[20px]">{p.pointIs}.</p>
                 <p className="mt-1.5 text-[13.5px]">
                   <span className="font-num">
@@ -283,7 +283,7 @@ export function CasePage({ site, studies, onStart, onExample, busy }: { site: Re
                   <a className="btn at-act" href={at.site(site.id)} data-testid="show-on-map">
                     <MapPin size={15} aria-hidden /> Show on the map
                   </a>
-                  <button type="button" className="btn at-act" aria-expanded={open?.key === POSITION} onClick={() => show({ key: POSITION, title: 'The point on the map', facts: [POSITION] })}>
+                  <button type="button" className="btn at-act" aria-expanded={open?.key === POSITION} onClick={() => show({ key: POSITION, title: 'Map location', facts: [POSITION] })}>
                     Source
                   </button>
                 </div>
@@ -339,7 +339,7 @@ export function NoSite({ id }: { id: string }) {
           <X size={18} aria-hidden /> No plant at this address
         </h1>
         <p className="mt-1.5">
-          The directory holds no plant called <span className="font-num break-words">{id}</span>. The link may be mistyped.
+          There is no plant called <span className="font-num break-words">{id}</span>. Check the link for typing errors.
         </p>
         <a className="btn of-lime at-act mt-4" href={at.map}>
           Open the map

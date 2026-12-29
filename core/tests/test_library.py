@@ -97,9 +97,9 @@ def test_a_check_holds_as_numpy_allclose_holds_it():
 
 @pytest.mark.parametrize("plant, configuration, said", [
     ("ethanol", None, "subsystem factories alone"),
-    ("oilcane", None, "built in one of its configurations"),
-    ("oilcane", "Z9", "names no configuration 'Z9'"),
-    ("sugarcane", "S1", "built in one configuration, its own"),
+    ("oilcane", None, "needs a configuration"),
+    ("oilcane", "Z9", "has no configuration 'Z9'"),
+    ("sugarcane", "S1", "has only its default configuration"),
 ])
 def test_a_run_the_shelf_cannot_build_is_refused_in_words(plant, configuration, said):
     with pytest.raises(library.LibraryRefused, match=said):
@@ -117,7 +117,7 @@ def test_bounds_are_conventions_each_with_its_reason():
     assert library._bounds("tea.operating_days", "d/yr", "number")[:2] == (0.0, 365.0)
     assert library._bounds("tea.income_tax", "", "number")[:2] == (0.0, 1.0)
     low, high, why = library._bounds("stream.sugarcane.price", "USD/kg", "number")
-    assert (low, high) == (None, None) and "below zero" in why
+    assert (low, high) == (None, None) and "negative" in why
     assert all(library._bounds(k, u, kind)[2] for k, u, kind in
                [("unit.X.thing", "", "number"), ("unit.X.material", "", "text")])
 

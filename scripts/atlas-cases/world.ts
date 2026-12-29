@@ -48,7 +48,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await open(page, `/good/${good}`);
       await still(page);
       const text = await t(page, 'chain-panel').innerText();
-      for (const w of ['In short', ...heads, 'Who sends it abroad', 'Who brings it in', 'The heaviest ways', 'What the customs codes hold']) say(text.includes(w), `${good} lacks “${w}”`);
+      for (const w of ['Summary', ...heads, 'Largest exporters', 'Largest importers', 'Largest trade flows by weight', 'Customs codes included']) say(text.includes(w), `${good} lacks “${w}”`);
       const loose = await t(page, 'chain-line').evaluateAll((all) => all.filter((e) => !e.querySelector('[data-testid=figure], [data-testid=line-source]')).map((e) => e.textContent));
       say(!loose.length, `sentences that open nothing: ${loose.join(' | ')}`);
       const on = await words(page);
@@ -58,7 +58,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       say(!base.some((x) => on.includes(x)), `the ground names what a layer named: ${base.filter((x) => on.includes(x)).join(', ')}`);
       return on.length;
     };
-    const corn = await read('corn', ['Who grows it', 'At the plants here']);
+    const corn = await read('corn', ['Largest producers', 'Plants on this map']);
     say(await page.locator('[data-testid=map-point][data-id=jewell]').isVisible(), 'the plant that buys corn is missing');
     const citric = await read('citric-acid', []);
     say((await t(page, 'map-point').count()) === 0, 'a plant with no citric acid stands on its page');
@@ -66,7 +66,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
   'way-opens': async (page) => {
     await open(page, '/good/citric-acid');
-    await t(page, 'chain-part').filter({ hasText: 'The heaviest ways' }).getByTestId('bar').first().click();
+    await t(page, 'chain-part').filter({ hasText: 'Largest trade flows by weight' }).getByTestId('bar').first().click();
     await t(page, 'figure-page').waitFor();
     const text = await t(page, 'figure-page').innerText();
     say(/BACI/.test(text) && /tonnes/i.test(text), `the way opens to ${text.slice(0, 160)}`);
@@ -81,7 +81,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'country-ledger': async (page) => {
     await open(page, '/country/bra');
     const heads = await t(page, 'ledger').locator('thead th').allInnerTexts();
-    say(heads.join() === 'Good,Grown or made,Sent abroad,Brought in', heads.join());
+    say(heads.join() === 'Good,Produced,Exported,Imported', heads.join());
     const row = t(page, 'ledger').locator('tbody tr').filter({ hasText: 'Corn' }).first();
     await row.getByTestId('figure').nth(1).click();
     await t(page, 'figure-page').waitFor();
@@ -111,7 +111,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'make-it-here': async (page) => {
     await open(page, '/country/bra/make/pectin');
     const text = await t(page, 'chain-panel').innerText();
-    for (const w of ['Making pectin in Brazil', 'What it would replace', 'What there is to start from in Brazil', 'Unknown', 'To settle it']) say(text.includes(w), `the page lacks “${w}”`);
+    for (const w of ['Making pectin in Brazil', 'Current imports', 'Possible feedstocks in Brazil', 'Unknown', 'Evidence needed']) say(text.includes(w), `the page lacks “${w}”`);
     say(await page.locator('[data-testid=chain-line][data-mark=if]').count(), 'no sentence is marked as an assumption');
     await t(page, 'start-here').click();
     await t(page, 'start-study-form').waitFor();

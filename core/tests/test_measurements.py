@@ -116,18 +116,18 @@ def test_a_reading_that_stands_is_set_in_its_parameters_unit_with_its_depositor_
 
 
 @pytest.mark.parametrize("entry, value, unit, unit_of, origin, said", [
-    ("de-1", 3.0, "kg/hr", "kg/hr", {}, "reading dep-1/de-1 was corrected by dep-1/de-3, the reading that stands"),
-    ("de-5", 1.0, "placeholder-unit", "placeholder-unit", {}, "reading dep-1/de-5 was corrected by dep-1/de-7"),
-    ("de-2", 0.05, "USD/kg", "USD/kg", {}, "reading dep-1/de-2 waits for a person to confirm its number"),
-    ("de-99", 1.0, "kg/hr", "kg/hr", {}, "deposition dep-1 has no reading de-99; it has 9 readings"),
-    ("de-3", 3.5, "kg/hr", "kg/hr", {}, "reading dep-1/de-3 is 3 kg/hr, and the value sent is 3.5 kg/hr: a measurement "
-                                        "carries its reading's own value and unit"),
-    ("de-3", 3.0, "kg/h", "kg/hr", {}, "reading dep-1/de-3 is 3 kg/hr, and the value sent is 3.0 kg/h"),
-    ("de-8", 4.0, "h", "kg/hr", {}, "is denominated in kg/hr, and reading dep-1/de-8 is in h, which does not convert"),
+    ("de-1", 3.0, "kg/hr", "kg/hr", {}, "measurement dep-1/de-1 was corrected by dep-1/de-3, the current value"),
+    ("de-5", 1.0, "placeholder-unit", "placeholder-unit", {}, "measurement dep-1/de-5 was corrected by dep-1/de-7"),
+    ("de-2", 0.05, "USD/kg", "USD/kg", {}, "measurement dep-1/de-2 has not been confirmed"),
+    ("de-99", 1.0, "kg/hr", "kg/hr", {}, "deposition dep-1 has no measurement de-99; it has 9 measurements"),
+    ("de-3", 3.5, "kg/hr", "kg/hr", {}, "measurement dep-1/de-3 is 3 kg/hr, but the value sent is 3.5 kg/hr. Send the "
+                                        "recorded value and unit"),
+    ("de-3", 3.0, "kg/h", "kg/hr", {}, "measurement dep-1/de-3 is 3 kg/hr, but the value sent is 3.0 kg/h"),
+    ("de-8", 4.0, "h", "kg/hr", {}, "uses kg/hr, and measurement dep-1/de-8 is in h, which cannot be converted"),
     ("de-3", 3.0, "kg/hr", "kg/hr", {"by": "Grace Hopper"},
-     "reading dep-1/de-3 was deposited by Ada Moreno, and the value sent names Grace Hopper"),
+     "measurement dep-1/de-3 was recorded by Ada Moreno, but the value sent names Grace Hopper"),
     ("de-3", 3.0, "kg/hr", "kg/hr", {"at": "2026-11-04T09:10:00Z"},
-     "reading dep-1/de-3 was taken at 2026-11-03T09:10:00Z, and the value sent names 2026-11-04T09:10:00Z"),
+     "measurement dep-1/de-3 was taken at 2026-11-03T09:10:00Z, but the value sent gives 2026-11-04T09:10:00Z"),
 ])
 def test_each_rule_of_the_lookup_refuses_in_words(entry, value, unit, unit_of, origin, said):
     deposit()
@@ -140,10 +140,10 @@ def test_a_reading_in_a_series_is_its_own_and_one_the_project_does_not_hold_is_r
     assert looked_up(measured("de-6", 2.0, "placeholder-unit"), "placeholder-unit").quantity.value == 2.0
     assert looked_up(measured("de-7", 1.5, "placeholder-unit"), "placeholder-unit").quantity.origin.at == \
         "2026-11-03T09:20:00Z"
-    with pytest.raises(MeasurementRefused, match="this project has no deposition dep-9, so it has no reading dep-9/de-1"):
+    with pytest.raises(MeasurementRefused, match="this project has no deposition dep-9, so measurement dep-9/de-1 cannot be found"):
         looked_up(measured("de-1", 2.0, "kg/hr", deposition="dep-9"), "kg/hr")
-    with pytest.raises(MeasurementRefused, match="a measurement is its reading's one value, and this quantity also "
-                                                 "carries low and high"):
+    with pytest.raises(MeasurementRefused, match="a measurement is a single value, and this quantity also "
+                                                 "gives low and high"):
         looked_up(EngineInput.model_validate({"name": FLOW, "quantity": {
             "value": 3.0, "unit": "kg/hr", "low": 2.0, "high": 4.0,
             "origin": {"kind": "measurement", "ref": "dep-1/de-3"}}}), "kg/hr")
@@ -154,26 +154,25 @@ def test_a_reading_in_a_series_is_its_own_and_one_the_project_does_not_hold_is_r
 
 def test_a_reading_corrected_by_one_still_waiting_to_be_read_back_says_the_newer_number_waits():
     deposit([*ENTRIES, _entry("de-10", "m-flow", 3.1, "kg/hr", confirmed=False)])
-    with pytest.raises(MeasurementRefused, match="reading dep-1/de-3 was corrected by dep-1/de-10, which waits for a "
-                                                 "person to confirm its number at the bench"):
+    with pytest.raises(MeasurementRefused, match="measurement dep-1/de-3 was corrected by dep-1/de-10, which has not been "
+                                                 "confirmed"):
         looked_up(measured("de-3", 3.0, "kg/hr"), "kg/hr")
 
 
 @pytest.mark.parametrize("by, said", [
-    ("", "was kept by a browser with no person's name set, and a measurement names the person who took it: give your "
-         "name before you deposit"),
-    (project_state.UNNAMED, "was kept by a browser with no person's name set"),
-    ("test", "was kept under the name 'test', which names nobody: 'test' is a placeholder"),
+    ("", "was saved without the name of the person who took it. Enter your name before you record measurements"),
+    (project_state.UNNAMED, "was saved without the name of the person who took it"),
+    ("test", "was saved under the name 'test', which is not a valid name: 'test' is a placeholder"),
 ])
 def test_a_reading_kept_by_nobody_named_is_no_measurement(by, said):
     project_state.put("depositions", DEPOSITION, {
         "id": DEPOSITION, "runbookId": "rb-1", "protocolId": None, "operatorId": None, "state": "closed",
         "startedAt": TAKEN, "closedAt": TAKEN, "entries": [_entry("de-3", "m-flow", 3.0, "kg/hr")], "observations": [],
         "reconciliation": None}, by=by)
-    with pytest.raises(MeasurementRefused, match=f"reading dep-1/de-3 {said}"):
+    with pytest.raises(MeasurementRefused, match=f"measurement dep-1/de-3 {said}"):
         looked_up(measured("de-3", 3.0, "kg/hr"), "kg/hr")
     assert TestClient(api.app).get("/api/depositions/readings").json() == [], "and no person is offered it"
-    with pytest.raises(params.ParamRefused, match="names the person who deposited its reading: its reading was kept"):
+    with pytest.raises(params.ParamRefused, match=f"the measurement of mu_max {said}"):
         params.checked([_mu_max()], [Override(scope=SIM, key="mu_max", value=0.3, by=by or project_state.UNNAMED,
                                               at=TAKEN, origin="measurement", ref="dep-1/de-3")])
 
@@ -181,8 +180,8 @@ def test_a_reading_kept_by_nobody_named_is_no_measurement(by, said):
 def test_a_reading_whose_conversion_is_no_finite_number_is_refused():
     deposit([_entry("de-1", "m-flow", 1e308, "kg s⁻¹")], sampleTimes={})
     assert units.convert(1e308, "kg s⁻¹", "g h⁻¹") == float("inf")
-    with pytest.raises(MeasurementRefused, match="reading dep-1/de-1 is 1e\\+308 kg s⁻¹, which in g h⁻¹ is no finite "
-                                                 "number"):
+    with pytest.raises(MeasurementRefused, match="measurement dep-1/de-1 is 1e\\+308 kg s⁻¹, which is not a finite "
+                                                 "number in g h⁻¹"):
         looked_up(measured("de-1", 1e308, "kg s⁻¹"), "g h⁻¹")
 
 
@@ -333,7 +332,7 @@ def test_a_reading_corrected_after_its_scenario_was_made_is_refused_when_it_runs
         "values": [{"key": FLOW, "quantity": reading("de-3", 3.0, "kg/hr")["quantity"]}]}).json()
     deposit([*ENTRIES, _entry("de-10", "m-flow", 3.1, "kg/hr")])
     ran = client.post(f"/api/studies/scenarios/{made['id']}/run", json={"by": DEPOSITOR})
-    assert ran.status_code == 422 and "reading dep-1/de-3 was corrected by dep-1/de-10" in ran.json()["detail"]
+    assert ran.status_code == 422 and "measurement dep-1/de-3 was corrected by dep-1/de-10" in ran.json()["detail"]
     assert runs.listed() == [] and scenarios.get(made["id"]).runIds == []
     assert not [c for c in worker.library.calls if c[0] == "library_run"]
 
@@ -375,7 +374,7 @@ def test_a_contract_engines_run_takes_a_reading_and_is_measured(engines):  # noq
                                                                                     ("count", 1.0)]
     refused = client.post("/api/engines/sample/run", json={"thing": "placeholder", "inputs": [
         reading("de-2", 0.05, "USD/kg", name="a-parameter")]})
-    assert refused.status_code == 422 and "waits for a person to confirm" in refused.json()["detail"]
+    assert refused.status_code == 422 and "has not been confirmed" in refused.json()["detail"]
     assert len(runs.listed("sample")) == 1
 
 
@@ -420,7 +419,7 @@ def test_the_panels_resolve_reads_a_reading_as_a_measurement_and_refuses_one_unh
         "measurement", DEPOSITOR, "deposition", "dep-1/de-1")
     refused = client.post(f"/api/params/{SIM}/resolve", json={"inputs": [
         reading("de-2", 0.3, unit_of["mu_max"], name="mu_max")]})
-    assert refused.status_code == 422 and "deposition dep-1 has no reading de-2" in refused.json()["detail"]
+    assert refused.status_code == 422 and "deposition dep-1 has no measurement de-2" in refused.json()["detail"]
 
 
 def test_a_train_run_takes_a_reading_at_pureos_door_and_refuses_one_unheld(train_engines):  # noqa: F811
@@ -465,7 +464,7 @@ def test_a_proforma_run_binds_a_reading_as_its_inputs_named_value_with_the_readi
     assert titre.source == measurement_source("dep-1/de-1", DEPOSITOR, TAKEN)
     # Bound as a named value is, and said as the reading it is: no person's assumption.
     assert proforma._a_reading(titre)
-    assert proforma._yield_words(titre) == f"a deposition's reading (dep-1/de-1), deposited by {DEPOSITOR}, one value held fixed"
+    assert proforma._yield_words(titre) == f"bench measurement dep-1/de-1, recorded by {DEPOSITOR}, one value held fixed"
     assert "what the reading measured" in proforma._row_words("above", "measurement", True)
     got = {i.name: i for i in artifacts.get(r.artifactId).inputs}
     assert got["titre"].source == titre.source and got["titre high"].value == TITRE
@@ -625,7 +624,7 @@ def test_a_reading_kept_in_its_parameters_unit_is_refused_in_the_lookups_words(p
     req = project_state.run_request(HELD, by=CHOOSER)
     (titre,) = [i.quantity for i in req.inputs if i.name == "titre"]
     assert titre.unit == panel.unit_of["titre"]
-    with pytest.raises(proforma.ScenarioRefused, match="a measurement carries its reading's own value and unit"):
+    with pytest.raises(proforma.ScenarioRefused, match="Send the recorded value and unit"):
         proforma.run(req.model_copy(update={"samples": 8}), pool=panel.pool)
     assert not [a for a in artifacts.all_artifacts() if a.tool == proforma.RUN] and runs.listed() == []
 
@@ -649,7 +648,7 @@ def test_the_panels_resolve_on_a_proforma_scope_sets_a_reading_in_its_parameters
     refused = client.post(route, json={"flowsheet": "ethanol_glucose_v0",
                                        "inputs": [reading("de-1", set_to, panel.unit_of["titre"], name="titre")]})
     assert refused.status_code == 422, refused.text
-    assert "a measurement carries its reading's own value and unit" in refused.json()["detail"]
+    assert "Send the recorded value and unit" in refused.json()["detail"]
 
 
 def test_a_tool_binds_a_kept_reading_from_its_row(panel):
@@ -670,18 +669,18 @@ def test_a_tool_binds_a_kept_reading_from_its_row(panel):
 def test_an_override_keeps_a_unit_of_its_own_for_a_reading_alone():
     row = {"scope": HELD_SCOPE, "key": "glucose_price", "value": 0.4, "by": CHOOSER, "at": "2026-11-04",
            "unit": "placeholder-unit"}
-    with pytest.raises(ValidationError, match="keeps a unit of its own for a deposition's reading alone, and a "
-                                              "person's assumption is in its parameter's unit"):
+    with pytest.raises(ValidationError, match="only a bench measurement can have its own unit for glucose_price. "
+                                              "Enter a person's assumption in the parameter's unit"):
         Override.model_validate(row)
-    with pytest.raises(ValidationError, match="and a model's estimate is in its parameter's unit"):
+    with pytest.raises(ValidationError, match="Enter a model's estimate in the parameter's unit"):
         Override.model_validate({**row, "origin": "model-estimate"})
     held = Override.model_validate({**row, "origin": "measurement", "ref": "dep-1/de-1", "chosenBy": CHOOSER})
     assert (held.unit, held.chosenBy) == ("placeholder-unit", CHOOSER)
     # Who chose it is a reading's only: a person's value names its person in `by`.
     plain = {k: v for k, v in row.items() if k != "unit"}
-    with pytest.raises(ValidationError, match="names who chose it \\(chosenBy\\) for a deposition's reading alone"):
+    with pytest.raises(ValidationError, match="only a bench measurement for glucose_price can say who chose it \\(chosenBy\\)"):
         Override.model_validate({**plain, "chosenBy": CHOOSER})
-    with pytest.raises(ValidationError, match="names who chose it on one line"):
+    with pytest.raises(ValidationError, match="the person who chose it, on one line"):
         Override.model_validate({**row, "origin": "measurement", "ref": "dep-1/de-1", "chosenBy": " "})
     # A resolver's Override, the one converter's, keeps its value in the parameter's unit and names none.
     assert Override.model_validate({k: v for k, v in row.items() if k != "unit"}).unit is None
@@ -733,7 +732,7 @@ def test_every_reader_of_a_value_a_run_set_reads_a_reading_as_set(worker):
     assert (base_case["titre"], kinds["titre"]) == (TITRE, "deposition")
     # A panel's measurement names who deposited it, on one line.
     spec = next(s for s in kinetics.family("batch_v1").specs() if s.key == "mu_max")
-    with pytest.raises(params.ParamRefused, match="names the person who deposited its reading"):
+    with pytest.raises(params.ParamRefused, match="has no valid name for the person who recorded it"):
         params.checked([spec], [Override(scope=SIM, key="mu_max", value=0.3, by="", at=TAKEN, origin="measurement",
                                          ref="dep-1/de-3")])
 

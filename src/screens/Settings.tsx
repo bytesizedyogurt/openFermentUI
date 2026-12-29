@@ -70,42 +70,42 @@ const SECTIONS: SectionDef[] = [
     id: 'units',
     label: 'Units & display',
     blurb:
-      `Choose how quantities are shown, and inspect the ${ONTOLOGY.length} record fields every number is typed to.`,
+      `Choose units and view the ${ONTOLOGY.length} record fields.`,
   },
   {
     id: 'architecture',
     label: 'Architecture',
     blurb:
-      'The named components and the layers they sit in — the map the system is built from.',
+      'openFerment components, grouped by function.',
   },
   {
     id: 'corpus',
-    label: 'Reviewer & ontology',
-    blurb: 'Owner controls: who signs the decisions made here, the record fields, the gold set, and clearing this browser’s data.',
+    label: 'Reviewer & fields',
+    blurb: 'Your name, record fields, reference set and browser data.',
     owner: true,
   },
   {
     id: 'guild',
     label: 'Guild policy',
     blurb:
-      'How the run-mode gate treats routine and critical skills, and how often people with a critical skill are checked. Set by the lead, for every device.',
+      'Whether steps can continue without a qualified operator, and how often critical skills are checked. Set by the lead for all devices.',
     owner: true,
   },
   {
     id: 'figures',
     label: 'Figure grammar',
     blurb:
-      'How every chart draws results and predictions: a mark for each kind of thing, a line style for each provenance, and a table behind every figure. Uses the newest computed results, or shows only the legend if there are none.',
+      'Chart symbols and line styles for measurements, limits, simulations and provenance.',
   },
   {
     id: 'export',
     label: 'Export center',
-    blurb: 'Everything you have exported this session, and the header every file starts with.',
+    blurb: 'Files exported in this session.',
   },
   {
     id: 'about',
     label: 'About & fidelity',
-    blurb: 'What is real in this build, what is written into it by hand, and what is only a surface.',
+    blurb: 'Which features work, which use sample content, and which are not implemented.',
   },
 ];
 
@@ -178,28 +178,28 @@ function GuildPolicySection() {
   const changed =
     routineGate !== current.routineGate || criticalGate !== current.criticalGate || checksPerQuarter !== current.checksPerQuarter;
   const MODES: { value: GateMode; label: string; desc: string }[] = [
-    { value: 'advise', label: 'Advise', desc: 'The gate says what the step needs and lets it complete; a step done without that level is written as a deviation.' },
+    { value: 'advise', label: 'Advise', desc: 'Shows the required skill level. If the operator does not have it, the step can continue and a deviation is recorded.' },
     { value: 'enforce', label: 'Enforce', desc: 'The step can’t continue until a cosigner with the skill is recorded, or someone qualified takes over.' },
   ];
   return (
     <div className="space-y-6 max-w-2xl">
       {ledger.people.length === 0 && (
         <p className="text-body text-ink-soft">
-          Nobody is on Guild&rsquo;s ledger yet, so the gate holds nothing. The first person added is the lead, who sets these.
+          No one is on the Guild ledger yet, so skill checks are inactive. The first person added becomes the lead and can change these settings.
         </p>
       )}
       <section>
         <h2 className="font-serif text-section-title font-semibold mb-2">Critical skills</h2>
-        <RadioCards name="critical-gate" label="Gate on critical skills" value={criticalGate} onChange={setCritical} options={MODES} />
+        <RadioCards name="critical-gate" label="Requirement for critical skills" value={criticalGate} onChange={setCritical} options={MODES} />
       </section>
       <section>
         <h2 className="font-serif text-section-title font-semibold mb-2">Routine skills</h2>
-        <RadioCards name="routine-gate" label="Gate on routine skills" value={routineGate} onChange={setRoutine} options={MODES} />
+        <RadioCards name="routine-gate" label="Requirement for routine skills" value={routineGate} onChange={setRoutine} options={MODES} />
       </section>
       <section>
         <h2 className="font-serif text-section-title font-semibold mb-2">Checks on critical skills</h2>
         <label className="flex flex-wrap items-center gap-3 text-body">
-          <span>Witnessed checks each holder gets, at least, every quarter</span>
+          <span>Minimum witnessed checks per person each quarter</span>
           <input
             type="number"
             min={0}
@@ -211,7 +211,7 @@ function GuildPolicySection() {
             aria-label="Witnessed checks per quarter"
           />
         </label>
-        <p className="text-caption text-ink-soft mt-1">Fewer than this puts the holder in the assessors&rsquo; queue of proposed checks.</p>
+        <p className="text-caption text-ink-soft mt-1">People below this number are added to the suggested checks.</p>
       </section>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" disabled={!lead || !changed} onClick={async () => {
@@ -220,7 +220,7 @@ function GuildPolicySection() {
           Save the policy
         </Button>
         <span className="text-caption text-ink-soft">
-          {lead ? `Saved as ${lead.name}, the lead.` : 'Only the lead changes these. Choose who you are with Acting as in Guild.'}
+          {lead ? `Saved as ${lead.name}, the lead.` : 'Only the lead can change these settings. Select your name under Acting as in Guild.'}
           {current.updatedAt && by && ` Last set by ${by} on ${current.updatedAt.slice(0, 10)}.`}
         </span>
       </div>
@@ -275,7 +275,7 @@ function AppearanceSection() {
         <SectionTitle
           right={
             <span className="text-caption text-ink-soft inline-flex items-center gap-1.5">
-              <Palette size={13} aria-hidden /> applied live
+              <Palette size={13} aria-hidden /> applies immediately
             </span>
           }
         >
@@ -291,13 +291,13 @@ function AppearanceSection() {
             {
               value: 'bench',
               label: 'Bench',
-              desc: 'Light. Paper-white panels on a faint engineering grid, for daylight lab work.',
+              desc: 'Light theme.',
               preview: <Swatches colors={['#F4F6F3', '#FFFFFF', '#2E6B4F', '#B07C22', '#1C221E']} />,
             },
             {
               value: 'night',
               label: 'Night Shift',
-              desc: 'Dark. Same hierarchy at lower luminance, for fermentation halls and late runs.',
+              desc: 'Dark theme for low light.',
               preview: <Swatches colors={['#101613', '#171E1A', '#6FAE8F', '#D3A24C', '#E6EBE7']} />,
             },
           ]}
@@ -317,18 +317,18 @@ function AppearanceSection() {
               {
                 value: 'comfortable',
                 label: 'Comfortable',
-                desc: '40px rows, 14px table text. The default for reading and review.',
+                desc: '40px rows and 14px table text.',
               },
               {
                 value: 'dense',
                 label: 'Dense',
-                desc: '30px rows, 13px table text. More rows per screen for triage. Shortcut: ⇧D.',
+                desc: '30px rows and 13px table text. Shortcut: ⇧D.',
               },
             ]}
           />
           <Card className="p-2">
             <div className="text-caption uppercase tracking-wide text-ink-soft px-1 pb-1">
-              Live preview — real records
+              Preview
             </div>
             <table className="w-full table-fixed" style={{ fontSize: 'var(--table-fs)' }}>
               <tbody>
@@ -339,7 +339,7 @@ function AppearanceSection() {
                       className="px-1 text-caption text-ink-soft"
                       style={{ height: 'var(--row-h)' }}
                     >
-                      No records loaded in this session.
+                      No records to preview.
                     </td>
                   </tr>
                 ) : (
@@ -380,18 +380,16 @@ function AppearanceSection() {
             <span>
               <span className="block text-body font-medium">Reduce motion (override)</span>
               <span className="block text-caption text-ink-soft mt-0.5">
-                Collapses every transition and entrance animation to near-zero, on top of your
-                system preference, and lasts until you turn it off. Progress bars, timers and job stages keep updating — only the
-                easing disappears.
+                Turns off animations even if your system setting allows them. Progress bars and timers still update.
               </span>
             </span>
           </label>
           <div className="text-caption text-ink-soft mt-2 pt-2 border-t border-line">
-            Your system currently requests{' '}
+            System setting:{' '}
             <span className="font-medium text-ink">
               {systemReduced ? 'reduced motion' : 'no motion preference'}
             </span>
-            . That preference is already honoured; this switch forces reduction regardless.
+            . If your system asks for reduced motion, openFerment already follows it.
           </div>
         </Card>
       </section>
@@ -463,10 +461,8 @@ function UnitsSection() {
         <SectionTitle
           right={
             <Explain label="What does the SI setting change?">
-              Records store the number in the unit the source reported it in, plus a canonical SI
-              twin recomputed from that pair when the records load. Switching to SI changes which of
-              the two is displayed in tables, chips and protocol references — it never rewrites the
-              stored value, and the reported figure is always one hover away.
+              SI shows converted values in tables, citations and protocol references. The published value does not
+              change. Point to a value to see it.
             </Explain>
           }
         >
@@ -482,18 +478,17 @@ function UnitsSection() {
             {
               value: 'published',
               label: 'As published',
-              desc: 'Show the unit the source paper used. Best for checking an extraction against its span.',
+              desc: 'Show the units used in the source paper. Use this to check extracted values.',
             },
             {
               value: 'si',
               label: 'SI-normalized',
-              desc: 'Show the canonical SI twin everywhere. Best for comparing across papers.',
+              desc: 'Convert values to SI units. Use this to compare papers.',
             },
           ]}
         />
         <div className="text-caption text-ink-soft mt-2">
-          A doubling time entered as <span className="font-num text-ink">14 h</span> currently
-          renders as{' '}
+          A doubling time entered as <span className="font-num text-ink">14 h</span> is shown as{' '}
           <Quantity
             value={14}
             unit="h"
@@ -513,7 +508,7 @@ function UnitsSection() {
             </span>
           }
         >
-          Conversion playground
+          Unit converter
         </SectionTitle>
         <Card className="p-3">
           <div className="grid gap-3 md:grid-cols-[240px_minmax(0,1fr)] items-start">
@@ -544,7 +539,7 @@ function UnitsSection() {
 
             <div>
               <label htmlFor="play-value" className="block text-caption text-ink-soft mb-1">
-                Value — type any compatible unit
+                Value and unit
               </label>
               <QuantityField
                 id="play-value"
@@ -556,7 +551,7 @@ function UnitsSection() {
               />
               <dl className="mt-2 grid grid-cols-2 gap-2">
                 <div className="rounded-input border border-line p-2">
-                  <dt className="text-caption text-ink-soft">SI twin</dt>
+                  <dt className="text-caption text-ink-soft">SI value</dt>
                   <dd className="font-num text-body mt-0.5">
                     {si.unit === '' ? (
                       <>
@@ -570,7 +565,7 @@ function UnitsSection() {
                   </dd>
                 </div>
                 <div className="rounded-input border border-line p-2">
-                  <dt className="text-caption text-ink-soft">Canonical (ontology)</dt>
+                  <dt className="text-caption text-ink-soft">Standard unit</dt>
                   <dd className="font-num text-body mt-0.5">
                     {canonical === null ? (
                       <span className="text-signal-error">not convertible</span>
@@ -587,8 +582,8 @@ function UnitsSection() {
               </dl>
               <div className="text-caption text-ink-soft mt-2">
                 {fieldName(field)} is stored in{' '}
-                <span className="font-num text-ink">{def.canonicalUnit || '(dimensionless)'}</span>. A field
-                carries no range: a value is held to its unit and to the quote it stands in.
+                <span className="font-num text-ink">{def.canonicalUnit || '(dimensionless)'}</span>. Fields do not
+                have limits on values.
               </div>
             </div>
           </div>
@@ -596,7 +591,7 @@ function UnitsSection() {
       </section>
 
       <section>
-        <SectionTitle>The {ONTOLOGY.length} fields</SectionTitle>
+        <SectionTitle>Record fields ({ONTOLOGY.length})</SectionTitle>
         {/*
           'curated': these definitions and canonical units are written by hand in
           core/openferment_core/schema/fields.yaml, the only source of the fields, and nothing in this table is
@@ -609,10 +604,10 @@ function UnitsSection() {
           tickOf={() => 'curated'}
           searchOf={(d) => `${d.name} ${d.id} ${d.canonicalUnit} ${d.definition}`}
           exportName="openferment-record-fields"
-          exportNote="The record fields defined in core/openferment_core/schema/fields.yaml: an id, a name, a definition and a standard unit. Fields have no range and no example value."
+          exportNote="Fields are defined in core/openferment_core/schema/fields.yaml."
           maxHeight="520px"
           emptyTitle="No fields"
-          emptyBody="The ontology module is empty, which should never happen in this build."
+          emptyBody="Field definitions could not be loaded. Reload the page."
         />
       </section>
     </div>
@@ -643,9 +638,8 @@ function CorpusSection() {
 
   return (
     <div className="space-y-6">
-      <Callout kind="info" title="Owner view">
-        This panel is the owner&rsquo;s: who signs the decisions made in this browser, the fields every
-        value is typed to, and this browser&rsquo;s data. There is no second reviewer to undo it for you.
+      <Callout kind="info" title="Owner settings">
+        Changes here apply immediately. Clearing browser data can&rsquo;t be undone.
       </Callout>
 
       <section>
@@ -663,10 +657,8 @@ function CorpusSection() {
             />
           </Row>
           <p className="text-body text-ink-soft mt-3 max-w-3xl">
-            This name goes beside what you keep: decisions, runs, scenarios, values you set. It is asked for the first
-            time you keep something, and changed here. A record is only verified when a named person promoted it against
-            a sentence in the paper&rsquo;s own text, so the service refuses a decision signed by nobody, or by a word
-            like &ldquo;you&rdquo; that names nobody. This browser remembers the name and sends it with what you keep.
+            Your name is recorded with your decisions, runs, scenarios and inputs. Anyone with access to the project
+            can see it. Review decisions require a name. This browser remembers it.
           </p>
         </Card>
       </section>
@@ -689,7 +681,7 @@ function CorpusSection() {
             </div>
             <div>
               <div className="text-caption uppercase tracking-wide text-ink-soft">
-                Documents held
+                Documents
               </div>
               <div className="font-num text-display leading-tight">{papers.length}</div>
             </div>
@@ -699,10 +691,9 @@ function CorpusSection() {
             </div>
           </div>
           <p className="text-body text-ink-soft mt-3 max-w-3xl">
-            Every extracted value is typed to one of these fields and converted to the field&rsquo;s
-            canonical unit. The fields are defined in{' '}
-            <code className="font-mono text-caption">core/openferment_core/schema/fields.yaml</code>; adding one
-            is a schema change, made there.
+            Each extracted value belongs to one of these fields and is converted to its standard unit. To add a field,
+            edit{' '}
+            <code className="font-mono text-caption">core/openferment_core/schema/fields.yaml</code>.
           </p>
           <div className="flex flex-wrap items-center gap-2 mt-3">
             <LinkButton to="/settings/units" size="sm">
@@ -728,25 +719,24 @@ function CorpusSection() {
         <SectionTitle
           right={
             <span className="text-caption text-gold inline-flex items-center gap-1.5">
-              <Award size={13} aria-hidden /> reviewer-typed
+              <Award size={13} aria-hidden /> reviewer annotations
             </span>
           }
         >
-          Gold set
+          Reference set
         </SectionTitle>
         <Card className="p-3">
           {gold.length === 0 ? (
             <div className="text-body text-ink-soft">
-              No record is flagged for the gold set. A gold annotation is made against a sentence of
-              a document the project holds: flag one with <span className="kbd">g</span> in the
-              review queue and it joins the values Witness scores the extractor against.
+              No records in the reference set. To add one, press <span className="kbd">G</span> in the review queue. Witness
+              uses the reference set to score extraction.
             </div>
           ) : (
             <>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <div className="text-caption uppercase tracking-wide text-ink-soft">
-                    Gold records
+                    Records
                   </div>
                   <div className="font-num text-display leading-tight">{gold.length}</div>
                 </div>
@@ -784,7 +774,7 @@ function CorpusSection() {
               </ul>
               <div className="mt-3">
                 <LinkButton to="/biorepo/witness" size="sm">
-                  <Beaker size={13} /> See the validation plan
+                  <Beaker size={13} /> Open Witness
                 </LinkButton>
               </div>
             </>
@@ -796,9 +786,8 @@ function CorpusSection() {
         <SectionTitle>This browser&rsquo;s data</SectionTitle>
         <Card className="p-3">
           <p className="text-body text-ink-soft max-w-3xl">
-            Depositions, review decisions, runbook locks, Postdoc&rsquo;s conversations and Guild entries
-            the service has not stored yet are kept in this browser (the Durable tier).
-            Clearing them leaves what the service keeps untouched.
+            This browser stores your preferences and any changes not yet saved to the service. Clearing it does not
+            affect data on the service.
           </p>
           <div className="mt-3">
             <Button onClick={() => setConfirm(true)}>
@@ -810,18 +799,14 @@ function CorpusSection() {
 
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Clear this browser’s data">
         <p className="text-body">
-          Returns this browser to the state it starts in, holding none of the project&rsquo;s rows; what
-          the service keeps is laid back on at once. Exports you&rsquo;ve downloaded are
-          unaffected.
+          This resets openFerment in this browser. Data on the service and files you downloaded are not affected.
         </p>
         <p className="text-body mt-2">
-          This also clears the durable store in this browser: every deposition, review decision,
-          runbook lock, Postdoc conversation and Guild entry the service has not yet stored is
-          discarded, including the ones that would otherwise survive a refresh. A reset that left them
-          behind would restore itself on the next reload.
+          Any depositions, review decisions, runbook locks, conversations and Guild entries not yet saved to the
+          service will be permanently deleted.
         </p>
         <div className="text-caption text-ink-soft mt-2">
-          Currently in session: <span className="font-num">{records.length}</span> record
+          In this browser now: <span className="font-num">{records.length}</span> record
           {records.length === 1 ? '' : 's'}, <span className="font-num">{protocols.length}</span> protocol
           {protocols.length === 1 ? '' : 's'}, <span className="font-num">{scenarios.length}</span> scenario
           {scenarios.length === 1 ? '' : 's'}, <span className="font-num">{depositions.length}</span> deposition
@@ -909,17 +894,12 @@ function ExportSection() {
           exportName="openferment-export-log"
           maxHeight="420px"
           emptyTitle="Nothing exported yet"
-          emptyBody="Any table with a CSV button writes a row here when it exports."
+          emptyBody="CSV exports appear here."
         />
-        <Callout kind="warn" title="Every file is stamped">
-          Every CSV opens with the same <span className="font-num">{DISCLOSURE.length}</span>-line
-          disclosure header. It names the literature entries as real, then defines each provenance
-          class that can appear in the file — including that an unverified row is the extractor&rsquo;s
-          reading no reviewer has checked against its sentence, that an industry estimate
-          has no source document behind it, and that simulation outputs are marked as modeled. The text and markdown exports — run logs, review sessions, materials
-          checklists, agent answers — carry their own headers saying the same thing in the shape
-          their format allows. Nothing leaves here unweighted, so a file cannot quietly become
-          evidence in someone else's analysis.
+        <Callout kind="warn" title="Provenance in exported files">
+          CSV files begin with a <span className="font-num">{DISCLOSURE.length}</span>-line header that
+          explains each provenance level. For example, unverified values have not been checked by a reviewer, and
+          simulation results are marked as modeled. Text and Markdown exports include a similar header.
         </Callout>
       </section>
     </div>
@@ -936,18 +916,18 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
     feature: 'Navigation, routing, deep links, command palette',
     fidelity: 'Full',
     notes:
-      'Every screen has an address inside its project (/p/:project/…); the palette searches papers, parameters, protocols and actions.',
+      'Each screen has its own link. The command palette searches papers, parameters, protocols and actions.',
   },
   {
     feature: 'Theme, density, reduced motion',
     fidelity: 'Full',
-    notes: 'Applied at the document root and honoured by every screen. No reload, no flash.',
+    notes: 'Changes apply to all screens immediately.',
   },
   {
     feature: 'Data tables, including CSV export',
     fidelity: 'Full',
     notes:
-      'Sorting, facets, column visibility, keyboard row traversal and virtualization past 200 rows are real; exports write real files.',
+      'Tables support sorting, filters, column visibility, keyboard navigation and CSV export.',
   },
   {
     feature: 'Search over the project’s documents',
@@ -956,10 +936,10 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
       'Sci RAG Kit searches the project’s documents and answers a question with the passages it cites. The search index is on the service’s machine. If the service is down, search does not work.',
   },
   {
-    feature: 'Citation chips and reader span anchoring',
+    feature: 'Citations and source text',
     fidelity: 'Full',
     notes:
-      'Every chip opens a passage in one of the project’s documents, with the quote highlighted.',
+      'Citations open the source passage with the quote highlighted.',
   },
   {
     feature: 'Unit-aware fields and the SI toggle',
@@ -970,45 +950,45 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
     feature: 'Review queue',
     fidelity: 'Full, through the service when it is running',
     notes:
-      'Accept, reject, edit, gold-flag and undo are saved in the project after the service checks them. If the service is down, a decision waits in this browser.',
+      'Decisions are saved after the service checks them. If the service is down, they are saved in this browser until it responds.',
   },
   {
     feature: 'Validation metrics',
-    fidelity: 'Real, from the service when it is running',
+    fidelity: 'Full, through the service when it is running',
     notes:
-      'Witness scores the extractor\'s run (claude-1) against the values reviewers typed. Until there is a run and a typed value, it shows what is missing.',
+      'Witness compares extracted values with reviewer annotations. It needs an extraction run and at least one annotation.',
   },
   {
-    feature: 'Leave-one-out methodology',
+    feature: 'Leave-one-out evaluation',
     fidelity: 'Visual + explainer',
-    notes: 'The panel explains what a leave-one-out evaluation would mean; no fold is ever run.',
+    notes: 'Not implemented.',
   },
   {
     feature: 'Organism strip plots',
     fidelity: 'Full',
-    notes: 'Drawn from the project’s records — points move as you verify, edit or reject.',
+    notes: 'Uses this project’s records and updates when records change.',
   },
   {
     feature: 'Protocol scaling and materials math',
     fidelity: 'Full',
     notes:
-      'Real arithmetic with per-material rounding precision and stock-solution volumes, so a scaled recipe stays pipettable.',
+      'Amounts scale with batch size, with rounding for each material and stock-solution volumes.',
   },
   {
     feature: 'Deposition timers and summary',
     fidelity: 'Full',
-    notes: 'Timers, checks, deviations and the end-of-run summary all run in the browser.',
+    notes: 'Timers, checks, deviations and the run summary are in the browser.',
   },
   {
     feature: 'Protocol version diff',
     fidelity: 'Full',
-    notes: 'Structural diff of materials and steps computed between any two versions.',
+    notes: 'Compares materials and steps between two versions.',
   },
   {
     feature: 'Protocol editor',
-    fidelity: 'Full for edit and reorder, authored for validation edge cases',
+    fidelity: 'Full for editing and reordering; some validation examples',
     notes:
-      'Editing, reordering and saving a new version are real; the validation warnings for pathological edits are authored examples.',
+      'You can edit, reorder and save new versions. Some validation warnings are examples.',
   },
   {
     feature: 'Simulation results',
@@ -1019,11 +999,11 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
   {
     feature: 'Scenario compare',
     fidelity: 'Full',
-    notes: 'Deltas, shared assumptions and divergences are computed from the pinned scenarios.',
+    notes: 'Compares the newest runs of pinned scenarios.',
   },
   {
     feature: 'Agent chat',
-    fidelity: 'Real model call, through openferment-core',
+    fidelity: 'Full, through the service when it is running',
     notes:
       'Postdoc uses its tools, then answers with a plan in which every number has a source and every estimate is marked. Conversations are saved on the service, so a follow-up remembers them. If the service is down, Postdoc says how to start it.',
   },
@@ -1042,21 +1022,21 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
   {
     feature: 'Guided tour',
     fidelity: 'Full',
-    notes: 'Six stops that drive the live screens.',
+    notes: 'Six stops on the live screens.',
   },
   {
     feature: 'Jobs tray',
     fidelity: 'Full for fetches and extractions',
     notes:
-      'A fetch or an extraction moves only on the service\u2019s answer, and its failure is the service\u2019s reason. Any other job advances on stage durations the browser sets.',
+      'Progress for imports and extractions comes from the service. Progress for other jobs is simulated in the browser.',
   },
   {
     feature: 'Authentication, API keys, sharing',
     fidelity: 'Visual',
-    notes: 'One identity: the name a person gives when they first keep something, which claims who they are and signs nobody in. No accounts, no tokens, no sharing.',
+    notes: 'There are no accounts, API tokens or sharing. Your name identifies your work but does not sign you in.',
   },
   {
-    feature: 'Real PDF rendering',
+    feature: 'PDF display',
     fidelity: 'Visual',
     notes:
       'The reader shows a document as the passages saved for it. PDFs are not displayed.',
@@ -1100,45 +1080,34 @@ function AboutSection() {
   return (
     <div className="space-y-6">
       <section>
-        <SectionTitle>Colophon</SectionTitle>
-        <Callout kind="warn" title="Read this before you rely on a number here">
+        <SectionTitle>About this project</SectionTitle>
+        <Callout kind="warn" title="Data and results">
           <ul className="space-y-1.5 mt-1">
             <li>
-              <span className="font-medium">The app comes with no scientific data.</span> The open
+              <span className="font-medium">openFerment includes no project data.</span> The open
               project holds <span className="font-num">{papers.length}</span> documents and{' '}
-              <span className="font-num">{records.length}</span> extraction records, all of them
-              brought in here: documents through Intake, records through extraction and review. Of
-              the records, <span className="font-num">{decided.verified}</span> are verified by a
-              named reviewer against a sentence of their document,{' '}
-              <span className="font-num">{decided.gold}</span> are gold, and the rest are
-              unverified candidates, each marked by its badge. Read a value against its source
-              before you cite it.
+              <span className="font-num">{records.length}</span> extraction records. Of the records, <span className="font-num">{decided.verified}</span> are verified by a reviewer,{' '}
+              <span className="font-num">{decided.gold}</span> are in the reference set, and the others are
+              unverified. Check a value against its source before you cite it.
             </li>
             <li>
-              <span className="font-medium">The extractor runs in the service.</span> What it
-              extracts arrives as unverified candidates, each anchored to a sentence of a document
-              the project holds, and waits for a reviewer. Witness scores a run against the values
-              reviewers typed; before any run or any typed value, it shows no figure.
+              <span className="font-medium">Extracted values need review.</span> They are unverified
+              until a reviewer accepts or edits them. Witness compares them with reviewer annotations.
             </li>
             <li>
-              <span className="font-medium">The service stores the project.</span> Documents,
-              records, decisions, runs, studies and Postdoc&rsquo;s conversations are kept by the
-              service, in its database, under the project. This browser keeps its preferences and
-              the writes the service has not yet acknowledged, and sends them when it answers.
-              There is no account and no sign-in.
+              <span className="font-medium">Projects are stored on the service.</span> Documents, records, decisions,
+              runs, studies and conversations are stored in the service database. This browser stores preferences and
+              unsaved changes. There are no accounts.
             </li>
             <li>
-              <span className="font-medium">Simulation economics come from BioSTEAM.</span> A price
-              here is a run the service kept, with its inputs and where each came from. A minimum
-              selling price is a model output to reason about; plan against one only once its inputs
-              are checked.
+              <span className="font-medium">BioSTEAM calculates process economics.</span> A minimum selling price is
+              a model result that depends on its inputs and assumptions. Check them before you use a price for
+              planning.
             </li>
             <li>
-              <span className="font-medium">Postdoc answers only through the service.</span>{' '}
-              Every answer is a real model call through openferment-core, and every number in it
-              carries where it came from: a record, a computed value, or a model&rsquo;s estimate
-              marked as one. With the service down Postdoc says so and how to start it; nothing
-              answers in its place.
+              <span className="font-medium">Postdoc uses an AI model.</span>{' '}
+              Numbers in its answers show their source: a record, a calculated result or an estimate by the AI model.
+              Postdoc is unavailable when the service is down.
             </li>
           </ul>
         </Callout>
@@ -1161,29 +1130,29 @@ function AboutSection() {
             </Button>
           }
         >
-          Fidelity matrix
+          Feature status
         </SectionTitle>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-soft mb-2">
           <span className="inline-flex items-center gap-1.5">
             <span className="chip text-accent border-accent/45">Full</span>
-            computed from the project&rsquo;s data —{' '}
+            works with project data:{' '}
             <span className="font-num">{counts.Full}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="chip text-signal-info border-signal-info/45">Authored</span>
-            is written into the build by hand —{' '}
+            uses sample content:{' '}
             <span className="font-num">{counts.Authored}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="chip text-signal-warn border-signal-warn/45">Visual</span>
-            a surface with no mechanism behind it yet —{' '}
+            not implemented:{' '}
             <span className="font-num">{counts.Visual}</span>
           </span>
         </div>
         <Card className="overflow-x-auto">
           <table className="w-full border-collapse" style={{ fontSize: 'var(--table-fs)' }}>
             <caption className="sr-only">
-              Fidelity of each feature in openFerment
+              Status of each feature in openFerment
             </caption>
             <thead>
               <tr className="bg-surface-1 border-b border-line">
@@ -1220,7 +1189,7 @@ function AboutSection() {
         <SectionTitle
           right={
             <span className="text-caption text-ink-soft inline-flex items-center gap-1.5">
-              <Info size={13} aria-hidden /> disclosure
+              <Info size={13} aria-hidden /> details
             </span>
           }
         >
@@ -1231,31 +1200,22 @@ function AboutSection() {
             <span className="font-num">openFerment {APP_VERSION}</span> — {RELEASE}, the base
           </Row>
           <Row label="Project">
-            <span className="font-num">{papers.length}</span> documents held,{' '}
+            <span className="font-num">{papers.length}</span> documents, {' '}
             <span className="font-num">{records.length}</span> extraction records,{' '}
             <span className="font-num">{ONTOLOGY.length}</span> record fields
           </Row>
           <Row label="Extractor">
-            With the service running, the extractor&rsquo;s candidates (run claude-1) arrive
-            through the overlay, each anchored to a sentence of a document the project holds and
-            unverified until a named reviewer decides; Witness scores that run.
+            Extraction run claude-1. Results are unverified until reviewed.
           </Row>
           <Row label="Agent">
-            One path: Postdoc through openferment-core, on the models its routing table names, every
-            number with its origin. With the service down it says so, and nothing answers in its
-            place.
+            Postdoc, through openferment-core. Models are set in the service&rsquo;s routing table.
           </Row>
           <Row label="Retrieval">
-            In the service: Sci RAG Kit holds each project&rsquo;s documents, cut into passages and
-            embedded on the service&rsquo;s machine, and answers searches and cited questions over
-            them. The browser holds no index.
+            Sci RAG Kit indexes and searches project documents on the service.
           </Row>
           <Row label="Storage">
-            The service keeps each project in its database. This browser keeps its preferences and
-            the writes the service has not yet acknowledged, in IndexedDB, because a deposition at
-            hour 14 with timers running cannot be lost to a page reload; they are sent when the
-            service answers. No cookies, no telemetry. &ldquo;Clear this browser&rsquo;s data&rdquo;
-            clears this browser&rsquo;s copy and leaves the service&rsquo;s untouched.
+            Projects are stored in the service database. Preferences and unsaved changes are stored in this browser
+            (IndexedDB). openFerment uses no cookies or telemetry.
           </Row>
           <Row label="Type">
             <span className="inline-flex items-center gap-1.5">
@@ -1267,7 +1227,7 @@ function AboutSection() {
                 }}
                 aria-hidden
               />
-              {RELEASE}: a working platform, run on one machine, on loopback, by its owner.
+              {RELEASE}: runs on one computer for one user.
             </span>
           </Row>
         </Card>

@@ -277,7 +277,7 @@ class CatalogueEntry(BaseModel):
         if v is None or (isinstance(v, str) and not v.strip()):
             return None
         if info.data.get("kind") != "product":
-            raise ValueError("a category belongs to a product: the class pureOS's proposer reads")
+            raise ValueError("only a product can have a category")
         if v not in PRODUCT_CATEGORIES:
             raise ValueError(f"a product's category is one of the classes pureOS's proposer reads "
                              f"({', '.join(PRODUCT_CATEGORIES)}), and {v!r} is outside them")
@@ -287,35 +287,35 @@ class CatalogueEntry(BaseModel):
     def _fits_its_kind(self) -> "CatalogueEntry":
         if self.sequence is not None:
             if self.kind != "product":
-                raise ValueError("a sequence belongs to a product")
+                raise ValueError("only a product can have a sequence")
             seq = "".join(self.sequence.split()).upper()
             bad = sorted(set(seq) - RESIDUES)
             if not seq or bad:
                 raise ValueError(f"a protein's sequence is written in the twenty residues' letters; it has {''.join(bad) or 'nothing'}")
             if not (self.sequenceSource or "").strip():
-                raise ValueError("a sequence enters with where it was read (sequenceSource)")
+                raise ValueError("enter the source of the sequence (sequenceSource)")
             self.sequence = seq
         if self.skills and self.kind != "lesson":
-            raise ValueError("the skills an entry counts toward belong to a lesson")
+            raise ValueError("only a lesson can count toward skills")
         if (self.minutes is not None or self.blocks or self.checkpoint) and self.kind != "lesson":
-            raise ValueError("minutes, blocks and a checkpoint belong to a lesson")
+            raise ValueError("only a lesson can have minutes, blocks and a checkpoint")
         asked = [q.id for q in self.checkpoint]
         twice = sorted({q for q in asked if asked.count(q) > 1})
         if twice:
             raise ValueError(f"a lesson's checkpoint asks question {twice[0]} twice; each question needs a different id")
         if (self.aliases or self.species or self.program) and self.kind != "strain":
-            raise ValueError("a species, a chemical set and other names belong to a strain")
+            raise ValueError("only a strain can have a species, chemical set or other names")
         if self.location is not None and self.kind != "product":
-            raise ValueError("a location belongs to a product: where the cells leave it")
+            raise ValueError("only a product can have a location (secreted or intracellular)")
         policy = [k for k in SKILL_POLICY if getattr(self, k) is not None]
         if (self.mastery or self.family or policy or self.prerequisites) and self.kind != "skill":
-            raise ValueError("a family, what mastery means and a policy belong to a skill")
+            raise ValueError("only a skill can have a family, assessment criteria or a policy")
         if (policy or self.prerequisites) and len(policy) < len(SKILL_POLICY):
             left = _listed_words([POLICY_WORDS[k] for k in SKILL_POLICY if getattr(self, k) is None])
             whole = _listed_words([POLICY_WORDS[k] for k in SKILL_POLICY])
-            raise ValueError(f"a skill's policy names {whole} together, and this one leaves out {left}")
+            raise ValueError(f"a skill's policy needs {whole}. Missing: {left}")
         if self.id in self.prerequisites:
-            raise ValueError("a skill's prerequisites are other skills, and this one names itself")
+            raise ValueError("a skill can't be its own prerequisite")
         return self
 
 
@@ -453,9 +453,8 @@ async def _keep(project_id: str, entries: list[CatalogueEntry], audited: dict[st
                         was = CatalogueEntry.model_validate(held)
                     except ValidationError as err:
                         raise CatalogueRefused(
-                            f"the project's {e.kind} catalogue has a row under {e.id} that no longer reads as an "
-                            f"entry ({_first_error(err)}); save it again on the "
-                            "Catalogues screen. Nothing was written") from None
+                            f"the project's {e.kind} catalogue has a row under {e.id} that can't be read "
+                            f"({_first_error(err)}). Save it again in Catalogues. Nothing was saved") from None
                     if keeper(was) != "model" or was.by != e.by or _side(was) != _side(e):
                         raise CatalogueRefused(_taken(was))
             await rows.put(s, t.catalogue, project_id, row_id, e.model_dump(mode="json"), by=e.by, kind=e.kind)
@@ -476,7 +475,7 @@ def keep(entry: CatalogueEntry, *, by: str, agent: Literal["model", "person"] = 
     passes `audited=False`."""
     who = _name(by)
     if not who:
-        raise CatalogueRefused("a catalogue entry needs the name of the person or model saving it")
+        raise CatalogueRefused("enter your name before you save a catalogue entry")
     through = (via or "postdoc") if agent == "model" else None
     kept = entry.model_copy(update={"by": who, "at": _now(), "agent": agent, "via": through})
     db.run(_keep(projects.current(), [kept], {} if audited and agent == "person" else None))
@@ -554,10 +553,10 @@ def intake(kind: str, data: bytes, filename: str, *, by: str) -> CatalogueIntake
     _kind(kind)
     who = _name(by)
     if not who:
-        raise CatalogueRefused("a catalogue file is taken in a person's name")
+        raise CatalogueRefused("enter your name before you import a catalogue file")
     found = _rows_of(data, filename or "the file")
     if len(found) > MAX_FILE_ROWS:
-        raise CatalogueRefused(f"{filename} holds {len(found)} rows; a file takes {MAX_FILE_ROWS} at most")
+        raise CatalogueRefused(f"{filename} has {len(found)} rows. The maximum is {MAX_FILE_ROWS}")
     out = CatalogueIntake(kind=kind)  # type: ignore[arg-type]
     good: list[CatalogueEntry] = []
     at = _now()

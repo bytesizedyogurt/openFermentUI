@@ -48,7 +48,7 @@ export default function GuildMatrix() {
   const header = (
     <GuildHeader
       title="Matrix"
-      subtitle="Who has which skill, computed from what assessors have signed. Pick a protocol to see who can run it."
+      subtitle="Skill levels from signed assessments. Select a protocol to see who can run it."
     />
   );
 
@@ -60,7 +60,7 @@ export default function GuildMatrix() {
           <EmptyState
             icon={<Users size={22} />}
             title="Nobody is on the ledger yet"
-            body="The ledger starts with its lead. Add yourself below as the lead: you then add the team, one person at a time, and designate the first assessors."
+            body="Add yourself as lead below. You can then add the team and choose the first assessors."
           />
           <div className="px-6 pb-6 space-y-4">
             <AddPersonForm />
@@ -207,7 +207,7 @@ export default function GuildMatrix() {
               </tbody>
               <tfoot>
                 <tr className="border-t border-line">
-                  <td className="sticky left-0 z-10 bg-surface-1 px-4 py-2 text-caption text-ink-soft">Can run it alone today</td>
+                  <td className="sticky left-0 z-10 bg-surface-1 px-4 py-2 text-caption text-ink-soft">People who can run it alone today</td>
                   {flat.map((s) => {
                     const n = ctx.members.filter((m) => statusOf(ctx.status, m.id, s.id).effective >= 3).length;
                     return (

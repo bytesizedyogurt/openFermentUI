@@ -66,7 +66,7 @@ def test_every_configuration_builds_or_is_refused_as_the_shelf_says(warm):
     assert not afex.ok and "InfeasibleRegion" in afex.error and "M207" in afex.error and "\x1b" not in afex.error
     with pytest.raises(library.LibraryRefused, match="InfeasibleRegion"):
         library.run(FLOWSHEET, "AFEX, IB")
-    with pytest.raises(library.LibraryRefused, match="names no configuration"):
+    with pytest.raises(library.LibraryRefused, match="has no configuration"):
         library.run(FLOWSHEET, "dilute acid, SSCF")
 
 

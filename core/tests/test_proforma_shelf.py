@@ -97,9 +97,9 @@ def test_run_flowsheet_refuses_the_toy_a_retired_entry_and_what_waits(store):
         proforma.run_flowsheet("toy", [assume("water", 100.0)])
     with pytest.raises(proforma.ScenarioRefused, match="there is no flowsheet cornstover_benchmark on the shelf"):
         proforma.run_flowsheet("cornstover_benchmark", [])
-    with pytest.raises(proforma.ScenarioRefused, match="wait for a source.*ethanol, split"):
+    with pytest.raises(proforma.ScenarioRefused, match="need a value from a record, an assumption or a bench measurement: ethanol, split"):
         proforma.run_flowsheet("toy", [assume("water", 100.0)], allow_toy=True)
-    with pytest.raises(proforma.ScenarioRefused, match="takes no input sugar"):
+    with pytest.raises(proforma.ScenarioRefused, match="has no input sugar"):
         proforma.run_flowsheet("toy", [assume("sugar", 1.0)], allow_toy=True)
 
 

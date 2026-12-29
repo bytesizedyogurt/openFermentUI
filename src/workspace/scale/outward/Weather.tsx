@@ -108,7 +108,7 @@ export function Weather({ stop, size }: { stop: ScaleStop; size: { w: number; h:
   return (
     <g data-testid="weather">
       <text x={x0 - 16} y={top + 4} fontSize={13.5} fontWeight={600} fill={INK}>
-        The weather this record keeps
+        Saved weather data
       </text>
       {flags.map((f, i) => {
         const y = axis - 26 - f.row * 46;
@@ -170,7 +170,7 @@ export function Weather({ stop, size }: { stop: ScaleStop; size: { w: number; h:
         </g>
       )}
       <text x={x0 - 16} y={foot + extra + 14} fontSize={12.5} fill={SOFT}>
-        {short('Above, readings a person saved. Below, the temperatures this run used. No run reads a context record.', 12.5, size.w - 24)}
+        {short('Above: saved weather data. Below: temperatures used by this run. Simulations do not use the weather data as inputs.', 12.5, size.w - 24)}
       </text>
     </g>
   );

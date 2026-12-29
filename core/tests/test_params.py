@@ -154,7 +154,7 @@ def test_an_override_needs_a_person_a_number_or_a_choice_and_its_own_range():
         (override(by="me"), "placeholder"),
         (override(by="  "), "needs a person's name"),
         (override(key="nothing"), "there is no parameter nothing here"),
-        (override(value="fast"), "takes a number, not words"),
+        (override(value="fast"), "must be a number"),
         (override(value=math.inf), "finite"),
         (override(value=0.3, low=0.4), "within its own low and high"),
         (override(value=0.3, high=0.2), "within its own low and high"),
@@ -176,7 +176,7 @@ def test_an_override_needs_a_person_a_number_or_a_choice_and_its_own_range():
     assert (v.value, v.origin, v.libraryDefault) == ("Dewes", "assumption", "Riet")
     for bad, words in ((override(key="method", value="Labik"), "one of Riet, Dewes"),
                        (override(key="method", value=1.0), "one of Riet, Dewes"),
-                       (override(key="method", value="Riet", low=1.0), "takes no low or high")):
+                       (override(key="method", value="Riet", low=1.0), "can't have a low or high value")):
         with pytest.raises(params.ParamRefused, match=words):
             params.resolve([choice], {}, [bad])
 
@@ -365,7 +365,7 @@ def test_get_serves_a_scope_and_refuses_in_words(client):
     for path, status, words in (
         ("/api/params/proforma:nowhere", 404, "there is no scenario nowhere"),
         ("/api/params/fermos:family:nowhere", 404, "there is no model family nowhere"),
-        ("/api/params/fermos:vessel:0123456789abcdef", 404, "no artifact '0123456789abcdef' is on file here"),
+        ("/api/params/fermos:vessel:0123456789abcdef", 404, "no artifact '0123456789abcdef' was found"),
         ("/api/params/pureos:unit:t1:u1", 404, "pureOS's train units"),
         ("/api/params/nothing-at-all", 422, "a parameter scope is"),
         (f"/api/params/{SCOPE}/resolve", 422, "a parameter scope is"),
@@ -398,7 +398,7 @@ def test_post_resolves_overrides_and_runs_nothing(client, store):
         ({"inputs": [{**o, "name": "sugarFeed"}]}, 422, "there is no parameter sugarFeed here"),
         ({"inputs": [{**o, "quantity": {**q, "unit": "a-placeholder-unit"}}]}, 422,
          "plant_scale is set in 'a-placeholder-unit'"),
-        ({"inputs": [{**o, "quantity": {**q, "value": "a lot"}}]}, 422, "takes a number, not words"),
+        ({"inputs": [{**o, "quantity": {**q, "value": "a lot"}}]}, 422, "must be a number"),
     ):
         r = client.post(f"/api/params/{SCOPE}/resolve", json=payload)
         assert r.status_code == status and words in r.json()["detail"], (payload, r.json())
@@ -440,7 +440,7 @@ def test_a_json_true_or_false_is_never_read_as_a_number():
     base = override(scope=SCOPE, key="glucose_price").model_dump()
     for field in ("value", "low", "high"):
         for flag in (True, False):
-            with pytest.raises(ValidationError, match="true or false"):
+            with pytest.raises(ValidationError, match="must be numbers or text"):
                 Override.model_validate_json(json.dumps({**base, field: flag}))
     assert Override.model_validate_json(json.dumps({**base, "value": 1})).value == 1
 

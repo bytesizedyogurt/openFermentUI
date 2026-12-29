@@ -53,7 +53,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const layout = page.getByTestId('layout');
       await layout.waitFor();
       await settle(page);
-      say((await page.getByTestId('layout-note').innerText()) === 'Arranged by openFerment so sizes can be read. No plot plan of this plant is published.', 'the note reads otherwise');
+      say((await page.getByTestId('layout-note').innerText()) === 'Equipment positions were arranged by openFerment to show sizes. No plot plan of this plant is published.', 'the note reads otherwise');
       const known = sizes.filter((s) => s.drawing || (s.diameter && s.length)).length;
       const stands = (await layout.getAttribute('data-stands')) === 'true';
       say(stands === known >= 0.4 * units, `${site} has ${known} of ${units} units with an outline and ${stands ? 'stands' : 'lies flat'}`);
@@ -78,7 +78,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
           const s = by.get(t.id);
           say(!/null|undefined|NaN/.test(t.says), `${t.id} says ${t.says}`);
           if (t.as === 'unsized') {
-            say(!s?.diameter && !s?.drawing && /unstated/.test(t.says), `${t.id} has a size and is drawn without one`);
+            say(!s?.diameter && !s?.drawing && /not recorded/.test(t.says), `${t.id} has a size and is drawn without one`);
             count.unstated += 1;
             continue;
           }

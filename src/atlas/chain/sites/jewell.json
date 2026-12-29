@@ -201,7 +201,7 @@
   },
   {
    "key": "rail-cap",
-   "says": "The state’s air permit lets the plant load at most 70 million gallons of ethanol to rail in any twelve months, beside what it loads to trucks.",
+   "says": "The state’s air permit lets the plant load at most 70 million gallons of ethanol to rail in any twelve months, in addition to what it loads to trucks.",
    "of": "the plant",
    "quote": "The maximum amount of ethanol loaded through the rail loading shall not exceed 70 million gallons (on an undenatured basis) per 12-month rolling period.",
    "source": "iowa-dnr-title-v",
@@ -299,7 +299,7 @@
   },
   {
    "key": "w-falls",
-   "says": "POET’s works at Iowa Falls may draw 525 million gallons of water a year from a deep aquifer, the Jordan. It reported 293.78 million gallons in 2024.",
+   "says": "POET’s plant at Iowa Falls may draw 525 million gallons of water a year from a deep aquifer, the Jordan. It reported 293.78 million gallons in 2024.",
    "of": "POET’s works at Iowa Falls",
    "quote": "Business Name/Permit Holder: Poet Biorefining - Iowa Falls Llc […] County Hardin […] Use Type: Ethanol Production […] Jordan 525.00 Million Gallons Per Year (MGY) […] 2024 Water Usage Reported: 293.78 MGY",
    "source": "w-permit",
@@ -310,13 +310,13 @@
      "value": 525,
      "unit": "million gallons a year",
      "asWritten": "525.00 Million Gallons Per Year",
-     "measures": "Water the works may draw in a year"
+     "measures": "Water the plant may draw in a year"
     },
     {
      "value": 293.78,
      "unit": "million gallons a year",
      "asWritten": "293.78 MGY",
-     "measures": "Water the works reported for 2024"
+     "measures": "Water the plant reported for 2024"
     }
    ]
   }
@@ -417,7 +417,7 @@
    }
   },
   "counties-50": {
-   "says": "Counties whose middle lies within 50 km",
+   "says": "Counties whose centers lie within 50 km",
    "work": {
     "count": {
      "table": "us-corn-county",
@@ -546,7 +546,7 @@
    }
   },
   "store-farm": {
-   "says": "Corn in store on Iowa’s farms after the harvest",
+   "says": "Corn stored on Iowa’s farms after the harvest",
    "cell": [
     "us-corn-stocks-iowa",
     "2025-12",
@@ -559,7 +559,7 @@
    "when": "1 December 2025"
   },
   "store-off": {
-   "says": "Corn in store at Iowa’s other sites after the harvest",
+   "says": "Corn stored at Iowa’s other sites after the harvest",
    "cell": [
     "us-corn-stocks-iowa",
     "2025-12",
@@ -572,7 +572,7 @@
    "when": "1 December 2025"
   },
   "store-low": {
-   "says": "Corn in store on Iowa’s farms before the next harvest",
+   "says": "Corn stored on Iowa’s farms before the next harvest",
    "cell": [
     "us-corn-stocks-iowa",
     "2026-09",
@@ -649,7 +649,7 @@
    }
   },
   "us-make": {
-   "says": "What the country’s plants can make in a year",
+   "says": "Annual capacity of the country’s plants",
    "work": {
     "sum": [
      {
@@ -673,7 +673,7 @@
    }
   },
   "iowa-make": {
-   "says": "What Iowa’s plants can make in a year",
+   "says": "Annual capacity of Iowa’s plants",
    "work": {
     "sum": [
      {
@@ -689,7 +689,7 @@
    }
   },
   "iowa-share": {
-   "says": "Iowa’s part of what the country’s plants can make",
+   "says": "Iowa’s share of the country’s capacity",
    "work": {
     "share": [
      "iowa-make",
@@ -702,7 +702,7 @@
    }
   },
   "own-share": {
-   "says": "This plant’s part of what the country’s plants can make",
+   "says": "This plant’s share of the country’s capacity",
    "work": {
     "share": [
      {
@@ -745,7 +745,7 @@
    }
   },
   "us-feed": {
-   "says": "Corn fed to animals, and what no survey places",
+   "says": "Corn for animal feed and residual use",
    "cell": [
     "us-corn-use",
     "feed",
@@ -796,7 +796,7 @@
    }
   },
   "fuel-share": {
-   "says": "Fuel alcohol’s part of the corn used in the year",
+   "says": "Fuel alcohol’s share of the corn used in the year",
    "work": {
     "share": [
      "us-fuel",
@@ -841,7 +841,7 @@
    }
   },
   "rail-east-share": {
-   "says": "The East Coast’s part of the ethanol moved by rail from the Midwest",
+   "says": "The East Coast’s share of the ethanol moved by rail from the Midwest",
    "work": {
     "share": [
      "rail-east",
@@ -945,7 +945,7 @@
    }
   },
   "feed-share": {
-   "says": "The part of the country’s distillers grains that went abroad",
+   "says": "The share of the country’s distillers grains that went abroad",
    "work": {
     "share": [
      "feed-sent",
@@ -1012,7 +1012,7 @@
    }
   },
   "w-far": {
-   "says": "From Jewell to the works at Iowa Falls",
+   "says": "From Jewell to the plant at Iowa Falls",
    "work": {
     "apart": [
      "plant",
@@ -1028,7 +1028,7 @@
    }
   },
   "w-may": {
-   "says": "Water the works at Iowa Falls may draw",
+   "says": "Water the plant at Iowa Falls may draw",
    "statement": "w-falls",
    "n": 0,
    "show": {
@@ -1037,7 +1037,7 @@
    }
   },
   "w-used": {
-   "says": "Water the works at Iowa Falls reported",
+   "says": "Water the plant at Iowa Falls reported",
    "statement": "w-falls",
    "n": 1,
    "show": {
@@ -1047,7 +1047,7 @@
    "when": "2024"
   },
   "w-falls-size": {
-   "says": "Ethanol the works at Iowa Falls can make",
+   "says": "Ethanol the plant at Iowa Falls can make",
    "cell": [
     "us-ethanol-plants",
     "poet-biorefining-iowa-falls-llc-iowa-falls",
@@ -1071,7 +1071,7 @@
    }
   },
   "w-each": {
-   "says": "Water for each gallon of ethanol the works at Iowa Falls can make",
+   "says": "Water for each gallon of ethanol the plant at Iowa Falls can make",
    "work": {
     "ratio": [
      "w-used",
@@ -1092,7 +1092,7 @@
      "w-size"
     ]
    },
-   "if": "Jewell draws as much water for each gallon it can make as the works at Iowa Falls reported for 2024.",
+   "if": "Jewell draws as much water for each gallon it can make as the plant at Iowa Falls reported for 2024.",
    "show": {
     "unit": "million gallons a year",
     "digits": 0
@@ -1177,7 +1177,7 @@
    }
   },
   "store-drawn": {
-   "says": "What left store on Iowa’s farms between 1 December 2025 and 1 September 2026",
+   "says": "Corn that left storage on Iowa’s farms between 1 December 2025 and 1 September 2026",
    "work": {
     "less": [
      "store-farm",
@@ -1197,7 +1197,7 @@
     "says": "Corn. The plant buys {buys} a year and names no supplier."
    },
    {
-    "says": "The {counties-50} whose middle lies within 50 km grew {corn-50} in 2025."
+    "says": "The {counties-50} whose centers lie within 50 km grew {corn-50} in 2025."
    }
   ],
   "made": [
@@ -1295,8 +1295,8 @@
     },
     {
      "as": "stats",
-     "head": "Corn grown near by",
-     "note": "2025, counties whose middle lies inside the ring",
+     "head": "Corn grown nearby",
+     "note": "2025, counties whose centers lie inside the ring",
      "stats": [
       {
        "figure": "corn-25",
@@ -1323,7 +1323,7 @@
        "says": "If all {all-50} within 50 km, this one included, ran at capacity and bought corn as this one does, they would need {all-50-need} a year, or {need-of-50} of the corn grown there."
       }
      ],
-     "note": "ethanol plants, the one kind of buyer a public list names"
+     "note": "ethanol plants, the only type of buyer with a public list"
     },
     {
      "as": "steps",
@@ -1343,7 +1343,7 @@
        "name": "Stored",
        "lines": [
         {
-         "says": "Between harvests corn comes out of store. Iowa held {store-farm} on farms and {store-off} at other sites on 1 December 2025.",
+         "says": "Between harvests, corn comes from storage. Iowa held {store-farm} on farms and {store-off} at other sites on 1 December 2025.",
          "rests": [
           "dates"
          ]
@@ -1427,11 +1427,11 @@
        ]
       }
      ],
-     "yearOf": "Iowa, in a usual year. Corn is cut once a year."
+     "yearOf": "Iowa, in a usual year. Corn is harvested once a year."
     },
     {
      "as": "bars",
-     "head": "Iowa’s corn in store, on farms",
+     "head": "Iowa’s corn stored on farms",
      "note": "each time USDA counts it",
      "rows": {
       "table": "us-corn-stocks-iowa",
@@ -1494,7 +1494,7 @@
      "slices": [
       {
        "figure": "us-feed",
-       "label": "Animal feed, and what no use accounts for"
+       "label": "Animal feed and residual use"
       },
       {
        "figure": "us-fuel",
@@ -1633,7 +1633,7 @@
          "says": "It makes {makes} of ethanol a year."
         },
         {
-         "says": "An air permit of 2019 lets it load at most {rail-cap} to rail in twelve months, beside what trucks take."
+         "says": "An air permit of 2019 lets it load at most {rail-cap} to rail in twelve months, in addition to what trucks carry."
         },
         {
          "says": "Its owner works with over 50 terminals and names none of them.",
@@ -1694,7 +1694,7 @@
        "head": "Side by side",
        "lines": [
         {
-         "says": "The country blended {blended} into its gasoline in 2025 and sent {abroad} abroad, a volume equal to {abroad-ratio} of what it blended. Canada took {to-canada} by every way."
+         "says": "The country blended {blended} into its gasoline in 2025 and sent {abroad} abroad, a volume equal to {abroad-ratio} of what it blended. Canada took {to-canada} by all modes of transport."
         }
        ]
       }
@@ -1955,7 +1955,7 @@
          ]
         },
         {
-         "says": "It hauls it from 14 places and leaves them unnamed, so whether this plant is one of them is unknown.",
+         "says": "It hauls it from 14 places but does not name them, so it is not known whether this plant is one of them.",
          "rests": [
           "co2-places"
          ]
@@ -2013,7 +2013,7 @@
       40,
       80
      ],
-     "key": "Drawn in {month}, % of the water the month renews"
+     "key": "Water withdrawn in {month}, % of the renewable water available that month"
     },
     {
      "as": "outline",
@@ -2033,7 +2033,7 @@
        "says": "The plant stands on land that drains to the South Skunk River: {w-land} in all."
       },
       {
-       "says": "Factories in Hamilton County, round the plant, drew {w-county} for themselves, {w-wells} of it from wells, by a model of the Geological Survey for 2020."
+       "says": "Factories in Hamilton County withdrew {w-county} from their own sources in 2020, {w-wells} of it from wells, according to a US Geological Survey model."
       }
      ]
     },
@@ -2043,26 +2043,26 @@
      "note": "in a usual year",
      "table": "water-us",
      "row": "742850",
-     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews."
+     "says": "In {month}, farms, towns and industry in the river basin around the plant withdraw {drawn} the renewable water available that month."
     },
     {
      "as": "lines",
-     "head": "A sister works that says",
+     "head": "Water use at another POET plant",
      "lines": [
       {
-       "says": "POET’s works at Iowa Falls, {w-far} away, may draw {w-may} from a deep aquifer, the Jordan. It reported {w-used:n} million gallons for 2024."
+       "says": "POET’s plant at Iowa Falls, {w-far} away, may draw {w-may} from a deep aquifer, the Jordan. It reported {w-used:n} million gallons for 2024."
       },
       {
        "says": "That comes to {w-each} of water for each gallon of ethanol it can make."
       },
       {
-       "says": "If Jewell drew as much for each gallon, it would take {w-if}, or {w-if-day}. That is {w-if-times} what the survey’s model gives all the county’s factories together."
+       "says": "If Jewell drew as much for each gallon, it would take {w-if}, or {w-if-day}. That is {w-if-times} the survey model’s total for all factories in the county."
       }
      ]
     },
     {
      "as": "bars",
-     "head": "What factories draw for themselves",
+     "head": "Water that factories withdraw from their own sources",
      "note": "by county within 90 km, 2020",
      "rows": {
       "table": "us-industrial-water",
@@ -2077,8 +2077,8 @@
     },
     {
      "as": "model",
-     "head": "What a general model draws",
-     "says": "This model leaves its water open. What goes into the mash equals what leaves as waste water, and it names no fresh draw.",
+     "head": "Water use in a general model",
+     "says": "This model does not specify a fresh water supply. The water added to the mash equals the waste water leaving.",
      "streams": [
       {
        "id": "recycled_process_water",
@@ -2104,7 +2104,7 @@
   },
   {
    "id": "months",
-   "asks": "In which months does corn reach this plant, and how much of it comes out of store?",
+   "asks": "In which months does corn reach this plant, and how much of it comes from storage?",
    "settles": "The plant’s grain receipts, month by month.",
    "views": [
     "supply"
@@ -2120,7 +2120,7 @@
   },
   {
    "id": "neighbours",
-   "asks": "How much corn do the other plants near by buy?",
+   "asks": "How much corn do the other plants nearby buy?",
    "settles": "Each owner’s yearly purchases, as this plant’s owner publishes for it.",
    "views": [
     "supply"
@@ -2128,8 +2128,8 @@
   },
   {
    "id": "feeders",
-   "asks": "Which feed mills, livestock farms and elevators near by buy corn too?",
-   "settles": "A list of the grain buyers near by, with what each buys.",
+   "asks": "Which feed mills, livestock farms and elevators nearby buy corn too?",
+   "settles": "A list of the grain buyers nearby, with what each buys.",
    "views": [
     "supply"
    ]
@@ -2144,7 +2144,7 @@
   },
   {
    "id": "herds",
-   "asks": "Which feedlots and dairies take its feed, and how much leaves wet for farms near by?",
+   "asks": "Which feedlots and dairies take its feed, and how much leaves wet for farms nearby?",
    "settles": "The plant’s feed sales by buyer and by kind.",
    "views": [
     "markets"
@@ -2162,7 +2162,7 @@
   {
    "id": "w-draw",
    "asks": "How much water does the plant draw, and from where?",
-   "settles": "A permit in the state’s register of water use. Read on 27 December 2026, it lists eight other works of POET’s in Iowa with a permit of their own, and none at Jewell.",
+   "settles": "A permit in the state’s register of water use. Read on 27 December 2026, it lists eight other POET plants in Iowa with permits, and none at Jewell.",
    "views": [
     "water"
    ]

@@ -85,7 +85,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await button.focus();
     await page.keyboard.press('Enter');
     const words = await page.getByTestId('reach-words').innerText();
-    for (const w of ['30 milhões de litros', 'AgFeed', 'Read on 27 December 2026', 'openFerment’s choosing']) say(words.includes(w), `its words leave out ${w}`);
+    for (const w of ['30 milhões de litros', 'AgFeed', 'Accessed 27 December 2026', 'openFerment’s choosing']) say(words.includes(w), `its words leave out ${w}`);
     await page.keyboard.press('Escape');
     say(!(await page.getByTestId('reach-words').count()), 'Escape left the words open');
     say(await button.evaluate((e) => e === document.activeElement), 'the keyboard went elsewhere');
@@ -119,7 +119,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(/Unknown[\s\S]*(who|where)[^?]*\?/i.test(await page.getByTestId('unknowns').innerText()), 'the markets of a plant that names no buyer hold no open question');
     say(!(await page.locator('[data-testid=reach-end][data-id^="jewell/"]').count()), 'Jewell has an arc');
     await page.goto('/#/site/panipat/board');
-    say((await page.getByTestId('board-to').innerText()).includes('Its documents name no place'), 'Panipat’s way out is blank');
+    say((await page.getByTestId('board-to').innerText()).includes('The documents do not name a location'), 'Panipat’s way out is blank');
     // And a person can put either side away.
     await page.goto('/#/site/sarina');
     await page.locator(`${end('sarina/melbourne')}`).waitFor({ state: 'attached' });

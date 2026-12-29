@@ -15,7 +15,7 @@ import { useSheet } from './state';
 /** What the service last said of itself. Asked again when the person comes back to the page, and now and then while it cannot answer. */
 export function useCannot(turns: number): string | null {
   const [health, setHealth] = useState<Health | null | 'down'>(null);
-  const cannot = health === 'down' ? 'The service is not answering, so Postdoc cannot either.' : health && !health.hasKey ? 'The service has no model key, so Postdoc cannot answer.' : null;
+  const cannot = health === 'down' ? 'The service is not responding, so Postdoc is unavailable.' : health && !health.hasKey ? 'Postdoc is unavailable because the service has no model key.' : null;
   useEffect(() => {
     const ac = new AbortController();
     const look = () =>
@@ -115,7 +115,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
       if (end.status === 'unreachable') {
         unsent.set(home, words);
         setText((t) => t || words);
-        useStore.getState().toast({ kind: 'warn', text: 'The service is not answering, so the question was not sent. It is back in the box.' });
+        useStore.getState().toast({ kind: 'warn', text: 'The service is not responding. Your question was not sent and is back in the box.' });
       } else if (end.status !== 'stopped' && !reading(conversationId))
         useAsking.setState((a) => ({ arrived: [...a.arrived, { conversationId, turnId, about: `${names[0] ?? 'the plant'} on ${runWords(sheet.runId)}` }] }));
     });
@@ -194,7 +194,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
         <HeldElsewhere sheet={sheet} />
         {cannot && (s.side === 'postdoc' || !!text.trim()) && (
           <p className="mt-1.5" data-testid="postdoc-unavailable">
-            {cannot} {text.trim() ? 'Your question is saved here until then.' : 'Everything else on the sheet reads the record itself and works.'}
+            {cannot} {text.trim() ? 'Your question stays in this box.' : 'The rest of the flowsheet still works.'}
           </p>
         )}
       </div>
@@ -214,7 +214,7 @@ function Labels({ on, off, box }: { on: Attached[]; off: Attached[]; box: React.
     requestAnimationFrame(() => (row.current?.querySelectorAll<HTMLButtonElement>('[data-off]')[i] ?? box.current)?.focus());
   };
   return (
-    <div ref={row} className="flex flex-wrap gap-1 px-1.5 pt-1.5" role="group" aria-label="What your question goes with" data-testid="ask-labels">
+    <div ref={row} className="flex flex-wrap gap-1 px-1.5 pt-1.5" role="group" aria-label="Items included with your question" data-testid="ask-labels">
       {on.map((x, i) => (
         <span key={x.ref} className="inline-flex items-center max-w-full h-6 rounded-md bg-violet-wash text-violet text-[12.5px] font-medium pl-2" data-testid="ask-label" data-ref={x.ref} data-role={x.role}>
           {x.role === 'held' && <Pin size={11} className="shrink-0 mr-1" aria-label="Held:" />}
@@ -222,7 +222,7 @@ function Labels({ on, off, box }: { on: Attached[]; off: Attached[]; box: React.
           <span className="truncate" title={x.words}>
             {x.words}
           </span>
-          <button type="button" className="shrink-0 w-6 h-6 grid place-items-center rounded-md hover:bg-violet/15" aria-label={`Leave ${x.words} out of the question`} title="Leave out of the question" onClick={() => remove(x, i)} data-off>
+          <button type="button" className="shrink-0 w-6 h-6 grid place-items-center rounded-md hover:bg-violet/15" aria-label={`Remove ${x.words} from the question`} title="Remove from the question" onClick={() => remove(x, i)} data-off>
             <X size={12} aria-hidden />
           </button>
         </span>
@@ -238,7 +238,7 @@ function Labels({ on, off, box }: { on: Attached[]; off: Attached[]; box: React.
           title={`Add ${off.map((x) => x.words).join(', ')}`}
           data-testid="ask-add"
         >
-          <CirclePlus size={12} aria-hidden /> Add what is selected
+          <CirclePlus size={12} aria-hidden /> Add selection
         </button>
       )}
     </div>
@@ -253,9 +253,9 @@ function HeldElsewhere({ sheet }: { sheet: FlowsheetSheet }) {
   if (!held || held.recordId === sheet.recordId || side !== 'postdoc') return null;
   return (
     <p className="mt-1.5" data-testid="ask-held-elsewhere">
-      {heldAlone ? `This question is about ${runWords(held.runId)}, which the pinned result belongs to.` : `${held.label} is pinned from ${runWords(held.runId)}, so it is left out of a question about ${runWords(sheet.runId)}.`}{' '}
+      {heldAlone ? `This question is about ${runWords(held.runId)}, the source of the pinned result.` : `${held.label} comes from ${runWords(held.runId)}, so it is not included in a question about ${runWords(sheet.runId)}.`}{' '}
       <button type="button" className="underline decoration-dotted underline-offset-2 hover:decoration-solid text-ink" onClick={() => set({ heldAlone: !heldAlone, off: [] })}>
-        {heldAlone ? `Ask about ${runWords(sheet.runId)}` : 'Ask about it by itself'}
+        {heldAlone ? `Ask about ${runWords(sheet.runId)}` : 'Ask about the pinned result only'}
       </button>
     </p>
   );

@@ -191,7 +191,7 @@ export function jobsAfterEvent(jobs: Job[], e: ServiceEvent, scenarios: readonly
   const reason =
     d.status === 'refused'
       ? `The engine rejected the values${words ? `: ${words}` : '.'}`
-      : (words ?? 'The service says the run failed and gives no reason.');
+      : (words ?? 'The run failed. The service did not give a reason.');
   return jobs.map((j) => (j.id === id ? { ...j, status: 'failed', failReason: reason } : j));
 }
 
@@ -895,7 +895,7 @@ interface OFState {
   /**
    * What pureOS's Builder shows of a train in this session, by the train's id: the newest run made on the page,
    * what the service said reading the train from a run (`?from=`), the train a model built that it copies
-   * (`?copy=`), and whether Price this in Proforma is open. Save moves a new train to its own address, which mounts
+   * (`?copy=`), and whether Estimate price in Proforma is open. Save moves a new train to its own address, which mounts
    * the page afresh; the page reads these back, so nothing it showed is lost. Ephemeral: the run is the service's
    * artifact, and the train is saved by Save.
    */
@@ -1158,7 +1158,7 @@ export const useStore = create<OFState>()((set, get) => ({
 
   createProject: async (asked, before) => {
     const by = reviewerName();
-    if (!by) throw new Error('A project is made in a person’s name: give yours first.');
+    if (!by) throw new Error('Enter your name before creating a project.');
     const made = await call<Project>('/api/projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1192,13 +1192,13 @@ export const useStore = create<OFState>()((set, get) => ({
       get().logActivity({
         at: stamp(),
         icon: 'alert',
-        text: `${r.kind} ${r.id} could not be read, so this page leaves it out: ${r.why}`,
+        text: `${r.kind} ${r.id} could not be loaded and is not shown:  ${r.why}`,
         href: '#/projects',
         provenance: 'user',
       });
     if (unread.length)
       get().toast({
-        text: `${unread.length} saved row${unread.length === 1 ? '' : 's'} could not be read. The activity feed lists ${unread.length === 1 ? 'it' : 'each one'}: ${unread[0].why}`,
+        text: `${unread.length} saved row${unread.length === 1 ? '' : 's'} could not be loaded. The activity feed lists ${unread.length === 1 ? 'it' : 'each one'}: ${unread[0].why}`,
         kind: 'error',
       });
     // Rows this browser saved before alpha 2.0 go to the open project, once.
@@ -1213,7 +1213,7 @@ export const useStore = create<OFState>()((set, get) => ({
       get().logActivity({
         at: stamp(),
         icon: 'upload',
-        text: 'Sending the depositions, locks, scenarios, trains and conversations saved in this browser to the open project',
+        text: 'Sending the depositions, locks, scenarios, trains and conversations saved in this browser to the current project',
         href: '#/projects',
         provenance: 'user',
       });
@@ -1354,7 +1354,7 @@ export const useStore = create<OFState>()((set, get) => ({
           get().logActivity({
             at: stamp(),
             icon: 'alert',
-            text: `The service rejected ${entry.kind} ${entry.id}, and it was dropped: ${why}`,
+            text: `The service rejected ${entry.kind} ${entry.id}, and it was not saved:  ${why}`,
             href: '#/projects',
             provenance: 'user',
           });
@@ -1663,7 +1663,7 @@ export const useStore = create<OFState>()((set, get) => ({
     get().logActivity({
       at: stamp(),
       icon: 'sparkles',
-      text: `Extracting ${named} — one structured model response over its full text`,
+      text: `Extracting values from ${named}`,
       href: '#/intake/ingest',
       provenance: 'user',
     });
@@ -1675,7 +1675,7 @@ export const useStore = create<OFState>()((set, get) => ({
         .map(([rule, n]) => `${rule} ${n}`)
         .join(', ');
       get().toast({
-        text: `${named} extracted — ${result.candidates.length} candidate${result.candidates.length === 1 ? '' : 's'} found, ${result.rejected} rejected${dropped ? ` (${dropped})` : ''}, $${result.usage.costUsd.toFixed(4)}`,
+        text: `${named}: ${result.candidates.length} candidate value${result.candidates.length === 1 ? '' : 's'} extracted, ${result.rejected} rejected${dropped ? ` (${dropped})` : ''}, $${result.usage.costUsd.toFixed(4)}`,
         kind: 'success',
         href: '#/biorepo/witness',
         hrefLabel: 'Open Witness',
@@ -1685,7 +1685,7 @@ export const useStore = create<OFState>()((set, get) => ({
         e instanceof IntakeDown ? `${e.message} ${e.remedy}` : e instanceof Error ? e.message : String(e);
       get().failJob(id, message);
       if (e instanceof IntakeDown && /not running/.test(e.message)) set({ serviceUp: false });
-      get().toast({ text: `Extract ${named} failed — ${message}`, kind: 'error' });
+      get().toast({ text: `Extraction from ${named} failed: ${message}`, kind: 'error' });
       return;
     }
     // The run, the candidates and the decisions are recomputed server-side;
@@ -1947,11 +1947,11 @@ export const useStore = create<OFState>()((set, get) => ({
         {
           name: 'Storage & export',
           status: 'pending',
-          detail: 'The cold-chain decision — ambient if the molecule tolerates it',
+          detail: 'Storage temperature: ambient if the product is stable',
           value: null,
         },
       ],
-      note: `Promoted from ${source.id}. A research runbook that finds something becomes an industrial one in a single action, and the finding travels with it rather than being retyped.`,
+      note: `Created from research runbook ${source.id}. Its findings are included.`,
       eta: null,
       outputs: [],
       productId: source.productId ?? null,
@@ -1997,7 +1997,7 @@ export const useStore = create<OFState>()((set, get) => ({
       provenance: 'user',
     });
     get().toast({
-      text: 'Promoted to an industrial runbook — the research findings came across with it',
+      text: 'Industrial runbook created with the research findings',
       kind: 'success',
       href: `#/runbooks/${id}`,
       hrefLabel: 'Open',
@@ -2018,8 +2018,8 @@ export const useStore = create<OFState>()((set, get) => ({
               status: 'running' as const,
               detail:
                 mode === 'source'
-                  ? 'Source attached. The value now has a citation and can be used in the cascade'
-                  : 'Continuing on an explicit assumption — the value is labelled, and every number downstream of it inherits the label',
+                  ? 'Source attached. Later stages can use this value'
+                  : 'Marked as an assumption. Results that use this value are also marked as assumed',
             };
           }
           // The stage that was waiting behind the block moves to the queue.
@@ -2039,16 +2039,16 @@ export const useStore = create<OFState>()((set, get) => ({
       icon: 'runbook',
       text:
         mode === 'source'
-          ? `Source attached — ${r?.title ?? runbookId} resumed`
-          : `Marked an input an explicit assumption — ${r?.title ?? runbookId} resumed, labelled`,
+          ? `Source attached. ${r?.title ?? runbookId} resumed`
+          : `Input marked as an assumption. ${r?.title ?? runbookId} resumed`,
       href: `#/runbooks/${runbookId}`,
       provenance: 'user',
     });
     get().toast({
       text:
         mode === 'source'
-          ? 'Source attached. The cascade may consume the value now.'
-          : 'Continuing on a labelled assumption. Everything downstream inherits the label.',
+          ? 'Source attached. Later stages can use this value.'
+          : 'Marked as an assumption. Results that use this value are also marked as assumed.',
       kind: mode === 'source' ? 'success' : 'warn',
     });
   },
@@ -2095,7 +2095,7 @@ export const useStore = create<OFState>()((set, get) => ({
               progressPct: 100,
               stages: stagesOf(r).map((st) =>
                 st.status === 'review'
-                  ? { ...st, status: 'done' as const, detail: `Ruled on by a person — ${verdict}` }
+                  ? { ...st, status: 'done' as const, detail: `Reviewed by a person: ${verdict}` }
                   : st,
               ),
               outputs: [...outputsOf(r), 'Boundary map', 'Reviewer decision'],
@@ -2118,13 +2118,13 @@ export const useStore = create<OFState>()((set, get) => ({
     const r = get().runbooks.find((x) => x.id === runbookId);
     if (!r) return;
     if (r.lockedAt) {
-      get().toast({ text: 'Already locked — supersede it to change anything.', kind: 'warn' });
+      get().toast({ text: 'This runbook is locked. Create a revision to change it.', kind: 'warn' });
       return;
     }
     const predictions = predictionsOf(r);
     if (predictions.length === 0) {
       get().toast({
-        text: 'Nothing to lock. Add a prediction first.',
+        text: 'Add a prediction before you lock the runbook.',
         kind: 'warn',
       });
       return;
@@ -2139,12 +2139,12 @@ export const useStore = create<OFState>()((set, get) => ({
     get().logActivity({
       at: stamp(),
       icon: 'runbook',
-      text: `Predictions frozen on ${r.title} — ${predictions.length} claim${predictions.length === 1 ? '' : 's'}`,
+      text: `Predictions locked on ${r.title}: ${predictions.length}`,
       href: `#/runbooks/${runbookId}`,
       provenance: 'user',
     });
     get().toast({
-      text: `Locked. ${predictions.length} prediction${predictions.length === 1 ? '' : 's'} frozen against hash ${lockHash.slice(0, 8)}.`,
+      text: `${predictions.length} prediction${predictions.length === 1 ? '' : 's'} locked with hash ${lockHash.slice(0, 8)}.`,
       kind: 'success',
     });
   },
@@ -2156,7 +2156,7 @@ export const useStore = create<OFState>()((set, get) => ({
       // The refusal names the way forward, in the house style: a dead end that
       // explains itself is a next step.
       get().toast({
-        text: 'These predictions were frozen before the run. Supersede the runbook to revise them.',
+        text: 'These predictions are locked. Create a revision of the runbook to change them.',
         kind: 'warn',
       });
       return false;
@@ -2191,7 +2191,7 @@ export const useStore = create<OFState>()((set, get) => ({
       title: draft.title,
       status: 'draft',
       stages: [],
-      note: 'Drafted by Postdoc from the evidence its tools returned; every value and interval was written by the service from the artifacts and records each prediction names. Read it, then lock it.',
+      note: 'Drafted by Postdoc. The service calculated each value and interval from the artifacts and records listed with the prediction. Review the runbook before you lock it.',
       eta: null,
       outputs: [],
       productId: draft.productId || null,
@@ -2203,7 +2203,7 @@ export const useStore = create<OFState>()((set, get) => ({
       lockHash: null,
     };
     set((st) => ({ runbooks: [runbook, ...st.runbooks], adoptedRunbookIds: [...st.adoptedRunbookIds, id] }));
-    get().logActivity({ at: stamp(), icon: 'runbook', text: `Runbook drafted by Postdoc adopted: ${draft.title}`, href: `#/runbooks/${id}`, provenance: 'user' });
+    get().logActivity({ at: stamp(), icon: 'runbook', text: `Runbook created from Postdoc’s draft:  ${draft.title}`, href: `#/runbooks/${id}`, provenance: 'user' });
     return id;
   },
 
@@ -2221,7 +2221,7 @@ export const useStore = create<OFState>()((set, get) => ({
       progressPct: 0,
       eta: null,
       outputs: [],
-      note: `Supersedes ${source.id}, whose predictions were frozen on ${source.lockedAt?.slice(0, 10) ?? 'an unknown date'}. The original is left exactly as it was: a locked runbook is replaced, never rewritten, so the record of what was actually predicted survives the revision.`,
+      note: `Revision of ${source.id}, whose predictions were locked on ${source.lockedAt?.slice(0, 10) ?? 'an unknown date'}. The original runbook is unchanged.`,
       lockedAt: null,
       lockHash: null,
     };
@@ -2229,12 +2229,12 @@ export const useStore = create<OFState>()((set, get) => ({
     get().logActivity({
       at: stamp(),
       icon: 'runbook',
-      text: `${source.title} superseded — predictions editable again in the revision`,
+      text: `${source.title}: revision created`,
       href: `#/runbooks/${id}`,
       provenance: 'user',
     });
     get().toast({
-      text: 'Revision opened. The locked original is untouched.',
+      text: 'Revision created. The locked original is unchanged.',
       kind: 'info',
       href: `#/runbooks/${id}`,
       hrefLabel: 'Open',
@@ -2275,7 +2275,7 @@ export const useStore = create<OFState>()((set, get) => ({
       get().logActivity({
         at: stamp(),
         icon: 'run',
-        text: `Deposition staged — readings against ${runbook?.title ?? runbookId}`,
+        text: `Deposition started for ${runbook?.title ?? runbookId}`,
         href: `#/runbooks/depositions/${depositionId}/bench`,
         provenance: 'user',
       });
@@ -2726,9 +2726,9 @@ export const useStore = create<OFState>()((set, get) => ({
     get().toast({
       text:
         outcome === 'refuted'
-          ? 'Recorded as refuted. That is the useful one — it is ground truth about the model.'
+          ? 'Recorded as refuted.'
           : outcome === 'inconclusive'
-            ? 'Recorded as inconclusive. The hit rate stays honest because of entries like this.'
+            ? 'Recorded as inconclusive.'
             : 'Recorded as confirmed.',
       kind: outcome === 'refuted' ? 'warn' : 'success',
     });
@@ -2905,7 +2905,7 @@ export const useStore = create<OFState>()((set, get) => ({
     for (const c of unread) unreadCandidates.add(c.id);
     const n = unread.length;
     const fields = [...new Set(unread.map((c) => c.field))];
-    const said = `The service sent ${n} candidate${n === 1 ? '' : 's'} on ${fields.length === 1 ? 'a field' : 'fields'} this page's ontology does not name (${fields.join(', ')}), so this page leaves ${n === 1 ? 'it' : 'them'} out of its records`;
+    const said = `The service sent ${n} candidate${n === 1 ? '' : 's'} on ${fields.length === 1 ? 'a field' : 'fields'} this page does not recognize (${fields.join(', ')}). ${n === 1 ? 'It is' : 'They are'} not shown`;
     get().logActivity({ at: stamp(), icon: 'alert', text: said, href: '#/intake', provenance: 'user' });
     get().toast({ text: `${said}.`, kind: 'warn' });
   },
@@ -2990,9 +2990,9 @@ export const useStore = create<OFState>()((set, get) => ({
       unsignedSaid = true;
       get().toast({
         text:
-          `${unsigned} review decision${unsigned === 1 ? ' was' : 's were'} made in this browser with no reviewer name, ` +
-          `and ${unsigned === 1 ? 'it is' : 'they are'} saved here, not sent yet, because the project records who decided what. ` +
-          'Make the decision again under your name to send it.',
+          `${unsigned} review decision${unsigned === 1 ? ' was' : 's were'} made in this browser without a reviewer name. ` +
+          `${unsigned === 1 ? 'It is' : 'They are'} saved here but not sent to the project. ` +
+          `Enter your name and decide again to send ${unsigned === 1 ? 'it' : 'them'}.`,
         kind: 'warn',
       });
     }
@@ -3045,7 +3045,7 @@ export const useStore = create<OFState>()((set, get) => ({
       if (e instanceof IntakeDown) {
         set({ serviceUp: false });
         get().toast({
-          text: `${e.message} Your decision on ${decision.recordId} waits in this browser and will be sent when the service responds.`,
+          text: `${e.message} Your decision on ${decision.recordId} is saved in this browser until the service responds, then it will be sent.`,
           kind: 'error',
         });
         return;
@@ -3108,7 +3108,7 @@ export const useStore = create<OFState>()((set, get) => ({
     }
     const by = actingIdOf(s);
     if (!by) {
-      get().toast({ text: 'Choose who you are with Acting as before withdrawing an entry.', kind: 'error' });
+      get().toast({ text: 'Select your name under Acting as before you withdraw an entry.', kind: 'error' });
       return false;
     }
     const w: GuildWithdrawal = { evidenceId, by, at: localToday(), reason: reason.trim() };
@@ -3182,7 +3182,7 @@ export const useStore = create<OFState>()((set, get) => ({
   checksPropose: async () => {
     const s = get();
     const by = actingIdOf(s);
-    if (!by) return { why: 'Choose who you are with Acting as: the ranking is run by an assessor or the lead.' };
+    if (!by) return { why: 'Choose an assessor or the lead in Acting as, then run the ranking again.' };
     try {
       const made = await postPropose(by);
       await get().loadChecks();
@@ -3230,7 +3230,7 @@ export const useStore = create<OFState>()((set, get) => ({
   checksRecord: async (checkId, results, notes, at) => {
     const s = get();
     const by = actingIdOf(s);
-    if (!by) return 'Choose who you are first: a check is signed by the assessor who ran it.';
+    if (!by) return 'Choose your name in Acting as first. The assessor who ran the check signs it.';
     try {
       await postRecord(checkId, { by, at, results, notes });
       await get().loadChecks();
@@ -3625,7 +3625,7 @@ export const useStore = create<OFState>()((set, get) => ({
     });
     if (serviceUp) void get().syncGuild();
     get().toast({
-      text: 'This browser’s data is cleared: every change it had not yet sent to the service is gone; the project’s rows load again from the service',
+      text: 'This browser’s data was cleared, including changes not yet sent to the service. The project’s data is loading from the service',
       kind: 'info',
     });
   },
@@ -4126,7 +4126,7 @@ interface BuilderShown {
   fromRun?: { artifactId: string; answer: TrainFromRun | null; problem: string | null } | null;
   /** The train a model built that this train copies, as the service listed it. */
   copyOf?: KeptTrain | null;
-  /** Whether Price this in Proforma is open. */
+  /** Whether Estimate price in Proforma is open. */
   pricing?: boolean;
 }
 

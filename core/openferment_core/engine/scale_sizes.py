@@ -168,10 +168,10 @@ def _column(of: _Of, out: Sizes) -> None:
             if steel:
                 feet, inches = "ft", "in"
             else:
-                steel, with_wall = _tower_weighs(*sizes, other_wall, weight), " and the stripper's wall, which BioSTEAM weighs both sections with,"
+                steel, with_wall = _tower_weighs(*sizes, other_wall, weight), " and the stripper wall, which BioSTEAM uses to weigh both sections,"
                 feet = "ft" if steel else None
-            words = (f"The file writes no unit. In feet and inches these sizes{with_wall} give back the recorded weight in pounds, with the density "
-                     f"BioSTEAM holds for {steel}.") if steel else ""
+            words = (f"The file gives no unit. In feet and inches, these sizes{with_wall} reproduce the recorded weight in pounds at BioSTEAM's "
+                     f"density for {steel}.") if steel else ""
         body = ScaleBody(key=key, label=label, length=of.length(height, feet, words), diameter=of.length(diameter, feet, words),
                          wall=of.length(wall, inches, words), stages=of.said(named("stages") if prefix else "Actual stages"),
                          trayType=of.said("tray_type", "input"), trayMaterial=of.said("tray_material", "input"),
@@ -181,11 +181,11 @@ def _column(of: _Of, out: Sizes) -> None:
         for what, held in ((height, body.length), (diameter, body.diameter), (wall, body.wall)):
             if held is None:
                 n = of.number(what)
-                out.missing.append((humanised(what), f"The file writes {n:g} with no unit, and no check made here on the record's numbers proves one."
-                                    if n is not None else f"The record states no {what.lower()} for {of.unit.id}."))
+                out.missing.append((humanised(what), f"The file gives {n:g} without a unit. The unit could not be determined from the other recorded values."
+                                    if n is not None else f"The file has no {what.lower()} for {of.unit.id}."))
     out.data.shape, out.data.orientation = "column", "vertical"
     if out.data.bodies[0].openArea:
-        out.missing.append(("Holes and downcomers", "The file gives the open share of a tray and states no hole size and no downcomer width."))
+        out.missing.append(("Holes and downcomers", "The file gives the open area of a tray as a fraction, but no hole size or downcomer width."))
 
 
 def _trays(of: _Of, body: ScaleBody, out: Sizes) -> None:
@@ -196,34 +196,34 @@ def _trays(of: _Of, body: ScaleBody, out: Sizes) -> None:
     if v is None or n is None:
         body.noSpacing = "no spacing recorded" if body.stages else None
         if body.stages:
-            out.missing.append((what, f"The record counts {body.stages.value} stages and states no tray spacing."))
+            out.missing.append((what, f"The file gives {body.stages.value} stages but no tray spacing."))
         return
     if n <= 0:
         body.noSpacing = f"spacing recorded as {said(n, v.unit)}"
-        out.missing.append((what, f"The record holds {said(n, v.unit)}. A tray spacing is the height from one tray to the next, so it is above zero, and no tray is drawn from this one."))
+        out.missing.append((what, f"The file gives {said(n, v.unit)}. Tray spacing must be above zero, so no trays are drawn."))
         return
     unit = v.unit if v.unit in LENGTH_METRES else None
     if unit is None:
         body.noSpacing = f"spacing recorded as {said(n, v.unit)}, unit unknown"
-        out.missing.append((what, f"The file writes {said(n, v.unit)}, and its unit is unknown."))
+        out.missing.append((what, f"The file gives {said(n, v.unit)}. The unit is unknown."))
         return
     metres = n * LENGTH_METRES[unit]
     held = spacings(body.length.metres, metres, number(float(body.stages.value))) if body.length and body.stages and of.package else None
     b = v.unitBasis
-    words = f"{b.words} Its source: {b.evidence}." if b is not None and b.source == "engine" else None
+    words = f"{b.words} Source: {b.evidence}." if b is not None and b.source == "engine" else None
     if held is not None:
         body.trays = held
-        clear = (f"BioSTEAM builds a tower's height from its tray spacings, {ABOVE:g} m above the top tray and {BELOW:g} m under the bottom one. "
-                 f"{held} spacings with them give the recorded height back.")
+        clear = (f"BioSTEAM calculates tower height as the tray spacings plus {ABOVE:g} m above the top tray and {BELOW:g} m below the bottom tray. "
+                 f"With {held} spacings, this reproduces the recorded height.")
         body.above = ScaleLength(metres=ABOVE, value=ABOVE, unit="m", words=clear)
         body.below = ScaleLength(metres=BELOW, value=BELOW, unit="m", words=clear)
-        words = f"{words} {held} spacings and the clear heights at the ends give the recorded height back." if words else None
+        words = f"{words} {held} spacings plus the clear height at each end reproduce the recorded height." if words else None
     body.spacing = ScaleLength(metres=metres, value=n, unit=unit, ref=v.ref, words=words)
     weir = of.value("weir_height", "input")
     share = number(weir.value) if weir is not None else None
     if weir is not None and share and of.package and not weir.unit and 0 < share < 1:
         body.weir = ScaleLength(metres=share * metres, value=share, unit="of the tray spacing", ref=weir.ref,
-                                words=f"The file writes {share:g}. BioSTEAM states a weir's height as a fraction of the tray spacing.")
+                                words=f"The file gives {share:g}. BioSTEAM states weir height as a fraction of tray spacing.")
 
 
 # ── vessels, tanks and exchangers ───────────────────────────────────────
@@ -271,32 +271,32 @@ def _vessel(of: _Of, out: Sizes) -> None:
     unit = inches = None
     words = wall_words = ""
     if of.bare(long, "Diameter") and length and diameter and volume and volume.metres3:
-        for name, spelled in (("ft", "feet"), ("m", "metres")):
+        for name, spelled in (("ft", "feet"), ("m", "meters")):
             metres3 = math.pi / 4 * diameter**2 * length * LENGTH_METRES[name] ** 3
             if off(metres3, volume.metres3) <= CLOSES:
-                unit, words = name, f"The file writes no unit. In {spelled}, the {long.lower()} and the diameter give back the recorded volume of {said(volume.value, volume.unit)}."
+                unit, words = name, f"The file gives no unit. In {spelled}, the {long.lower()} and diameter reproduce the recorded volume of {said(volume.value, volume.unit)}."
     ratio, across = of.number("length_to_diameter", "input"), of.length("Diameter")
     if unit is None and of.bare(long) and length and ratio and across and off(ratio * across.value, length) <= CLOSES:
-        unit, words = across.unit, f"The file writes no unit. It is the recorded ratio of length to diameter, {ratio:g}, times the diameter, which is in {across.unit}."
+        unit, words = across.unit, f"The file gives no unit. This value equals the recorded length-to-diameter ratio, {ratio:g}, times the diameter, which is in {across.unit}."
     if of.package and of.bare("Wall thickness") and (unit == "ft" or same_unit(getattr(of.value(long), "unit", "")) == "ft"):
         steel = _vessel_weighs(diameter, length, of.number("Wall thickness"), of.number("Weight"))
         if steel:
-            inches, wall_words = "in", (f"The file writes no unit. In inches the wall gives back the recorded weight in pounds with the density BioSTEAM holds for {steel}.")
+            inches, wall_words = "in", (f"The file gives no unit. In inches, this wall thickness reproduces the recorded weight in pounds at BioSTEAM's density for {steel}.")
     body = ScaleBody(key="shell", label="Shell", length=of.length(long, unit, words),
                      diameter=of.length("Diameter", unit, words), wall=of.length("Wall thickness", inches, wall_words))
     out.data.bodies.append(body)
     uid = of.unit.id
     unread = [humanised(n) for n in (long, "Diameter", "Wall thickness") if of.bare(n) and of.length(n, unit if n != "Wall thickness" else inches) is None]
     if unread:
-        out.missing.append(("Units", f"The file writes {', '.join(unread).lower()} for {uid} with no unit, and no check made here on the record's numbers proves one."))
+        out.missing.append(("Units", f"The file gives {', '.join(unread).lower()} for {uid} without units. The units could not be determined from the other recorded values."))
     if body.length is None and body.diameter is None and not unread:
         holds = [_held_words(held, what) for what in ("volume", "area") if (held := _results(of, what))] + (["a material"] if out.materials else [])
-        out.missing.append(("Shape", f"The record gives {uid} {', '.join(holds[:-1]) + ' and ' if holds[1:] else ''}{holds[-1]}, and states no height, length or diameter." if holds
-                            else f"The record states no size and no material for {uid}."))
+        out.missing.append(("Shape", f"For {uid}, the file gives {', '.join(holds[:-1]) + ' and ' if holds[1:] else ''}{holds[-1]}, but no height, length or diameter." if holds
+                            else f"The file has no size or material for {uid}."))
     elif body.wall is None and not unread:
-        out.missing.append(("Wall", f"The record states no wall thickness for {uid}."))
+        out.missing.append(("Wall", f"The file has no wall thickness for {uid}."))
     if body.length is not None or body.diameter is not None:
-        out.missing.append(("Internals", f"The record states nothing that stands inside {uid}."))
+        out.missing.append(("Internals", f"The file does not describe the internals of {uid}."))
 
 
 def _exchanger(of: _Of, out: Sizes) -> None:
@@ -309,10 +309,10 @@ def _exchanger(of: _Of, out: Sizes) -> None:
     out.data.bodies.append(ScaleBody(key="tubes", label="Tubes", length=tubes))
     has = " and ".join(w for w, held in (("a heat transfer area", out.data.area), ("a tube length", tubes)) if held)
     out.missing.append(("Shell and tubes", (
-        f"The record gives {uid} {has}, and states no shell diameter, tube diameter, wall or count of tubes." if has
-        else f"The record states no heat transfer area, tube length or shell size for {uid}.")))
+        f"For {uid}, the file gives {has}, but no shell diameter, tube diameter, wall thickness or tube count." if has
+        else f"The file has no heat transfer area, tube length or shell size for {uid}.")))
     if of.bare("Total tube length"):
-        out.missing.append(("Tube length", f"The file writes {of.number('Total tube length'):g} with no unit, and no check made here on the record's numbers proves one."))
+        out.missing.append(("Tube length", f"The file gives {of.number('Total tube length'):g} without a unit. The unit could not be determined from the other recorded values."))
 
 
 # ── materials and streams ───────────────────────────────────────────────
@@ -352,7 +352,7 @@ def _cut(of: _Of, stream: str) -> tuple[str, str] | None:
     for name, end, words in (("y_top", "top", "distillate"), ("x_bot", "bottom", "bottoms product")):
         asked = of.number(name, "input")
         if asked and off(light / (light + heavy), asked) <= SAME_CUT:
-            return end, f"The {words}: its share of {keys[0]} to {keys[1]} is the one the column was asked for."
+            return end, f"The {words}. Its {keys[0]} fraction, counting only {keys[0]} and {keys[1]}, matches the value set for the column."
     return None
 
 
@@ -361,7 +361,7 @@ def feed_place(of: _Of) -> tuple[float, str] | None:
     at, of_all = of.number("Theoretical feed stage"), of.number("Theoretical stages")
     if not of.package or not at or not of_all or not 0 < at <= of_all:
         return None
-    words = f"The record puts the feed on theoretical stage {at:g} of {of_all:g}, counted from the top"
+    words = f"The file puts the feed on theoretical stage {at:g} of {of_all:g}, counted from the top"
     if of.value("Rectifier height") is not None:
         return 1.0, f"{words}, where the column is divided."
     return (at - 0.5) / of_all, f"{words}."

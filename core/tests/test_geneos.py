@@ -377,7 +377,7 @@ def test_yield_ceiling_takes_ids_and_words_and_returns_one_evidence(store, monke
     r = tools.run("yield_ceiling", {"modelId": "toy", "product": "ethanol", "substrate": "glucose"})
     assert r.error is None and len(r.evidence) == 1 and r.evidence[0].figure == "ceiling"
     assert r.summary["evidenceId"] == r.evidence[0].id and r.summary["model"] == {"id": "toy"}
-    assert r.summary["what"].startswith("most ethanol from glucose") and r.summary["molPerMol"] == pytest.approx(2.0)
+    assert r.summary["what"].startswith("maximum ethanol yield from glucose") and r.summary["molPerMol"] == pytest.approx(2.0)
     assert r.summary["provenance"] == "assumed", "a stand-in network's value is modeled"
     product = next(i for i in r.evidence[0].basis.inputs if i.name == "product")
     assert product.value == "ethanol" and product.source.note.startswith("secreted through EX_etoh_e; ethanol C2H6O")

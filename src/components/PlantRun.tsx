@@ -26,11 +26,11 @@ export function RunProgress({ after }: { after: string }) {
         </p>
         <p className="mt-0.5 text-ink-soft">
           {silent
-            ? 'The service stopped answering. If openFerment was closed, start it again: this page then asks for the same run.'
+            ? 'The service stopped responding. If openFerment was closed, start it again. This page will then reconnect to the same run.'
             : seconds > LONG_S
-              ? 'This is longer than a run usually takes. The page is still connected to it and goes on waiting.'
-              : 'A first run takes a minute or so: the simulator loads, then it solves the whole plant.'}{' '}
-          {after} You can leave or reload this page, and it is still one run.
+              ? 'This run is taking longer than usual. The page is still connected and waiting.'
+              : 'A first run takes about a minute while the simulator loads and solves the whole plant.'}{' '}
+          {after} You can leave or reload this page without starting another run.
         </p>
       </div>
     </div>
@@ -50,14 +50,14 @@ export function RunTrouble({ problem }: { problem: RunProblem }) {
         </p>
         {rest.length > 0 && (
           <details className="mt-1">
-            <summary className="cursor-pointer text-ink-soft hover:text-ink">What the engine printed</summary>
+            <summary className="cursor-pointer text-ink-soft hover:text-ink">Engine output</summary>
             <pre className="mt-1 max-h-[160px] overflow-auto whitespace-pre-wrap font-num text-[12px]">{rest.join('\n').trim()}</pre>
           </details>
         )}
         <p className="mt-1">
           {problem.kind === 'refused'
-            ? 'The same ask gets the same answer, so choose another plant or configuration.'
-            : 'Run it again. If it stops a second time, close openFerment and start it again: that starts the simulator afresh.'}
+            ? 'The engine would reject the same request again. Choose another plant or configuration.'
+            : 'Run it again. If it stops again, close and restart openFerment to restart the simulator.'}
         </p>
       </div>
     </div>

@@ -382,7 +382,7 @@ def test_the_routes_list_carry_out_and_dismiss(pool, store, client):  # noqa: F8
     listed = client.get("/api/proposals?state=proposed").json()
     assert [p["action"] for p in listed] == ["lock", "note"]
     bad = client.post(f"/api/proposals/{listed[0]['id']}/carry-out", json={"person": "you", "reason": ""})
-    assert bad.status_code == 422 and "named person" in bad.json()["detail"]
+    assert bad.status_code == 422 and "enter your name" in bad.json()["detail"]
     ok = client.post(f"/api/proposals/{listed[0]['id']}/carry-out", json={"person": "Ada Lovelace", "reason": ""})
     assert ok.status_code == 200 and ok.json()["state"] == "done" and ok.json()["carriedOutBy"] == "Ada Lovelace"
     gone = client.post(f"/api/proposals/{listed[1]['id']}/dismiss", json={"person": "Ada Lovelace", "reason": "later"})

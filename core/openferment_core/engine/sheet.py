@@ -45,9 +45,9 @@ BOUNDARY = sff.BOUNDARY
 SITE = "site"
 KEPT = 24
 # How a sheet writes heat, for a reader who meets the numbers only.
-SIGNS = ("A heat utility is written as the heat its agent gives the unit: positive when the unit takes heat, negative when it gives "
-         "heat up. What heat integration saves is written with that sign turned round, and a file from another simulator may write amounts "
-         "with no sign: the label says which way the heat goes. A heat duty is positive when heat is added to the process.")
+SIGNS = ("Heat duties are positive when heat is added to the process and negative when it is removed. Utility values are positive when the "
+         "utility heats the unit and negative when it cools the unit. Savings from heat integration use the opposite sign. Files from other "
+         "simulators may give values without a sign. In that case, the label gives the direction.")
 # The two spellings files use for one unit, brought to one for arithmetic only; a value keeps the file's own spelling.
 _SAME_UNIT = {"kg/h": "kg/hr", "kJ/h": "kJ/hr", "kmol/h": "kmol/hr", "m3/h": "m3/hr", "m^3/hr": "m3/hr",
               "$/kg": "USD/kg", "$/kWh": "USD/kWh", "ft2": "ft^2", "kW/m2/K": "kW/m^2/K"}
@@ -62,19 +62,19 @@ FIELDS = {"massFlow": ("total_mass_flow", "mass_flow", "Mass flow"),
           "enthalpyFlow": ("enthalpy_flow", "enthalpy_flow", "Enthalpy flow")}
 # What BioSTEAM's design attributes are called in words.
 _INPUT_LABELS = {"T": "Temperature", "P": "Pressure", "V": "Volume", "tau": "Residence time", "U": "Overall heat transfer coefficient",
-                 "dT": "Least temperature approach", "dP": "Pressure change", "dP0": "Pressure drop, first stream",
-                 "dP1": "Pressure drop, second stream", "dP_design": "Design pressure rise", "k": "Reflux over the least reflux",
-                 "Rmin": "Least reflux allowed", "LHK": "Light and heavy keys", "y_top": "Light key in the distillate",
-                 "x_bot": "Light key in the bottoms", "V_wf": "Working share of the volume",
+                 "dT": "Minimum temperature approach", "dP": "Pressure change", "dP0": "Pressure drop, first stream",
+                 "dP1": "Pressure drop, second stream", "dP_design": "Design pressure rise", "k": "Reflux ratio to minimum reflux",
+                 "Rmin": "Minimum reflux allowed", "LHK": "Light and heavy keys", "y_top": "Light key in the distillate",
+                 "x_bot": "Light key in the bottoms", "V_wf": "Working volume fraction",
                  "kW_per_m3": "Agitation power per volume", "N_shells": "Shells", "N": "Number of vessels", "tau_0": "Cleaning and unloading time"}
 _RUN_LABELS = {
-    "price.solvedPrice": "Solved selling price", "price.packagePrice": "Product price in the package",
-    "price.IRR": "Internal rate of return", "price.sales": "Sales in a year", "price.material_cost": "Material cost in a year",
-    "price.utility_cost": "Utility cost in a year", "price.installed_equipment_cost": "Installed equipment cost",
+    "price.solvedPrice": "Calculated minimum selling price", "price.packagePrice": "Product price set in the package",
+    "price.IRR": "Internal rate of return", "price.sales": "Annual sales", "price.material_cost": "Annual material cost",
+    "price.utility_cost": "Annual utility cost", "price.installed_equipment_cost": "Installed equipment cost",
     "price.TCI": "Total capital investment", "price.FCI": "Fixed capital investment",
-    "price.FOC": "Fixed operating cost in a year", "price.VOC": "Variable operating cost in a year",
+    "price.FOC": "Annual fixed operating cost", "price.VOC": "Annual variable operating cost",
     "price.NPV": "Net present value at the package's price", "price.feedstockKgPerH": "Feedstock flow",
-    "outputs.mespUsdPerKg": "Least selling price, per kg", "outputs.mespUsdPerGal": "Least selling price, per gallon",
+    "outputs.mespUsdPerKg": "Minimum selling price, per kg", "outputs.mespUsdPerGal": "Minimum selling price, per gallon",
     "outputs.ethanolKgPerH": "Ethanol product flow", "outputs.dryFeedKgPerH": "Dry feedstock flow",
     "outputs.ethanolKgPerKgDryFeed": "Ethanol yield on dry feedstock",
     "outputs.ethanolDensityKgPerGal": "Ethanol density in the package",
@@ -404,17 +404,17 @@ def _areas(units: dict[str, Unit], streams: dict[str, Stream], docs: dict[str, S
                 count[docs[u].type] = count.get(docs[u].type, 0) + 1
             leading = [k for k, _ in sorted(count.items(), key=lambda kv: -kv[1])][:2]
         if a == SITE:
-            words = ("These units carry no area number in their tags, and their connections lead to more than one area "
-                     "or to none. The file names no areas.")
+            words = ("These units have no area number in their tags, and their connections do not identify a single area. "
+                     "The file has no area names.")
             out.append(SheetArea(id=a, label="Site and shared", basis="none", basisWords=words, unitIds=ids, leading=leading))
             continue
         by_connection = [u for u in ids if u not in tagged]
         n = len(ids) - len(by_connection)
-        words = f"The {'tag' if n == 1 else 'tags'} of {n} unit{'s' if n != 1 else ''} here carr{'ies' if n == 1 else 'y'} this number. The file names no areas."
+        words = f"{n} unit{'s have tags' if n != 1 else ' has a tag'} with this number. The file has no area names."
         if by_connection:
-            words += (f" {', '.join(by_connection)} {'carries' if len(by_connection) == 1 else 'carry'} no number and "
-                      f"{'stands' if len(by_connection) == 1 else 'stand'} here because every unit connected to "
-                      f"{'it' if len(by_connection) == 1 else 'them'} does.")
+            words += (f" {', '.join(by_connection)} {'has' if len(by_connection) == 1 else 'have'} no area number and "
+                      f"{'is' if len(by_connection) == 1 else 'are'} listed here because every unit connected to "
+                      f"{'it' if len(by_connection) == 1 else 'them'} is in this area.")
         out.append(SheetArea(id=a, label=f"Area {a}", basis="tags", basisWords=words, unitIds=ids, leading=leading))
     return out
 
@@ -521,13 +521,13 @@ def _main_route(read: Read) -> SheetRoute | None:
     keys.append(feed)
     said = [read.streams[feed].id or feed, read.streams[product].id or product]
     return SheetRoute(unitIds=unit_ids[::-1], streamKeys=keys[::-1],
-                      words=(f"From {said[0]} to {said[1]}, following back from the product the widest mass flow arriving "
-                             "at each unit, over streams that close no recycle."))
+                      words=(f"From {said[0]} to {said[1]}. Follows the largest mass flow back from the product, "
+                             "excluding recycle streams."))
 
 
 def _vapour_share(cls: str) -> str | None:
     """What `V` is on a unit that boils or condenses, by its class: a share. On a vessel BioSTEAM's `V` is a volume."""
-    return "Vapour share at the outlet" if cls.startswith("HX") else "Vapour share" if re.search("Evaporator|Condenser|Flash", cls) else None
+    return "Vapor fraction at the outlet" if cls.startswith("HX") else "Vapor fraction" if re.search("Evaporator|Condenser|Flash", cls) else None
 
 
 def _counted(read: Read, u: Unit, key: str, value: Any, stated: str, param: ParameterSpec | None, *, bare: str) -> tuple[str, UnitBasis | None]:
@@ -535,7 +535,7 @@ def _counted(read: Read, u: Unit, key: str, value: Any, stated: str, param: Para
     (workers/design_inputs.py) for a file BioSTEAM wrote, `bare` saying first what the file has, else what the run's
     list of parameters gives. A file another simulator wrote claims no unit it leaves out."""
     if stated:
-        return stated, UnitBasis(source="file", words="The file writes this unit beside the value.")
+        return stated, UnitBasis(source="file", words="The unit is given in the file.")
     known = design_inputs.held(key, u.cls) if read.biosteam and number(value) is not None else None
     if known is not None:
         basis = library.unit_basis(known)
@@ -559,8 +559,8 @@ def _cost_unit(read_doc: dict[str, Any]) -> tuple[str, str | None]:
         return said, None
     for s in _list(read_doc.get("streams")):
         if isinstance(s, dict) and _stated(s.get("price"))[1].startswith("$"):
-            return "$", "The file prices its streams in $ and states no currency for its costs."
-    return "", "The file states no currency for its costs."
+            return "$", "Stream prices in the file use $. The file gives no currency for costs."
+    return "", "The file gives no currency for costs."
 
 
 def _param_input(key: str) -> tuple[str, str] | None:
@@ -590,18 +590,18 @@ def _heat_utility(read: Read, u: Unit, agent: str, n: float, unit: str, made: bo
     supplied = made if amount else hot is not None and n != 0 and (n < 0) == hot
     if u.network and supplied:
         u.saves.add(agent)
-        label, note = f"{name} saved by heat integration", ("Exchangers here pass heat between the plant's own streams, so its units need this much less. "
-                                                             "The file writes it as a duty with the sign turned round.")
+        label, note = f"{name} saved by heat integration", ("Heat exchange between process streams reduces the utility needed by this amount. "
+                                                             "The file gives this saving with the opposite sign.")
     else:
         if supplied:
             u.supplies.add(agent)
         label = f"{name} supplied to the site" if supplied else f"{name} used"
-        note = (f"Written as an amount the unit {'gives out' if made else 'uses'}." if amount else
-                "Written as heat the agent gives to the unit: positive when the unit takes heat, negative when it gives heat up.")
+        note = (f"Amount the unit {'gives out' if made else 'uses'}." if amount else
+                "Heat from the utility to the unit. Positive values heat the unit and negative values cool it.")
     if (k := kj_per_hr(unit)) is None:
-        why = f"{f'It is written in {unit}, which is not converted to kJ/hr here' if unit else 'The file states no unit for it'}, so no loop and no balance adds it up."
+        why = f"{f'It is written in {unit}, which is not converted to kJ/hr here' if unit else 'The file states no unit for it'}, so it is not included in loop totals or balances."
     elif amount and hot is None:
-        why = "The file does not say whether it heats or cools, so no loop and no balance adds it up."
+        why = "The file does not say whether it heats or cools, so it is not included in loop totals or balances."
     if why is None and agent not in u.unread:
         u.heat[agent] = u.heat.get(agent, 0.0) + (-n if amount and hot == made else n) * k  # type: ignore[operator]
         return label, note
@@ -644,7 +644,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
     def value(ref: str, label: str, v: Any, unit: str, group: str, note: str | None = None,
               settable: str | None = None, **more: Any) -> SheetValue:
         if isinstance(v, float) and not math.isfinite(v):
-            v, note = None, f"The file writes {v}."
+            v, note = None, f"The file value is {v}."
         out = SheetValue(ref=ref, label=label, value=v, unit=unit, group=group, note=note, settable=settable, **more)  # type: ignore[arg-type]
         values[ref] = out
         return out
@@ -701,14 +701,14 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
         props = _dict(s.get("stream_properties"))
         q: dict[str, tuple[float, str]] = {}
         listed: list[SheetValue] = []
-        said_id = sid or "a stream with no name"
+        said_id = sid or "unnamed stream"
         for name, (raw_key, quantity, label) in FIELDS.items():
             v, unit = _stated(props.get(raw_key), sff._global_unit(doc, quantity) or "")
             if number(v) is None:
                 continue
             q[name] = (number(v), unit)  # type: ignore[assignment]
             param = f"stream.{sid}.F_mass" if name == "massFlow" else ""
-            note = ("Sensible and latent heat above 298.15 K, as BioSTEAM writes it; heats of formation are left out."
+            note = ("Sensible and latent heat above 298.15 K, from BioSTEAM. Heats of formation are not included."
                     if name == "enthalpyFlow" and read.biosteam else None)
             listed.append(value(f"stream:{key}:{name}", label, number(v), unit, "stream", note,
                                 param if param and read.settable(param) else None))
@@ -720,7 +720,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             q["price"] = (number(price), unit)  # type: ignore[assignment]
             param = f"stream.{sid}.price"
             listed.append(value(f"stream:{key}:price", "Price", number(price), unit, "stream",
-                                None if number(price) else "The file writes 0, which is also how it writes a stream no price was set for.",
+                                None if number(price) else "The file gives 0. This can also mean that no price was set.",
                                 param if read.settable(param) else None))
         phases, composition, basis, by_phase = _composition(props, {k: v[0] for k, v in q.items()})
         read.streams[key] = Stream(key=key, id=sid, source=src, sink=sink, q=q, phases=phases, composition=composition,
@@ -752,7 +752,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             v, unit = _stated(held)
             note = None
             param = mine.get(k)
-            unit, rests = _counted(read, u, k, v, unit, read.params[param][0] if param else None, bare="The file writes a bare number.")
+            unit, rests = _counted(read, u, k, v, unit, read.params[param][0] if param else None, bare="The file gives a number without a unit.")
             if rests is not None and rests.source != "file":
                 note = rests.words
             label = (_vapour_share(u.cls) if k == "V" else None) or _input_label(k) or humanised(k)
@@ -762,7 +762,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             elif isinstance(v, dict):
                 v = json.dumps(v, ensure_ascii=False)
             if v is None:
-                note = "The file states no value: this specification was left open."
+                note = "No value was specified in the file."
             matched = bool(param) and read.settable(param) and number(v) is not None and _near(number(v), number(read.params[param][1].value))  # type: ignore[index,arg-type]
             listed.append(value(f"{ref}:input.{k}", label, number(v) if number(v) is not None else v, unit, "input", note,
                                 param if matched else None, unitBasis=rests, impossible=impossible))
@@ -772,7 +772,7 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             spec, held_value = read.params[param]
             label = re.sub(rf"^{re.escape(uid)}\s*:?\s*", "", spec.label)
             label = (_vapour_share(u.cls) if k == "V" else None) or _input_label(k) or label[:1].upper() + label[1:]
-            note = "Read back from the plant by the run; the SFF file does not state it."
+            note = "Reported by the run. It is not in the SFF file."
             unit, rests = _counted(read, u, k, held_value.value, "", spec, bare=note)
             listed.append(value(f"{ref}:input.{k}", label, held_value.value, unit, "input", rests.words if rests is not None else note,
                                 param if read.settable(param) else None, unitBasis=rests,
@@ -782,9 +782,9 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
             v, unit = _stated(held, str(design_units.get(k) or ""))
             note = None
             if number(v) is not None and not unit:
-                note = "The file states no unit for this."
+                note = "The file states no unit."
             if k == "Fouling correction factor":
-                note = "BioSTEAM writes the correction to the log-mean temperature difference under this name."
+                note = "BioSTEAM uses this name for the log-mean temperature difference correction factor."
             v = v if number(v) is not None or isinstance(v, (str, bool)) or v is None else json.dumps(v, ensure_ascii=False)
             listed.append(value(f"{ref}:result.{k}", humanised(k), number(v) if number(v) is not None else v, unit, "result", note))
         used, made = _dict(raw.get("utility_consumption_results")), _dict(raw.get("utility_production_results"))
@@ -912,11 +912,11 @@ def _build(record: SFFFlowsheet, doc: dict[str, Any], run: EngineRun | None, art
     not_runnable = None
     if not runnable:
         if record.origin != "run":
-            not_runnable = "This file is a record of a plant. No engine here holds its model, so its values cannot be varied and run again."
+            not_runnable = "This plant can't be run here because no model is available for this file."
         elif run is None:
-            not_runnable = "The run that wrote this file is not among the project's runs, so nothing here can be varied from it."
+            not_runnable = "This plant can't be run again because its original run is not in this project."
         else:
-            not_runnable = f"This file was written by a run of {run.plant} through {run.tool}, whose parameters are set on that run's own page."
+            not_runnable = f"This file was written by a run of {run.plant} through {run.tool}. Set its parameters on that run's page."
     read.sheet = FlowsheetSheet(
         recordId=record.id, title=record.title, origin=record.origin, source=record.source, runId=run.id if run else None,
         plant=run.plant if run else None, configuration=run.configuration if run else None,
@@ -938,10 +938,10 @@ def _shared_id(u: Unit) -> str | None:
     if not u.twins:
         return None
     name, n = u.raw["id"], len(u.twins) + 1
-    said_so = f"The file gives the id {name} to {n} units, and its streams say {name} alone."
+    said_so = f"The file gives the id {name} to {n} units, and its streams do not identify which one they connect to."
     if u.id != name:
-        return f"{said_so} They are drawn on the first, so what flows through this one is unknown here."
-    return f"{said_so} They are all drawn on this one, and some may belong to {' or '.join(u.twins)}."
+        return f"{said_so} All streams are shown on the first unit, so the flows for this one are unknown."
+    return f"{said_so} All streams are shown on this unit, but some may belong to {' or '.join(u.twins)}."
 
 
 def _near(a: float | None, b: float | None, rel: float = 1e-8) -> bool:
@@ -1026,19 +1026,19 @@ def find(held: Read, ref: str) -> Resolved:
     if kind == "unit":
         got = _split(rest, held.units)
         if got is None:
-            raise RefRefused(f"the sheet has no unit {rest.partition(':')[0]!r}")
+            raise RefRefused(f"the flowsheet has no unit {rest.partition(':')[0]!r}")
         unit, more = got
         target = f"unit:{unit}"
         if ref == target:
             return Resolved(ref, unit, target=target)
         v = held.values.get(ref)
         if v is None:
-            raise RefRefused(f"the record states no {more or 'value with an empty name'} for {unit}")
+            raise RefRefused(f"the flowsheet has no {more or 'value with an empty name'} for {unit}")
         return Resolved(ref, f"{unit}: {v.label}", v.value, v.unit, target)
     if kind == "stream":
         got = _split(rest, held.streams)
         if got is None:
-            raise RefRefused(f"the sheet has no stream {rest.partition(':')[0]!r}")
+            raise RefRefused(f"the flowsheet has no stream {rest.partition(':')[0]!r}")
         key, more = got
         target, said = f"stream:{key}", held.streams[key].id or key
         if ref == target:
@@ -1047,13 +1047,13 @@ def find(held: Read, ref: str) -> Resolved:
             name = more[len("component."):]
             flow = held.streams[key].component(name)
             if flow is None and held.streams[key].by_phase and name in held.streams[key].holds:
-                raise RefRefused(f"the record states the share of {name} in each phase of {said} and no phase's flow, so how much of it {said} carries is open")
+                raise RefRefused(f"the flowsheet gives the share of {name} in each phase of {said} but no phase flows, so the amount that {said} carries is unknown")
             if flow is None:
-                raise RefRefused(f"the record states no share of {name} in {said}")
+                raise RefRefused(f"the flowsheet has no share of {name} in {said}")
             return Resolved(ref, f"{said}: {name} flow", flow[0], flow[1], target)
         v = held.values.get(ref)
         if v is None:
-            raise RefRefused(f"the record states no {more or 'value with an empty name'} for {said}")
+            raise RefRefused(f"the flowsheet has no {more or 'value with an empty name'} for {said}")
         return Resolved(ref, f"{said}: {v.label}", v.value, v.unit, target)
     if kind == "run":
         v = held.values.get(ref)
@@ -1069,25 +1069,25 @@ def find(held: Read, ref: str) -> Resolved:
     if kind == "area":
         found = next((a for a in held.sheet.areas if a.id == rest), None)
         if found is None:
-            raise RefRefused(f"the sheet has no area {rest!r}")
+            raise RefRefused(f"the flowsheet has no area {rest!r}")
         return Resolved(ref, found.label, target=ref)
     if kind == "loop":
         return _find_loop(held, ref, rest)
-    raise RefRefused(f"{ref!r} is no ref: one starts with unit:, stream:, loop:, run: or area:")
+    raise RefRefused(f"{ref!r} is not a valid reference. It must start with unit:, stream:, loop:, run: or area:")
 
 
 def _find_loop(held: Read, ref: str, rest: str) -> Resolved:
     """A loop, or one of its values. The flow through one unit is on that unit."""
     got = _split(rest, held.loops)
     if got is None:
-        raise RefRefused(f"the sheet has no heating or cooling loop {rest.partition(':')[0]!r}")
+        raise RefRefused(f"the flowsheet has no heating or cooling loop {rest.partition(':')[0]!r}")
     agent, more = got
     label, target = held.loops[agent].shown.label, f"loop:{agent}"
     if ref == target:
         return Resolved(ref, label, target=target)
     v = held.values.get(ref)
     if v is None:
-        raise RefRefused(f"the record gives no {more or 'value with an empty name'} for the {label[:1].lower() + label[1:]}")
+        raise RefRefused(f"the flowsheet has no {more or 'value with an empty name'} for the {label[:1].lower() + label[1:]}")
     return Resolved(ref, f"{label}: {v.label}", v.value, v.unit, f"unit:{more[len('flow.'):]}" if more.startswith("flow.") else target)
 
 

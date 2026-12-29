@@ -81,7 +81,7 @@ export function JobsPanel({ onClose }: { onClose: () => void }) {
         {jobs.length === 0 && !activeRun && (
           <EmptyState
             title="No jobs running"
-            body="Ingests, extraction runs, and simulations appear here with stage-level progress."
+            body="Document imports, extraction runs and simulations appear here with their progress."
           />
         )}
 

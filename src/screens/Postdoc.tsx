@@ -44,8 +44,8 @@ import { stamp } from '@/lib/proforma';
 const FOLLOW_MS = 2000;
 
 const TURN_NOTE: Record<Exclude<LiveTurn['status'], 'running' | 'answered' | 'failed'>, string> = {
-  stopped: 'Stopped before an answer came back. The steps so far are saved.',
-  interrupted: 'Cut short before an answer came back: the service stopped while answering it, or the page closed before asking it. Ask it again.',
+  stopped: 'Stopped before the answer was complete. The steps so far are saved.',
+  interrupted: 'Interrupted before the answer was complete. The service stopped or the page closed. Ask again.',
 };
 
 function LiveTurnView({
@@ -83,7 +83,7 @@ function LiveTurnView({
                 </span>
               </>
             ) : (
-              'What Postdoc did'
+              'Steps'
             )}
           </div>
           {latest || running ? (
@@ -101,7 +101,7 @@ function LiveTurnView({
 
       {turn.status === 'failed' && turn.error && <PostdocDownNotice message={turn.error.message} remedy={turn.error.remedy} />}
       {(turn.status === 'stopped' || turn.status === 'interrupted') && (
-        <Callout kind="info" title={turn.status === 'stopped' ? 'Stopped' : 'No answer arrived'}>
+        <Callout kind="info" title={turn.status === 'stopped' ? 'Stopped' : 'No answer received'}>
           <p className="text-ink">{TURN_NOTE[turn.status]}</p>
           <button className="btn btn-sm mt-2" onClick={() => onAskAgain(turn)}>
             <RefreshCw size={12} /> Ask again
@@ -110,7 +110,7 @@ function LiveTurnView({
       )}
       {turn.status === 'running' && !running && (
         // A running turn with no stream behind it: the page reloaded mid-answer.
-        <Callout kind="info" title="No answer arrived">
+        <Callout kind="info" title="No answer received">
           <p className="text-ink">{TURN_NOTE.interrupted}</p>
           <button className="btn btn-sm mt-2" onClick={() => onAskAgain(turn)}>
             <RefreshCw size={12} /> Ask again
@@ -139,7 +139,7 @@ function LivePanel({
           down, and a different fix — restarting it would not help. */}
       {health && health.ok && !health.hasKey && (
         <div data-testid="postdoc-no-key">
-        <Callout kind="warn" title="Postdoc is running without an API key">
+        <Callout kind="warn" title="Postdoc has no API key">
           {/* check:secrets keeps src/ from naming the key's variable: src/ is
               the browser bundle. The template's own line for the key names it,
               so the instruction points at that line. On the live host core/.env
@@ -147,12 +147,12 @@ function LivePanel({
               on its line there; a machine with no core/.env copies the template, and
               the live host's copy leaves out the template's database line. */}
           <p className="text-ink">
-            Write the key on its line in <span className="font-num">core/.env</span>, the line{' '}
-            <span className="font-num">core/.env.example</span> holds for it (when{' '}
-            <span className="font-num">core/.env</span> is absent, copy the example, leaving out its
-            database line on the live host), and restart the service. That
-            file is gitignored, and the key never reaches the browser, which is why the service
-            holds it.
+            To enable Postdoc, the person who runs the service must add an API key to{' '}
+            <span className="font-num">core/.env</span>, on the line shown in{' '}
+            <span className="font-num">core/.env.example</span>, then restart the service. If{' '}
+            <span className="font-num">core/.env</span> does not exist, copy the example file. On the live host, leave
+            out the example&rsquo;s database line. Git ignores <span className="font-num">core/.env</span>, and the
+            key is not sent to the browser.
           </p>
         </Callout>
         </div>
@@ -167,8 +167,8 @@ function LivePanel({
       {turns.length === 0 && (
         <div className="pt-6">
           <EmptyState
-            title="Ask the corpus a question"
-            body="Postdoc searches the records and the papers' own text with its tools, then writes claims that carry no numbers of their own: every value is rendered from the record it cites, and every quoted sentence was checked word for word against its paper. A question the corpus cannot support gets an explicit decline. Ask a follow-up and it reads this conversation first."
+            title="New conversation"
+            body="Ask about this project's documents or results."
             icon={<Sparkles size={28} />}
           />
         </div>
@@ -343,8 +343,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
           <div className="flex-1 overflow-y-auto space-y-1" data-testid="live-conversations">
             {liveConversations.length === 0 && (
               <p className="text-caption text-ink-soft px-2.5 py-2" data-testid="live-conversations-none">
-                No conversation yet: a person asks the first question. The service keeps each conversation with the
-                project, so it is listed here after a reload and on every page that opens the project.
+                No conversations yet. Conversations are saved with the project.
               </p>
             )}
             {liveConversations.map((c) => (
@@ -394,11 +393,10 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
         <div className="pt-3 mt-2 border-t border-line">
           {down && (
             <div className="mb-2" data-testid="postdoc-down">
-              <Callout kind="warn" title="Postdoc needs the service">
+              <Callout kind="warn" title="The service is not responding">
                 <p className="text-ink">
                   Start it with <code className="font-num text-caption bg-surface-1 rounded px-1">pnpm prototype:up</code>{' '}
-                  from the repository root, then send the question again. The conversations are kept with the project,
-                  and a question typed meanwhile stays in the box.
+                  from the repository root, then send your question again. Your question stays in the box.
                 </p>
                 <button className="btn btn-sm mt-2" onClick={() => void probeHealth()}>
                   <RefreshCw size={12} /> Check again
@@ -414,8 +412,8 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
                 rows={2}
                 placeholder={
                   conversation && conversation.turns.length > 0
-                    ? 'Ask a follow-up — Postdoc reads this conversation first'
-                    : 'Ask a question about the corpus'
+                    ? 'Ask a follow-up question'
+                    : 'Ask a question'
                 }
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -446,10 +444,10 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
             <div className="flex-1" />
             {health?.ok && health.hasKey && (
               <span className="text-caption text-ink-soft">
-                The Postdoc service answers on <span className="font-num">{health.model}</span>
+                Model: <span className="font-num">{health.model}</span>
                 {health.fallbackModel && health.fallbackModel !== health.model && (
                   <>
-                    , falling back to <span className="font-num">{health.fallbackModel}</span>
+                    , or if unavailable <span className="font-num">{health.fallbackModel}</span>
                   </>
                 )}
               </span>

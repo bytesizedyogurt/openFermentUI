@@ -101,7 +101,7 @@ export function attachedNow(s: SheetState, held: Held | null, asking: Pick<Askin
   return { on: kept.slice(0, MOST), off: all.filter((x) => asking.off.includes(x.ref)), over: kept.slice(MOST) };
 }
 export const limitWords = (over: Attached[]) =>
-  `A question takes up to ${MOST_IN_WORDS} things, so ${over.length > 3 ? `${over.length} of these are` : `${over.map((x) => x.words).join(' and ')} ${over.length > 1 ? 'are' : 'is'}`} left out. Take one off to make room.`;
+  `A question can include up to ${MOST_IN_WORDS} items, so ${over.length > 3 ? `${over.length} of these are` : `${over.map((x) => x.words).join(' and ')} ${over.length > 1 ? 'are' : 'is'}`} not included. Remove one to make room.`;
 
 /** What is sent: refs only, of the record they are in. */
 export function contextOf(s: SheetState, held: Held | null, on: Attached[]): AskContext | null {
@@ -156,7 +156,7 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
       r?.relation === 'parallel' && `Which branch carries more, ${a} or ${b}?`,
       r?.loop && `What does the ${r.loop.label.toLowerCase()} do to each of them?`,
       !!r?.shared.length && 'What do both depend on?',
-      r?.relation === 'none' && 'What would have to be recorded to connect them?',
+      r?.relation === 'none' && 'What data would connect them?',
       r?.relation === 'recycle' && 'What does the recycle return between them?',
       r?.relation === 'series' && `What of ${a} reaches ${b}?`,
     ].filter((q): q is string => !!q).slice(0, 3);
@@ -170,14 +170,14 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
     const duty = k?.kind === 'unit' && !k.rest ? sheet.units.find((u) => u.id === k.id)?.duty : null;
     const [its, one] = [owned(sheet, result.ref), other.role === 'view' && !v ? inWords(other) : owned(sheet, other.ref)];
     if (v?.settable) return ['Was this input used?', `What would a change to ${one} do to ${its}?`];
-    if (duty?.value) return [`Was ${of(other.words)} duty used to work out ${result.ref.endsWith(':derived.duty') ? of(named(sheet, targetOf(result.ref)!)) : its}?`, `What ties ${other.words} to ${its}?`];
-    return [`Did ${one} affect ${its} in this ${sheet.runId ? 'run' : 'file'}?`, `What ties ${one} to ${its}?`];
+    if (duty?.value) return [`Was ${of(other.words)} duty used to calculate ${result.ref.endsWith(':derived.duty') ? of(named(sheet, targetOf(result.ref)!)) : its}?`, `How is ${other.words} related to ${its}?`];
+    return [`Did ${one} affect ${its} in this ${sheet.runId ? 'run' : 'file'}?`, `How is ${one} related to ${its}?`];
   }
   const one = other ?? result;
   if (!one) return ['Which steps matter most to the price?', 'Which inputs here have the weakest evidence?'];
   const k = parseRef(one.ref);
   const v = valueAt(sheet, one.ref);
-  if (k?.kind === 'loop' && !k.rest) return [`Which units load the ${one.words.toLowerCase()} most?`, 'What sets the temperature this loop is supplied at?'];
+  if (k?.kind === 'loop' && !k.rest) return [`Which units place the most load on the ${one.words.toLowerCase()}?`, 'What sets the supply temperature of this loop?'];
   if (v?.settable) return ['Which results depend on this input?', 'What do the project’s papers report for it?'];
   if (v) return [`Which inputs set ${/duty/.test(one.words) ? 'this duty' : owned(sheet, one.ref)}?`, 'Do the project’s papers support this value?'];
   if (k?.kind === 'unit') {

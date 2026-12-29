@@ -96,7 +96,7 @@ def test_recovery_counts_the_outlets_that_lead_on_never_outlets_over_inlets():
 def test_a_unit_no_product_enters_says_so_and_divides_nothing():
     u = _by(pureos.train_of(_art(), scenarios=[]))
     assert u["R"].recovery is None and u["R"].productIn == 0.0
-    assert u["R"].note == "no E enters R: the product is formed here"
+    assert u["R"].note == "no E enters R, so the E leaving it is formed here"
     empty = pureos.train_of(_art(streams=STREAMS + [_stream("air", None, "X", {"N2": 1.0}), _stream("vent", "X", "C", {"N2": 1.0})],
                                  units=UNITS + [_unit("X", 4, ["air"], ["vent"])]), scenarios=[])
     assert _by(empty)["X"].recovery is None and _by(empty)["X"].note == "no E enters or leaves X"
@@ -127,9 +127,9 @@ def test_masses_in_and_out_are_every_component_summed():
 
 def test_the_product_is_the_component_the_price_is_per_else_the_largest():
     tr = pureos.train_of(_art(), scenarios=[])
-    assert tr.product == "E" and "the component the run's price is per" in tr.productBasis
+    assert tr.product == "E" and "the basis of the run's price" in tr.productBasis
     whole = pureos.train_of(_art(tea=_tea(basis_flow=55.0)), scenarios=[])
-    assert whole.product == "E" and "the largest component of product" in whole.productBasis
+    assert whole.product == "E" and "the largest component of the priced stream, product" in whole.productBasis
     unstated = pureos.train_of(_art(tea=_tea(basis_flow=None)), scenarios=[])
     assert unstated.product == "E"
 
@@ -138,18 +138,18 @@ def test_a_run_with_no_tea_names_no_product_and_reads_no_recovery():
     out = _art()
     out.output["tea"] = None
     tr = pureos.train_of(out, scenarios=[])
-    assert tr.product is None and tr.overallRecovery is None and "no TEA" in tr.productBasis
+    assert tr.product is None and tr.overallRecovery is None and "no cost model (TEA)" in tr.productBasis
     assert len(tr.units) == 4 and all(u.recovery is None and u.productIn is None for u in tr.units)
 
 
 def test_a_priced_stream_missing_from_the_table_is_said():
     tr = pureos.train_of(_art(tea=_tea(product="gone")), scenarios=[])
-    assert tr.product is None and "holds no such stream" in tr.productBasis and tr.overallRecovery is None
+    assert tr.product is None and "has no such stream" in tr.productBasis and tr.overallRecovery is None
 
 
 def test_a_run_kept_before_runs_carried_tables_says_how_to_get_them():
     tr = pureos.train_of(_art(tables=False), scenarios=[])
-    assert tr.units == [] and tr.streams == [] and "run the scenario again" in tr.note
+    assert tr.units == [] and tr.streams == [] and "Run the scenario again" in tr.note
 
 
 def test_a_run_kept_before_the_tables_is_not_said_to_have_had_no_tea():
@@ -159,7 +159,7 @@ def test_a_run_kept_before_the_tables_is_not_said_to_have_had_no_tea():
     old.output.update(basePrice=5.1, quantiles={"p50": 5.0}, samples=200)
     tr = pureos.train_of(old, scenarios=[])
     assert tr.product is None and "no TEA" not in tr.productBasis
-    assert "kept before runs carried their tables" in tr.productBasis and "run the scenario again" in tr.note
+    assert "saved before stream tables were recorded" in tr.productBasis and "Run the scenario again" in tr.note
 
 
 def test_a_run_whose_base_case_could_not_run_says_so_and_why():
@@ -173,7 +173,7 @@ def test_a_run_whose_base_case_could_not_run_says_so_and_why():
     tr = pureos.train_of(bad, scenarios=[])
     for words in (tr.note, tr.productBasis):
         assert "base case could not run" in words and "leave no sugar for respiration" in words, words
-        assert "kept before" not in words and "no TEA" not in words, words
+        assert "saved before" not in words and "no cost model" not in words, words
     assert pureos.summary(tr).note == tr.note and tr.units == [] and tr.overallRecovery is None
 
 
@@ -238,7 +238,7 @@ def test_product_that_enters_a_unit_on_the_path_and_does_not_leave_it_is_lost_th
     tr = pureos.train_of(_art(streams=streams, units=units, tea=_tea(basis_flow=40.0)), scenarios=[])
     h = _by(tr)["H"]
     assert h.recovery == pytest.approx(0.8) and h.productLost == pytest.approx(10.0) and h.lostTo == []
-    assert "leaves it by no outlet" in (h.note or ""), h.note
+    assert "does not leave through any outlet" in (h.note or ""), h.note
     assert h.cumulative == pytest.approx(0.8) and tr.overallRecovery == pytest.approx(0.8)
     assert tr.productLost == pytest.approx(10.0)
 
@@ -274,9 +274,9 @@ def test_a_train_opens_by_scenario_or_by_run_and_refuses_anything_else_in_words(
     arts = [old, new, fit]
     assert pureos.train("sc-a", arts=arts, scenarios=SCENARIOS).artifactId == new.id
     assert pureos.train(old.id, arts=arts, scenarios=SCENARIOS).artifactId == old.id
-    with pytest.raises(pureos.TrainNotFound, match="kinetic_fit artifact; a train is read from a Proforma run, a library"):
+    with pytest.raises(pureos.TrainNotFound, match="kinetic_fit artifact. Select a Proforma run, a library"):
         pureos.train(fit.id, arts=arts, scenarios=SCENARIOS)
-    with pytest.raises(pureos.TrainNotFound, match="no run of sc-none is on file here: run the scenario from Studies or "
+    with pytest.raises(pureos.TrainNotFound, match="no run of sc-none was found. Run the scenario in Studies or "
                                                    "Proforma"):
         pureos.train("sc-none", arts=arts, scenarios=SCENARIOS)
 
@@ -338,7 +338,7 @@ def test_get_train_reads_by_scenario_or_run_and_404s_in_words(stored):
     assert by_scenario["artifactId"] == stored.id and [u["id"] for u in by_scenario["units"]] == ["R", "C", "D", "W"]
     assert c.get(f"/api/pureos/train/{LINE}").json()["overallRecovery"] == pytest.approx(0.9)
     missing = c.get("/api/pureos/train/sc-nothing")
-    assert missing.status_code == 404 and "run the scenario from Studies or Proforma" in missing.json()["detail"]
+    assert missing.status_code == 404 and "Run the scenario in Studies or Proforma" in missing.json()["detail"]
 
 
 def test_the_page_and_pureos_read_give_one_train_one_provenance(tmp_path, monkeypatch, pool):  # noqa: F811
@@ -450,7 +450,7 @@ def test_the_ethanol_train_loses_at_the_beer_column_and_the_exchanger_passes_on_
     hx = [x for x in tr.units if x.unitClass == "HXprocess"]
     assert hx, "the purification train has no HXprocess: the case this test holds is gone"
     for x in hx:
-        assert x.onPath and x.recovery == pytest.approx(1.0) and x.lostTo == [] and "kept apart" in x.note
+        assert x.onPath and x.recovery == pytest.approx(1.0) and x.lostTo == [] and "HXprocess keeps s3 → stillage separate" in x.note
         # The beer's pass feeds the beer column; the other pass is the column's bottoms coming back.
         beer_out = next(o for o in x.outs if any(s.id == o and s.sink and u[s.sink].unitClass == "BinaryDistillation"
                                                    for s in tr.streams))

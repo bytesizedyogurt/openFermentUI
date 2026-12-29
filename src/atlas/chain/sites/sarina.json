@@ -37,7 +37,7 @@
    "date": null,
    "kind": "other",
    "readOn": "2026-12-27",
-   "note": "The company that runs the three mills round Mackay. Its page still calls the distillery by its earlier owner’s name."
+   "note": "The company that runs the three mills around Mackay. Its page still calls the distillery by its earlier owner’s name."
   },
   {
    "id": "canegrowers-2025",
@@ -149,7 +149,7 @@
      "value": 163,
      "unit": "km",
      "asWritten": "163km",
-     "measures": "Cane railway round Sarina"
+     "measures": "Cane railway around Sarina"
     },
     {
      "value": 8,
@@ -184,7 +184,7 @@
      "value": 50,
      "unit": "%",
      "asWritten": "50%",
-     "measures": "The part of its molasses Mackay Sugar sells to the distillery at Sarina"
+     "measures": "The share of its molasses Mackay Sugar sells to the distillery at Sarina"
     },
     {
      "value": 50000,
@@ -219,7 +219,7 @@
   },
   {
    "key": "grows",
-   "says": "A crop of cane typically takes 12 to 18 months to mature round Mackay.",
+   "says": "A crop of cane typically takes 12 to 18 months to mature around Mackay.",
    "of": "the Mackay region",
    "quote": "With adequate rain and sunshine, a sugar cane crop in our region typically takes between 12-18 months to mature. New cane is grown from buds that germinate on the stalks (billets), which are planted in the ground and typically sprout after two to four weeks.",
    "source": "mackay-sugar",
@@ -497,7 +497,7 @@
    }
   },
   "ferments-part": {
-   "says": "The part of the company’s molasses that is fermented at Sarina",
+   "says": "The share of the company’s molasses that is fermented at Sarina",
    "work": {
     "share": [
      "ferments",
@@ -520,7 +520,7 @@
    }
   },
   "mackay-part": {
-   "says": "The part Mackay Sugar sells to the distillery",
+   "says": "The share Mackay Sugar sells to the distillery",
    "statement": "mackay",
    "n": 1,
    "show": {
@@ -555,7 +555,7 @@
    "when": "average for 2020 to 2024"
   },
   "here-km": {
-   "says": "Cane railway round Sarina",
+   "says": "Cane railway around Sarina",
    "statement": "here",
    "n": 1,
    "show": {
@@ -764,7 +764,7 @@
    "when": "the 2024 season"
   },
   "plane-part": {
-   "says": "Plane Creek’s part of Queensland’s cane",
+   "says": "Plane Creek’s share of Queensland’s cane",
    "work": {
     "share": [
      "cane-plane",
@@ -777,7 +777,7 @@
    }
   },
   "burdekin-part": {
-   "says": "The Burdekin’s part of Queensland’s cane",
+   "says": "The Burdekin’s share of Queensland’s cane",
    "work": {
     "share": [
      "cane-burdekin",
@@ -813,7 +813,7 @@
    }
   },
   "fuel-part": {
-   "says": "The most of the distillery’s ethanol that goes into fuel, as a part",
+   "says": "The most of the distillery’s ethanol that goes into fuel, as a share",
    "statement": "fuel-part",
    "show": {
     "unit": "%",
@@ -843,7 +843,7 @@
    "when": "July 2025 to June 2026"
   },
   "qld-share": {
-   "says": "Ethanol in Queensland’s regular petrol and its blends, as a part",
+   "says": "Ethanol in Queensland’s regular petrol and its blends, as a share",
    "cell": [
     "au-queensland-blends",
     "2026-q2",
@@ -906,7 +906,7 @@
    }
   },
   "nsw-part": {
-   "says": "New South Wales’ part of it",
+   "says": "New South Wales’ share of it",
    "work": {
     "share": [
      "blend-nsw",
@@ -1135,7 +1135,7 @@
        "name": "Grown",
        "lines": [
         {
-         "says": "A crop of cane takes 12 to 18 months to mature round Mackay.",
+         "says": "A crop of cane takes 12 to 18 months to mature around Mackay.",
          "rests": [
           "grows"
          ]
@@ -1162,7 +1162,7 @@
          "says": "The company moves {all-cane} of cane a season over {all-km} of its own railway."
         },
         {
-         "says": "Round Sarina that is {here-km} of track, {here-loco} locomotives and {here-bins}."
+         "says": "Around Sarina that is {here-km} of track, {here-loco} locomotives and {here-bins}."
         }
        ]
       },
@@ -1460,7 +1460,7 @@
       },
       {
        "as": "lines",
-       "head": "Who uses the rest",
+       "head": "Other uses",
        "lines": [
         {
          "says": "Makers of nail polish remover, cosmetics, printing solvents, aerosols, household cleaners, refrigeration brine and medicines.",
@@ -1591,7 +1591,7 @@
       40,
       80
      ],
-     "key": "Drawn in {month}, % of the water the month renews"
+     "key": "Water withdrawn in {month}, % of the renewable water available that month"
     },
     {
      "as": "outline",
@@ -1624,7 +1624,7 @@
      "note": "in a usual year",
      "table": "water-au",
      "row": "563300",
-     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews.",
+     "says": "In {month}, farms, towns and industry in the river basin around the plant withdraw {drawn} the renewable water available that month.",
      "year": [
       {
        "name": "Mills crush, and make molasses",
@@ -1643,17 +1643,17 @@
     },
     {
      "as": "lines",
-     "head": "When it is short",
+     "head": "Water demand by season",
      "lines": [
       {
-       "says": "October asks most of the basin, {w-oct} of what the month renews, and the mills still crush then. March asks least, {w-mar}."
+       "says": "Demand on the basin is highest in October, {w-oct} of the renewable water available that month, while the mills are still crushing. It is lowest in March, {w-mar}."
       }
      ]
     },
     {
      "as": "model",
-     "head": "What a general model draws",
-     "says": "The model takes in cane and mills it, so its water covers a mill and a distillery together.",
+     "head": "Water use in a general model",
+     "says": "The model includes the cane mill, so its water use covers a mill and a distillery together.",
      "streams": [
       {
        "id": "makeup_RO_water",
@@ -1687,7 +1687,7 @@
   },
   {
    "id": "store",
-   "asks": "How much molasses is in store when the crush ends, and where?",
+   "asks": "How much molasses is in storage when the crush ends, and where?",
    "settles": "The size of the tanks at Sarina and at the mills.",
    "views": [
     "supply"
@@ -1721,7 +1721,7 @@
  "differ": [
   {
    "id": "parts",
-   "says": "Added up, what two companies say they send to Sarina is more than the distillery’s owner says it ferments. None of the three pages carries a year.",
+   "says": "Added up, what two companies say they send to Sarina is more than the distillery’s owner says it ferments. None of the three pages gives a year.",
    "sides": [
     {
      "figure": "burdekin-says",

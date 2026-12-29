@@ -3069,24 +3069,24 @@ class Override(BaseModel):
         # Pydantic reads a JSON true or false as 1.0 or 0.0 before any check
         # sees it, a number nobody typed.
         if isinstance(v, bool):
-            raise ValueError("an override's value, low and high are numbers or words, never true or false")
+            raise ValueError("a parameter's value, low and high must be numbers or text")
         return v
 
     @model_validator(mode="after")
     def _a_measurement_names_its_reading(self) -> "Override":
         if self.origin == "measurement" and not READING_REF.fullmatch((self.ref or "").strip()):
-            raise ValueError(f"the measurement of {self.key} names its reading as <deposition id>/<entry id> (ref)")
+            raise ValueError(f"the measurement for {self.key} needs the id of its reading, as <deposition id>/<entry id> (ref)")
         if self.unit is not None and self.origin != "measurement":
             said = "a model's estimate" if self.origin == "model-estimate" else "a person's assumption"
-            raise ValueError(f"the override of {self.key} keeps a unit of its own for a deposition's reading alone, "
-                             f"and {said} is in its parameter's unit")
+            raise ValueError(f"only a bench measurement can have its own unit for {self.key}. Enter {said} in the "
+                             "parameter's unit")
         if self.chosenBy is not None and self.origin != "measurement":
             said = "a model's estimate names its model" if self.origin == "model-estimate" else \
                 "a person's assumption names its person"
-            raise ValueError(f"the override of {self.key} names who chose it (chosenBy) for a deposition's reading "
-                             f"alone, and {said} in by")
+            raise ValueError(f"only a bench measurement for {self.key} can say who chose it (chosenBy). For other "
+                             f"values, {said} in by")
         if self.chosenBy is not None and (not self.chosenBy.strip() or not self.chosenBy.isprintable()):
-            raise ValueError(f"the measurement of {self.key} names who chose it on one line (chosenBy)")
+            raise ValueError(f"the measurement for {self.key} needs the name of the person who chose it, on one line (chosenBy)")
         return self
 
 
@@ -3744,7 +3744,7 @@ class TrainParam(BaseModel):
     @classmethod
     def _no_true_or_false(cls, v: Any) -> Any:
         if isinstance(v, bool):
-            raise ValueError("a typed value, low and high are numbers or words, never true or false")
+            raise ValueError("a value, low and high must be numbers or text")
         return v
 
 
@@ -5873,11 +5873,11 @@ class ScenarioValue(BaseModel):
             raise ValueError(f"{self.key}: a scenario's value is a person's assumption or a model's estimate, or a "
                              "deposition's reading, and names which (quantity.origin)")
         if q.origin.kind != "measurement" and not (q.origin.at or "").strip():
-            raise ValueError(f"{self.key}: a scenario's value says when it was set (quantity.origin.at)")
+            raise ValueError(f"{self.key}: a scenario value needs the date it was set (quantity.origin.at)")
         if isinstance(q.value, bool) or not isinstance(q.value, (int, float)) or not math.isfinite(float(q.value)):
-            raise ValueError(f"{self.key}: a scenario's value is a finite number")
+            raise ValueError(f"{self.key}: a scenario value must be a finite number")
         if q.low is not None or q.high is not None:
-            raise ValueError(f"{self.key}: an engine run sets one value per parameter; a range is for sampling")
+            raise ValueError(f"{self.key}: an engine run takes one value per parameter. A range can only be used for sampling")
         return self
 
 
@@ -6286,13 +6286,13 @@ class ContextSpan(BaseModel):
     @classmethod
     def _a_length(cls, v: str) -> str:
         if v not in LENGTH_METRES:
-            raise ValueError(f"a span is a length in one of {', '.join(LENGTH_METRES)}, and this one names {v!r}")
+            raise ValueError(f"{v!r} is not a length unit. Use one of {', '.join(LENGTH_METRES)}")
         return v
 
     @model_validator(mode="after")
     def _on_earth(self) -> "ContextSpan":
         if self.metres > 5e7:
-            raise ValueError("a span is a distance on Earth, and this one is longer than a way round it")
+            raise ValueError("a span can't be longer than Earth's circumference")
         return self
 
     @property
@@ -6313,7 +6313,7 @@ class ContextReading(BaseModel):
     @classmethod
     def _said(cls, v: str) -> str:
         if not v.strip():
-            raise ValueError("a reading names what it is and its unit")
+            raise ValueError("a measurement needs a name and a unit")
         return v.strip()
 
 
@@ -6364,19 +6364,19 @@ class ContextRecord(BaseModel):
     @classmethod
     def _a_web_address(cls, v: str | None) -> str | None:
         if v is not None and not re.match(r"^https?://[^\s/]+", v, re.IGNORECASE):
-            raise ValueError("a source's address starts with http:// or https://")
+            raise ValueError("a source URL must start with http:// or https://")
         return v
 
     @model_validator(mode="after")
     def _a_place_has_both(self) -> "ContextRecord":
         if (self.latitude is None) != (self.longitude is None):
-            raise ValueError("a place is a latitude and a longitude, and this record gives one of them")
+            raise ValueError("a location needs both a latitude and a longitude")
         return self
 
     @model_validator(mode="after")
     def _a_site_alone_refers(self) -> "ContextRecord":
         if self.reference is not None and self.kind != "site":
-            raise ValueError("a reference site belongs to the study's own site, and this record is of another kind")
+            raise ValueError("only a site record can have a reference site")
         return self
 
 
@@ -6402,7 +6402,7 @@ class FigureQuestion(BaseModel):
     @classmethod
     def _says_something(cls, v: str) -> str:
         if not v.strip():
-            raise ValueError("a question has words, and says who asks it")
+            raise ValueError("enter a question and the name of the person asking it")
         return v
 
 
@@ -6535,9 +6535,9 @@ class Material(BaseModel):
     @classmethod
     def _a_name_a_step_can_bind(cls, v: str) -> str:
         if not v.strip():
-            raise ValueError("a material has a name")
+            raise ValueError("enter a name for the material")
         if "{" in v or "}" in v:
-            raise ValueError(f"a material's name is one a step binds with {{{{qty:name}}}}, and {v!r} holds a brace")
+            raise ValueError(f"a material's name can't contain braces, because steps refer to it as {{{{qty:name}}}}. Rename {v!r}")
         return v
 
 
@@ -6565,7 +6565,7 @@ class Step(BaseModel):
     @classmethod
     def _says_something(cls, v: str) -> str:
         if not v.strip():
-            raise ValueError("a step says what the person does")
+            raise ValueError("enter an instruction for the step")
         return v
 
     @field_validator("skills", "refs")
@@ -6622,7 +6622,7 @@ class ProtocolVersion(BaseModel):
         materials: dict[str, Material] = {}
         for m in self.materials:
             if m.name in materials:
-                raise ValueError(f"version {self.version} names the material {m.name!r} twice")
+                raise ValueError(f"version {self.version} lists the material {m.name!r} twice")
             materials[m.name] = m
         seen: set[str] = set()
         for st in self.steps:
@@ -6632,9 +6632,9 @@ class ProtocolVersion(BaseModel):
             for kind, name in PLACEHOLDER.findall(st.text):
                 held = materials.get(name)
                 if held is None:
-                    raise ValueError(f"step {st.id} binds {name!r}, which is no material of version {self.version}")
+                    raise ValueError(f"step {st.id} uses {name!r}, which is not a material in version {self.version}")
                 if kind == "stock" and held.stock is None:
-                    raise ValueError(f"step {st.id} asks for a volume of the stock of {name!r}, and {name!r} names "
+                    raise ValueError(f"step {st.id} asks for a volume of the stock of {name!r}, but {name!r} has "
                                      "no stock solution")
         return self
 
@@ -6661,9 +6661,9 @@ class Protocol(BaseModel):
         held = [v.version for v in self.versions]
         twice = sorted({v for v in held if held.count(v) > 1})
         if twice:
-            raise ValueError(f"{self.id} has version {twice[0]} twice; each version can be saved once")
+            raise ValueError(f"{self.id} has version {twice[0]} twice. Each version can be saved once")
         if self.currentVersion not in held:
-            raise ValueError(f"{self.id}'s current version {self.currentVersion!r} is none of its versions "
+            raise ValueError(f"{self.id}'s current version {self.currentVersion!r} is not one of its versions "
                              f"({', '.join(held)})")
         return self
 

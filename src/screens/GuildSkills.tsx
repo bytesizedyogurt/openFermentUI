@@ -12,6 +12,7 @@ import { useSkillById, useSkills, useStore } from '@/store';
 import { LEVEL_NAME, rated, statusOf, type Level } from '@/engine/competence';
 import { renderStepText } from '@/engine/scale';
 import { href } from '@/router';
+import { plural } from '@/workspace/format';
 
 export default function GuildSkills({ skillId }: { skillId?: string }) {
   if (skillId) return <SkillPage skillId={skillId} />;
@@ -23,7 +24,7 @@ function SkillsIndex() {
   const ctx = useGuild();
   return (
     <>
-      <GuildHeader title="Skills" subtitle="The trunk skills that protocol steps need." />
+      <GuildHeader title="Skills" subtitle="Skills required by protocol steps." />
       <div className="space-y-5 max-w-[960px]">
         {SKILLS.length === 0 && (
           <Card>
@@ -31,12 +32,11 @@ function SkillsIndex() {
               title="No skills yet"
               body={
                 <>
-                  No skill ships with the app. A skill the project keeps in its{' '}
+                  Add skills in the project&rsquo;s{' '}
                   <a className="text-accent hover:underline" href={href('/catalogues/skills')}>
                     skill catalogue
                   </a>{' '}
-                  appears here under its family, with what an assessor watches for, the protocol steps that need it and
-                  who holds it.
+                  to see their criteria, the protocol steps that need them and who holds them.
                 </>
               }
             />
@@ -83,9 +83,9 @@ function SkillPage({ skillId }: { skillId: string }) {
   if (!skill) {
     return (
       <>
-        <GuildHeader title="Skills" subtitle="The trunk skills that protocol steps need." />
+        <GuildHeader title="Skills" subtitle="Skills required by protocol steps." />
         <Card className="max-w-2xl">
-          <EmptyState title="No such skill" body={`The project's skill catalogue has no skill ${skillId}.`} action={<LinkButton to="/guild/skills">All skills</LinkButton>} />
+          <EmptyState title="Skill not found" body={`The project's skill catalogue has no skill ${skillId}.`} action={<LinkButton to="/guild/skills">All skills</LinkButton>} />
         </Card>
       </>
     );
@@ -107,22 +107,22 @@ function SkillPage({ skillId }: { skillId: string }) {
           <a className="text-accent hover:underline" href={href('/catalogues/skills')}>
             skill catalogue
           </a>{' '}
-          holds no policy yet (how critical it is, how many days a qualification stands and how many supervised runs come
-          before a witnessed check), so Guild rates nobody on it until the entry holds one.
+          has no policy yet. Add its criticality, how many days a qualification lasts and how many supervised runs are
+          needed before a witnessed check. Guild can then rate people on it.
         </Card>
       )}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-5">
         <div className="space-y-5 min-w-0">
           <div>
-            <SectionTitle>What an assessor watches for</SectionTitle>
+            <SectionTitle>Assessment criteria</SectionTitle>
             <Card className="p-4">
               {(skill.mastery ?? []).length === 0 ? (
                 <p className="text-body text-ink-soft" data-testid="guild-skill-no-mastery">
-                  The skill&rsquo;s entry names no criterion yet. What mastery means is written on the{' '}
+                  No criteria yet. Add them in the{' '}
                   <a className="text-accent hover:underline" href={href('/catalogues/skills')}>
                     skills catalogue
                   </a>
-                  , one criterion a line, and an assessor marks each one at a witnessed check.
+                  , one per line. An assessor marks each one at a witnessed check.
                 </p>
               ) : (
                 <ol className="space-y-2 list-decimal pl-5">
@@ -139,7 +139,7 @@ function SkillPage({ skillId }: { skillId: string }) {
             <SectionTitle right={<span className="text-caption text-ink-soft font-num">{uses.length} step{uses.length === 1 ? '' : 's'}</span>}>Steps that need it</SectionTitle>
             <Card>
               {uses.length === 0 ? (
-                <p className="px-4 py-3 text-body text-ink-soft">No protocol step names this skill yet.</p>
+                <p className="px-4 py-3 text-body text-ink-soft">No protocol step needs this skill yet.</p>
               ) : (
                 uses.map(({ p, st, v }) => (
                   <div key={p.id + st.id} className="px-4 py-2.5 border-b border-line last:border-b-0">
@@ -201,7 +201,7 @@ function SkillPage({ skillId }: { skillId: string }) {
                     <span className={cx(skill.criticality === 'critical' && 'text-signal-warn')}>{skill.criticality}</span>
                   </Row>
                   <Row label="Recency window">
-                    <span className="font-num">{skill.recencyDays} days</span>
+                    <span className="font-num">{plural(skill.recencyDays, 'day')}</span>
                   </Row>
                   <Row label="Supervised runs before a check">
                     <span className="font-num">{skill.supervisedRuns}</span>
@@ -210,7 +210,7 @@ function SkillPage({ skillId }: { skillId: string }) {
               ) : (
                 <Row label="Policy">
                   <span className="text-signal-warn" data-testid="guild-skill-no-policy">
-                    none yet, so Guild rates nobody on it; one is written on the{' '}
+                    None yet. Add one in the{' '}
                     <a className="text-accent hover:underline" href={href('/catalogues/skills')}>
                       skills catalogue
                     </a>

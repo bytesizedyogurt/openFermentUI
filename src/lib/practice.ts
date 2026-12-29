@@ -74,10 +74,10 @@ async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Prom
   }
   if (response.status === 422) {
     const m = /^([a-z]+): (.*)$/s.exec(detail);
-    throw new PracticeRefused(m ? m[1] : 'unknown', m ? m[2] : detail || 'refused without a reason');
+    throw new PracticeRefused(m ? m[1] : 'unknown', m ? m[2] : detail || 'rejected without a reason');
   }
   // 503: no key, no network, or every model declined. The detail says which.
-  if (!response.ok) throw new IntakeDown(detail || `The service answered ${response.status}.`);
+  if (!response.ok) throw new IntakeDown(detail || `The service returned error ${response.status}.`);
   return (await response.json()) as T;
 }
 

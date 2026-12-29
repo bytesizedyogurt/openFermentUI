@@ -297,7 +297,7 @@ def test_the_inlet_is_held_to_its_kind():
 def test_a_train_refuses_extra_fields_and_a_true_or_false_value():
     with pytest.raises(ValueError):
         TrainSpec.model_validate({**spec_of().model_dump(), "price": 1.0})
-    with pytest.raises(ValueError, match="never true or false"):
+    with pytest.raises(ValueError, match="must be numbers or text"):
         spec_of(units=[{"id": "C1", "type": "centrifugation", "params": {"split.Yeast": typed(True)}}])
 
 
@@ -561,7 +561,7 @@ def test_train_of_reads_a_train_run_by_pass(store, worker, no_pool):
     assert u["C1"].recovery == pytest.approx(1 - LOSS) and u["F1"].recovery == pytest.approx(1 - LOSS)
     assert tr.overallRecovery == pytest.approx((1 - LOSS) ** 2) == u["F1"].cumulative
     assert u["C1"].lostTo == ["C1_cake"] and tr.product == "Ethanol"
-    assert "the library's chemical for the train's product, ethanol" in tr.productBasis
+    assert "Ethanol is the library name for the train's product, ethanol" in tr.productBasis
     # trains() and train() list and open it by the train's id or the run's.
     assert pureos.train("t1").artifactId == run.artifactId == pureos.train(run.artifactId).artifactId
     listed = pureos.trains()
@@ -642,12 +642,12 @@ def test_an_input_that_cannot_stand_is_refused_in_words_by_its_place_and_nothing
         "V: a value a train's run sets is named <unit id>.<key> or inlet.<key>",
         "F9.V names 'F9', which is no unit of train t1 and not its inlet; its places are inlet, C1, F1"]
     assert got.places["F1"][0].startswith("unit F1 (flash) has no parameter 'Vee'; its parameters are P, T, V")
-    assert got.places["F1"][1] == "unit F1: P is set in 'bar', and the parameter's unit is 'Pa'"
+    assert got.places["F1"][1] == "unit F1: P is set in 'bar', but the parameter's unit is 'Pa'"
     assert got.places["inlet"] == ["the inlet (typed) has no parameter 'harvest_hour'; its parameters are broth_flow, "
                                    "T, P, conc.<chemical>"]
     r = client.post("/api/pureos/train/run", json={"train": spec.model_dump(mode="json"), "by": "Ada Moreno",
                                                    "inputs": [_given("F1.P", 1.0, "bar").model_dump(mode="json")]})
-    assert r.status_code == 422 and r.json()["detail"] == "unit F1: P is set in 'bar', and the parameter's unit is 'Pa'"
+    assert r.status_code == 422 and r.json()["detail"] == "unit F1: P is set in 'bar', but the parameter's unit is 'Pa'"
     # A request has its own fields only: an override is no field of it.
     r = client.post("/api/pureos/train/run", json={"train": spec.model_dump(mode="json"), "overrides": []})
     assert r.status_code == 422
@@ -872,7 +872,7 @@ def test_a_train_is_read_from_a_run_kept_from_a_retired_reference_entry_on_the_s
     assert (train["inlet"]["kind"], train["inlet"]["ref"], train["inlet"]["streamId"]) == ("run-stream", corn.id, "inlet")
     stover = keep("00000000000000ce", {"flowsheet": "cornstover_benchmark", **tables}, tool=proforma.REFERENCE)
     refused = client.post("/api/pureos/train/from-run", json={"artifactId": stover.id})
-    assert refused.status_code == 422 and "belongs to no program" in refused.json()["detail"]
+    assert refused.status_code == 422 and "has no chemical set" in refused.json()["detail"]
 
 
 def test_a_train_naming_no_chemical_set_or_an_unknown_one_builds_on_the_one_pureos_holds(client, store, worker,

@@ -510,7 +510,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const travel = page.locator('[data-tune=travel]');
     await travel.fill('4');
     say((await page.evaluate(() => JSON.parse(localStorage.getItem('of-motion')!).travel)) === 4, 'a value was not kept');
-    await page.getByRole('button', { name: 'As shipped' }).click();
+    await page.getByRole('button', { name: 'Restore defaults' }).click();
     say((await travel.inputValue()) === '2.6' && (await page.evaluate(() => localStorage.getItem('of-motion'))) === null, 'the shipped values did not come back');
     await page.goto('about:blank');
     await page.goto('/#/');

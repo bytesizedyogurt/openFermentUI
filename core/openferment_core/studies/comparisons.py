@@ -295,7 +295,7 @@ def make(asked: ComparisonCreate) -> ComparisonReport:
     """The runs compared, computed as one artifact and saved with the title."""
     ids = list(asked.runIds)
     if len(ids) < 2 or len(set(ids)) != len(ids):
-        raise ComparisonRefused("a comparison sets two or more different runs side by side")
+        raise ComparisonRefused("select two or more different runs to compare")
     inputs = []
     for n, rid in enumerate(ids, start=1):
         try:
@@ -303,7 +303,7 @@ def make(asked: ComparisonCreate) -> ComparisonReport:
         except runs.RunNotFound as e:
             raise ComparisonRefused(str(e).strip("'\"")) from None
         if run.status != "done" or run.artifactId is None:
-            raise ComparisonRefused(f"run {rid} was refused by its plant ({run.refused}), so it has nothing to compare")
+            raise ComparisonRefused(f"run {rid} was rejected by its plant ({run.refused}), so it has no results to compare")
         inputs.append(BasisInput(name=f"run {n}", value=run.artifactId, unit="", source=BasisSource(
             kind="artifact", id=run.artifactId, note=f"engine run of {run.plant}"
             + (f" ({run.configuration})" if run.configuration else ""))))

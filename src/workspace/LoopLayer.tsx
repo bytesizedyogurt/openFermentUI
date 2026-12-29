@@ -14,10 +14,10 @@ export function NoSupplier({ scene, s }: { scene: LoopScene; s: number }) {
     <g className="of-unit-name">
       <rect className="of-apart" x={b.x} y={b.y} width={b.w} height={b.h} rx={10} strokeWidth={1.4 * s} strokeDasharray={`${5 * s} ${5 * s}`} />
       <text x={b.x + b.w / 2} y={b.y + b.h / 2 - 3 * s} fontSize={12 * s} textAnchor="middle">
-        The file names
+        Supplier
       </text>
       <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 11 * s} fontSize={12 * s} textAnchor="middle">
-        no supplier
+        not recorded
       </text>
     </g>
   );

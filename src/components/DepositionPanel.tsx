@@ -77,8 +77,8 @@ export function DepositionPanel({
       </div>
 
       <p className="text-body text-ink mb-2">
-        Say it however you say it. Anything that matches the plan is filed as a measurement;
-        everything else is kept word for word.
+        Type in your own words. Entries that match a planned measure are saved as measurements. Everything else is saved
+        as an observation, word for word.
       </p>
 
       <textarea
@@ -96,7 +96,7 @@ export function DepositionPanel({
             submit();
           }
         }}
-        placeholder="e.g. titre came in at 7.4 g/L — or — foam was worse than usual on the second impeller"
+        placeholder="e.g. titre came in at 7.4 g/L, or foam was worse than usual on the second impeller"
         aria-label="Describe what you observed"
       />
 
@@ -107,12 +107,12 @@ export function DepositionPanel({
         {text.trim() &&
           (preview ? (
             <span className="text-body text-accent">
-              files as <span className="font-num">{measureById[preview.measureId]?.label}</span> ={' '}
+              Will be saved as <span className="font-num">{measureById[preview.measureId]?.label}</span> ={' '}
               <span className="font-num">{readBackText(preview)}</span>
             </span>
           ) : (
             <span className="text-body text-ink-soft inline-flex items-center gap-1.5">
-              <Eye size={14} aria-hidden /> kept as an observation — nothing in the plan matches it
+              <Eye size={14} aria-hidden /> Will be saved as an observation. It matches no planned measurement
             </span>
           ))}
       </div>
@@ -123,13 +123,11 @@ export function DepositionPanel({
           <div className="flex items-center gap-2 mb-1.5">
             <AlertTriangle size={15} className="text-signal-warn shrink-0" aria-hidden />
             <span className="font-medium text-ink">
-              Read {unconfirmed.length === 1 ? 'this' : 'these'} back before we keep{' '}
-              {unconfirmed.length === 1 ? 'it' : 'them'}
+              Confirm {unconfirmed.length === 1 ? 'this measurement' : 'these measurements'}
             </span>
           </div>
           <p className="text-body text-ink mb-2">
-            &ldquo;Four two&rdquo; is 4.2 or 42, and getting it wrong is silent. Numbers get one
-            check; narrative does not.
+            Check each number. &ldquo;Four two&rdquo; could be 4.2 or 42.
           </p>
           <ul className="space-y-2">
             {unconfirmed.map((e) => (
@@ -143,7 +141,7 @@ export function DepositionPanel({
                 </div>
                 {/* The words the number is checked against, on ink at body size for arm's length. */}
                 <div className="text-body text-ink mt-0.5">
-                  you said: &ldquo;{e.raw}&rdquo;
+                  You entered: &ldquo;{e.raw}&rdquo;
                 </div>
                 {amending === e.id ? (
                   <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -179,7 +177,7 @@ export function DepositionPanel({
                       style={{ minHeight: 44 }}
                       onClick={() => confirm(deposition.id, e.id)}
                     >
-                      <Check size={15} /> That is right
+                      <Check size={15} /> Confirm
                     </Button>
                     <Button
                       style={{ minHeight: 44 }}
@@ -188,7 +186,7 @@ export function DepositionPanel({
                         setAmendText(String(e.value));
                       }}
                     >
-                      No — fix it
+                      Edit
                     </Button>
                   </div>
                 )}
@@ -196,8 +194,7 @@ export function DepositionPanel({
             ))}
           </ul>
           <p className="text-caption text-ink-soft mt-2">
-            A correction is appended, never written over the top. What you first said stays in the
-            record with the correction beside it.
+            Your original entry stays in the record next to the correction.
           </p>
         </div>
       )}
@@ -225,7 +222,7 @@ export function DepositionPanel({
                   {correctedBy(deposition, e) !== null ? (
                     <span className="text-ink"> · corrected</span>
                   ) : (
-                    !e.confirmed && <span className="text-ink"> · to read back</span>
+                    !e.confirmed && <span className="text-ink"> · to confirm</span>
                   )}
                 </span>
               </li>

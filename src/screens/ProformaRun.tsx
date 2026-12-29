@@ -70,10 +70,10 @@ const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.
 export const ORIGIN_WORDS: Record<string, string> = {
   record: 'a record',
   artifact: 'an artifact',
-  'person-assumption': 'a person’s assumption',
-  'model-estimate': 'a model’s estimate',
-  measurement: 'a reading deposited at the bench',
-  'library-default': 'the library’s default',
+  'person-assumption': 'an assumption',
+  'model-estimate': 'an estimate by the AI model',
+  measurement: 'a bench measurement',
+  'library-default': 'library default',
   convention: 'a convention',
 };
 
@@ -92,16 +92,16 @@ function Parameters({ runId, data }: { runId: string; data: ParamScope }) {
   return (
     <Card className="p-4" data-testid="run-parameters" data-set={set.size}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">What it was bound with</h2>
+        <h2 className="font-serif text-section-title font-semibold">Parameters</h2>
         <button className="chip" aria-pressed={all} onClick={() => setAll(!all)} data-testid="run-parameters-all">
-          {all ? 'The values it set' : `All ${data.specs.length} parameters`}
+          {all ? 'Changed parameters only' : `All ${data.specs.length} parameters`}
         </button>
       </div>
       <p className="text-caption text-ink-soft mb-2">
         {data.title}.{' '}
         {set.size === 0
-          ? `All ${data.specs.length} of its parameters use the library’s defaults.`
-          : `It set ${set.size} of its ${data.specs.length} parameters; the rest are the library’s defaults.`}
+          ? `All ${data.specs.length} parameters use library defaults.`
+          : `${set.size} of ${data.specs.length} parameters ${set.size === 1 ? 'was' : 'were'} changed. The others use library defaults.`}
       </p>
       {shown.specs.length > 0 && <ParameterPanel scope={`run:${runId}`} data={shown} readOnly />}
     </Card>
@@ -173,16 +173,15 @@ function Outputs({ report }: { report: EngineRunReport }) {
   return (
     <Card className="p-4" data-testid="run-outputs" data-engine={report.run.engine}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">What it computed</h2>
+        <h2 className="font-serif text-section-title font-semibold">Outputs</h2>
         <button className="chip" onClick={() => exportCSV(`run-${report.run.id}-outputs.csv`, headers, rows)}>
           <Download size={12} aria-hidden /> CSV
         </button>
       </div>
       <p className="text-caption text-ink-soft mb-2">
-        Each output the {report.run.engine} engine computed, in its unit, its origin the run&rsquo;s artifact: a replay computes it again from the
-        basis below.
-        {forecast && ' Each is the band’s median, between its 5th and 95th percentiles: a band for readings of a run like the fitted one.'}
-        {folded && ' These are the values a comparison of this run reads; the sections below show the run’s price, its tables and its costs.'}
+        Outputs from the {report.run.engine} engine.
+        {forecast && ' Values are medians with 5th and 95th percentiles for a run like the fitted one.'}
+        {folded && ' These values are used in run comparisons.'}
       </p>
       <OutputsTable folded={folded} count={values.length}>
         <div className="overflow-x-auto">
@@ -238,10 +237,10 @@ function Diagnostics({ run }: { run: EngineRunReport['run'] }) {
   if (!reported.length) return null;
   return (
     <Card className="p-4" data-testid="run-diagnostics" data-engine={run.engine}>
-      <h2 className="font-serif text-section-title font-semibold mb-1">What the computation reported about itself</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Diagnostics</h2>
       <p className="text-caption text-ink-soft mb-2">
-        Each value the {run.engine} engine&rsquo;s computation reported beside its outputs, kept with the run as its first computation
-        answered it. A replay compares the outputs alone and leaves these uncompared.
+        Values reported by the {run.engine} engine about the calculation. They are not checked when a run is
+        recalculated.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
@@ -277,7 +276,7 @@ function OutputsTable({ folded, count, children }: { folded: boolean; count: num
   return (
     <details data-testid="run-outputs-folded">
       <summary className="cursor-pointer text-caption">
-        Every value it kept as an output ({count}), each with its unit and origin
+        All output values ({count})
       </summary>
       {children}
     </details>
@@ -302,6 +301,9 @@ function TrainInput({ value, train }: { value: unknown; train: { name: string; u
   );
 }
 
+/** Column names in the CSV file. They stay fixed when the screen's headings change. */
+const INPUT_CSV_COLUMNS = ['Input', 'Value', 'Unit', 'Origin', 'By or from', 'Rests on'];
+
 function Inputs({ report }: { report: EngineRunReport }) {
   const train = trainOfRun(report.run);
   const reading = (i: EngineRunReport['run']['inputs'][number]) => i.quantity.origin?.kind === 'measurement';
@@ -319,21 +321,20 @@ function Inputs({ report }: { report: EngineRunReport }) {
   // The file names each reading alongside its depositor, and keeps the basis's note whole.
   const csvRows = report.run.inputs.map((i, n) =>
     reading(i)
-      ? [...rows[n].slice(0, 4), `${i.quantity.origin?.by ?? 'nobody named'}, reading ${i.quantity.origin?.ref ?? ''}`, i.quantity.origin?.note ?? '']
+      ? [...rows[n].slice(0, 4), `${i.quantity.origin?.by ?? 'name not recorded'}, measurement ${i.quantity.origin?.ref ?? ''}`, i.quantity.origin?.note ?? '']
       : rows[n],
   );
-  const headers = ['Input', 'Value', 'Unit', 'Origin', 'By or from', 'Rests on'];
+  const headers = ['Input', 'Value', 'Unit', 'Origin', 'Source', 'Depends on'];
   return (
     <Card className="p-4" data-testid="run-inputs">
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">Its basis</h2>
-        <button className="chip" onClick={() => exportCSV(`run-${report.run.id}-inputs.csv`, headers, csvRows)}>
+        <h2 className="font-serif text-section-title font-semibold">Inputs and sources</h2>
+        <button className="chip" onClick={() => exportCSV(`run-${report.run.id}-inputs.csv`, INPUT_CSV_COLUMNS, csvRows)}>
           <Download size={12} aria-hidden /> CSV
         </button>
       </div>
       <p className="text-caption text-ink-soft mb-2">
-        Every input the run&rsquo;s computation names, each with its origin as the service computed it; a reading deposited at the bench links to
-        the deposition it was recorded in.
+        Inputs used in the calculation and their sources. Bench measurements link to their depositions.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
@@ -386,11 +387,11 @@ function PackageTest({ report }: { report: EngineRunReport }) {
   const within = checks.filter((c) => c.within).length;
   return (
     <Card className="p-4" data-testid="run-package-test">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Held to its package&rsquo;s own test</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Comparison with package test values</h2>
       {checks.length ? (
         <>
           <p className="text-caption text-ink-soft mb-2" data-testid="run-package-test-count">
-            {within} of {checks.length} values within the package&rsquo;s tolerance, each read from the run&rsquo;s artifact.
+            {within} of {checks.length} values are within the package&rsquo;s tolerance.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-caption">
@@ -418,7 +419,7 @@ function PackageTest({ report }: { report: EngineRunReport }) {
           </div>
         </>
       ) : (
-        <p className="text-body text-ink-soft">{note}.</p>
+        <p className="text-body text-ink-soft">{plainNote(note ?? '')}.</p>
       )}
     </Card>
   );
@@ -430,11 +431,11 @@ function FlowsheetCard({ report }: { report: EngineRunReport }) {
   if (!f)
     return report.run.sffRefused ? (
       <Card className="p-4" data-testid="run-sff">
-        <h2 className="font-serif text-section-title font-semibold mb-1">Its SFF file</h2>
+        <h2 className="font-serif text-section-title font-semibold mb-1">SFF file</h2>
         {NO_PLANT_TOOLS.has(report.run.tool) ? (
-          <p className="text-body text-ink-soft" data-testid="run-sff-none">This run keeps no SFF file: {ended(report.run.sffRefused)}</p>
+          <p className="text-body text-ink-soft" data-testid="run-sff-none">No SFF file for this run: {ended(report.run.sffRefused)}</p>
         ) : fileWaitsOnToolkit(report.run) ? (
-          <p className="text-body text-ink-soft" data-testid="run-sff-waits">This run keeps no SFF file yet: {ended(report.run.sffRefused)}</p>
+          <p className="text-body text-ink-soft" data-testid="run-sff-waits">The SFF file is not available yet: {ended(report.run.sffRefused)}</p>
         ) : (
           <p className="text-body text-signal-warn">No SFF file could be written: {report.run.sffRefused}</p>
         )}
@@ -446,7 +447,7 @@ function FlowsheetCard({ report }: { report: EngineRunReport }) {
   return (
     <Card className="p-4" data-testid="run-sff" data-valid={f.validation.valid ? 'true' : 'false'}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">Its SFF file</h2>
+        <h2 className="font-serif text-section-title font-semibold">SFF file</h2>
         <button
           className="chip"
           data-testid="run-sff-download"
@@ -459,25 +460,26 @@ function FlowsheetCard({ report }: { report: EngineRunReport }) {
         </button>
       </div>
       <p className="text-body">
-        {f.validation.valid ? 'Valid' : 'Not valid'} against the schema the toolkit ships (SFF {f.validation.schemaVersion}), scored{' '}
-        <span className="font-num">{f.completeness.score == null ? '—' : f.completeness.score.toFixed(2)}</span> for what BioSTEAM needs to rebuild,
-        simulate and cost the plant; {f.units} units and {f.streams} streams, checked by {f.toolkit}.
-        {earned.length > 0 && <> Tags it earns: {earned.join(', ')}.</>}
+        {f.validation.valid ? 'Valid' : 'Not valid'} against SFF {f.validation.schemaVersion}. Completeness score{' '}
+        <span className="font-num">{f.completeness.score == null ? '—' : f.completeness.score.toFixed(2)}</span> for
+        the data BioSTEAM needs to rebuild, simulate and cost the plant. {f.units} units and {f.streams} streams.
+        Checked with {f.toolkit}.
+        {earned.length > 0 && <> Tags: {earned.join(', ')}.</>}
       </p>
       <p className="text-caption text-ink-soft mt-1">
         Record <span className="font-num">{f.id}</span>, sha256 <span className="font-num">{f.sha256.slice(0, 16)}…</span>, written {stamp(f.createdAt)}.{' '}
         <a className="text-accent hover:underline" href={href(`/flowsheets/${f.id}`)}>
-          Its page
+          File details
         </a>
         {' · '}
         <a className="text-accent hover:underline" href={href(`/sheet/${f.id}`)}>
-          Open on the sheet
+          Open flowsheet
         </a>
       </p>
       {problem && <p className="text-caption text-signal-warn mt-1">{problem}</p>}
       {f.graph && (
         <div className="mt-3">
-          <SffGraph graph={f.graph} title="The plant the run built" />
+          <SffGraph graph={f.graph} title="Flowsheet" />
         </div>
       )}
     </Card>
@@ -496,11 +498,11 @@ function MakeScenario({ report }: { report: EngineRunReport }) {
   if (run.status !== 'done' || !report.parameters) return null;
   return (
     <Card className="p-4" data-testid="run-make-scenario">
-      <h2 className="font-serif text-section-title font-semibold mb-1">A scenario from this run</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Create a scenario from this run</h2>
       <p className="text-caption text-ink-soft mb-2">
-        Set some of this run&rsquo;s parameters, each to your own value or to a reading a person deposited at the bench, and the scenario is made on{' '}
+        Change some of this run&rsquo;s inputs and run{' '}
         {run.plant}
-        {run.configuration ? ` (${run.configuration})` : ''} and run in your name. Every parameter you leave alone stays the package&rsquo;s own.
+        {run.configuration ? ` (${run.configuration})` : ''} again. Inputs you do not change keep the package&rsquo;s values.
       </p>
       <Button variant="primary" onClick={() => setOpen(true)} data-testid="run-make-scenario-open">
         <Play size={14} /> New scenario from this run
@@ -534,10 +536,10 @@ function MakeRunbook({ report }: { report: EngineRunReport }) {
   };
   return (
     <Card className="p-4" data-testid="run-make-runbook">
-      <h2 className="font-serif text-section-title font-semibold mb-1">A runbook from this run</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Create a runbook from this run</h2>
       <p className="text-caption text-ink-soft mb-2">
-        Each number chosen becomes a prediction in the run&rsquo;s unit, its basis this run, measured at harvest. The runbook opens as a draft; lock it on
-        its page before the bench starts.
+        Select outputs to use as predictions. They will be compared with measurements at harvest. The runbook opens as
+        a draft. Lock it before bench work starts.
       </p>
       <ul className="space-y-1 mb-2">
         {numbers.map((n) => (
@@ -563,7 +565,7 @@ function MakeRunbook({ report }: { report: EngineRunReport }) {
             {n.output in chosen && (
               <input
                 className="input text-caption"
-                aria-label={`What the bench calls ${n.output}`}
+                aria-label={`Measurement name for ${n.output}`}
                 value={chosen[n.output]}
                 onChange={(e) => setChosen((c) => ({ ...c, [n.output]: e.target.value }))}
               />
@@ -574,7 +576,7 @@ function MakeRunbook({ report }: { report: EngineRunReport }) {
       <div className="flex flex-wrap items-center gap-2">
         <input className="input text-body" aria-label="The runbook's title" value={title} onChange={(e) => setTitle(e.target.value)} />
         <Button variant="primary" disabled={busy || picked.length === 0 || !title.trim()} onClick={make} data-testid="run-make-runbook-go">
-          <ListChecks size={14} /> Make the runbook
+          <ListChecks size={14} /> Create runbook
         </Button>
       </div>
       {problem && <p className="text-caption text-signal-warn mt-1">{problem}</p>}
@@ -632,7 +634,7 @@ export default function ProformaRun({ runId }: { runId: string }) {
   const priceBasis = scenarioRun
     ? view?.tables.tea?.basis
       ? `USD per ${view.tables.tea.basis}`
-      : 'USD per unit of the basis its flowsheet states'
+      : 'price basis not available'
     : `USD per kg of ${product}`;
   const train = run ? trainOfRun(run) : null;
   const where = run ? (train ? `${train.name} (${run.plant})` : run.plant + (run.configuration ? ` (${run.configuration})` : '')) : runId;
@@ -651,12 +653,12 @@ export default function ProformaRun({ runId }: { runId: string }) {
                 </span>
               )}
               <span>
-                {run.status === 'done' ? 'Run' : 'Refused'} for {run.by}, {stamp(run.at)}
+                {run.status === 'done' ? 'Run by' : 'Refused, requested by'} {run.by}, {stamp(run.at)}
                 {run.durationMs != null && <>, in {took(run.durationMs)}</>}
                 {run.scenarioId && ownScenario && (
                   <>
                     {' '}
-                    · asked for by scenario{' '}
+                    · scenario{' '}
                     <a className="underline underline-offset-2 hover:text-accent" href={href(`/proforma/scenario/${encodeURIComponent(ownScenario.id)}`)}>
                       {ownScenario.name || ownScenario.id}
                     </a>
@@ -665,7 +667,7 @@ export default function ProformaRun({ runId }: { runId: string }) {
                 {run.scenarioId && !ownScenario && (
                   <>
                     {' '}
-                    · asked for by scenario{' '}
+                    · scenario{' '}
                     <a className="underline underline-offset-2 hover:text-accent" href={href('/proforma/studies')} title={run.scenarioId}>
                       {studyTitle ?? <span className="font-num">{run.scenarioId}</span>}
                     </a>
@@ -679,9 +681,9 @@ export default function ProformaRun({ runId }: { runId: string }) {
         actions={
           <>
             {run?.artifactId && (
-              <LinkButton to={`/biorepo/artifacts/${run.artifactId}`}>Its artifact</LinkButton>
+              <LinkButton to={`/biorepo/artifacts/${run.artifactId}`}>Open artifact</LinkButton>
             )}
-            {train && <LinkButton to={`/pureos/train/${encodeURIComponent(train.id)}`}>Its train on pureOS</LinkButton>}
+            {train && <LinkButton to={`/pureos/train/${encodeURIComponent(train.id)}`}>Open train in pureOS</LinkButton>}
             <LinkButton to="/proforma/studies">
               <BookOpen size={14} /> Studies
             </LinkButton>
@@ -701,17 +703,16 @@ export default function ProformaRun({ runId }: { runId: string }) {
         <div className="space-y-4">
           {run.status === 'refused' && (
             <Callout kind="warn" title={run.engine === 'biosteam' ? 'The plant rejected these values' : `The ${run.engine} engine rejected these values`}>
-              <span data-testid="run-refused">{ended(run.refused ?? '')}</span> The receipt is kept with the run, and no artifact or SFF file was written.
+              <span data-testid="run-refused">{ended(run.refused ?? '')}</span> No results or SFF file were saved.
             </Callout>
           )}
           {scenarioRun && run.status === 'done' && !(Array.isArray(run.outputs.values) && run.outputs.values.length > 0) && (
-            <Callout kind="warn" title="This run has no price">
+            <Callout kind="warn" title="Price unavailable">
               <span data-testid="run-holds-no-price">
-                No sample the flowsheet could hold priced it
                 {typeof art?.output?.baseInfeasible === 'string' && art.output.baseInfeasible
-                  ? `; its base case could not run: ${baseCaseRefusal(art.output.baseInfeasible)}`
+                  ? `The base case could not run: ${baseCaseRefusal(art.output.baseInfeasible)}. `
                   : ''}
-                . The run is kept with its basis, so the same values asked again answer from it.
+                Running the same values again returns this saved run.
               </span>
             </Callout>
           )}
@@ -736,8 +737,8 @@ export default function ProformaRun({ runId }: { runId: string }) {
           <MakeScenario key={run.id} report={report} />
           <MakeRunbook report={report} />
           <p className="text-caption text-ink-soft">
-            The run as the service keeps it: <a className="font-num underline underline-offset-2" href={href('/proforma/studies')}>Studies</a> lists every run
-            of the project, and its export package holds this one.
+            <a className="font-num underline underline-offset-2" href={href('/proforma/studies')}>Studies</a> lists
+            all runs in this project and can export them.
           </p>
         </div>
       )}

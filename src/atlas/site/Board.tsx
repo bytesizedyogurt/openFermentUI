@@ -59,7 +59,7 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
 
       <section className="st-lane" data-lane="published" aria-label="Published" data-testid="lane-published">
         <h3>
-          Published <span>What the documents say</span>
+          Published <span>Statements in the documents</span>
         </h3>
         <ol className="st-row" style={cols}>
           {main.map((s, i) => (
@@ -90,7 +90,7 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
       {model && (
         <section className="st-lane" data-lane="model" aria-label="Example model" data-testid="lane-model">
           <h3>
-            Example model <span>{model.name}, from the BioSTEAM library. A general model that describes no facility.</span>
+            Example model <span>{model.name}, from the BioSTEAM library. It represents no specific facility.</span>
           </h3>
           <p className="st-fit" data-testid="fit">
             <b>{model.fit}</b> {model.why}
@@ -106,7 +106,7 @@ export function Board({ site, model, held, children }: { site: ReferenceSite; mo
               </ol>
               {rest.length > 0 && (
                 <div className="st-more" data-testid="model-rest">
-                  <span>In the model, unpublished for this plant</span>
+                  <span>In the model only. Not published for this plant</span>
                   {rest.map((c) => (
                     <button key={c.job} type="button" className="st-chip" onClick={() => into(to.model(site.id, { job: c.job }))} data-into={to.model(site.id, { job: c.job })} data-label={JOB_WORDS[c.job].toLowerCase()} data-testid="model-extra" data-job={c.job}>
                       {JOB_WORDS[c.job]} · {plural(c.units.length, 'unit')}
@@ -186,7 +186,7 @@ function Reaches({ site, step, way }: { site: ReferenceSite; step: PathwayStep; 
       <b>
         <Glyph job={way === 'in' ? 'land' : 'destination'} size={16} /> {label}
       </b>
-      {mine.length ? mine.map((r) => <span key={r.id}>{r.short}{r.past ? `, ${r.past}` : ''}</span>) : <span>Its documents name no place.</span>}
+      {mine.length ? mine.map((r) => <span key={r.id}>{r.short}{r.past ? `, ${r.past}` : ''}</span>) : <span>The documents do not name a location.</span>}
       <span className="st-sources">
         {[mine.length ? plural(sources, 'source') : 'An open question', drawn && 'Show on the map'].filter(Boolean).join(' · ')}
       </span>
@@ -211,7 +211,7 @@ function Modelled({ site, step, cell }: { site: ReferenceSite; step: PathwayStep
   if (!cell.units.length)
     return (
       <p className="st-none" data-testid="model-none">
-        The model has no such step.
+        The model does not include this step.
       </p>
     );
   const hash = to.model(site.id, { job: cell.jobs[cell.jobs.length - 1] });

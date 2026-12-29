@@ -107,7 +107,7 @@ def _run(coro: Any) -> Any:
         raise
     except Exception as e:  # the database is down, unset or refusing: the gate closes
         raise SpendUnknown(
-            f"today's spend cannot be read ({type(e).__name__}: {e}), so no model call is made. "
+            f"today's spend cannot be read ({type(e).__name__}: {e}), so the AI model was not called. "
             f"Start PostgreSQL or check {db.URL_SETTING} in core/.env."
         ) from e
 

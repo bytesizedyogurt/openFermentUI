@@ -64,9 +64,9 @@ export function useGateHold(runId: string, step: Step | undefined): Hold | null 
 /** The hold in words, for the button and for a screen reader. */
 export function holdText(hold: Hold, byId?: Record<string, Skill>): string {
   const which = names(hold.skills, byId);
-  if (hold.kind === 'operator') return `Blocked: say who is performing this step first (${which} is enforced).`;
-  if (hold.kind === 'qualified') return `Blocked: ${which} needs someone qualified. Hand over to complete it.`;
-  return `Blocked: ${which} needs a cosigner next to the operator. Record one to complete it.`;
+  if (hold.kind === 'operator') return `Blocked: select who is performing this step. Guild enforces ${which}.`;
+  if (hold.kind === 'qualified') return `Blocked: ${which} needs someone qualified. Hand over to a qualified person to complete it.`;
+  return `Blocked: ${which} needs a cosigner. Record one to complete the step.`;
 }
 
 export function GuildGate({ runId, step }: { runId: string; step: Step | undefined }) {
@@ -116,10 +116,10 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
   );
 
   return (
-    <div className="card p-4 mt-4 space-y-3" aria-label="Who may perform this step">
+    <div className="card p-4 mt-4 space-y-3" aria-label="Operator for this step">
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-caption uppercase tracking-wide text-ink">Operator</span>
-        <span className="text-reading text-ink font-medium flex-1 min-w-[140px]">{operator ? operator.name : 'Nobody chosen'}</span>
+        <span className="text-reading text-ink font-medium flex-1 min-w-[140px]">{operator ? operator.name : 'No one selected'}</span>
         <Button style={{ minHeight: 44 }} onClick={() => setChoosing((v) => !v)}>
           {operator ? 'Hand over' : 'Choose operator'}
         </Button>
@@ -128,7 +128,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
         <div>
           {!operator && (
             <p className="text-body text-ink">
-              Choose who is performing these steps. Until then no step is checked against Guild or written to its ledger.
+              Select who is performing these steps. Until you do, steps are not checked against Guild or recorded in its ledger.
             </p>
           )}
           {choose}
@@ -141,7 +141,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
         <div className="rounded-card border border-accent/50 bg-accent-wash px-3 py-2 text-reading text-ink flex items-start gap-2">
           <ShieldCheck size={20} className="text-accent shrink-0 mt-[3px]" aria-hidden />
           <span>
-            {operator.name} holds every skill this step needs: {names(step.skills ?? [], SKILL_BY_ID)}. Completing it records a run alone.
+            {operator.name} has every skill this step needs: {names(step.skills ?? [], SKILL_BY_ID)}. Completing it records an independent run.
           </span>
         </div>
       )}
@@ -165,7 +165,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
             </div>
           ) : pickingCosigner ? (
             <div className="grid sm:grid-cols-2 gap-2">
-              {candidates.length === 0 && <p className="text-body text-ink">Nobody else has these skills today.</p>}
+              {candidates.length === 0 && <p className="text-body text-ink">No one else has these skills today.</p>}
               {candidates.map((p) => (
                 <button
                   key={p.id}
@@ -207,12 +207,12 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
           </div>
           {gate.blocked.some((s) => !rated(SKILL_BY_ID[s])) && (
             <p className="text-body text-ink">
-              Guild rates nobody on {names(gate.blocked.filter((s) => !rated(SKILL_BY_ID[s])), SKILL_BY_ID)}: its entry in the
-              project&rsquo;s skill catalogue holds no policy yet, so nobody holds it until the entry does.
+              Guild can&rsquo;t rate anyone on {names(gate.blocked.filter((s) => !rated(SKILL_BY_ID[s])), SKILL_BY_ID)}{' '}
+              until the skill has a policy in the project&rsquo;s skill catalogue.
             </p>
           )}
           <p className="text-body text-ink">
-            Can perform it alone: {canRun.length === 0 ? 'nobody on the team today' : canRun.map((p) => p.name).join(', ')}.
+            Can perform it independently: {canRun.length === 0 ? 'no one on the team today' : canRun.map((p) => p.name).join(', ')}.
           </p>
           {canRun.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -231,7 +231,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
         </div>
       )}
 
-      {recorded && <p className="text-caption text-ink">Written to Guild&rsquo;s ledger when this step was completed.</p>}
+      {recorded && <p className="text-caption text-ink">Recorded in the Guild ledger when this step was completed.</p>}
     </div>
   );
 }

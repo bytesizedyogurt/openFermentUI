@@ -50,7 +50,7 @@ const RUN_LABEL: Record<ExtractorRun, string> = {
 const NO_CANDIDATES: Candidate[] = [];
 const NO_DECISIONS: Record<string, ReviewDecision> = {};
 const RUN_BLURB: Record<ExtractorRun, string> = {
-  'claude-1': 'One structured response per document over its passages; every candidate anchored to a verbatim quote.',
+  'claude-1': 'Every extracted value has a quote from the document.',
 };
 
 /** What a run says about itself: for claude-1, the models that answered,
@@ -60,29 +60,29 @@ function runBlurb(run: RunOutput): string {
   const base = RUN_BLURB[run.run] ?? run.run;
   if (run.run !== 'claude-1') return base;
   const models = run.models ?? [];
-  return `${models.length ? `Answered by ${models.join(', then ')}` : 'Model not recorded'}. ${base}`;
+  return `${models.length ? `Model: ${models.join(', then ')}` : 'Model not recorded'}. ${base}`;
 }
 
 const INSUFFICIENT_N = 5;
 
 const OUTCOME_LABEL: Record<string, string> = {
   value_mismatch: 'Value mismatch',
-  unit_error: 'Unit normalisation',
-  span_error: 'Wrong span',
-  miss: 'Missed entirely',
-  spurious: 'Spurious extraction',
+  unit_error: 'Incompatible unit',
+  span_error: 'Quote not found',
+  miss: 'Missed',
+  spurious: 'Rejected value',
 };
 
 const OUTCOME_EXPLAIN: Record<string, string> = {
   value_mismatch:
-    'The run anchored the right sentence and the right field, but read a different number out of it. Counts once as a false positive and once as a false negative.',
+    'The run returned a value for this field, but it does not match the annotation within 2%. Counts as one false positive and one false negative.',
   unit_error:
-    'The magnitude was read correctly and the unit was not, so the normalised value is wrong. Counts once as a false positive and once as a false negative.',
+    'The run returned a value for this field, but its unit is not compatible with the annotation. Counts as one false positive and one false negative.',
   span_error:
-    'The run attributed the value to a different sentence. The run output records the outcome but not the rejected span, so only the record\u2019s own span can be shown below.',
-  miss: 'The run produced no record for this typed value. Counts as a false negative only.',
+    'The run found a matching value, but its quote was not found in the document text, so the value was refused. Counts as one false positive and one false negative.',
+  miss: 'The run returned no value for this field. Counts as one false negative.',
   spurious:
-    'The run produced a record a reviewer rejected. Counts as a false positive only; there is no typed value to compare against.',
+    'A reviewer rejected this extracted value. Counts as one false positive.',
 };
 
 /** Severity colouring for the extracted side of a diff — never a provenance hue. */
@@ -141,7 +141,7 @@ function Delta({
   down: string;
   baseline: boolean;
 }) {
-  if (baseline) return <span className="text-caption text-ink-soft">baseline run</span>;
+  if (baseline) return <span className="text-caption text-ink-soft">first run</span>;
   if (now === null || prev === null)
     return <span className="text-caption text-ink-soft">no comparable value</span>;
   const raw = kind === 'pp' ? (now - prev) * 100 : now - prev;
@@ -160,7 +160,7 @@ function Delta({
     >
       <Icon size={11} aria-hidden />
       {text}
-      <span className="text-ink-soft">vs prev</span>
+      <span className="text-ink-soft">vs previous</span>
     </span>
   );
 }
@@ -168,7 +168,7 @@ function Delta({
 function MetricValue({ value, defined }: { value: number | null; defined: boolean }) {
   if (!defined || value === null)
     return (
-      <span className="font-num text-display leading-tight text-ink-soft" title="Undefined — the denominator is zero">
+      <span className="font-num text-display leading-tight text-ink-soft" title="Undefined because the denominator is zero">
         —
       </span>
     );
@@ -204,7 +204,7 @@ function relativeGap(
     if (gold.value === 0) return null;
     const d = ((e - gold.value) / Math.abs(gold.value)) * 100;
     if (!isFinite(d)) return null;
-    return `${d > 0 ? '+' : ''}${d.toFixed(1)}% against the gold value`;
+    return `${d > 0 ? '+' : ''}${d.toFixed(1)}% from the annotation`;
   } catch {
     return null;
   }
@@ -344,14 +344,14 @@ export default function Witness() {
     logActivity({
       at: nowStamp(),
       icon: 'flag',
-      text: `Correction note filed on ${label} (${RUN_LABEL[run.run]} · ${
+      text: `Correction note added to ${label} (${RUN_LABEL[run.run]} · ${
         OUTCOME_LABEL[open.outcome]
       })${body ? ` — ${body.slice(0, 90)}` : ''}`,
       href: '#/biorepo/witness',
       provenance: 'user',
     });
     toast({
-      text: `Correction note filed on ${label} — it appears in the activity feed for this session only`,
+      text: `Correction note added. It appears in this session’s activity list`,
       kind: 'success',
       href: '#/biorepo/witness',
       hrefLabel: 'Stay',
@@ -429,7 +429,7 @@ export default function Witness() {
     <PageHeader
       eyebrow="BioRepo"
       title="Witness"
-      subtitle="Witness asks one question — does it reproduce. This is what the extractor would be scored on, and what it has been scored on so far."
+      subtitle="Extraction precision and recall. Compare extracted values with reviewer annotations."
       actions={actions}
     />
     <OwnerTabs tabs={BIOREPO_TABS} />
@@ -445,28 +445,23 @@ export default function Witness() {
         {header(<LinkButton to="/biorepo">Open BioRepo</LinkButton>)}
 
         <div className="max-w-3xl space-y-4">
-          <Callout kind="info" title="No extractor has been run against this corpus yet">
-            <p className="mb-2">
-              The corpus holds <span className="font-num">{papers.length}</span>{' '}
-              {papers.length === 1 ? 'paper' : 'papers'}. A precision or recall figure needs parsed source
-              spans, a gold set annotated against them, and an extractor&rsquo;s output to compare with it.
-            </p>
+          <Callout kind="info" title="Extraction scores unavailable">
             <p>
-              Showing a figure before all three exist would mean scoring a run that never happened against
-              annotations that were never made, so this screen shows what unblocks one.
+              This project has <span className="font-num">{papers.length}</span>{' '}
+              {papers.length === 1 ? 'paper' : 'papers'}.
             </p>
           </Callout>
 
           <Card className="p-4">
-            <h2 className="font-serif text-section-title font-semibold mb-2">What unblocks this</h2>
+            <h2 className="font-serif text-section-title font-semibold mb-2">To calculate scores</h2>
             <ol className="list-decimal pl-5 space-y-1 text-body">
-              <li>Bring documents in through Intake, so spans anchor to real text.</li>
-              <li>Hand-annotate the gold set against those spans.</li>
-              <li>Run an extractor and score it here.</li>
+              <li>Import documents in Intake.</li>
+              <li>Add reviewer annotations. In Guild, correct values or add them to the reference set.</li>
+              <li>Run extraction on the documents.</li>
             </ol>
             <div className="mt-3">
               <LinkButton to="/intake/ingest" variant="primary">
-                Open the ingest pipeline
+                Open Intake
               </LinkButton>
             </div>
           </Card>
@@ -486,11 +481,11 @@ export default function Witness() {
 
   // claude-1's numbers depend on the values reviewers typed; another run is marked assumed.
   const headlineTick: 'assumed' | 'gold' = run.run === 'claude-1' ? 'gold' : 'assumed';
-  const headlineTitle = "Micro-averaged over this run against the values reviewers typed";
+  const headlineTitle = "Micro-average for all fields in this run, compared with reviewer annotations";
 
   const headerActions = (
     <>
-      <Button onClick={exportMetrics} title="Headline and per-field metrics for every run">
+      <Button onClick={exportMetrics} title="Export overall and per-field scores for all runs">
         <Download size={14} /> Export metrics CSV
       </Button>
       <LinkButton to="/guild">
@@ -528,18 +523,15 @@ export default function Witness() {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-caption uppercase tracking-wide text-ink-soft">Scheme</span>
-          <span className="chip">Leave-one-out</span>
-          <Explain label="What leave-one-out means here">
+          <span className="text-caption uppercase tracking-wide text-ink-soft">Method</span>
+          <span className="chip">All annotations</span>
+          <Explain label="About these scores">
             <p className="mb-2">
-              Leave-one-out means each gold annotation is scored as if it had been held out of
-              everything used to tune the extractor, so a field is never judged on the very example
-              that shaped its rule. It is a guard against flattering yourself with numbers measured
-              on your own tuning data.
+              Scores compare extracted values with values in the reference set and with corrected values, on papers that
+              have been extracted. Values match if they differ by no more than 2% after unit conversion. Accepted values
+              that are not in the reference set are not scored.
             </p>
-            <p className="text-signal-warn">
-              openFerment trains no models: the scheme is described here, and no fold is run.
-            </p>
+            <p>openFerment does not train the extraction model. Leave-one-out evaluation is not implemented.</p>
           </Explain>
         </div>
 
@@ -548,16 +540,14 @@ export default function Witness() {
 
       {partial && (
         <div className="mb-4">
-          <Callout kind="warn" title="Partial results — read the headline with that in mind">
+          <Callout kind="warn" title="Partial results">
             <span className="inline-flex items-start gap-1.5">
               <FileWarning size={13} className="mt-[3px] shrink-0" aria-hidden />
               <span>
-                {RUN_LABEL[run.run]} reports <span className="font-num">{run.results.length}</span> of
-                the <span className="font-num">{metrics.goldSize}</span> values reviewers have typed.
-                The missing{' '}
-                <span className="font-num">{metrics.goldSize - run.results.length}</span> are not
-                counted as misses — they were never scored, so precision and recall below describe
-                only the scored subset.
+                {RUN_LABEL[run.run]} scored <span className="font-num">{run.results.length}</span> of
+                the <span className="font-num">{metrics.goldSize}</span> reviewer annotations. The other{' '}
+                <span className="font-num">{metrics.goldSize - run.results.length}</span> are not scored and are not
+                counted as missed.
               </span>
             </span>
           </Callout>
@@ -568,10 +558,10 @@ export default function Witness() {
         <div className="mb-4">
           <Callout
             kind="warn"
-            title="No gold annotations yet"
+            title="No reviewer annotations yet"
           >
-            Precision and recall are undefined without a gold set. Flag records for gold in the
-            review queue and this screen fills in.
+            Precision and recall are undefined without reviewer annotations. In Guild, correct values or add them to
+            the reference set.
           </Callout>
         </div>
       )}
@@ -625,8 +615,8 @@ export default function Witness() {
           </div>
         </Tick>
 
-        <Tick p="gold" className="card py-3 pr-3" title="Values reviewers typed: a gold value or a correction">
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Typed values</div>
+        <Tick p="gold" className="card py-3 pr-3" title="Values in the reference set and corrected values">
+          <div className="text-caption uppercase tracking-wide text-ink-soft">Reviewer annotations</div>
           <div className="font-num text-display leading-tight">{metrics.goldSize}</div>
           <div className="mt-0.5">
             <Delta
@@ -640,7 +630,7 @@ export default function Witness() {
           </div>
         </Tick>
 
-        <Tick p="gold" className="card py-3 pr-3" title="Distinct papers contributing gold records">
+        <Tick p="gold" className="card py-3 pr-3" title="Papers with at least one reviewer annotation">
           <div className="text-caption uppercase tracking-wide text-ink-soft">Papers covered</div>
           <div className="font-num text-display leading-tight">{metrics.papersCovered}</div>
           <div className="mt-0.5">
@@ -659,23 +649,19 @@ export default function Witness() {
       <p className="text-caption text-ink-soft mb-6 max-w-4xl">
         <span className="font-num">tp {metrics.micro.tp}</span> ·{' '}
         <span className="font-num">fp {metrics.micro.fp}</span> ·{' '}
-        <span className="font-num">fn {metrics.micro.fn}</span>. A value or unit mismatch is counted
-        twice — once as a false positive for the wrong record produced, once as a false negative for
-        the gold record missed — which is why F1 falls faster than a raw error count suggests. The
-        same gold set is used for every run, so its size and paper coverage only move when you
-        promote a record in the review queue.
+        <span className="font-num">fn {metrics.micro.fn}</span>. Each value mismatch,
+        incompatible unit or quote not found counts as one false positive and one false negative. All runs are
+        scored against the same reviewer annotations.
       </p>
 
       {run.run === 'claude-1' && unscored.length > 0 && (
         <div className="mb-6 max-w-4xl">
           <Callout
             kind="info"
-            title={`${unscored.length} candidate${unscored.length === 1 ? '' : 's'} new to the project — unscored`}
+            title={`${unscored.length} value${unscored.length === 1 ? '' : 's'} not scored`}
           >
-            The extractor read values for fields no reviewer has typed a value for on these papers.
-            They are the project&rsquo;s records growing, and nothing here can say whether they are
-            right until a reviewer decides in Guild. A rejection adds one to this run&rsquo;s false
-            positives; an acceptance makes it a record.
+            No reviewer annotation is available for these values. Review them in Guild. A rejected value counts as a
+            false positive.
           </Callout>
         </div>
       )}
@@ -684,8 +670,7 @@ export default function Witness() {
       <SectionTitle
         right={
           <span className="text-caption text-ink-soft">
-            Fields with fewer than <span className="font-num">{INSUFFICIENT_N}</span> gold records
-            report no metrics
+            Scores require at least <span className="font-num">{INSUFFICIENT_N}</span> annotations per field
           </span>
         }
       >
@@ -698,8 +683,8 @@ export default function Witness() {
             title="No fields scored"
             body={
               metrics.goldSize === 0
-                ? 'Flag a record for the gold set to start scoring. The gold set is saved in the project.'
-                : 'This run produced no result that maps onto a record of the gold set.'
+                ? 'Add reviewer annotations in Guild to calculate scores.'
+                : 'No results in this run match a reviewer annotation.'
             }
           />
         ) : (
@@ -712,11 +697,11 @@ export default function Witness() {
                 {(
                   [
                     ['field', 'Field', false],
-                    ['nGold', 'n (gold)', true],
+                    ['nGold', 'Annotations', true],
                     ['precision', 'P', true],
                     ['recall', 'R', true],
                     ['f1', 'F1', true],
-                    ['topFailure', 'Most-common failure', false],
+                    ['topFailure', 'Most common failure', false],
                   ] as [SortKey, string, boolean][]
                 ).map(([key, label, numeric]) => (
                   <th
@@ -759,8 +744,7 @@ export default function Witness() {
                     <td className="px-3 py-1.5 text-right font-num">{f.nGold}</td>
                     {thin ? (
                       <td className="px-3 py-1.5 text-ink-soft italic" colSpan={3}>
-                        insufficient gold data — n &lt; {INSUFFICIENT_N}, no precision or recall
-                        reported
+                        Not enough annotations (n &lt; {INSUFFICIENT_N})
                       </td>
                     ) : (
                       <>
@@ -801,7 +785,7 @@ export default function Witness() {
           </span>
         }
       >
-        Mismatch browser
+        Differences
       </SectionTitle>
 
       <div className="flex flex-wrap items-center gap-1.5 mb-2">
@@ -830,23 +814,23 @@ export default function Witness() {
       <Card className="overflow-x-auto">
         {mismatches.length === 0 ? (
           <EmptyState
-            title={metrics.goldSize === 0 ? 'Nothing scored yet' : 'No mismatches in this run'}
+            title={metrics.goldSize === 0 ? 'No scores yet' : 'No differences in this run'}
             body={
               metrics.goldSize === 0
-                ? 'Flag a record for the gold set to start scoring. Until then, no candidate has a score.'
-                : 'Every scored gold record matched and the run produced no spurious extractions. With a gold set this small, that speaks of the gold set more than of the extractor.'
+                ? 'Add reviewer annotations in Guild to calculate scores.'
+                : 'All scored annotations match, and no extracted values were rejected.'
             }
           />
         ) : visibleMismatches.length === 0 ? (
           <EmptyState
-            title="Nothing matches that failure tag"
-            body={`No ${(OUTCOME_LABEL[tag] ?? tag).toLowerCase()} rows in ${RUN_LABEL[run.run]}.`}
-            action={<Button onClick={() => setTag('all')}>Show every mismatch</Button>}
+            title="No matching differences"
+            body={`No ${(OUTCOME_LABEL[tag] ?? tag).toLowerCase()} results in ${RUN_LABEL[run.run]}.`}
+            action={<Button onClick={() => setTag('all')}>Show all differences</Button>}
           />
         ) : (
           <table className="w-full border-collapse" style={{ fontSize: 'var(--table-fs)' }}>
             <caption className="sr-only">
-              Every false positive, false negative and value mismatch in run {RUN_LABEL[run.run]}
+              False positives, false negatives and value mismatches in run {RUN_LABEL[run.run]}
             </caption>
             <thead>
               <tr className="border-b border-line">
@@ -854,7 +838,7 @@ export default function Witness() {
                   Field
                 </th>
                 <th scope="col" className="text-left text-caption font-medium text-ink-soft px-3 py-2">
-                  Gold
+                  Annotation
                 </th>
                 <th scope="col" className="text-left text-caption font-medium text-ink-soft px-3 py-2">
                   Extracted
@@ -891,7 +875,7 @@ export default function Witness() {
                         {fmt(m.gold.value)} {m.gold.unit}
                       </span>
                     ) : (
-                      <span className="text-ink-soft">no gold record</span>
+                      <span className="text-ink-soft">no annotation</span>
                     )}
                   </td>
                   <td className="px-3 py-1.5 font-num">
@@ -900,7 +884,7 @@ export default function Witness() {
                         {fmt(m.extracted.value)} {m.extracted.unit}
                       </span>
                     ) : (
-                      <span className="text-signal-error">nothing extracted</span>
+                      <span className="text-signal-error">no extracted value</span>
                     )}
                   </td>
                   <td className="px-3 py-1.5">
@@ -941,9 +925,7 @@ export default function Witness() {
       </Card>
 
       <p className="text-caption text-ink-soft mt-3 max-w-4xl">
-        Every row above is a disagreement between a value a reviewer typed and what the run
-        produced. Open one to read both sides against the passages the project holds for that
-        paper; a row here is a lead to check against the paper.
+        Select Compare to see both values with their source text.
       </p>
 
       {/* ── comparison sheet ─────────────────────────────────────────── */}
@@ -1080,7 +1062,7 @@ function ComparisonBody({
         {/* gold side */}
         <div className="card p-3">
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="text-caption uppercase tracking-wide text-ink-soft">Gold annotation</div>
+            <div className="text-caption uppercase tracking-wide text-ink-soft">Reviewer annotation</div>
             <ProvenanceBadge p="gold" compact />
           </div>
           {row.gold ? (
@@ -1096,12 +1078,12 @@ function ComparisonBody({
             </>
           ) : (
             <div className="text-body text-ink-soft">
-              No typed value — no reviewer has typed one for this claim.
+              No reviewer annotation.
             </div>
           )}
 
           <div className="text-caption uppercase tracking-wide text-ink-soft mt-3 mb-1">
-            Record&rsquo;s span{paperSectionText ? ` · ${paperSectionText.heading}` : ''}
+            Source text{paperSectionText ? ` · ${paperSectionText.heading}` : ''}
           </div>
           <SpanBlock
             text={paperSectionText?.text ?? null}
@@ -1109,8 +1091,8 @@ function ComparisonBody({
             markClass="span-gold"
             emptyNote={
               record
-                ? 'The record\u2019s quote is not in the saved passages of this paper, so it cannot be shown in context.'
-                : 'No record backs this row, so there is no span to show.'
+                ? 'The quote was not found in this paper\u2019s saved text.'
+                : 'No source text is available for this row.'
             }
           />
         </div>
@@ -1140,27 +1122,27 @@ function ComparisonBody({
             </>
           ) : (
             <div className="text-body text-signal-error">
-              Nothing extracted for this gold annotation.
+              No value extracted.
             </div>
           )}
 
           <div className="text-caption uppercase tracking-wide text-ink-soft mt-3 mb-1">
-            Span the run used
+            Source text used by the run
           </div>
           {showExtractedSpan ? (
             <SpanBlock
               text={paperSectionText?.text ?? null}
               quote={record?.quote ?? ''}
               markClass="span-unverified"
-              emptyNote="The span cannot be located in the parsed section text."
+              emptyNote="The quote was not found in the section text."
             />
           ) : (
             <div className="text-caption text-ink-soft rounded-input border border-line bg-surface-0 p-2">
               {row.outcome === 'span_error'
-                ? 'The run attributed the value to a different sentence. The run output stores the outcome but not the rejected span, so it cannot be shown.'
+                ? 'The quote returned by the run was not found in the document text and was not saved.'
                 : row.outcome === 'miss'
-                  ? 'The run produced no record here, so there is no span.'
-                  : 'Spurious extractions are recorded at paper level, not span level; no span is retained.'}
+                  ? 'The run returned no value, so there is no source text.'
+                  : 'The source text for rejected values is not saved.'}
             </div>
           )}
 
@@ -1185,15 +1167,14 @@ function ComparisonBody({
           rows={2}
           value={noteText}
           onChange={(e) => onNoteText(e.target.value)}
-          placeholder="What should the extractor have done here?"
+          placeholder="Describe the correct extraction"
         />
         <div className="flex flex-wrap items-center gap-2 mt-2">
           <Button variant="primary" onClick={onFile} disabled={filed}>
-            <Send size={14} /> {filed ? 'Correction note filed' : 'File a correction note'}
+            <Send size={14} /> {filed ? 'Correction note added' : 'Add correction note'}
           </Button>
           <span className="text-caption text-ink-soft">
-            Filed notes land in this session&rsquo;s activity feed. Nothing is sent anywhere and
-            nothing survives a refresh.
+            Notes appear in this session&rsquo;s activity list and are deleted when you reload the page.
           </span>
         </div>
       </div>

@@ -634,7 +634,7 @@ def fit(deposition_id: str, series: list[FermosSeries], *, sample: bool = False,
     series = [s.model_copy(update={"points": sorted(s.points, key=lambda p: p.t)}) for s in series]
     bio = _role(series, "biomass")
     if bio is None and family == LOGISTIC:
-        raise FitRefused("mark one series as biomass: the fits read the growth rate from it")
+        raise FitRefused("mark one series as biomass. The growth rate is fitted to it")
     readings = [p for s in series for p in s.points]
     share = sum(1 for p in readings if p.confirmed) / len(readings) if readings else 0.0
     inputs = _inputs(deposition_id, [s for s in series if s.role])
@@ -704,8 +704,8 @@ def check_forecastable(fit_: KineticFit) -> None:
         raise FitRefused(f"there is no kinetic fit to forecast from: {fit_.reason or 'no parameters'}")
     name = unidentified(fit_)
     if name:
-        raise FitRefused(f"{name} is not identified by this run (its interval reaches zero); "
-                         f"what would identify it is {WHAT_IDENTIFIES[name]}")
+        raise FitRefused(f"{name} can't be determined from this run because its interval "
+                         f"includes zero. To determine it, use {WHAT_IDENTIFIES[name]}")
 
 
 def forecast(fit_: KineticFit, start: StartValues | None = None, duration_h: float | None = None,
@@ -965,7 +965,7 @@ def fit_of(art: Any) -> KineticFit:
         try:
             return _fit_from(art.inputs)
         except (StopIteration, artifacts.ArtifactNotFound) as e:
-            raise FitRefused(f"the kinetic fit forecast {art.id} depends on is not on file") from e
+            raise FitRefused(f"the kinetic fit forecast {art.id} depends on was not found") from e
         except artifacts.ArtifactDamaged as e:
             # One damaged file refuses what depends on it, in words; it never
             # takes the other fits down with it.
@@ -1232,7 +1232,7 @@ def forecast_provided(ids: tuple[str, ...], req: ParamResolveRequest) -> params.
         art = artifacts.get(fit_id)
     except artifacts.ArtifactNotFound:
         raise params.ScopeUnknown(f"there is no saved kinetic fit {fit_id}: fermOS saves a fit "
-                                  "when it fits a deposited run") from None
+                                  "when it fits a recorded run") from None
     except artifacts.ArtifactDamaged as e:
         raise params.ParamRefused(f"fit {fit_id} cannot be read: {e}") from None
     if art.tool != KINETIC:
@@ -1276,7 +1276,7 @@ def _check_request(req: SimulationRequest) -> None:
         raise SimulationRefused(f"a simulation starts from records, a fit or simulation:<artifact id>; "
                                 f"{start!r} is none of them")
     if start == "fit" and not req.fitArtifact:
-        raise SimulationRefused("a simulation that starts from a fit names the fit: choose one (fitArtifact)")
+        raise SimulationRefused("choose the fit to start the simulation from (fitArtifact)")
     if req.durationPreset == FIT_LENGTH and not req.fitArtifact:
         raise SimulationRefused("the fit-length preset runs as long as the run a fit was made on, and no fit is named: "
                                 "choose one (fitArtifact)")
@@ -1686,8 +1686,7 @@ def _fit_art(fit_id: str) -> Any:
     try:
         art = artifacts.get(fit_id)
     except artifacts.ArtifactNotFound:
-        raise SimulationRefused(f"there is no saved fit {fit_id}: fermOS saves a fit when it fits a deposited run, and "
-                                "a forecast when one is made from it") from None
+        raise SimulationRefused(f"there is no saved fit {fit_id}. Fit a bench run or make a forecast in fermOS first") from None
     except artifacts.ArtifactDamaged as e:
         raise SimulationRefused(f"fit {fit_id} cannot be read: {e}") from None
     if art.tool not in FEEDABLE:
@@ -1955,13 +1954,13 @@ def _bound(fam: kinetics.Family, req: SimulationRequest, pool: Any, overrides: I
             cands["waiting"] = ParameterValue(key=spec.key, value=None, source=None, origin="waiting",
                                               detail=said[:1].upper() + said[1:])
         sources[spec.key] = cands
-    sugar = f", naming {ctx.sugar} as their carbon source" if ctx.sugar else ", and no sugar is named"
-    notes.insert(0, f"Records bind from {ctx.pool_words}, through the aggregate gate, of "
-                    + (f"{ctx.strain_label} (by its aliases; the medium's records of {ctx.organism_words})"
-                       if ctx.strain else ctx.organism_words)
-                    + f"{sugar}; each is converted into its parameter's unit, and the value is their median with their "
-                      "range (Proforma's statistic). A fit a person chose comes first; a person's override wins over "
-                      "all of them.")
+    sugar = f" with {ctx.sugar} as the carbon source" if ctx.sugar else ". No sugar is selected"
+    notes.insert(0, "Parameters use the project's records for "
+                    + (f"{ctx.strain_label} under any of its names, and medium records for any strain"
+                       if ctx.strain else "all strains")
+                    + f"{sugar}. Records must pass the rules for averages. Values are converted to the parameter's unit, "
+                      "and the median is used, with the range. A fit you choose replaces the records, and a value you "
+                      "enter replaces both.")
     return _Binding(specs, sources, notes, ctx, named)
 
 
@@ -2446,8 +2445,8 @@ def harvest(simulation_artifact: Any, hour: float | None = None) -> FermosHarves
         raise SimulationRefused(
             f"simulation {art.id} has no point at its harvest hour, {asked:.6g} h ({how}): it was "
             f"saved by an earlier fermOS that did not record the harvest hour ({art.toolVersion}), so its broth "
-            f"at harvest is not on file and is not read from a neighbouring hour ({at:.6g} h); simulate it again in "
-            "fermOS → Simulate, and the new run will have it")
+            f"at harvest is not available. The nearest saved time is {at:.6g} h. Simulate it again in "
+            "fermOS → Simulate")
     read = (f"the kept point at {at:.6g} h, as the simulation keeps it" if exact else
             f"the nearest kept point, {at:.6g} h, to the hour asked, {asked:.6g} h: the simulation keeps its series on "
             f"{len(t)} hours, not the solver's own steps, so a broth between two of them is read at the nearer one, and "

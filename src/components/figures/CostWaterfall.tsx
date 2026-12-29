@@ -76,14 +76,14 @@ export function waterfallTotal(
   const lines = linesPrice != null && Number.isFinite(linesPrice) ? linesPrice : null;
   const run = runPrice != null && Number.isFinite(runPrice) ? runPrice : null;
   if (lines == null) return run == null ? null : { label, value: run };
-  return { label: run == null || samePrice(lines, run) ? label : 'Price the lines are read at', value: lines };
+  return { label: run == null || samePrice(lines, run) ? label : 'Product price used for the cost lines', value: lines };
 }
 
 /** Words for a run whose TEA solved a price other than the one its breakdown was read at; null when the two are one. */
 export function priceNote(linesPrice: number | null | undefined, solvedPrice: number | null | undefined, unit: string): string | null {
   if (linesPrice == null || solvedPrice == null || !Number.isFinite(linesPrice) || !Number.isFinite(solvedPrice)) return null;
   if (samePrice(linesPrice, solvedPrice)) return null;
-  return `The breakdown is read at the product's set price, ${fmt(linesPrice, 4)} ${unit}, and its lines sum to that price. The TEA solves the price at its internal rate of return to ${fmt(solvedPrice, 4)} ${unit}, the run's base-case price.`;
+  return `The cost lines add up to the configured product price, ${fmt(linesPrice, 4)} ${unit}. The base-case price, ${fmt(solvedPrice, 4)} ${unit}, is the price the TEA solves for at its internal rate of return.`;
 }
 
 const money = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-US') : fmt(v, 2));
@@ -96,7 +96,7 @@ export function toTable(props: CostWaterfallProps): FigureTable {
     l.reads,
     props.provenance,
   ]);
-  if (props.total) rows.push([props.total.label, fmt(props.total.value, 4), '', 'the product price the lines are read at', props.provenance]);
+  if (props.total) rows.push([props.total.label, fmt(props.total.value, 4), '', 'the product price used for the cost lines', props.provenance]);
   return { headers: ['Line', `Per unit (${props.unit})`, `Per year (${props.annualUnit})`, 'Read from', 'Provenance'], rows };
 }
 
@@ -123,13 +123,13 @@ export function CostWaterfall(props: CostWaterfallProps) {
   return (
     <FigureFrame
       title={props.title}
-      drawn={`One row per line of the run's TEA breakdown, per unit of the price's basis, each starting where the line before it ended; the last row is the product price the lines are read at. Drawn as ${props.provenance} (${ENCODING[props.provenance].words}).`}
+      drawn={`Each row is one line of the run's TEA breakdown and starts where the previous line ended. The last row is the product price used for the cost lines. Provenance: ${props.provenance} (${ENCODING[props.provenance].words}).`}
       axes={[props.unit]}
       table={toTable(props)}
       csvName={props.csvName ?? 'cost-breakdown'}
       basis={props.basis}
       notes={props.notes}
-      empty={props.lines.length ? null : (props.empty ?? { what: 'this run has no TEA breakdown.', where: 'A flowsheet with a cost model (TEA) saves its breakdown with every run. Run the scenario again to make one.' })}
+      empty={props.lines.length ? null : (props.empty ?? { what: 'this run has no TEA breakdown.', where: 'Runs save a cost breakdown when the flowsheet has a cost model (TEA). Run the scenario again to create one.' })}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="waterfall">
         <line x1={x(0)} x2={x(0)} y1={T} y2={H - T} stroke="currentColor" strokeOpacity={0.4} />
@@ -153,7 +153,7 @@ export function CostWaterfall(props: CostWaterfallProps) {
                 />
               ) : (
                 <text x={L + 4} y={y0 + ROW / 2 + 4} fontSize={10} fill="currentColor" opacity={0.65}>
-                  no per-unit value: the run has no basis flow to divide by
+                  no per-unit value because the run has no product flow to divide by
                 </text>
               )}
               {bar && (

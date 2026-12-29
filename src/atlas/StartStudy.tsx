@@ -47,7 +47,7 @@ interface Draft {
 }
 const drafts = new Map<string, Draft>();
 
-const UNHEARD = { lost: 'The service’s answer did not arrive', silent: 'The service stopped answering' };
+const UNHEARD = { lost: 'The service’s response was lost', silent: 'The service stopped responding' };
 const tail = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 
 export function StartStudy(props: Props) {
@@ -202,16 +202,16 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
       setBusy(false);
     }
   };
-  const again = moves ? 'Move it here' : 'Try again';
+  const again = moves ? '“Move here”' : '“Try again”';
   const said = halfway
-    ? `The project ${stands!.name} was made. ${lost ? `${UNHEARD[lost]}, so its place may have been kept. Finish it goes on with the same one.` : `Its place was not kept: ${problem}`}`
+    ? `The project ${stands!.name} was created. ${lost ? `${UNHEARD[lost]}, so its location may already be saved. Select “Save location” to finish.` : `Its location was not saved: ${problem}`}`
     : given
       ? lost
-        ? `${UNHEARD[lost]}, so the place may already be saved. ${again} continues with the same one.`
+        ? `${UNHEARD[lost]}, so the location may already be saved. ${again} continues with the same study.`
         : problem
       : lost
-        ? `${UNHEARD[lost]}, so the study may have been made. Try again goes on with the same one.`
-        : `Nothing was made. ${problem}`;
+        ? `${UNHEARD[lost]}, so the study may already exist. “Try again” continues with the same study.`
+        : `The study was not created. ${problem}`;
   const preview = siteRecord({ recordId: 'x', ground, note: '' }, 'you', '');
   return (
     <form onSubmit={make} noValidate>
@@ -229,13 +229,13 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
       <div className="px-5 pt-3 pb-5 space-y-4">
         {!given && (
           <label className="block">
-            <span className="block text-[13.5px] leading-[18px] font-semibold">Name of the study</span>
+            <span className="block text-[13.5px] leading-[18px] font-semibold">Study name</span>
             <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" data-first={site ? '' : undefined} value={name} maxLength={120} disabled={halfway || busy || !!lost} aria-invalid={!name.trim()} onChange={(e) => (setName(e.target.value), keep({ name: e.target.value }))} data-testid="study-name" />
           </label>
         )}
         {!site && (
           <label className="block">
-            <span className="block text-[13.5px] leading-[18px] font-semibold">Name of the place</span>
+            <span className="block text-[13.5px] leading-[18px] font-semibold">Location name</span>
             <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" data-first="" value={placeName} maxLength={200} disabled={busy} onChange={(e) => setPlaceName(e.target.value)} data-testid="study-place-name" />
           </label>
         )}
@@ -243,21 +243,21 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
           <span className="block text-[13.5px] leading-[18px] font-semibold">
             Notes <span className="font-normal text-ink-soft">(optional)</span>
           </span>
-          <textarea className="input w-full mt-1 min-h-[60px] !text-[13.5px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy || !!lost} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What you want to find out" data-testid="study-notes" />
+          <textarea className="input w-full mt-1 min-h-[60px] !text-[13.5px]" data-first={site && given ? '' : undefined} value={notes} maxLength={2000} disabled={halfway || busy || !!lost} onChange={(e) => (setNotes(e.target.value), keep({ notes: e.target.value }))} placeholder="What do you want to find out?" data-testid="study-notes" />
         </label>}
-        <section className="rounded-lg border border-line p-3.5 text-[13.5px] leading-[20px]" aria-label={moves ? 'What this changes' : 'What this makes'} data-testid="study-preview">
-          <h3 className="of-label">{moves ? 'What this changes' : 'What this makes'}</h3>
+        <section className="rounded-lg border border-line p-3.5 text-[13.5px] leading-[20px]" aria-label={moves ? 'What will change' : 'What will be created'} data-testid="study-preview">
+          <h3 className="of-label">{moves ? 'What will change' : 'What will be created'}</h3>
           <ul className="mt-1.5 space-y-1.5">
-            {!given && <Line done={halfway}>A project named {stands?.name ?? (name.trim() || 'New study')}, kept by this service. Anyone who opens this address can read it.</Line>}
+            {!given && <Line done={halfway}>A project named {stands?.name ?? (name.trim() || 'New study')}. Anyone with access to this openFerment service can read it.</Line>}
             {moves && (
               <Line>
-                The place it has now, {nameOfPlace(moves)}, gives way to the one below. Its runs and results stay as they are.
+                The current location, {nameOfPlace(moves)}, will be replaced by the one below. Runs and results will not change.
               </Line>
             )}
             <Line>
               {site ? (
                 <>
-                  Its place, assumed to be the point the directory gives for {site.name}: <span className="font-num">{positionWords(where)}</span> ({howExact(site).toLowerCase()}), from{' '}
+                  Location, assumed to be the published point for {site.name}: <span className="font-num">{positionWords(where)}</span> ({howExact(site).toLowerCase()}), from{' '}
                   {preview.sourceUrl ? (
                     <a className="underline underline-offset-2" href={preview.sourceUrl} target="_blank" rel="noreferrer">
                       {preview.source}
@@ -265,22 +265,22 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
                   ) : (
                     preview.source
                   )}
-                  .{site.position.review !== 'read in the document' && <span className="text-signal-warn"> That document could not be opened, so nobody has checked the point in it.</span>}
+                  .{site.position.review !== 'read in the document' && <span className="text-signal-warn"> That document could not be opened, so this point is unchecked.</span>}
                 </>
               ) : (
                 <>
-                  Its place, assumed by you: <span className="font-num">{positionWords(where)}</span>.
+                  Location, assumed by you: <span className="font-num">{positionWords(where)}</span>.
                 </>
               )}
             </Line>
             {site && (
               <Line>
-                A reference to {site.name}, one of the {editionWords(place.site!.edition)}. A later edition leaves this study as it is.
+                A reference to {site.name}, one of the {editionWords(place.site!.edition)}. Later editions do not change this study.
               </Line>
             )}
           </ul>
           <p className="mt-2 text-ink-soft">
-            {site ? `No facility model comes with it: none has been verified for ${site.name}.` : 'No plant or business near the point is joined to it, and no facility model comes with it.'}
+            {site ? `No facility model is included. None has been verified for ${site.name}.` : 'The study is not linked to any plant or business near this point, and no facility model is included.'}
           </p>
         </section>
         {problem && (
@@ -296,14 +296,14 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
                   onClose();
                 }}
               >
-                Open it without a place
+                Open without a location
               </a>
             )}
           </div>
         )}
         <div className="flex flex-wrap gap-2">
           <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[13.5px]" aria-disabled={busy || !name.trim()} data-testid="study-make">
-            {busy ? (moves ? 'Moving it' : 'Making it') : halfway ? 'Finish it: keep the place' : problem && !moves ? 'Try again' : moves ? 'Move it here' : given ? 'Place it here' : 'Make the study'}
+            {busy ? (moves ? 'Moving…' : 'Creating…') : halfway ? 'Save location' : problem && !moves ? 'Try again' : moves ? 'Move here' : given ? 'Place it here' : 'Create study'}
           </button>
           {back && !halfway && (
             <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={back} disabled={busy}>
@@ -322,7 +322,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
 function Line({ children, done }: { children: React.ReactNode; done?: boolean }) {
   return (
     <li className="flex gap-2">
-      {done ? <Check size={15} className="shrink-0 mt-[3px]" aria-label="Made" /> : <span className="shrink-0 mt-[8px] w-[5px] h-[5px] mx-[5px] rounded-full bg-ink-soft" aria-hidden />}
+      {done ? <Check size={15} className="shrink-0 mt-[3px]" aria-label="Done" /> : <span className="shrink-0 mt-[8px] w-[5px] h-[5px] mx-[5px] rounded-full bg-ink-soft" aria-hidden />}
       <span className="min-w-0 break-words">{children}</span>
     </li>
   );
@@ -427,7 +427,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
           <h2 id={titleId} className="text-[15px] leading-[20px] font-semibold truncate">
             {project ? (moving ? `Move ${project.name}` : `Place ${project.name} on the map`) : 'Place a study'}
           </h2>
-          <p className="text-[12px] leading-[17px] text-[rgb(var(--frame-soft))]">Press the map to place it, or search for a place.</p>
+          <p className="text-[12px] leading-[17px] text-[rgb(var(--frame-soft))]">Select a point on the map or search for a place.</p>
         </div>
         <button type="button" className="of-frame-btn max-md:!h-11" onClick={onClose} data-testid="place-cancel">
           Cancel
@@ -465,8 +465,8 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
                 }
                 if (e.key === 'Enter' && hits[0]) choose(hits[0]);
               }}
-              placeholder="A town, a region, or 42.36, −93.63"
-              aria-label="Look for a place, or type its latitude and longitude"
+              placeholder="Town, region, or 42.36, −93.63"
+              aria-label="Search for a place, or enter latitude and longitude"
               data-testid="place-search"
             />
           </div>
@@ -480,24 +480,24 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
                   </button>
                 </li>
               ))}
-              {!hits.length && <li className="px-2.5 py-2 text-[13.5px] leading-[19px] text-ink-soft">{q.length < 2 ? 'Go on typing.' : /^[\s\d.,;°−+-]+$/.test(asked) ? 'A latitude runs from −90 to 90 and a longitude from −180 to 180. Type the latitude first.' : 'No place of that name is on this map. Press the map, or type a latitude and a longitude.'}</li>}
+              {!hits.length && <li className="px-2.5 py-2 text-[13.5px] leading-[19px] text-ink-soft">{q.length < 2 ? 'Enter at least two characters.' : /^[\s\d.,;°−+-]+$/.test(asked) ? 'Enter latitude first, from −90 to 90, then longitude, from −180 to 180.' : 'No matching place. Select a point on the map, or enter a latitude and longitude.'}</li>}
             </ul>
           )}
         </div>
         <div className="absolute z-[5] right-3 top-3 max-sm:top-[68px] of-float flex flex-col p-0.5">
-          <button type="button" className="of-tool" onClick={() => map.current?.zoom(2)} aria-label="Closer">
+          <button type="button" className="of-tool" onClick={() => map.current?.zoom(2)} aria-label="Zoom in">
             <Plus size={16} aria-hidden />
           </button>
-          <button type="button" className="of-tool" onClick={() => map.current?.zoom(1 / 2)} aria-label="Farther">
+          <button type="button" className="of-tool" onClick={() => map.current?.zoom(1 / 2)} aria-label="Zoom out">
             <Minus size={16} aria-hidden />
           </button>
         </div>
-        <section ref={foot} className="absolute z-[5] bottom-3 left-3 w-[min(420px,calc(100%-24px))] of-float p-4" aria-live="polite" aria-label="The point chosen" data-testid="place-chosen">
+        <section ref={foot} className="absolute z-[5] bottom-3 left-3 w-[min(420px,calc(100%-24px))] of-float p-4" aria-live="polite" aria-label="Selected location" data-testid="place-chosen">
           {!picked && (
             <>
-              <p className="text-[13.5px] leading-[20px]">No point chosen yet. With the keyboard, move the map and take its middle.</p>
+              <p className="text-[13.5px] leading-[20px]">No location selected. To use the keyboard, move the map and use its center.</p>
               <button type="button" className="btn mt-2 !min-h-[44px]" onClick={middle} data-testid="place-middle">
-                <Crosshair size={15} aria-hidden /> Use the middle of the map
+                <Crosshair size={15} aria-hidden /> Use map center
               </button>
             </>
           )}
@@ -507,14 +507,14 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
                 <MapPin size={16} className="shrink-0" aria-hidden /> <span className="font-num" data-testid="place-position">{positionWords(at)}</span>
               </p>
               <p className="mt-1 text-[13.5px] leading-[20px]">
-                {picked!.name && `The point this map gives for ${picked!.name}. `}You assume the study stands here. The map says nothing of who owns or runs what is near it.
+                {picked!.name && `Map location for ${picked!.name}. `}This is an assumed study location. The map does not show who owns or operates anything nearby.
               </p>
             </>
           )}
           {site && (
             <>
               <p className="text-[15px] leading-[21px] font-semibold">{site.name}</p>
-              <p className="mt-1 text-[13.5px] leading-[20px]">A reference site. The study will name it and the edition it was read in.</p>
+              <p className="mt-1 text-[13.5px] leading-[20px]">Reference site. The study will cite it and the edition used.</p>
             </>
           )}
           {picked && (

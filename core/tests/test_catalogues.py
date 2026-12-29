@@ -40,13 +40,13 @@ def test_an_entry_is_kept_by_kind_read_back_and_replaced_under_its_id():
 
 
 def test_an_entry_holds_only_what_its_kind_takes():
-    with pytest.raises(ValueError, match="belong to a strain"):
+    with pytest.raises(ValueError, match="only a strain can have a species"):
         catalogues.CatalogueEntry(kind="product", id="p", name="P", species="Testus")
-    with pytest.raises(ValueError, match="belongs to a product"):
+    with pytest.raises(ValueError, match="only a product can have a sequence"):
         catalogues.CatalogueEntry(kind="strain", id="s", name="S", sequence="MKT")
     with pytest.raises(ValueError, match="twenty residues"):
         catalogues.CatalogueEntry(kind="product", id="p", name="P", sequence="MKT1", sequenceSource="a test")
-    with pytest.raises(ValueError, match="where it was read"):
+    with pytest.raises(ValueError, match="enter the source of the sequence"):
         catalogues.CatalogueEntry(kind="product", id="p", name="P", sequence="MKT")
     assert catalogues.CatalogueEntry(kind="product", id="p", name="P", sequence="mk t",
                                      sequenceSource="a test's own words").sequence == "MKT"
@@ -101,7 +101,7 @@ def test_the_routes_keep_list_and_take_a_file():
     assert client.get("/api/catalogues/enzyme").status_code == 404
     refused = client.post("/api/catalogues/product", json={"entry": {"kind": "product", "id": "p", "name": "P",
                                                                      "species": "x"}, "by": "Ada"})
-    assert refused.status_code == 422 and any("belong to a strain" in d["msg"] for d in refused.json()["detail"])
+    assert refused.status_code == 422 and any("only a strain can have a species" in d["msg"] for d in refused.json()["detail"])
     up = client.post("/api/intake/catalogue", data={"kind": "lesson", "by": "Ada"},
                      files={"file": ("lessons.csv", b"id,name,skills\nl-1,Lesson one,SK-A;SK-B\n", "text/csv")})
     assert up.status_code == 200 and up.json()["kept"] == ["l-1"]
@@ -146,7 +146,7 @@ def test_postdoc_reads_a_catalogue_and_keeps_an_entry_as_its_own():
     read = tools.run("catalogue_read", {"kind": "strain", "words": "ts-3"}, ctx)
     assert read.error is None and [e["id"] for e in read.summary["entries"]] == ["test-strain-3"]
     bad = tools.run("catalogue_write", {"kind": "product", "id": "p", "name": "P", "species": "x"}, ctx)
-    assert bad.error and "belong to a strain" in bad.error
+    assert bad.error and "only a strain can have a species" in bad.error
     assert tools.run("catalogue_read", {"kind": "enzyme"}, ctx).error.startswith("catalogue_read refused")
 
 
@@ -262,9 +262,9 @@ def test_a_products_class_is_one_the_proposer_reads_refused_in_words_at_every_do
     assert set(catalogues.PRODUCT_CATEGORIES) == set(proposer.CLASS_OF_CATEGORY), "one list of a product's classes"
     with pytest.raises(ValueError, match="one of the classes pureOS's proposer reads"):
         catalogues.CatalogueEntry(kind="product", id="p", name="P", category="protein")
-    with pytest.raises(ValueError, match="a category belongs to a product"):
+    with pytest.raises(ValueError, match="only a product can have a category"):
         catalogues.CatalogueEntry(kind="strain", id="s", name="S", category="biopolymer")
-    with pytest.raises(ValueError, match="a location belongs to a product"):
+    with pytest.raises(ValueError, match="only a product can have a location"):
         catalogues.CatalogueEntry(kind="strain", id="s", name="S", location="secreted")
     assert catalogues.CatalogueEntry(kind="product", id="p", name="P", category=" ").category is None, "blank is none"
     client = TestClient(api.app, base_url="http://127.0.0.1")
@@ -287,8 +287,7 @@ def test_a_product_kept_with_no_class_is_proposed_nothing_in_words():
     catalogues.keep(catalogues.CatalogueEntry(kind="product", id="p-open", name="A placeholder product"), by="Ada")
     made = proposer.propose("p-open", "test-strain-1")
     assert made.train is None and [m.property for m in made.missing] == ["class"]
-    assert made.missing[0].why.startswith("product p-open's products catalogue entry states no category, and the rules "
-                                          "read a product's class from it")
+    assert made.missing[0].why.startswith("p-open has no category in the products catalogue")
 
 
 def test_the_keep_route_takes_the_entry_as_the_catalogue_answers_one():
@@ -306,7 +305,7 @@ def test_the_keep_route_takes_the_entry_as_the_catalogue_answers_one():
     kindless = client.post("/api/catalogues/strain", json={"entry": {"id": "s", "name": "S"}, "by": "Ada"})
     assert kindless.status_code == 422 and kindless.json()["detail"][0]["loc"] == ["body", "entry", "kind"]
     nobody = client.post("/api/catalogues/strain", json={"entry": made, "by": " "})
-    assert nobody.status_code == 422 and "needs the name of the person or model" in nobody.json()["detail"]
+    assert nobody.status_code == 422 and "enter your name before you save a catalogue entry" in nobody.json()["detail"]
     assert [e.id for e in catalogues.listed("strain")] == ["test-strain-1"] and catalogues.listed("product") == []
 
 
@@ -315,15 +314,15 @@ def test_a_skills_policy_is_kept_whole_or_refused_and_a_file_takes_it():
                                                      prerequisites=["SK-B", " SK-B "]), by="Ada")
     assert (kept.criticality, kept.recencyDays, kept.supervisedRuns, kept.prerequisites) == ("routine", 30, 1, ["SK-B"])
     # Each part of a policy is named as the catalogues screen names it, with the field that holds it.
-    with pytest.raises(ValueError, match=r"leaves out how critical it is \(criticality\) and the supervised runs "
+    with pytest.raises(ValueError, match=r"Missing: how critical it is \(criticality\) and the supervised runs "
                                          r"before a check \(supervisedRuns\) \["):
         catalogues.CatalogueEntry(kind="skill", id="SK-C", name="C", recencyDays=30)
-    with pytest.raises(ValueError, match=r"leaves out how critical it is \(criticality\), the days a qualification "
+    with pytest.raises(ValueError, match=r"Missing: how critical it is \(criticality\), the days a qualification "
                                          r"stands \(recencyDays\) and the supervised runs before a check"):
         catalogues.CatalogueEntry(kind="skill", id="SK-C", name="C", prerequisites=["SK-A"])
-    with pytest.raises(ValueError, match="names itself"):
+    with pytest.raises(ValueError, match="a skill can't be its own prerequisite"):
         catalogues.CatalogueEntry(kind="skill", id="SK-C", name="C", **POLICY, prerequisites=["SK-C"])
-    with pytest.raises(ValueError, match="a policy belong to a skill"):
+    with pytest.raises(ValueError, match="only a skill can have a family, assessment criteria or a policy"):
         catalogues.CatalogueEntry(kind="lesson", id="l", name="L", criticality="critical")
     with pytest.raises(ValueError, match="less than or equal to"):
         catalogues.CatalogueEntry(kind="skill", id="SK-C", name="C", **{**POLICY, "recencyDays": 10 ** 9})
@@ -332,8 +331,8 @@ def test_a_skills_policy_is_kept_whole_or_refused_and_a_file_takes_it():
            b"SK-E,Skill E,,30,,\n")
     got = catalogues.intake("skill", csv, "skills.csv", by="Ada")
     assert got.kept == ["SK-D"] and got.refused == [
-        "row 2: the entry: a skill's policy names how critical it is (criticality), the days a qualification stands "
-        "(recencyDays) and the supervised runs before a check (supervisedRuns) together, and this one leaves out how "
+        "row 2: the entry: a skill's policy needs how critical it is (criticality), the days a qualification stands "
+        "(recencyDays) and the supervised runs before a check (supervisedRuns). Missing: how "
         "critical it is (criticality) and the supervised runs before a check (supervisedRuns)"]
     d = catalogues.get("skill", "SK-D")
     assert (d.criticality, d.recencyDays, d.supervisedRuns, d.prerequisites) == ("critical", 30, 2, ["SK-A", "SK-B"])
@@ -377,7 +376,7 @@ def test_guild_rates_a_catalogue_skill_by_its_policy_and_leaves_one_with_none_ou
     with pytest.raises(checks.CheckRefused) as caught:
         checks.request(CheckRequest(personId="p-member", skillIds=["SK-OPEN"], by="p-member"))
     assert caught.value.rule == "skill" and "has no policy" in caught.value.why
-    assert caught.value.why.endswith("it can't be checked until its catalogue entry has a policy")
+    assert caught.value.why.endswith("It can't be checked until then")
 
 
 def test_a_run_of_a_skill_with_no_policy_is_refused_in_words(monkeypatch):
@@ -395,9 +394,9 @@ def test_a_run_of_a_skill_with_no_policy_is_refused_in_words(monkeypatch):
         guild.write_evidence(alone)
     assert caught.value.rule == "authority"
     assert caught.value.why == (
-        "A skill with no policy has no policy in the project's skills catalogue (its criticality, how many days a "
-        "qualification stands and how many supervised runs come before a witnessed check), so Guild rates nobody on "
-        "it: nobody is qualified, and a run alone is a deviation, until its catalogue entry has a policy")
+        "A skill with no policy has no policy in the project's skills catalogue, so Guild can't rate anyone on it. "
+        "Add its criticality, how many days a qualification lasts and how many supervised runs are needed before a "
+        "witnessed check. Until then, a run alone counts as a deviation")
     cosigned = alone.model_copy(update={"id": "e-cosign-1", "kind": "supervised", "observerId": "p-lead"})
     with pytest.raises(guild.GuildRefused, match="nobody can cosign, until its catalogue entry has a policy"):
         guild.write_evidence(cosigned)
@@ -448,7 +447,7 @@ def test_a_lesson_keeps_its_body_and_the_routes_serve_it_whole():
 
 
 @pytest.mark.parametrize("change, said", [
-    ({"kind": "skill", "skills": []}, "minutes, blocks and a checkpoint belong to a lesson"),
+    ({"kind": "skill", "skills": []}, "only a lesson can have minutes, blocks and a checkpoint"),
     ({"blocks": [{"kind": "embed", "embed": "a-placeholder-embed"}]}, "Input should be 'chip-demo'"),
     ({"blocks": [{"kind": "verse", "md": "A placeholder line."}]}, "does not match any of the expected tags"),
     ({"checkpoint": [{"id": "q1", "prompt": "P?", "kind": "mc", "options": ["One"], "answerIndex": 0}]},
@@ -568,7 +567,7 @@ def test_one_row_the_model_no_longer_reads_leaves_its_catalogue_and_every_reader
     # A model's write under the id is refused with a message; a person's keep writes the entry afresh.
     ctx = tools.ToolContext(model="test-model-a")
     wrote = tools.run("catalogue_write", {"kind": "strain", "id": "s-old", "name": "A model's placeholder"}, ctx)
-    assert wrote.error and "no longer reads as an entry" in wrote.error
+    assert wrote.error and "that can't be read" in wrote.error
     catalogues.keep(catalogues.CatalogueEntry(kind="strain", id="s-old", name="An older placeholder strain, kept "
                                                                                 "afresh"), by="Ada")
     assert [e.id for e in catalogues.listed("strain")] == ["s-old", "test-strain-1"]

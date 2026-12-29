@@ -17,7 +17,7 @@ export function AsOfOpener() {
   const shut = useDay((s) => !s.open && !s.day);
   return shut ? (
     <button type="button" className="ch-asof-open" onClick={() => useDay.setState({ open: true })} data-testid="asof-open">
-      <Clock size={14} aria-hidden /> See this as it stood on an earlier day
+      <Clock size={14} aria-hidden /> View the evidence as of an earlier date
     </button>
   ) : null;
 }
@@ -52,7 +52,7 @@ function Control({ documents, day, asked }: { documents: Document[]; day: string
   const last = out[out.length - 1];
   const undated = documents.length - dated.length;
   return (
-    <section ref={box} className="ch-asof" data-testid="asof" data-day={day ?? 'today'} data-on={!!day || undefined} aria-label="The case as of a day">
+    <section ref={box} className="ch-asof" data-testid="asof" data-day={day ?? 'today'} data-on={!!day || undefined} aria-label="Evidence as of a date">
       <div className="ch-asof-head">
         <Clock size={14} aria-hidden />
         <b role="status">{day ? `As of ${dateWord(day)}` : 'As of today'}</b>
@@ -69,11 +69,11 @@ function Control({ documents, day, asked }: { documents: Document[]; day: string
         <input type="range" min={from} max={to} value={n(now)} onChange={(e) => move(dayOf(Number(e.target.value)))} aria-label="Day" aria-valuetext={dateWord(now)} data-testid="asof-range" />
       </div>
       <div className="ch-asof-steps">
-        <button type="button" className="of-tool" onClick={() => move(before!)} disabled={!before} aria-label="To the day the document before came out" data-testid="asof-before">
+        <button type="button" className="of-tool" onClick={() => move(before!)} disabled={!before} aria-label="Previous document date" data-testid="asof-before">
           <ChevronLeft size={15} aria-hidden />
         </button>
         <input type="date" value={now} min="1900-01-01" max={TODAY} onChange={(e) => isDay(e.target.value) && move(e.target.value)} aria-label="Day" data-testid="asof-day" />
-        <button type="button" className="of-tool" onClick={() => move(after ?? TODAY)} disabled={!day} aria-label="To the day the next document came out" data-testid="asof-after">
+        <button type="button" className="of-tool" onClick={() => move(after ?? TODAY)} disabled={!day} aria-label="Next document date" data-testid="asof-after">
           <ChevronRight size={15} aria-hidden />
         </button>
         {day && (
@@ -93,9 +93,9 @@ function Control({ documents, day, asked }: { documents: Document[]; day: string
         )}
       </div>
       <p className="ch-soft" data-testid="asof-count">
-        {out.length} of {plural(documents.length, 'document')} had come out{undated ? `, and ${undated} ${undated === 1 ? 'has' : 'have'} no date` : ''}.{last ? ` The newest then: ${last.title}, ${dateWord(last.date)}.` : ''}
+        {out.length} of {plural(documents.length, 'document')} published by this date{undated ? `, and ${undated} ${undated === 1 ? 'has' : 'have'} no date` : ''}.{last ? ` Most recent: ${last.title}, ${dateWord(last.date)}.` : ''}
       </p>
-      {day && <p className="ch-soft">Later information is hidden until you ask for it. The map, the process board and the general model stay as they are today.</p>}
+      {day && <p className="ch-soft">Later information is hidden. The map, process board and example model always show current information.</p>}
     </section>
   );
 }
@@ -107,7 +107,7 @@ export function Held({ of, what = 'sentence', onShow }: { of: Pick<Kept<unknown>
     <p className="ch-held" data-testid="held" data-later={of.later} data-undated={of.undated}>
       <Clock size={13} aria-hidden />
       <span>
-        Held back: {[of.later && `${plural(of.later, what)} from later evidence`, of.undated && `${of.later ? of.undated : plural(of.undated, what)} from pages without a date`].filter(Boolean).join(', ')}.{' '}
+        Hidden: {[of.later && `${plural(of.later, what)} from later sources`, of.undated && `${of.later ? of.undated : plural(of.undated, what)} from pages without a date`].filter(Boolean).join(', ')}.{' '}
         {onShow && (
           <button type="button" className="ch-rests" onClick={onShow} data-testid="held-show">
             Show
@@ -126,7 +126,7 @@ export function useAsked(): { day: string | null; ask: () => void } {
 /** Said on what a person opened, where it came out after the day. */
 export const After = ({ day, date, children }: { day: string; date: string | null; children?: ReactNode }) => (
   <p className="ch-supposes" data-testid="came-after">
-    <b>{date ? `It came out after ${dateWord(day)}.` : 'It comes from a page without a date.'}</b> {date ? `Its newest source is dated ${dateWord(date)}.` : 'Nobody can say whether it stood on the day you chose.'} {children}
+    <b>{date ? `Published after ${dateWord(day)}.` : 'The source page has no date.'}</b> {date ? `Its newest source is dated ${dateWord(date)}.` : 'It may not have applied on the date you selected.'} {children}
   </p>
 );
 /** A list as of the day, with what it holds back under it. */

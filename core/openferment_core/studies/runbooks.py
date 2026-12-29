@@ -108,10 +108,10 @@ def make(asked: RunbookCreate) -> Runbook:
         raise RunbookRefused(str(e).strip("'\"")) from None
     run, art = report.run, report.artifact
     if run.status != "done" or art is None:
-        raise RunbookRefused(f"run {run.id} was refused by its plant ({run.refused}), so it predicts nothing")
+        raise RunbookRefused(f"run {run.id} was rejected by its plant ({run.refused}), so it has no results to use as predictions")
     keys = [p.output for p in asked.predict]
     if len(set(keys)) != len(keys):
-        raise RunbookRefused("a runbook predicts each output once")
+        raise RunbookRefused("a runbook can have only one prediction for each output")
     rid = runbook_id(run.id, keys)
     if _held(rid) is not None:
         return get(rid)
@@ -120,17 +120,16 @@ def make(asked: RunbookCreate) -> Runbook:
     for n, item in enumerate(asked.predict, start=1):
         value, unit = _value(art, item.output)
         if not isinstance(value, (int, float)) or isinstance(value, bool) or unit is None:
-            raise RunbookRefused(f"run {run.id} answers no number with a unit for {item.output}; a run answers "
-                                 "values.<name> of its outputs.values, and a library run outputs.<key> of a "
-                                 "flowsheet's outputs and price.<key> of its price")
+            raise RunbookRefused(f"run {run.id} has no number with a unit for {item.output}. Use values.<name>, "
+                                 "or for a library run outputs.<key> or price.<key>")
         predictions.append(Prediction(
             id=f"p{n}", label=item.label, value=float(value), unit=unit, confidence="low", artifactId=art.id,
             basis=f"engine run {run.id} of {where}, {run.provenance}: its {item.output}"))
         measures.append(Measure(id=f"m{n}", label=item.label, unit=unit, timepoint="harvest", predictionId=f"p{n}"))
     book = Runbook(
         id=rid, kind="research", title=asked.title.strip(), status="draft", stages=[],
-        note=(f"Made from engine run {run.id} of {where} ({run.provenance}): each prediction is the run's value "
-              "in the run's unit, written by the service. The bench measures each at harvest."),
+        note=(f"Created from engine run {run.id} of {where} ({run.provenance}). Each prediction is a value from that "
+              "run, to be compared with a measurement at harvest."),
         eta=None, outputs=[], productId=None, progressPct=0, estCostUsd=None, strainId=None,
         predictions=predictions, measurementSchema=measures, lockedAt=None, lockHash=None)
     project_state.put("runbooks", rid, _row(book), (asked.by or "").strip() or BY)
@@ -174,7 +173,7 @@ def lock(rid: str, *, by: str = "") -> Runbook:
     if book.lockedAt:
         raise RunbookRefused(f"{rid} is already locked. To change it, make a new runbook")
     if not book.predictions:
-        raise RunbookRefused(f"{rid} predicts nothing, so it has made no claim to lock")
+        raise RunbookRefused(f"{rid} has no predictions to lock")
     # Over the row as kept, which the page hashes when it reads the lock.
     frozen = {"lockedAt": _now(), "lockHash": lock_hash(row["predictions"], row["measurementSchema"])}
     who = (by or "").strip() or BY

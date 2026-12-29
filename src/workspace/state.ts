@@ -374,18 +374,18 @@ function keepDrafts(project: string, now: Record<string, Draft>, was: Record<str
 export const SET_BY = new Set<string>(['person-assumption', 'model-estimate', 'measurement']);
 const say = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const NO_PROBLEM = { problem: null, kind: null };
-const SAME = 'The service gives the same run for the same values, so';
-const LEFT = `The page was left as this run was being asked for. ${SAME} running it now is safe.`;
-const STOPPED = `This page stopped waiting for the run. ${SAME} running the draft again is safe.`;
+const SAME = 'The service returns the same run for the same values, so';
+const LEFT = `This page closed while the run was being requested. ${SAME} you can safely run it now.`;
+const STOPPED = `This page stopped waiting for the run. ${SAME} you can safely run the draft again.`;
 const LOST = 'The connection was lost while this run was finishing. Checking its status now.';
-const SILENT = 'The service does not answer.';
-const NONE = 'The service has no run of this draft, so it is safe to run it again.';
+const SILENT = 'The service is not responding.';
+const NONE = 'The service has no run for this draft. You can safely run it again.';
 /** A run that ends while the person is on another screen, or on another record's sheet, says so there; its own sheet shows it. */
 function tell(project: string, baseRecordId: string, t: { kind: 'success' | 'warn'; text: string }) {
   if (typeof window === 'undefined' || useStore.getState().projectId !== project) return;
   const onSheet = /^#\/p\/[^/?]+\/?(\?|sheet|$)/.test(window.location.hash);
   if (onSheet && useSheet.getState().sheet?.recordId === baseRecordId) return;
-  useStore.getState().toast({ ...t, href: `/sheet/${baseRecordId}`, hrefLabel: 'Open its sheet' });
+  useStore.getState().toast({ ...t, href: `/sheet/${baseRecordId}`, hrefLabel: 'Open its flowsheet' });
 }
 export const scopeKey = (s: Scope) => (s.loop ? `loop:${s.loop}` : s.area !== null ? `area:${s.area}` : s.grouped ? 'plant:grouped' : 'plant:open');
 
@@ -562,13 +562,13 @@ export const useSheet = create<SheetState>((set, get) => {
           if (!get().listProblem) break;
         }
         const d = put({ ...NO_PROBLEM, status: 'done', resultRunId: kept }, true);
-        if (d) tell(project, d.baseRecordId, { kind: 'success', text: `The alternative finished: ${d.title.trim() || draftTitle(d.changes)}.` });
+        if (d) tell(project, d.baseRecordId, { kind: 'success', text: `Scenario complete: ${d.title.trim() || draftTitle(d.changes)}.` });
         return;
       }
       const ran = state === 'refused' || state === 'failed';
-      const said = words || (ran ? 'The service gave no reason.' : NONE);
+      const said = words || (ran ? 'The service did not give a reason.' : NONE);
       const d = put(ran ? { status: 'refused', problem: said, kind: state } : { status: 'editing', problem: said, kind: state === 'none' ? 'unknown' : 'note' }, ran);
-      if (d) tell(project, d.baseRecordId, { kind: 'warn', text: state === 'refused' ? 'The draft’s values were rejected. They are saved, with the reason.' : state === 'failed' ? 'The draft’s run failed. Your proposed values are saved, with the reason.' : said });
+      if (d) tell(project, d.baseRecordId, { kind: 'warn', text: state === 'refused' ? 'The service rejected the draft’s values. The draft and the reason are saved.' : state === 'failed' ? 'The draft’s run failed. The draft and the reason are saved.' : said });
       if (ran && open()) void get().refreshLists();
     };
 
@@ -1210,7 +1210,7 @@ async function scenarioOf(project: string, d: Draft, { by, sheet, ...held }: Pre
   let set: ScenarioValue[];
   if (sheet.scenarioId) {
     const base = held.scenarios?.find((x) => x.id === sheet.scenarioId) ?? (await listScenarios(undefined, project)).find((x) => x.id === sheet.scenarioId);
-    if (!base) throw new Error('The scenario behind this run could not be read, so its values cannot be carried into a new one.');
+    if (!base) throw new Error('Could not load the scenario for this run, so its values can’t be copied into a new one.');
     set = base.values;
   } else {
     const keys = new Set(report.parameters?.specs.map((p) => p.key));

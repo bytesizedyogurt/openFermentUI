@@ -6,7 +6,7 @@ import { cx } from '@/components/ui';
 import { loopOf, streamName, streamRef, targetOf, unitRef, type FlowsheetSheet, type ProbeResult } from '@/lib/sheet';
 import { askHere } from './asking';
 import { Actions, Reading, Section, Tag } from './bits';
-import { inUnits, unsaid } from './format';
+import { inUnits, plural, unsaid } from './format';
 import { outside, streamByKey, wholeFor } from './graph';
 import { TITLE } from './Head';
 import { named, owned, resultOn } from './held';
@@ -26,10 +26,10 @@ export function ProbePanel({ sheet }: { sheet: FlowsheetSheet }) {
           <PutAway />
         </div>
         <p className="mt-2 text-[13.5px] leading-[20px]" aria-live="polite">
-          Choose the first one: a unit or a stream. Click it, or press on it and drag to the second one.
+          Select a unit or stream, then a second one. You can also drag from the first to the second.
         </p>
         <p className="mt-2 text-[12.5px] leading-[18px] text-ink-soft">
-          From the keyboard, move with the arrow keys and press Enter, or look it up with Find. <span className="kbd">Esc</span> puts the question away.
+          On the keyboard, use the arrow keys and Enter, or use Find. <span className="kbd">Esc</span> closes Probe.
         </p>
       </div>
     );
@@ -50,7 +50,7 @@ export function ProbePanel({ sheet }: { sheet: FlowsheetSheet }) {
           ) : (
             <span className="flex items-center gap-2 text-ink-soft">
               <span className="w-[18px] h-[18px] rounded-full border border-dashed border-violet text-violet grid place-items-center text-[11px] font-semibold shrink-0">B</span>
-              choose the second one
+              select the second item
             </span>
           )}
         </div>
@@ -60,19 +60,19 @@ export function ProbePanel({ sheet }: { sheet: FlowsheetSheet }) {
         <>
           <h2 className={cx(TITLE, 'mt-3')}>What is {named(sheet, p.a)} related to?</h2>
           <p className="mt-1.5 text-[13.5px] leading-[20px]" aria-live="polite">
-            Click another unit or a stream, or drag to it from the first one. From the keyboard, move with the arrow keys and press Enter. <span className="kbd">Esc</span> puts the question away.
+            Select another unit or stream, or drag to it from the first one. On the keyboard, use the arrow keys and Enter. <span className="kbd">Esc</span> closes Probe.
           </p>
         </>
       )}
       {!p.b && p.same && (
         <p className="mt-3 rounded-md border border-violet/40 px-3 py-2 text-[13px] leading-[19px]" role="status" data-testid="probe-same">
-          That is the first one again. Choose another unit or a stream.
+          You selected the same item. Select a different unit or stream.
         </p>
       )}
       {!p.b && <OwnInputs at={p.a} sheet={sheet} open={!!p.same} key={`${p.a}/${!!p.same}`} />}
       {p.b && !r && !p.problem && (
         <p className="mt-3 text-[13px] text-ink-soft flex items-center gap-2" aria-live="polite">
-          <Loader2 size={14} className="animate-spin" aria-hidden /> Reading the connections
+          <Loader2 size={14} className="animate-spin" aria-hidden /> Checking the connections
         </p>
       )}
       {p.problem && (
@@ -91,7 +91,7 @@ export function ProbePanel({ sheet }: { sheet: FlowsheetSheet }) {
 function PutAway() {
   const clear = useSheet((s) => s.clearProbe);
   return (
-    <button type="button" className="w-7 h-7 -m-1 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.07] shrink-0" aria-label="Put the question away" title="Put the question away (Esc)" onClick={clear}>
+    <button type="button" className="w-7 h-7 -m-1 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.07] shrink-0" aria-label="Close Probe" title="Close Probe (Esc)" onClick={clear}>
       <X size={16} />
     </button>
   );
@@ -103,7 +103,7 @@ function End({ letter, at, sheet }: { letter: string; at: string; sheet: Flowshe
   return (
     <span className="flex items-center gap-2 min-w-0">
       <span className="w-[18px] h-[18px] rounded-full bg-violet text-surface-1 grid place-items-center text-[11px] font-semibold shrink-0">{letter}</span>
-      <button type="button" className="truncate font-medium hover:underline underline-offset-2 decoration-dotted min-h-[24px]" onClick={() => goTo(at, { keepProbe: true })} title={`Show ${words} on the sheet`}>
+      <button type="button" className="truncate font-medium hover:underline underline-offset-2 decoration-dotted min-h-[24px]" onClick={() => goTo(at, { keepProbe: true })} title={`Show ${words} on the flowsheet`}>
         {words}
       </button>
     </span>
@@ -169,7 +169,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
       </div>
       {(endOff || pathOff) && (
         <button type="button" className="btn btn-sm mt-2" onClick={showAll} data-testid="probe-whole">
-          <Maximize size={13} aria-hidden /> {endOff ? 'Show both on the whole plant' : 'Show the way on the whole plant'}
+          <Maximize size={13} aria-hidden /> {endOff ? 'Show both on the whole plant' : 'Show the path on the whole plant'}
         </button>
       )}
       {r.loop && loop && (
@@ -182,10 +182,10 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
         </div>
       )}
       {r.paths.length > 1 && (
-        <div className="mt-4 flex flex-wrap gap-1" role="group" aria-label="Ways found">
+        <div className="mt-4 flex flex-wrap gap-1" role="group" aria-label="Paths found">
           {r.paths.map((p, i) => (
             <button key={i} type="button" className="of-tool !h-8 border border-line !text-[12.5px]" aria-pressed={i === shown} onClick={() => s.set({ pathShown: i })}>
-              {p.direction === 'a-to-b' ? 'A to B' : 'B to A'}, {p.unitIds.length} units
+              {p.direction === 'a-to-b' ? 'A to B' : 'B to A'}, {plural(p.unitIds.length, 'unit')}
             </button>
           ))}
         </div>
@@ -219,7 +219,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
         )}
         <Mattered key={`${r.a.ref}/${r.b.ref}`} a={a} b={b} r={r} sheet={sheet} />
         {r.branches.length > 0 && (
-          <Section title="The branches, on one basis" id="probe-branches">
+          <Section title="Branch comparison" id="probe-branches">
             {r.branchWords && <p className="text-[12.5px] leading-[18px] text-ink-soft mb-2">{r.branchWords}</p>}
             {r.branches.map((x) => (
               <div key={x.ref} className="mb-3">
@@ -244,7 +244,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
           </Section>
         )}
         {r.shared.length > 0 && (
-          <Section title="What both rest on" count={r.shared.length} id="probe-shared">
+          <Section title="Shared inputs and supplies" count={r.shared.length} id="probe-shared">
             <ul className="space-y-2">
               {r.shared.map((x, i) => (
                 <li key={i} className="text-[12.5px] leading-[18px]">
@@ -259,7 +259,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
           </Section>
         )}
         {r.limits.length > 0 && (
-          <Section title="What the record leaves open" id="probe-limits" open={r.relation === 'none'}>
+          <Section title="Not established by the record" id="probe-limits" open={r.relation === 'none'}>
             <ul className="space-y-1.5 text-[12.5px] leading-[18px]">
               {r.limits.map((l) => (
                 <li key={l}>{l}</li>
@@ -281,13 +281,13 @@ function Mattered({ a, b, r, sheet }: { a: string; b: string; r: ProbeResult; sh
   ].filter((w): w is { of: string; on: string; name: string } => !!w.on && w.on !== w.of);
   if (!ways.length) return null;
   return (
-    <Section title="Did one matter to the other?" id="probe-influence">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Which way to ask">
+    <Section title="Did one affect the other?" id="probe-influence">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Direction of the effect">
         {ways.map((w) => {
           const is = asked?.of === w.of && asked.on === w.on;
           return (
             <button key={w.of} type="button" className={cx('btn btn-sm !whitespace-normal text-left', is && '!border-violet !text-violet')} aria-pressed={is} onClick={() => setAsked(is ? null : { of: w.of, on: w.on })} data-testid="probe-matter">
-              Did {owned(sheet, w.of)} matter to {owned(sheet, w.on)}?
+              Did {owned(sheet, w.of)} affect {owned(sheet, w.on)}?
             </button>
           );
         })}

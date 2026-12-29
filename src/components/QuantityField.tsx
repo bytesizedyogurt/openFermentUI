@@ -75,7 +75,7 @@ export function QuantityField({
       <div id={`${id ?? field}-hint`} className="text-caption space-y-0.5">
         {!parsed && text.trim() !== '' && (
           <div className="text-signal-error">
-            Can’t read that. Try a number and a unit, e.g. “0.12 {def.canonicalUnit || 'pH'}”.
+            Enter a number and a unit, e.g. “0.12 {def.canonicalUnit || 'pH'}”.
           </div>
         )}
         {parsed && !dimensionOK && (
@@ -86,7 +86,7 @@ export function QuantityField({
           // reason, the generic dimension message is still valid.
           <div className="text-signal-error space-y-0.5">
             <div>
-              Wrong dimension for {def.name} — expects units compatible with{' '}
+              Incompatible unit for {def.name}. Use a unit compatible with{' '}
               <span className="font-num">{def.canonicalUnit || 'a dimensionless value'}</span>.
             </div>
             {explainRefusal(parsed.unit, def.canonicalUnit) && (

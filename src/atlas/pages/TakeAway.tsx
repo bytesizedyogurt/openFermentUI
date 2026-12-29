@@ -34,8 +34,8 @@ export function TakeAway({ site, className }: { site: ReferenceSite; className?:
     }
   };
   return (
-    <button type="button" className={cx('btn at-act', className)} onClick={() => void make()} disabled={state === 'making'} title={`One file with this plant’s chain, its tables${site.model ? ', its sources and the general model’s record' : ' and its sources'}. It opens without openFerment.`} data-testid="take-away">
-      <Download size={15} aria-hidden /> {state === 'making' ? 'Making the file…' : state === 'failed' ? 'It failed. Try again' : 'Save this case'}
+    <button type="button" className={cx('btn at-act', className)} onClick={() => void make()} disabled={state === 'making'} title={`Download one HTML file with this plant’s supply and market data, tables${site.model ? ', sources and example model' : ' and sources'}. It opens without openFerment.`} data-testid="take-away">
+      <Download size={15} aria-hidden /> {state === 'making' ? 'Preparing file…' : state === 'failed' ? 'Export failed. Try again' : 'Export case file'}
     </button>
   );
 }

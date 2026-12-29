@@ -304,7 +304,7 @@ export const words = (s: Shown) => (s.unit ? `${s.text}${s.unit.startsWith('/') 
 
 /** The value exactly as the record has it, for a title or a note. */
 export const recorded = (v: Pick<SheetValue, 'value' | 'unit'>) =>
-  v.value === null || v.value === undefined ? 'The record states no value.' : `Recorded as ${String(v.value)}${v.unit ? ` ${v.unit}` : ''}`;
+  v.value === null || v.value === undefined ? 'No value recorded.' : `Recorded as ${String(v.value)}${v.unit ? ` ${v.unit}` : ''}`;
 
 /** A share of a whole as a percentage: whole numbers from ten up, and one that is tiny said so. */
 export const share = (f: number): string => {

@@ -10,7 +10,7 @@ export function Waiting({ held }: { held: Held | null }) {
     const t = setInterval(() => tick((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [going]);
-  if (!held || held.status === 'asking') return <p className="st-waiting" role="status" data-testid="model-wait" data-status="asking">Asking for the model.</p>;
+  if (!held || held.status === 'asking') return <p className="st-waiting" role="status" data-testid="model-wait" data-status="asking">Loading the model.</p>;
   if (held.status === 'silent' || held.status === 'unavailable')
     return (
       <p className="st-waiting" role="status" data-testid="model-wait" data-status={held.status}>
@@ -21,7 +21,7 @@ export function Waiting({ held }: { held: Held | null }) {
   return (
     <div className="st-waiting" role="status" data-testid="model-wait" data-status="building">
       <p>
-        The simulator is building this model, <span className="font-num">{s}</span> s so far. The first build on a machine takes up to a minute, and later ones open at once.
+        The simulator is building this model, <span className="font-num">{s}</span> s so far. The first build takes up to a minute. After that it opens immediately.
       </p>
       <div className="st-bar" aria-hidden>
         <i style={{ transform: `scaleX(${Math.min(0.96, (s * 1000) / held.takes)})` }} />

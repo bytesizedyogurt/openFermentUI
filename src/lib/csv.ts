@@ -11,15 +11,15 @@ import { useStore } from '@/store';
  */
 export const DISCLOSURE = [
   '# openFerment export',
-  "# Literature entries, authors, venues and DOIs are REAL and citable: the documents in the project.",
+  "# Literature entries, authors, venues and DOIs come from the documents in the project.",
   '# Provenance classes in this file:',
-  '#   measured          depends on a reading a person recorded and confirmed at the bench, with no assumption',
-  '#   gold              a value a reviewer typed against the paper\'s sentence',
+  '#   measured          depends on a measurement confirmed at the bench, with no assumption',
+  '#   gold              a value a reviewer entered from the source text',
   '#   verified          checked against the source document by a named reviewer',
-  '#   curated           written by hand, as the vocabulary and the fields are',
-  '#   computed          computed by a tool from its basis, which lists every input',
-  '#   unverified        the extractor\'s reading, awaiting review: verify before citing',
-  '#   industry-estimate a market or vendor figure outside peer review, left out of the evidence',
+  '#   curated           entered by hand',
+  '#   computed          calculated by a tool. Its basis lists every input',
+  '#   unverified        extracted value, awaiting review. Verify before citing',
+  '#   industry-estimate a market or vendor figure not peer reviewed, excluded from the evidence',
   '#   assumed           depends on an assumption or an estimate',
   '# Simulation economics are illustrative models awaiting validation.',
 ];

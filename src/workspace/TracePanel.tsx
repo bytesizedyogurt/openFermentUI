@@ -23,10 +23,10 @@ import { draftOf, useSheet } from './state';
 import { termsOf, type Term } from './terms';
 
 const STANDING: Record<ValueTrace['standing'], string> = {
-  derived: 'Checks against the record’s own numbers',
+  derived: 'Calculated from recorded values',
   recorded: 'Recorded by the simulator',
-  solved: 'Solved for by the simulator',
-  given: 'An input to the run',
+  solved: 'Solved by the simulator',
+  given: 'Input to the run',
 };
 
 /** The question a person asks of a value, from what the record calls it. */
@@ -38,7 +38,7 @@ function questionOf(label: string, v: SheetValue | undefined, given: boolean): s
   if (agent) return `Why this much ${midway(agent[1])}?`;
   if (/duty$/i.test(label)) return 'Why this duty?';
   if (v?.group === 'cost' && !/cost/i.test(label)) return 'Why this cost?';
-  return `Why this ${midway(label.replace(/^Solved /, ''))}?`;
+  return `Why this ${midway(label.replace(/^Calculated /, ''))}?`;
 }
 
 export function TracePanel({ sheet }: { sheet: FlowsheetSheet }) {
@@ -48,7 +48,7 @@ export function TracePanel({ sheet }: { sheet: FlowsheetSheet }) {
   const v = valueAt(sheet, value);
   const head = headOf(sheet, value);
   const from = s.trail[s.trail.length - 1];
-  const back = from ? midway(refWords(sheet, from)) : s.compare ? 'the comparison' : s.sel ? refWords(sheet, s.sel) : 'what this run gave';
+  const back = from ? midway(refWords(sheet, from)) : s.compare ? 'the comparison' : s.sel ? refWords(sheet, s.sel) : 'run results';
   return (
     <div className="p-4" data-testid="trace-panel">
       <button type="button" className="inline-flex items-center gap-1.5 min-h-[24px] text-[12.5px] leading-[17px] text-left text-ink-soft hover:text-ink mb-1.5" onClick={() => (from ? s.traceBack() : void s.investigate(null))} data-testid="trace-back">
@@ -64,7 +64,7 @@ export function TracePanel({ sheet }: { sheet: FlowsheetSheet }) {
       )}
       {tracing && !trace && (
         <p className="mt-3 text-[13px] text-ink-soft flex items-center gap-2" aria-live="polite">
-          <Loader2 size={14} className="animate-spin" aria-hidden /> Reading the record
+          <Loader2 size={14} className="animate-spin" aria-hidden /> Loading the trace
         </p>
       )}
       {traceProblem && (
@@ -159,7 +159,7 @@ function Contributor({ c, sheet, once, write }: { c: Part; sheet: FlowsheetSheet
         onMouseLeave={point(false)}
         onFocus={point(true)}
         onBlur={point(false)}
-        title={target ? `Show ${tag ?? name} on the sheet` : undefined}
+        title={target ? `Show ${tag ?? name} on the flowsheet` : undefined}
         data-testid="trace-row"
         data-n={c.n}
         data-lit={c.n !== null && s.mark === c.n}
@@ -189,7 +189,7 @@ function Contributor({ c, sheet, once, write }: { c: Part; sheet: FlowsheetSheet
         </span>
       </button>
       {c.ref && (
-        <button type="button" className="absolute right-[-8px] top-1/2 -translate-y-1/2 w-7 h-7 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label={`Trace ${tag ? `${midway(name)} of ${tag}` : midway(name)}`} title="See where this one comes from" onClick={() => void s.investigate(c.ref)} data-testid="trace-follow">
+        <button type="button" className="absolute right-[-8px] top-1/2 -translate-y-1/2 w-7 h-7 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label={`Trace ${tag ? `${midway(name)} of ${tag}` : midway(name)}`} title="Trace this value" onClick={() => void s.investigate(c.ref)} data-testid="trace-follow">
           <ArrowUpRight size={14} aria-hidden />
         </button>
       )}
@@ -267,8 +267,8 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
         <div className="mt-3 pt-3 border-t border-line">
           <div className="flex items-center justify-between gap-2 mb-0.5">
             <div className={cx('of-label', numbered.length > 0 && '!text-violet')}>
-              {numbered.length ? 'On the sheet' : 'What went into it'}
-              {(moved > 0 || (both.length > 0 && both.every((x) => x))) && <span className="font-normal text-ink-soft">{moved ? `, ${moved} of ${both.length} differ` : ', the same in both runs'}</span>}
+              {numbered.length ? 'Inputs marked on the flowsheet' : 'Inputs to this value'}
+              {(moved > 0 || (both.length > 0 && both.every((x) => x))) && <span className="font-normal text-ink-soft">{moved ? `, ${moved} of ${both.length} differ` : ', same in both runs'}</span>}
             </div>
             {away ? (
               <button type="button" className="inline-flex items-center gap-1 min-h-[24px] text-[12.5px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.goScope(wholeFor(sheet, numbered, s.scope.grouped), { frame: 'fit' })} data-testid="trace-whole">
@@ -306,20 +306,20 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
       <div className="mt-3">
         {trace.settable.some((x) => x.relation === 'input' && settable(s.report, x.key)) && <OtherInputs trace={trace} sheet={sheet} />}
         {trace.alternates.length > 0 && (
-          <Section title="A second way to reach it" open={false}>
+          <Section title="Alternative calculation" open={false}>
             {trace.alternates.map((a) => (
               <div key={a.text} className="text-[12.5px] leading-[19px] mb-2">
                 <div className="font-num">{a.text}</div>
                 <div className="font-num text-ink-soft break-words">{putIn(a.substituted, s.units)}</div>
                 <div>
-                  Gives <Reading v={{ value: a.result, unit: a.resultUnit, label: trace.label }} />{trace.value === 0 ? (a.result === 0 ? '' : ', where the record says 0') : `, ${num(Math.abs(a.residual) * 100, 2)} % from the recorded value`}. {a.words}
+                  Gives <Reading v={{ value: a.result, unit: a.resultUnit, label: trace.label }} />{trace.value === 0 ? (a.result === 0 ? '' : '. The recorded value is 0') : `, ${num(Math.abs(a.residual) * 100, 2)} % from the recorded value`}. {a.words}
                 </div>
               </div>
             ))}
           </Section>
         )}
         {trace.usedBy.length > 0 && (
-          <Section title="What rests on it" count={trace.usedBy.length} open={false}>
+          <Section title="Used by" count={trace.usedBy.length} open={false}>
             {trace.usedBy.map((u) => (
               <button key={u.ref} type="button" className="of-row" onClick={() => void s.investigate(u.ref)}>
                 <span>{u.label}</span>
@@ -351,8 +351,8 @@ function OtherInputs({ trace, sheet, lone }: { trace: ValueTrace; sheet: Flowshe
   const near = sheet.runnable ? trace.settable.filter((x) => x.relation !== 'input' && settable(report, x.key)) : [];
   if (!near.length) return null;
   return (
-    <Section title={lone ? 'Inputs you can change here' : 'Other inputs here'} count={near.length} open={false}>
-      <p className="text-[12px] leading-[17px] text-ink-soft">Run a change to see how far it moves this value.</p>
+    <Section title={lone ? 'Editable inputs' : 'Other editable inputs'} count={near.length} open={false}>
+      <p className="text-[12px] leading-[17px] text-ink-soft">This value has no recorded link to these inputs. Run a scenario to see whether one affects it.</p>
       <Settables list={near} sheet={sheet} />
     </Section>
   );
@@ -379,7 +379,7 @@ function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet 
           {inputs.length > 0 && (
             <>
               <button type="button" className="btn btn-violet w-full !h-11 justify-center relative !text-[14px] !font-semibold !rounded-lg" onClick={() => s.set({ editing: inputs[0].key })} data-testid="try-change-go">
-                <SlidersHorizontal size={16} className="absolute left-4" aria-hidden /> Try a change
+                <SlidersHorizontal size={16} className="absolute left-4" aria-hidden /> Edit input
               </button>
               {!itself && <Settables list={inputs} sheet={sheet} />}
             </>
@@ -389,7 +389,7 @@ function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet 
       )}
       {draft && draft.changes.length > 0 && !editing && (
         <button type="button" className="btn btn-sm mt-1" onClick={() => s.set({ reviewing: true })} data-testid="review-draft-here">
-          Review the draft ({draft.changes.length})
+          Review draft ({draft.changes.length})
         </button>
       )}
     </div>
@@ -469,7 +469,7 @@ function Gap({ trace, words, query }: { trace: ValueTrace; words: string; query:
       <p className="text-[13px] leading-[19px] mt-0.5">{words}</p>
       {beside.length > 0 && (
         <div className="mt-2.5 space-y-2" data-testid="gap-kept">
-          <div className="text-[12px] text-ink-soft">Added later. The run and its value stay as recorded.</div>
+          <div className="text-[12px] text-ink-soft">Passages attached later. The recorded run and value are unchanged.</div>
           {beside.map((p) => (
             <blockquote key={p.id} className="text-[12.5px] leading-[18px] border-l-2 border-violet pl-2.5">
               {p.excerpt}
@@ -481,7 +481,7 @@ function Gap({ trace, words, query }: { trace: ValueTrace; words: string; query:
                 ) : (
                   p.note
                 )}
-                . Kept by {p.by}, {p.at.slice(0, 10)}
+                . Attached by {p.by},  {p.at.slice(0, 10)}
               </footer>
             </blockquote>
           ))}
@@ -494,15 +494,15 @@ function Gap({ trace, words, query }: { trace: ValueTrace; words: string; query:
           void look();
         }}
       >
-        <input className="input flex-1 min-w-0" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Words to look for in the project’s papers" />
+        <input className="input flex-1 min-w-0" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the project’s papers" />
         <button className="btn btn-sm" disabled={busy || !q.trim()}>
-          {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Search size={13} aria-hidden />} Look in papers
+          {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Search size={13} aria-hidden />} Search papers
         </button>
       </form>
       {problem && <p className="text-[12.5px] text-signal-error mt-2">{problem}</p>}
       {found && found.hits.length === 0 && (
         <p className="text-[12.5px] mt-2">
-          The project’s papers hold no passage for these words. <a className="underline" href={href('/intake')}>Add papers in Intake</a>, then look again.
+          No passages in the project’s papers match these words. <a className="underline" href={href('/intake')}>Add papers in Intake</a>, then search again.
         </p>
       )}
       {found && found.hits.length > 0 && (
@@ -519,12 +519,12 @@ function Gap({ trace, words, query }: { trace: ValueTrace; words: string; query:
                   className="btn btn-sm ml-auto"
                   onClick={() => void keepNow('pin', { refs: [trace.ref], trace: trace.ref, question: words, excerpt: r.text.slice(0, 1200), note: r.title || r.documentId, documentId: r.documentId, passageId: r.passageId, title: `A source for ${inSentence(trace.label)}` })}
                 >
-                  Keep beside
+                  Attach passage
                 </button>
               </div>
             </li>
           ))}
-          <li className="text-[12px] text-ink-soft">Found by their words. Whether a passage applies to this plant is yours to judge.</li>
+          <li className="text-[12px] text-ink-soft">These are text matches. Check that a passage applies to this plant before you attach it.</li>
         </ul>
       )}
     </div>

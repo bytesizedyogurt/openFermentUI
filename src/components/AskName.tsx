@@ -34,7 +34,7 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
       if (from?.isConnected && from !== document.body) from.focus({ preventScroll: true });
     };
   }, []);
-  const wrong = !name.trim() ? 'Type a name to save it.' : STANDS_IN.test(name.trim()) ? 'Type the name others know you by.' : null;
+  const wrong = !name.trim() ? 'Enter a name.' : STANDS_IN.test(name.trim()) ? 'Enter your own name.' : null;
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (wrong) {
@@ -78,7 +78,7 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
           <label htmlFor="ask-name-field">Your name</label>
         </h2>
         <p id="ask-name-why" className="mt-1 text-[13.5px] leading-[20px] text-ink-soft">
-          Your name goes beside what you keep, so others can see who did it. This browser remembers it.
+          Your name appears on records you save. Anyone with access to the project can see it. This browser remembers it.
         </p>
         <input
           ref={field}

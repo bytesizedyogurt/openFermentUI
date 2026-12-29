@@ -49,7 +49,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   // The same values solved twice are two runs of one name: the later says which holds them already.
   const twin = set ? holding(givenTo(run), s.runs, { but: run.id }) : null;
   const plant = plantOf(run, s);
-  const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Set: ${set}`, twin && twin.at < run.at && `The same values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
+  const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Inputs set: ${set}`, twin && twin.at < run.at && `Same input values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
   // The pair this run was last set alongside, when that baseline is still here to go back to.
   const against = id ? s.compared[id] : undefined;
   const base = against && s.runs?.find((r) => r.sff?.recordId === against);
@@ -70,17 +70,17 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
             </span>
           ))}
         {run.refused && <span className="block text-[12px] leading-[17px] text-signal-warn mt-0.5 break-words">Did not finish: {run.refused}</span>}
-        {!run.refused && !id && <span className="block text-[12px] text-ink-soft mt-0.5">Wrote no drawing.</span>}
+        {!run.refused && !id && <span className="block text-[12px] text-ink-soft mt-0.5">No flowsheet available.</span>}
       </button>
       <div className="flex flex-wrap gap-x-3 text-[12px] leading-[17px] items-center">
-        {on && !s.choosing && <span className="text-ink-soft">On the sheet</span>}
+        {on && !s.choosing && <span className="text-ink-soft">On the flowsheet</span>}
         {!s.choosing && draft && draft.changes.length > 0 && (
           <button type="button" className="min-h-6 text-violet hover:underline" onClick={() => void s.open(id!).then(() => s.set({ reviewing: true, sideOpen: true, side: 'inspector' }))}>
-            {draft.status === 'running' ? 'Its draft is waiting for its run' : `Draft with ${plural(draft.changes.length, 'change')}`}
+            {draft.status === 'running' ? 'Draft running' : `Draft with ${plural(draft.changes.length, 'change')}`}
           </button>
         )}
         {again && (
-          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Next to ${titleOfRun(base, s)}`} data-testid="compare-again">
+          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Compare with ${titleOfRun(base, s)}`} data-testid="compare-again">
             <ArrowLeftRight size={11} aria-hidden /> Compare with {base.id.slice(0, 6)} again
           </button>
         )}
@@ -91,7 +91,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
         )}
         {!s.choosing && (
           <a className={link} href={href(`/proforma/runs/${run.id}`)}>
-            Full report
+            Run report
           </a>
         )}
       </div>
@@ -110,7 +110,7 @@ export function RunsDrawer() {
   const drawn = runs.filter((r) => r.sff?.recordId && !here.includes(r.sff.recordId));
   const groups: { title: string | null; list: EngineRun[] }[] = s.choosing
     ? [
-        { title: 'The same plant and configuration', list: drawn.filter((r) => r.plant === s.sheet?.plant && r.configuration === s.sheet.configuration) },
+        { title: 'Same plant and configuration', list: drawn.filter((r) => r.plant === s.sheet?.plant && r.configuration === s.sheet.configuration) },
         { title: 'Another plant or configuration', list: drawn.filter((r) => r.plant !== s.sheet?.plant || r.configuration !== s.sheet?.configuration) },
       ]
     : [{ title: null, list: runs }];
@@ -122,7 +122,7 @@ export function RunsDrawer() {
         </p>
       )}
       <input className="input w-full mb-2" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find by name, plant or person" aria-label="Find a run" />
-      {s.runs === null && !s.listProblem && <p className="text-[13px] text-ink-soft">Reading the project’s runs</p>}
+      {s.runs === null && !s.listProblem && <p className="text-[13px] text-ink-soft">Loading the project’s runs</p>}
       {s.listProblem && (
         <p className="text-[13px]" role="alert">
           {s.listProblem}{' '}
@@ -144,7 +144,7 @@ export function RunsDrawer() {
             </div>
           ),
       )}
-      {s.runs && !groups.some((g) => g.list.length) && <p className="text-[13px] text-ink-soft">{q ? 'No run matches.' : s.choosing ? 'This project has no other run with a drawing.' : 'This project has no run yet.'}</p>}
+      {s.runs && !groups.some((g) => g.list.length) && <p className="text-[13px] text-ink-soft">{q ? 'No run matches.' : s.choosing ? 'This project has no other run with a flowsheet.' : 'This project has no runs yet.'}</p>}
       {others.length > 0 && !s.choosing && (
         <div className="mt-4">
           <div className="of-label mb-1">Records without a run</div>
@@ -163,14 +163,15 @@ export function RunsDrawer() {
         </div>
       )}
       <p className="text-[12.5px] text-ink-soft mt-4">
+        To run another plant, open{' '}
         <a className="inline-block py-1 -my-1 underline" href={href('/proforma/studies')}>
           Runs and studies
-        </a>{' '}
-        starts another plant.{' '}
+        </a>
+        . To import a flowsheet, open{' '}
         <a className="inline-block py-1 -my-1 underline" href={href('/flowsheets')}>
           Flowsheet files
-        </a>{' '}
-        imports a drawing.
+        </a>
+        .
       </p>
     </Left>
   );
@@ -274,11 +275,11 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
         <input className="input !h-8 min-w-[90px] max-w-[230px] flex-[2_1_0%]" value={find} onChange={(e) => table({ find: e.target.value })} placeholder="Name, unit or component" aria-label="Find a stream" />
         {area && (
           <label className="text-[12.5px] flex items-center gap-1.5 min-h-6">
-            <input type="checkbox" checked={here} onChange={(e) => table({ here: e.target.checked })} /> {area.label} alone
+            <input type="checkbox" checked={here} onChange={(e) => table({ here: e.target.checked })} /> {area.label} only
           </label>
         )}
         <span className="flex-1" />
-        <button type="button" className="btn btn-sm" onClick={save} title="The rows shown, in the record’s own units (E)">
+        <button type="button" className="btn btn-sm" onClick={save} title="Download the rows shown, in recorded units (E)">
           <Download size={13} aria-hidden /> CSV
         </button>
         <button type="button" className="p-1.5 -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close the stream table" onClick={() => s.set({ drawer: null })}>
@@ -398,7 +399,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
       <div className="of-label">This record</div>
       <p className="text-[13px] leading-[19px] mt-0.5 break-words">{sheet.source}</p>
       <p className="text-[12.5px] text-ink-soft mt-1">
-        {[sheet.simulator, sheet.sffVersion && `format ${sheet.sffVersion}`, sheet.valid ? 'passes its format check' : 'does not pass its format check'].filter(Boolean).join(', ')}.{' '}
+        {[sheet.simulator, sheet.sffVersion && `format ${sheet.sffVersion}`, sheet.valid ? 'passes the format check' : 'fails the format check'].filter(Boolean).join(', ')}.{' '}
         <a className="inline-block py-1 -my-1 underline" href={href(`/flowsheets/${sheet.recordId}`)}>
           Its file
         </a>
@@ -415,7 +416,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
       <div className="mt-3">
         {report && (
           <Section title="Set for this run" count={set.length}>
-            {set.length === 0 && <p className="text-[12.5px] text-ink-soft">Every input is the package’s own value.</p>}
+            {set.length === 0 && <p className="text-[12.5px] text-ink-soft">Every input uses the package’s value.</p>}
             {set.map((v) => {
               const at = parameterTarget(v.key, sheet);
               const sp = specs.get(v.key);
@@ -457,8 +458,8 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
               void look();
             }}
           >
-            <input className="input flex-1 min-w-0" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Look for words in them" aria-label="Words to look for in the papers" />
-            <button className="btn btn-sm" disabled={!q.trim() || busy} aria-label="Look">
+            <input className="input flex-1 min-w-0" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the papers" aria-label="Search the project’s papers" />
+            <button className="btn btn-sm" disabled={!q.trim() || busy} aria-label="Search">
               {busy ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
             </button>
           </form>
@@ -468,7 +469,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
               <button type="button" className="text-[12.5px] underline text-ink-soft mb-1" onClick={() => setFound(null)}>
                 All papers
               </button>
-              {!found.hits.length && <p className="text-[12.5px]">No passage contains these words.</p>}
+              {!found.hits.length && <p className="text-[12.5px]">No passages match these words.</p>}
               {found.hits.map((h) => (
                 <div key={h.passageId} className="py-2 border-b border-line last:border-0 text-[12.5px] leading-[18px]">
                   <p className="line-clamp-4">{h.text}</p>
@@ -478,7 +479,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
                     </a>
                     {s.sel && (
                       <button type="button" className="btn btn-sm ml-auto" onClick={() => void keepNow('pin', { excerpt: h.text.slice(0, 1200), note: h.title || h.documentId, documentId: h.documentId, passageId: h.passageId, title: `A passage for ${refWords(sheet, s.value ?? s.sel!)}` })}>
-                        Keep beside {refWords(sheet, s.sel).slice(0, 18)}
+                        Attach to {refWords(sheet, s.sel).slice(0, 18)}
                       </button>
                     )}
                   </div>
@@ -512,13 +513,13 @@ function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
   if (!held || kept) return null;
   return (
     <div className="rounded-lg border border-violet/50 bg-violet-wash/60 px-3 py-2 mb-2" data-testid="pin-in-sight">
-      <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" title="Back to where it was read" onClick={() => void useHeld.getState().giveBack()}>
+      <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" title="Return to its source" onClick={() => void useHeld.getState().giveBack()}>
         <span className="block text-[13.5px] leading-[18px] font-medium break-words">
           {held.label}
           {held.reading && <span className="font-num ml-1.5">{held.reading}</span>}
         </span>
         <span className="block text-[12px] leading-[17px] text-ink-soft mt-1">
-          Pinned in sight {whereWords(held.place.view.scope, sheet)}, {runWords(held.runId)}, in this browser
+          Pinned {whereWords(held.place.view.scope, sheet)}, {runWords(held.runId)}. Not yet saved to the project.
         </span>
       </button>
       <button
@@ -530,7 +531,7 @@ function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
           void keepHeld().then((ok) => ok && drawer?.focus({ preventScroll: true }));
         }}
       >
-        Keep it with the project
+        Save to this project
       </button>
     </div>
   );
@@ -558,21 +559,21 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
     >
       {pins.length > 0 && sheet && (
         <label className="flex items-center gap-1.5 text-[12.5px] min-h-6 mb-1.5">
-          <input type="checkbox" checked={!all} onChange={(e) => setAll(!e.target.checked)} /> On this record alone
+          <input type="checkbox" checked={!all} onChange={(e) => setAll(!e.target.checked)} /> This record only
         </label>
       )}
       {gone && (
         <p className="text-[12.5px] rounded-md border border-line px-3 py-2 mb-2" role="status">
           Pin removed.{' '}
           <button type="button" className="underline" onClick={() => { keep(gone); setGone(null); }} autoFocus>
-            Put it back
+            Undo
           </button>
         </p>
       )}
       <InSight sheet={sheet} />
       {!list.length && (
         <p className="text-[13px] leading-[19px] text-ink-soft">
-          A kept pin opens later on the same run, as you saw it, with your question on it. Open a value, choose Pin to hold it in sight, then Keep.
+          A saved pin reopens a value or view on the same run, with your question attached. To save one, open a value, select the pin icon, then select Save.
         </p>
       )}
       <ul className="space-y-1.5">

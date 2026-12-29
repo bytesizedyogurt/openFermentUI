@@ -50,7 +50,7 @@ export function FigureFrame({ title, drawn, axes, table, csvName, sources, basis
       </figcaption>
       {empty ? (
         <div className="rounded-input border border-dashed border-line p-4 text-body text-ink-soft" data-testid="figure-empty">
-          <p className="text-ink">Nothing to draw yet: {empty.what}</p>
+          <p className="text-ink">No data to display: {empty.what}</p>
           <p className="mt-1">{empty.where}</p>
         </div>
       ) : asTable ? (
@@ -91,7 +91,7 @@ export function FigureFrame({ title, drawn, axes, table, csvName, sources, basis
       </div>
       {basis && basis.length > 0 && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent">How the computed lines were made</summary>
+          <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent">How the computed lines were calculated</summary>
           <ul className="mt-1 space-y-1.5">
             {basis.map((b) => (
               <li key={b.artifactId} className="text-caption">

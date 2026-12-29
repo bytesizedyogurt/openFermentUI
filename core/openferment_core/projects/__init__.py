@@ -122,7 +122,7 @@ async def _listed() -> list[Project]:
 async def _create(asked: ProjectCreate) -> Project:
     name, by = asked.name.strip(), asked.by.strip()
     if not name or not by:
-        raise ProjectRefused("a project needs a name, and the name of the person making it")
+        raise ProjectRefused("enter a project name and your name")
     async with db.session() as s:
         await db.lock(s, "projects")
         if asked.id is not None:

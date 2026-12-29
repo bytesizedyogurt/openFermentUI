@@ -378,9 +378,9 @@ def test_a_thing_or_configuration_the_engine_lacks_is_refused_in_words(engines):
     nosuch = client.post("/api/engines/sample/run", json={"thing": "nosuch"})
     assert nosuch.status_code == 422 and "runs no thing 'nosuch'" in nosuch.json()["detail"]
     wrong = client.post("/api/engines/sample/run", json={"thing": "placeholder-configured", "configuration": "sideways"})
-    assert wrong.status_code == 422 and "is none of them" in wrong.json()["detail"]
+    assert wrong.status_code == 422 and "is not one of them" in wrong.json()["detail"]
     none = client.post("/api/engines/sample/run", json={"thing": "placeholder", "configuration": "one way"})
-    assert none.status_code == 422 and "takes no configuration" in none.json()["detail"]
+    assert none.status_code == 422 and "has no configurations" in none.json()["detail"]
     assert client.post("/api/engines/nosuch/run", json={"thing": "x"}).status_code == 404
 
 
@@ -605,7 +605,7 @@ def plant_worker(monkeypatch):
 def test_biosteam_checks_the_unit_a_value_is_typed_in_before_the_plant_is_built(engines, plant_worker):
     biosteam = registry.get("biosteam")
     typed = given("stream.sugarcane.price", 2.0, unit="placeholder-unit")
-    with pytest.raises(EngineRefused, match="set in 'placeholder-unit', and the parameter's unit is 'USD/kg'"):
+    with pytest.raises(EngineRefused, match="set in 'placeholder-unit', but the parameter's unit is 'USD/kg'"):
         biosteam.run("sugarcane", None, [typed], "Ada Moreno")
     answer = TestClient(api.app).post("/api/engines/biosteam/run", json={
         "thing": "sugarcane", "inputs": [typed.model_dump(mode="json", exclude_none=True)], "by": "Ada Moreno"})
@@ -1046,8 +1046,8 @@ def test_the_parameters_door_resolves_the_configuration_as_a_run_does(engines, m
     params = client.get("/api/engines/sample/parameters", params={"thing": "placeholder-configured"})
     assert params.status_code == 200 and [p["key"] for p in params.json()] == ["a-parameter", "a-setting"]
     assert ("parameters", {"thing": "placeholder-configured", "configuration": "one way"}) in calls, calls
-    for asked, says in [({"thing": "placeholder-configured", "configuration": "sideways"}, "is none of them"),
-                        ({"thing": "placeholder", "configuration": "one way"}, "takes no configuration"),
+    for asked, says in [({"thing": "placeholder-configured", "configuration": "sideways"}, "is not one of them"),
+                        ({"thing": "placeholder", "configuration": "one way"}, "has no configurations"),
                         ({"thing": "nosuch"}, "runs no thing 'nosuch'")]:
         answer = client.get("/api/engines/sample/parameters", params=asked)
         assert answer.status_code == 422 and says in answer.json()["detail"], (asked, answer.text)
@@ -1057,7 +1057,7 @@ def test_the_parameters_door_resolves_the_configuration_as_a_run_does(engines, m
     read = tools.run("engine_parameters", {"engine": "sample", "plant": "placeholder-configured"}, ctx)
     assert read.error is None and read.summary["configuration"] == "one way"
     wrong = tools.run("engine_parameters", {"engine": "sample", "plant": "placeholder", "configuration": "one way"}, ctx)
-    assert "takes no configuration" in wrong.error
+    assert "has no configurations" in wrong.error
 
 
 def test_a_thing_with_no_default_configuration_is_read_with_one_named(engines, monkeypatch):
@@ -1111,7 +1111,7 @@ def test_biosteam_refuses_a_value_that_carries_a_basis_before_the_plant_is_built
     biosteam = registry.get("biosteam")
     typed = EngineInput.model_validate({"name": "stream.sugarcane.price", "quantity": person(
         2.0, unit="USD/kg") | {"basis": "a placeholder basis"}})
-    with pytest.raises(EngineRefused, match="also carries the basis 'a placeholder basis'"):
+    with pytest.raises(EngineRefused, match="remove the basis 'a placeholder basis'"):
         biosteam.run("sugarcane", None, [typed], "Ada Moreno")
     assert not [c for c in plant_worker.calls if c in ("library_parameters", "library_run")] and runs.listed() == []
 
@@ -1517,7 +1517,7 @@ def test_a_kinetics_run_that_leaves_a_parameter_waiting_is_refused_in_words_and_
     assert waits.status_code == 422 and "batch_v1 cannot run yet" in waits.json()["detail"], waits.text
     (mu,) = [i for i in _sent(_typed()) if i["name"] == "mu_max"]
     for inputs, says in [([mu | {"quantity": mu["quantity"] | {"unit": "placeholder-unit"}}],
-                          "mu_max is set in 'placeholder-unit', and the parameter's unit is 'h⁻¹'"),
+                          "mu_max is set in 'placeholder-unit', but the parameter's unit is 'h⁻¹'"),
                          ([mu | {"name": "mu_maks"}], "batch_v1 has no parameter 'mu_maks'; of its 18 parameters"),
                          ([mu, mu], "mu_max is set twice")]:
         answer = client.post("/api/engines/kinetics/run", json={"thing": "batch_v1", "inputs": inputs})
@@ -1601,11 +1601,11 @@ def test_a_run_reads_only_the_artifact_its_configuration_names(kinetics_engines,
     ran = KINETICS.run("forecast", fit.kineticArtifactId, [], "Ada Moreno")
     assert (ran.plant, ran.configuration, ran.status) == ("forecast", fit.kineticArtifactId, "done")
     assert [p.key for p in KINETICS.parameters("batch_v1", None)] == [s.key for s in kinetics.family("batch_v1").specs()]
-    with pytest.raises(EngineRefused, match="batch_v1 takes no configuration, and 'a-placeholder' was named"):
+    with pytest.raises(EngineRefused, match="batch_v1 has no configurations. Remove 'a-placeholder'"):
         KINETICS.run("batch_v1", "a-placeholder", [], "Ada Moreno")
     monkeypatch.setattr(fermos_engine, "_kept", lambda: ({fit.kineticArtifactId: "a kinetic fit"},
                                                          {fit.kineticArtifactId: "a kinetic fit"}))
-    with pytest.raises(EngineRefused, match=f"forecast runs in {fit.kineticArtifactId}; '0000000000000000' is none"):
+    with pytest.raises(EngineRefused, match=f"forecast runs in {fit.kineticArtifactId}; '0000000000000000' is not one of them"):
         KINETICS.run("forecast", "0000000000000000", [], "Ada Moreno")
 
 
@@ -1675,8 +1675,7 @@ def test_a_vessels_refusals_name_the_keys_its_own_scope_lists(kinetics_engines, 
             KINETICS.run("vessel", ANAEROBIC_ID, stray, "Ada Moreno")
     with pytest.raises(EngineRefused) as none:
         KINETICS.run("vessel", ANAEROBIC_ID, [], "Ada Moreno")
-    assert str(none.value) == ("a vessel design needs plant_scale (tonnes of product a year), a named person's "
-                               "assumption; none was given")
+    assert str(none.value) == ("a vessel design needs plant_scale (tonnes of product a year). Enter a value")
     assert runs.listed("kinetics") == []
 
 
@@ -1887,7 +1886,7 @@ def test_a_trains_parameters_are_each_places_values_with_the_origins_their_resol
     assert held, said
     served = TestClient(api.app).get("/api/engines/train/parameters", params={"thing": "t1"}).json()
     assert [p["key"] for p in served] == keys
-    with pytest.raises(EngineRefused, match="t1 takes no configuration, and 'a-placeholder' was named"):
+    with pytest.raises(EngineRefused, match="t1 has no configurations. Remove 'a-placeholder'"):
         TRAIN.parameters("t1", "a-placeholder")
 
 
@@ -1930,7 +1929,7 @@ def test_a_kept_trains_defaults_each_name_one_of_the_five_default_origins_by_eve
         TrainSpec.model_validate(raw)
     stray = {"train": {**raw, "id": "t-estimated"}, "savedAt": f"{DAY}T00:00:00Z", "by": "Ada Moreno"}
     put = TestClient(api.app).put("/api/state/trains/t-estimated", json={"by": "Ada Moreno", "value": stray})
-    assert put.status_code == 422 and "does not read as a train the Builder saved: train.units[0].params" in (
+    assert put.status_code == 422 and "this train is not valid: train.units[0].params" in (
         put.json()["detail"]), put.text
     kept_before_its_model("trains", "t-estimated", stray)
     assert "t-estimated" not in {t.id for t in TRAIN.things()}
@@ -1957,7 +1956,7 @@ def test_a_kept_trains_defaults_each_name_one_of_the_five_default_origins_by_eve
             ("measurement", BasisSource(kind="deposition", id="dep-1/de-1", by="Ada Moreno",
                                         note=f"measured on {DAY}T00:00:00Z"), "a deposition's reading")):
         v = ParameterValue(key="V", value=0.1, source=source, origin=origin)
-        with pytest.raises(EngineRefused, match=re.escape(f"F1.V holds {words} as the train's own value")):
+        with pytest.raises(EngineRefused, match=re.escape(f"F1.V has {words} saved in the train")):
             train_engine._parameter("F1", spec, v)
 
 
@@ -2661,7 +2660,7 @@ def test_a_scenario_flowsheets_parameters_are_what_a_scenario_of_it_binds(engine
     served = client.get("/api/engines/biosteam/parameters", params={"thing": SCENARIO_FLOWSHEET}).json()
     assert [p["key"] for p in served] == list(params)
     refused = client.get("/api/engines/biosteam/parameters", params={"thing": SCENARIO_FLOWSHEET, "configuration": "x"})
-    assert refused.status_code == 422 and "takes no configuration" in refused.json()["detail"]
+    assert refused.status_code == 422 and "has no configurations" in refused.json()["detail"]
     held, said = conform._origins(biosteam, [t for t in biosteam.things() if t.id == SCENARIO_FLOWSHEET])
     assert held, said
 
@@ -2676,7 +2675,7 @@ def test_a_scenario_flowsheets_run_through_the_engine_is_one_proforma_row_with_i
     client = TestClient(api.app)
     inputs = [i.model_dump(mode="json", exclude_none=True) for i in assumed_inputs(SCENARIO_ASSUMED)]
     waits = client.post("/api/engines/biosteam/run", json={"thing": SCENARIO_FLOWSHEET, "by": "Ada Moreno"})
-    assert waits.status_code == 422 and "wait for a source" in waits.json()["detail"] and runs.listed() == []
+    assert waits.status_code == 422 and "need a value from a record, an assumption or a bench measurement" in waits.json()["detail"] and runs.listed() == []
     first = client.post("/api/engines/biosteam/run", json={"thing": SCENARIO_FLOWSHEET, "inputs": inputs,
                                                            "by": "Ada Moreno"})
     assert first.status_code == 200, first.json()
@@ -2831,7 +2830,7 @@ def test_a_scenario_flowsheets_refusal_keeps_its_words_whole_at_each_door(engine
     its closing quote kept, as Proforma's own route says it."""
     inputs = [i.model_dump(mode="json", exclude_none=True) for i in assumed_inputs(SCENARIO_ASSUMED)]
     wrong = [{**inputs[0], "quantity": {**inputs[0]["quantity"], "unit": "placeholder-unit"}}, inputs[1]]
-    words = "plant_scale is set in 'placeholder-unit', and the parameter's unit is 't yr-1'"
+    words = "plant_scale is set in 'placeholder-unit', but the parameter's unit is 't yr-1'"
     client = TestClient(api.app)
     engine = client.post("/api/engines/biosteam/run", json={"thing": SCENARIO_FLOWSHEET, "inputs": wrong})
     routed = client.post("/api/proforma/run", json={"scenarioId": SCENARIO_FLOWSHEET, "flowsheet": SCENARIO_FLOWSHEET,

@@ -78,7 +78,7 @@ def _keeper(by: str | None) -> str:
         raise ProtocolRefused("enter your name before saving a protocol")
     why = reviewer_refusal(who)
     if why:
-        raise ProtocolRefused(f"a protocol needs a person's name: {why}")
+        raise ProtocolRefused(f"enter your name to save a protocol: {why}")
     return who
 
 
@@ -120,8 +120,8 @@ def _within(protocol: Protocol) -> None:
     message."""
     size = len(json.dumps(protocol.model_dump(mode="json")))
     if size > MAX_BYTES:
-        raise ProtocolRefused(f"protocol {protocol.id} with every version it keeps comes to {size:,} bytes as its row "
-                              f"keeps it, over the {MAX_BYTES:,} a protocol can have, so nothing was saved")
+        raise ProtocolRefused(f"protocol {protocol.id}, with all of its versions, is {size:,} bytes. The limit is "
+                              f"{MAX_BYTES:,} bytes, so nothing was saved")
 
 
 # ── the store ──────────────────────────────────────────────────────────
@@ -152,8 +152,8 @@ def get(protocol_id: str) -> Protocol:
     try:
         return _read(body)
     except ValidationError as e:
-        raise ProtocolNotFound(f"this project has a row under {protocol_id} that no longer reads as a protocol "
-                               f"({first_error(e)}), so every read leaves it out") from None
+        raise ProtocolNotFound(f"this project has a row under {protocol_id} that can't be read as a protocol "
+                               f"({first_error(e)}). It is not shown") from None
 
 
 def _stamped(versions: list[ProtocolVersion], who: str, at: str) -> list[ProtocolVersion]:
@@ -195,8 +195,8 @@ async def _add(project_id: str, protocol_id: str, version: ProtocolVersion, who:
         try:
             held = _read(body)
         except ValidationError as e:
-            raise ProtocolRefused(f"this project has a row under {protocol_id} that no longer reads as a protocol "
-                                  f"({first_error(e)}), so no version is added to it") from None
+            raise ProtocolRefused(f"this project has a row under {protocol_id} that can't be read as a protocol "
+                                  f"({first_error(e)}). The new version was not saved") from None
         if any(v.version == version.version for v in held.versions):
             raise ProtocolRefused(f"version {version.version} of {protocol_id} can't change once saved. Save your "
                                   "change as a new version with its own number")

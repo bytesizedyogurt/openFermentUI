@@ -24,10 +24,10 @@ const chosenIn = new Map<string, Units>();
 export function Inputless() {
   const problem = useSheet((s) => s.reportProblem);
   const readReport = useSheet((s) => s.readReport);
-  if (!problem) return <p className="text-[13px] text-ink-soft">Reading the run’s inputs</p>;
+  if (!problem) return <p className="text-[13px] text-ink-soft">Loading the run’s inputs</p>;
   return (
     <div className="text-[13px] leading-[19px]" role="alert" data-testid="inputs-unread">
-      The run’s inputs did not come back: {problem}
+      Could not load the run’s inputs: {problem}
       <button type="button" className="btn btn-sm mt-2 flex" onClick={readReport}>
         <RotateCcw size={13} aria-hidden /> Try again
       </button>
@@ -51,7 +51,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const drag = useRef<{ x: number; from: number; step: number; to: number } | null>(null);
 
   if (!report) return <Inputless />;
-  if (!held) return <p className="text-caption text-ink-soft">This input is a word, which a scenario leaves as it is.</p>;
+  if (!held) return <p className="text-caption text-ink-soft">Scenarios can change numeric inputs only. This run has no numeric value for this input.</p>;
   const { spec, value: base } = held;
   const now = draft?.changes.find((c) => c.key === paramKey);
   const name = inputName(paramKey, spec.label, sheet);
@@ -67,7 +67,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const n = kept ?? entry.from(read);
   const running = draft?.status === 'running';
   const never = impossible(spec, n, units);
-  const wrong = Number.isFinite(read) ? never && `${name} ${never}.` : text.includes(',') ? 'Write the decimal with a point, such as 4.5.' : 'Write a plain number, such as the one in the run.';
+  const wrong = Number.isFinite(read) ? never && `${name} ${never}.` : text.includes(',') ? 'Use a decimal point, such as 4.5.' : 'Enter a number.';
   const outside = wrong ? null : outsideBounds(spec, n, units);
   // A few letters are in the field; more go in the line under it.
   const noun = spec.unitBasis?.noun ?? '';
@@ -127,7 +127,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
       className="rounded-lg border border-violet/50 bg-violet-wash/60 p-3"
       data-testid="change-editor"
       data-key={paramKey}
-      aria-label={`Propose a value for ${name}`}
+      aria-label={`Edit ${name}`}
       onSubmit={(e) => {
         e.preventDefault();
         if (wrong || running) return;
@@ -143,7 +143,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-[14px] leading-[20px] font-semibold break-words min-w-0">{name}</h3>
-        <button type="button" className="w-6 h-6 grid place-items-center -mr-1 shrink-0 text-ink-soft hover:text-ink" aria-label="Close this input" title={typed ? 'Close; what is typed and not in the draft goes' : 'Close'} onClick={leave}>
+        <button type="button" className="w-6 h-6 grid place-items-center -mr-1 shrink-0 text-ink-soft hover:text-ink" aria-label="Close this input" title={typed ? 'Close and discard unsaved edits' : 'Close'} onClick={leave}>
           <X size={14} />
         </button>
       </div>
@@ -176,7 +176,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
               data-testid="change-value"
             />
             {other.unit !== entry.unit ? (
-              <button type="button" className="px-1.5 text-[13px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" title={`Type it in ${other.unit}`} aria-label={`In ${entry.unit}. Type it in ${other.unit}`} onClick={swap} data-testid="change-unit">
+              <button type="button" className="px-1.5 text-[13px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" title={`Switch to ${other.unit}`} aria-label={`Unit: ${entry.unit}. Switch to ${other.unit}`} onClick={swap} data-testid="change-unit">
                 {entry.unit}
               </button>
             ) : (
@@ -187,7 +187,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
               tabIndex={-1}
               aria-hidden
               className="w-[26px] shrink-0 grid place-items-center border-l border-violet/30 text-violet cursor-ew-resize touch-none hover:bg-violet-wash"
-              title={`Drag to change it, ${num(step)} ${entry.unit} a step`}
+              title={`Drag to change the value in steps of ${num(step)} ${entry.unit}`}
               onPointerDown={grab}
               onPointerMove={pull}
               onPointerUp={() => release(true)}
@@ -209,10 +209,10 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
           <span className="text-signal-warn">{outside} The model may still accept it.</span>
         ) : (
           <span className="text-ink-soft">
-            {text.includes(',') && `Read as ${num(read, 12).replace(/,/g, '')}. `}
+            {text.includes(',') && `Interpreted as ${num(read, 12).replace(/,/g, '')}. `}
             {n !== base && entry.unit !== other.unit
-              ? `Goes to the model as ${num(n, 8).replace(/,/g, '')} ${spec.unit}.`
-              : `↑ and ↓ step by ${num(step)}, with ⇧ by ${num(step * 10)}.`}
+              ? `Sent to the model as ${num(n, 8).replace(/,/g, '')} ${spec.unit}.`
+              : `↑ and ↓ change the value by ${num(step)}. Hold ⇧ for ${num(step * 10)}.`}
           </span>
         )}
       </p>
@@ -220,7 +220,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
         {rests && (
           <>
             <dt className="text-ink-soft">Unit</dt>
-            <dd data-testid="change-unit-basis" title={spec.unitBasis?.evidence ? `Its source: ${spec.unitBasis.evidence}` : undefined}>
+            <dd data-testid="change-unit-basis" title={spec.unitBasis?.evidence ? `Unit source: ${spec.unitBasis.evidence}` : undefined}>
               {rests}
             </dd>
           </>
@@ -237,7 +237,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
         </dd>
       </dl>
       <label className="block mt-2">
-        <span className="text-[12px] text-ink-soft">Why (optional, saved with the run)</span>
+        <span className="text-[12px] text-ink-soft">Reason for change (optional). Saved with the run.</span>
         <input className="input mt-0.5 w-full" value={note} maxLength={400} disabled={running} onChange={(e) => setTyped(store, { value: text, note: e.target.value, in: units })} />
       </label>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -247,16 +247,16 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
           </button>
         ) : (
           <button type="submit" className="btn btn-sm btn-violet" disabled={!!wrong || running || clean} data-testid="change-keep">
-            {n === base && now ? 'Put the baseline back' : now ? 'Update the draft' : 'Add to the draft'}
+            {n === base && now ? 'Remove from draft' : now ? 'Update draft' : 'Add to draft'}
           </button>
         )}
         {now && (
-          <button type="button" className="btn btn-sm" disabled={running} onClick={() => put(base)} title={`Back to ${inputWords(base, { ...spec, written }, units)}, the value in ${runName(sheet.runId)}`} data-testid="change-reset">
-            <RotateCcw size={12} aria-hidden /> Reset
+          <button type="button" className="btn btn-sm" disabled={running} onClick={() => put(base)} title={`Restore ${inputWords(base, { ...spec, written }, units)}, the value in ${runName(sheet.runId)}`} data-testid="change-reset">
+            <RotateCcw size={12} aria-hidden /> Restore baseline value
           </button>
         )}
         <span className="text-[12px] text-ink-soft ml-auto" aria-live="polite">
-          {running ? 'The draft is waiting for its run.' : now && clean ? 'In the draft.' : clean ? 'Same as the baseline. Type another value.' : 'Nothing runs yet.'}
+          {running ? 'The draft is running.' : now && clean ? 'In the draft.' : clean ? 'Same as the baseline. Enter a different value.' : now ? 'Edited. Not updated in the draft yet.' : 'Not in the draft yet.'}
         </span>
       </div>
     </form>

@@ -94,7 +94,7 @@ export default function ModelStage({ site, model, held, deep, place, live, busy,
           {!sheet || !preview ? (
             <div className="st-wait">
               <h2 tabIndex={-1} data-heading className="outline-none">
-                The example model is on its way
+                Loading the example model
               </h2>
               <Waiting held={held} />
             </div>
@@ -106,7 +106,7 @@ export default function ModelStage({ site, model, held, deep, place, live, busy,
             <ReadSheet key={area?.id ?? 'whole'} site={site.id} preview={preview} sheet={sheet} area={area?.id ?? null} lens={lens} lit={lit} sel={sel} onSel={setSel} give={given} onArea={(a) => into(to.model(site.id, { area: a }))} onUnit={openUnit} />
           )}
           {sheet && !unit && deep.lens === 'process' && (
-            <div className="of-float st-reads" role="group" aria-label="What the drawing reads">
+            <div className="of-float st-reads" role="group" aria-label="Data shown on the drawing">
               {READS.map((r) => (
                 <button key={r.id} type="button" className="of-tool" aria-pressed={lens === r.id} onClick={() => setLens(r.id)} data-testid="model-reads" data-reads={r.id}>
                   {r.label}
@@ -138,16 +138,16 @@ function Band({ model, preview, onOwn }: { model: BesideModel; preview: Preview 
   return (
     <div className="st-band" data-testid="model-band">
       <p>
-        <b>Example model: {model.name} from the BioSTEAM library, at the library’s own values.</b> A general model that describes no facility.
+        <b>Example model: {model.name} from the BioSTEAM library, with the library’s default values.</b> It represents no specific facility.{' '}
         <span className="st-badge" title={model.why} data-testid="model-fit">
           {model.fit}
         </span>
         <span className="st-why">
-          {[model.why, ...(preview?.changes ?? []).map((c) => `Changed to build here: ${c}.`)].join(' ')}
+          {[model.why, ...(preview?.changes ?? []).map((c) => `Changed so that it runs here: ${c}.`)].join(' ')}
         </span>
       </p>
       <button type="button" className="btn of-lime at-act" onClick={onOwn} data-testid="open-own">
-        Open as my own study
+        Open as a study
       </button>
     </div>
   );
@@ -175,14 +175,14 @@ function UnitCard({ preview, id, onClose, onOpen }: { preview: Preview; id: stri
         {size?.diameter && <Row label={`${size.label} diameter`} value={lengthSaid(size.diameter)} />}
         {size?.length && <Row label={`${size.label} ${size.lying === false ? 'height' : 'length'}`} value={lengthSaid(size.length)} />}
         {size?.drawing && <Row label="Drawn size" value={size.drawing.words} />}
-        {!size && <Row label="Size" value="The record states none" />}
+        {!size && <Row label="Size" value="Not recorded" />}
         {said.map((v) => (
           <Row key={v.ref} label={v.label} value={words(showValue(v))} />
         ))}
         {more > 0 && <Row label="And" value={plural(more, 'more value')} />}
       </dl>
       <button type="button" className="btn at-act" onClick={onOpen} data-testid="unit-open">
-        Look inside {u.id}
+        Open {u.id}
       </button>
     </section>
   );

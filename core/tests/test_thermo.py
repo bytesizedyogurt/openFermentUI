@@ -167,7 +167,7 @@ def test_stored_reads_without_asking_the_worker(store, worker):
     (dict(artifactId="cccccccccccccccc", streamId="beer"), thermo.ThermoNotFound, "no artifact 'cccccccccccccccc'"),
     (dict(artifactId=RUN_ID, streamId="broth"), thermo.ThermoNotFound, "has no stream 'broth'; its streams are beer, vent"),
     (dict(artifactId=RUN_ID, streamId="mixed"), thermo.ThermoRefused, "has no split by phase"),
-    (dict(artifactId=RUN_ID, streamId="nothing"), thermo.ThermoRefused, "carries nothing"),
+    (dict(artifactId=RUN_ID, streamId="nothing"), thermo.ThermoRefused, "has no flow"),
 ])
 def test_a_stream_not_on_file_or_not_one_phase_is_refused_before_the_worker(store, worker, req, err, words):
     with pytest.raises(err, match=words):

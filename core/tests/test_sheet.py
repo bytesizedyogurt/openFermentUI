@@ -115,8 +115,8 @@ def test_the_sheet_reads_either_style_with_its_units_as_written(toolkit, style, 
     assert s.mainRoute.unitIds[0] == "M1" and s.mainRoute.streamKeys[-1] == "ethanol"
 
 
-@pytest.mark.parametrize("cls, label", [("MultiEffectEvaporator", "Vapour share"), ("WasteVaporCondenser", "Vapour share"), ("Flash", "Vapour share"),
-                                        ("HXutility", "Vapour share at the outlet"), ("StorageTank", "Volume")])
+@pytest.mark.parametrize("cls, label", [("MultiEffectEvaporator", "Vapor fraction"), ("WasteVaporCondenser", "Vapor fraction"), ("Flash", "Vapor fraction"),
+                                        ("HXutility", "Vapor fraction at the outlet"), ("StorageTank", "Volume")])
 def test_a_v_is_a_vapour_share_on_an_evaporator_and_a_volume_on_a_vessel(toolkit, cls, label):  # noqa: F811
     doc = plant()
     doc["units"].append({"id": "F9", "unit_type": "Placeholder", "design_simulation_method": f"{cls} on x", "design_input_specs": {"V": 0.5}})
@@ -428,10 +428,10 @@ def test_a_recorded_zero_is_confirmed_by_a_balance_that_gives_zero_alone(toolkit
     next(s for s in doc["streams"] if s["id"] == "j1")["stream_properties"]["total_mass_flow"] = 6.002
     rid = kept(doc)
     exact = sheet.trace(rid, "stream:bleed:massFlow", project_id=PROJECT)
-    assert exact.standing == "derived" and exact.equation.result == 0 and exact.equation.check == "It gives 0 as well."
+    assert exact.standing == "derived" and exact.equation.result == 0 and exact.equation.check == "It also gives 0."
     left = sheet.trace(rid, "stream:spare:massFlow", project_id=PROJECT)
-    assert left.standing == "recorded" and left.equation is None and "too coarse to confirm a zero" in left.ends
-    assert "too coarse to confirm a zero" in left.alternates[0].words and "recorded value" not in left.alternates[0].words
+    assert left.standing == "recorded" and left.equation is None and "not precise enough to confirm a value of zero" in left.ends
+    assert "not precise enough to confirm a value of zero" in left.alternates[0].words and "recorded value" not in left.alternates[0].words
 
 
 def test_one_units_values_are_all_given_and_what_a_summary_leaves_out_is_counted(toolkit, monkeypatch):  # noqa: F811

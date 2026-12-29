@@ -72,9 +72,9 @@ _NO_PRESSURE = ("COMMON_CHEMISTRY", "WIKIDATA")
 SAME_POINT = 0.02
 # What a structure is one of, and the words for one that is no molecule.
 _WHOLE: dict[str | None, tuple[str, str]] = {
-    None: ("molecule", ""), "ions": ("formula unit", " It is built of ions and holds no separate molecule, so this is one formula unit."),
-    "network": ("formula unit", " It is a network of atoms and holds no separate molecule, so this is one formula unit."),
-    "element": ("atom", " The data package writes this element as one atom.")}
+    None: ("molecule", ""), "ions": ("formula unit", " It is ionic and has no separate molecules, so this shows one formula unit."),
+    "network": ("formula unit", " It is a network solid with no separate molecules, so this shows one formula unit."),
+    "element": ("atom", " The data package represents this element as one atom.")}
 
 # Tables of one value at one temperature. The package lends them to a wider range; here each keeps its own.
 _AT_ONE = {"CRCSTD": 298.15, "POLING_CONST": 298.15, "CRC_INORG_L_CONST": 298.15, "CRC_HVAP_298": 298.15, "GHARAGHEIZI_HVAP_298": 298.15}
@@ -135,10 +135,10 @@ def packages_said() -> str:
 def _how(method: str | None) -> str:
     """A method in words, with the name the package calls it by."""
     if not method:
-        return "the data package's own value"
+        return "value from the data package"
     key = next((k for k in (method, method.partition("_SPLINE")[0]) if k in _SOURCES), None)
     words = _SOURCES[key] if key else "the Zabransky heat capacity tables" if method.startswith("ZABRANSKY") else None
-    return f"{words} ({method})" if words else f"a method the data package calls {method}"
+    return f"{words} ({method})" if words else f"data package method {method}"
 
 
 # ── which chemical it is ────────────────────────────────────────────────
@@ -178,11 +178,11 @@ def match(component: str, formula: str | None, mass: float | None, registry: str
     """The package's chemical that is the file's: by its CAS number, else by a name whose formula and molar mass agree."""
     got = _packages()
     if got is None:
-        return Match(why="The packages that hold structures and properties, chemicals and thermo, are not installed with this service.")
+        return Match(why="Structures and properties are not available because the chemicals and thermo packages are not installed.")
     chemicals, _ = got
     elements = _elements(formula)
     if elements and any(n != int(n) for n in elements.values()):
-        return Match(why=f"The file writes {component} as {formula}, an average composition with parts of atoms. No one molecule has it, so none is drawn.")
+        return Match(why=f"The file gives {component} the formula {formula}, an average composition with fractional atoms. It does not describe a single molecule, so no structure is drawn.")
     registered = registry if registry and CAS.fullmatch(registry) else None
     other: Any = None
     for query, by in ([(registered, f"the file's CAS number {registered}")] if registered else []) + [(n, f"the name {n}") for n in _spelled(component)]:
@@ -192,16 +192,16 @@ def match(component: str, formula: str | None, mass: float | None, registry: str
             continue
         agrees = _elements(found.formula) == elements if elements else query == registered
         if agrees and (mass is None or abs(found.MW - mass) <= SAME_MASS * mass):
-            held = "" if query == registered and not elements else ", held to the file's formula and molar mass"
+            held = "" if query == registered and not elements else ", and checked against the file's formula and molar mass"
             return Match(found.CASs, found.common_name, found.smiles or None, found.MW, f"{by}{held}")
         other = other or found
     if other is not None:
         states = f"the formula {formula} and the molar mass {said(mass, 'g/mol')}" if formula else "no formula"
-        return Match(why=f"The data package knows the name {component} as {other.common_name}, {other.formula}, and the file states {states}. "
-                         "The two do not agree, so no structure is taken from it.")
-    states = f"the file's formula {formula}" if formula else "that name, and the file states no formula"
-    return Match(why=f"The data package lists no chemical called {component} with {states}, and the file states no structure for it."
-                 if formula else f"The data package lists no chemical of {states}. No structure is known for it.")
+        return Match(why=f"The data package lists {component} as {other.common_name}, {other.formula}, but the file gives {states}. "
+                         "They do not match, so no structure is shown.")
+    states = f"the file's formula {formula}" if formula else "that name, and the file gives no formula"
+    return Match(why=f"The data package has no chemical called {component} with {states}, and the file gives no structure for it."
+                 if formula else f"The data package has no chemical of {states}. Its structure is unknown.")
 
 
 # ── the pure chemical's properties ──────────────────────────────────────
@@ -264,12 +264,12 @@ def _point(what: str, tables: dict[str, float]) -> Point:
     if len(held) == 1:
         [(method, value)] = held.items()
         if what == "boiling point" and method in _NO_PRESSURE:
-            return Point(why=f"Its boiling point: {_SOURCES[method]} alone gives one, {said(value, 'K')}, and states no pressure for it.")
+            return Point(why=f"Boiling point. The only value, {said(value, 'K')} from {_SOURCES[method]}, has no stated pressure.")
         return Point(value, method)
     for method, value in held.items():
         if any(off(other, value) <= SAME_POINT for m, other in held.items() if m != method):
             return Point(value, method)
-    return Point(why=f"Its {what}: the tables give from {said(min(held.values()), 'K')} to {said(max(held.values()), 'K')}, and no two agree.")
+    return Point(why=f"{what.capitalize()}. The tables disagree, with values from {said(min(held.values()), 'K')} to {said(max(held.values()), 'K')}.")
 
 
 @lru_cache(maxsize=512)
@@ -309,8 +309,8 @@ def pure(cas: str, mass: float, T: float) -> Pure:
     else:
         add("heatCapacity", "Heat capacity of the pure liquid", _of("HeatCapacityLiquid", cas, mass, T), "kJ/kg/K", 1 / mass)
     if critical is None or T < critical:
-        add("vapourPressure", "Vapour pressure", _of("VaporPressure", cas, mass, T), "kPa", 1e-3)
-        add("heatOfVaporisation", "Heat of vaporisation", _of("EnthalpyVaporization", cas, mass, T), "kJ/kg", 1 / mass)
+        add("vapourPressure", "Vapor pressure", _of("VaporPressure", cas, mass, T), "kPa", 1e-3)
+        add("heatOfVaporisation", "Heat of vaporization", _of("EnthalpyVaporization", cas, mass, T), "kJ/kg", 1 / mass)
     boil, melt = _point("boiling point", boiling), _point("melting point", melting)
     # One that leaves the solid under its melting point turns to a gas without a liquid between.
     dry = boil.value is not None and melt.value is not None and boil.value < melt.value
@@ -344,7 +344,7 @@ def _in_each_phase(s: Stream, component: str) -> str:
     held = [(c.phase, c.molFraction if moles else c.massFraction) for c in s.composition if c.component == component]
     parts = [f"{100 * f:.3g} % of its {_PHASES.get(p or '', f'phase {p}')}" for p, f in held if f]
     return (f"It is in {s.id or s.key}: {' and '.join([', '.join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)} by {'moles' if moles else 'mass'}. "
-            "The file states no phase's flow, so how much of it the stream carries is open.")
+            "The file does not give phase flows, so the amount in the stream is unknown.")
 
 
 def _largest(carry: dict[str, tuple[float, str]], molar_mass: float | None) -> str | None:
@@ -363,13 +363,13 @@ def used_by(read: Read, component: str, s: Stream | None) -> str:
         held = [k for k, x in read.streams.items() if component in x.holds and (x.q.get("massFlow") or x.q.get("molarFlow") or (1.0, ""))[0] > 0]
         carry = {k: f for k in held if (f := read.streams[k].component(component)) is not None and f[0] > 0}
         if not held:
-            return f"The file lists {component}, and none of its streams holds any."
+            return f"The file lists {component}, but no stream contains it."
         out = f"It is in {len(held)} of the file's {len(read.streams)} streams"
         apart = sum(not read.streams[k].fractions for k in held)
         most = _largest(carry, read.molar_mass.get(component))
         if most is not None:
-            out += f"{'. The largest flow that can be worked out is' if apart else ', the largest flow'} in {read.streams[most].id or most}: {said(*carry[most])}"
-        return f"{out}." + (f" {'One stream states' if apart == 1 else f'{apart} streams state'} its share of each phase and no phase's flow, so how much {'that one carries' if apart == 1 else 'they carry'} is open." if apart else "")
+            out += f"{'. The largest known flow is' if apart else ', with the largest flow'} in {read.streams[most].id or most}: {said(*carry[most])}"
+        return f"{out}." + (f" {'One stream gives' if apart == 1 else f'{apart} streams give'} its fraction in each phase but no phase flows, so the amount in {'that stream' if apart == 1 else 'those streams'} is unknown." if apart else "")
     name = s.id or s.key
     share, flow = s.fractions.get(component), s.component(component)
     if s.by_phase and not share and component in s.holds:
@@ -377,14 +377,14 @@ def used_by(read: Read, component: str, s: Stream | None) -> str:
     elif share:
         out = f"It is {100 * share:.3g} % of {name} by {'mass' if s.basis == 'mass' else 'moles'}" + (f", {said(*flow)}." if flow else ".")
     else:
-        return f"The record gives {name} no {component}."
+        return f"The file lists no {component} in {name}."
     enthalpy, who = s.q.get("enthalpyFlow"), "the run" if read.run is not None else "the model behind this file"
     package = _package(read, s)
     if enthalpy is not None:
-        out += (f" Its enthalpy is part of the stream's enthalpy flow, {said(*enthalpy)}, which the energy balance of {who} uses"
-                + (f". {who[:1].upper()}{who[1:]} worked it out with {package}." if package else "."))
+        out += (f" Its enthalpy is part of the stream's enthalpy flow, {said(*enthalpy)}, which is used in the energy balance of {who}"
+                + (f". It was calculated with {package}." if package else "."))
     elif package:
-        out += f" {who[:1].upper()}{who[1:]} worked with {package}. The file writes no enthalpy flow for the stream."
+        out += f" {who[:1].upper()}{who[1:]} used {package}. The file gives no enthalpy flow for the stream."
     return out
 
 
@@ -396,7 +396,7 @@ def stream_of(read: Read, named: str) -> Stream:
     key = named if named in read.streams else named.removeprefix("stream:")
     find(read, f"stream:{key}")
     if key not in read.streams:
-        raise RefRefused(f"{named!r} is a value: a constituent is asked for in a stream")
+        raise RefRefused(f"{named!r} is a value. Select a stream to look up a constituent")
     return read.streams[key]
 
 
@@ -427,40 +427,40 @@ def constituent(read: Read, component: str, stream: Stream | None = None) -> Con
     got = match(component, formula, mass, registry)
     if got.cas is None:
         out.drawnFrom = got.why
-        out.missing = ["Its structure, its properties and the size of a molecule."]
+        out.missing = ["Structure, properties and molecular size."]
         return out
     out.name, out.registryId, out.smiles = got.name, got.cas, got.smiles
     source = f"the chemicals data package ({metadata.version('chemicals')})"
     one, aside = whole(got.smiles)
     if got.smiles is None:
-        out.drawnFrom = f"Found in {source} as CAS {got.cas} by {got.by}; it holds no structure for it."
-        out.missing.append("Its structure.")
+        out.drawnFrom = f"Found in {source} as CAS {got.cas} by {got.by}. The package has no structure for it."
+        out.missing.append("Structure.")
     else:
         try:
             out.atoms, out.bonds = molecule.draw(got.smiles)
-            out.drawnFrom = (f"Drawn from the structure {source} holds for CAS {got.cas}, found by {got.by}. A representation: it shows which atoms "
-                             f"are joined and by what bond. Its angles and lengths are the drawing's own.{aside}")
+            out.drawnFrom = (f"Drawn from the structure for CAS {got.cas} in {source}, found by {got.by}. It shows which atoms are bonded and "
+                             f"the type of each bond. Angles and lengths are not to scale.{aside}")
             if molecule.open_sugar(molecule.read(got.smiles)):
-                out.drawnFrom += " The package's entry is an open chain. A sugar like this one also closes into a ring, which is not drawn."
+                out.drawnFrom += " This is the open-chain form. This sugar also forms a ring, which is not shown."
         except molecule.SmilesRefused as e:
-            out.drawnFrom = f"{source[:1].upper()}{source[1:]} holds the structure {got.smiles} for CAS {got.cas}, and it cannot be drawn here: {e}."
-            out.missing.append("A drawing of its structure.")
+            out.drawnFrom = f"{source[:1].upper()}{source[1:]} has the structure {got.smiles} for CAS {got.cas}, but it can't be drawn: {e}."
+            out.missing.append("Structure drawing.")
     stated = stream.get("temperature", "K") if stream else None
     held = pure(got.cas, mass or got.mass or 0.0, stated if stated is not None else STANDARD_K)
     out.properties = list(held.properties)
     out.missing += held.missing
     if stated is None:
-        out.missing.append(f"{f'A temperature for {stream.id or stream.key}' if stream else 'A stream, and so a temperature'}: these properties are read at {STANDARD_K} K.")
+        out.missing.append(f"{f'Temperature of {stream.id or stream.key}' if stream else 'Temperature, because no stream is selected'}. These properties are at {STANDARD_K} K.")
     if held.volume is None:
-        out.missing.append(f"The size of {'an atom' if one == 'atom' else f'a {one}'}: the data packages hold no measured density for the pure solid or liquid.")
+        out.missing.append(f"{one.capitalize()} size. The data packages have no measured density for the pure solid or liquid.")
         return out
     v = held.volume
     each = v.value / AVOGADRO
     out.volumePerMolecule = MolecularVolume(metres3=each, words=(
-        f"One {one}'s share of the pure {held.state} at {said(v.T, 'K')}: its molar volume, {said(v.value * 1e6, 'cm3/mol')}, over Avogadro's constant."))
+        f"Volume per {one} in the pure {held.state} at {said(v.T, 'K')}: molar volume, {said(v.value * 1e6, 'cm3/mol')}, divided by Avogadro's constant."))
     out.size = MolecularSize(metres=each ** (1 / 3), words=(
-        f"The edge of a cube of the volume one {one} takes up in the pure {held.state} at {said(v.T, 'K')}. "
-        + ("A measure of size: a molecule has a shape of its own." if one == "molecule" else "A measure of its share of the solid." if held.state == "solid" else "A measure of its share of the liquid.")))
+        f"Edge length of a cube with the volume of one {one} in the pure {held.state} at {said(v.T, 'K')}. "
+        + ("It indicates size and does not describe the molecule's shape." if one == "molecule" else f"It indicates the average spacing in the {held.state}.")))
     return out
 
 

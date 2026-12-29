@@ -16,7 +16,7 @@ const anded = (list: string[]) => (list.length < 2 ? list.join('') : `${list.sli
 /** What the table under it comes to, in a sentence. */
 export function sayChange(change: LoopChange, units: Units): string {
   const name = midway(change.label);
-  if (change.a === null || change.b === null) return change.a === change.b ? `Neither record states the load of the ${name}.` : `The ${change.a === null ? 'baseline' : 'alternative'} has no ${name}.`;
+  if (change.a === null || change.b === null) return change.a === change.b ? `Neither run reports a load for the ${name}.` : `The ${change.a === null ? 'baseline' : 'alternative'} reports no load for the ${name}.`;
   const say = (n: number) => words(showLike(Math.abs(n), Math.max(change.a!, change.b!), change.unit, units));
   const load = change.moved ? `its load ${change.change > 0 ? 'rises' : 'falls'} by ${say(change.change)}` : 'its load is the same in both runs';
   const moved = change.branches.filter((b) => b.moved);
@@ -25,8 +25,8 @@ export function sayChange(change: LoopChange, units: Units): string {
     return { who: list.length > 2 ? plural(list.length, 'unit') : anded(list.map((b) => b.unitId)), many: list.length > 1, by: `${say(exactly(list.map((b) => b.change)))} ${up ? 'more' : 'less'}`, any: list.length > 0 };
   };
   const [first, second] = [side(true), side(false)].filter((x) => x.any);
-  if (!first) return change.moved ? `No branch of the ${name} moved, and ${load}.` : `Every branch of the ${name} is the same in both runs, and so is its load.`;
-  return `${first.who} ${first.many ? 'put' : 'puts'} ${first.by} on the loop${second ? ` and ${second.who} ${second.by}` : ''}, so ${load}.`;
+  if (!first) return change.moved ? `No branch of the ${name} changed, but ${load}.` : `Every branch of the ${name} has the same load in both runs.`;
+  return `${first.who} ${first.many ? 'place' : 'places'} ${first.by} load on the loop${second ? ` and ${second.who} ${second.by}` : ''}, so ${load}.`;
 }
 
 const CELL = 'py-1 pl-3 text-right font-num whitespace-nowrap';
@@ -73,7 +73,7 @@ export function LoopChanges({ c, change }: { c: Comparison; change: LoopChange }
       <div data-testid="loop-changes" data-loop={change.id}>
         <p className="text-[13px] leading-[19px]">{sayChange(change, units)}</p>
         <table className="w-full mt-2 text-[13px] leading-[19px]">
-          <caption className="sr-only">What each branch puts on the {midway(change.label)} in both runs</caption>
+          <caption className="sr-only">Load of each branch of the {midway(change.label)} in both runs</caption>
           <thead>
             <tr className="text-[12px] leading-[16px] text-ink-soft [&>th]:font-normal [&>th]:pb-1">
               <th scope="col" className="text-left">{heat.unit}</th>
@@ -117,11 +117,11 @@ export function LoopChanges({ c, change }: { c: Comparison; change: LoopChange }
         </table>
         <p className={cx('mt-1 flex gap-1.5 text-[12px] leading-[17px]', agree ? SOFT : 'text-signal-warn')} data-testid="loop-adds-up" data-agree={agree}>
           {agree ? <Check size={13} className="text-accent shrink-0 mt-[2px]" aria-hidden /> : <TriangleAlert size={13} className="shrink-0 mt-[2px]" aria-hidden />}
-          {agree ? 'The branches add up to the load each record states.' : `The branches add up to ${heat.write(sums[0])} and ${heat.write(sums[1])} ${heat.unit}, and the records state another load.`}
+          {agree ? 'The branches add up to the recorded load in each run.' : `The branches add up to ${heat.write(sums[0])} and ${heat.write(sums[1])} ${heat.unit}, which does not match the recorded loads.`}
         </p>
         {still.length > 1 && moved.length > 0 && (
           <button type="button" className="mt-0.5 inline-flex items-center gap-1 min-h-6 text-[12.5px] text-ink-soft hover:text-ink" aria-expanded={all} onClick={() => setAll(!all)}>
-            {all ? <ChevronDown size={13} aria-hidden /> : <ChevronRight size={13} aria-hidden />} {all ? 'Fold the ones that are the same' : `Show the ${plural(still.length, 'other')}`}
+            {all ? <ChevronDown size={13} aria-hidden /> : <ChevronRight size={13} aria-hidden />} {all ? 'Hide unchanged units' : `Show ${plural(still.length, 'unchanged unit')}`}
           </button>
         )}
         {supplied.map(({ loop, its, by: unitId }) => (
@@ -129,7 +129,7 @@ export function LoopChanges({ c, change }: { c: Comparison; change: LoopChange }
         ))}
         {outside.map((x) => (
           <p key={x.id} className="mt-1.5 text-[13px] leading-[19px] text-ink-soft">
-            {x.id} stands outside this total. It went from {heat.write(x.a)} to {heat.write(x.b)} {heat.unit}.
+            {x.id} is not included in this total. It changed from {heat.write(x.a)} to {heat.write(x.b)} {heat.unit}.
           </p>
         ))}
       </div>
@@ -142,9 +142,9 @@ function Supplied({ loop, by, its, units }: { loop: UtilityLoop; by: string; its
   const heat = column([its.a ?? 0, its.b ?? 0], its.unit, units);
   const say = (n: number | null) => (n === null ? 'none' : heat.write(n));
   return (
-    <button type="button" className="group mt-2 w-full flex items-start gap-2 rounded-md border border-line px-2.5 py-2 text-left text-[13px] leading-[19px] hover:border-ink/45" onClick={() => openLoop(loop)} title={`Open the ${midway(loop.label)} with both runs`} data-testid="supplied-loop" data-loop={loop.id}>
+    <button type="button" className="group mt-2 w-full flex items-start gap-2 rounded-md border border-line px-2.5 py-2 text-left text-[13px] leading-[19px] hover:border-ink/45" onClick={() => openLoop(loop)} title={`Compare the ${midway(loop.label)} in both runs`} data-testid="supplied-loop" data-loop={loop.id}>
       <span className="flex-1 min-w-0">
-        <span className="font-num">{by}</span> supplies the {midway(loop.label)}, whose load went from <span className="font-num">{say(its.a)}</span> to <span className="font-num">{say(its.b)}</span> {heat.unit}.
+        <span className="font-num">{by}</span> supplies the {midway(loop.label)}, whose load changed from <span className="font-num">{say(its.a)}</span> to <span className="font-num">{say(its.b)}</span> {heat.unit}.
       </span>
       <ArrowRight size={14} className="text-ink-soft group-hover:text-ink shrink-0 mt-[3px]" aria-hidden />
     </button>

@@ -47,7 +47,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'supply-reads': async (page) => {
     await view(page, '/site/jewell/supply');
     const text = await panel(page).innerText();
-    for (const w of ['Where the corn comes from', 'This plant', 'Corn grown near by', 'Grown', 'Stored', 'Hauled', 'Taken in', 'Unknown', 'To settle it']) say(text.includes(w), `the panel lacks “${w}”`);
+    for (const w of ['Where the corn comes from', 'This plant', 'Corn grown nearby', 'Grown', 'Stored', 'Hauled', 'Taken in', 'Unknown', 'Evidence needed']) say(text.includes(w), `the panel lacks “${w}”`);
     say((await page.getByTestId('chain-step').count()) === 4, 'the way from field to plant has four steps');
     const on = await words(page);
     for (const w of ['25 km', '50 km', '80 km']) say(on.some((x) => x.startsWith(w) && /million bushels/.test(x)), `no ring says ${w}: ${on.join(', ')}`);
@@ -133,7 +133,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.getByTestId('card-lines').waitFor();
     await still(page);
     const cam = await page.getByTestId('atlas-map').getAttribute('data-cam');
-    say(/The plant or its owner says[\s\S]*Public record[\s\S]*Worked out here/.test(await page.getByTestId('mark-key').innerText()), 'the card shows marks and explains none');
+    say(/Stated by the plant or its owner[\s\S]*Public record[\s\S]*Calculated by openFerment/.test(await page.getByTestId('mark-key').innerText()), 'the card shows marks and explains none');
     // The open questions open.
     const n = Number((await page.getByTestId('card-unknown').innerText()).match(/\d+/)![0]);
     await page.getByTestId('card-unknown').click();
@@ -303,7 +303,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       sarina: { panel: ['Where the molasses comes from', 'Cane crushed in each district', 'Burdekin'], key: 'A raw sugar mill', word: 'Proserpine' },
       panipat: { panel: ['Where the straw comes from', 'Haryana’s rice straw', 'Fed to animals', 'Rice cut'], key: 'The area a buyer gathers from', word: 'Pehowa' },
       'costa-pinto': { panel: ['Where the bagasse comes from', 'What a full year would take', 'Who else wants it'], key: 'Piracicaba, the municipality', word: null },
-      limeira: { panel: ['Where the peel comes from', 'Where Brazil’s oranges went', 'Who else wants the peel', 'The months a works like this could run'], key: 'A town that grows many oranges', word: 'Casa Branca' },
+      limeira: { panel: ['Where the peel comes from', 'Where Brazil’s oranges went', 'Who else wants the peel', 'When a plant like this could run'], key: 'A town that grows many oranges', word: 'Casa Branca' },
     };
     const out: string[] = [];
     for (const [site, w] of Object.entries(wants)) {

@@ -171,18 +171,18 @@ MAKERS = "depositedBy"
 # by it (`state`). A lock and a scenario's fits are held whole by
 # `_checked`'s own words; a Live conversation by Postdoc's (`merge`).
 READERS: dict[str, tuple[TypeAdapter[Any], str]] = {
-    "depositions": (TypeAdapter(Deposition), "a deposition"),
+    "depositions": (TypeAdapter(Deposition), "deposition"),
     "measuredEvidence": (TypeAdapter(MeasuredEvidence), "measured evidence"),
-    "runbooks": (TypeAdapter(Runbook), "a runbook"),
-    "fits": (TypeAdapter(dict[str, str]), "a scenario's fits"),
-    "scenarios": (TypeAdapter(ProformaScenario), "a Proforma scenario"),
-    "trains": (TypeAdapter(TrainMade), "a train the Builder saved"),
-    "pins": (TypeAdapter(Pin), "a pin"),
-    "contexts": (TypeAdapter(ContextRecord), "a context record"),
-    "questions": (TypeAdapter(FigureQuestion), "a question beside a figure"),
-    LOCKS: (TypeAdapter(RunbookLock), "a lock"),
-    OVERRIDES: (TypeAdapter(Override), "an override"),
-    CONVERSATIONS: (TypeAdapter(LiveConversation), "a Live conversation"),
+    "runbooks": (TypeAdapter(Runbook), "runbook"),
+    "fits": (TypeAdapter(dict[str, str]), "set of fits"),
+    "scenarios": (TypeAdapter(ProformaScenario), "Proforma scenario"),
+    "trains": (TypeAdapter(TrainMade), "train"),
+    "pins": (TypeAdapter(Pin), "pin"),
+    "contexts": (TypeAdapter(ContextRecord), "context record"),
+    "questions": (TypeAdapter(FigureQuestion), "question"),
+    LOCKS: (TypeAdapter(RunbookLock), "runbook lock"),
+    OVERRIDES: (TypeAdapter(Override), "override"),
+    CONVERSATIONS: (TypeAdapter(LiveConversation), "conversation"),
 }
 # How many of a row's validation errors its refusal names.
 SAID = 3
@@ -201,7 +201,7 @@ def _said(e: ValidationError) -> str:
     """Why a row does not read as its kind's model, in words: each field that
     does not read, where it stands and what it lacks, the first few."""
     errors = e.errors()
-    said = [f"{_where(tuple(err.get('loc', ())))}: {str(err.get('msg', '')).removeprefix('Value error, ')}"
+    said = [(f"{_where(tuple(err['loc']))}: " if err.get("loc") else "") + str(err.get("msg", "")).removeprefix("Value error, ")
             for err in errors[:SAID]]
     return "; ".join(said) + (f"; and {len(errors) - SAID} more" if len(errors) > SAID else "")
 
@@ -212,8 +212,7 @@ def _reads_as(kind: str, value: Any, subject: str | None = None) -> None:
     try:
         reader.validate_python(value)
     except ValidationError as e:
-        raise StateRefused(f"{subject or f'this {kind} row'} does not read as {named}: {_said(e)}; nothing was "
-                           "saved") from None
+        raise StateRefused(f"{subject or f'this {named}'} is not valid: {_said(e)}. Nothing was saved") from None
 
 
 def _checked(kind: str, item_id: str, value: Any) -> Any:
@@ -225,15 +224,15 @@ def _checked(kind: str, item_id: str, value: Any) -> Any:
     if infinite:
         # JSON carries finite numbers only, and the database keeps JSON: a page's NaN or
         # Infinity is refused with a message, nothing kept.
-        raise StateRefused(f"this {kind} row holds a number that is NaN, infinite or past a float's range at "
-                           f"{', '.join(infinite[:5])}; only finite numbers can be saved, so nothing was saved")
+        raise StateRefused(f"this {kind} entry has a number that is not finite at "
+                           f"{', '.join(infinite[:5])}. Nothing was saved")
     try:
         json.dumps(value, ensure_ascii=False).encode()
     except UnicodeEncodeError:
         # Kept, it would stop every page's load: JSON's answer is UTF-8, which cannot carry it.
-        raise StateRefused(f"this {kind} row holds half of a character, which no text can carry; nothing was saved") from None
+        raise StateRefused(f"this {kind} entry contains an invalid character. Nothing was saved") from None
     if len(json.dumps(value)) > MAX_BYTES:
-        raise StateRefused(f"this {kind} row is over {MAX_BYTES // 1_000_000} MB; a page sends less")
+        raise StateRefused(f"this {kind} entry is larger than the {MAX_BYTES // 1_000_000} MB limit. Nothing was saved")
     if kind in RECORD_KINDS:
         try:
             refuse_estimates(value, f"a project's {kind}")
@@ -242,18 +241,17 @@ def _checked(kind: str, item_id: str, value: Any) -> Any:
     if kind == OVERRIDES:
         if not isinstance(value, list) or not all(isinstance(o, dict) and o.get("scope") == item_id and
                                                   isinstance(o.get("key"), str) and o["key"] for o in value):
-            raise StateRefused(f"the overrides of {item_id} are a list, each naming this scope and its key")
+            raise StateRefused(f"the overrides of {item_id} must be a list, each with this scope and its key")
         twice = _named_twice(value)
         if twice:
-            raise StateRefused(f"the overrides of {item_id} name {', '.join(twice)} more than once; a scope "
-                               "has one override per key, so nothing was saved")
+            raise StateRefused(f"the overrides of {item_id} set {', '.join(twice)} more than once. Nothing "
+                               "was saved")
         for o in value:
             _reads_as(kind, o, f"the override of {o['key']} in {item_id}")
             if o.get("unit") is not None and not item_id.startswith(OWN_UNIT_SCOPE):
-                raise StateRefused(f"the override of {o['key']} in {item_id} keeps a reading in its own unit "
-                                   f"({o['unit']}), which only a Proforma scenario's scope can do "
-                                   f"({OWN_UNIT_SCOPE}<scenario id>): this scope saves each "
-                                   "value in its parameter's unit; nothing was saved")
+                raise StateRefused(f"the override of {o['key']} in {item_id} has its own unit "
+                                   f"({o['unit']}). Only a value for a Proforma scenario ({OWN_UNIT_SCOPE}<scenario id>) "
+                                   "can have its own unit. Nothing was saved")
         return value
     if kind == LOCKS:
         if not isinstance(value, dict) or not all(isinstance(value.get(k), str) and value[k] for k in ("lockedAt", "lockHash")):
@@ -575,15 +573,15 @@ def _read_base(item_id: str, base: Any) -> list[dict[str, Any]]:
     when they do not. They are compared with what the service keeps, and never kept themselves."""
     if not isinstance(base, list) or not all(isinstance(o, dict) and o.get("scope") == item_id and
                                              isinstance(o.get("key"), str) and o["key"] for o in base):
-        raise StateRefused(f"the overrides this page read of {item_id} are a list, each naming this scope and its "
-                           "key; nothing was saved")
+        raise StateRefused(f"the overrides this page read of {item_id} must be a list, each with this scope and its "
+                           "key. Nothing was saved")
     if len(json.dumps(base)) > MAX_BYTES:
-        raise StateRefused(f"the overrides this page read of {item_id} are over {MAX_BYTES // 1_000_000} MB; a page "
-                           "sends less")
+        raise StateRefused(f"the overrides this page read of {item_id} are larger than the {MAX_BYTES // 1_000_000} MB "
+                           "limit. Nothing was saved")
     twice = _named_twice(base)
     if twice:
-        raise StateRefused(f"the overrides this page read of {item_id} name {', '.join(twice)} more than once; "
-                           "nothing was saved")
+        raise StateRefused(f"the overrides this page read of {item_id} set {', '.join(twice)} more than once. "
+                           "Nothing was saved")
     return base
 
 
@@ -648,8 +646,8 @@ def _merged(item_id: str, kept: list[dict[str, Any]], base: list[dict[str, Any]]
         elif there != now:
             clashes.append(_changed_since(key, held.get(key) if there is not None else None))
     if clashes:
-        raise StateRefused(f"the overrides of {item_id} changed since this page read them: {'; '.join(clashes)}; so "
-                           "nothing here was saved. The latest values are loading again")
+        raise StateRefused(f"the overrides of {item_id} changed since this page read them: {'; '.join(clashes)}. "
+                           "Your change was not saved. The latest values are loading")
     return list(out.values())
 
 
@@ -668,8 +666,8 @@ async def _held(s: AsyncSession, kind: str, project_id: str, item_id: str) -> bo
 # What a row of a shared table is, by its kind column, when a page's kind does not read it: a study's scenario and a
 # train a model built share their tables with a page's (migration 0004; pureos/kept.py), each written by its own
 # interface.
-OTHER_KINDS = {("scenarios", "engine"): "a study's scenario, kept through the studies routes",
-               ("trains", "kept"): "a train a model built, kept through pureOS's kept store"}
+OTHER_KINDS = {("scenarios", "engine"): "a study scenario",
+               ("trains", "kept"): "a train built by a model"}
 
 
 async def _held_as_other(s: AsyncSession, kind: str, project_id: str, item_id: str) -> str | None:
@@ -736,13 +734,13 @@ async def _put(project_id: str, kind: str, item_id: str, value: Any, by: str,
         if not existed:
             other = await _held_as_other(s, kind, project_id, item_id)
             if other:
-                raise StateRefused(f"the project keeps {item_id} as {other}; a {kind} row a page keeps cannot take its "
-                                   "id, so nothing was saved")
+                raise StateRefused(f"the id {item_id} is already used by {other} in this project. Nothing was "
+                                   "saved")
         if kind == "runbooks":
             frozen = await _frozen(s, project_id, item_id)
             if frozen is not None and not frozen_as(value, frozen):
-                raise StateRefused(f"{item_id} is locked: its predictions and measures can't change. "
-                                   f"They were frozen under {frozen}. To change it, make a new runbook")
+                raise StateRefused(f"{item_id} is locked, with hash {frozen}. Its predictions and planned measurements cannot "
+                                   "change. To change them, make a new runbook")
         closed = False
         if kind == "depositions" and existed:
             before = await _stored(s, project_id, item_id)

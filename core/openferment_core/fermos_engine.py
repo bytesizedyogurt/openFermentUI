@@ -85,14 +85,12 @@ FAMILY_KIND = "family"
 EXACT = EnginePrecision(rtol=0.0, atol=0.0)
 # The words a run keeps for why it wrote no SFF file, by its thing's kind.
 SFF_WORDS = {
-    FAMILY_KIND: "a kinetics family is no plant, so the kinetics engine writes no SFF file for its simulation",
-    FORECAST: "a forecast draws a band from a kinetic fit and builds no plant, so the kinetics engine writes no SFF "
-              "file for it",
-    VESSEL: "a vessel design sizes one BioSTEAM unit for a batch and builds no plant, so the kinetics engine writes "
-            "no SFF file for it",
+    FAMILY_KIND: "a kinetics simulation does not describe a plant, so no SFF file is written",
+    FORECAST: "a forecast does not describe a plant, so no SFF file is written",
+    VESSEL: "a vessel design covers a single unit, so no SFF file is written",
 }
-FORECAST_TITLE = "A band for the next run, drawn from a kept kinetic fit"
-VESSEL_TITLE = "The vessel a kept batch simulation or fit needs, designed on BioSTEAM"
+FORECAST_TITLE = "Forecast for the next run, from a saved kinetic fit"
+VESSEL_TITLE = "Vessel design for a saved batch simulation or fit, with BioSTEAM"
 # What a saved artifact is as a configuration, by its tool; a simulation names its family.
 KEPT_KINDS = {fermos.KINETIC: "a kinetic fit", fermos.FORECAST: "a forecast"}
 # The date, the hour and the minute an ISO time begins with.
@@ -215,7 +213,7 @@ def _refused(e: BaseException) -> Exception:
     naming it), else said with nothing kept."""
     words = str(e).strip().strip("'\"")
     if isinstance(e, artifacts.ArtifactNotFound):
-        words = f"the project holds no artifact {words}"
+        words = f"this project has no artifact {words}"
     receipt = getattr(e, "run_id", None)
     return runs.RunRefused(words, receipt) if receipt else EngineRefused(words)
 
@@ -260,7 +258,7 @@ class KineticsEngine:
         cfg = (configuration or "").strip() or None
         if thing_id in {fam.id for fam in _families()}:
             if cfg is not None:
-                raise EngineRefused(f"{thing_id} takes no configuration, and {cfg!r} was named")
+                raise EngineRefused(f"{thing_id} has no configurations. Remove {cfg!r}")
             return thing_id, None
         if thing_id in (FORECAST, VESSEL) and cfg is not None and projects.current_or_none() is not None:
             try:

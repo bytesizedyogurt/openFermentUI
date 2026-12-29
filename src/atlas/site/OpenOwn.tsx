@@ -73,7 +73,7 @@ export function OpenOwn({ model, from, onClose }: { model: OwnModel; from: strin
       >
         <header className="flex items-start gap-2 pl-5 pr-2 pt-4">
           <h2 id={title} className="flex-1 text-[22px] leading-[25px] font-semibold">
-            Open the model as your own study
+            Open the model as a study
           </h2>
           <button type="button" className="of-tool -mt-1" onClick={onClose} disabled={busy} aria-label="Close">
             <X size={17} aria-hidden />
@@ -81,20 +81,20 @@ export function OpenOwn({ model, from, onClose }: { model: OwnModel; from: strin
         </header>
         <div className="px-5 pt-3 pb-5 space-y-4 text-[13.5px] leading-[20px]">
           <p>
-            A project of your own opens on the same plant{model.unit && `, at ${model.unit}`}, solved on the library’s own values, where you can change them. The project keeps nothing about {from}.
+            This creates a new project with the same plant model{model.unit && `, opened at ${model.unit}`}. It starts from the library’s default values, which you can change. The project is not linked to {from}.
           </p>
           <label className="block">
-            <span className="block text-[13.5px] leading-[18px] font-semibold">Name of the project</span>
+            <span className="block text-[13.5px] leading-[18px] font-semibold">Project name</span>
             <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" value={name} maxLength={120} disabled={busy} aria-invalid={!name.trim()} onChange={(e) => setName(e.target.value)} data-testid="own-name" />
           </label>
           {problem && (
             <p className="text-signal-error" role="alert">
-              The project did not open. {problem}
+              Could not open the project. {problem}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[13.5px]" aria-disabled={busy || !name.trim()} data-testid="own-open">
-              {busy ? 'Opening it' : 'Open it'}
+              {busy ? 'Opening…' : 'Open study'}
             </button>
             <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={onClose} disabled={busy}>
               Cancel

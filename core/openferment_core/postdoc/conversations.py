@@ -189,7 +189,7 @@ async def _begin(project_id: str, cid: str, tid: str, question: str, by: str, co
         # This process marked the turn as being answered before it got here, so `_open` would not
         # see it: a held turn is the page's own `running` one, which the service takes over.
         if held is not None and not (held.conversation_id == cid and held.status == "running"):
-            raise ConversationRefused(f"this project has a turn {tid} already; a turn is asked once")
+            raise ConversationRefused(f"turn {tid} already exists in this project")
         # The page may have written the turn it is asking first, `running`: the service takes it over.
         seq = held.seq if held is not None else (await s.execute(select(func.coalesce(func.max(t.turns.c.seq), 0)).where(
             t.turns.c.project_id == project_id, t.turns.c.conversation_id == cid))).scalar() + 1
@@ -210,7 +210,7 @@ def begin(question: str, *, conversation_id: str | None = None, turn_id: str | N
     # Marked as answered here before it is kept, so no page's write takes it over meanwhile.
     with _lock:
         if (pid, tid) in _answering:
-            raise ConversationRefused(f"turn {tid} is being answered already; a turn is asked once")
+            raise ConversationRefused(f"turn {tid} is already being answered")
         _answering.add((pid, tid))
     try:
         seq = db.run(_begin(pid, cid, tid, question, who, context))

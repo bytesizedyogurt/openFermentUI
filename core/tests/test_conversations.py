@@ -80,7 +80,7 @@ def test_a_turn_is_asked_once_and_ids_are_the_pages_or_the_services(client, monk
     script_in(monkeypatch, plan())
     asked(client, "How much PHB?", conversationId="lc-1", turnId="t-1")
     again = asked(client, "How much PHB, again?", conversationId="lc-1", turnId="t-1")
-    assert "asked once" in again["declined"] and again.get("turnId") is None
+    assert "already exists in this project" in again["declined"] and again.get("turnId") is None
     made = asked(client, "A question with no ids")
     assert made["conversationId"].startswith("lc-") and made["turnId"].startswith("turn-")
     assert asked(client, "q", conversationId="has space")["declined"].startswith("'has space' is not an id")

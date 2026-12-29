@@ -136,7 +136,7 @@ def test_ethanol_proposes_distillation_then_a_sieve_because_thermosteam_finds_th
     assert _units(p) == [("D1", "distillation"), ("MS1", "molecular-sieve")]
     assert [(r.unitId, r.rule, r.property, r.artifactId) for r in p.reasons] == [
         ("D1", "volatile-separate", "boilingPoint", vol.id), ("MS1", "azeotrope-dehydrate", "azeotrope", vol.id)]
-    assert "below Water's" in p.reasons[0].words and "minimum-boiling azeotrope of Ethanol and Water" in p.reasons[1].words
+    assert "a lower normal boiling point than Water" in p.reasons[0].words and "minimum-boiling azeotrope of Ethanol and Water" in p.reasons[1].words
     assert p.productClass == "small molecule" and p.program == "yeast" and p.artifacts == [vol.id]
     assert p.train.product == "ethanol" and p.train.program == "yeast" and p.train.inlet.kind == "typed"
     assert p.missing == [] and pureos.validate(p.train) == []
@@ -166,8 +166,8 @@ def test_a_small_molecule_heavier_than_water_is_extracted_and_the_reason_names_t
     p = pureos.propose("heavy-product", YEAST)
     assert _units(p) == [("X1", "lle")]
     [r] = p.reasons
-    assert (r.rule, r.property) == ("nonvolatile-extract", "boilingPoint") and "crystallisation" in r.words
-    assert "above Water's" in r.words
+    assert (r.rule, r.property) == ("nonvolatile-extract", "boilingPoint") and "Crystallization" in r.words
+    assert "a higher normal boiling point than Water" in r.words
     _no_value(p)
 
 
@@ -193,7 +193,7 @@ def test_a_secreted_protein_proposes_clarify_uf_and_chromatography_keyed_on_pi(s
         ("protein-formulate", "class", None)]
     # The capture's mode waits: no inlet has a pH, and the reason says so.
     capture = p.reasons[2]
-    assert "carries no pH" in capture.words and "mode waits" in capture.words
+    assert "The inlet has no pH value" in capture.words and "Select the mode in the Builder" in capture.words
     assert p.train.units[2].params == {}
     # The isoelectric point read is the library's own, saved as the artifact.
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
@@ -241,17 +241,17 @@ def test_a_product_whose_deciding_property_is_missing_proposes_nothing_and_names
                                                                                     host, missing):
     p = pureos.propose(product, host)
     assert p.train is None and p.reasons == [] and [m.property for m in p.missing] == missing
-    assert all(m.why for m in p.missing) and any("Nothing is proposed" in n for n in p.notes)
+    assert all(m.why for m in p.missing) and any("No train is proposed" in n for n in p.notes)
     assert worker.calls == [] and artifacts.all_artifacts() == []
 
 
 def test_the_missing_words_are_the_property_functions_own(store, seed, worker):
     p = pureos.propose("taq-dna-polymerase", "ecoli")
     why = {m.property: m.why for m in p.missing}
-    assert "carries no sequence" in why["sequence"] and "secreted or stays in the cells" in why["location"]
+    assert "has no sequence" in why["sequence"] and "secreted or stays in the cells" in why["location"]
     assert "names no chemical of thermosteam's library" in pureos.propose("valencene", YEAST).missing[0].why
     # Neither names a chemical set: the one pureOS holds, said so.
-    assert p.program == "yeast" and any("built on the one it holds, yeast" in n for n in p.notes)
+    assert p.program == "yeast" and any("The train uses yeast, the only set available in pureOS" in n for n in p.notes)
 
 
 @pytest.mark.parametrize("product", ["ethanol", "methanol-product", "heavy-product", "insulin-b-chain",
@@ -297,15 +297,15 @@ def test_an_inlet_names_a_kept_simulation_or_a_runs_stream(store, seed, worker, 
     other = _kept(store, "00000000000000aa", "fermos.simulation", {"family": "batch_v1", "product": "glycerol"})
     fit = _kept(store, "00000000000000bb", "kinetic_fit", {})
     for ref, words in (("not-an-id", "is neither"), ("abcdefabcdefabcd", "no saved artifact"),
-                       (other.id, "makes glycerol"), (run.id, "name the stream"), (f"{run.id}/mash", "no stream mash"),
-                       (f"{sim.id}/beer", "by its id alone"), (fit.id, "kinetic_fit artifact")):
+                       (other.id, "makes glycerol"), (run.id, "select a stream of run"), (f"{run.id}/mash", "no stream mash"),
+                       (f"{sim.id}/beer", "Enter its id without a stream"), (fit.id, "kinetic_fit artifact")):
         with pytest.raises(pureos.ProposeRefused, match=words):
             pureos.propose("ethanol", YEAST, ref)
 
 
 def test_capture_compares_two_read_numbers_and_waits_with_no_ph():
     assert proposer.capture_mode(5.0, None)[0] is None
-    assert "carries no pH" in proposer.capture_mode(5.0, None)[1]
+    assert "The inlet has no pH value" in proposer.capture_mode(5.0, None)[1]
     mode, why = proposer.capture_mode(6.0, 5.0)
     assert mode == "iex" and "cation exchanger" in why
     mode, why = proposer.capture_mode(5.0, 6.0)
@@ -371,7 +371,7 @@ def test_with_no_strain_on_file_the_endpoint_refuses_in_words(store, worker):
 
     r = TestClient(api.app, base_url="http://127.0.0.1").post("/api/pureos/propose",
                                                               json={"product": "ethanol", "host": YEAST})
-    assert r.status_code == 422 and f"there is no host {YEAST!r} among the strains on file" in r.json()["detail"]
+    assert r.status_code == 422 and f"there is no host {YEAST!r} among the available strains" in r.json()["detail"]
 
 
 # ── the tool ─────────────────────────────────────────────────────────────

@@ -100,14 +100,14 @@ def _checked(asked: ScenarioCreate) -> list[ScenarioValue]:
     keys = [v.key for v in asked.values]
     twice = sorted({k for k in keys if keys.count(k) > 1})
     if twice:
-        raise ScenarioRefused(f"a scenario sets each parameter once; {', '.join(twice)} twice")
+        raise ScenarioRefused(f"a scenario can set each parameter only once. Set more than once: {', '.join(twice)}")
     kept: list[ScenarioValue] = []
     for v in asked.values:
         spec = specs.get(v.key)
         if spec is None:
-            raise ScenarioRefused(f"{asked.plant} reads back no parameter {v.key}")
+            raise ScenarioRefused(f"{asked.plant} has no parameter {v.key}")
         if spec.dimension == "words":
-            raise ScenarioRefused(f"{v.key} is read back in words and never set")
+            raise ScenarioRefused(f"{v.key} is a text result and can't be set")
         q = v.quantity
         if q.origin is not None and q.origin.kind == "measurement":
             try:
@@ -121,10 +121,10 @@ def _checked(asked: ScenarioCreate) -> list[ScenarioValue]:
                 update={"by": reading.by, "at": reading.at})})}))
             continue
         if q.unit != spec.unit:
-            raise ScenarioRefused(f"{v.key} is in {spec.unit or 'no unit'}; the scenario gives {q.unit or 'none'}")
+            raise ScenarioRefused(f"{v.key} must be in {spec.unit or 'no unit'}, but the scenario gives {q.unit or 'no unit'}")
         if q.basis is not None:
-            raise ScenarioRefused(f"{v.key}: a library plant's parameter is set in its own unit, which says what it "
-                                  f"is reckoned on; the scenario's value also carries the basis {q.basis!r}")
+            raise ScenarioRefused(f"{v.key}: remove the basis {q.basis!r}. The unit of a library plant's parameter already "
+                                  "includes its basis")
         _possible(spec, v.key, q.value)
         kept.append(v)
     return kept

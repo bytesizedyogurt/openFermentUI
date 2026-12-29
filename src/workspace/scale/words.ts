@@ -7,9 +7,9 @@ import { lengthWords } from './ladder';
 
 const STANDING: Record<ScaleStanding, string> = {
   record: 'This project’s record',
-  context: 'Context a person kept',
+  context: 'Site data added to this project',
   reference: 'General reference, independent of this project',
-  representative: 'Typical structure, no specimen',
+  representative: 'Typical structure (general reference)',
 };
 /** Whose the picture is. A record of the setting says whether somebody verified it, on the glass and in the panel, and a
  *  file nobody here ran is named as the file it is. */
@@ -37,7 +37,7 @@ export function cutToFit(text: string, size: number, room: number): string {
 
 /** What a person hears of the glass: its width, the size picked, and how fine the source is. */
 export function heard(stop: ScaleStop, span: number | null, picked: string | null): string {
-  if (span === null) return `${stop.label}. ${standingOf(stop)}. Schematic: it shows magnification only.`;
+  if (span === null) return `${stop.label}. ${standingOf(stop)}. Schematic with no length scale.`;
   const f = stop.features.find((x) => x.key === picked);
   return [
     `${stop.label}. ${standingOf(stop)}.`,

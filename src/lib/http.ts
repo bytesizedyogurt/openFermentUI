@@ -15,7 +15,7 @@ import { apiFetch } from './project';
 /** What a ServiceDown says when nothing answered, its health among it: the service is not running, and a write waits in this browser's outbox. */
 export const NOT_RUNNING = 'The service is not running.';
 /** What it says when one answer was lost on the way and the service's health still answers. */
-const NO_ANSWER = 'The service’s answer did not arrive.';
+const NO_ANSWER = 'The service’s response was lost.';
 
 export class ServiceDown extends Error {
   constructor(
@@ -60,7 +60,7 @@ export function detailWords(detail: unknown): string {
     const older = detail.some((d) => (d as { type?: unknown } | null)?.type === 'extra_forbidden');
     return (
       `Some fields are not valid: ${fields.join('; ')}.` +
-      (older ? ' This page was loaded before the service changed what it takes: reload the page.' : '')
+      (older ? ' This page is out of date with the service. Reload the page.' : '')
     );
   }
   if (detail == null) return '';
@@ -86,7 +86,7 @@ export async function noAnswer(init?: RequestInit): Promise<ServiceDown> {
     }
   }
   const reads = !init?.method || init.method === 'GET';
-  return new ServiceDown(NO_ANSWER, `The service is running${reads ? ', so ask it again.' : ' and may have done what was asked: look for that before asking again.'}`, 'lost');
+  return new ServiceDown(NO_ANSWER, `The service is running${reads ? '. Try again.' : ' and may have completed the request. Check for the result before you try again.'}`, 'lost');
 }
 
 export async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -111,12 +111,12 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
     })) as { detail?: unknown } | null;
     const detail = detailWords(body?.detail);
     if ((response.status !== 404 && response.status !== 502) || detail)
-      throw new ServiceRefused(response.status, detail || `The service answered ${response.status}.`);
+      throw new ServiceRefused(response.status, detail || `The service returned error ${response.status}.`);
   }
   try {
     await postdocHealth(init?.signal ?? undefined);
   } catch {
     throw new ServiceDown(NOT_RUNNING);
   }
-  throw new ServiceDown(`The service answered ${response.status}.`, 'The service is running, so check its log — it will name what went wrong.', 'error');
+  throw new ServiceDown(`The service returned error ${response.status}.`, 'Check the service log for details.', 'error');
 }

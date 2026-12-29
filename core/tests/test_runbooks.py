@@ -127,7 +127,7 @@ def test_what_cannot_be_a_runbook_or_locked_is_refused_in_words(worker, monkeypa
         made(run.id, predict=[PredictedOutput(output="outputs.product", label="Product")])
     with pytest.raises(runbooks.RunbookRefused, match="for regression.within"):
         made(run.id, predict=[PredictedOutput(output="regression.within", label="Held")])
-    with pytest.raises(runbooks.RunbookRefused, match="each output once"):
+    with pytest.raises(runbooks.RunbookRefused, match="only one prediction for each output"):
         made(run.id, predict=[PredictedOutput(output="price.IRR", label="IRR"), PredictedOutput(output="price.IRR", label="Again")])
 
     def refusing(op, args):
@@ -140,16 +140,16 @@ def test_what_cannot_be_a_runbook_or_locked_is_refused_in_words(worker, monkeypa
     with pytest.raises(library.LibraryRefused):
         scenarios.run(scenario.id, by="Ada Moreno")
     (receipt,) = scenarios.get(scenario.id).runIds
-    with pytest.raises(runbooks.RunbookRefused, match="refused by its plant"):
+    with pytest.raises(runbooks.RunbookRefused, match="rejected by its plant"):
         made(receipt)
     assert runbooks.listed() == []
     project_state.put("runbooks", "rb-1", PAGE_ROW, "Ada Moreno")
-    with pytest.raises(runbooks.RunbookRefused, match="no claim"):
+    with pytest.raises(runbooks.RunbookRefused, match="has no predictions to lock"):
         runbooks.lock("rb-1")
     with pytest.raises(runbooks.RunbookNotFound):
         runbooks.lock("rb-none")
     shelved = {**PAGE_ROW, "id": "rb-2", "status": "shelved"}
-    with pytest.raises(project_state.StateRefused, match="this runbooks row does not read as a runbook: status"):
+    with pytest.raises(project_state.StateRefused, match="this runbook is not valid: status"):
         project_state.put("runbooks", "rb-2", shelved, "Ada Moreno")
     # A row an earlier page kept, before a runbook's row was read as its model, is refused where a study reads
     # it.
@@ -203,5 +203,5 @@ def test_a_runbook_predicts_any_engines_run_by_its_outputs_values(worker):
     assert (count.value, count.unit) == (1.0, "1") and f"engine run {sample.id} of placeholder" in count.basis
     assert [(m.unit, m.timepoint) for m in book.measurementSchema] == [("placeholder-unit", "harvest"), ("1", "harvest")]
     for output in ("values.nothing", "price.solvedPrice"):
-        with pytest.raises(runbooks.RunbookRefused, match="a run answers values.<name> of its outputs.values"):
+        with pytest.raises(runbooks.RunbookRefused, match=f"has no number with a unit for {output}. Use values.<name>"):
             made(sample.id, predict=[PredictedOutput(output=output, label="Nothing it answers")])

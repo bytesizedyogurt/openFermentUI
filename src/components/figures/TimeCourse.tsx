@@ -72,11 +72,11 @@ export function toTable(props: TimeCourseProps): FigureTable {
     b.t.forEach((t, i) => rows.push([label, `band ${fmt(b.low[i])} to ${fmt(b.high[i])}`, fmt(t), '', unit, b.provenance]));
   }
   if (props.yields) {
-    for (const c of props.yields.ceilings) rows.push([c.label, 'ceiling, a rule', '', fmt(c.value), props.yields.unit, c.provenance]);
+    for (const c of props.yields.ceilings) rows.push([c.label, 'maximum yield line', '', fmt(c.value), props.yields.unit, c.provenance]);
     for (const p of props.yields.points) {
       if (p.value == null) continue;
       const above = p.above ? props.yields.ceilings.filter((c) => c.above).map((c) => c.label) : [];
-      rows.push([p.label, p.above ? `above ${above.join(', ') || 'a ceiling'}: flagged, not clamped` : 'yield', '', fmt(p.value), props.yields.unit, props.provenance]);
+      rows.push([p.label, p.above ? `above ${above.join(', ') || 'a maximum'}: flagged for review` : 'yield', '', fmt(p.value), props.yields.unit, props.provenance]);
     }
   }
   return { headers: ['Series', 'Mark', 'Hours', 'Value', 'Unit', 'Provenance'], rows };
@@ -181,9 +181,9 @@ function YieldPanel({ yields, provenance }: { yields: NonNullable<TimeCourseProp
   const shown = yields.points.filter((p) => p.value != null);
   const h = T + rowH * Math.max(1, shown.length) + B;
   return (
-    <svg viewBox={`0 0 ${W} ${h}`} className="w-full h-auto" role="img" aria-label="Yield beside the ceiling" data-testid="timecourse-yield">
+    <svg viewBox={`0 0 ${W} ${h}`} className="w-full h-auto" role="img" aria-label="Yield compared with maximum yields" data-testid="timecourse-yield">
       <text x={L} y={12} fontSize={11} fill="currentColor">
-        Yield ({yields.unit}): each ceiling is a rule, never a bound
+        Yield ({yields.unit}): lines show calculated maximums and do not limit the simulation
       </text>
       {yields.ceilings.map((c) => (
         <g key={c.label} data-testid="timecourse-ceiling" data-provenance={c.provenance}>
@@ -198,7 +198,7 @@ function YieldPanel({ yields, provenance }: { yields: NonNullable<TimeCourseProp
         const cy = T + rowH * i + rowH / 2;
         return (
           <g key={p.label} data-testid="timecourse-yield-point" data-above={above ? 'true' : 'false'}>
-            <title>{`${p.label}: ${fmt(p.value!)} ${yields.unit}${above ? ', above a ceiling: flagged, not clamped' : ''}`}</title>
+            <title>{`${p.label}: ${fmt(p.value!)} ${yields.unit}${above ? ', above a maximum: flagged for review' : ''}`}</title>
             <Mark p={provenance} x={x(p.value!)} y={cy} size={4} flagged={above} />
             <text x={L - 5} y={cy + 3} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.8}>
               {p.label}
@@ -223,13 +223,13 @@ export function TimeCourse(props: TimeCourseProps) {
   return (
     <FigureFrame
       title={props.title}
-      drawn={`${props.states.length} computed curve${props.states.length === 1 ? '' : 's'} (${ENCODING[props.provenance].words.split('; ')[1] ?? ''}, the simulation's ${props.provenance})${props.our ? ', the oxygen uptake rate on the right axis' : ''}${props.readings?.length ? ', the run’s readings as filled points' : ''}${props.bands?.length ? ', a band' : ''}${props.yields ? ', and the yield beside each ceiling as a rule' : ''}. A simulation is computed, never a measurement.`}
+      drawn={`${props.states.length} computed curve${props.states.length === 1 ? '' : 's'} (${ENCODING[props.provenance].words.split('; ')[1] ?? ''}, the simulation's ${props.provenance})${props.our ? ', the oxygen uptake rate on the right axis' : ''}${props.readings?.length ? ', the run’s readings as filled points' : ''}${props.bands?.length ? ', a band' : ''}${props.yields ? ', and the yield with each maximum as a line' : ''}. These are simulated values.`}
       axes={['hours into the run', ...props.states.map((s) => `${s.label} (${s.unit})`), ...(props.our ? [`oxygen uptake rate (${props.our.unit})`] : []), ...(props.yields ? [`yield (${props.yields.unit})`] : [])]}
       table={toTable(props)}
       csvName={props.csvName ?? 'time-course'}
       basis={props.basis}
       notes={props.notes}
-      empty={empty ? { what: 'no time course.', where: 'fermOS → Simulate integrates one from a family, its parameters and their sources.' } : null}
+      empty={empty ? { what: 'no time course.', where: 'Run a simulation in fermOS → Simulate to show one.' } : null}
     >
       <div className="space-y-1" data-testid="timecourse">
         {props.states.map((s) => (

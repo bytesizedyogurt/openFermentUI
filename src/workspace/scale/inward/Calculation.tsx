@@ -35,11 +35,11 @@ interface Behind {
 /** One word each, said in full where the value opens. */
 const STANDS: Record<Value['standing'], string> = { derived: 'checked', recorded: 'recorded', solved: 'solved', given: 'input', listed: '' };
 const ENDS: Record<Value['standing'], string> = {
-  derived: 'The record has nothing more about this value.',
-  recorded: 'The simulator recorded this value. The record has nothing more about it.',
-  solved: 'The simulator solved for this value. The record has nothing more about it.',
-  given: 'An input to the run. The path ends here.',
-  listed: 'The relation uses this value directly. The path ends here.',
+  derived: 'The record has no further detail for this value.',
+  recorded: 'The simulator recorded this value. The record has no further detail.',
+  solved: 'The simulator solved for this value. The record has no further detail.',
+  given: 'Input to the run. The trace ends here.',
+  listed: 'The equation uses this value directly. The trace ends here.',
 };
 
 const [CARD, CARD_H, SPACE] = [218, 50, 9];
@@ -135,7 +135,7 @@ export function Calculation(p: Schematic) {
   const endOf = (c: (typeof columns)[number], v: Value): string[] => {
     if (c.open !== v || c.behind?.values.length) return [];
     const reading = v.standing === 'derived' && v.ref !== null && read[v.id] === undefined;
-    return wrap(reading ? 'Reading the record.' : (c.behind?.ends ?? ENDS[v.standing]), 12, CARD - 22, 6);
+    return wrap(reading ? 'Loading the trace.' : (c.behind?.ends ?? ENDS[v.standing]), 12, CARD - 22, 6);
   };
 
   // As many levels as stay legible are on the glass, the deepest among them; the values before them make a trail.
@@ -269,7 +269,7 @@ function Card({ v, x, y, text, main, open, ends, choose }: { v: Value; x: number
   const roomLeft = room - num.length * 8.4 - (unit ? unit.length * 6.9 + 5 : 0);
   return (
     <g data-value={v.id}>
-      <g {...button(choose, open)} className="group" aria-expanded={open} aria-label={`${v.label}, ${text}${stands && `, ${stands}`}. ${open ? ends.join(' ') || 'Open.' : 'See what is behind it.'}`}>
+      <g {...button(choose, open)} className="group" aria-expanded={open} aria-label={`${v.label}, ${text}${stands && `, ${stands}`}. ${open ? ends.join(' ') || 'Open.' : 'Show its inputs.'}`}>
         <title>{`${v.label}: ${text}${stands && `, ${stands}`}`}</title>
         <rect
           x={x}
@@ -299,8 +299,8 @@ function Card({ v, x, y, text, main, open, ends, choose }: { v: Value; x: number
         )}
       </g>
       {v.ref && (
-        <g {...button(() => useScale.getState().show(v.ref!))} className="group" aria-label={`Show ${v.label} on the sheet`}>
-          <title>Show it on the sheet</title>
+        <g {...button(() => useScale.getState().show(v.ref!))} className="group" aria-label={`Show ${v.label} on the flowsheet`}>
+          <title>Show on flowsheet</title>
           <rect x={x + CARD - 31} y={y - 14} width={27} height={28} rx={5} fill={strong ? ON_VIOLET : INK} fillOpacity={0} className="group-hover:[fill-opacity:0.12] group-focus-visible:[stroke:rgb(var(--violet))] group-focus-visible:[stroke-width:2.5px]" />
           {/* the sheet's own sign for a place: a ring with four ticks */}
           <g stroke={strong ? ON_VIOLET : INK} strokeWidth={1.4} fill="none" transform={`translate(${x + CARD - 17.5} ${y})`}>
@@ -314,7 +314,7 @@ function Card({ v, x, y, text, main, open, ends, choose }: { v: Value; x: number
 }
 
 function Relation({ x, y, text, told }: { x: number; y: number; text: string | null; told: string | null }) {
-  const lines = text ? wrap(text, 11.5, PILL - 20, 5, true) : wrap('What the run read to give it', 12, PILL - 20, 3);
+  const lines = text ? wrap(text, 11.5, PILL - 20, 5, true) : wrap('Inputs to this value', 12, PILL - 20, 3);
   const h = lines.length * 15 + 16;
   return (
     <g data-testid="relation">

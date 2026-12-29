@@ -239,7 +239,7 @@ export function AtlasMap(props: AtlasMapProps) {
       data-testid="atlas-map"
       role="application"
       aria-roledescription="map"
-      aria-label="Map. Plus and minus zoom, the arrows move, 0 shows every place."
+      aria-label="Map. Plus and minus zoom, arrow keys pan, 0 shows every plant."
       tabIndex={0}
       onKeyDown={onKey}
       onPointerDown={onDown}

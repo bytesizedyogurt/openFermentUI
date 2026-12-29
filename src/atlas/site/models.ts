@@ -9,16 +9,16 @@ const BESIDE = new Map(SITES.flatMap(({ id, model }): [string, BesideModel][] =>
 export const modelOf = (site: string): BesideModel | null => BESIDE.get(site) ?? null;
 
 export const JOB_WORDS: Record<Job, string> = {
-  feed: 'Take in the feedstock',
-  prepare: 'Prepare it',
+  feed: 'Receive feedstock',
+  prepare: 'Prepare feedstock',
   pretreat: 'Pretreat the fibre',
-  hydrolyse: 'Free the sugar',
+  hydrolyse: 'Release sugars',
   ferment: 'Ferment',
-  extract: 'Draw the product out',
+  extract: 'Recover product',
   separate: 'Separate and dry the product',
   product: 'Store the product',
-  coproduct: 'Make by-products',
-  supply: 'Steam, power, water and waste',
+  coproduct: 'Process by-products',
+  supply: 'Utilities and waste treatment',
 };
 /** The same in a word or two, for a card with little room. */
 export const JOB_SHORT: Record<Job, string> = {

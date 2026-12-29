@@ -16,11 +16,11 @@ export function PlaceWords({ record, onMove }: { record: ContextRecord; onMove?:
       <p>
         {says} <span className="font-num whitespace-nowrap">{positionWords({ latitude: record.latitude!, longitude: record.longitude! })}</span>
       </p>
-      <p className="text-ink-soft">A plant run in this study is a general model and describes no facility.</p>
+      <p className="text-ink-soft">Plant runs in this study use a general model. They do not represent a specific facility.</p>
       {newer && <p className="text-ink-soft">{newer}</p>}
       {onMove && mayMove(record) && (
         <button type="button" className="underline underline-offset-2 min-h-[24px] max-md:min-h-[44px] text-left" onClick={onMove} data-testid="move-place">
-          Move this place
+          Move location
         </button>
       )}
     </>
@@ -46,7 +46,7 @@ export function StudySite({ project }: { project: string }) {
         )}
         {asked.length > 0 && (
           <details data-testid="study-questions">
-            <summary className="cursor-pointer min-h-[24px]">{plural(asked.length, 'question')} raised on the map</summary>
+            <summary className="cursor-pointer min-h-[24px]">{plural(asked.length, 'question')} from the map</summary>
             <ul className="space-y-1.5 pt-1">
               {asked.map((q) => (
                 <li key={q.id}>

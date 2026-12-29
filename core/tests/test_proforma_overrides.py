@@ -234,9 +234,9 @@ def test_a_models_estimate_bases_as_an_estimate_naming_the_model(standin, client
 
 def test_overrides_that_cannot_stand_are_refused_in_words(standin, client):
     for extra, words in (
-        ([over("titre", "a lot")], "titre takes a number, and its value was sent as 'a lot'"),
+        ([over("titre", "a lot")], "titre must be a number. The value sent was 'a lot'"),
         ([over("titre", 50.0), over("titre", 60.0)], "titre is set twice: a run sets each input once"),
-        ([over("recovery", 0.9)], "ethanol_glucose_v0 takes no input recovery"),
+        ([over("recovery", 0.9)], "ethanol_glucose_v0 has no input recovery"),
         ([over("ethanol_purity", 1.0)], "ethanol_purity is a convention every run of ethanol_glucose_v0 states"),
         ([over("titre", 50.0, by="me")], "needs a person's name"),
         ([over("titre", 50.0, low=60.0)], "must lie within its own low and high"),
@@ -248,7 +248,7 @@ def test_overrides_that_cannot_stand_are_refused_in_words(standin, client):
     # A value typed in another unit than its input's is refused at the interface, in the converter's words.
     wrong = proforma_inputs([over("titre", 50.0)])[0]
     wrong = wrong.model_copy(update={"quantity": wrong.quantity.model_copy(update={"unit": "placeholder-unit"})})
-    with pytest.raises(proforma.ScenarioRefused, match="titre is set in 'placeholder-unit', and the parameter's unit is"):
+    with pytest.raises(proforma.ScenarioRefused, match="titre is set in 'placeholder-unit', but the parameter's unit is"):
         proforma.run(ProformaRunRequest(scenarioId=HELD, inputs=[*proforma_inputs(ECONOMICS), wrong], samples=4),
                      pool=standin)
     assert not [a for a in artifacts.all_artifacts() if a.tool == proforma.RUN]
@@ -274,8 +274,8 @@ def test_the_endpoints_carry_inputs(standin, client):
     wrong_unit = sent([over("titre", 50.0)])
     wrong_unit[0]["quantity"]["unit"] = "placeholder-unit"
     for raw, words in (("[1]", "inputs is a JSON list of values"),
-                       (json.dumps(wrong_unit), "titre is set in 'placeholder-unit', and the parameter's unit is"),
-                       (json.dumps([{**sent([over("titre", 50.0)])[0], "name": "recovery"}]), "takes no input recovery")):
+                       (json.dumps(wrong_unit), "titre is set in 'placeholder-unit', but the parameter's unit is"),
+                       (json.dumps([{**sent([over("titre", 50.0)])[0], "name": "recovery"}]), "has no input recovery")):
         bad = client.get("/api/proforma/bind", params={"flowsheet": ETHANOL, "inputs": raw})
         assert bad.status_code == 422 and words in bad.json()["detail"], (raw, bad.json())
     # The ceiling check reads the yield a person's value sets, records or not.

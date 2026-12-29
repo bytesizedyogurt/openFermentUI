@@ -40,6 +40,7 @@ import { Callout, Card, PageHeader, SectionTitle, Stat, cx } from '@/components/
 import { ProvenanceBadge } from '@/components/Provenance';
 import { ComponentTag } from '@/components/ComponentTag';
 import { RecoveryByUnit } from '@/components/figures';
+import { plural } from '@/workspace/format';
 
 const mass = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : fmt(v, 3));
 
@@ -75,39 +76,39 @@ export default function PureOSTrain({ scenarioId }: { scenarioId: string }) {
       <PageHeader
         eyebrow="pureOS · Train"
         title={train ? (train.scenarioName ?? train.trainName ?? train.flowsheet ?? train.artifactId) : scenarioId}
-        subtitle="The units of a run, in the order it ran them (a run Proforma priced, or a train built in pureOS): what enters and leaves each, how much of the product it passes on toward the product stream, and how much is still on the path after it."
+        subtitle="Units, streams and product recovery for a run."
       />
       <OwnerTabs tabs={pureosTrainTabs(scenarioId)} />
 
       {problem?.kind === 'down' && (
-        <Callout kind="warn" title="pureOS reads the train from the service">
+        <Callout kind="warn" title="The service is not responding">
           <p className="text-ink">{problem.text}</p>
         </Callout>
       )}
       {problem?.kind === 'refused' && (
-        <Callout kind="info" title="No train on file for this">
+        <Callout kind="info" title="Train not found">
           <p className="text-ink" data-testid="train-none">
             {problem.text}
           </p>
           <p className="mt-1">
-            A train is read from a run: a study scenario&rsquo;s run from{' '}
+            Run a scenario in{' '}
             <a className="text-accent hover:underline" href={href('/proforma/studies')}>
               Studies
             </a>
-            , or a Proforma scenario&rsquo;s run from{' '}
+            {' '}or{' '}
             <a className="text-accent hover:underline" href={href(`/proforma/scenario/${encodeURIComponent(scenarioId)}`)}>
               Proforma
             </a>
-            ; once it has run, its train shows here.
+            {' '}to see its train.
           </p>
         </Callout>
       )}
-      {!train && !problem && <p className="text-body text-ink-soft">Reading the run…</p>}
+      {!train && !problem && <p className="text-body text-ink-soft">Loading the run…</p>}
 
       {train && <TrainView train={train} unit={unit} choose={choose} />}
 
       <div className="mt-5">
-        <ComponentTag component="pureOS" action={train ? `train of ${train.units.length} units, read from a run` : 'train'} />
+        <ComponentTag component="pureOS" action={train ? `train of ${plural(train.units.length, 'unit')}, read from a run` : 'train'} />
       </div>
     </div>
   );
@@ -142,14 +143,14 @@ function TrainView({ train, unit, choose }: { train: Train; unit: TrainUnit | nu
   return (
     <>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-4">
-        <Stat label="Product" value={train.product ?? '—'} sub={train.productStream ? `in ${train.productStream}` : 'the run names none'} />
+        <Stat label="Product" value={train.product ?? '—'} sub={train.productStream ? `in ${train.productStream}` : 'not specified in the run'} />
         <Stat
           label="Overall recovery"
           value={share(train.overallRecovery)}
-          sub={train.overallRecovery == null ? 'not read for this run' : 'of what the path delivers or loses'}
+          sub={train.overallRecovery == null ? 'not available for this run' : 'share of product recovered in the product stream'}
         />
         <Stat label="Units" value={String(train.units.length)} sub={`${onPath} on the product's path`} />
-        <Stat label="Product out" value={mass(train.productOut)} unit={massUnit} sub={`${mass(train.productLost)} ${massUnit} lost on the way`} />
+        <Stat label="Product out" value={mass(train.productOut)} unit={massUnit} sub={`${mass(train.productLost)} ${massUnit} lost`} />
       </div>
 
       <Card className="p-3 mb-4">
@@ -160,8 +161,8 @@ function TrainView({ train, unit, choose }: { train: Train; unit: TrainUnit | nu
             <a className="font-num text-ink hover:text-accent" href={href(`/biorepo/artifacts/${train.artifactId}`)}>
               {train.artifactId}
             </a>{' '}
-            · {train.flowsheet ?? (train.tool === 'library.run' ? 'a library plant' : 'flowsheet not named')} · {stamp(train.createdAt)}
-            {train.runs > 1 ? ` · the newest of ${train.runs} runs on file` : ''}
+            · {train.flowsheet ?? (train.tool === 'library.run' ? 'a library plant' : 'flowsheet not recorded')} · {stamp(train.createdAt)}
+            {train.runs > 1 ? ` · newest of ${train.runs} runs` : ''}
           </span>
           {train.scenarioId && (
             <a
@@ -175,14 +176,14 @@ function TrainView({ train, unit, choose }: { train: Train; unit: TrainUnit | nu
         </div>
         <p className="text-caption text-ink-soft mt-2">{RUN_WORDS}</p>
         <p className="text-caption text-ink-soft mt-1" data-testid="train-product-basis">
-          The product traced: {train.productBasis}.
+          Product: {train.productBasis}.
         </p>
-        {train.tablesSource && <p className="text-caption text-ink-soft mt-1">Tables made by: {train.tablesSource}</p>}
+        {train.tablesSource && <p className="text-caption text-ink-soft mt-1">Tables from: {train.tablesSource}</p>}
       </Card>
 
       {train.note && (
         <div className="mb-4">
-          <Callout kind="info" title="What this run cannot say">
+          <Callout kind="info" title="Limitations of this run">
             <p className="text-ink" data-testid="train-note">
               {train.note}
             </p>
@@ -191,7 +192,7 @@ function TrainView({ train, unit, choose }: { train: Train; unit: TrainUnit | nu
       )}
 
       <RecoveryByUnit
-        title={`How much of the ${train.product ?? 'product'} does each unit pass on?`}
+        title={`${train.product ?? 'Product'} recovery by unit`}
         product={train.product}
         units={train.units}
         provenance={train.provenance}
@@ -201,14 +202,14 @@ function TrainView({ train, unit, choose }: { train: Train; unit: TrainUnit | nu
         onSelect={choose}
         csvName={`recovery-${train.scenarioId ?? train.artifactId}`}
         notes={[
-          "A unit's recovery counts the outlets that lead on to the product stream, directly, through later units or round a recycle. Outlets over inlets would read one for every unit that reacts nothing, so it is not used.",
-          "A unit whose passes stay apart, such as a process heat exchanger, is counted only on the pass that carries the product on; product that enters a unit on the path and leaves by no outlet is lost there.",
-          'Click a unit to cut the stream table below to its streams.',
+          "Recovery counts product in outlets that lead to the product stream, directly or through later units or a recycle.",
+          "For units with separate passes, such as heat exchangers, only the pass that carries the product is counted. Product that enters a unit and does not leave in any outlet is counted as lost.",
+          'Select a unit to filter the stream table.',
         ]}
       />
 
       <section className="mt-5" aria-labelledby="train-units">
-        <SectionTitle right={<span className="font-num text-caption text-ink-soft">{train.units.length} units</span>}>
+        <SectionTitle right={<span className="font-num text-caption text-ink-soft">{plural(train.units.length, 'unit')}</span>}>
           <span id="train-units">Units, in run order</span>
         </SectionTitle>
         <Card className="overflow-x-auto">
@@ -222,7 +223,7 @@ function TrainView({ train, unit, choose }: { train: Train; unit: TrainUnit | nu
                 <th className="px-2 py-1.5 font-medium text-right">{train.product ?? 'Product'} in</th>
                 <th className="px-2 py-1.5 font-medium text-right">{train.product ?? 'Product'} out</th>
                 <th className="px-2 py-1.5 font-medium text-right">Recovery</th>
-                <th className="px-2 py-1.5 font-medium text-right">On the path after</th>
+                <th className="px-2 py-1.5 font-medium text-right">Remaining</th>
               </tr>
             </thead>
             <tbody>
@@ -254,8 +255,7 @@ function TrainProperties({ train }: { train: Train }) {
       <SectionTitle
         right={
           <label className="text-caption text-ink-soft flex items-center gap-1.5 whitespace-nowrap">
-            Another stream
-            <select className="input" aria-label="Another stream" value={other} onChange={(e) => setOther(e.target.value)}>
+            Another stream <select className="input" aria-label="Another stream" value={other} onChange={(e) => setOther(e.target.value)}>
               <option value="">none</option>
               {train.streams.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -269,13 +269,11 @@ function TrainProperties({ train }: { train: Train }) {
         <span id="train-properties-title">Properties</span>
       </SectionTitle>
       <p className="text-caption text-ink-soft mb-2">
-        Density, heat capacity, viscosity, and bubble and dew points, as thermosteam (BioSTEAM&rsquo;s property engine)
-        computes them for a stream of this run at the stream&rsquo;s own temperature, pressure and phase. The page names the
-        run and the stream; the service reads the stream from the run, and nothing is typed. A chemical thermosteam&rsquo;s
-        library lacks is refused in words.
+        thermosteam, BioSTEAM&rsquo;s property engine, calculates density, heat capacity, viscosity, and bubble and
+        dew points at the stream&rsquo;s temperature, pressure and phase.
       </p>
       {shown.length === 0 && (
-        <p className="text-body text-ink-soft">This run names no broth or product stream; pick a stream above to ask about it.</p>
+        <p className="text-body text-ink-soft">Select a stream above to see its properties.</p>
       )}
       <div className="grid md:grid-cols-2 gap-3">
         {shown.map((s) => (
@@ -381,7 +379,7 @@ export function StreamTable({ train, unit, clear }: { train: Train; unit: TrainU
           <span className="flex items-center gap-2">
             {unit && (
               <button className="chip" onClick={clear} data-testid="train-streams-all">
-                <Filter size={12} aria-hidden /> Show every stream
+                <Filter size={12} aria-hidden /> Show all streams
               </button>
             )}
             <button
@@ -393,7 +391,7 @@ export function StreamTable({ train, unit, clear }: { train: Train; unit: TrainU
           </span>
         }
       >
-        <span id="train-streams-title">{unit ? `Streams of ${unit.id}` : 'Every stream'}</span>
+        <span id="train-streams-title">{unit ? `Streams of ${unit.id}` : 'All streams'}</span>
       </SectionTitle>
       <Card className="overflow-x-auto">
         <table className="w-full text-caption" data-testid="train-streams" data-unit={unit?.id ?? ''}>
@@ -420,7 +418,7 @@ export function StreamTable({ train, unit, clear }: { train: Train; unit: TrainU
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="p-3 text-body text-ink-soft">This run has no stream table.</p>}
+        {rows.length === 0 && <p className="p-3 text-body text-ink-soft">Stream table unavailable for this run.</p>}
       </Card>
     </section>
   );

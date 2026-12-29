@@ -64,7 +64,7 @@ export default function Primer() {
       <PageHeader
         eyebrow="Primer"
         title="Lessons"
-        subtitle="Bioprocess taught through the live platform: the project's lessons, each with the skills it counts toward and its checkpoint."
+        subtitle="Lessons for this project."
         actions={
           learner && counted.length > 0 ? (
             <span className="text-body text-ink-soft font-num">
@@ -78,26 +78,26 @@ export default function Primer() {
       <div className="space-y-4">
         {problem && (
           <Card className="p-4 text-body" role="alert">
-            The project&rsquo;s lessons could not be read: {problem}
+            Lessons could not be loaded: {problem}
           </Card>
         )}
         {lessons.length === 0 && !problem && (
           <Card>
             <EmptyState
               icon={<BookOpen size={22} />}
-              title={read ? 'No lesson yet' : 'Reading the project’s lessons'}
+              title={read ? 'No lessons yet' : 'Loading lessons'}
               body={
                 <span data-testid="primer-empty">
                   {read ? (
                     <>
-                      No lesson ships with the app. A lesson the lab keeps in the{' '}
+                      Add a lesson in the{' '}
                       <a className="text-accent hover:underline" href={href('/catalogues/lessons')}>
                         lesson catalogue
-                      </a>{' '}
-                      appears here, with the skills it counts toward and its checkpoint.
+                      </a>
+                      .
                     </>
                   ) : (
-                    'The lessons are read from the project’s lesson catalogue as the page opens.'
+                    'Please wait.'
                   )}
                 </span>
               }
@@ -118,10 +118,10 @@ export default function Primer() {
                 </div>
                 <p className="text-body text-ink-soft mt-1">
                   {learner
-                    ? `A lesson shows passed when ${learner.name}’s ledger holds its passing on every skill it counts toward.`
+                    ? `A lesson is marked passed when it is recorded on ${learner.name}’s ledger for all of its skills.`
                     : ctx.guild.people.length === 0
                       ? 'Nobody is on Guild’s ledger yet, so no lesson shows as passed.'
-                      : 'Choose who is learning, and the lessons their ledger holds as passed show here.'}
+                      : 'Select a learner to see their passed lessons.'}
                 </p>
 
                 <div className="mt-3 space-y-1.5">
@@ -151,10 +151,10 @@ export default function Primer() {
                         <span className="flex-1 min-w-0">
                           <span className="block text-body truncate">{lesson.name}</span>
                           {lesson.summary && <span className="block text-caption text-ink truncate">{lesson.summary}</span>}
-                          <span className="block text-caption text-ink-soft truncate">
+                          <span className="block text-caption text-ink-soft">
                             {counts.length > 0
                               ? `Counts toward ${counts.map((id) => SKILL_BY_ID[id]?.name ?? id).join(', ')}`
-                              : 'Counts toward no skill, so passing it goes on no ledger'}
+                              : 'No linked skill. Passing is not recorded in Guild'}
                           </span>
                         </span>
                         {lesson.minutes != null && (

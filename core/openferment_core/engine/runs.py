@@ -385,11 +385,9 @@ def parameters_of(run: EngineRun, art: Artifact) -> ParamScope | None:
     never = {s.key: said for s in specs if s.key in set_here and (said := limits_check(s, set_here[s.key].value))}
     where = run.plant + (f" ({run.configuration})" if run.configuration else "")
     return ParamScope(scope=library.scope(run.plant, run.configuration), kind="library",
-                      title=f"{where}: the values this run was bound with", specs=specs,
+                      title=f"{where}: the values used in this run", specs=specs,
                       values=values, waiting=[], notes=[
-                          "Each value is the run's own: a person's assumption, a model's estimate or a deposition's "
-                          "reading where the run set one, the library's default elsewhere. A different value is a new "
-                          "scenario, and a new run."], impossible=never)
+                          "These values are fixed for this run. To use a different value, create a scenario and run it."], impossible=never)
 
 
 def _report(run: EngineRun, art: Artifact | None, flowsheet) -> RunReport:
@@ -778,19 +776,19 @@ def check_inputs(thing: str, parameters: Sequence[EngineParameter], inputs: Sequ
         q = i.quantity
         measured = q.origin is not None and q.origin.kind == "measurement"
         if q.unit != p.unit and not measured:
-            raise EngineRefused(f"{i.name} is set in {q.unit!r}, and the parameter's unit is {p.unit!r}")
+            raise EngineRefused(f"{i.name} is set in {q.unit!r}, but the parameter's unit is {p.unit!r}")
         numeric = takes_number(p)
         if numeric != isinstance(q.value, (int, float)):
             raise EngineRefused(f"{i.name} takes {'a number' if numeric else 'words'}")
         if p.choices is not None and q.value not in p.choices:
-            raise EngineRefused(f"{i.name} takes one of {', '.join(map(str, p.choices))}; {q.value!r} is none of them")
+            raise EngineRefused(f"{i.name} takes one of {', '.join(map(str, p.choices))}; {q.value!r} is not one of them")
         impossible = limits_check(p, q.value) if q.unit == p.unit else None
         if impossible:
             raise EngineRefused(f"{i.name}: {impossible}")
         if bounds and numeric:
             v = float(q.value)
             if (p.min is not None and v < p.min) or (p.max is not None and v > p.max):
-                raise EngineRefused(f"{i.name} = {q.value} {q.unit} lies outside its bounds [{p.min}, {p.max}] {p.unit}")
+                raise EngineRefused(f"{i.name} = {q.value} {q.unit} is outside its bounds [{p.min}, {p.max}] {p.unit}")
 
 
 def _checked_values(engine: Any, thing: str, configuration: str | None,
@@ -849,9 +847,9 @@ def thing_of(engine: Any, thing: str, configuration: str | None) -> tuple[Engine
         raise EngineRefused(f"{thing_id} is run in one of its configurations, named in the request: "
                             f"{', '.join(found.configurations)}")
     if found.configurations and cfg not in found.configurations:
-        raise EngineRefused(f"{thing_id} runs in {', '.join(found.configurations)}; {cfg!r} is none of them")
+        raise EngineRefused(f"{thing_id} runs in {', '.join(found.configurations)}; {cfg!r} is not one of them")
     if not found.configurations and cfg is not None:
-        raise EngineRefused(f"{thing_id} takes no configuration, and {cfg!r} was named")
+        raise EngineRefused(f"{thing_id} has no configurations. Remove {cfg!r}")
     return found, cfg
 
 

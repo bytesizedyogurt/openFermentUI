@@ -20,14 +20,14 @@ export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null
   }
   if (p?.kind === 'loop') return { tag: null, kind: loopOf(sheet, p.id)?.label ?? p.id };
   if (p?.kind === 'area') return { tag: null, kind: sheet.areas.find((a) => a.id === p.id)?.label ?? p.id };
-  return { tag: null, kind: 'What this run gave' };
+  return { tag: null, kind: 'Run results' };
 }
 
 /** Holds the open value, or else the selection, in sight, where a card offers to keep it; a filled mark says it is saved with the project from here already. */
 export function PinMark({ what }: { what: string }) {
   const result = useSheet(openResult);
   const kept = useStore((x) => keptAs(x.pins, result) !== null);
-  const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is saved under Pins. Keep it in view.` : `Pin ${what}`;
+  const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is saved under Pins. Select to show it in a card.` : `Pin ${what}`;
   return (
     <button type="button" className={cx('shrink-0 w-8 h-8 -my-1.5 -mr-1.5 grid place-items-center rounded-md hover:bg-ink/[0.07]', kept ? 'text-violet' : 'text-ink-soft hover:text-ink')} aria-label={says} title={says} onClick={() => void keepNow('pin')} data-testid="pin-this">
       <Pin size={17} className={cx(kept && 'fill-current')} aria-hidden />

@@ -52,7 +52,7 @@ function InputFinder() {
   const [q, setQ] = useState('');
   const all = useMemo(() => inputsOf(report, sheet), [report, sheet]);
   if (!report) return <Inputless />;
-  if (!all.length) return <p className="text-[13px] text-ink-soft">This run lists no numeric input a scenario may set.</p>;
+  if (!all.length) return <p className="text-[13px] text-ink-soft">This run has no numeric inputs that a scenario can change.</p>;
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = all.filter((p) => terms.every((t) => `${p.name} ${p.spec.label} ${p.spec.key} ${p.at ?? ''}`.toLowerCase().includes(t)));
   // An open value that a run worked out points at the inputs its trace found for it; a selected object at its own.
@@ -78,7 +78,7 @@ function InputFinder() {
   );
   return (
     <div data-testid="input-finder">
-      <input className="input w-full" placeholder={`Find among ${all.length} you can change`} aria-label="Find an input" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input w-full" placeholder={`Search ${all.length} inputs`} aria-label="Find an input" value={q} onChange={(e) => setQ(e.target.value)} />
       {lead.length > 0 && (
         <div className="mt-3">
           <div className="of-label">{s.value && behind.size ? `Sources of ${trace!.label}` : `Inputs of ${lead[0].at!.split(':')[1]}`}</div>
@@ -88,7 +88,7 @@ function InputFinder() {
       {terms.length > 0 ? (
         <ul className="mt-2">
           {found.slice(0, 40).map(row)}
-          {found.length > 40 && <li className="text-[13px] text-ink-soft py-2">{found.length - 40} more: add a word to narrow them.</li>}
+          {found.length > 40 && <li className="text-[13px] text-ink-soft py-2">{found.length - 40} more. Add a word to narrow the search.</li>}
         </ul>
       ) : (
         <div className="mt-3">
@@ -150,9 +150,9 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
       </span>
       <span className="block text-[12px] leading-[17px] text-ink-soft">
         From {givenBy(origin)} to {c.estimate ? 'a model’s estimate' : 'your assumption'}
-        {!at && '. It belongs to the whole plant'}.
+        {!at && '. Applies to the whole plant'}.
       </span>
-      {c.note && <span className="block text-[12px] leading-[17px] text-ink-soft">Why: {c.note}</span>}
+      {c.note && <span className="block text-[12px] leading-[17px] text-ink-soft">Reason: {c.note}</span>}
       {outside && <span className="block text-[12px] leading-[17px] text-signal-warn">{outside}</span>}
     </>
   );
@@ -162,7 +162,7 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
         <button
           type="button"
           className={cx(look, '-ml-2 pl-2 pr-1 rounded-md hover:bg-ink/[0.04]', s.sel === at && 'bg-ink/[0.05]')}
-          title={`Show ${c.label} on the sheet`}
+          title={`Show ${c.label} on the flowsheet`}
           onClick={() => s.goTo(at, { focus: true, keepReview: true })}
           onMouseEnter={() => s.set({ pointed: [at] })}
           onMouseLeave={() => s.set({ pointed: [] })}
@@ -174,10 +174,10 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
       ) : (
         <div className={look}>{body}</div>
       )}
-      <button type="button" className="w-7 h-7 grid place-items-center shrink-0 text-ink-soft hover:text-ink disabled:opacity-40" disabled={locked} data-again aria-label={`Change the proposed ${c.label}`} title="Change the proposed value" onClick={() => s.set({ editing: c.key })}>
+      <button type="button" className="w-7 h-7 grid place-items-center shrink-0 text-ink-soft hover:text-ink disabled:opacity-40" disabled={locked} data-again aria-label={`Edit ${c.label}`} title="Edit this value" onClick={() => s.set({ editing: c.key })}>
         <Pencil size={14} />
       </button>
-      <button type="button" className="w-7 h-7 grid place-items-center shrink-0 text-ink-soft hover:text-ink disabled:opacity-40" disabled={locked} aria-label={`Reset ${c.label} to the baseline`} title="Reset this one to the baseline" onClick={() => s.resetChange(c.key)}>
+      <button type="button" className="w-7 h-7 grid place-items-center shrink-0 text-ink-soft hover:text-ink disabled:opacity-40" disabled={locked} aria-label={`Restore the baseline value of ${c.label}`} title="Restore baseline value" onClick={() => s.resetChange(c.key)}>
         <RotateCcw size={14} />
       </button>
     </li>
@@ -199,7 +199,7 @@ function HeldFixed({ draft, sheet, report }: { draft: Draft; sheet: FlowsheetShe
   return (
     <section data-testid="draft-fixed">
       <h3 className="of-label flex items-center gap-1.5">
-        <Lock size={12} aria-hidden /> Stays fixed
+        <Lock size={12} aria-hidden /> Unchanged
       </h3>
       <ul className="mt-1 text-[12.5px] leading-[18px] space-y-1">
         <li>
@@ -223,7 +223,7 @@ function HeldFixed({ draft, sheet, report }: { draft: Draft; sheet: FlowsheetShe
           </li>
         )}
         <li>
-          The other {plural(rest, 'input')}, prices among them, {rest === 1 ? 'is' : 'are'} the package’s own.
+          The other {plural(rest, 'input')}, including prices, {rest === 1 ? 'uses' : 'use'} the package’s values.
         </li>
       </ul>
     </section>
@@ -243,7 +243,7 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   const named = sheet.units.filter((u) => new RegExp(`\\b${u.id.replace(/[^\w]/g, '\\$&')}\\b`).test(said)).slice(0, 4);
   const more = rest.length > 0 && (
     <details className="mt-1.5 text-[12px] leading-[17px]">
-      <summary className="cursor-pointer text-ink-soft hover:text-ink">What the engine printed</summary>
+      <summary className="cursor-pointer text-ink-soft hover:text-ink">Engine output</summary>
       <pre className="mt-1 max-h-[160px] overflow-auto whitespace-pre-wrap break-words font-num">{rest.join('\n')}</pre>
     </details>
   );
@@ -251,7 +251,7 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   const suspects = about.length ? about : draft.changes;
   const kept = (
     <p className="mt-1.5 text-ink-soft">
-      Your proposed values are kept, and {runName(sheet.runId)} is as it was.
+      Your draft values are saved. {runName(sheet.runId).replace(/^r/, 'R')} is unchanged.
     </p>
   );
   if (draft.status !== 'refused')
@@ -265,19 +265,19 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   return (
     <div className="rounded-lg border border-signal-warn/60 p-3 text-[13px] leading-[19px]" role="alert" data-testid="draft-problem" data-kind="refused" ref={card}>
       <h3 className="font-semibold flex items-center gap-1.5">
-        <TriangleAlert size={14} className="text-signal-warn shrink-0" aria-hidden /> {failed ? 'The run failed' : 'The run did not go through'}
+        <TriangleAlert size={14} className="text-signal-warn shrink-0" aria-hidden /> {failed ? 'The run failed' : 'The service rejected this draft'}
       </h3>
       <p className="mt-1">
-        {failed && 'The calculation stopped before it had a result, and running it again is safe. '}
+        {failed && 'The calculation stopped before it produced a result. You can run it again. '}
         {about.length
-          ? `The service’s words bear on ${about.map((c) => c.label).join(' and ')}.`
-          : `${named.length ? `The service stopped at ${named.map((u) => u.id).join(' and ')}. ` : ''}${draft.changes.length > 1 ? 'Any of the proposed inputs may be behind it.' : `${draft.changes[0]?.label ?? 'The draft'} is the one input proposed.`}`}
+          ? `The message below may refer to ${about.map((c) => c.label).join(' and ')}.`
+          : `${named.length ? `The message mentions ${named.map((u) => u.id).join(' and ')}. ` : ''}${draft.changes.length > 1 ? 'Check each changed input.' : `${draft.changes[0]?.label ?? 'The draft'} is the only changed input.`}`}
       </p>
       <p className="mt-1.5 font-num text-[12.5px] leading-[18px] break-words border-l-2 border-signal-warn/60 pl-2.5">{said}</p>
       {more}
       {named.length > 0 && (
         <p className="mt-1.5 text-[12.5px] text-ink-soft flex flex-wrap items-center gap-1">
-          Show on the sheet:
+          Show on the flowsheet:
           {named.map((u) => (
             <Tag key={u.id} to={`unit:${u.id}`} quiet keepReview>
               {u.id}
@@ -289,7 +289,7 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
       <div className="mt-2 flex flex-wrap gap-1.5">
         {suspects.slice(0, 3).map((c, i) => (
           <button key={c.key} type="button" className={cx('btn btn-sm !whitespace-normal text-left', i === 0 && isFinal(draft) && !s.editing && 'of-lime')} onClick={() => s.set({ editing: c.key })} data-testid={i === 0 ? 'draft-correct' : undefined}>
-            <Pencil size={12} className="shrink-0" aria-hidden /> Correct {c.label}
+            <Pencil size={12} className="shrink-0" aria-hidden /> Edit {c.label}
           </button>
         ))}
       </div>
@@ -320,12 +320,12 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
     const n = readNumber(typed.value);
     const now = draft.changes.find((c) => c.key === p.spec.key)?.value ?? p.value;
     if (Number.isFinite(n) && entry.from(n) === now) continue;
-    const never = Number.isFinite(n) ? impossible(p.spec, entry.from(n), typed.in ?? s.units) : 'has to be a number to join the draft';
+    const never = Number.isFinite(n) ? impossible(p.spec, entry.from(n), typed.in ?? s.units) : 'has to be a number';
     out.push({
       key: `typed/${p.spec.key}`,
       stops: true,
-      words: never ? `“${`${typed.value} ${Number.isFinite(n) ? entry.unit : ''}`.trim()}” is typed for ${p.name}, which ${never}.` : `You typed “${typed.value}” for ${p.name}. Add it to the draft.`,
-      fix: s.editing === p.spec.key ? undefined : edit(p.spec.key, 'Finish it'),
+      words: never ? `“${`${typed.value} ${Number.isFinite(n) ? entry.unit : ''}`.trim()}” was entered for ${p.name}, which ${never}.` : `You entered “${typed.value}” for ${p.name} but have not added it to the draft.`,
+      fix: s.editing === p.spec.key ? undefined : edit(p.spec.key, 'Edit it'),
     });
   }
   const sum = feedShares(draft.changes, report);
@@ -333,7 +333,7 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
     out.push({
       key: 'shares',
       stops: true,
-      words: `The dry feed’s shares add to ${num(sum, 6)} and must add to 1. ${sum > 1 ? 'Take' : 'Give'} ${num(Math.abs(1 - sum), 4)} ${sum > 1 ? 'from' : 'to'} another share.`,
+      words: `The dry feed fractions add up to ${num(sum, 6)} and must add up to 1. ${sum > 1 ? 'Subtract' : 'Add'} ${num(Math.abs(1 - sum), 4)} ${sum > 1 ? 'from' : 'to'} another component.`,
       fix: (
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {inputsOf(report, sheet)
@@ -353,11 +353,11 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
     const why = spec && impossible(spec, c.value, s.units);
     return why ? [{ c, why }] : [];
   });
-  for (const { c, why } of never) out.push({ key: `never/${c.key}`, stops: true, words: `${c.label} is ${inputWords(c.value, c, s.units)}, and it ${why}.`, fix: edit(c.key, 'Correct it') });
+  for (const { c, why } of never) out.push({ key: `never/${c.key}`, stops: true, words: `${c.label} is ${inputWords(c.value, c, s.units)}, and it ${why}.`, fix: edit(c.key, 'Edit it') });
   // What the baseline was given goes in too, so an input it holds at a value no unit can have is corrected here.
   for (const [key, why] of Object.entries(report?.parameters?.impossible ?? {}))
     if (!draft.changes.some((c) => c.key === key))
-      out.push({ key: `held/${key}`, stops: true, words: `The run this starts from has an input with an impossible value, and the alternative would copy it. ${why}`, fix: edit(key, 'Change it too') });
+      out.push({ key: `held/${key}`, stops: true, words: `The baseline run has a physically impossible input, and the alternative would copy it. ${why}`, fix: edit(key, 'Edit it') });
   const past = draft.changes.filter((c) => {
     const spec = settable(report, c.key)?.spec;
     return spec && !impossible(spec, c.value) && outsideBounds(spec, c.value);
@@ -366,8 +366,8 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
     out.push({
       key: 'bounds',
       stops: false,
-      words: `${past.map((c) => c.label).join(' and ')} ${past.length === 1 ? 'lies outside its' : 'lie outside their'} stated bounds. The model may still accept it; read the result with that in mind.`,
-      fix: past.length === 1 ? edit(past[0].key, 'Correct it') : undefined,
+      words: `${past.map((c) => c.label).join(' and ')} ${past.length === 1 ? 'lies outside its' : 'lie outside their'} stated bounds. The model may still accept it, so check the result carefully.`,
+      fix: past.length === 1 ? edit(past[0].key, 'Edit it') : undefined,
     });
   const same = draft.status === 'editing' && draft.changes.length ? sameRun(draft, report, s.runs, sheet) : undefined;
   if (same)
@@ -377,7 +377,7 @@ function issuesOf(draft: Draft, report: RunReport | null, sheet: FlowsheetSheet,
       words: `${runName(same.id).replace(/^r/, 'R')}, made by ${same.by || 'this project'} on ${day(same.at)}, already has these values.`,
       fix: (
         <button type="button" className="btn btn-sm mt-1.5" onClick={() => void s.startCompare(sheet.recordId, same.sff!.recordId)}>
-          Compare it with {runName(sheet.runId)}
+          Compare that run with {runName(sheet.runId)}
         </button>
       ),
     });
@@ -400,8 +400,8 @@ function Baseline({ sheet, report }: { sheet: FlowsheetSheet; report: RunReport 
       </div>
       <div className="text-[14px] leading-[20px] font-medium break-words">{nameOf(sheet)}</div>
       <p className="text-[12px] leading-[17px] text-ink-soft">
-        {report && (set ? `A finished run with ${plural(set, 'input')} set for it. ` : 'A finished run on the package’s own inputs. ')}
-        It stays as it is.
+        {report && (set ? `A completed run with ${plural(set, 'custom input')}. ` : 'A completed run with the package’s own inputs. ')}
+        It will not change.
       </p>
     </div>
   );
@@ -414,29 +414,29 @@ function Steps({ draft }: { draft: Draft }) {
   const discard = () => {
     const what = draft.changes.map((c) => c.label);
     s.discardDraft();
-    useStore.getState().toast({ kind: 'info', text: `Draft discarded${what.length ? `: ${what.slice(0, 3).join(', ')}${what.length > 3 ? ` and ${what.length - 3} more` : ''}` : ''}. ${runName(draft.baseRunId).replace(/^r/, 'R')} is as it was.` });
+    useStore.getState().toast({ kind: 'info', text: `Draft discarded${what.length ? `: ${what.slice(0, 3).join(', ')}${what.length > 3 ? ` and ${what.length - 3} more` : ''}` : ''}. ${runName(draft.baseRunId).replace(/^r/, 'R')} is unchanged.` });
   };
   if (dropping)
     return (
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Discard the draft">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Discard draft">
         <span className="text-[13px] mr-auto">Discard {draft.changes.length ? plural(draft.changes.length, 'proposed value') : 'this draft'}?</span>
         <button type="button" className="btn btn-sm text-signal-error" autoFocus onClick={discard} data-testid="draft-discard">
           Discard
         </button>
         <button type="button" className="btn btn-sm" onClick={() => setDropping(false)}>
-          Keep it
+          Keep draft
         </button>
       </div>
     );
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <button type="button" className="btn btn-sm" disabled={!draft.past.length || running} onClick={s.undo} title="Undo the last edit (⌘Z)" data-testid="draft-undo">
+      <button type="button" className="btn btn-sm" disabled={!draft.past.length || running} onClick={s.undo} title="Undo the last draft edit (⌘Z)" data-testid="draft-undo">
         <Undo2 size={13} aria-hidden /> Undo
       </button>
       <button type="button" className="btn btn-sm" disabled={!draft.future.length || running} onClick={s.redo} title="Redo (⇧⌘Z)" data-testid="draft-redo">
         <Redo2 size={13} aria-hidden /> Redo
       </button>
-      <button type="button" className="btn btn-sm" disabled={!draft.changes.length || running} onClick={s.resetAll} title="Every input back to the baseline, as one step Undo takes back" data-testid="draft-reset">
+      <button type="button" className="btn btn-sm" disabled={!draft.changes.length || running} onClick={s.resetAll} title="Restore the baseline value of every input. Undo reverses this." data-testid="draft-reset">
         <RotateCcw size={13} aria-hidden /> Reset all
       </button>
       <button type="button" className="btn btn-sm ml-auto" disabled={running} onClick={() => setDropping(true)}>
@@ -453,7 +453,7 @@ function Head({ title }: { title: string }) {
       <h2 className="text-[19px] leading-[25px] font-semibold" tabIndex={-1}>
         {title}
       </h2>
-      <button type="button" className="w-7 h-7 grid place-items-center -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close; the draft stays" title="Close; the draft stays" onClick={() => set({ reviewing: false, editing: null })}>
+      <button type="button" className="w-7 h-7 grid place-items-center -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close. The draft is saved." title="Close. The draft is saved." onClick={() => set({ reviewing: false, editing: null })}>
         <X size={16} />
       </button>
     </div>
@@ -466,9 +466,9 @@ function NoModel({ sheet }: { sheet: FlowsheetSheet }) {
   const runs = (s.runs ?? []).filter((r) => r.sff);
   return (
     <div className="p-4 space-y-3" data-testid="no-model">
-      <Head title="This record cannot be run" />
-      <p className="text-[13.5px] leading-[20px]">{sheet.notRunnable ?? 'It is a drawing with no model behind it.'}</p>
-      <p className="text-[13px] leading-[19px] text-ink-soft">A change needs a run whose engine can solve the plant again.</p>
+      <Head title="This record can’t be run" />
+      <p className="text-[13.5px] leading-[20px]">{sheet.notRunnable ?? 'This flowsheet has no runnable model.'}</p>
+      <p className="text-[13px] leading-[19px] text-ink-soft">To edit inputs, open a run made by one of the simulation engines.</p>
       <div className="flex flex-wrap gap-1.5">
         {runs.length > 0 && (
           <button type="button" className="btn btn-sm" onClick={() => s.set({ drawer: 'runs', choosing: false })}>
@@ -513,7 +513,7 @@ export function DraftReview() {
       <div className="p-4 space-y-3" data-testid="draft-start" ref={panel}>
         <Head title="New scenario" />
         <p className="text-[13px] leading-[19px] text-ink-soft">
-          Choose an input to change. {runName(sheet.runId).replace(/^r/, 'R')} stays as it is, and nothing runs until you say so.
+          Choose an input to change. {runName(sheet.runId).replace(/^r/, 'R')} will not change. Nothing runs until you select Run this scenario.
         </p>
         {editor || <InputFinder />}
       </div>
@@ -535,7 +535,7 @@ export function DraftReview() {
   return (
     <div className="flex flex-col min-h-full" data-testid="draft-review" ref={panel}>
       <div className="p-4 pb-5 space-y-4 flex-1">
-        <Head title={done ? 'The draft has run' : 'Review the draft'} />
+        <Head title={done ? 'Draft complete' : 'Review draft'} />
         <Baseline sheet={sheet} report={report} />
         {draft.problem && <Diagnostic draft={draft} sheet={sheet} />}
 
@@ -546,7 +546,7 @@ export function DraftReview() {
           {draft.changes.length > 0 ? (
             <ul className="mt-0.5">{draft.changes.map((c) => (editing === c.key ? <li key={c.key} className="py-2">{editor}</li> : <ChangeRow key={c.key} c={c} sheet={sheet} report={report} locked={running} />))}</ul>
           ) : (
-            <p className="mt-1 text-[13px] leading-[19px] text-ink-soft">Every input is back at the baseline.</p>
+            <p className="mt-1 text-[13px] leading-[19px] text-ink-soft">Every input has its baseline value.</p>
           )}
           <div className="mt-2">
             <Steps key={draft.changes.length} draft={draft} />
@@ -568,7 +568,7 @@ export function DraftReview() {
           <>
             {issues.length > 0 && (
               <section data-testid="draft-issues">
-                <h3 className="of-label">{stops ? 'To settle first' : 'Worth knowing'}</h3>
+                <h3 className="of-label">{stops ? 'Fix before running' : 'Check before running'}</h3>
                 <ul className="mt-1 space-y-2.5">
                   {issues.map((i) => (
                     <li key={i.key} className="flex gap-2 text-[13px] leading-[19px]">
@@ -585,11 +585,11 @@ export function DraftReview() {
             <HeldFixed draft={draft} sheet={sheet} report={report} />
             <div className="space-y-2.5">
               <label className="block">
-                <span className="text-[12px] text-ink-soft">Name of the alternative</span>
+                <span className="text-[12px] text-ink-soft">Scenario name</span>
                 <input className="input w-full mt-0.5" data-testid="draft-title" maxLength={200} disabled={running} placeholder={draftTitle(draft.changes, s.units)} value={draft.title} onChange={(e) => s.patchDraft({ title: e.target.value })} />
               </label>
               <label className="block">
-                <span className="text-[12px] text-ink-soft">What this is meant to show (optional)</span>
+                <span className="text-[12px] text-ink-soft">Purpose of this scenario (optional)</span>
                 <textarea className="input w-full mt-0.5 min-h-[52px] font-sans" maxLength={1800} disabled={running} value={draft.note} onChange={(e) => s.patchDraft({ note: e.target.value })} />
               </label>
             </div>
@@ -604,7 +604,7 @@ export function DraftReview() {
               <p className="text-[13px] leading-[19px] flex gap-1.5">
                 <Check size={15} className="text-accent shrink-0 mt-[2px]" aria-hidden />
                 <span>
-                  It finished as run <span className="font-num">{draft.resultRunId?.slice(0, 6)}</span>, {draft.title.trim() || draftTitle(draft.changes, s.units)}.
+                  Run <span className="font-num">{draft.resultRunId?.slice(0, 6)}</span> complete: {draft.title.trim() || draftTitle(draft.changes, s.units)}
                 </span>
               </p>
               {result?.sff ? (
@@ -613,21 +613,21 @@ export function DraftReview() {
                     Compare with {runName(sheet.runId)} <ArrowRight size={14} aria-hidden />
                   </button>
                   <button type="button" className="btn" onClick={() => void s.open(result.sff!.recordId)}>
-                    Open it
+                    Open flowsheet
                   </button>
                 </div>
               ) : (
                 <p className="mt-1 text-[13px] text-ink-soft">
-                  {result ? 'It wrote no drawing.' : 'The project has it, but this page has not loaded its list of runs yet.'}{' '}
+                  {result ? 'No flowsheet available for this run.' : 'The run is saved, but this page has not loaded it yet.'}{' '}
                   {!result && (
                     <>
                       <button type="button" className="underline" onClick={() => void s.refreshLists()}>
-                        Read the list
+                        Refresh run list
                       </button>
                       {', or '}
                     </>
                   )}
-                  <a className="underline" href={href(`/proforma/runs/${draft.resultRunId}`)}>{result ? 'Read' : 'read'} its report</a>.
+                  <a className="underline" href={href(`/proforma/runs/${draft.resultRunId}`)}>{result ? 'View' : 'view'} run report</a>.
                 </p>
               )}
             </div>
@@ -637,7 +637,7 @@ export function DraftReview() {
                 {running ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Play size={15} aria-hidden />}
                 {running ? (
                   <span className="tabular-nums">
-                    {draft.kind === 'unreachable' ? 'Waiting for the service' : draft.kind === 'unknown' ? 'Looking for the run' : 'Running'}, {seconds} s
+                    {draft.kind === 'unreachable' ? 'Waiting for the service' : draft.kind === 'unknown' ? 'Checking for the run' : 'Running'}, {seconds} s
                   </span>
                 ) : draft.status === 'refused' || draft.kind === 'unknown' ? (
                   'Run it again'
@@ -648,18 +648,18 @@ export function DraftReview() {
               <p className="text-[12px] leading-[17px] text-ink-soft" aria-live="polite" data-testid="draft-will">
                 {running
                   ? draft.kind
-                    ? 'This page goes on asking, and the draft shows its run as soon as the service says what became of it. You can go anywhere meanwhile.'
-                    : `${runName(sheet.runId).replace(/^r/, 'R')} stays open to read, and you can go anywhere while this runs. The first run after the service starts takes about half a minute.`
+                    ? 'This page keeps checking and will show the run here. You can leave this page while you wait.'
+                    : `You can keep reading ${runName(sheet.runId)} or leave this page while this runs. The first run after the service starts takes about 30 seconds longer.`
                   : stops
-                    ? `${plural(stops, 'thing')} above ${stops === 1 ? 'has' : 'have'} to be settled first.`
+                    ? `Fix the ${plural(stops, 'item')} above before you run.`
                     : final
-                      ? 'The same values get the same answer. Change one of them first.'
-                      : `One run: ${engine} solves the whole plant with ${draft.changes.length === 1 ? 'this value' : `these ${draft.changes.length} values`}. Pressing twice, or reloading the page, still makes one run.`}
+                      ? 'The service would reject the same values again. Edit an input first.'
+                      : `${engine} will solve the whole plant with ${draft.changes.length === 1 ? 'this value' : `these ${draft.changes.length} values`} and save one run. Reloading the page does not start a second one.`}
                 {running && (
                   <>
                     {' '}
                     <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink" onClick={() => s.set({ reviewing: false })}>
-                      Back to the sheet
+                      Back to the flowsheet
                     </button>
                     {(seconds > LONG_S || draft.kind) && (
                       <>

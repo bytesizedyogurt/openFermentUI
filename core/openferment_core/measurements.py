@@ -108,10 +108,10 @@ def unnamed(maker: str) -> str | None:
 
     name = (maker or "").strip()
     if not name or name == UNNAMED:
-        return ("was kept by a browser with no person's name set, and a measurement names the person who took it: "
-                "give your name before you deposit")
+        return ("was saved without the name of the person who took it. "
+                "Enter your name before you record measurements")
     why = reviewer_refusal(name)
-    return f"was kept under the name {name!r}, which names nobody: {why}" if why else None
+    return f"was saved under the name {name!r}, which is not a valid name: {why}" if why else None
 
 
 def reading(ref: str) -> tuple[dict[str, Any], dict[str, Any], str]:
@@ -121,19 +121,19 @@ def reading(ref: str) -> tuple[dict[str, Any], dict[str, Any], str]:
     from . import project_state
 
     if not READING_REF.fullmatch((ref or "").strip()):
-        raise MeasurementRefused(f"a measurement names the reading it is as <deposition id>/<entry id>; {ref!r} is "
-                                 "not one")
+        raise MeasurementRefused(f"a measurement needs a reference in the form <deposition id>/<entry id>; {ref!r} is "
+                                 "not in that form")
     deposition_id, _, entry_id = ref.strip().partition("/")
     held = project_state.deposited(deposition_id)
     if not held:
-        raise MeasurementRefused(f"this project has no deposition {deposition_id}, so it has no reading {ref}")
+        raise MeasurementRefused(f"this project has no deposition {deposition_id}, so measurement {ref} cannot be found")
     body, maker = held[0]
     entries = [e for e in body.get("entries") or [] if isinstance(e, dict)]
     entry = next((e for e in entries if e.get("id") == entry_id), None)
     if entry is None:
         n = len(entries)
-        raise MeasurementRefused(f"deposition {deposition_id} has no reading {entry_id}; it has {n} "
-                                 f"reading{'s' if n != 1 else ''}")
+        raise MeasurementRefused(f"deposition {deposition_id} has no measurement {entry_id}; it has {n} "
+                                 f"measurement{'s' if n != 1 else ''}")
     return body, entry, (maker or "").strip()
 
 
@@ -160,36 +160,36 @@ def _held_to_rules(value: EngineInput, unit: str, deposition: dict[str, Any], en
     assert origin is not None  # a measurement, as `looked_up` and `readings` hand it
     name, ref = value.name, (origin.ref or "").strip()
     if entry.get("confirmed") is not True:
-        raise MeasurementRefused(f"{name}: reading {ref} waits for a person to confirm its number at the bench, and "
-                                 "an unconfirmed number is no measurement")
+        raise MeasurementRefused(f"{name}: measurement {ref} has not been confirmed. Confirm it in the deposition "
+                                 "before you use it")
     newer = corrected_by(deposition, entry)
     if newer is not None:
         later = next((e for e in deposition.get("entries") or [] if isinstance(e, dict) and e.get("id") == newer), {})
-        now = ("which waits for a person to confirm its number at the bench" if later.get("confirmed") is not True
-               else "the reading that stands for its measure now")
-        raise MeasurementRefused(f"{name}: reading {ref} was corrected by {ref.partition('/')[0]}/{newer}, {now}")
+        now = ("which has not been confirmed" if later.get("confirmed") is not True
+               else "the current value")
+        raise MeasurementRefused(f"{name}: measurement {ref} was corrected by {ref.partition('/')[0]}/{newer}, {now}")
     why = unnamed(maker)
     if why:
-        raise MeasurementRefused(f"{name}: reading {ref} {why}")
+        raise MeasurementRefused(f"{name}: measurement {ref} {why}")
     own, own_unit = entry.get("value"), entry.get("unit")
     if not _number(own) or not isinstance(own_unit, str):
-        raise MeasurementRefused(f"{name}: reading {ref} has no number with a unit")
+        raise MeasurementRefused(f"{name}: measurement {ref} has no numerical value with a unit")
     carried = [k for k in ("low", "high", "basis") if getattr(q, k) is not None]
     if carried:
-        raise MeasurementRefused(f"{name}: a measurement is its reading's one value, and this quantity also carries "
+        raise MeasurementRefused(f"{name}: a measurement is a single value, and this quantity also gives "
                                  f"{' and '.join(carried)}")
     if not _number(q.value) or float(q.value) != float(own) or q.unit != own_unit:
-        raise MeasurementRefused(f"{name}: reading {ref} is {_shown(float(own))} {own_unit}, and the value sent is "
-                                 f"{q.value} {q.unit}: a measurement carries its reading's own value and unit")
+        raise MeasurementRefused(f"{name}: measurement {ref} is {_shown(float(own))} {own_unit}, but the value sent is "
+                                 f"{q.value} {q.unit}. Send the recorded value and unit")
     taken = entry.get("at")
     when = _time(taken)
     if when is None:
-        raise MeasurementRefused(f"{name}: reading {ref} does not say when it was taken")
+        raise MeasurementRefused(f"{name}: measurement {ref} has no measurement time")
     if (origin.by or "").strip() and origin.by.strip() != maker:
-        raise MeasurementRefused(f"{name}: reading {ref} was deposited by {maker or 'nobody named'}, and the value "
+        raise MeasurementRefused(f"{name}: measurement {ref} was recorded by {maker}, but the value "
                                  f"sent names {origin.by.strip()}")
     if (origin.at or "").strip() and _time(origin.at) != when:
-        raise MeasurementRefused(f"{name}: reading {ref} was taken at {taken}, and the value sent names {origin.at}")
+        raise MeasurementRefused(f"{name}: measurement {ref} was taken at {taken}, but the value sent gives {origin.at}")
     if own_unit == unit:
         set_to, said = float(own), None
     else:
@@ -197,11 +197,11 @@ def _held_to_rules(value: EngineInput, unit: str, deposition: dict[str, Any], en
             set_to = units.convert(float(own), own_unit, unit)
         except units.UnitError as e:
             why = f" ({e.reason})" if e.reason else ""
-            raise MeasurementRefused(f"{name} is denominated in {unit or 'no unit'}, and reading {ref} is in "
-                                     f"{own_unit}, which does not convert into it: {e}{why}") from None
+            raise MeasurementRefused(f"{name} uses {unit or 'no unit'}, and measurement {ref} is in "
+                                     f"{own_unit}, which cannot be converted: {e}{why}") from None
         if not math.isfinite(set_to):
-            raise MeasurementRefused(f"{name}: reading {ref} is {_shown(float(own))} {own_unit}, which in {unit} is no "
-                                     "finite number")
+            raise MeasurementRefused(f"{name}: measurement {ref} is {_shown(float(own))} {own_unit}, which is not a finite "
+                                     f"number in {unit}")
         said = f"{_shown(float(own))} {own_unit} as deposited, {_shown(set_to)} {unit} in the parameter's unit"
     note = "; ".join(x for x in (said, (origin.note or "").strip()) if x) or None
     return EngineInput(name=name, quantity=Quantity(value=set_to, unit=unit, origin=Origin(

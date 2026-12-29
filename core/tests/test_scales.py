@@ -150,14 +150,14 @@ def test_a_column_goes_from_its_shell_to_its_trays_its_wall_and_the_crystal_of_i
     assert (at["vessel"].span.basis, at["wall"].span.basis) == ("recorded", "recorded"), "the file writes these units"
     assert (at["vessel"].data.shape, at["vessel"].data.orientation, body.stages.value) == ("column", "vertical", str(STAGES))
     named = next(f for f in at["wall"].facts if f.value == "Carbon steel")
-    assert named.ref == "unit:D1:input.vessel_material" and "carbon steel" in at["wall"].words and "no test of a sample" in at["wall"].words
+    assert named.ref == "unit:D1:input.vessel_material" and "carbon steel" in at["wall"].words and "no heat treatment or test results" in at["wall"].words
     assert [m.part for m in at["crystal"].data.materials] == ["Vessel", "Trays"]
 
 
 def test_a_bare_tray_spacing_is_read_in_the_unit_the_package_states_and_the_words_say_so(record):
     body = stops(ask(record, "unit:D1"))["internals"].data.bodies[0]
-    assert body.spacing.metres == pytest.approx(SPACING / 1000) and "BioSTEAM counts it in mm" in body.spacing.words and "Tray spacing" in body.spacing.words
-    assert body.weir.metres == pytest.approx(0.1 * SPACING / 1000) and "fraction of the tray spacing" in body.weir.words
+    assert body.spacing.metres == pytest.approx(SPACING / 1000) and "BioSTEAM uses mm" in body.spacing.words and "Tray spacing" in body.spacing.words
+    assert body.weir.metres == pytest.approx(0.1 * SPACING / 1000) and "fraction of tray spacing" in body.weir.words
     assert body.trays == STAGES - 1
     rebuilt = body.trays * body.spacing.metres + body.above.metres + body.below.metres
     assert rebuilt == pytest.approx(body.length.metres, rel=1e-3), "the drawing's parts add up to the height"
@@ -168,7 +168,7 @@ def test_another_simulators_bare_spacing_has_no_known_unit(toolkit):  # noqa: F8
     doc["metadata"]["process_simulator"]["name"] = "Another simulator"
     got = ask(kept(doc), "unit:D1")
     assert "internals" not in stops(got) and stops(got)["vessel"].data.bodies[0].spacing is None
-    assert "its unit is unknown" in why(got, "construction", "Shell: tray spacing")
+    assert "The unit is unknown" in why(got, "construction", "Shell: tray spacing")
 
 
 def test_a_length_with_no_unit_is_drawn_when_the_records_own_numbers_prove_one(toolkit):  # noqa: F811
@@ -177,7 +177,7 @@ def test_a_length_with_no_unit_is_drawn_when_the_records_own_numbers_prove_one(t
     [first], [second] = stops(a)["vessel"].data.bodies, stops(b)["vessel"].data.bodies
     for name in ("length", "diameter", "wall"):
         assert getattr(second, name).metres == pytest.approx(getattr(first, name).metres)
-        assert "give back the recorded weight" in getattr(second, name).words and getattr(first, name).words is None
+        assert "reproduce the recorded weight" in getattr(second, name).words and getattr(first, name).words is None
     assert stops(b)["vessel"].span.basis == "derived"
 
 
@@ -186,8 +186,8 @@ def test_a_length_with_no_unit_stays_out_when_nothing_proves_one(toolkit):  # no
     unit(doc, "D1")["design_results"]["Weight"] *= 1.5
     got = ask(kept(doc), "unit:D1")
     assert stops(got)["vessel"].span is None and "wall" not in stops(got)
-    assert "no check made here on the record's numbers proves one" in why(got, "construction", "Height")
-    assert "drawn to its recorded" not in stops(got)["vessel"].words and "schematic" in stops(got)["vessel"].words
+    assert "The unit could not be determined from the other recorded values" in why(got, "construction", "Height")
+    assert "drawn to its recorded" not in stops(got)["vessel"].words and "this view is not to scale" in stops(got)["vessel"].words
 
 
 def test_a_lying_vessels_unit_is_proved_by_its_volume_and_its_walls_by_its_weight(toolkit):  # noqa: F811
@@ -201,7 +201,7 @@ def test_a_lying_vessels_unit_is_proved_by_its_volume_and_its_walls_by_its_weigh
     assert vessel.data.volume.metres3 == design["Reactor volume"]
     design["Reactor volume"] *= 2
     got = ask(kept(doc), "unit:T1")
-    assert stops(got)["vessel"].span is None and "no check made here on the record's numbers proves one" in why(got, "construction", "Units")
+    assert stops(got)["vessel"].span is None and "The units could not be determined from the other recorded values" in why(got, "construction", "Units")
 
 
 def test_a_length_with_no_unit_is_proved_by_its_ratio_to_a_diameter_that_has_one(toolkit):  # noqa: F811
@@ -211,7 +211,7 @@ def test_a_length_with_no_unit_is_proved_by_its_ratio_to_a_diameter_that_has_one
     vessel["quantity_units_for_design_results"] = {"Length": "", "Diameter": "m"}
     vessel["design_input_specs"]["length_to_diameter"] = 3.0
     [body] = stops(ask(kept(doc), "unit:T1"))["vessel"].data.bodies
-    assert body.length.metres == 24.0 and "ratio of length to diameter, 3" in body.length.words
+    assert body.length.metres == 24.0 and "length-to-diameter ratio, 3" in body.length.words
     vessel["design_input_specs"]["length_to_diameter"] = 4.0
     [body] = stops(ask(kept(doc), "unit:T1"))["vessel"].data.bodies
     assert body.length is None
@@ -246,7 +246,7 @@ def test_a_column_names_the_end_a_product_leaves_only_where_its_composition_is_t
     got = ask(kept(doc), "unit:D1")
     ends = {n.label: n.end for n in stops(got)["vessel"].data.nozzles}
     assert ends == {"D1-in": None, "D1-over": "top", "D1-under": "bottom", "D1-side": None}
-    assert "no nozzle a height" in why(got, "construction", "Nozzles")
+    assert "does not give nozzle heights or diameters" in why(got, "construction", "Nozzles")
 
 
 def test_an_exchanger_has_an_area_and_a_tube_length_and_says_what_is_missing(record):
@@ -262,8 +262,8 @@ def test_an_exchanger_has_an_area_and_a_tube_length_and_says_what_is_missing(rec
 def test_a_unit_with_a_volume_alone_is_a_schematic_with_no_length(record):
     got = ask(record, "unit:T2")
     vessel = stops(got)["vessel"]
-    assert vessel.span is None and "schematic" in vessel.words and vessel.data.volume.metres3 == 50.0
-    assert "states no height, length or diameter" in why(got, "construction", "Shape")
+    assert vessel.span is None and "this view is not to scale" in vessel.words and vessel.data.volume.metres3 == 50.0
+    assert "but no height, length or diameter" in why(got, "construction", "Shape")
 
 
 def test_a_unit_with_no_size_closes_the_path_in_words(toolkit):  # noqa: F811
@@ -271,7 +271,7 @@ def test_a_unit_with_no_size_closes_the_path_in_words(toolkit):  # noqa: F811
     unit(doc, "M1")["unit_type"] = "Enzyme mixer"
     got = ask(kept(doc), "unit:M1")
     assert "construction" not in {p.key for p in got.paths}
-    assert why(got, "construction", "Construction") == "The record states no size for M1 (enzyme mixer)."
+    assert why(got, "construction", "Construction") == "The file has no dimensions for M1 (enzyme mixer)."
 
 
 def test_an_area_of_one_unit_names_the_unit(toolkit):  # noqa: F811
@@ -279,7 +279,7 @@ def test_an_area_of_one_unit_names_the_unit(toolkit):  # noqa: F811
     doc["units"].append({"id": "U101", "unit_type": "Mixer"})
     got = ask(kept(doc), "area:100")
     for path, label in (("construction", "Construction"), ("contents", "Contents")):
-        assert "holds one unit, U101. Open U101" in why(got, path, label)
+        assert "contains one unit, U101. Open U101" in why(got, path, label)
 
 
 def test_an_area_by_any_name_counts_as_a_size_the_record_gives(toolkit):  # noqa: F811
@@ -287,7 +287,7 @@ def test_an_area_by_any_name_counts_as_a_size_the_record_gives(toolkit):  # noqa
     unit(doc, "T2").update(design_results={"Settling area": 30.0}, quantity_units_for_design_results={"Settling area": "m^2"})
     got = ask(kept(doc), "unit:T2")
     assert stops(got)["vessel"].data.area.value == "30 m^2" and stops(got)["vessel"].span is None
-    assert why(got, "construction", "Shape").startswith("The record gives T2 a settling area of 30 m^2, and states no height")
+    assert why(got, "construction", "Shape").startswith("For T2, the file gives a settling area of 30 m^2, but no height")
 
 
 def test_several_volumes_are_counted_and_the_largest_named(toolkit):  # noqa: F811
@@ -312,7 +312,7 @@ def test_a_height_with_no_unit_is_read_as_a_length_is(toolkit):  # noqa: F811
     for held in (t1["design_results"], t1["quantity_units_for_design_results"]):
         held["Height"] = held.pop("Length")
     got = ask(kept(doc), "unit:T1")
-    assert stops(got)["vessel"].span.words.startswith("Height: 24 ft") and "the height and the diameter give back" in stops(got)["vessel"].span.words
+    assert stops(got)["vessel"].span.words.startswith("Height: 24 ft") and "the height and diameter reproduce" in stops(got)["vessel"].span.words
     assert stops(got)["vessel"].features[0].label == "Height"
     t1["design_results"]["Reactor volume"] *= 2
     assert "height, diameter" in why(ask(kept(doc), "unit:T1"), "construction", "Units"), "the file writes a height, and no word says it states none"
@@ -322,14 +322,14 @@ def test_a_material_no_reference_speaks_for_ends_the_path_at_its_name(toolkit): 
     doc = built()
     unit(doc, "D1")["design_input_specs"] |= {"vessel_material": "A placeholder alloy", "tray_material": "A placeholder alloy"}
     got = ask(kept(doc), "unit:D1")
-    assert inward(got, "construction")[-1] == "material" and "ends at its name" in why(got, "construction", "Structure of the material")
+    assert inward(got, "construction")[-1] == "material" and "is not available" in why(got, "construction", "Structure of the material")
 
 
 def test_a_typical_crystal_is_named_typical_and_carries_its_entry(record):
     stop = stops(ask(record, "unit:D1"))["crystal"]
     held = crystal_of("Carbon steel")
     assert stop.standing == "representative" and stop.sourceUrl == held.sourceUrl and INDEPENDENT in stop.words
-    assert "typical structure" in stop.words and "No specimen" in stop.words
+    assert "Typical structure" in stop.words and "not measured on D1 itself" in stop.words
     assert stop.span.metres == stop.data.crystal.edge == held.metres and stop.data.crystal.sites == held.more["sites"]
 
 
@@ -373,11 +373,11 @@ def test_water_the_centre_sends_to_the_plants_own_feeds_crosses_no_fence(toolkit
     fence = stops(ask(kept(watered(20.0, 12.5, 4.0))))["fence"]
     held = fence.data
     assert [(r.label, r.mass) for r in held.within] == [("centre-out", 32.5)]
-    assert "water-0 and water-1, whose flows add up to it" in held.within[0].words and "once as leaving and once as entering" in held.within[0].words
+    assert "water-0 and water-1, whose flows add up to this flow" in held.within[0].words and "once as an outlet and once as an inlet" in held.within[0].words
     assert {r.label for r in held.feeds} - {r.label for r in bare.feeds} == {"water-2", "centre-in"}
     assert {r.label for r in held.wastes} - {r.label for r in bare.wastes} == {"excess"}
     assert held.closure.massIn == pytest.approx(bare.closure.massIn + 4.0 + 9.0) and held.closure.massOut == pytest.approx(bare.closure.massOut + 9.0)
-    assert next(f.value for f in fence.facts if f.label == "Water that goes round inside") == "32.5 kg/hr"
+    assert next(f.value for f in fence.facts if f.label == "Recirculated water") == "32.5 kg/hr"
     assert sum(r.share for r in held.feeds) == pytest.approx(1.0)
 
 
@@ -406,7 +406,7 @@ def test_the_fence_adds_heat_written_in_different_units_as_the_loop_does(toolkit
     unit(doc, "K1")["utility_consumption_results"]["cooling_water"] = {"value": -70.0 / 3600.0, "units": "kW"}
     fence = stops(ask(kept(doc)))["fence"]
     water = next(u for u in fence.data.utilities if u.key == "cooling_water")
-    assert (water.value, water.unit) == (120.0, "kJ/hr") and "write 120 kJ/hr" in water.words
+    assert (water.value, water.unit) == (120.0, "kJ/hr") and "take 120 kJ/hr" in water.words
 
 
 def test_the_fence_names_the_use_the_suppliers_total_leaves_out(toolkit):  # noqa: F811
@@ -415,7 +415,7 @@ def test_the_fence_names_the_use_the_suppliers_total_leaves_out(toolkit):  # noq
                      {"id": "K3", "unit_type": "Package", "utility_consumption_results": {"chilled_water": -30.0}}]
     doc["utilities"]["heat_utilities"].append({"id": "chilled_water", "heat_transfer_efficiency": 1.0, "quantity_units_for_utility_results": "kJ/hr"})
     water = next(u for u in stops(ask(kept(doc)))["fence"].data.utilities if u.key == "cooling_water")
-    assert water.value == 120.0 and "write 120 kJ/hr" in water.words and "leaves out K2, on which the file writes 30 kJ/hr" in water.words
+    assert water.value == 120.0 and "take 120 kJ/hr" in water.words and "leaves out K2, for which the file gives 30 kJ/hr" in water.words
 
 
 def test_the_fence_tells_a_zero_flow_from_one_the_file_leaves_out(toolkit):  # noqa: F811
@@ -447,7 +447,7 @@ def test_a_stream_shows_the_parts_above_the_floor_and_counts_the_rest(record):
     data = stops(got)["stream"].data
     assert [p.component for p in data.parts] == ["One"] and data.rest == 1 and data.restShare == pytest.approx(1 - 0.995)
     assert stops(got)["stream"].span is None and "no diameter" in why(got, "contents", "Pipe")
-    assert "no pipe schedule" in why(got, "construction", "Construction")
+    assert "no pipe diameter, wall thickness or material" in why(got, "construction", "Construction")
     under = stops(ask(record, "stream:T1-out:component.Two"))["stream"].data
     assert under.chosen == "Two" and "Two" in [p.component for p in under.parts], "one asked for by name is shown under the floor"
     assert under.rest == 0 and under.restShare == 0, "and it leaves the rest it was counted among"
@@ -471,10 +471,10 @@ def test_a_cas_number_the_file_leaves_out_is_the_data_packages(toolkit):  # noqa
 
     said, at = facts([{"id": "One", "formula": water.formula, "molar_mass": water.MW, "registry_id": water.CASs}, {"id": "Two", "registry_id": "Two"}], "One")
     assert said["CAS number"] == water.CASs and at["molecule"].label == "A molecule of water"
-    assert "the pure chemical's, the same for every project" in at["constituent"].scope, "a table's property is told from the record's own number"
+    assert "Properties are for the pure chemical and are the same in every project" in at["constituent"].scope, "a table's property is told from the record's own number"
     assert at["molecule"].scope.startswith("The structure is the same for every project") and "temperature" in at["molecule"].scope, "its size is read at this stream's"
     said, _ = facts([{"id": "One", "molar_mass": 10.0}, {"id": "Two", "registry_id": "Two"}], "Two")
-    assert "CAS number" not in said and said["Registry entry in the file"] == "Two, which is no CAS number"
+    assert "CAS number" not in said and said["Registry entry in the file"] == "Two, which is not a CAS number"
     # Found by its name, for the file writes none.
     doc = built()
     doc["chemicals"] = [{"id": "Salt", "formula": salt.formula, "molar_mass": salt.MW}]
@@ -485,7 +485,7 @@ def test_a_cas_number_the_file_leaves_out_is_the_data_packages(toolkit):  # noqa
             for c in phase["composition"]:
                 c["component_name"] = name if c["component_name"] == "One" else c["component_name"]
     at = stops(ask(kept(doc), "stream:T1-out"))
-    assert "by the data package. The file states none" in next(f.value for f in at["constituent"].facts if f.label == "CAS number")
+    assert "from the data package; not given in the file" in next(f.value for f in at["constituent"].facts if f.label == "CAS number")
     assert at["molecule"].label == f"A formula unit of {name}" and "Volume of one formula unit" in {f.label for f in at["molecule"].facts}
 
 
@@ -509,7 +509,7 @@ def test_a_calculation_holds_each_value_once_and_joins_it_to_what_it_feeds(recor
 
 def test_a_value_that_rests_on_no_other_closes_the_path(record):
     got = ask(record, "stream:cold:temperature")
-    assert "calculation" not in {p.key for p in got.paths} and "rests on no other value" in why(got, "calculation", "Calculation")
+    assert "calculation" not in {p.key for p in got.paths} and "does not depend on other values" in why(got, "calculation", "Calculation")
 
 
 # ── every focus ─────────────────────────────────────────────────────────
@@ -593,7 +593,7 @@ def test_context_records_stand_by_their_span_and_an_unsized_one_by_its_kind(reco
     assert [s.id for s in out] == ["fence", "context:site", "context:district", "context:city", "context:weather", "atmosphere", "context:region", "earth", "sun-earth"]
     assert [s.parent for s in out] == ["sheet", *(s.id for s in out[:-1])]
     at = stops(got)
-    assert at["context:district"].span is None and "takes its place by its kind" in at["context:district"].words
+    assert at["context:district"].span is None and "it is placed by record type" in at["context:district"].words
     assert at["context:weather"].view == "context" and any(f.value == "5 degC, a placeholder month" for f in at["context:weather"].facts)
     assert at["context:city"].span.metres == 10_000 and at["context:city"].span.basis == "stated"
 
@@ -603,20 +603,20 @@ def test_an_assumed_site_is_named_a_studys_assumption_wherever_a_stop_rests_on_i
     keep(kind="city", span={"value": 10, "unit": "km"})
     got = ask(record)
     at = stops(got)
-    assert not got.sited and "No one has verified" in why(got, "site", "A verified site")
+    assert not got.sited and "has not been verified" in why(got, "site", "Verified site")
     for i in ("context:site", "context:city", "earth"):
-        assert "a study assumes" in at[i].words or "as a study assumes it" in at[i].words, i
+        assert "assumed for a study" in at[i].words, i
         assert at[i].data.place.standing == "assumed" and at[i].data.place.contextId == "site"
     assert at["earth"].standing == "reference" and at["atmosphere"].data.place is None
-    assert "carries no mark" in at["earth"].words and "The mark on it" not in at["earth"].words
+    assert "it is not marked on the globe" in at["earth"].words and "The mark on it" not in at["earth"].words
     keep(kind="site", standing="verified", latitude=10, longitude=20)
     got = ask(record)
-    assert got.sited and "The mark on it is" in stops(got)["earth"].words and "verified by Ada Moreno" in stops(got)["earth"].words and "A verified site" not in {s.label for s in got.skipped}
+    assert got.sited and "The mark on it is" in stops(got)["earth"].words and "verified by Ada Moreno" in stops(got)["earth"].words and "Verified site" not in {s.label for s in got.skipped}
 
 
 def test_with_no_context_the_ladder_says_what_is_unknown(record):
     got = ask(record)
-    assert not got.sited and "keeps no site" in why(got, "site", "The plant's site") and "no weather" in why(got, "site", "Weather")
+    assert not got.sited and "This project has no site record" in why(got, "site", "Plant site") and "no weather" in why(got, "site", "Weather")
     assert stops(got)["earth"].data.place is None
 
 

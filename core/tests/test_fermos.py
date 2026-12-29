@@ -194,7 +194,7 @@ def test_an_unidentified_xmax_is_refused_with_what_would_identify_it():
     k = fermos.kinetic_fit(batch(T))
     xmax = fermos.param(k, "Xmax")
     xmax.identified, xmax.low = False, -1.0
-    with pytest.raises(fermos.FitRefused, match="Xmax is not identified.*continues until biomass levels off"):
+    with pytest.raises(fermos.FitRefused, match="Xmax can't be determined.*continues until biomass levels off"):
         fermos.forecast(k)
 
 
@@ -362,7 +362,7 @@ def test_the_logistic_fit_is_unchanged_and_an_old_one_reads_as_logistic(store):
     assert fermos.KineticFit.model_validate(old).model == fermos.LOGISTIC
     with pytest.raises(fermos.FitRefused, match="'fedbatch_v1' is not one.*the feed"):
         fermos.fit("dep-l", batch(np.linspace(0, 30, 16)), family="fedbatch_v1")
-    with pytest.raises(fermos.FitRefused, match="light_v1 is declared and not built"):
+    with pytest.raises(fermos.FitRefused, match="light_v1 is not built"):
         fermos.fit("dep-l", batch(np.linspace(0, 30, 16)), family="light_v1")
 
 
@@ -409,17 +409,17 @@ def test_a_waiting_parameter_refuses_the_simulation_naming_it_and_its_field(stor
     assert "p_max (maximum product concentration)" in str(e.value) and "ethanol_max_conc" in str(e.value)
     assert "mu_max" not in str(e.value)
     for req, words in (
-        (SimulationRequest(family="light_v1"), "light_v1 is declared and not built"),
+        (SimulationRequest(family="light_v1"), "light_v1 is not built"),
         (SimulationRequest(family="nowhere_v1"), "there is no model family 'nowhere_v1'"),
         (SimulationRequest(family=BATCH, fitArtifact="0123456789abcdef"), "there is no saved fit 0123456789abcdef"),
-        (SimulationRequest(family=BATCH, startFrom="fit"), "names the fit"),
+        (SimulationRequest(family=BATCH, startFrom="fit"), "choose the fit to start the simulation from"),
         (SimulationRequest(family=BATCH, durationPreset="fit-length"), "no fit is named"),
         (SimulationRequest(family=BATCH, startFrom="simulation:0123456789abcdef"), "no saved simulation"),
         (SimulationRequest(family=BATCH, startFrom="yesterday"), "starts from records, a fit"),
         (SimulationRequest(family=BATCH, inputs=typed_inputs(nothing=1.0)), "there is no parameter nothing"),
         # A value set in another unit than its parameter's is refused with a message.
         (SimulationRequest(family=BATCH, inputs=as_inputs(typed(ks=1.0), {"ks": "a-placeholder-unit"})),
-         "ks is set in 'a-placeholder-unit', and the parameter's unit is 'g L⁻¹'"),
+         "ks is set in 'a-placeholder-unit', but the parameter's unit is 'g L⁻¹'"),
     ):
         with pytest.raises(fermos.SimulationRefused, match=words):
             fermos.simulate(req)
@@ -469,7 +469,7 @@ def test_the_family_endpoints_and_the_simulation_endpoints(store):
     second = body["inputs"][1]
     worded = {**second, "quantity": {**second["quantity"], "value": "words"}}
     for bad, words in (({"family": BATCH}, "cannot run yet"), ({"family": "light_v1"}, "not built"),
-                       ({**body, "inputs": body["inputs"][:1] + [worded]}, "takes a number")):
+                       ({**body, "inputs": body["inputs"][:1] + [worded]}, "must be a number")):
         r = c.post("/api/fermos/simulate", json=bad)
         assert r.status_code == 422 and words in r.json()["detail"], (bad, r.json())
     # The request has its own fields only: the overrides it took before alpha 2.2 are refused with a message.

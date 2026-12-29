@@ -268,7 +268,7 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
     productIn: 1, productOut: 1, productOnward: 1, productLost: 0, lostTo: [], recovery: 1, cumulative: 1, note: null, ...over,
   });
   const units = [
-    unit('R', { productIn: 0, recovery: null, note: 'no E enters R: the product is formed here' }),
+    unit('R', { productIn: 0, recovery: null, note: 'no E enters R, so the E leaving it is formed here' }),
     unit('C', { productIn: 52, productOnward: 47, productLost: 5, recovery: 47 / 52, cumulative: 0.9, lostTo: ['centrate'] }),
     unit('W', { onPath: false, recovery: null, cumulative: null, productOnward: null, productLost: null, note: "off the product's path" }),
   ];
@@ -280,7 +280,7 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   if (rows.some((r) => r[9] !== 'assumed')) problems.push("a RecoveryByUnit row loses the run's provenance");
   // A run with no tables names no product too; the figure says the tables are missing and
   // why, in the train's words, never that the run's flowsheet prices nothing.
-  const why = 'this run was kept before runs carried their tables; run the scenario again';
+  const why = 'this run was saved before stream tables were recorded. Run the scenario again';
   const old = recoveryEmpty({ title: 't', product: null, units: [], provenance: 'assumed', massUnit: 'kg/hr', why });
   if (!old || !/has no unit table/.test(old.what) || /has no product/.test(old.what) || old.where !== why)
     problems.push(`a run that kept no unit table is drawn as one naming no product: ${JSON.stringify(old)}`);
@@ -359,11 +359,11 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   const curves = rows.filter((r) => String(r[1]).startsWith('computed curve'));
   if (curves.length !== 9 || curves.some((r) => r[5] !== 'assumed')) problems.push("a simulation's curves lose its provenance in TimeCourse's table");
   if (rows.filter((r) => r[1] === 'reading').some((r) => r[5] !== 'measured')) problems.push('a reading drawn against a simulation is not measured');
-  const rule = rows.find((r) => r[1] === 'ceiling, a rule');
+  const rule = rows.find((r) => r[1] === 'maximum yield line');
   if (!rule || rule[5] !== 'computed') problems.push("a ceiling's rule does not keep its own provenance");
   const yps = rows.find((r) => r[0] === 'Yp/s, the parameter');
   const achieved = rows.find((r) => r[0] === 'yield achieved');
-  if (!yps || !/flagged, not clamped/.test(String(yps[1])) || yps[3] !== '0.5') problems.push('Yp/s above a ceiling is not flagged, or is moved');
+  if (!yps || !/: flagged for review$/.test(String(yps[1])) || yps[3] !== '0.5') problems.push('Yp/s above a ceiling is not flagged, or is moved');
   if (!achieved || /flagged/.test(String(achieved[1]))) problems.push('TimeCourse flags a yield the service did not flag: it compares on its own');
   const src = readFileSync('src/components/figures/TimeCourse.tsx', 'utf8');
   if (!/export function toTable\(/.test(src)) problems.push('TimeCourse exports no toTable');

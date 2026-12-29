@@ -191,7 +191,7 @@ export function StreamCut(p: Schematic) {
       {tiles.length === 0 && (
         <g>
           <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={2} fill={GROUND} />
-          <text x={w / 2} y={(y0 + y1) / 2 + 5} textAnchor="middle" fontSize={14} fill={INK}>The record states no shares of the whole stream.</text>
+          <text x={w / 2} y={(y0 + y1) / 2 + 5} textAnchor="middle" fontSize={14} fill={INK}>No overall composition recorded for this stream.</text>
         </g>
       )}
       <g data-testid="stream-names">
@@ -271,7 +271,7 @@ function Cell({ part, box, zoom, seen, basis, many, letter, lit, light, enter }:
   const top = Math.min(pad, Math.max(0, (vh - size * 1.15) / 2));
   const said = part.gathered ? `${part.gathered} constituents, ${share} ${basis} together` : `${name}, ${share} ${basis}`;
   return (
-    <g {...(enter ? button(enter) : {})} aria-label={enter ? `${said}. ${part.gathered ? 'Open them.' : 'Look into it.'}` : said} data-testid="stream-part" data-gathered={part.gathered || undefined} onPointerEnter={() => light(true)} onPointerLeave={() => light(false)} onFocus={() => light(true)} onBlur={() => light(false)} data-part={name}>
+    <g {...(enter ? button(enter) : {})} aria-label={enter ? `${said}. ${part.gathered ? 'Open this group.' : 'Open details.'}` : said} data-testid="stream-part" data-gathered={part.gathered || undefined} onPointerEnter={() => light(true)} onPointerLeave={() => light(false)} onFocus={() => light(true)} onBlur={() => light(false)} data-part={name}>
       <title>{said}</title>
       <rect x={x} y={y} width={w} height={h} rx={1.5} fill={TONE[part.phases[0]] ?? GROUND} />
       {part.gathered > 0 && <rect x={x} y={y} width={w} height={h} fill={many} fillOpacity={0.8} />}
@@ -341,7 +341,7 @@ function Others({ list, y, w }: { list: { ref: string; label: string; into: bool
     <g data-testid="other-streams">
       <text x={0} y={y + 17} fontSize={12.5} fill={SOFT}>Other streams here</text>
       {shown.map((o) => (
-        <g key={o.ref} {...button(() => void useScale.getState().open({ ref: o.ref, path: 'contents', stop: 'stream' }))} className="group" aria-label={`Look into ${o.label.replace(/ (in|out)$/, '')} in its place`}>
+        <g key={o.ref} {...button(() => void useScale.getState().open({ ref: o.ref, path: 'contents', stop: 'stream' }))} className="group" aria-label={`Show ${o.label.replace(/ (in|out)$/, '')} instead`}>
           <rect x={o.at} y={y} width={o.w} height={25} rx={12.5} fill={GROUND} stroke={LINE} strokeOpacity={0.45} className="group-hover:[stroke-opacity:1] group-focus-visible:[stroke:rgb(var(--violet))] group-focus-visible:[stroke-width:2.5px] group-focus-visible:[stroke-opacity:1]" />
           <text x={o.at + 10} y={y + 17} fontSize={12.5} fontWeight={500} fill={INK}>{o.label}</text>
         </g>
@@ -359,8 +359,8 @@ function Key({ y, w, parts, moles, within, lit }: { y: number; w: number; parts:
   const phases = [...new Set(parts.flatMap((x) => x.phases))];
   const basis = `${moles ? 'moles' : 'mass'}${within ? ' of these' : ''}`;
   const drawn = parts.some((x) => x.structured);
-  const marks = phases.reduce((n, q) => n + wide(phaseWords([q]), 12.5) + 42, 0) + (drawn ? 24 + wide('its molecule can be drawn', 12.5) : 0);
-  const whole = `Each area is a share of the ${basis}.`;
+  const marks = phases.reduce((n, q) => n + wide(phaseWords([q]), 12.5) + 42, 0) + (drawn ? 24 + wide('molecule view available', 12.5) : 0);
+  const whole = `Area is proportional to share of the ${basis}.`;
   const start = wide(whole, 12.5) + 24 + marks < w ? whole : `Areas by ${basis}`;
   let at = wide(start, 12.5) + 24;
   return (
@@ -379,7 +379,7 @@ function Key({ y, w, parts, moles, within, lit }: { y: number; w: number; parts:
       {drawn && (
         <>
           <Bonds x={at + 3} y={y - 5} stroke={SOFT} />
-          <text x={at + 24} y={y}>its molecule can be drawn</text>
+          <text x={at + 24} y={y}>molecule view available</text>
         </>
       )}
     </g>

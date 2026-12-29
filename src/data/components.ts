@@ -31,12 +31,12 @@ type Destination =
   | 'Catalogues';
 
 type ComponentLayer =
-  | 'The agent'
-  | 'Evidence in'
+  | 'AI assistant'
+  | 'Evidence'
   | 'Computing'
-  | 'Keeping it honest'
+  | 'Validation'
   | 'People and permissions'
-  | 'Assay';
+  | 'Bench tests';
 
 export interface ComponentDef {
   name: ComponentName;
@@ -64,28 +64,28 @@ export interface ComponentDef {
  */
 export const LAYERS: { id: ComponentLayer; blurb: string }[] = [
   {
-    id: 'The agent',
-    blurb: 'The thing you talk to. It plans, retrieves, and shows its working with every answer.',
+    id: 'AI assistant',
+    blurb: 'Answers questions about the project and cites its sources.',
   },
   {
-    id: 'Evidence in',
-    blurb: 'How claims get into the system, and what each one is worth once it is there.',
+    id: 'Evidence',
+    blurb: 'Imports documents, extracts values and tracks their review status.',
   },
   {
     id: 'Computing',
-    blurb: 'The models that turn a question into numbers: the organism, the reactor, downstream and the economics, each run in the service on its own engine.',
+    blurb: 'Models of the organism, the reactor, downstream processing and process economics.',
   },
   {
-    id: 'Keeping it honest',
-    blurb: 'The components that decide whether an answer may be used. They never produce one.',
+    id: 'Validation',
+    blurb: 'Checks on provenance, extraction accuracy and unit conversion.',
   },
   {
     id: 'People and permissions',
-    blurb: 'Who decided what, and who is allowed to decide it.',
+    blurb: 'Review decisions, roles and training records.',
   },
   {
-    id: 'Assay',
-    blurb: 'The boundary, and the only place the arrow reverses. Everything above is software reasoning about the world; this is the world reporting back.',
+    id: 'Bench tests',
+    blurb: 'Predictions, bench measurements and the comparison between them.',
   },
 ];
 
@@ -93,7 +93,7 @@ export const COMPONENTS: ComponentDef[] = [
   {
     name: 'Postdoc',
     owner: 'Postdoc',
-    layer: 'The agent',
+    layer: 'AI assistant',
     // The tools its loop calls, and what it may cite. §5.2 — the bounded loop
     // itself, and the validator its plan answers to.
     livesIn: [
@@ -112,12 +112,12 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/evidence_pool.py',
     ],
     surfacedAs: 'the rail, /postdoc',
-    role: 'Plans, retrieves, and answers with its working shown',
+    role: 'Plans, searches and answers with citations',
   },
   {
     name: 'Intake',
     owner: 'Intake',
-    layer: 'Evidence in',
+    layer: 'Evidence',
     // OF-BLD-012, ADR-002 — collection into Sci RAG Kit and extraction are the
     // service's; the board drives them.
     livesIn: [
@@ -128,12 +128,12 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/extract.py',
     ],
     surfacedAs: 'the rail, /intake',
-    role: 'Documents collected into the project, and parameters extracted from them, each anchored to a sentence',
+    role: 'Imports documents and extracts parameters, each linked to a sentence in its source',
   },
   {
     name: 'BioRepo',
     owner: 'BioRepo',
-    layer: 'Evidence in',
+    layer: 'Evidence',
     // One write function for a project's review decisions. OF-BLD-014 §3.2 — and
     // what the service computed, kept and replayable.
     livesIn: [
@@ -147,16 +147,16 @@ export const COMPONENTS: ComponentDef[] = [
       'src/components/figures/',
     ],
     surfacedAs: 'the rail, /biorepo',
-    role: 'The project\u2019s records and the decisions on them, what was computed from them, and search over its documents',
+    role: 'Project records, review decisions, computed artifacts and document search',
   },
   {
     // The catalogues screen over the project's catalogue rows.
     name: 'Catalogues',
     owner: 'Catalogues',
-    layer: 'Evidence in',
+    layer: 'Evidence',
     livesIn: ['src/screens/Catalogues.tsx', 'src/lib/catalogues.ts', 'core/openferment_core/catalogues.py'],
     surfacedAs: 'the rail, /catalogues',
-    role: 'The strains and their other names, the products, the skills and the lessons in a project, each with the name of the person who saved it. geneOS, pureOS, ProtParam, Guild and Primer read them',
+    role: 'Strains, products, skills and lessons in a project. Used by geneOS, pureOS, ProtParam, Guild and Primer',
   },
   {
     // The first of the three stages. The strain catalogue and its pages moved
@@ -174,7 +174,7 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/workers/geneos_worker.py',
     ],
     surfacedAs: 'the rail, /geneos',
-    role: 'The organism as an engineered system — host, parts, pathway, model, strain design',
+    role: 'Organism engineering: host, parts, pathway, model and strain design',
   },
   {
     // The reactor. The catalogue it used to hold went to geneOS. OF-BLD-014 Phase
@@ -198,7 +198,7 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/vessel.py',
     ],
     surfacedAs: 'the rail, /fermos',
-    role: 'The reactor — kinetics, transport, operating mode, scale, control. Kinetics, operating mode, transport and scale built; control not built',
+    role: 'Reactor engineering: kinetics, transport, operating mode and scale. Control is not built',
   },
   {
     name: 'Proforma',
@@ -235,7 +235,7 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/pureos/',
     ],
     surfacedAs: 'the rail, /pureos',
-    role: 'Downstream — harvest, capture, polish, recovery: a train of units, each parameter with its source',
+    role: 'Downstream processing: a train of harvest, capture, polish and recovery units, with a source for each parameter',
   },
   {
     // Primer moved. It named the unit engine; it now names the Learn section: an
@@ -244,7 +244,7 @@ export const COMPONENTS: ComponentDef[] = [
     // one that belongs to something else.
     name: 'Primer',
     owner: 'Primer',
-    layer: 'Keeping it honest',
+    layer: 'Validation',
     livesIn: [
       'src/screens/Primer.tsx',
       'src/screens/PrimerLesson.tsx',
@@ -253,21 +253,21 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/practice.py',
     ],
     surfacedAs: 'the rail, /primer',
-    role: 'The introductory text: the platform taught through itself, and each person\u2019s path from lesson to bench',
+    role: 'Lessons on how to use openFerment, and training paths to bench work',
   },
   {
     name: 'Audit',
     owner: 'BioRepo',
-    layer: 'Keeping it honest',
+    layer: 'Validation',
     // A computed value's provenance follows from its basis.
     livesIn: ['src/components/Provenance.tsx', 'aggregateExclusion() in src/store.ts', 'core/openferment_core/basis.py'],
     surfacedAs: 'provenance ticks and their labels',
-    role: 'Provenance, and what is left out of averages',
+    role: 'Provenance and exclusions from averages',
   },
   {
     name: 'Witness',
     owner: 'BioRepo',
-    layer: 'Keeping it honest',
+    layer: 'Validation',
     // Match_run scores the run that ran; the screen renders it.
     livesIn: [
       'src/screens/Witness.tsx',
@@ -275,12 +275,12 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/witness.py',
     ],
     surfacedAs: 'a BioRepo tab, /biorepo/witness',
-    role: 'Extractor validation against the values reviewers typed',
+    role: 'Extraction precision and recall against reviewer annotations',
   },
   {
     name: 'Common Seal',
     owner: 'BioRepo',
-    layer: 'Keeping it honest',
+    layer: 'Validation',
     livesIn: [],
     surfacedAs: null,
     role: 'Timestamping and attestation',
@@ -302,23 +302,23 @@ export const COMPONENTS: ComponentDef[] = [
       'core/openferment_core/checks.py',
     ],
     surfacedAs: '/guild',
-    role: 'Review, the competence ledger, and who decided what',
+    role: 'Extraction review and the competence ledger',
   },
   {
     name: 'Runbook',
     owner: 'Runbooks',
-    layer: 'Assay',
+    layer: 'Bench tests',
     livesIn: ['src/screens/Runbooks.tsx', 'src/screens/RunbookLedger.tsx', 'src/engine/ledger.ts'],
     surfacedAs: 'the rail, /runbooks',
-    role: 'The outbound falsifiable claim',
+    role: 'Predictions to test at the bench',
   },
   {
     name: 'Deposition',
     owner: 'Runbooks',
-    layer: 'Assay',
+    layer: 'Bench tests',
     livesIn: ['src/screens/Deposition.tsx', 'src/screens/Depositions.tsx', 'src/components/DepositionPanel.tsx'],
     surfacedAs: 'a Runbooks tab, /runbooks/depositions',
-    role: 'The inbound account of what actually happened',
+    role: 'Bench measurements and observations',
   },
 ];
 
@@ -339,16 +339,16 @@ export const UNNAMED: {
 }[] = [
   {
     what: 'the unit engine',
-    layer: 'Keeping it honest',
+    layer: 'Validation',
     livesIn: ['core/openferment_core/units.py', 'src/engine/units.ts', 'src/engine/scale.ts'],
     role: 'Units, conversion and scaling, with a reason for every rejected conversion',
   },
   {
     // ADR-001 — PostgreSQL is the only store.
     what: 'the store',
-    layer: 'Evidence in',
+    layer: 'Evidence',
     livesIn: ['core/openferment_core/db/', 'core/openferment_core/projects/', 'core/openferment_core/migrations.py'],
-    role: 'PostgreSQL: every project\u2019s documents, records, decisions, runs, studies and conversations',
+    role: 'PostgreSQL: all project documents, records, decisions, runs, studies and conversations',
   },
   {
     // Heavy simulators run in their own processes.
@@ -358,11 +358,6 @@ export const UNNAMED: {
     role: 'Runs a simulator in a separate process, kept ready, and restarts it after a timeout or a crash',
   },
 ];
-
-/** "Guild" is the attribution short form; this is the full name. */
-export const FULL_NAME: Partial<Record<ComponentName, string>> = {
-  Guild: 'Guild of Applied Life',
-};
 
 export const isBuilt = (c: ComponentDef): boolean => c.livesIn.length > 0;
 

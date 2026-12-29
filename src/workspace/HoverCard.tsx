@@ -32,7 +32,7 @@ interface Said {
   note?: string;
 }
 
-const NONE = { temperature: 'The record states no temperature.', flow: 'The record states no flow.' };
+const NONE = { temperature: 'No temperature recorded.', flow: 'No flow recorded.' };
 
 /** One reading of some streams that run as one: their flows add up, their temperatures span. */
 function readingOf(streams: SheetStream[], view: LensView, basis: FlowBasis, units: Units): Pick<Said, 'label' | 'reading' | 'missing'> {
@@ -40,7 +40,7 @@ function readingOf(streams: SheetStream[], view: LensView, basis: FlowBasis, uni
   const field = view.lens === 'flow' ? basis : 'massFlow';
   const all = streams.map((s) => streamValue(s, field)).filter((v): v is SheetValue => typeof v?.value === 'number');
   const label = `${BASIS_WORDS[field]} flow`;
-  if (all.length < streams.length) return { label, reading: null, missing: streams.length > 1 ? 'The record states no flow for some of them.' : NONE.flow };
+  if (all.length < streams.length) return { label, reading: null, missing: streams.length > 1 ? 'Some of these streams have no recorded flow.' : NONE.flow };
   return { label, reading: words(showValue({ value: all.reduce((n, v) => n + (v.value as number), 0), unit: all[0].unit }, units)) };
 }
 
@@ -60,8 +60,8 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
     const one = users.length === 1 ? loop.users.find((u) => u.unitId === users[0]) : undefined;
     const temp = loop[side];
     const name = `${loop.label.replace(/ loop$/, '')} ${side}`;
-    if (view.lens === 'temperature' || !one) return { tag: null, name, from, to, label: 'Temperature', reading: temp ? words(showValue(temp, units)) : null, missing: 'The file states no temperature here.' };
-    if (view.lens === 'duty' || !one.flow) return { tag: null, name, from, to, label: 'Duty', reading: heat(one.duty, loop, units), note: one.flow ? undefined : 'The file has no data to work a flow out from.' };
+    if (view.lens === 'temperature' || !one) return { tag: null, name, from, to, label: 'Temperature', reading: temp ? words(showValue(temp, units)) : null, missing: 'No temperature recorded here.' };
+    if (view.lens === 'duty' || !one.flow) return { tag: null, name, from, to, label: 'Duty', reading: heat(one.duty, loop, units), note: one.flow ? undefined : 'The file has no data to calculate this flow.' };
     return { tag: null, name, from, to, label: 'Flow', reading: words(showValue(one.flow, units)) };
   }
   const place = (id: string | null | undefined, s?: SheetStream) => id ?? (s?.unresolved ? 'an open end' : 'outside the plant');
@@ -94,7 +94,7 @@ function say(at: Pointed, sheet: FlowsheetSheet, plan: Plan, view: LensView, bas
   const loop = p?.kind === 'loop' ? loopOf(sheet, p.id) : undefined;
   if (loop) {
     const v = [loop.load, loop.flow, loop.supply, loop.return, ...loop.users.map((u) => u.flow)].find((x) => x?.ref === at.ref);
-    return { tag: null, name: loop.label, ...(v ? { label: v.label, reading: words(showValue(v, units)) } : {}), note: 'Click to see where it comes from' };
+    return { tag: null, name: loop.label, ...(v ? { label: v.label, reading: words(showValue(v, units)) } : {}), note: 'Click to trace this value' };
   }
   return null;
 }

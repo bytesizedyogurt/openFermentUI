@@ -120,7 +120,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       const link = panel(page).getByTestId('source-link');
       need((await link.getAttribute('href')) === sourceOf(s, s.position.source)!.url, `${s.name}: the point’s source is another`);
       if (s.position.quote) need((await panel(page).getByTestId('evidence').innerText()).includes(s.position.quote), `${s.name}: the words of its source are missing`);
-      else await panel(page).getByText('This document could not be opened for this edition.').waitFor();
+      else await panel(page).getByText('This document could not be opened when this edition was prepared.').waitFor();
       need(by.presses === 2, `the source of a fact takes ${by.presses} presses`);
       await fits(page, s.name);
     }
@@ -139,7 +139,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const names = () => t(page, 'compare-name').locator('a.at-name').allInnerTexts();
     need((await names()).join(' | ') === 'Raízen Costa Pinto | IndianOil Panipat 2G', `the columns are ${(await names()).join(' | ')}`);
     const rows = await t(page, 'compare-row').evaluateAll((r) => r.map((e) => (e as HTMLElement).dataset.row));
-    for (const r of ['Feedstock', 'Route', 'State of the unit', 'Ethanol capacity', 'Ethanol made', 'Ethanol goal', 'Operator', 'The point', 'Dates of the documents on the unit', 'Other figures', 'What each document says']) need(rows.includes(r), `no row for ${r}`);
+    for (const r of ['Feedstock', 'Route', 'Unit status', 'Ethanol capacity', 'Ethanol made', 'Ethanol goal', 'Operator', 'Map location', 'Dates of documents about the unit', 'Other figures', 'Statement in each document']) need(rows.includes(r), `no row for ${r}`);
     await t(page, 'compare-row').filter({ hasText: 'Ethanol goal' }).first().getByTestId('opens-source').first().click();
     await t(page, 'evidence').getByTestId('source-link').waitFor();
     await page.keyboard.press('Escape');
@@ -178,7 +178,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         const heads = rows.map((r) => r.head);
         const of = (head: string) => rows.find((r) => r.head === head);
         // How the unit stood is read before what it could make.
-        need(heads.indexOf('State of the unit') < heads.findIndex((h) => / capacity$/.test(h)) && heads.findIndex((h) => / capacity$/.test(h)) < heads.indexOf('Other figures'), `the rows run ${heads.join(', ')}`);
+        need(heads.indexOf('Unit status') < heads.findIndex((h) => / capacity$/.test(h)) && heads.findIndex((h) => / capacity$/.test(h)) < heads.indexOf('Other figures'), `the rows run ${heads.join(', ')}`);
         for (const { head, cells } of quantityRows(a, b))
           for (const [side, facts] of cells.entries()) {
             const [site, cell] = [[a, b][side], of(head)!.cells[side]];
@@ -196,7 +196,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         for (const [side, site] of [a, b].entries()) {
           need(of('Operator')!.cells[side].words.includes(`as of ${dateWord(site.operator.asOf)}`), `${site.name}: no date for its operator`);
           const state = site.facts.find((f) => f.state);
-          need(of('State of the unit')!.cells[side].words.includes(state ? state.state! : 'Not stated in the documents read'), `${site.name}: its state is missing`);
+          need(of('Unit status')!.cells[side].words.includes(state ? state.state! : 'Not stated in the documents reviewed'), `${site.name}: its state is missing`);
         }
         for (const [w, h] of [[1024, 640], [390, 844], [1280, 800]]) {
           await page.setViewportSize({ width: w, height: h });
@@ -352,7 +352,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await page.keyboard.press('Escape');
       await t(page, 'evidence-panel').waitFor({ state: 'detached' });
       need((await body.getByTestId('case-fact').count()) === s.facts.length, `${s.name}: facts missing`);
-      for (const words of ['Conceptual pathway', 'Still open', 'Next research question', 'All sources', ...(s.model ? ['No verified facility model linked', 'Corn stover to ethanol'] : [noModelWords(s)])]) need((await body.innerText()).includes(words), `${s.name}: no ${words}`);
+      for (const words of ['Conceptual pathway', 'Open questions', 'Next research question', 'All sources', ...(s.model ? ['No verified facility model linked', 'Corn stover to ethanol'] : [noModelWords(s)])]) need((await body.innerText()).includes(words), `${s.name}: no ${words}`);
       for (const [w, h] of [[1280, 800], [1024, 640], [390, 844]]) {
         await page.setViewportSize({ width: w, height: h });
         await fits(page, `${s.name} at ${w}`);
@@ -403,7 +403,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   async offline(page) {
     await page.route(/\/(api|rag)\//, (r) => r.abort());
     await onMap(page);
-    await t(page, 'offline-note').getByText(/work without it/).waitFor();
+    await t(page, 'offline-note').getByText(/still use the map/).waitFor();
     await point(page, 'jewell').click();
     await panel(page).locator('[data-fact=position]').first().click();
     await t(page, 'evidence').getByTestId('source-link').waitFor();

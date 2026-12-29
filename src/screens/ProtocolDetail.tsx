@@ -60,6 +60,7 @@ import {
   provenanceFromRefs,
   strainLabel,
 } from '@/screens/Protocols';
+import { plural } from '@/workspace/format';
 
 // ── formatting helpers ─────────────────────────────────────────────────
 
@@ -271,7 +272,7 @@ function StepText({
           <span
             key={i}
             className="font-num rounded-input bg-accent-wash px-1 py-[1px] border border-accent/25"
-            title="Bound quantity — recomputed from the materials list at the current batch size"
+            title="Calculated from the materials list for the current batch size"
           >
             {/* The engine renders it, so the step and the table can never disagree. */}
             {renderStepText({ ...step, text: part }, version, scale)}
@@ -330,7 +331,7 @@ function StepCard({
                 {step.timerSec != null && (
                   <span
                     className="chip text-signal-info border-signal-info/40"
-                    title="Deposition starts this countdown when the step opens"
+                    title="The timer is available when the step opens during a run"
                   >
                     <TimerIcon size={11} aria-hidden />
                     Timer: <span className="font-num">{fmtTimer(step.timerSec)}</span>
@@ -346,7 +347,7 @@ function StepCard({
             {step.multiCheck && step.multiCheck.length > 0 && (
               <div className="rounded-input border border-line bg-surface-0 p-2">
                 <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-                  Sub-checks — ticked off during a run
+                  Checks to complete during a run
                 </div>
                 <ul className="space-y-0.5">
                   {step.multiCheck.map((c, i) => (
@@ -404,14 +405,14 @@ function MaterialsTable({
   if (materials.length === 0)
     return (
       <p className="text-body text-ink-soft">
-        This version declares no materials — it consumes only what the steps name inline.
+        This version has no materials list.
       </p>
     );
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-body">
         <caption className="sr-only">
-          Materials recomputed for the current batch size
+          Materials for the current batch size
         </caption>
         <thead>
           <tr className="border-b border-line">
@@ -438,7 +439,7 @@ function MaterialsTable({
                       {!m.scales && (
                         <div
                           className="text-caption text-signal-warn"
-                          title="Declared scaling class: fixed"
+                          title="Fixed amount"
                         >
                           does not scale
                         </div>
@@ -568,8 +569,8 @@ function CompareBody({
     return (
       <>
         {picker}
-        <Callout kind="info" title="Same version on both sides">
-          Pick two different versions to see what changed between them.
+        <Callout kind="info" title="Same version selected">
+          Select two different versions to compare.
         </Callout>
       </>
     );
@@ -596,13 +597,12 @@ function CompareBody({
     <>
       {picker}
 
-      <Callout kind="info" title={`Why v${b.version} exists`}>
+      <Callout kind="info" title={`Changelog for v${b.version}`}>
         {diff.changelog ? (
           <span>{inlineMarkdown(diff.changelog, 'changelog')}</span>
         ) : (
           <span className="text-ink-soft">
-            No changelog was recorded on v{b.version}. The differences below are what actually
-            changed.
+            No changelog was recorded for v{b.version}. See the differences below.
           </span>
         )}
       </Callout>
@@ -757,8 +757,7 @@ function CompareBody({
           })}
         </div>
         <p className="text-caption text-ink-soft mt-2">
-          Step text is shown at each version's own base batch, so a quantity change reads directly as
-          old versus new.
+          Amounts are shown for each version's base batch.
         </p>
       </div>
 
@@ -767,8 +766,7 @@ function CompareBody({
         <SectionTitle>Other changes</SectionTitle>
         {other.length === 0 ? (
           <p className="text-body text-ink-soft">
-            No other field differs: the equipment, the safety notes, the timings, the references and the step
-            order are the same.
+            No differences in equipment, safety notes, timings, references or step order.
           </p>
         ) : (
           <ul className="space-y-1.5">
@@ -857,16 +855,16 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
           <EmptyState
             title={
               protocolState === 'problem'
-                ? 'The protocols could not be read'
+                ? 'Protocols could not be loaded'
                 : protocolState === 'reading'
-                  ? 'Reading the project\u2019s protocols'
-                  : 'No such protocol'
+                  ? 'Loading protocols'
+                  : 'Protocol not found'
             }
             body={
               protocolState === 'problem'
                 ? (protocolProblem ?? '')
                 : protocolState === 'reading'
-                  ? 'The protocols are read from the service as the page opens.'
+                  ? 'Please wait.'
                   : `This project has no protocol “${protocolId}”. The link may be from another project.`
             }
             icon={<ClipboardList size={22} />}
@@ -904,7 +902,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
       navigator.clipboard.writeText(text).then(
         () =>
           toast({
-            text: `Materials checklist copied — ${scaled.length} items at ${batchLabel(version, scale)}`,
+            text: `Materials checklist copied: ${scaled.length} item${scaled.length === 1 ? '' : 's'} at ${batchLabel(version, scale)}`,
             kind: 'success',
           }),
         () => {
@@ -918,7 +916,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
     } else {
       exportText(filename, text);
       toast({
-        text: 'This browser exposes no clipboard, so the checklist downloaded as a text file',
+        text: 'The clipboard is not available, so the checklist was downloaded as a text file',
         kind: 'info',
       });
     }
@@ -1003,8 +1001,8 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
               disabled={protocol.versions.length < 2}
               title={
                 protocol.versions.length < 2
-                  ? 'Only one version of this protocol exists — nothing to compare against'
-                  : 'Side-by-side diff of two versions'
+                  ? 'This protocol has only one version'
+                  : 'Compare two versions side by side'
               }
             >
               <GitCompare size={14} /> Compare versions
@@ -1018,10 +1016,10 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
 
       {!isCurrent && (
         <div className="mb-4">
-          <Callout kind="warn" title={`You are reading v${version.version}, not the current version`}>
+          <Callout kind="warn" title={`v${version.version} is an earlier version`}>
             The current version is{' '}
-            <span className="font-num">v{protocol.currentVersion}</span>. Runs started from here will
-            record v{version.version}.{' '}
+            <span className="font-num">v{protocol.currentVersion}</span>. Runs started from this page will use
+            v{version.version}.{' '}
             <button className="text-accent hover:underline" onClick={() => setVersionId(protocol.currentVersion)}>
               Switch to the current version
             </button>
@@ -1037,7 +1035,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
             {meta.label}
           </span>
           {(protocol.organisms ?? []).length === 0 ? (
-            <span className="text-caption text-ink-soft">Organism-independent</span>
+            <span className="text-caption text-ink-soft">Any organism</span>
           ) : (
             <span className="flex flex-wrap items-center gap-1">
               {(protocol.organisms ?? []).map((o) => {
@@ -1057,13 +1055,13 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
           )}
           <span
             className="chip text-caption text-signal-warn border-signal-warn/40"
-            title="Handle at this containment level. Local biosafety rules take precedence."
+            title="Biosafety level. Follow your local biosafety rules."
           >
             BSL-<span className="font-num">{protocol.bsl}</span>
           </span>
           <span className="text-caption text-ink-soft font-num">
             {fmtMinutes(version.estMinutes.active)} active · {fmtMinutes(version.estMinutes.total)}{' '}
-            total · {(version.steps ?? []).length} steps
+            total · {plural((version.steps ?? []).length, 'step')}
           </span>
           <span className="flex items-center gap-1">
             {capabilityKeys(caps).map((k) => {
@@ -1088,7 +1086,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
             <span className="font-num">
               {citedSteps}/{(version.steps ?? []).length}
             </span>{' '}
-            steps cite a source. Everything else is a value authored for this protocol, with no source behind it.
+            steps cite a source. Other values have no source.
           </p>
         </div>
       </Card>
@@ -1122,9 +1120,8 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
           <section>
             <SectionTitle>Safety</SectionTitle>
             {(version.safety ?? []).length === 0 ? (
-              <Callout kind="warn" title="No safety notes on this version">
-                This version records no hazards. Treat that as an omission, not an all-clear — check
-                your local risk assessment before running it.
+              <Callout kind="warn" title="No safety notes">
+                No hazards are recorded for this version. Check your local risk assessment before you run it.
               </Callout>
             ) : (
               <Callout kind="warn" title={`BSL-${protocol.bsl} · ${(version.safety ?? []).length} hazard notes`}>
@@ -1141,7 +1138,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
             <SectionTitle
               right={
                 <span className="text-caption text-ink-soft font-num">
-                  {(version.steps ?? []).length} steps at {batchLabel(version, scale)}
+                  {plural((version.steps ?? []).length, 'step')} at {batchLabel(version, scale)}
                 </span>
               }
             >
@@ -1151,7 +1148,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
               <Card>
                 <EmptyState
                   title="This version has no steps"
-                  body="Nothing to run yet. Open the editor to add the procedure."
+                  body="Add steps in the editor."
                   action={<LinkButton to={`/runbooks/protocols/${protocol.id}/edit`}>Open editor</LinkButton>}
                 />
               </Card>
@@ -1178,7 +1175,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
           <Card className="p-3">
             <SectionTitle
               right={
-                <span className="chip font-num text-caption" title="Multiplier against the base batch">
+                <span className="chip font-num text-caption" title="Multiple of the base batch">
                   ×{fmt(scale)}
                 </span>
               }
@@ -1244,15 +1241,15 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
 
             {extreme && (
               <p className="text-caption text-signal-warn mt-2">
-                <span className="font-num">×{fmt(scale)}</span> is far outside what this procedure was
-                written for. Quantities still compute, but mixing, heat transfer and vessel geometry
-                do not scale linearly — treat the numbers as arithmetic, not advice.
+                <span className="font-num">×{fmt(scale)}</span> is far from the base batch size. Amounts are scaled in
+                proportion, but mixing, heat transfer and vessel geometry do not scale linearly. Check the procedure
+                before you use these amounts.
               </p>
             )}
             {!caps.scalable && (
               <p className="text-caption text-ink-soft mt-2">
-                Every material in this version is declared <strong>fixed</strong>, so the batch size
-                changes the label only — no amount moves.
+                Every material in this version has a <strong>fixed amount</strong>, so the amounts do not change with
+                batch size.
               </p>
             )}
 
@@ -1260,14 +1257,14 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
               <Play size={14} /> Start run at {batchLabel(version, scale)}
             </Button>
             <p className="text-caption text-ink-soft mt-1.5">
-              Deposition records step completions, deviations and timers for this session only.
+              Step completions, deviations and timers are kept only for this session.
             </p>
           </Card>
 
           {/* Materials */}
           <Card className="p-3">
             <SectionTitle
-              right={<span className="text-caption text-ink-soft font-num">{scaled.length} items</span>}
+              right={<span className="text-caption text-ink-soft font-num">{scaled.length} item{scaled.length === 1 ? '' : 's'}</span>}
             >
               Materials
             </SectionTitle>
@@ -1285,8 +1282,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
                 <ProvDot p="assumed" size={7} />
               </span>
               <span>
-                Amounts round to each material's own precision spec, so a scaled recipe stays
-                pipettable. Rows without a source chip are values authored for this protocol, with no source behind them.
+                Amounts are rounded to each material's precision. Rows without a source link have no source.
               </span>
             </p>
           </Card>
@@ -1295,7 +1291,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
           <Card className="p-3">
             <SectionTitle>Equipment</SectionTitle>
             {(version.equipment ?? []).length === 0 ? (
-              <p className="text-body text-ink-soft">This version declares no equipment.</p>
+              <p className="text-body text-ink-soft">No equipment listed.</p>
             ) : (
               <ul className="space-y-1">
                 {(version.equipment ?? []).map((e, i) => (
@@ -1321,8 +1317,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
             </SectionTitle>
             {protocolRuns.length === 0 ? (
               <p className="text-body text-ink-soft">
-                No runs yet. Starting one records completions, skips, deviations and timers — and it
-                lives for this session only.
+                No runs in this session.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -1348,7 +1343,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
                           v{r.version} · ×{fmt(r.scale)} · started {clockLabel(r.startedAt)}
                         </div>
                         <div className="text-caption text-ink-soft font-num">
-                          {done}/{total} steps
+                          {done}/{plural(total, 'step')}
                           {skipped > 0 && ` · ${skipped} skipped`}
                           {r.deviations.length > 0 &&
                             ` · ${r.deviations.length} deviation${r.deviations.length === 1 ? '' : 's'}`}

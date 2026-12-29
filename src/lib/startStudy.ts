@@ -72,7 +72,7 @@ export async function makeStudy(plan: StudyPlan, by: string, made: (p: Project) 
     const place = placeOf((await call<components['schemas']['ProjectState']>('/api/state', { headers: own })).contexts ?? []);
     if (place && place.id !== plan.recordId) {
       await seen(project.id);
-      throw new ServiceRefused(409, `This study already has a place: ${placeName(place)}, saved by ${place.by}. Close this to see it, and move it from there.`);
+      throw new ServiceRefused(409, `This study already has a location: ${placeName(place)}, saved by ${place.by}. Close this window to see it. You can move it from there.`);
     }
   }
   const at = nowStamp();

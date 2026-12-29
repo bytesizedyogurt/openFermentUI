@@ -439,7 +439,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
         const refs = hit.flatMap((n) => (n.kind === 'unit' ? [n.ref] : n.area!.unitIds.map((u) => `unit:${u}`)));
         // A loop round nothing leaves the sheet and the tool as they were.
         if (!refs.length) {
-          useStore.getState().toast({ kind: 'info', text: 'There was nothing inside that loop. Draw round the units you want to read together.' });
+          useStore.getState().toast({ kind: 'info', text: 'There are no units inside that shape. Draw around the units you want to select.' });
           return;
         }
         // The circle is what the panel reads now; what was open there is a step back away.
@@ -711,7 +711,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     const say = (ref: string) => sayRef(ref, sheet, plan, view, st.units);
     const line = plan.pipes.find((p) => p.id === stepped && p.line);
     if (stepped && st.hover) return `${line ? sayLine({ x: 0, y: 0, ref: st.hover, pipe: stepped }, sheet, plan, view, st.basis, st.units) : say(st.hover)} ${st.tool === 'probe' ? 'Enter chooses it.' : 'Enter selects it.'}`;
-    if (st.tool === 'probe' && !st.probing) return `Choose the first of two things to relate. ${probable(st.sel) ? `${say(st.sel)} Enter chooses it.` : ''}`;
+    if (st.tool === 'probe' && !st.probing) return `Choose the first unit or stream. ${probable(st.sel) ? `${say(st.sel)} Enter chooses it.` : ''}`;
     if (st.probing && !st.probing.b) return `First: ${say(headOf(st.probing.a))} ${probable(st.hover) && st.hover !== headOf(st.probing.a) ? `Second: ${say(st.hover)} Enter chooses it.` : 'Choose the second.'}`;
     return st.sel ? say(st.sel) : '';
   }, [sheet, plan, view, stepped, st.basis, st.units, st.sel, st.hover, st.tool, st.probing]);
@@ -726,7 +726,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       className="of-sheet absolute inset-0 overflow-hidden outline-none"
       tabIndex={0}
       role="application"
-      aria-label={`${sheet.title}: the drawing. Arrow keys move between equipment, full stop and comma go along the pipes of what is selected, Enter opens an area, P asks how two things are related.`}
+      aria-label={`${sheet.title} flowsheet. Arrow keys move between equipment. Period and comma step along the pipes of the selected unit. Enter opens an area. P starts Probe, which shows how two items are related.`}
       data-testid="sheet-canvas"
       data-scope={plan.key}
       onKeyDown={(e) => {
@@ -857,9 +857,9 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       {tip && !drag.current && !plainUnit && <HoverCard at={tip} sheet={sheet} plan={plan} view={view} basis={st.basis} units={st.units} size={size} toGlass={toGlass} />}
       {ready && bare && (
         <div className="absolute z-[4] of-float px-3.5 py-2.5 text-[13px] leading-[18px] flex items-center gap-3 -translate-x-1/2 -translate-y-1/2" style={{ left: free.left + (size.w - free.left - free.right) / 2, top: free.top + (size.h - free.top - free.bottom) / 2 }} role="status" data-testid="sheet-bare">
-          Nothing is drawn here.
+          This part of the flowsheet is empty.
           <button type="button" className="btn btn-sm" onPointerDown={(e) => e.stopPropagation()} onClick={() => (useSheet.getState().remember(), glide(fitNow()))}>
-            Fit the drawing
+            Fit flowsheet
           </button>
         </div>
       )}

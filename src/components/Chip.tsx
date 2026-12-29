@@ -33,7 +33,7 @@ export function CitationChip({
     return (
       <span
         className={cx('chip text-signal-error border-signal-error/40', className)}
-        title="Source unavailable — this reference does not resolve in the current corpus"
+        title="Source unavailable. This reference is not in the project’s documents."
       >
         <AlertTriangle size={11} />
         {label ?? recordId ?? paperId ?? 'unknown'}
@@ -113,7 +113,7 @@ export function CitationChip({
 
         {!record && (
           <div className="text-caption text-ink-soft">
-            Paper-level reference. Open to read the source and its anchored extractions.
+            This citation refers to the whole paper. Open it to read the source and the values extracted from it.
           </div>
         )}
 

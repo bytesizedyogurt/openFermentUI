@@ -49,7 +49,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* the status is the message */
     }
-    throw new ArtifactRefused(response.status, detail || `The service answered ${response.status}.`);
+    throw new ArtifactRefused(response.status, detail || `The service returned error ${response.status}.`);
   }
   // The dev proxy answers 500 when nothing is behind it; ask health which it was.
   try {
@@ -58,8 +58,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ArtifactsDown('The service is not running.');
   }
   throw new ArtifactsDown(
-    `The service answered ${response.status}.`,
-    'The service is running, so check its log — it will name what went wrong.',
+    `The service returned error ${response.status}.`,
+    'Check the service log for details.',
   );
 }
 

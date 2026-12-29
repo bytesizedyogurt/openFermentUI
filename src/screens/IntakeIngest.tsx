@@ -46,10 +46,9 @@ export default function IntakeIngest() {
         title="Ingest papers"
         subtitle={
           <>
-            A document enters the open project here: a paper from Europe PMC, a report from OSTI, a
-            strain entry from the Saccharomyces Genome Database, a file or pasted text. It is split
-            into passages, embedded on this machine and kept with the licence it states, so a
-            record&rsquo;s quote can anchor to the document&rsquo;s own words.
+            Import a paper from Europe PMC, a report from OSTI, a strain entry from the Saccharomyces Genome Database,
+            a file or pasted text. openFerment saves the document&rsquo;s stated licence and splits its text into
+            passages for search.
           </>
         }
       />
@@ -57,7 +56,7 @@ export default function IntakeIngest() {
 
       {serviceUp === false && (
         <div className="mb-4">
-          <Callout kind="warn" title="Offline — nothing can be collected or extracted">
+          <Callout kind="warn" title="Service unavailable: import and extraction are paused">
             The Intake service is not running. Start it with{' '}
             <span className="font-num">{START_COMMAND}</span> from the repository root and reload.
           </Callout>
@@ -67,7 +66,7 @@ export default function IntakeIngest() {
       {serviceUp !== false && overlayProblem && (
         <div className="mb-4">
           <Callout kind="warn" title="The project's documents and records did not load">
-            {overlayProblem} Its log names what went wrong.
+            {overlayProblem} See the service log for details.
           </Callout>
         </div>
       )}
@@ -79,22 +78,21 @@ export default function IntakeIngest() {
 
         <Card className="p-3">
           <SectionTitle
-            right={<span className="text-caption text-ink-soft font-num">{held.length} held</span>}
+            right={<span className="text-caption text-ink-soft font-num">{held.length} document{held.length === 1 ? '' : 's'}</span>}
           >
             The project&rsquo;s documents
           </SectionTitle>
           <p className="text-caption text-ink-soft mb-3">
-            Extract asks the model once for every measurement a document reports. A candidate whose
-            quote is not verbatim in the passage it cites is refused and counted; the rest wait for a
-            reviewer in BioRepo, and Witness scores them against the values reviewers type.
+            Extract uses the AI model to find reported measurements. A value is refused if its quote does not match
+            the document text. The other values wait for review in Guild.
           </p>
           {held.length === 0 ? (
             <EmptyState
-              title="Nothing collected yet"
-              body="Add a document on the left. It appears here once it is in the project."
+              title="No documents yet"
+              body="Add a document with the form on this page."
             />
           ) : (
-            <ul className="divide-y divide-line" aria-label="Documents the project holds">
+            <ul className="divide-y divide-line" aria-label="Documents in this project">
               {held.map((p) => {
                 const n = extracted.get(p.id) ?? 0;
                 const busy = running(p.id);
@@ -117,7 +115,7 @@ export default function IntakeIngest() {
                           className="inline-flex items-center gap-1 text-ink-soft"
                           title={`Extracted ${p.extraction.at} by ${p.extraction.models.join(' → ') || 'the extract route'}`}
                         >
-                          <CheckCircle2 size={13} aria-hidden /> <span className="font-num">{p.extraction.kept}</span> kept,{' '}
+                          <CheckCircle2 size={13} aria-hidden /> <span className="font-num">{p.extraction.kept}</span> saved,{' '}
                           <span className="font-num">{p.extraction.refused}</span> refused
                         </span>
                       ) : n > 0 ? (
@@ -132,7 +130,7 @@ export default function IntakeIngest() {
                         size="sm"
                         disabled={busy || serviceUp === false}
                         onClick={() => void extractPaperLive(p.id, Boolean(p.extraction))}
-                        title={p.extraction ? 'Ask the model again: the new extraction replaces this one, and the decisions made stay' : undefined}
+                        title={p.extraction ? 'Extract again. New results replace this extraction. Review decisions stay' : undefined}
                       >
                         {busy ? (
                           <Loader2 size={12} className="animate-spin" aria-hidden />

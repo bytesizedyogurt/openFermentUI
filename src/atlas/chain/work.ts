@@ -222,7 +222,7 @@ export class Book {
     const inputs = pair.flatMap((r) => this.refs(r));
     if (inputs.length !== 2) fail(`${base.id} takes two figures`);
     const [a, b] = inputs.map((f) => this.raw(f));
-    if (a.value === null || b.value === null) return done(inputs, null, '', 'One of the two is a hole in its table');
+    if (a.value === null || b.value === null) return done(inputs, null, '', 'One of the two values is missing from its table');
     const alike = between(b.unit, a.unit);
     const [x, y] = inputs.map((f) => f.words);
     if (kind === 'share' || (kind === 'ratio' && alike !== null)) {

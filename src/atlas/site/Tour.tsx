@@ -60,32 +60,32 @@ export function scriptOf(site: ReferenceSite, preview: Preview | null, green = t
   const board: Stop = {
     id: 'board',
     hash: to.board(site.id),
-    says: `The process as published: ${plural(site.pathway.filter((s) => s.role !== 'aside').length, 'step')}, from ${plural(site.sources.length, 'document')} read or listed.`,
+    says: `Published process: ${plural(site.pathway.filter((s) => s.role !== 'aside').length, 'step')}, from ${plural(site.sources.length, 'document')} reviewed or listed.`,
   };
   const chain = (['markets', 'industry', 'supply'] as const).flatMap((id): Stop[] => {
     const v = book?.chain.views.find((x) => x.id === id);
     const said = v?.tour && book!.line(v.tour);
     const { day } = useDay.getState();
-    return said ? [{ id, opens: v!.opens, says: stands(said, day) === 'out' ? said.text : `What this map says of ${v!.title.toLowerCase()} came out after ${dateWord(day)}.` }] : [];
+    return said ? [{ id, opens: v!.opens, says: stands(said, day) === 'out' ? said.text : `The map’s information on ${v!.title.toLowerCase()} was published after ${dateWord(day)}.` }] : [];
   });
   return [
     ...(chain.length
       ? chain
       : ([
-          { id: 'markets', opens: { km: 16_000 }, says: `${site.name}. ${sideSaid(site, 'out') ?? 'Its documents do not say where it goes.'}` },
-          { id: 'industry', opens: { km: KM[1] }, says: `${regionOf(site)}. ${crop ? `Green is land that grew ${crop.toLowerCase()} in ${LAND_SAYS.year}, from ${LAND_SAYS.name}.` : `${howExact(site)}.`}` },
-          { id: 'supply', opens: { km: KM[2] }, says: sideSaid(site, 'in') ?? `${cap(site.feedstockShort)}. Its documents name no supply area.` },
+          { id: 'markets', opens: { km: 16_000 }, says: `${site.name}. ${sideSaid(site, 'out') ?? 'The documents do not give a destination.'}` },
+          { id: 'industry', opens: { km: KM[1] }, says: `${regionOf(site)}. ${crop ? `Green shows ${crop.toLowerCase()} cropland in ${LAND_SAYS.year}. Source: ${LAND_SAYS.name}.` : `${howExact(site)}.`}` },
+          { id: 'supply', opens: { km: KM[2] }, says: sideSaid(site, 'in') ?? `${cap(site.feedstockShort)}. The documents do not give a supply area.` },
         ] satisfies Stop[])),
     board,
     { id: 'step', hash: to.step(site.id, step.id), says: `${step.label}. ${figure ? `${figure.label}: ${figure.words}.` : step.words}` },
     ...(model && u && size
       ? [
-          { id: 'model', hash: to.model(site.id, { job: step.does }), says: `${cap(model.name)}: a general model that describes no facility. ${job ? `${plural(job, 'unit')} ${job === 1 ? 'does' : 'do'} this job.` : ''}`.trim() } as Stop,
-          { id: 'unit', hash: to.unit(site.id, u.id), inside: 'whole', says: `${u.id}, ${u.type.toLowerCase()}. ${size.diameter ? [size.length && `${lengthWords(size.length.metres)} ${size.lying === false ? 'high' : 'long'}`, `${lengthWords(size.diameter.metres)} across`].filter(Boolean).join(', ') + ', as its record states.' : (drawn?.words ?? '')}` } as Stop,
-          { id: 'inside', hash: to.unit(site.id, u.id), inside: 'last', says: `Inside ${u.id}, as close as its record and cited references go.` } as Stop,
+          { id: 'model', hash: to.model(site.id, { job: step.does }), says: `${cap(model.name)}: an example model that represents no specific facility. ${job ? `${plural(job, 'unit')} ${job === 1 ? 'performs' : 'perform'} this step.` : ''}`.trim() } as Stop,
+          { id: 'unit', hash: to.unit(site.id, u.id), inside: 'whole', says: `${u.id}, ${u.type.toLowerCase()}. ${size.diameter ? [size.length && `${lengthWords(size.length.metres)} ${size.lying === false ? 'high' : 'long'}`, `${lengthWords(size.diameter.metres)} across`].filter(Boolean).join(', ') + ', as recorded.' : (drawn?.words ?? '')}` } as Stop,
+          { id: 'inside', hash: to.unit(site.id, u.id), inside: 'last', says: `Inside ${u.id}, at the closest available detail.` } as Stop,
         ]
       : []),
-    { ...board, id: 'back', says: `Back at ${site.name}. Each step opens on what its documents say.` },
+    { ...board, id: 'back', says: `Back at ${site.name}. Select a step to see its documents.` },
   ];
 }
 /** How long a line stands: as long as it takes to read, between 2.5 and 4 s. */
@@ -286,7 +286,7 @@ function Playing({ site, map }: { site: ReferenceSite; map: RefObject<AtlasMapHa
           {last ? 'Done' : 'Next'} {!last && <ChevronRight size={15} aria-hidden />}
         </button>
       )}
-      <button type="button" className="of-tool" onClick={ends} aria-label="Leave the tour here" data-testid="tour-close">
+      <button type="button" className="of-tool" onClick={ends} aria-label="End tour" data-testid="tour-close">
         <X size={17} aria-hidden />
       </button>
     </div>

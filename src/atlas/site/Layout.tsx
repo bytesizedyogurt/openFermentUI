@@ -64,17 +64,17 @@ function tokenOf(u: Sheet['units'][number], s: Size | undefined, alone: boolean)
   const [d, l] = [s?.diameter?.metres, s?.length?.metres];
   if (s && d) {
     if (l && s.lying !== false) {
-      const says = `${s.label} ${m(l)} long, ${m(d)} across${s.lying ? '' : ', and the record does not say whether it is upright'}`;
+      const says = `${s.label} ${m(l)} long, ${m(d)} across${s.lying ? '' : ', orientation not recorded'}`;
       return { ...own, as: s.lying ? 'lying' : 'unsure', w: l, h: d, z: d, says };
     }
-    return { ...own, as: 'circle', w: d, h: d, z: l ?? LOW, says: `${s.label} diameter ${m(d)}${l ? `, height ${m(l)}` : ', height unstated'}` };
+    return { ...own, as: 'circle', w: d, h: d, z: l ?? LOW, says: `${s.label} diameter ${m(d)}${l ? `, height ${m(l)}` : ', height not recorded'}` };
   }
   const r = alone ? null : s?.drawing;
   if (r) {
     const says = `${r.lying ? `${m(r.length)} long, ${m(r.diameter)} across` : `${m(r.diameter)} across, ${m(r.length)} high`}. ${r.words}`;
     return { ...own, ruled: true, as: r.lying ? 'lying' : 'circle', w: r.lying ? r.length : r.diameter, h: r.diameter, z: r.lying ? r.diameter : r.length, says };
   }
-  return { ...own, as: 'unsized', w: TOKEN, h: TOKEN, z: LOW, says: s?.length ? `${s.label} ${m(s.length.metres)}, diameter unstated` : 'size unstated' };
+  return { ...own, as: 'unsized', w: TOKEN, h: TOKEN, z: LOW, says: s?.length ? `${s.label} ${m(s.length.metres)}, diameter not recorded` : 'size not recorded' };
 }
 /** Rows of tokens no wider than `most`. */
 function rows(tokens: Token[], most: number): { w: number; h: number } {
@@ -298,7 +298,7 @@ export function Layout({ site, preview, give, sel, onSel, onUnit }: { site: stri
       tabIndex={0}
       role="application"
       data-heading
-      aria-label="The model's equipment to size. The arrows go from unit to unit, Enter opens one, plus and minus zoom."
+      aria-label="Model equipment drawn to size. Arrow keys move between units, Enter opens a unit, plus and minus zoom."
       data-testid="layout"
       data-k={c.k}
       data-stands={tall}
@@ -419,7 +419,7 @@ export function Layout({ site, preview, give, sel, onSel, onUnit }: { site: stri
         )}
       </svg>
       <p className="st-arranged of-float" data-testid="layout-note">
-        Arranged by openFerment so sizes can be read. No plot plan of this plant is published.
+        Equipment positions were arranged by openFerment to show sizes. No plot plan of this plant is published.
       </p>
       <div className="st-key of-float" data-testid="layout-key">
         <span>
@@ -427,11 +427,11 @@ export function Layout({ site, preview, give, sel, onSel, onUnit }: { site: stri
         </span>
         {!alone && (
           <span>
-            <i data-as="ruled" /> drawn by a rule from its record
+            <i data-as="ruled" /> estimated from its record
           </span>
         )}
         <span>
-          <i data-as="unsized" /> size unstated
+          <i data-as="unsized" /> size not recorded
         </span>
         <AloneSwitch />
         <span className="font-num st-key-bar" data-testid="layout-bar" data-metres={bar}>

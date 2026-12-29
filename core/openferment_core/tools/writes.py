@@ -621,7 +621,7 @@ def run_scenario(tool: str, scenario_id: str, note: str, ctx: ToolContext) -> To
     try:
         r = proforma.run(project_state.run_request(held[sid], by=who), pool=ctx.pool)
     except proforma.ScenarioRefused as e:
-        waits = f" {RUN_WAITS}" if "wait for a source" in str(e) else ""
+        waits = f" {RUN_WAITS}" if "need a value from a record" in str(e) else ""
         return ToolResult(error=f"{tool} refused: {e}.{waits}")
     except (WorkerError, WorkerCrashed, WorkerTimeout) as e:
         return ToolResult(error=f"{tool} could not run the scenario: {e}")

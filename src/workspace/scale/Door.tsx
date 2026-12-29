@@ -77,12 +77,12 @@ function Edge() {
       onBlur={() => holdEdge(false)}
     >
       {edge.next === '' ? (
-        <span className="px-2.5 py-1.5">{edge.way < 0 ? 'Nothing wider is held.' : 'No finer detail in this record.'}</span>
+        <span className="px-2.5 py-1.5">{edge.way < 0 ? 'This is the widest view.' : 'No finer detail in this record.'}</span>
       ) : (
         <button type="button" className="of-tool !h-9 !px-2.5 !gap-2" disabled={edge.next === null} onClick={edge.go} data-testid="scale-edge-go">
           <Icon size={15} className="shrink-0 text-ink-soft" aria-hidden />
           <span className="text-ink-soft">{words}:</span>
-          <span className="font-medium">{edge.next ?? 'reading'}</span>
+          <span className="font-medium">{edge.next ?? 'loading'}</span>
         </button>
       )}
       {edge.others.map((o) => (
@@ -100,14 +100,14 @@ export function LookButtons({ tight }: { tight: boolean }) {
   const open = useScale((s) => s.open);
   const at = useSheet((s) => {
     const what = homeWords(s);
-    return what.ref ? `into ${what.words}` : s.scope.loop ? 'at what this loop’s load is worked out from' : 'at what the plant’s price is worked out from';
+    return what.ref ? what.words : s.scope.loop ? 'how this loop’s load is calculated' : 'how the product price is calculated';
   });
   return (
     <>
-      <button type="button" className="of-tool !gap-1.5 !px-2" title="Look wider: past the plant’s fence (W)" aria-keyshortcuts="W" aria-label="Look wider" onClick={() => void open({ way: 'out' })} data-testid="look-wider">
+      <button type="button" className="of-tool !gap-1.5 !px-2" title="Wider view: plant boundary and site (W)" aria-keyshortcuts="W" aria-label="Wider view: plant boundary and site" onClick={() => void open({ way: 'out' })} data-testid="look-wider">
         <ChevronsLeftRight size={15} aria-hidden /> {!tight && 'Wider'}
       </button>
-      <button type="button" className="of-tool !gap-1.5 !px-2" title={`Look closer ${at} (D)`} aria-keyshortcuts="D" aria-label={`Look closer ${at}`} onClick={() => void open({ way: 'in' })} data-testid="look-closer">
+      <button type="button" className="of-tool !gap-1.5 !px-2" title={`Closer view: ${at} (D)`} aria-keyshortcuts="D" aria-label={`Closer view: ${at}`} onClick={() => void open({ way: 'in' })} data-testid="look-closer">
         <ChevronsRightLeft size={15} aria-hidden /> {!tight && 'Closer'}
       </button>
     </>

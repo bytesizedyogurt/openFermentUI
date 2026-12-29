@@ -147,7 +147,7 @@ def test_a_chemical_is_found_by_its_name_when_its_formula_and_mass_agree(toolkit
     got = ask(rid, "AceticAcid")
     found = chemicals.search_chemical(NAMED["AceticAcid"])
     assert (got.registryId, got.smiles, got.name) == (found.CASs, found.smiles, found.common_name)
-    assert "the name Acetic Acid" in got.drawnFrom and "A representation" in got.drawnFrom and found.CASs in got.drawnFrom
+    assert "the name Acetic Acid" in got.drawnFrom and "Angles and lengths are not to scale" in got.drawnFrom and found.CASs in got.drawnFrom
 
 
 def test_a_name_that_means_another_chemical_is_refused_with_both_formulas(toolkit):  # noqa: F811
@@ -155,13 +155,13 @@ def test_a_name_that_means_another_chemical_is_refused_with_both_formulas(toolki
     rid = kept(doc_with(extra=[{"id": "Water", "formula": "CH4", "molar_mass": found.MW}]))
     got = ask(rid, "Water")
     assert got.smiles is None and got.atoms == [] and got.properties == [] and got.size is None
-    assert found.formula in got.drawnFrom and "CH4" in got.drawnFrom and "do not agree" in got.drawnFrom
+    assert found.formula in got.drawnFrom and "CH4" in got.drawnFrom and "do not match" in got.drawnFrom
 
 
 @pytest.mark.parametrize("raw, words", [
     ({"id": "Enzyme", "formula": "CH1.5O0.5", "molar_mass": 20.0}, "average composition"),
-    ({"id": "A placeholder lump", "molar_mass": 20.0}, "No structure is known"),
-    ({"id": "A placeholder solid", "formula": "CaO", "molar_mass": 20.0}, "lists no chemical called A placeholder solid with the file's formula CaO"),
+    ({"id": "A placeholder lump", "molar_mass": 20.0}, "Its structure is unknown"),
+    ({"id": "A placeholder solid", "formula": "CaO", "molar_mass": 20.0}, "has no chemical called A placeholder solid with the file's formula CaO"),
 ])
 def test_a_lump_stops_in_words(toolkit, raw, words):  # noqa: F811
     got = ask(kept(doc_with(extra=[raw])), raw["id"])
@@ -183,9 +183,9 @@ def test_a_name_in_the_registrys_place_is_given_as_no_cas_number(toolkit):  # no
 @pytest.mark.parametrize("what, tables, value, said", [
     ("boiling point", {}, None, ""),
     ("boiling point", {"CRC_ORG": 400.0}, 400.0, ""),
-    ("boiling point", {"COMMON_CHEMISTRY": 400.0}, None, "states no pressure"),
+    ("boiling point", {"COMMON_CHEMISTRY": 400.0}, None, "has no stated pressure"),
     ("melting point", {"COMMON_CHEMISTRY": 400.0}, 400.0, ""),
-    ("boiling point", {"CRC_ORG": 600.0, "COMMON_CHEMISTRY": 400.0, "YAWS": 400.0}, None, "from 400 K to 600 K, and no two agree"),
+    ("boiling point", {"CRC_ORG": 600.0, "COMMON_CHEMISTRY": 400.0, "YAWS": 400.0}, None, "The tables disagree, with values from 400 K to 600 K"),
     ("melting point", {"OPEN_NTBKM": 380.0, "CRC_ORG": 400.0, "WIKIDATA": 401.0}, 400.0, ""),
     ("boiling point", {"YAWS": 400.0, "JOBACK": 401.0}, None, ""),
 ])
@@ -201,7 +201,7 @@ def test_no_boiling_point_stands_on_a_table_of_estimates_or_on_one_value_with_no
     for name in found:
         got = ask(rid, name)
         assert got.atoms and "boilingPoint" not in {p.key for p in got.properties}, name
-    assert any(m.startswith("Its boiling point") for m in ask(rid, "HMF").missing)
+    assert any(m.startswith("Boiling point") for m in ask(rid, "HMF").missing)
 
 
 def test_a_method_is_said_in_words(toolkit):  # noqa: F811
@@ -209,19 +209,19 @@ def test_a_method_is_said_in_words(toolkit):  # noqa: F811
     for name in NAMED:
         for p in ask(rid, name).properties:
             assert re.search(r"[a-z]+ [a-zA-Z]+", p.method), (name, p.key, p.method)
-    assert constituent._how("A_METHOD_WITH_NO_WORDS").startswith("a method the data package calls")
+    assert constituent._how("A_METHOD_WITH_NO_WORDS").startswith("data package method")
 
 
 def test_a_salts_size_is_a_formula_units(toolkit):  # noqa: F811
     found = chemicals.search_chemical("sodium chloride")
     got = ask(kept(doc_with(extra=[{"id": "Salt", "formula": found.formula, "molar_mass": found.MW, "registry_id": found.CASs}])), "Salt")
     assert got.size and "one formula unit" in got.size.words and "molecule" not in got.size.words
-    assert got.volumePerMolecule.words.startswith("One formula unit") and "holds no separate molecule" in got.drawnFrom
+    assert got.volumePerMolecule.words.startswith("Volume per formula unit") and "has no separate molecules" in got.drawnFrom
 
 
 def test_a_sugar_drawn_open_says_that_it_closes(toolkit):  # noqa: F811
     rid = kept(doc_with("Glucose", "Glycerol"))
-    assert "open chain" in ask(rid, "Glucose").drawnFrom and "closes into a ring" in ask(rid, "Glucose").drawnFrom
+    assert "open-chain form" in ask(rid, "Glucose").drawnFrom and "also forms a ring" in ask(rid, "Glucose").drawnFrom
     assert "open chain" not in ask(rid, "Glycerol").drawnFrom
 
 
@@ -245,7 +245,7 @@ def test_a_molecules_volume_is_the_molar_volume_over_avogadros_constant(toolkit)
 def test_a_chemical_with_no_measured_density_has_no_size_and_says_so(toolkit):  # noqa: F811
     got = ask(kept(doc_with("Xylose")), "Xylose")
     assert got.atoms and got.size is None and got.volumePerMolecule is None
-    assert any(m.startswith("The size of a molecule") for m in got.missing)
+    assert any(m.startswith("Molecule size") for m in got.missing)
 
 
 def test_a_stream_with_no_temperature_is_read_at_the_tables_reference_and_says_so(toolkit):  # noqa: F811

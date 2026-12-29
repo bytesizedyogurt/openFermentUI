@@ -40,7 +40,7 @@ from .sheet import Read, Stream, Unit, _dict, _list, _near, _split, _stated, fin
 from .sheet_trace import CLOSES, OWN, Draft, Op, Relation, _heat_op, _largest, _op, _sum_text, fmt, hands_on, off, said, share as percent
 
 KJ_PER_HR_IN_MW = 3.6e6
-PIPES = "The file writes utilities as duties on units and draws no pipes for them."
+PIPES = "The file lists utilities as duties on units, without pipes."
 _FLOWS = {"kmol/hr": ("molarFlow", "kJ/kmol", "ṅ"), "kg/hr": ("massFlow", "kJ/kg", "ṁ")}
 
 
@@ -342,10 +342,10 @@ def _shown(read: Read, loop: Loop, put: Callable[..., SheetValue]) -> UtilityLoo
     duties = {u.id: read.values[f"unit:{u.id}:utility.{loop.agent}"] for u, _ in loop.users}
     unit = next((d.unit for d in duties.values() if same_unit(d.unit) == "kJ/hr"), "kJ/hr")  # the load is added up in kJ/hr, whatever unit a duty is written in
     at = supply_of(read, loop.agent)
-    supply = put(f"{ref}:supply", "Supply temperature", at[0], at[1], "utility", "As the file states it with its utilities.") if at else None
+    supply = put(f"{ref}:supply", "Supply temperature", at[0], at[1], "utility", "From the utility data in the file.") if at else None
     load = put(f"{ref}:load", "Load", loop.load, unit, "utility",
-               f"The heat {'given to' if loop.cooling else 'taken from'} the {loop.name} by the units counted, added up here."
-               + (f" {off_it[0].upper()}{off_it[1:]} is taken off." if (off_it := less(loop).removeprefix(", less ")) else "")) if loop.counted else None
+               f"The heat {'given to' if loop.cooling else 'taken from'} the {loop.name}, totaled for the listed units."
+               + (f" {off_it[0].upper()}{off_it[1:]} is subtracted." if (off_it := less(loop).removeprefix(", less ")) else "")) if loop.counted else None
     returned = flow = None
     if water is not None and (water.closes or water.flow is None):
         t = read.streams[water.drain].q["temperature"]
@@ -378,41 +378,41 @@ def _by_mass(read: Read, loop: Loop, flow: float, unit: str) -> str | None:
     mass = read.molar_mass.get(next(iter(made))) if len(made) == 1 else None
     if mass is None or same_unit(unit) != "kmol/hr":
         return None
-    return f"{fmt(flow * mass)} kg/hr of {next(iter(made)).lower()}, at the molar mass the file states."  # type: ignore[union-attr]
+    return f"{fmt(flow * mass)} kg/hr of {next(iter(made)).lower()}, using the molar mass in the file."  # type: ignore[union-attr]
 
 
 def _supplier_words(loop: Loop, closes: bool) -> str:
     if not loop.makers:
-        return f"The file names no unit that supplies {loop.name}."
+        return f"The file does not identify the unit that supplies {loop.name}."
     ids = [u.id for u in loop.makers]
     total = said(abs(loop.total or 0.0), "kJ/hr")
     if len(ids) > 1:
-        return f"{_names(ids)} each supply it, {total} together. The file does not say which of them serves which unit."
+        return f"{_names(ids)} each supply it, {total} together. The file does not say which supplier serves each unit."
     if not loop.users:
-        return f"{ids[0]} supplies it, {total}. The file writes no use of it on any unit."
+        return f"{ids[0]} supplies it, {total}. No unit in the file uses it."
     if closes:
         n = len(loop.drawing)
         added = f"the sum of the duties of the {n} units counted here" if n > 1 else f"the duty of {loop.drawing[0][0].id}"
-        return f"{ids[0]} supplies it: the file writes {total} on {ids[0]}, which is {added}{less(loop)}."
+        return f"{ids[0]} supplies it. The file gives {total} on {ids[0]}, which is {added}{less(loop)}."
     rest = f"{less(loop)}," if less(loop) else ""
-    return (f"{ids[0]} supplies it: the file writes {total} on {ids[0]}. The units that use it{rest} add up to {said(loop.load, 'kJ/hr')}, "
-            "and the file does not say where the difference goes.")
+    return (f"{ids[0]} supplies it. The file gives {total} on {ids[0]}. The units that use it{rest} add up to {said(loop.load, 'kJ/hr')}. "
+            "The file does not explain the difference.")
 
 
 def _user_words(read: Read, loop: Loop, u: Unit) -> str | None:
     if u.id in loop.left_out:
         maker = loop.makers[0].id if loop.makers else "the supplier"
-        return (f"The file writes this duty on {u.id}, and the total on {maker} leaves it out. It has no share here, and the file does not say "
-                f"what supplies it.")
+        return (f"The file gives this duty for {u.id}, but the total on {maker} does not include it. It has no share here, and the file does not "
+                f"identify its supplier.")
     if loop.agent in u.saves:
-        return f"Heat integration in {u.id} saves this much {loop.name}: its exchangers pass heat between the plant's own streams. It is taken off the load."
+        return f"Heat integration in {u.id} saves this much {loop.name} by exchanging heat between process streams. It is subtracted from the load."
     if u.id in loop.against:
-        return f"{u.id} {'takes heat from' if loop.cooling else 'gives heat to'} the {loop.name}, the other way round from the units that use it. This is taken off the load."
+        return f"{u.id} {'takes heat from' if loop.cooling else 'gives heat to'} the {loop.name}, opposite to the units that use it. This is subtracted from the load."
     if passed := hands_on(u, loop.agent):
         return f"{u.id} passes on the heat of the {humanised(passed).lower()} it supplies."
     if key := takes_in(read, loop.agent, u):
         flow = read.streams[key].q.get("massFlow")
-        return (f"{u.id} mixes this {loop.name} into the process by {_name(read, key)}{f', {said(*flow)}' if flow else ''}. It leaves with the process stream, and none comes back to the supplier.")
+        return (f"{u.id} mixes this {loop.name} into the process through {_name(read, key)}{f', {said(*flow)}' if flow else ''}. It leaves with the process stream and does not return to the supplier.")
     return None
 
 
@@ -434,10 +434,10 @@ def _words(read: Read, loop: Loop, at: tuple[float, str] | None) -> str:
     t = read.streams[water.drain].q["temperature"]
     if water.closes:
         return (f"{out} It returns at {degrees(*t)}. {feed} enters {who} at the supply temperature and {drain} leaves it at the return "
-                f"temperature; the load over the {'rise' if loop.cooling else 'fall'} in enthalpy between the two gives back the flow the file states on {who} to "
+                f"temperature; the load over the {'rise' if loop.cooling else 'fall'} in enthalpy between them reproduces the flow in the file for {who} to "
                 f"{percent(water.residual or 0.0)}.")
     if water.flow is None:
-        return f"{out} The return temperature, {degrees(*t)}, is read from {drain}, which {who} drains; the file states nothing that checks it."
+        return f"{out} The return temperature, {degrees(*t)}, is taken from {drain}, which {who} drains. The file has no other data to check it."
     return out
 
 
@@ -453,27 +453,27 @@ def _limits(read: Read, loop: Loop) -> list[str]:
     if loop.left_out:
         ids = [u.id for u, _ in loop.users if u.id in loop.left_out]
         q = math.fsum(abs(x) for u, x in loop.users if u.id in loop.left_out)
-        out.append(f"The total on {_names([u.id for u in loop.makers])} leaves out {_names(ids)}, on which the file writes {said(q, 'kJ/hr')} ({heat(q)}) of {loop.name}.")
+        out.append(f"The total on {_names([u.id for u in loop.makers])} does not include {_names(ids)}, for which the file gives {said(q, 'kJ/hr')} ({heat(q)}) of {loop.name}.")
     if loop.saving:
-        out.append(f"The units' own duties are written as they were before heat integration in {_savers(loop)}, so their shares of the load add up to {percent(loop.drawn / loop.load)}."
+        out.append(f"Unit duties in the file are before heat integration in {_savers(loop)}, so their shares of the load add up to {percent(loop.drawn / loop.load)}."
                    if loop.load else f"Heat integration in {_savers(loop)} saves all of it, so no unit has a share of the load.")
     elif loop.returning and loop.load:
         out.append(f"The load is what is left once {_back(loop)} {'its heat' if loop.cooling else 'some back'}, so the other units' shares of it add up to {percent(loop.drawn / loop.load)}.")
     if water is not None and water.closes:
-        out.append("Each unit's flow is its duty over the loop's one change in enthalpy. The file states no return temperature for a unit alone.")
+        out.append("Each unit's flow is its duty divided by the enthalpy change of the loop. The file has no return temperature for individual units.")
         return out
     if water is not None and water.flow is not None:
         out.append(f"The load over the change in enthalpy from {_name(read, water.feed)} to {_name(read, water.drain)} gives {said(water.flow, read.values[water.stated].unit)}, "  # type: ignore[index]
-                   f"{percent(water.residual or 0.0)} away from the flow the file states on {who}, so no flow and no return temperature are given.")
+                   f"{percent(water.residual or 0.0)} different from the flow in the file for {who}, so flow and return temperature are not shown.")
         return out
     held = _stated_flow(read, who) if who else None
     if water is not None:
         lacks = [_name(read, k) for k in (water.feed, water.drain) if read.streams[k].get("enthalpyFlow", "kJ/hr") is None]
-        out.append((f"The file states no enthalpies for {_names(lacks)}, so no flow can be worked out." if lacks else
-                    f"The file states no circulating flow on {who} to hold one against, so none is given.")
+        out.append((f"The file states no enthalpies for {_names(lacks)}, so flow can't be calculated." if lacks else
+                    f"The file has no circulating flow for {who} to check against, so flow is not shown.")
                    + (f" The flow it states on {who} is {said(held.value, held.unit)}{'' if held.unit else ', with no unit'}." if lacks and held else ""))
     else:
-        out.append(f"The file states no temperature at which the {loop.name} returns, and no flow of it on the units.")
+        out.append(f"The file states no temperature at which the {loop.name} returns or its flow through the units.")
         if held is not None:
             out.append(f"{who}'s design states a flow rate of {said(held.value, held.unit)}. The file does not say how much of it goes to these units.")
     return out
@@ -484,8 +484,8 @@ def _limits(read: Read, loop: Loop) -> list[str]:
 
 def _ends(loop: Loop) -> str:
     ids = [u.id for u, _ in loop.users if u.id in loop.left_out]
-    return PIPES + (f" {_names(ids)} also use{'s' if len(ids) == 1 else ''} {loop.name} and {'is' if len(ids) == 1 else 'are'} left out of this sum, as the "
-                    "supplier's total leaves it out." if ids else "")
+    return PIPES + (f" {_names(ids)} also use{'s' if len(ids) == 1 else ''} {loop.name} and {'is' if len(ids) == 1 else 'are'} not included in this sum or in "
+                    "the supplier's total." if ids else "")
 
 
 def _pair_ops(read: Read, name: str, water: Water) -> list[Op]:
@@ -519,8 +519,8 @@ def loop_draft(read: Read, ref: str) -> Draft:
         return _return_draft(read, loop, ref)
     if part == "flow":
         states = [_op(read, f"loop:{agent}:{x}", f"where h_{x} is taken") for x in ("return", "supply")]
-        return Draft("derived", f"The {loop.name} that circulates: the heat of the units counted, over the change in enthalpy between supply and return. "
-                                f"The file states the same flow on {loop.makers[0].id}.", flow_relation(read, loop), ops=states, ends=_ends(loop))
+        return Draft("derived", f"Circulating {loop.name}: heat for the listed units divided by the enthalpy change between supply and return. "
+                                f"The file gives the same flow for {loop.makers[0].id}.", flow_relation(read, loop), ops=states, ends=_ends(loop))
     return _user_flow(read, loop, part[len("flow."):])
 
 
@@ -531,25 +531,25 @@ def _load(read: Read, loop: Loop, ref: str) -> Draft:
     rel = Relation(f"Q = Σ |Q({loop.name})| over {'the unit' if n == 1 else f'the {n} units'} counted" + (f" − |Q({loop.name})| saved by {_savers(loop)}" if loop.saving else "")
                    + (f" − |Q({loop.name})| that {_back(loop)} {'from it' if loop.cooling else 'back'}" if loop.returning else ""),
                    _sum_text([("+", abs(q)) for _, q in loop.drawing] + [("−", abs(q)) for _, q in [*loop.saving, *loop.returning]], unit), loop.load, unit, 0.0,
-                   _largest([_heat_op(read, u, loop.agent, "the duty the file writes on the unit" if loop.agent not in u.saves else "what its heat integration saves") for u, _ in loop.counted], "units"), OWN)
+                   _largest([_heat_op(read, u, loop.agent, "the unit duty in the file" if loop.agent not in u.saves else "what its heat integration saves") for u, _ in loop.counted], "units"), OWN)
     others = []
     if loop.total is not None:
-        ops = [_heat_op(read, u, loop.agent, "what the supplier's own total says") for u in loop.makers]
+        ops = [_heat_op(read, u, loop.agent, "the supplier's total") for u in loop.makers]
         others.append(Relation(f"Q = Q written on {_names([u.id for u in loop.makers])}", said(abs(loop.total), unit), abs(loop.total), unit, off(abs(loop.total), loop.load), ops,
-                               "The file's own total."))
-    return Draft("derived", f"The heat the {loop.name} {'takes up' if loop.cooling else 'gives'} each hour: the duties of the units counted, added up{less(loop)}.", rel, others=others,
-                 basis=[("Sign", "each unit's duty is negative when it gives heat up; the load is their size" if loop.cooling and all((number(read.values[r].value) or 0) <= 0 for r in drawn) else
+                               "Total from the file."))
+    return Draft("derived", f"The heat the {loop.name} {'takes up' if loop.cooling else 'gives'} each hour, as the sum of the listed unit duties{less(loop)}.", rel, others=others,
+                 basis=[("Sign", "unit duties are negative when heat is removed; the load is the magnitude" if loop.cooling and all((number(read.values[r].value) or 0) <= 0 for r in drawn) else
                                  f"positive, the heat the units {'give' if loop.cooling else 'take'}"),
                         ("Time", "per hour, at steady state")], ends=_ends(loop), deps=set(refs))
 
 
 def _supply_draft(read: Read, loop: Loop) -> Draft:
-    ops = [_op(read, f"stream:{loop.water.feed}:temperature", "makes up what the loop loses, and enters at this temperature")] if loop.water else []
-    ends = "The file states it with its utilities and does not say who set it or on what evidence."
+    ops = [_op(read, f"stream:{loop.water.feed}:temperature", "makeup water enters at this temperature")] if loop.water else []
+    ends = "This value is in the file's utility data. Its source is not given."
     if read.params:
-        ends += " None of the run's parameters sets it, so it is a fixed value of this plant's model."
+        ends += " No run parameter sets it, so it is a fixed value in the model."
     return Draft("given", f"The temperature at which the file supplies {loop.name}.", ops=ops, ends=ends,
-                 gap=TraceGap(words="The file names no site, season or source for this temperature.", query=f"{loop.name} supply temperature plant design"), follow=False)
+                 gap=TraceGap(words="The file gives no location, season or source for this temperature.", query=f"{loop.name} supply temperature plant design"), follow=False)
 
 
 def _return_draft(read: Read, loop: Loop, ref: str) -> Draft:
@@ -558,10 +558,10 @@ def _return_draft(read: Read, loop: Loop, ref: str) -> Draft:
     op = _op(read, f"stream:{water.drain}:temperature", f"drained from the returned {loop.name}")
     who = loop.makers[0].id
     if not water.closes:
-        return Draft("recorded", f"The temperature of {_name(read, water.drain)}, which {who} drains, read here as the temperature the {loop.name} returns at.", ops=[op],
-                     ends="The file states no enthalpies and no circulating flow that would check this reading. " + PIPES)
+        return Draft("recorded", f"The temperature of {_name(read, water.drain)}, which {who} drains, used here as the {loop.name} return temperature.", ops=[op],
+                     ends="The file has no enthalpies or circulating flow to check this value. " + PIPES)
     rel = Relation(f"T(return) = T({_name(read, water.drain)})", said(held.value, held.unit), float(held.value), held.unit, 0.0, [op],  # type: ignore[arg-type]
-                   f"{OWN} With it, the load gives back the flow the file states on {who} to {percent(water.residual or 0.0)}.")
+                   f"{OWN} With this value, the calculated flow matches the flow in the file for {who} to {percent(water.residual or 0.0)}.")
     return Draft("derived", f"The temperature at which the {loop.name} comes back to {who}: that of {_name(read, water.drain)}, which {who} drains from it.", rel, ends=PIPES)
 
 
@@ -572,10 +572,10 @@ def _user_flow(read: Read, loop: Loop, unit: str) -> Draft:
     user, q = next((u, abs(x)) for u, x in loop.users if u.id == unit)
     _, per, sym = _FLOWS[same_unit(held.unit)]
     rel = Relation(f"{sym}({unit}) = |Q({unit})| / |h_return − h_supply|", f"{fmt(q)} kJ/hr / {fmt(water.rise)} {per}", float(held.value), held.unit, 0.0,  # type: ignore[arg-type]
-                   [_heat_op(read, user, loop.agent, "the duty the file writes on the unit"), *_pair_ops(read, loop.name, water)], OWN)
+                   [_heat_op(read, user, loop.agent, "the unit duty in the file"), *_pair_ops(read, loop.name, water)], OWN)
     states = [_op(read, f"loop:{loop.agent}:{x}", f"where h_{x} is taken") for x in ("return", "supply")]
-    return Draft("derived", f"The {loop.name} {unit} needs for its duty, at the loop's one change in enthalpy.", rel, ops=states,
-                 ends=f"The file states no return temperature for {unit} alone. One that returns the {loop.name} at another temperature would circulate another amount.")
+    return Draft("derived", f"The {loop.name} {unit} needs for its duty, using the enthalpy change of the loop.", rel, ops=states,
+                 ends=f"The file states no return temperature for {unit}. If the unit returned the {loop.name} at another temperature, its flow would differ.")
 
 
 # ── shares ──────────────────────────────────────────────────────────────
@@ -627,7 +627,7 @@ def _cost_share(read: Read, u: Unit, kind: str) -> TraceShare | None:
     ref = stated.ref if stated is not None and number(stated.value) and off(total, float(stated.value)) <= CLOSES else None  # type: ignore[arg-type]
     part = float(mine.value) / total  # type: ignore[arg-type]
     return TraceShare(of=ShareOf(ref=ref, label=f"{'Installed' if kind == 'installed' else 'Purchase'} cost of the plant's equipment", value=total, unit=mine.unit), share=part,
-                      words=f"{u.id} is {percent(part)} of the {word} cost of the {_many(len(rows), 'unit')} the file prices, added up.")
+                      words=f"{u.id} is {percent(part)} of the {word} cost of the {_many(len(rows), 'unit')} with costs in the file.")
 
 
 # ── two units on one loop ───────────────────────────────────────────────
@@ -641,9 +641,9 @@ def role_of(loop: Loop, unit: str) -> str:
     q = next(x for u, x in loop.users if u.id == unit)
     if unit in {u.id for u, _ in loop.saving}:
         return f"Heat integration in {unit} saves {heat(q)} of the {loop.name}"
-    part = (", which is taken off its load" if unit in loop.against else
+    part = (", which is subtracted from its load" if unit in loop.against else
             f", {percent(abs(q) / loop.load)} of its load" if unit not in loop.left_out and loop.load else
-            f", which the total on {_names([u.id for u in loop.makers])} leaves out")
+            f", which the total on {_names([u.id for u in loop.makers])} does not include")
     return f"{unit} {'gives' if q < 0 else 'takes'} {heat(q)} {'to' if q < 0 else 'from'} the {loop.name}{part}"
 
 

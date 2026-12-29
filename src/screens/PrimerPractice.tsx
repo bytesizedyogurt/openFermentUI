@@ -43,12 +43,12 @@ export default function PrimerPractice({ id }: { id?: string }) {
         <Frame>
           <Card>
             <EmptyState
-              title={!asked ? 'Asking the service' : practice ? 'No such scenario or session' : 'Practice needs the service'}
+              title={!asked ? 'Loading' : practice ? 'Scenario or session not found' : 'The service is not responding'}
               body={
                 !asked
-                  ? 'One moment.'
+                  ? 'Please wait.'
                   : practice
-                    ? `${id} is not in the service's practice store.`
+                    ? `There is no scenario or session ${id}.`
                     : 'The openFerment service is not responding, so scenarios and sessions can’t be loaded.'
               }
               action={<LinkButton to="/primer/practice">All practice</LinkButton>}
@@ -72,7 +72,7 @@ function Frame({ title = 'Practice', subtitle, children }: { title?: string; sub
         title={title}
         subtitle={
           subtitle ??
-          'Situations drafted from the protocols and from runs at this bench. Answer in your own words, and a tutor questions your reasoning.'
+          'Practice scenarios based on this project’s protocols and bench runs. The AI tutor asks follow-up questions about your answers.'
         }
       />
       <div className="-mt-2 mb-4">
@@ -147,11 +147,10 @@ function PracticeList({ asked }: { asked: boolean }) {
     return (
       <Frame>
         <Card className="p-4 text-body space-y-2">
-          <p className="font-medium">Practice needs the openFerment service</p>
+          <p className="font-medium">The service is not responding</p>
           <p className="text-ink-soft">
-            Drafting a scenario and the tutor are model calls the service makes, with the key in{' '}
-            <span className="font-num">core/.env</span>. The service is not answering here, so there is nothing to draft and nobody to ask.
-            Lessons and My path work without it.
+            Practice uses the AI model. It needs the service and an API key in{' '}
+            <span className="font-num">core/.env</span>. Lessons and My path are still available.
           </p>
         </Card>
       </Frame>
@@ -166,13 +165,13 @@ function PracticeList({ asked }: { asked: boolean }) {
     <Frame>
       {!learner && ctx.guild.people.length > 0 && (
         <p className="text-body text-ink-soft mb-4">
-          Nobody is chosen as learning, so a session goes on nobody&rsquo;s record. Choose who is learning above to have it count.
+          Select a learner above to record this session.
         </p>
       )}
       {sessions.length > 0 && (
         <div className="mb-6">
           <SectionTitle>
-            {named && learner ? `${learner.name}’s sessions` : 'Sessions on nobody’s record'}
+            {named && learner ? `${learner.name}’s sessions` : 'Sessions with no learner'}
           </SectionTitle>
           <Card>
             {sessions.slice(0, 8).map((x) => {
@@ -186,7 +185,7 @@ function PracticeList({ asked }: { asked: boolean }) {
                   <span className="font-medium flex-1 min-w-[180px]">{sc?.title ?? x.scenarioId}</span>
                   <span className="text-caption text-ink-soft">{SKILL_BY_ID[x.skillId]?.name}</span>
                   <span className={cx('text-caption', x.closedAt ? 'text-ink-soft' : 'text-accent')}>
-                    {x.closedAt ? `closed ${x.closedAt.slice(0, 10)}` : 'open: answer the tutor'}
+                    {x.closedAt ? `closed ${x.closedAt.slice(0, 10)}` : 'in progress'}
                   </span>
                 </a>
               );
@@ -196,16 +195,16 @@ function PracticeList({ asked }: { asked: boolean }) {
       )}
       <SectionTitle>By skill</SectionTitle>
       <p className="text-caption text-ink-soft -mt-1 mb-2">
-        {learner ? 'Skills still open for this learner come first.' : 'Every skill a protocol step needs.'} Drafting is one model call, and its
-        scenario is kept for everyone learning that skill.
+        {learner ? 'Skills this learner has not completed appear first.' : 'Skills needed by protocol steps.'} Each
+        draft uses one model call. Everyone learning the skill can use the scenario.
       </p>
       {skills.length === 0 && (
         <p className="text-body text-ink-soft" data-testid="practice-no-skill">
-          No protocol step names a skill yet. A skill reaches this list when a step of one of the project&rsquo;s{' '}
+          No skills to practice yet. Edit the project&rsquo;s{' '}
           <a className="text-accent hover:underline" href={href('/runbooks/protocols')}>
             protocols
           </a>{' '}
-          names it from the{' '}
+          to add skills from the{' '}
           <a className="text-accent hover:underline" href={href('/catalogues/skills')}>
             skills catalogue
           </a>
@@ -259,10 +258,10 @@ function PracticeList({ asked }: { asked: boolean }) {
 // ── the player ─────────────────────────────────────────────────────────
 
 const MOVE: Record<string, string> = {
-  why: 'Asks why',
-  change: 'Changes one condition',
-  next: 'Asks what next',
-  close: 'Closes',
+  why: 'Reasoning',
+  change: 'Changed condition',
+  next: 'Next step',
+  close: 'Closing',
 };
 
 function Player({ scenario, opened }: { scenario: PracticeScenario; opened: PracticeSession | null }) {
@@ -345,11 +344,11 @@ function Player({ scenario, opened }: { scenario: PracticeScenario; opened: Prac
     >
       <div className="space-y-5">
         <Card className="p-4 space-y-3">
-          <div className="text-caption uppercase tracking-wide text-ink-soft">The situation</div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft">Situation</div>
           <p className="text-reading">
             <Marked text={scenario.situation} byId={byId} />
           </p>
-          <div className="text-caption uppercase tracking-wide text-ink-soft pt-1">The question</div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft pt-1">Question</div>
           <p className="text-reading font-medium">
             <Marked text={scenario.prompt} byId={byId} />
           </p>
@@ -389,7 +388,7 @@ function Player({ scenario, opened }: { scenario: PracticeScenario; opened: Prac
 
         {session?.closedAt && (
           <div>
-            <SectionTitle>What the tutor observed</SectionTitle>
+            <SectionTitle>Tutor feedback</SectionTitle>
             <Card className="p-4 space-y-2">
               {session.observed.map((o, i) => (
                 <div key={i} className="text-reading">
@@ -399,20 +398,20 @@ function Player({ scenario, opened }: { scenario: PracticeScenario; opened: Prac
               ))}
               <p className="text-caption text-ink-soft pt-1">
                 {session.evidenceId
-                  ? `On ${owner}’s record as practice, which counts toward Learning. An assessor at the bench does the rest.`
+                  ? `Recorded as practice for ${owner}. It counts toward Learning.`
                   : session.personId
-                    ? `Closed, but nothing was saved in the ledger for ${owner}. The service's log says why.`
-                    : 'On nobody’s record: nobody was chosen as learning.'}
+                    ? `The session is complete but was not saved to ${owner}’s ledger. See the service log for details.`
+                    : 'Not recorded because no learner was selected.'}
               </p>
               {session.personId && !session.evidenceId && (
                 <Button size="sm" onClick={retryRecord} style={{ minHeight: 44 }}>
-                  Put it on {owner}&rsquo;s record
+                  Save to {owner}&rsquo;s ledger
                 </Button>
               )}
             </Card>
             {scenario.watchFor.length > 0 && (
               <div className="mt-4">
-                <SectionTitle>What a sound answer reaches</SectionTitle>
+                <SectionTitle>Points a good answer covers</SectionTitle>
                 <Card className="p-4">
                   <ul className="list-disc pl-5 space-y-1 text-body">
                     {scenario.watchFor.map((w) => (
@@ -421,7 +420,7 @@ function Player({ scenario, opened }: { scenario: PracticeScenario; opened: Prac
                       </li>
                     ))}
                   </ul>
-                  <p className="text-caption text-ink-soft mt-2">Shown once a session has closed. The tutor reads it from the start.</p>
+                  <p className="text-caption text-ink-soft mt-2">Shown after the session ends.</p>
                 </Card>
               </div>
             )}
@@ -439,7 +438,7 @@ function Player({ scenario, opened }: { scenario: PracticeScenario; opened: Prac
               style={{ minHeight: 110 }}
               value={answer}
               disabled={sending}
-              placeholder="What you would do, and why, in your own words"
+              placeholder="Describe what you would do and why"
               onChange={(e) => setAnswer(e.target.value)}
             />
             {problem && <p className="text-body text-signal-error">{problem}</p>}
@@ -449,15 +448,15 @@ function Player({ scenario, opened }: { scenario: PracticeScenario; opened: Prac
               </Button>
               <span className="text-caption text-ink-soft">
                 {learnerForService
-                  ? `Goes on ${learner?.name}’s record when the session closes.`
-                  : 'Goes on nobody’s record.'}
+                  ? `Will be recorded for ${learner?.name} when the session ends.`
+                  : 'Will not be recorded.'}
               </span>
             </div>
           </Card>
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setSessionId(null)} style={{ minHeight: 44 }}>
-              Answer it again, in a new session
+              Start a new session
             </Button>
             <LinkButton to="/primer/practice">All practice</LinkButton>
           </div>
@@ -505,7 +504,7 @@ function EvidenceItem({ v }: { v: PracticeValue }) {
     <Card className="p-3" id={`evidence-${v.id}`}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="font-medium">{v.label}</span>
-        <a className="chip text-caption" href={href(link.to)} title="Where this comes from">
+        <a className="chip text-caption" href={href(link.to)} title="Source">
           {link.label}
         </a>
       </div>

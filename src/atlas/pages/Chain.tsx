@@ -27,9 +27,9 @@ const VIEWS: { id: ViewId; label: string }[] = [
 /** The three answers on a plant's card, each the way into its view. */
 export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId) => void }) {
   const rows: { side: 'in' | 'made' | 'out'; label: string; view: ViewId; goes: string }[] = [
-    { side: 'in', label: 'Comes from', view: 'supply', goes: 'where it comes from' },
-    { side: 'made', label: 'Made here', view: 'industry', goes: 'its industry' },
-    { side: 'out', label: 'Goes to', view: 'markets', goes: 'where it goes' },
+    { side: 'in', label: 'Feedstock', view: 'supply', goes: 'where it comes from' },
+    { side: 'made', label: 'Production', view: 'industry', goes: 'its industry' },
+    { side: 'out', label: 'Products', view: 'markets', goes: 'where it goes' },
   ];
   const unknown = book.unknowns();
   const { day } = useAsked();
@@ -56,7 +56,7 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
       {unknown.length > 0 && (
         <>
           <button type="button" className="ch-card-unknown" onClick={() => setAsks(!asks)} aria-expanded={asks} data-testid="card-unknown">
-            <Swatch mark="unknown" /> <span>{plural(unknown.length, 'question')} nobody has answered in public</span> <ChevronDown size={16} aria-hidden />
+            <Swatch mark="unknown" /> <span>{plural(unknown.length, 'question')} with no public answer</span> <ChevronDown size={16} aria-hidden />
           </button>
           {asks && (
             <ul className="ch-card-asks">
@@ -158,7 +158,7 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
       top={
         opened || folded ? null : (
           <>
-            {book.chain.views.length > 1 && <nav className="ch-views" aria-label="The chain round this plant">
+            {book.chain.views.length > 1 && <nav className="ch-views" aria-label="Supply, industry and markets">
               {VIEWS.filter((v) => book.chain.views.some((x) => x.id === v.id)).map((v) => (
                 <button key={v.id} type="button" aria-current={v.id === id ? 'page' : undefined} onClick={() => (afresh(`${v.id}/`), onView(v.id))} data-testid="chain-view" data-view={v.id}>
                   {v.label}
@@ -232,7 +232,7 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
 function Worldwide({ book, view, tab }: { book: Book; view: ViewId; tab?: string }) {
   const here = [`${book.site.id}/${view}`, `${book.site.id}/${view}/${tab}`];
   const goods = book.shelf.goods.filter((g) => g.seen?.some((s) => here.includes(s)));
-  return goods.length ? <PartOf book={book} part={{ as: 'leads', head: 'Across the world', leads: goods.map((g) => ({ to: page.good(g.id), label: g.name, note: 'who grows, makes and trades it' })) }} onOpen={() => undefined} /> : null;
+  return goods.length ? <PartOf book={book} part={{ as: 'leads', head: 'Across the world', leads: goods.map((g) => ({ to: page.good(g.id), label: g.name, note: 'production and trade' })) }} onOpen={() => undefined} /> : null;
 }
 function Differs({ book, view, onOpen }: { book: Book; view: ViewId; onOpen: Opens }) {
   const { day, ask } = useAsked();
@@ -277,14 +277,14 @@ function Unknowns({ book, view }: { book: Book; view: ViewId }) {
     <section className="ch-part" data-testid="unknowns">
       <div className="ch-head">
         <h3>Unknown</h3>
-        <span>not in any public source we have read</span>
+        <span>not in the public sources reviewed</span>
       </div>
       <ul className="ch-lines">
         {all.map((u) => (
           <li key={u.id} data-mark="unknown" data-testid="unknown">
             <Swatch mark="unknown" />
             <p>
-              {u.asks} <span className="ch-soft">To settle it: {u.settles[0].toLowerCase() + u.settles.slice(1)}</span>
+              {u.asks} <span className="ch-soft">Evidence needed: {u.settles[0].toLowerCase() + u.settles.slice(1)}</span>
             </p>
           </li>
         ))}

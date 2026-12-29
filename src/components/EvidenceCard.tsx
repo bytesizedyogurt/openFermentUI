@@ -37,11 +37,11 @@ function InlineCeiling({ evidence }: { evidence: Evidence }) {
   return (
     <div className="mt-2" data-testid="inline-ceiling">
       <CeilingGap
-        title="Reported yields next to this ceiling"
+        title="Reported yields and maximum yield"
         records={yields}
         unit={evidence.unit}
         quantity={productWords(product).quantity}
-        ceilings={[{ value: Number(evidence.value), model: `${model} ceiling`, basis: evidence.basis, provenance: evidence.provenance }]}
+        ceilings={[{ value: Number(evidence.value), model: `${model} maximum`, basis: evidence.basis, provenance: evidence.provenance }]}
         csvName={`ceiling-${evidence.id}`}
       />
     </div>

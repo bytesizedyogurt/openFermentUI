@@ -5,14 +5,14 @@ import { madeWord, type ReferenceSite } from '../sites';
 export const EXAMPLE = {
   name: 'Corn stover to ethanol',
   feedstock: 'corn stover',
-  says: 'A model plant composed from the BioSTEAM authors’ cellulosic ethanol design. It is tied to no real place.',
+  says: 'A model plant based on the BioSTEAM authors’ cellulosic ethanol design. It has no real location.',
 };
 /** What a reader should know before they open it from this site. */
 export const exampleFrom = (site: ReferenceSite) =>
-  `It takes ${EXAMPLE.feedstock}. The plant here is documented on ${site.feedstockShort.toLowerCase()}, so nothing the model works out describes this plant.`;
+  `The model uses ${EXAMPLE.feedstock}. The documented feedstock here is ${site.feedstockShort.toLowerCase()}, so the model’s results do not describe this plant.`;
 export const NO_MODEL = 'No verified facility model linked';
 /** What is in the example's place, for a product the library has no plant for. */
-export const noModelWords = (site: ReferenceSite) => `openFerment has no example model of a plant that makes ${madeWord(site.family)}. Everything here is published.`;
+export const noModelWords = (site: ReferenceSite) => `openFerment has no example model of a plant that makes ${madeWord(site.family)}. This page shows published information only.`;
 
 export const at = {
   map: '#/',

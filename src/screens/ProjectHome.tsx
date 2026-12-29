@@ -33,7 +33,7 @@ export function ProjectHome({ project }: { project: string }) {
       <PageHeader
         eyebrow="Project"
         title={held?.name ?? project}
-        subtitle={held?.description || 'Its documents, records, flowsheets, runs, studies, conversations and ledger.'}
+        subtitle={held?.description || undefined}
       />
       <StudySite project={project} />
       <nav className="flex flex-wrap gap-2" aria-label="The project's views">
@@ -47,7 +47,7 @@ export function ProjectHome({ project }: { project: string }) {
         <div className="min-w-0">
           <Postdoc />
         </div>
-        <aside className="min-w-0" aria-label="As it happens">
+        <aside className="min-w-0" aria-label="Recent activity">
           <TraceCards project={project} />
         </aside>
       </div>

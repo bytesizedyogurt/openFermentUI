@@ -107,7 +107,7 @@ export function ProcessTrain({
         title="No process train defined"
         body={
           emptyBody ??
-          'No unit operations are declared here yet. A train is a sequence of named operations, not a simulation — this one has not been named.'
+          'No unit operations have been added yet. A train lists the operations in order. It is not a simulation.'
         }
         icon={<Package size={22} aria-hidden />}
       />
@@ -119,7 +119,7 @@ export function ProcessTrain({
       <ol className="flex items-stretch gap-1 overflow-x-auto pb-2" aria-label="Process train">
         <Terminal
           title={strain ? (strain.species ?? strain.name) : 'Host not chosen'}
-          lines={strain ? (strain.species ? [{ text: strain.name }] : []) : [{ text: 'Pick a host to fix the train' }]}
+          lines={strain ? (strain.species ? [{ text: strain.name }] : []) : [{ text: 'Select a host to define the train' }]}
         />
         {ops.map((op, i) => (
           // A step can legitimately repeat inside one train, so the key pairs
@@ -135,7 +135,7 @@ export function ProcessTrain({
         <span className="font-num">
           {ops.length} unit operation{ops.length === 1 ? '' : 's'}
         </span>
-        <span>click a step for its definition</span>
+        <span>select a step for its definition</span>
       </div>
 
       <Sheet
@@ -157,10 +157,8 @@ export function ProcessTrain({
 
             {/* A shallow facet is a labelled black box, not a failure. */}
             <Callout kind="info" title="No process model yet">
-              This unit operation is defined but not simulated. openFerment knows where the step
-              sits in the train and what it is for; it does not model its yield, its buffer
-              consumption or its cycle time. Those would come from a process model this build does
-              not have, and inventing them would be worse than saying so.
+              This page gives the position and purpose of this unit operation. Yield, buffer consumption and cycle time
+              are not modeled.
             </Callout>
           </div>
         )}

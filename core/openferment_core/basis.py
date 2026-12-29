@@ -166,7 +166,7 @@ def override_of(scope: str, value: EngineInput, unit: str) -> Override:
     if not (origin.at or "").strip():
         raise InputRefused(f"{name}: a value a run sets says when it was set (quantity.origin.at)")
     if q.unit != unit:
-        raise InputRefused(f"{name} is set in {q.unit!r}, and the parameter's unit is {unit!r}")
+        raise InputRefused(f"{name} is set in {q.unit!r}, but the parameter's unit is {unit!r}")
     if q.basis is not None:
         raise InputRefused(f"{name}: a value a run sets is in its parameter's own unit, which says what it is "
                            f"reckoned on; this quantity also carries the basis {q.basis!r}")

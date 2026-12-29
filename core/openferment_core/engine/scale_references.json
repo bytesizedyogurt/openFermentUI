@@ -20,7 +20,7 @@
         {"key": "level-71", "label": "71 km level", "geopotentialMetres": 71000, "words": "Temperature falls by 2.0 K a kilometre above here."},
         {"key": "level-86", "label": "86 km level", "geopotentialMetres": 84852, "words": "The standard's lower part ends here; above it the heights are geometric."},
         {"key": "level-110", "label": "110 km level", "metres": 110000, "words": "Temperature rises by 12 K a kilometre above here."},
-        {"key": "level-120", "label": "120 km level", "metres": 120000, "words": "Temperature rises ever more slowly above here."},
+        {"key": "level-120", "label": "120 km level", "metres": 120000, "words": "Temperature rises more slowly with height above here."},
         {"key": "level-500", "label": "500 km level", "metres": 500000, "words": "A reference level of the standard."}
       ]
     },
@@ -47,7 +47,7 @@
       "sourceUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson",
       "words": "Coastlines drawn for a map at 1 to 110 million. Small islands and bays are left out.",
       "resolutionMetres": 63000,
-      "resolutionWords": "Half the outline's neighbouring points stand further apart than this, measured on the file the globe draws.",
+      "resolutionWords": "The median distance between neighbouring points in the outline file.",
       "features": []
     },
     {
@@ -55,7 +55,7 @@
       "label": "Sun and Earth",
       "view": "sun",
       "metres": 149597870700,
-      "measures": "{length} from the Sun to Earth, middle to middle.",
+      "measures": "{length} from the Sun to Earth, center to center.",
       "source": "The astronomical unit, defined by the International Astronomical Union, as NASA's Jet Propulsion Laboratory states it",
       "sourceUrl": "https://cneos.jpl.nasa.gov/glossary/au.html",
       "words": "One astronomical unit, a length fixed by definition and close to the mean distance between Earth and the Sun.",

@@ -325,7 +325,7 @@ export function refusalOf(check: DecisionCheck, fallback: Refusal | null): Refus
     why:
       fallback && fallback.rule === rule
         ? fallback.why
-        : (check.why ?? 'The service would not keep this decision.'),
+        : (check.why ?? 'The service rejected this decision.'),
     // A paper with no identifier is still reviewable here; everything else stops the action.
     browserOnly: rule === 'paper',
   };

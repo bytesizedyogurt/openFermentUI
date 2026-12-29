@@ -19,7 +19,7 @@ def test_a_posted_identified_flag_is_not_trusted():
     xmax = fermos.param(k, "Xmax")
     xmax.low = -abs(xmax.value)  # the interval reaches zero …
     xmax.identified = True       # … whatever the flag says
-    with pytest.raises(fermos.FitRefused, match="Xmax is not identified"):
+    with pytest.raises(fermos.FitRefused, match="Xmax can't be determined"):
         fermos.forecast(k)
 
 
@@ -27,7 +27,7 @@ def test_a_flag_without_the_covariance_behind_it_is_not_trusted():
     k = _fit()
     i = [p.name for p in k.params].index("Xmax")
     k.covariance[i][i] = (k.params[i].value * 10) ** 2  # the covariance says it is unpinned
-    with pytest.raises(fermos.FitRefused, match="Xmax is not identified"):
+    with pytest.raises(fermos.FitRefused, match="Xmax can't be determined"):
         fermos.forecast(k)
 
 

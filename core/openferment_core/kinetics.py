@@ -19,7 +19,7 @@ batch_v1
     μ = μmax · S/(Ks + S) · 1/(1 + S/Ki) · (1 − P/Pmax)ⁿ
     dP/dt = (α·μ + β)·X
     dS/dt = −(1/Yxs)·μ·X − (1/Yps)·dP/dt − m·X
-    states X, S, P; optional kd, Ki, m (zero when absent, said so)
+    states X, S, P; optional kd, Ki, m (zero when absent)
 
 fedbatch_v1
     adds V with dV/dt = F(t), feed concentration Sf, profile `constant` |
@@ -944,7 +944,7 @@ class BatchV1(Family):
     μ = μmax · S/(Ks + S) · 1/(1 + S/Ki) · (1 − P/Pmax)ⁿ
     dP/dt = (α·μ + β)·X
     dS/dt = −(1/Yxs)·μ·X − (1/Yps)·dP/dt − m·X
-    states X, S, P; optional kd, Ki, m (zero when absent, said so)
+    states X, S, P; optional kd, Ki, m (zero when absent)
     qO2 = μ/Yxo + mo
     OUR(t) = qO2·X
 
@@ -1002,12 +1002,12 @@ class FedBatchV1(Family):
 
     def check(self, v: dict[str, Any], t_end: float | None) -> None:
         if t_end is None:
-            raise FamilyRefused("fedbatch_v1 needs a run length: a feed keeps bringing sugar, so it need not run out")
+            raise FamilyRefused("fedbatch_v1 needs a run length because sugar is added continuously and may not run out")
         super().check(v, t_end)
         if v.get("feed_profile") not in ("constant", "exponential"):
             raise FamilyRefused(f"the feed profile is constant or exponential; {v.get('feed_profile')!r} is neither")
         if v["feed_profile"] == "exponential" and v["mu_set"] > v["mu_max"]:
-            raise FamilyRefused("μset is above μmax: no exponential feed can hold a growth rate the cells cannot reach")
+            raise FamilyRefused("μset is higher than μmax. The cells can't grow at that rate")
         end = v.get("feed_end_h")
         if end is not None and end < v["feed_start_h"]:
             raise FamilyRefused("the feed ends before it starts")
@@ -1163,8 +1163,8 @@ class LightV1(Family):
     words."""
 
     id = "light_v1"
-    title = "Light-limited (a socket)"
-    what = "Growth limited by the light the culture receives: declared and unbuilt; it refuses to run."
+    title = "Light-limited (not built)"
+    what = "Growth limited by light. This model is not built and can't run."
     states = ("X",)
     socket = True
 
@@ -1172,10 +1172,10 @@ class LightV1(Family):
         return _light_specs()
 
     def refusal(self) -> str:
-        return ("light_v1 is declared and not built: it names incident irradiance, path length, attenuation and "
-                "photoinhibition, and holds no rate law. What would build it: the mean irradiance over the path by "
-                "Beer–Lambert on the cells' attenuation, a growth-on-light curve with photoinhibition fitted to a "
-                "photobioreactor run, and a deposition that records irradiance.")
+        return ("light_v1 is not built. It has parameters for incident irradiance, path length, attenuation and "
+                "photoinhibition, but no rate law. It would need the mean irradiance along the path from the "
+                "Beer–Lambert law, a growth curve against light with photoinhibition fitted to a photobioreactor run, "
+                "and a deposition that records irradiance.")
 
 
 FAMILIES: dict[str, Family] = {f.id: f for f in (BatchV1(), FedBatchV1(), ChemostatV1(), LightV1())}
@@ -1196,9 +1196,9 @@ def _integrate(fam: Family, v: dict[str, Any], y0: np.ndarray, t_end: float | No
     until_run_out = t_end is None
     if until_run_out:
         if not y0[1] > 0:
-            raise FamilyRefused("there is no sugar at the start, so it cannot run out: name a run length")
+            raise FamilyRefused("there is no sugar at the start. Enter a run length")
         if not v["mu_max"] > 0:
-            raise FamilyRefused("μmax is zero, so the cells never grow and the sugar never runs out: name a run length")
+            raise FamilyRefused("μmax is zero, so the sugar does not run out. Enter a run length")
         horizon = 1.0 / v["mu_max"]
     else:
         horizon = float(t_end)
@@ -1226,11 +1226,11 @@ def _integrate(fam: Family, v: dict[str, Any], y0: np.ndarray, t_end: float | No
             if s_at_horizon_start - y[1] <= RTOL * max(y0[1], 0.0) + ATOL and not mode.starved:
                 raise FamilyRefused(
                     f"the sugar does not run out: it stopped falling at {max(y[1], 0.0):.4g} g L⁻¹ after "
-                    f"{t:.4g} h, so growth stopped with sugar left (product inhibition or the second nutrient); "
-                    "name a run length")
+                    f"{t:.4g} h. Growth stopped with sugar remaining. Product inhibition or a second nutrient may be "
+                    "the cause. Enter a run length")
             doublings += 1
             if doublings > HORIZON_DOUBLINGS:
-                raise FamilyRefused(f"the sugar does not run out within {t:.4g} h; name a run length")
+                raise FamilyRefused(f"the sugar does not run out within {t:.4g} h. Enter a run length")
             s_at_horizon_start = y[1]
             horizon *= 2
             continue
@@ -1305,7 +1305,7 @@ def _integrate(fam: Family, v: dict[str, Any], y0: np.ndarray, t_end: float | No
         elif fired == "runout":
             break
     if until_run_out and runout is None:
-        raise FamilyRefused("the sugar does not run out; name a run length")
+        raise FamilyRefused("the sugar does not run out. Enter a run length")
     if mode.starved or any(e["kind"] == "S=0" for e in events):
         notes.append("The sugar reached zero; from then on the culture was starved: it did not grow, and what it made "
                      "and burned without growing was cut to what a feed brought.")
@@ -1391,7 +1391,7 @@ def harvest(traj: Trajectory, when: float | None = None) -> dict[str, Any]:
         when = traj.t_final
     if when is None:
         if traj.runout_h is None:
-            raise FamilyRefused("the sugar does not run out in this simulation; name the harvest hour")
+            raise FamilyRefused("the sugar does not run out in this simulation. Enter a harvest time")
         t, how = traj.runout_h, "the hour the sugar runs out"
     else:
         if not (_finite(when) and 0.0 <= when <= traj.t_final * (1 + TIME_EPS)):

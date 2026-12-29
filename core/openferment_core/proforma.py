@@ -304,10 +304,9 @@ def _assume(inp, a) -> None:
         from .measurements import unnamed
 
         name = (a.by or "").strip()
-        why = unnamed(name) if name and all(ch.isprintable() for ch in name) else "names nobody on one line"
+        why = unnamed(name) if name and all(ch.isprintable() for ch in name) else "has no valid name for the person who recorded it"
         if why:
-            raise ScenarioRefused(f"the measurement of {inp.key} names the person who deposited its reading: its "
-                                  f"reading {why}")
+            raise ScenarioRefused(f"the measurement of {inp.key} {why}")
     else:
         why = reviewer_refusal(a.by)
         if why:
@@ -400,7 +399,7 @@ def named_values(scenario_id: str | None, overrides: list | None = None) -> list
     out: dict[str, InputAssumption] = {}
     for o in over:
         if isinstance(o.value, bool) or not isinstance(o.value, (int, float)):
-            raise ScenarioRefused(f"{o.key} takes a number, and its value was sent as {o.value!r}")
+            raise ScenarioRefused(f"{o.key} must be a number. The value sent was {o.value!r}")
         if o.key in out:
             raise ScenarioRefused(f"{o.key} is set twice: a run sets each input once")
         when = params.unstamped(o)
@@ -435,7 +434,7 @@ def overrides_of(scenario_id: str, flowsheet: str, inputs: list | None) -> list:
     given = list(inputs or [])
     unknown = sorted({i.name for i in given if i.name not in units})
     if unknown:
-        raise ScenarioRefused(f"{info.id} takes no input {', '.join(unknown)}")
+        raise ScenarioRefused(f"{info.id} has no input {', '.join(unknown)}")
     out = []
     for i in given:
         try:
@@ -483,7 +482,7 @@ def _check_keys(info, typed: list) -> None:
                               f"run of {info.id} states in its basis, and takes no value")
     unknown = sorted({a.key for a in typed} - takes)
     if unknown:
-        raise ScenarioRefused(f"{info.id} takes no input {', '.join(unknown)}")
+        raise ScenarioRefused(f"{info.id} has no input {', '.join(unknown)}")
 
 
 def basis_inputs(inputs: list, flowsheet: str, samples: int = SAMPLES, scenario_id: str | None = None,
@@ -904,8 +903,7 @@ def computed(req, pool=None):
     fitted = apply_fits(inputs, fits_beside(req.fits, typed), flowsheet)
     waiting = [i.key for i in inputs if i.binding == "waiting"]
     if waiting:
-        raise ScenarioRefused("these inputs wait for a source, a record, a named person's assumption or a reading "
-                              "deposited at the bench: " + ", ".join(waiting))
+        raise ScenarioRefused("these inputs need a value from a record, an assumption or a bench measurement: " + ", ".join(waiting))
     art = keep_run(flowsheet, basis_inputs(inputs, flowsheet, req.samples, scenario_id=req.scenarioId, fitted=fitted,
                                            parts=parts, finance=finance) + values_read(sets),
                    by=req.by, seed=req.seed, records_by_id=pool.records_by_id, scenario_id=req.scenarioId,
@@ -963,7 +961,7 @@ def run_flowsheet(flowsheet: str, assumptions: list, *, samples: int = SAMPLES, 
     given = {a.key: a for a in assumptions}
     unknown = sorted(set(given) - {i.key for i in info.inputs if i.kind != "convention"})
     if unknown:
-        raise ScenarioRefused(f"{flowsheet} takes no input {', '.join(unknown)}")
+        raise ScenarioRefused(f"{flowsheet} has no input {', '.join(unknown)}")
     inputs = []
     for fi in info.inputs:
         if fi.kind == "convention":  # stated in the basis; it takes no value
@@ -974,8 +972,7 @@ def run_flowsheet(flowsheet: str, assumptions: list, *, samples: int = SAMPLES, 
         inputs.append(inp)
     waiting = [i.key for i in inputs if i.binding == "waiting"]
     if waiting:
-        raise ScenarioRefused("these inputs wait for a source, a record, a named person's assumption or a reading "
-                              "deposited at the bench: " + ", ".join(waiting))
+        raise ScenarioRefused("these inputs need a value from a record, an assumption or a bench measurement: " + ", ".join(waiting))
     return artifacts.compute(RUN, basis_inputs(inputs, flowsheet, samples, scenario_id=scenario_id),
                              records_by_id={}, seed=seed)
 
@@ -1474,7 +1471,7 @@ def _thing_parts(flowsheet: str, configuration: str | None) -> tuple[str | None,
     cfg = (configuration or "").strip() or None
     if not info.builtFrom:
         if cfg is not None:
-            raise ScenarioRefused(f"{flowsheet} takes no configuration, and {cfg!r} was named")
+            raise ScenarioRefused(f"{flowsheet} has no configurations. Remove {cfg!r}")
         return None, None
     held = _kept_parts(flowsheet)
     if cfg is None or cfg not in held:
@@ -1858,7 +1855,7 @@ def apply_fits(inputs: list, fits: dict[str, str], flowsheet: str) -> list:
     by = {i.key: i for i in inputs}
     missing = sorted(k for k in fits if k not in by)
     if missing:
-        raise ScenarioRefused(f"{flowsheet} takes no input {', '.join(missing)}")
+        raise ScenarioRefused(f"{flowsheet} has no input {', '.join(missing)}")
     # A fit's productivity is its titre over the hour its sugar runs out, and
     # the fermenter's batch time is the bound titre over the bound
     # productivity: alongside any other titre that batch time is not the fit's,
@@ -1871,7 +1868,7 @@ def apply_fits(inputs: list, fits: dict[str, str], flowsheet: str) -> list:
         n = len(t.records) if t else 0
         paired = (f"titre is from {fits['titre']}" if fits.get("titre") else
                   f"titre binds {n} record{'s' if n != 1 else ''}" if t and t.binding == "records" else
-                  f"titre is a deposition's reading ({t.source.id if t.source else ''}), which wins over any fit"
+                  f"titre uses bench measurement {t.source.id if t.source else ''}, which takes priority over any fit"
                   if t and t.binding == "assumption" and _a_reading(t) else
                   "titre is a named person's assumption, which wins over any fit" if t and t.binding == "assumption" else
                   "titre waits for a source")
@@ -1890,7 +1887,7 @@ def apply_fits(inputs: list, fits: dict[str, str], flowsheet: str) -> list:
                 infos[aid] = fit_info(artifacts.get(aid), flowsheet)
             except artifacts.ArtifactNotFound:
                 raise ScenarioRefused(f"there is no saved artifact {aid}: fermOS saves a fit when it "
-                                      "fits a deposited run, and a forecast when you make one") from None
+                                      "fits a recorded run, and a forecast when you make one") from None
             except artifacts.ArtifactDamaged as e:
                 raise ScenarioRefused(str(e)) from None
         info = infos[aid]
@@ -2050,7 +2047,7 @@ def _yield_words(inp, tool: str | None = None) -> str:
                 f"the middle of {n} records, with both" if n == 2 else "one record, held fixed")
     if inp.binding == "assumption" and _a_reading(inp):
         by = inp.source.by if inp.source else None
-        return (f"a deposition's reading ({inp.source.id}), deposited by {by or 'nobody named'}, one value held "
+        return (f"bench measurement {inp.source.id}, recorded by {by or 'a person with no name on record'}, one value held "
                 "fixed")
     if inp.binding == "assumption":
         by = inp.source.by if inp.source else None

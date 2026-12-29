@@ -39,7 +39,7 @@ export default function Depositions() {
       <PageHeader
         eyebrow="Runbooks"
         title="Depositions"
-        subtitle="What happened at the bench, next to what a runbook predicted. A deposition starts from a locked runbook, either on one of its protocols or on its measures only. It closes when its readings are compared with the predictions."
+        subtitle="Records of bench runs. Start one from a locked runbook, with or without a protocol."
       />
       <OwnerTabs tabs={RUNBOOK_TABS} />
 
@@ -48,11 +48,11 @@ export default function Depositions() {
           <EmptyState
             icon={<ClipboardList size={22} />}
             title="No depositions in this project yet"
-            body="Depositions are recorded at the bench and saved in the project. If the service is down, one waits in this browser until it can be sent. To start one, open a locked runbook and choose a protocol, or only its measures. No runbook yet? Ask Postdoc to draft one, or make one from a run's page (Studies lists the runs)."
+            body="To start one, open a locked runbook. If you have no runbook, ask Postdoc to draft one, or create one from a run's page."
             action={
               <div className="flex flex-wrap gap-2 justify-center">
                 <LinkButton to="/postdoc/new">Draft a runbook in Postdoc</LinkButton>
-                <LinkButton to="/proforma/studies">A run&rsquo;s runbook, from Studies</LinkButton>
+                <LinkButton to="/proforma/studies">Choose a run in Studies</LinkButton>
                 <LinkButton to="/runbooks">Open the runbook board</LinkButton>
               </div>
             }
@@ -81,7 +81,7 @@ export default function Depositions() {
                     </span>
                   </div>
                   <div className="text-body text-ink-soft mt-0.5">
-                    {pr ?? d.protocolId ?? 'Readings against the runbook’s measures, with no protocol’s steps'}
+                    {pr ?? d.protocolId ?? 'Measurements recorded without a protocol'}
                     {rb && <> · testing {rb}</>}
                   </div>
                 </li>

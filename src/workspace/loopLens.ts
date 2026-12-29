@@ -49,16 +49,16 @@ export function onALoop(view: LensView, loop: UtilityLoop, units: Units): LensVi
   const sides: Key[] = (['supply', 'return'] as const).map((side) => {
     const at = view.lens === 'temperature' ? loop[side] : null;
     const name = side === 'supply' ? 'Supply' : 'Return';
-    return { look: 'line', colour: sideColour(loop, side), width: 5, text: view.lens === 'temperature' ? `${name}, ${at ? words(showValue(at, units)) : 'no temperature stated'}` : name };
+    return { look: 'line', colour: sideColour(loop, side), width: 5, text: view.lens === 'temperature' ? `${name}, ${at ? words(showValue(at, units)) : 'temperature not recorded'}` : name };
   });
-  const drawn = `${loopWords(loop)}, worked out from each unit’s recorded duty. The file has no pipes for it.`;
+  const drawn = `${loopWords(loop)}, calculated from each unit’s recorded duty. The file has no pipes for this loop.`;
   const title = { process: loop.label, temperature: 'Temperature', flow: `${loop.kind === 'cooling' ? 'Water' : 'Steam'} flow`, duty: 'Heat duty', cost: view.title, evidence: view.title }[view.lens];
   const more = {
     process: '',
     temperature: '',
-    flow: flows.length ? ' A line’s thickness grows with the square root of flow.' : ' Dashed: the file has no data to work a flow out from.',
+    flow: flows.length ? ' Line thickness increases with the square root of flow.' : ' Dashed: the file has no data to calculate a flow.',
     duty: ' Bar: a unit’s share of the load.',
-    cost: ' Capital alone, bare installed. k: thousand, M: million.',
+    cost: ' Capital cost only, bare installed. k: thousand, M: million.',
     evidence: ' Each mark counts inputs.',
   }[view.lens];
   return {

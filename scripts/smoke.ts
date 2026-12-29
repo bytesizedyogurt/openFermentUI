@@ -60,7 +60,7 @@ const ALSO = [
 const NO_KEY: Record<string, string> = { '/postdoc': 'postdoc-no-key' };
 /** Where a screen says its rows are kept, on the empty project the smoke opens: Postdoc's list of conversations. */
 const KEPT_WHERE: Record<string, { testid: string; words: RegExp }> = {
-  '/postdoc': { testid: 'live-conversations-none', words: /\bThe service keeps each conversation with the project\b/ },
+  '/postdoc': { testid: 'live-conversations-none', words: /\bConversations are saved with the project\b/ },
 };
 const SCREENS: { label: string; to: string; testid?: string }[] = [...RAIL.map((e) => ({ label: e.label, to: e.to, ...(e.to === PROJECTS ? { testid: 'home-start' } : {}) })), ...ALSO];
 /** The map's addresses, each with what it draws. `<project>` is the smoke's own. */
@@ -244,7 +244,7 @@ async function main(): Promise<number> {
           if (await page.locator('[data-testid="project-needed"]').count()) problems.push('no project is open');
           const open = (await page.locator('[data-testid="project-switch"]').innerText().catch(() => '')).trim();
           if (open !== PROJECT.name) problems.push(`the top bar names the project ${JSON.stringify(open)}, not ${PROJECT.name}`);
-          if (/Route not found/i.test(text)) problems.push('the path opened the not-found page');
+          if (/Page not found/i.test(text)) problems.push('the path opened the not-found page');
           if (entry.testid && !(await page.locator(`[data-testid="${entry.testid}"]`).count())) problems.push(`the path drew no ${entry.testid} screen`);
           const noKey = NO_KEY[entry.to];
           if (noKey && !(await page.locator(`[data-testid="${noKey}"]`).count())) problems.push('the screen does not say it runs with no model key');

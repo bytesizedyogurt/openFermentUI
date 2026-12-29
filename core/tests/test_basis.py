@@ -146,7 +146,7 @@ def test_an_override_sent_as_its_input_comes_back_the_same_override_field_for_fi
 
 def test_a_quantity_in_another_unit_or_with_a_basis_of_its_own_is_refused_in_words():
     sent = _sent(EVERY_FIELD["person-assumption"])
-    with pytest.raises(InputRefused, match="a_parameter is set in 'placeholder-unit', and the parameter's unit is "
+    with pytest.raises(InputRefused, match="a_parameter is set in 'placeholder-unit', but the parameter's unit is "
                                            "'another-unit'"):
         override_of(SCOPE, sent, "another-unit")
     reckoned = sent.model_copy(update={"quantity": sent.quantity.model_copy(update={"basis": "a placeholder basis"})})

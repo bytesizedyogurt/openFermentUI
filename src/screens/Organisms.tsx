@@ -111,8 +111,8 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
             )}
             title={
               complete
-                ? 'Papers, verified records, protocols and scenarios all present for this strain'
-                : 'At least one asset class is empty, or nothing has been verified yet'
+                ? 'This strain has papers, verified records, protocols and scenarios'
+                : 'At least one of these is missing for this strain: papers, verified records, protocols, scenarios'
             }
           >
             {complete ? 'full coverage' : 'partial coverage'}
@@ -137,21 +137,21 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
         className="mt-auto pt-1"
         title={
           c.prov === 'gold'
-            ? 'This strain has records in the gold set'
+            ? 'This strain has records in the reference set'
             : c.prov === 'verified'
               ? 'This strain has reviewer-verified records'
-              : 'Nothing for this strain has been reviewed yet'
+              : 'No records for this strain have been reviewed'
         }
       >
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1.5">
-          Corpus coverage
+          Project coverage
         </div>
         <div className="grid grid-cols-4 gap-3">
           <CoverageCount
             label={COUNT_LABEL.papers}
             n={c.papers}
             max={maxes.papers}
-            title="Papers holding a record for this strain"
+            title="Papers with a record for this strain"
           />
           <CoverageCount
             label={COUNT_LABEL.verified}
@@ -169,7 +169,7 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
             label={COUNT_LABEL.scenarios}
             n={c.scenarios}
             max={maxes.scenarios}
-            title="Scenarios whose name, description or product names this strain"
+            title="Scenarios that mention this strain in their name, description or product"
           />
         </div>
 
@@ -188,22 +188,22 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
             <span className="font-num text-ink">{c.unverified}</span> unverified
           </span>
           <span className="font-num">
-            {c.classes}/4 asset classes
+            {c.classes} of 4 categories
           </span>
         </div>
 
         <div className="mt-1.5 text-caption">
           {c.records === 0 ? (
             <span className="text-signal-warn">
-              Nothing in the corpus is attributed to this strain.
+              No records in this project name this strain.
             </span>
           ) : c.verified === 0 ? (
             <span className="text-signal-warn">
-              No verified records yet — every number for this strain is an unreviewed extraction.
+              No verified records. All values for this strain are unreviewed.
             </span>
           ) : c.classes < 4 ? (
             <span className="text-ink-soft">
-              Thin in places:{' '}
+              Missing:{' '}
               {[
                 c.papers === 0 && 'no papers',
                 c.protocols === 0 && 'no protocols',
@@ -211,11 +211,11 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
               ]
                 .filter(Boolean)
                 .join(', ')}
-              . Treat what is here as a starting point, not a process answer.
+              .
             </span>
           ) : (
             <span className="text-ink-soft">
-              Covered across papers, verified records, protocols and scenarios.
+              Has papers, verified records, protocols and scenarios.
             </span>
           )}
         </div>
@@ -227,7 +227,7 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
         </LinkButton>
         <span className="font-num text-caption text-ink-soft">{s.id}</span>
         {s.program && (
-          <span className="text-caption text-ink-soft ml-auto" title="The chemical set its trains use, as pureOS names it">
+          <span className="text-caption text-ink-soft ml-auto" title="The pureOS chemical set used for this strain’s trains">
             chemical set <span className="font-num">{s.program}</span>
           </span>
         )}
@@ -318,7 +318,7 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
   );
 
   const subtitle =
-    'One page per organism, holding every parameter this project\'s records give for it. The coverage counts below describe this project\'s records, not the published literature.';
+    'Strains in this project and the records available for each.';
 
   if (strains.length === 0) {
     return (
@@ -326,22 +326,22 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
         {!embedded && <PageHeader eyebrow="geneOS · Hosts" title="Organisms" subtitle={subtitle} />}
         {problem && (
           <div className="mb-4">
-            <Callout kind="warn" title="The project's strains could not be read">
+            <Callout kind="warn" title="Strains could not be loaded">
               <span data-testid="hosts-problem">{problem}</span>
             </Callout>
           </div>
         )}
         {!read && !problem ? (
           <p className="text-body text-ink-soft" data-testid="hosts-reading">
-            Reading the project&rsquo;s strain catalogue…
+            Loading strains…
           </p>
         ) : (
           <Card>
             <EmptyState
               icon={<FlaskConical size={22} />}
-              title="No strain is on file yet"
-              body="This project's strain catalogue is empty. Each strain you add gets a card here, with counts of its papers, records, protocols and scenarios."
-              action={<LinkButton to="/catalogues">Keep a strain on the Catalogues screen</LinkButton>}
+              title="No strains yet"
+              body="Add a strain in Catalogues to see its papers, records, protocols and scenarios."
+              action={<LinkButton to="/catalogues">Add a strain in Catalogues</LinkButton>}
             />
           </Card>
         )}
@@ -377,7 +377,7 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
                 aria-pressed={sort === key}
                 title={
                   key === 'coverage'
-                    ? 'Best-covered strains first — asset classes, then verified records'
+                    ? 'Sort by categories covered, then by verified records'
                     : 'Alphabetical by species, then by name'
                 }
                 className={cx(
@@ -395,11 +395,11 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mb-4 text-caption text-ink-soft">
         <span className="inline-flex items-center gap-1.5">
           <FlaskConical size={13} />
-          <span className="font-num text-ink">{strains.length}</span> strains
+          <span className="font-num text-ink">{strains.length}</span> strain{strains.length === 1 ? '' : 's'}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <BookOpen size={13} />
-          <span className="font-num text-ink">{papers.length}</span> papers in the corpus
+          <span className="font-num text-ink">{papers.length}</span> papers in the project
         </span>
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck size={13} />
@@ -414,20 +414,17 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
         <span className="inline-flex items-center gap-1">
           What counts as coverage?
           <Explain label="How coverage is counted">
-            Four counts, each derived live from the session store: papers holding a record for the
-            strain; extraction records for it that a reviewer has verified; protocols listing it;
-            and scenarios that name it in their name, description or product.
-            A record counts for the strain its organism tag names, which the service resolves from the
-            paper&rsquo;s wording by the names the strain&rsquo;s entry keeps. Bars are drawn relative to the best-covered
-            strain in this corpus, so they compare strains to each other and to nothing else.
+            Coverage counts papers with a record for the strain, verified records, protocols that list the strain, and
+            scenarios that name it. The service matches papers to strains using the names in the strain&rsquo;s
+            catalogue entry. Bars are relative to the strain with the highest count in this project.
           </Explain>
         </span>
       </div>
 
       {problem && (
         <div className="mb-4">
-          <Callout kind="warn" title="The project's strains could not be read again">
-            {problem} The cards below are the strains as last read.
+          <Callout kind="warn" title="Strains could not be updated">
+            {problem} The cards show the last loaded data.
           </Callout>
         </div>
       )}
@@ -446,15 +443,13 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
         <div className="flex items-start gap-2">
           <ClipboardList size={13} className="mt-[2px] shrink-0" />
           <span>
-            Protocol counts come from each protocol&rsquo;s declared organism list, not from
-            inference over its steps.
+            Protocol counts use the organisms listed in each protocol.
           </span>
         </div>
         <div className="flex items-start gap-2">
           <LineChart size={13} className="mt-[2px] shrink-0" />
           <span>
-            A scenario counts for a strain when its name, description or product names the strain by
-            one of the names its entry keeps.
+            A scenario counts when its name, description or product contains one of the strain&rsquo;s names.
           </span>
         </div>
       </div>

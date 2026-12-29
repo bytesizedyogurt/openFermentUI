@@ -28,6 +28,7 @@ import { cell } from '@/screens/ProformaBiosteam';
 import {
   ProformaDown,
   newestRunId,
+  noPrice,
   proformaArtifact,
   proformaNewestRun,
   proformaShelf,
@@ -50,9 +51,9 @@ function KeptComparisons() {
   if (!kept || kept.length === 0) return null;
   return (
     <Card className="p-4 mb-5" data-testid="kept-comparisons">
-      <h2 className="font-serif text-section-title font-semibold mb-1">The project&rsquo;s comparisons</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Saved comparisons</h2>
       <p className="text-caption text-ink-soft mb-2">
-        Runs set side by side and kept with the project, from Studies or Postdoc; each opens its page.
+        Run comparisons saved from Studies or Postdoc.
       </p>
       <ul className="space-y-1 text-body">
         {kept.map((c) => (
@@ -61,7 +62,7 @@ function KeptComparisons() {
               {c.title || c.id}
             </a>
             <span className="text-caption text-ink-soft">
-              <span className="font-num">{c.runIds.length}</span> runs · {c.by || 'nobody named'} · <span className="font-num">{stamp(c.at)}</span>
+              <span className="font-num">{c.runIds.length}</span> runs · {c.by || 'name not recorded'} · <span className="font-num">{stamp(c.at)}</span>
             </span>
           </li>
         ))}
@@ -77,12 +78,12 @@ export default function Compare() {
   if (pinned.length === 0) {
     return (
       <div>
-        <PageHeader eyebrow="BioRepo" title="Compare" subtitle="The project's saved comparisons, and the scenarios pinned to line up side by side." />
+        <PageHeader eyebrow="BioRepo" title="Compare" subtitle="Saved run comparisons and pinned scenarios." />
         <OwnerTabs tabs={BIOREPO_TABS} />
         <KeptComparisons />
         <EmptyState
           title="No scenario pinned yet"
-          body="Open a Proforma scenario and use Pin to add it here: BioSTEAM scenarios are set side by side from their newest runs, two or more at once."
+          body="Open a Proforma scenario and select Pin. Pin two or more BioSTEAM scenarios to compare their newest runs."
           icon={<GitCompare size={28} />}
           action={<Button onClick={() => navigate('/proforma')}>Browse scenarios</Button>}
         />
@@ -95,7 +96,7 @@ export default function Compare() {
       <PageHeader
         eyebrow="BioRepo"
         title="Compare"
-        subtitle={`${pinned.length} pinned scenario${pinned.length === 1 ? '' : 's'}. BioSTEAM scenarios are read from their newest runs, side by side; nothing is recomputed here.`}
+        subtitle={`${pinned.length} pinned scenario${pinned.length === 1 ? '' : 's'}. The table shows results from each scenario’s newest run.`}
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
       <KeptComparisons />
@@ -128,7 +129,7 @@ function inputWords(i: RunInput): string {
     case 'record':
       return `${i.count} record${i.count === 1 ? '' : 's'}, ${range(i.low, i.high)}${i.note ? `; ${i.note}` : ''}`;
     case 'assumption':
-      return `assumption by ${i.by ?? 'nobody named'}: ${i.value == null ? '' : fmt(i.value, 4)}${u}${i.low != null && i.high != null ? `, range ${range(i.low, i.high)}` : ''}`;
+      return `assumption by ${i.by ?? 'name not recorded'}:  ${i.value == null ? '' : fmt(i.value, 4)}${u}${i.low != null && i.high != null ? `, range ${range(i.low, i.high)}` : ''}`;
     case 'artifact':
       // A fermOS fit's value with its range, and what the basis says about it:
       // the run took this input from a saved artifact.
@@ -192,7 +193,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
   });
 
   const flowsheets = [...new Set(columns.map((c) => c.flowsheetId))];
-  const basisOf = (c: Column) => c.flowsheet?.priceBasis ?? 'on the basis its flowsheet states';
+  const basisOf = (c: Column) => c.flowsheet?.priceBasis ?? 'price basis not available';
   // Each column's inputs have its own flowsheet's names: two flowsheets share
   // keys (titre, yield, productivity), so with more than one flowsheet a row is
   // the key, and each cell names its input.
@@ -220,7 +221,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
     const headers = ['Row', ...columns.map((c) => c.scenario.name)];
     const rows: (string | number)[][] = [
       ['Flowsheet', ...columns.map((c) => c.flowsheetId)],
-      ['Newest run', ...columns.map((c) => c.runId ?? 'not run yet')],
+      ['Newest run', ...columns.map((c) => c.runId ?? 'no run found')],
       ['Provenance', ...columns.map((c) => c.view?.provenance ?? '')],
       ['Minimum selling price', ...columns.map((c) => priceCell(c)?.value ?? '')],
       ['Price basis', ...columns.map((c) => (c.view ? basisOf(c) : ''))],
@@ -245,21 +246,21 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
       </div>
       {columns.length === 1 && (
         <p className="text-body text-ink-soft mb-3" data-testid="compare-one">
-          One BioSTEAM scenario is pinned. Pin another on its page, or on Proforma&rsquo;s index, and they stand side by side here.
+          One BioSTEAM scenario is pinned. Pin another on its page or on the Proforma page to compare them.
         </p>
       )}
       {flowsheets.length > 1 && (
         <div className="mb-3" data-testid="compare-bases-differ">
-          <Callout kind="warn" title="Their bases differ">
+          <Callout kind="warn" title="The flowsheets differ">
             These scenarios run different flowsheets:{' '}
             {flowsheets
               .map((id) => {
                 const f = shelf.find((x) => x.id === id);
-                return `${f?.title ?? id} prices ${f?.priceBasis ?? 'on its own basis'}`;
+                return `${f?.title ?? id} (${f?.priceBasis ?? 'price basis not available'})`;
               })
               .join('; ')}
-            . A price, a cost line or an input of one is not the same quantity as the same row of another; read the columns side by side, not
-            as a difference.
+            . Prices, costs and inputs with the same name may be defined differently in each flowsheet. Do not subtract
+            one column from another.
           </Callout>
         </div>
       )}
@@ -288,18 +289,18 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
               {columns.map((c) => (
                 <td key={c.scenario.id} className={cx(td, 'text-caption')}>
                   {!c.runId && !c.asked ? (
-                    <span className="text-ink-soft">Asking the service for its newest run…</span>
+                    <span className="text-ink-soft">Loading the newest run…</span>
                   ) : !c.runId ? (
                     <span data-testid="compare-not-run">
-                      Not run yet.{' '}
+                      No run found.{' '}
                       <a className="text-accent hover:underline" href={href(`/proforma/scenario/${c.scenario.id}`)}>
-                        Open it to run it
+                        Open the scenario to run it
                       </a>
                       .
                     </span>
                   ) : c.problem ? (
                     <span className="text-signal-warn">
-                      Its newest run, {c.runId}, could not be read: {c.problem}
+                      The newest run, {c.runId}, could not be loaded: {c.problem}
                     </span>
                   ) : c.view ? (
                     <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -308,10 +309,10 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
                       </a>
                       <span className="font-num">{when(c.view.createdAt)}</span>
                       <ProvenanceBadge p={c.view.provenance} compact />
-                      {c.view.scenarioId && c.view.scenarioId !== c.scenario.id && <span>its basis names scenario {c.view.scenarioId}</span>}
+                      {c.view.scenarioId && c.view.scenarioId !== c.scenario.id && <span>made for scenario {c.view.scenarioId}</span>}
                     </span>
                   ) : (
-                    <span className="text-ink-soft">Reading {c.runId}…</span>
+                    <span className="text-ink-soft">Loading {c.runId}…</span>
                   )}
                 </td>
               ))}
@@ -331,15 +332,15 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
                           {p.basis}; {p.reads}
                           {p.low != null && p.high != null && (
                             <>
-                              , <span className="font-num">{fmt(p.low, 4)}</span> to <span className="font-num">{fmt(p.high, 4)}</span> between the 5th
-                              and 95th percentiles
+                              , <span className="font-num">{fmt(p.low, 4)}</span> to{' '}
+                              <span className="font-num">{fmt(p.high, 4)}</span> (5th to 95th percentile)
                             </>
                           )}
                           . Provenance {c.view.provenance}.
                         </div>
                       </Tick>
                     ) : (
-                      <span className="text-ink-soft">{c.view ? 'No sample in this run solved, so it has no price.' : '—'}</span>
+                      <span className="text-ink-soft">{c.view ? noPrice(c.view) : '—'}</span>
                     )}
                   </td>
                 );
@@ -347,7 +348,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
             </tr>
             <tr className="border-b border-line bg-surface-1/60">
               <td className={cx(td, 'text-caption uppercase tracking-wide text-ink-soft')} colSpan={columns.length + 1}>
-                Cost breakdown, from each run&rsquo;s TEA, per unit of its price&rsquo;s basis
+                Cost breakdown from each run&rsquo;s TEA, per unit of product
               </td>
             </tr>
             {lineKeys.map((l) => (
@@ -365,7 +366,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
                           </span>
                         </>
                       ) : (
-                        <span className="text-ink-soft">{c.view ? 'not a line of this run' : '—'}</span>
+                        <span className="text-ink-soft">{c.view ? 'not in this run' : '—'}</span>
                       )}
                     </td>
                   );
@@ -383,7 +384,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
             </tr>
             <tr className="border-b border-line bg-surface-1/60">
               <td className={cx(td, 'text-caption uppercase tracking-wide text-ink-soft')} colSpan={columns.length + 1}>
-                Inputs, as each run&rsquo;s basis names them
+                Inputs and their sources
               </td>
             </tr>
             {inputKeys.map((k) => (
@@ -402,7 +403,7 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
                             href={href(artifactPath(i.by))}
                             data-testid="compare-input-artifact"
                           >
-                            open the artifact
+                            open artifact
                           </a>
                         </>
                       )}
@@ -415,9 +416,9 @@ function BiosteamCompare({ scenarios }: { scenarios: Scenario[] }) {
         </table>
       </Card>
       <p className="text-caption text-ink-soft mt-2">
-        Every number above is read from a run artifact: the price is the median of the samples that ran (else the base case), each cost line
-        is the TEA&rsquo;s, and the base-case price is the run&rsquo;s own, never a sum made here. A record-bound input&rsquo;s range is the
-        lowest and highest record value the run&rsquo;s basis lists.
+        The price is the median of the samples that solved. If a run has no median, the price is its base case. Cost lines and
+        base-case prices come from each run&rsquo;s TEA. For an input taken from records, the range shows the lowest and
+        highest record used.
       </p>
     </section>
   );

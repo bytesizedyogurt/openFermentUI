@@ -31,12 +31,12 @@ export function TimeSeriesPanel({ deposition, runbook }: { deposition: Depositio
     <div className="space-y-4" data-testid="time-series">
       {series.length > 0 && (
         <TrajectoryBand
-          title="What did this run measure, over time?"
+          title="Measurements over time"
           series={series.map((x) => ({ role: x.role ?? x.measureId, label: x.label, unit: x.unit, readings: x.points.map((p) => ({ t: p.t, value: p.value })) }))}
           csvName={`series-${deposition.id}`}
         />
       )}
-      {measures.length === 0 && <p className="text-body text-ink-soft">{open ? 'No reading yet. Type them at the bench, or attach them below.' : 'No reading was kept.'}</p>}
+      {measures.length === 0 && <p className="text-body text-ink-soft">{open ? 'No measurements yet. Enter them at the bench or import a CSV below.' : 'No measurements were recorded.'}</p>}
       {measures.map((m) => {
         const s = series.find((x) => x.measureId === m.id);
         return (
@@ -62,7 +62,7 @@ export function TimeSeriesPanel({ deposition, runbook }: { deposition: Depositio
               </label>
             </div>
             <p className="text-caption text-ink-soft">
-              {s ? `A series of ${s.points.length} readings in time order.` : 'Not a series yet: it needs two readings with a time.'}
+              {s ? `A series of ${s.points.length} readings in time order.` : 'Not a series yet. Add a time to at least two measurements.'}
             </p>
             <ul className="mt-1 space-y-1">
               {deposition.entries
@@ -71,12 +71,12 @@ export function TimeSeriesPanel({ deposition, runbook }: { deposition: Depositio
                   <li key={e.id} className="flex flex-wrap items-center gap-2 text-body">
                     {open ? (
                       <label className="text-caption text-ink-soft">
-                        <span className="sr-only">Hours into the run for {e.raw}</span>
+                        <span className="sr-only">Time (h) for {e.raw}</span>
                         <input
                           className="input w-20 py-0.5 font-num"
                           type="number"
                           step="any"
-                          aria-label={`Hours into the run for ${e.id}`}
+                          aria-label={`Time in hours for ${e.id}`}
                           defaultValue={times[e.id] ?? ''}
                           onBlur={(ev) => setSampleTime(deposition.id, e.id, ev.target.value === '' ? null : Number(ev.target.value))}
                         />{' '}
@@ -101,8 +101,8 @@ export function TimeSeriesPanel({ deposition, runbook }: { deposition: Depositio
       {open && (
         <div>
           <label className="block text-caption text-ink-soft mb-1" htmlFor={`csv-${deposition.id}`}>
-            Attach readings (CSV): <span className="font-num">time_h, measure, value, unit</span>, one reading a line. A line the
-            schema cannot place is kept word for word as an observation.
+            Import measurements (CSV): <span className="font-num">time_h, measure, value, unit</span>, one measurement per
+            line. Lines that match no planned measure are saved as observations.
           </label>
           <textarea id={`csv-${deposition.id}`} className="input w-full font-num" rows={4} value={csv} onChange={(e) => setCsv(e.target.value)} />
           <div className="mt-1 flex items-center gap-2">
@@ -110,11 +110,11 @@ export function TimeSeriesPanel({ deposition, runbook }: { deposition: Depositio
               disabled={!csv.trim()}
               onClick={() => {
                 const r = attachReadings(deposition.id, csv);
-                setSaid(`${r.attached} reading${r.attached === 1 ? '' : 's'} attached, unconfirmed; ${r.kept} line${r.kept === 1 ? '' : 's'} saved as observation${r.kept === 1 ? '' : 's'}.`);
+                setSaid(`${r.attached} reading${r.attached === 1 ? '' : 's'} imported and not yet confirmed. ${r.kept} line${r.kept === 1 ? '' : 's'} saved as observation${r.kept === 1 ? '' : 's'}.`);
                 setCsv('');
               }}
             >
-              Attach readings
+              Import measurements
             </Button>
             {said && (
               <span className="text-caption text-ink-soft" data-testid="attach-result">

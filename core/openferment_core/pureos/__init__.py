@@ -149,21 +149,21 @@ def product_of(t: ProformaTables, *, no_tea: str | None = None) -> tuple[str | N
     why a run has no TEA when the reason is not that its flowsheet prices nothing (a
     base case that could not run, a run saved before the tables)."""
     if t.tea is None:
-        return None, None, no_tea or "this run has no TEA, so it names no product and no recovery is read"
+        return None, None, no_tea or "this run has no cost model (TEA), so its product is unknown and no recovery is calculated"
     stream = next((s for s in t.streams if s.id == t.tea.product), None)
     if stream is None:
-        return t.tea.product, None, f"the run prices {t.tea.product}, and its stream table holds no such stream"
+        return t.tea.product, None, f"the run's price is for {t.tea.product}, but its stream table has no such stream"
     flows = {k: v for k, v in stream.massFlows.items() if v > EPS}
     if not flows:
-        return stream.id, None, f"the run prices {stream.id}, which carries nothing in its base case"
+        return stream.id, None, f"the run's price is for {stream.id}, which has no flow in the base case"
     basis = t.tea.basisFlow
     if basis is not None:
         match = [k for k, v in flows.items() if abs(v - basis) <= 1e-6 * max(abs(basis), 1.0)]
         if len(match) == 1:
-            return stream.id, match[0], (f"{match[0]} in {stream.id}: the component the run's price is per "
-                                         f"({t.tea.basis or 'its basis flow'})")
+            return stream.id, match[0], (f"{match[0]} in {stream.id}, the basis of the run's price "
+                                         f"({t.tea.basis or 'basis flow'})")
     biggest = max(flows, key=lambda k: flows[k])
-    return stream.id, biggest, f"{biggest}, the largest component of {stream.id}, the stream the run prices"
+    return stream.id, biggest, f"{biggest}, the largest component of the priced stream, {stream.id}"
 
 
 # ── the train ────────────────────────────────────────────────────────────
@@ -210,11 +210,11 @@ def _train_product(art: Artifact, t: ProformaTables) -> tuple[str | None, str | 
     o = art.output if isinstance(art.output, dict) else {}
     stream, product, pid = o.get("productStream"), o.get("product"), o.get("productId")
     if not stream or not product:
-        return stream, product, "this train run names no product stream, so no recovery is read"
+        return stream, product, "this train run has no product stream, so no recovery is calculated"
     if not any(s.id == stream for s in t.streams):
-        return stream, product, f"the train run names {stream} as its product stream, and its table holds no such stream"
-    return stream, product, (f"{product} in {stream}: the library's chemical for the train's product, {pid}, traced to "
-                             "the last unit's onward outlet")
+        return stream, product, f"the train run's product stream is {stream}, but its stream table has no such stream"
+    return stream, product, (f"{product} in {stream}, the outlet of the last unit. {product} is the library name for the "
+                             f"train's product, {pid}")
 
 
 def library_scenarios(kept: Iterable[Artifact]) -> dict[str, tuple[str | None, str | None]]:
@@ -244,8 +244,8 @@ def train_of(art: Artifact, *, scenarios: Iterable[dict[str, Any]] | None = None
     from .. import proforma
 
     if art.tool not in TABLE_RUNS:
-        raise TrainNotFound(f"artifact {art.id} is a {art.tool} artifact; a train is read from a Proforma run, a "
-                            "library plant's run or a train run")
+        raise TrainNotFound(f"artifact {art.id} is a {art.tool} artifact. Select a Proforma run, a library "
+                            "plant run or a train run")
     t = proforma.tables_of(art)
     train_id = train_name = None
     if art.tool == TRAIN_RUN:
@@ -267,11 +267,11 @@ def train_of(art: Artifact, *, scenarios: Iterable[dict[str, Any]] | None = None
         scenarios = list(held_scenarios() if scenarios is None else scenarios)
         sid, sname = scenario_of(art, scenarios)
         infeasible = _base_infeasible(art)
-        no_tea = (f"the base case could not run ({infeasible}), so the run kept no tables, names no product and reads "
-                  "no recovery" if infeasible else
+        no_tea = (f"the base case could not run ({infeasible}), so there are no tables, product or recovery "
+                  "for this run" if infeasible else
                   None if _kept_tables(art) else
-                  "this run was kept before runs carried their tables, so it names no product here "
-                  "and reads no recovery")
+                  "this run was saved before stream tables were recorded, so its product and recovery are "
+                  "not available")
         stream_id, product, how = product_of(t, no_tea=no_tea)
         program = program_of(art, sid, scenarios)
     by_id = {s.id: s for s in t.streams}
@@ -306,19 +306,18 @@ def train_of(art: Artifact, *, scenarios: Iterable[dict[str, Any]] | None = None
             notes = []
             apart = [(p_ins, p_outs) for p_ins, p_outs in passes(u) if (p_ins, p_outs) not in on_path]
             if apart:
-                notes.append("only the pass " + "; ".join(f"{', '.join(a)} → {', '.join(b)}" for a, b in on_path) +
-                             " is on the product's path; the pass " +
-                             "; ".join(f"{', '.join(a)} → {', '.join(b)}" for a, b in apart) +
-                             f" is kept apart by {u.unitClass} and is not counted here")
+                notes.append(f"{product or 'the product'} passes through " + "; ".join(f"{', '.join(a)} → {', '.join(b)}" for a, b in on_path) +
+                             f"; {u.unitClass} keeps " + " and ".join(f"{', '.join(a)} → {', '.join(b)}" for a, b in apart) +
+                             " separate, so it is not counted")
             if p_in <= EPS:
-                notes.append(f"no {product} enters {u.id}: the product is formed here" if p_out > EPS
+                notes.append(f"no {product} enters {u.id}, so the {product} leaving it is formed here" if p_out > EPS
                              else f"no {product} enters or leaves {u.id}")
             else:
                 row["recovery"] = on / p_in
                 if on > p_in * (1 + 1e-9):
-                    notes.append(f"more {product} leaves {u.id} on its way than enters it: the unit forms product")
+                    notes.append(f"more {product} leaves {u.id} than enters it, so some is formed here")
                 if kept:
-                    notes.append(f"some of the {product} entering {u.id} leaves it by no outlet, and is counted lost here")
+                    notes.append(f"some {product} entering {u.id} does not leave through any outlet and is counted as lost")
             if notes:
                 row["note"] = "; ".join(notes)
         units.append(TrainUnit(**row))
@@ -336,13 +335,13 @@ def train_of(art: Artifact, *, scenarios: Iterable[dict[str, Any]] | None = None
                 units[n] = u.model_copy(update={"cumulative": 1.0 - gone / delivered})
     note = None
     if infeasible:
-        note = (f"the base case could not run ({infeasible}), so the run kept no tables and no train is read; change "
-                "the inputs it cannot hold in Proforma and run it again")
+        note = (f"the base case could not run ({infeasible}), so no train is available. Change the "
+                "inputs in Proforma and run it again")
     elif not t.units:
-        note = ("this run was kept before runs carried their tables; run the scenario again in "
-                "Proforma and its train reads here" if not _kept_tables(art) else "this run kept no unit table")
+        note = ("this run was saved before stream tables were recorded. Run the scenario again in "
+                "Proforma to see its train" if not _kept_tables(art) else "this run has no unit table")
     elif product and not any(u.onPath for u in units):
-        note = f"no unit's outlet leads to {stream_id}, so no recovery is read"
+        note = f"no unit outlet leads to {stream_id}, so no recovery is calculated"
     return Train(
         scenarioId=sid, scenarioName=sname, artifactId=art.id, flowsheet=t.flowsheet, createdAt=art.createdAt,
         provenance=provenance or art.provenance,  # type: ignore[arg-type]
@@ -444,10 +443,10 @@ def train(key: str, *, arts: Iterable[Artifact] | None = None, scenarios: Iterab
                 return train_of(a, scenarios=scenarios, provenance=mark(a), runs=1, named=named)
     other = next((a for a in kept if a.id == key), None)
     if other is not None:
-        raise TrainNotFound(f"artifact {key} is a {other.tool} artifact; a train is read from a Proforma run, a library "
-                            "plant's run or a train run")
-    raise TrainNotFound(f"no run of {key} is on file here: run the scenario from Studies or Proforma, and pureOS reads "
-                        "its train from that run; a train built in pureOS is read by its id once it has run")
+        raise TrainNotFound(f"artifact {key} is a {other.tool} artifact. Select a Proforma run, a library "
+                            "plant run or a train run")
+    raise TrainNotFound(f"no run of {key} was found. Run the scenario in Studies or Proforma first, or run the train "
+                        "in pureOS")
 
 
 # The train as data, re-exported (pureos.train_spec imports this package's

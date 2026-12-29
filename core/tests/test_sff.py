@@ -108,7 +108,7 @@ def test_a_title_is_the_files_own_else_its_feedstocks_and_products_else_the_fall
 
 @pytest.mark.parametrize("data, said", [
     (b"\xff\xfe\x00", "not UTF-8"),
-    (b"{not json", "not JSON"),
+    (b"{not json", "not valid JSON"),
     (b"[1, 2]", "not an SFF flowsheet"),
     (json.dumps({"units": []}).encode(), "not an SFF flowsheet"),
 ])

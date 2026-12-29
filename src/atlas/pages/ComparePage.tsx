@@ -7,7 +7,7 @@ import { Quantity, Sourced } from './Evidence';
 import { NO_MODEL, at, go } from './words';
 import { to } from '../site/ladder';
 
-const NOTHING = 'Not stated in the documents read';
+const NOTHING = 'Not stated in the documents reviewed';
 
 export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: ReferenceSite; onChange: (kept: ReferenceSite) => void }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
       <p className="px-2.5 py-1.5">
         {e.first && e.last ? (e.first === e.last ? dateWord(e.first) : `${dateWord(e.first)} to ${dateWord(e.last)}`) : 'No date stated'}
         <span className="block text-[12px] text-ink-soft">
-          {e.read} documents read in all{e.undated > 0 && `, ${e.undated} with no date`}
+          {e.read} documents reviewed{e.undated > 0 && `, ${e.undated} with no date`}
           {e.closed > 0 && `; ${e.closed} could not be opened`}
         </span>
       </p>
@@ -111,7 +111,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
   return (
     <div ref={page} tabIndex={-1} className="flex-1 min-h-0 overflow-y-auto bg-surface-0 outline-none" data-testid="compare-page">
       <div className="at-compare">
-        <nav className="flex flex-wrap items-center gap-2 pt-4" aria-label="From this comparison">
+        <nav className="flex flex-wrap items-center gap-2 pt-4" aria-label="Comparison actions">
           <a className="btn at-act" href={at.site(a.id)} data-testid="compare-back">
             <ArrowLeft size={15} aria-hidden /> Back to {a.name}
           </a>
@@ -124,7 +124,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
           </button>
         </nav>
         <h1 className="sr-only">
-          {a.name} beside {b.name}
+          {a.name} and {b.name}
         </h1>
         <div role="table" aria-label={`${a.name} and ${b.name}`} className="mt-3">
           <div className="at-pair at-pair-head" role="row">
@@ -151,7 +151,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
           {row('Feedstock', both((s) => line(s, s.feedstock, s.rests.feedstock)))}
           {row('Route', both((s) => line(s, s.route, s.rests.route)))}
           {row(
-            'State of the unit',
+            'Unit status',
             both((s) => {
               const told = s.facts.filter((f) => f.state);
               return told.length ? told.map((f) => cell(s, f.key, <>{f.state}{when(s, f)}</>)) : quiet(NOTHING);
@@ -160,7 +160,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
           {figures.filter((q) => q.made).map(figuresRow)}
           {row('Operator', both((s) => cell(s, OPERATOR, operatorWords(s))))}
           {row(
-            'The point',
+            'Map location',
             both((s) =>
               cell(
                 s,
@@ -168,15 +168,15 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
                 <>
                   <span className="block font-medium">{howExact(s)}</span>
                   <span className="block text-ink-soft">{marks(s)}</span>
-                  {s.position.review !== 'read in the document' && <span className="block text-[12px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
+                  {s.position.review !== 'read in the document' && <span className="block text-[12px] leading-[17px] text-signal-warn">Its source document could not be opened</span>}
                 </>,
               ),
             ),
           )}
-          {row('Dates of the documents on the unit', both(span))}
+          {row('Dates of documents about the unit', both(span))}
           {figures.filter((q) => !q.made).map(figuresRow)}
           {row(
-            'What each document says',
+            'Statement in each document',
             both((s) =>
               s.facts
                 .filter((f) => !f.quantity && !f.state && !s.rests.feedstock.includes(f.key) && !s.rests.route.includes(f.key))
@@ -195,7 +195,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
           )}
           {row('Model', both(() => quiet(NO_MODEL)))}
           {row(
-            'Still open',
+            'Open questions',
             both((s) => (
               <ul className="at-lines px-2.5 py-1.5">
                 {s.open.map((o) => (
@@ -206,7 +206,7 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
           )}
         </div>
         <p className="py-6 text-[12px] leading-[18px] text-ink-soft max-w-[74ch]">
-          Capacity, what was made and goals are different quantities, for different years and different ways of counting, so the two columns carry no total and no order.
+          Capacity, actual production and targets are different quantities, for different years and units. Do not rank or total the two columns.
         </p>
       </div>
     </div>

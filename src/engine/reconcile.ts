@@ -143,13 +143,13 @@ export function suggestOutcome(deltas: Delta[], deviationCount: number): Outcome
   if (unread > 0)
     return {
       outcome: 'inconclusive',
-      why: `${unread} of ${deltas.length} measured values were never read back, so the parse behind them was never checked.`,
+      why: `${unread} of ${deltas.length} measured values were not confirmed by the operator.`,
     };
 
   if (deviationCount >= 3)
     return {
       outcome: 'inconclusive',
-      why: `${deviationCount} deviations were logged during the run — enough that the comparison may be measuring the deviations rather than the prediction.`,
+      why: `${deviationCount} deviations were logged during the run. They may explain any difference from the predictions.`,
     };
 
   // Held and missed are counted across the three kinds, as `holds` decided.
@@ -162,8 +162,8 @@ export function suggestOutcome(deltas: Delta[], deviationCount: number): Outcome
 
   return {
     outcome: 'refuted',
-    why: `${missed.length} of ${deltas.length} predictions missed — ${missed
-      .map((d) => `${d.label} by ${d.pctDelta > 0 ? '+' : ''}${d.pctDelta.toFixed(0)}%`)
+    why: `${missed.length} of ${deltas.length} predictions were not met: ${missed
+      .map((d) => `${d.label} (${d.pctDelta > 0 ? '+' : ''}${d.pctDelta.toFixed(0)}%)`)
       .join(', ')}.`,
   };
 }

@@ -58,10 +58,10 @@ import { GuildTabs } from '@/components/GuildBits';
 
 const REASONS: { key: string; label: string; hint: string }[] = [
   { key: 'wrong value', label: 'Wrong value', hint: 'The number does not match the source' },
-  { key: 'wrong unit', label: 'Wrong unit', hint: 'The magnitude is right, the unit is not' },
-  { key: 'wrong span', label: 'Wrong span', hint: 'The quote is not where this number comes from' },
+  { key: 'wrong unit', label: 'Wrong unit', hint: 'The number is correct but the unit is wrong' },
+  { key: 'wrong span', label: 'Wrong quote', hint: 'The quote is not where this number comes from' },
   { key: 'not this field', label: 'Not this field', hint: 'The value belongs to a different parameter' },
-  { key: 'duplicate', label: 'Duplicate', hint: 'Already captured by another record' },
+  { key: 'duplicate', label: 'Duplicate', hint: 'Another record already has this value' },
 ];
 
 // ── span-in-context ────────────────────────────────────────────────────
@@ -393,7 +393,7 @@ export default function Guild() {
       } else {
         toast({
           text: changed
-            ? `Correction saved on ${id} — the original extraction stays in the audit trail`
+            ? `Correction saved for ${id}. The original extraction stays in the audit trail`
             : `No change to ${id}`,
           kind: changed ? 'success' : 'info',
         });
@@ -405,7 +405,7 @@ export default function Guild() {
 
   const doUndo = useCallback(() => {
     if (useStore.getState().undoStack.length === 0) {
-      toast({ text: 'Nothing left to undo in this session', kind: 'info' });
+      toast({ text: 'No decisions to undo', kind: 'info' });
       return;
     }
     undoReview();
@@ -486,7 +486,7 @@ export default function Guild() {
   const exportLog = () => {
     const med = median(timings.current);
     const lines: string[] = [
-      'openFerment — extraction review session log',
+      'openFerment: extraction review session log',
       ...DISCLOSURE,
       '',
       `Queue length            ${queue.length}`,
@@ -494,19 +494,19 @@ export default function Guild() {
       `Session duration        ${mmss(elapsed)}`,
       `Median per record       ${med === null ? '—' : `${(med / 1000).toFixed(1)} s`}`,
       '',
-      'Actions taken (a running tally — undone actions are still counted)',
+      'Actions taken (includes undone actions)',
       `  accepted              ${stats.accepted}`,
       `  rejected              ${stats.rejected}`,
       `  edited                ${stats.edited}`,
       `  skipped               ${stats.skipped}`,
-      `  flagged for gold      ${stats.gold}`,
+      `  added to reference set ${stats.gold}`,
       `  undone                ${undoneCount}`,
       '',
       'Queue outcome (final state of each record)',
       `  verified              ${queueRecords.filter((r) => r.status === 'verified').length}`,
       `  rejected              ${queueRecords.filter((r) => r.status === 'rejected').length}`,
       `  still unverified      ${queueRecords.filter((r) => r.status === 'unverified').length}`,
-      `  in gold set           ${queueRecords.filter((r) => r.gold).length}`,
+      `  in reference set      ${queueRecords.filter((r) => r.gold).length}`,
       '',
       '--- Records -------------------------------------------------------',
     ];
@@ -518,7 +518,7 @@ export default function Guild() {
         `  as published: ${fmt(published.value)} ${published.unit}    SI: ${fmt(published.si.value)} ${published.si.unit}    confidence ${r.confidence.toFixed(2)}`,
       );
       lines.push(
-        `  status: ${r.gold ? 'verified · gold set' : r.status}${r.reviewer ? ` (reviewer ${r.reviewer})` : ''}${
+        `  status: ${r.gold ? 'verified · reference set' : r.status}${r.reviewer ? ` (reviewer ${r.reviewer})` : ''}${
           r.rejectReason ? ` — ${r.rejectReason}` : ''
         }`,
       );
@@ -540,9 +540,8 @@ export default function Guild() {
       }
     }
     lines.push('');
-    lines.push('End of log. The documents are the ones in the project; each value is a');
-    lines.push("candidate the extractor read from one of them, with the reviewers' decisions on");
-    lines.push('it. These are one session of review decisions, not a validated result.');
+    lines.push("End of log. It lists values extracted from this project's documents and the review");
+    lines.push('decisions from one session.');
     exportText('openferment-review-session.txt', lines.join('\n'));
   };
 
@@ -554,17 +553,17 @@ export default function Guild() {
         <PageHeader
           eyebrow="Guild"
           title="Guild"
-          subtitle="The Guild of Applied Life is who may verify. Accept, correct, or reject each extraction against the span it came from."
+          subtitle="Compare each extracted value with its source. Accept, edit or reject it."
         />
         <GuildTabs />
         <Card className="max-w-2xl">
           <EmptyState
             icon={<ClipboardCheck size={22} />}
-            title="Nothing waiting for review"
+            title="No values to review"
             body={
               records.length === 0
-                ? 'This project has no extracted values yet. Bring in a document through Intake and run the extractor on it. Then queue its values here from the Extract table.'
-                : 'Every extracted value in this project has a decision. Queue more from the Extract table. If you filter it first, only those rows enter the queue.'
+                ? 'This project has no extracted values. Import a document in Intake, run the extractor, then add values to this queue from the Extract table.'
+                : 'Every extracted value in this project has been reviewed. To review values again, add them from the Extract table. Filter the table first to add only those rows.'
             }
             action={
               <div className="flex gap-2">
@@ -614,8 +613,8 @@ export default function Guild() {
           </div>
           <div className="text-caption text-ink-soft">
             {origin === 'extract'
-              ? 'Queued from the Extract table as it was filtered.'
-              : 'Auto-filled with every unverified record the box below lets in.'}
+              ? 'Added from the filtered Extract table.'
+              : 'Contains every unverified record that matches the filter below.'}
           </div>
           <label className="mt-1.5 flex items-start gap-2 text-caption">
             <input
@@ -626,7 +625,7 @@ export default function Guild() {
               className="mt-0.5"
             />
             <span className="text-ink-soft">
-              Papers the service can keep
+              Only papers in this project
               {hiddenByFilter > 0 && (
                 <>
                   {' '}
@@ -656,7 +655,7 @@ export default function Guild() {
           title={
             undoDepth === 0
               ? 'No decisions to undo yet'
-              : `Undo the last of ${undoDepth} action${undoDepth === 1 ? '' : 's'} — restores the record and the queue position`
+              : `Undo the last of ${undoDepth} action${undoDepth === 1 ? '' : 's'} and restore the queue position`
           }
         >
           <Undo2 size={14} /> Undo
@@ -680,7 +679,7 @@ export default function Guild() {
       { label: 'Rejected', n: stats.rejected, tone: 'text-signal-error' },
       { label: 'Edited', n: stats.edited },
       { label: 'Skipped', n: stats.skipped },
-      { label: 'Flagged for gold', n: stats.gold, tone: 'text-gold' },
+      { label: 'Added to reference set', n: stats.gold, tone: 'text-gold' },
       { label: 'Undone', n: undoneCount },
     ];
 
@@ -689,7 +688,7 @@ export default function Guild() {
         <PageHeader
           eyebrow="Guild"
           title="Guild — queue complete"
-          subtitle="Every record in this queue has been through the reviewer. The tallies below separate what you did from where the records ended up."
+          subtitle="You have reached the end of the queue."
         />
         <GuildTabs />
         {topStrip}
@@ -710,8 +709,7 @@ export default function Guild() {
               ))}
             </div>
             <p className="text-caption text-ink-soft mt-2">
-              This is a log of keystrokes, not of outcomes: an action you later undid is still
-              counted here. The queue outcome below is the state the records are actually in.
+              Includes actions you later undid. Queue outcome shows the current state of each record.
             </p>
 
             <div className="text-caption uppercase tracking-wide text-ink-soft mt-5 mb-1.5">
@@ -728,7 +726,7 @@ export default function Guild() {
               </div>
               <div className="rounded-card border border-line p-2.5">
                 <div className="font-num text-display leading-tight text-gold">{goldNow}</div>
-                <div className="text-caption text-ink-soft">In gold set</div>
+                <div className="text-caption text-ink-soft">In reference set</div>
               </div>
               <div className="rounded-card border border-line p-2.5">
                 <div className="font-num text-display leading-tight text-ink-soft">{untouched}</div>
@@ -759,7 +757,7 @@ export default function Guild() {
               <LinkButton to="/biorepo/witness" variant="primary">
                 <Gauge size={14} /> Open Witness
               </LinkButton>
-              <Button onClick={() => advanceReview(-1)} title="Step back into the last record">
+              <Button onClick={() => advanceReview(-1)} title="Return to the last record">
                 <ChevronLeft size={14} /> Back to the last record
               </Button>
               <LinkButton to="/intake">Back to Intake</LinkButton>
@@ -769,9 +767,8 @@ export default function Guild() {
           <Card className="p-4">
             <SectionTitle>What changed</SectionTitle>
             <p className="text-body text-ink-soft mb-3">
-              Promoting a record to the gold set changes the denominator on the validation screen —
-              precision and recall are recomputed from the gold set as it stands right now, not from
-              a frozen snapshot.
+              Witness recalculates precision and recall from the current reference set, so records added here change
+              its scores.
             </p>
             <div className="space-y-1.5 max-h-[46vh] overflow-y-auto pr-1">
               {queueRecords
@@ -808,7 +805,7 @@ export default function Guild() {
                 ))}
               {queueRecords.every((r) => r.status === 'unverified' && !r.gold) && (
                 <div className="text-body text-ink-soft">
-                  Nothing in this queue changed state — every record was skipped or stepped past.
+                  No records changed. Every record was skipped.
                 </div>
               )}
             </div>
@@ -831,15 +828,13 @@ export default function Guild() {
         <GuildTabs />
         {topStrip}
         <Card className="p-4 max-w-2xl">
-          <Callout kind="warn" title="This queue entry no longer resolves">
+          <Callout kind="warn" title="Record not found">
             <p className="mb-2">
-              <span className="font-num">{queue[index]}</span> is in the queue, and the project&rsquo;s
-              records, as this page read them, hold none by that id. The queue lives on this page alone,
-              and the decisions made in it are kept; a queue built before a reset can outlive the rows
-              it points at.
+              <span className="font-num">{queue[index]}</span> is in the queue but no longer exists in this project.
+              Decisions you already made are saved.
             </p>
             <Button size="sm" onClick={() => advanceReview(1)}>
-              Skip past it <ChevronRight size={13} />
+              Skip <ChevronRight size={13} />
             </Button>
           </Callout>
         </Card>
@@ -863,7 +858,7 @@ export default function Guild() {
   // up the card asks it directly (F1.5), so the screen is gated on the rules themselves rather than
   // on a copy. Whose decision it is gets asked at the press, so a name nobody has given yet stops
   // nothing here.
-  const signer = reviewer.trim() || 'the person deciding';
+  const signer = reviewer.trim() || 'the reviewer';
   const localAccept = writeRefusal('accept', record, paper, serviceUp, signer);
   const rejectBlocked = writeRefusal('reject', record, paper, serviceUp, signer);
   const localGold = writeRefusal('gold', record, paper, serviceUp, signer);
@@ -877,7 +872,7 @@ export default function Guild() {
       <PageHeader
         eyebrow="Guild"
         title="Review queue"
-        subtitle="Judge each value against the sentence it came from. Accept, correct, or reject it. The audit trail saves both the original and your correction."
+        subtitle="Compare each extracted value with its source. Accept, edit or reject it."
         actions={
           <>
             <Button
@@ -982,7 +977,7 @@ export default function Guild() {
           {record.corrected && (
             <div className="mt-3">
               <Callout kind="info" title="Already corrected">
-                Original extraction is preserved in the audit trail; the current value is{' '}
+                The original value is in the audit trail. The current value is{' '}
                 <span className="font-num">
                   {fmt(record.corrected.value)} {record.corrected.unit}
                 </span>
@@ -1022,11 +1017,11 @@ export default function Guild() {
                 )}
               </div>
               <p className="text-caption text-ink-soft mt-2">
-                Saving keeps the original extraction —{' '}
+                The original value,{' '}
                 <span className="font-num">
                   {fmt(published.value)} {published.unit}
-                </span>{' '}
-                — as a from/to entry in the audit trail.
+                </span>
+                , stays in the audit trail.
               </p>
             </div>
           )}
@@ -1060,9 +1055,9 @@ export default function Guild() {
                 </p>
               </div>
             ) : (
-              <Callout kind="warn" title="Quote not located in the parsed section">
+              <Callout kind="warn" title="Quote not found in the section">
                 <p className="mb-2">
-                  This record carries the span, but the exact string is not present in{' '}
+                  The quoted text was not found in{' '}
                   {section ? (
                     <>
                       <span className="font-serif">{section.heading}</span>
@@ -1070,7 +1065,7 @@ export default function Guild() {
                   ) : (
                     <span className="font-num">§{record.sectionId}</span>
                   )}
-                  . Reject with <em>wrong span</em> unless you can confirm it in the reader.
+                  . Reject with <em>Wrong quote</em> unless you can confirm it in the reader.
                 </p>
                 <div className="font-serif italic rounded-input border border-line bg-surface-0 p-2">
                   “{record.quote}”
@@ -1086,7 +1081,7 @@ export default function Guild() {
           <SectionTitle>Audit trail</SectionTitle>
           {record.audit.length === 0 ? (
             <p className="text-body text-ink-soft">
-              Nothing has happened to this record beyond the extraction that made it.
+              No reviews or changes since extraction.
             </p>
           ) : (
             <ol className="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">
@@ -1116,7 +1111,7 @@ export default function Guild() {
 
           <div className="mt-4 pt-3 border-t border-line">
             <div className="text-caption uppercase tracking-wide text-ink-soft mb-1.5">
-              Where this record came from
+              Source of this record
             </div>
             <>
                 <Tick p={provOf(record)} title="Extracted by the extractor from the document's text">
@@ -1128,15 +1123,12 @@ export default function Guild() {
                 </Tick>
                 {record.absentFromRun && (
                   <p className="text-caption text-ink-soft mt-2" data-testid="absent-from-run">
-                    The extractor&rsquo;s current run no longer produces this candidate — a later
-                    extraction read the paper differently, or the paper was fetched again. Your
-                    decision is kept: it is a decision, not the extractor&rsquo;s opinion.
+                    The latest extraction did not return this value. Your decision is still saved.
                   </p>
                 )}
                 <p className="text-caption text-ink-soft mt-2">
-                  One structured model response over the paper&rsquo;s own text produced this candidate, and
-                  anchoring checked that its quote is verbatim in the section and holds the value.
-                  Accepting makes it a record; rejecting makes it a false positive in Witness.
+                  The AI model extracted this value. openFerment checked that the quote appears in the section and
+                  contains the value. Witness counts a rejected value as a false positive.
                 </p>
             </>
           </div>
@@ -1193,7 +1185,7 @@ export default function Guild() {
                 variant="primary"
                 onClick={() => decide('accept')}
                 disabled={blocks(acceptBlocked)}
-                title={acceptBlocked?.why ?? 'Accept this extraction as verified — shortcut a'}
+                title={acceptBlocked?.why ?? 'Accept this value as verified (A)'}
               >
                 <Check size={14} /> Accept
                 <Hint k="a" faded={usedKeyboard} />
@@ -1201,7 +1193,7 @@ export default function Guild() {
               <Button
                 onClick={() => setRejecting(true)}
                 disabled={blocks(rejectBlocked)}
-                title={rejectBlocked?.why ?? 'Reject and pick a reason — shortcut r'}
+                title={rejectBlocked?.why ?? 'Reject and select a reason (R)'}
               >
                 <Ban size={14} /> Reject
                 <Hint k="r" faded={usedKeyboard} />
@@ -1215,7 +1207,7 @@ export default function Guild() {
               </Button>
               <Button
                 onClick={() => decide('skip')}
-                title="Leave undecided and move on — shortcut s"
+                title="Leave undecided and go to the next record (S)"
               >
                 <SkipForward size={14} /> Skip
                 <Hint k="s" faded={usedKeyboard} />
@@ -1223,9 +1215,9 @@ export default function Guild() {
               <Button
                 onClick={() => decide('gold')}
                 disabled={blocks(goldBlocked)}
-                title={goldBlocked?.why ?? 'Verify and promote this record into the gold set — shortcut g'}
+                title={goldBlocked?.why ?? 'Accept this value and add it to the reference set that Witness uses for scoring (G)'}
               >
-                <Award size={14} /> Flag for gold
+                <Award size={14} /> Add to reference set
                 <Hint k="g" faded={usedKeyboard} />
               </Button>
 
@@ -1240,10 +1232,10 @@ export default function Guild() {
           {!rejecting && (rejectBlocked || acceptBlocked || goldBlocked) && (
             <p className="text-caption text-ink-soft mt-2" data-testid="gold-blocked">
               {rejectBlocked
-                ? `The service will keep no decision here: ${rejectBlocked.why}`
+                ? `Decisions are unavailable for this record: ${rejectBlocked.why}`
                 : acceptBlocked
-                  ? `Accept and gold are unavailable here: ${acceptBlocked.why}`
-                  : `Gold is unavailable here: ${goldBlocked?.why}`}
+                  ? `Accept and Add to reference set are unavailable: ${acceptBlocked.why}`
+                  : `Add to reference set is unavailable: ${goldBlocked?.why}`}
             </p>
           )}
         </Card>
@@ -1256,8 +1248,8 @@ export default function Guild() {
               <AlertTriangle size={13} className="mt-[3px] shrink-0" aria-hidden />
               <span>
                 Confidence <span className="font-num">{record.confidence.toFixed(2)}</span> is below
-                the <span className="font-num">0.70</span> band. Read the span before accepting — this
-                is where unit-normalisation errors cluster.
+                the <span className="font-num">0.70</span> threshold. Check the source text and the unit before
+                accepting.
               </span>
             </span>
           </Callout>

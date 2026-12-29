@@ -48,7 +48,7 @@ export function Frontier(props: FrontierProps) {
   return (
     <FigureFrame
       title={props.title}
-      drawn={`The most product ${props.model} allows at each growth rate: ${pts.length} computed points, the region beneath them shaded.`}
+      drawn={`Maximum product from ${props.model} at each growth rate: ${pts.length} computed points. The feasible region below them is shaded.`}
       axes={[`growth rate (${props.growthUnit})`, `${props.productLabel} (${props.productUnit})`]}
       table={toTable(props)}
       csvName={props.csvName ?? 'frontier'}
