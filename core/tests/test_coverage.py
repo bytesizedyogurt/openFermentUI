@@ -76,7 +76,7 @@ def test_the_map_is_the_first_step_and_rides_in_round_one(pool):  # noqa: F811
     assert content[1]["text"].startswith("COVERAGE MAP") and "runbooks/runbook/rb-zeta" in content[1]["text"]
     assert out.coverage is not None and out.coverage.found >= 1
     # Nothing written, yet the decline never says the corpus is silent.
-    assert out.declined and "corpus does not contain" not in out.declined and "Runbooks" in out.declined
+    assert out.declined and "No evidence for this question was found" not in out.declined and "Runbooks" in out.declined
 
 
 def test_the_map_says_its_refs_are_for_reading_not_for_citing(pool):  # noqa: F811
@@ -109,14 +109,14 @@ def test_a_follow_up_is_swept_with_the_questions_it_follows(pool):  # noqa: F811
     asked, cmap = script.calls[0]["messages"][-1]["content"]
     assert asked["text"].endswith(FOLLOW_UP), "the model answers the follow-up; only the sweep reads the earlier question"
     assert "runbooks/runbook/rb-zeta" in cmap["text"] and "this conversation names" in cmap["text"]
-    assert out.declined and "corpus does not contain" not in out.declined
+    assert out.declined and "No evidence for this question was found" not in out.declined
 
 
 def test_a_follow_up_sweeps_the_earlier_questions_and_not_the_earlier_answers(pool):  # noqa: F811
     # An earlier answer is the model's words: it never steers the map.
     said = PriorTurn(question="Say more.", claims=["Zetase sits in Runbooks."], gaps=["Zetase has no deposition here."])
     out, _ = _ask(pool, "Which of those, and why?", [said])
-    assert out.coverage.found == 0 and "corpus does not contain" in out.declined
+    assert out.coverage.found == 0 and "No evidence for this question was found in the corpus" in out.declined
 
 
 def test_a_follow_up_sweeps_only_the_turns_it_reads(pool):  # noqa: F811

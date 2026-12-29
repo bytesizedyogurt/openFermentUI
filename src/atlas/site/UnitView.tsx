@@ -55,7 +55,7 @@ export function UnitView({ plant, unit, give, rule, ruled }: { plant: string; un
         <h2 tabIndex={-1} data-heading className="outline-none">
           {unit.id}, {unit.type}
         </h2>
-        <p role="alert">This unit could not be read. {problem}</p>
+        <p role="alert">Could not load this unit. {problem}</p>
         <button type="button" className="btn at-act" onClick={() => setAgain((n) => n + 1)}>
           Try again
         </button>
@@ -68,7 +68,7 @@ export function UnitView({ plant, unit, give, rule, ruled }: { plant: string; un
         <h2 tabIndex={-1} data-heading className="outline-none">
           {unit.id}, {unit.type}
         </h2>
-        <p role="status">Its drawing is on its way.</p>
+        <p role="status">Loading the drawing.</p>
         <Values unit={unit} />
       </div>
     );
@@ -231,7 +231,7 @@ function Scales({ unit, ladder, route, give, rule, ruled }: { unit: Unit; ladder
   const general = isGeneral(stop.standing);
   return (
     <div className="st-unit" data-testid="unit-view" data-stop={id} data-unit={unit.id}>
-      <div className="st-depth" role="group" aria-label={`How close to look at ${unit.id}`}>
+      <div className="st-depth" role="group" aria-label={`Detail level for ${unit.id}`}>
         <h2 tabIndex={-1} data-heading className="outline-none">
           {unit.id}
           <span>{unit.type}</span>
@@ -248,7 +248,7 @@ function Scales({ unit, ladder, route, give, rule, ruled }: { unit: Unit; ladder
         </ol>
         <div className="st-facts" data-scrolls="">
           <p className={names('st-standing', general && 'is-general')} data-testid="unit-standing">
-            {stop.standing === 'record' ? 'The model’s own record' : standingOf(stop)}
+            {stop.standing === 'record' ? 'Example model record' : standingOf(stop)}
           </p>
           {plan && (
             <p className="st-rule" data-testid="drawn-says">

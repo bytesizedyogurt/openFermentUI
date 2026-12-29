@@ -72,7 +72,7 @@ function WalkStrip() {
     <div className="px-4 py-3 border-b border-line bg-surface-0" data-testid="walk-strip" aria-live="polite">
       <div className="flex items-start justify-between gap-2">
         <div className="of-label">{w.title}</div>
-        <button type="button" className="p-1 -m-1 text-ink-soft hover:text-ink" aria-label="Put the highlight away" onClick={() => s.set({ walk: null })}>
+        <button type="button" className="p-1 -m-1 text-ink-soft hover:text-ink" aria-label="Clear highlight" onClick={() => s.set({ walk: null })}>
           <X size={14} />
         </button>
       </div>
@@ -84,17 +84,17 @@ function WalkStrip() {
             className="btn btn-sm"
             onClick={() => s.set({ walk: follow(sheet, w.from, w.kind as 'upstream' | 'downstream', w.unitIds) })}
           >
-            Go on past {w.open.slice(0, 2).join(', ')}
+            Continue past {w.open.slice(0, 2).join(', ')}
             {w.open.length > 2 && ' and others'}
           </button>
         )}
         {w.kind === 'neighbours' && w.open.length > 0 && (
           <button type="button" className="btn btn-sm" onClick={() => s.set({ walk: neighbours(sheet, w.unitIds, w.from) })}>
-            One step further
+            Expand one more step
           </button>
         )}
         <button type="button" className="btn btn-sm" onClick={() => s.set({ ask: { n: s.ask.n + 1, frame: 'focus', refs: w.unitIds.map(unitRef) } })}>
-          Frame it
+          Zoom to highlight
         </button>
       </div>
     </div>
@@ -105,8 +105,8 @@ function copyLink(ref: string | null) {
   const s = useSheet.getState();
   const at = `${window.location.origin}${window.location.pathname}${href(`/sheet/${encodeURIComponent(s.sheet!.recordId)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`)}`;
   navigator.clipboard?.writeText(at).then(
-    () => useStore.getState().toast({ kind: 'success', text: 'Link copied. It opens this record at this place.' }),
-    () => useStore.getState().toast({ kind: 'info', text: `The clipboard is closed to this page. The link is ${at}` }),
+    () => useStore.getState().toast({ kind: 'success', text: 'Link copied. It opens this item in this record.' }),
+    () => useStore.getState().toast({ kind: 'info', text: `The browser blocked access to the clipboard. Copy this link: ${at}` }),
   );
 }
 
@@ -117,17 +117,17 @@ function shared(sheet: FlowsheetSheet, ref: string): { first: Act[]; more: Act[]
   return {
     first: [
       { label: 'Related to…', keys: 'P', icon: <Spline size={13} aria-hidden />, run: () => s.setTool('probe') },
-      { label: 'Look inside', keys: 'D', icon: <ChevronsRightLeft size={13} aria-hidden />, run: () => void useScale.getState().open({ ref, way: 'in' }) },
+      { label: 'Open detail view', keys: 'D', icon: <ChevronsRightLeft size={13} aria-hidden />, run: () => void useScale.getState().open({ ref, way: 'in' }) },
     ],
     more: [
-      { label: 'Look outward from here', keys: 'W', run: () => void useScale.getState().open({ ref, way: 'out' }) },
+      { label: 'Open site view', keys: 'W', run: () => void useScale.getState().open({ ref, way: 'out' }) },
       ...(ref.startsWith('unit:') ? [{ label: 'Neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, [name], ref) }) }] : []),
       { label: 'Follow upstream', keys: '[', run: () => s.set({ walk: follow(sheet, ref, 'upstream') }) },
       { label: 'Follow downstream', keys: ']', run: () => s.set({ walk: follow(sheet, ref, 'downstream') }) },
-      { label: 'Show its recycle', blocked: loop ? null : 'It is not on a recycle in this record.', run: () => s.set({ walk: loop }) },
-      { label: 'Find it in the stream table', keys: 'S', run: () => s.set({ drawer: 'streams' }) },
-      { label: 'Ask Postdoc about it', run: askAbout },
-      { label: 'Copy a link to it', run: () => copyLink(ref) },
+      { label: 'Show recycle', blocked: loop ? null : 'This item is not on a recorded recycle.', run: () => s.set({ walk: loop }) },
+      { label: 'Show in stream table', keys: 'S', run: () => s.set({ drawer: 'streams' }) },
+      { label: 'Ask Postdoc about this', run: askAbout },
+      { label: 'Copy link', run: () => copyLink(ref) },
     ],
   };
 }
@@ -153,8 +153,8 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
   const does = unitSays(u, sheet, s.units);
   // How the drawing and the model name it, once each, for a person who looks for it under that name.
   const known = [
-    u.symbol === 'unknown' ? 'Drawn as a plain block: this unit type has no symbol here.' : kind.toLowerCase() !== u.type.toLowerCase() && `Drawn as: ${kind.toLowerCase()}.`,
-    u.method && letters(u.method) !== letters(u.type) && `Worked out by the model ${u.method}.`,
+    u.symbol === 'unknown' ? 'Drawn as a plain block because this unit type has no symbol.' : kind.toLowerCase() !== u.type.toLowerCase() && `Drawn as: ${kind.toLowerCase()}.`,
+    u.method && letters(u.method) !== letters(u.type) && `Calculated by the ${u.method} model.`,
   ].filter(Boolean);
   return (
     <div className="p-4" data-testid="unit-panel" data-unit={u.id}>
@@ -189,7 +189,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
       </div>
       <LoopLines u={u} sheet={sheet} />
       {(u.note || !u.connected) && (
-        <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record lists no streams for this unit, so nothing on the sheet connects to it.'}</p>
+        <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record lists no streams for this unit.'}</p>
       )}
 
       <div className="mt-3">
@@ -225,7 +225,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
                 <li key={i} className="text-[12.5px] leading-[18px]">
                   <div className="font-num break-words">{r.equation}</div>
                   <div className="text-ink-soft">
-                    {r.conversion === null ? 'No conversion stated' : `${num(r.conversion * 100, 4)} % of the ${r.reactant ?? 'reactant'} reaching it converts`}
+                    {r.conversion === null ? 'No conversion recorded' : `${num(r.conversion * 100, 4)} % of the ${r.reactant ?? 'reactant'} reaching it converts`}
                   </div>
                 </li>
               ))}
@@ -238,7 +238,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
           </Section>
         )}
         {u.thermo.length > 0 && (
-          <Section title="Properties behind it" open={false}>
+          <Section title="Properties used" open={false}>
             {u.thermo.map((t) => (
               <div key={t.label} className="of-row">
                 <span className="text-ink-soft">{t.label}</span>
@@ -250,7 +250,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
         <Findings sheet={sheet} at={u.findings} />
         {set && set.tones.length > 0 && (
           <p className="text-[12px] text-ink-soft border-t border-line pt-2">
-            {plural(set.tones.length, 'input')} of {set.total} here {set.tones.length === 1 ? 'was' : 'were'} set for this run; the others are the package’s own.
+            {plural(set.tones.length, 'input')} of {set.total} here {set.tones.length === 1 ? 'was' : 'were'} set for this run. The others use the package’s values.
           </p>
         )}
         {known.length > 0 && <p className={cx('text-[12px] leading-[17px] text-ink-soft break-words', !set?.tones.length && 'border-t border-line pt-2')}>{known.join(' ')}</p>}
@@ -289,7 +289,7 @@ function SettableList({ keys }: { keys: string[] }) {
       })}
       {!!d?.changes.length && (
         <button type="button" className="btn btn-sm btn-violet mt-2" onClick={() => s.set({ reviewing: true })} data-testid="review-draft-here">
-          Review the draft ({d.changes.length})
+          Review draft ({d.changes.length})
         </button>
       )}
     </>
@@ -380,14 +380,14 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
         <Actions first={acts.first} more={acts.more} />
       </div>
       <div className="mt-3">
-        {plain.length ? plain.map((v) => <ValueRow key={v.ref} v={v} />) : <p className="text-[13px] text-ink-soft">The record states no condition for this stream.</p>}
+        {plain.length ? plain.map((v) => <ValueRow key={v.ref} v={v} />) : <p className="text-[13px] text-ink-soft">No conditions recorded for this stream.</p>}
       </div>
       <div className="mt-3">
         <Section title={`Composition, ${basis === 'molFraction' ? 'by amount' : 'by mass'}`} count={parts.length}>
-          {parts.length === 0 && <p className="text-[12.5px] text-ink-soft">The record states none.</p>}
+          {parts.length === 0 && <p className="text-[12.5px] text-ink-soft">No composition recorded.</p>}
           {apart && parts.length > 0 && (
             <p className="text-[12.5px] leading-[18px] text-ink-soft" data-testid="phases-apart">
-              The file states the shares of each phase by itself and no phase’s flow, so each phase adds up to 100 % and the split between them is open.
+              The file gives the composition of each phase but no phase flows. Each phase adds up to 100 %, and the split between phases is unknown.
             </p>
           )}
           {parts.map((c, i) => {
@@ -399,7 +399,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
                 <button
                   type="button"
                   className="of-row relative"
-                  title={`Light every stream that reports ${c.component}`}
+                  title={`Highlight every stream that reports ${c.component}`}
                   onClick={() => s.set({ walk: constituentWalk(sheet, c.component, ref) })}
                   data-testid="component-row"
                 >
@@ -433,14 +433,14 @@ function Impossible({ sheet, unitId }: { sheet: FlowsheetSheet; unitId?: string 
   return (
     <div className="mt-3 rounded-lg border border-signal-error/50 p-3 text-[13px] leading-[19px]" role="note" data-testid="impossible-input">
       <h3 className="font-semibold flex items-center gap-1.5">
-        <TriangleAlert size={14} className="text-signal-error shrink-0" aria-hidden /> {list.length === 1 ? 'An impossible input' : `${list.length} impossible inputs`}
+        <TriangleAlert size={14} className="text-signal-error shrink-0" aria-hidden /> {list.length === 1 ? 'Physically impossible input' : `${list.length} physically impossible inputs`}
       </h3>
       {list.map((f) => (
         <p key={f.message} className="mt-1 break-words">
           {f.message}
         </p>
       ))}
-      <p className="mt-1 text-ink-soft">The solver answered it before this was checked, so the results of this run describe no real plant.</p>
+      <p className="mt-1 text-ink-soft">The solver ran before this was checked. Do not rely on the results of this run.</p>
     </div>
   );
 }
@@ -449,7 +449,7 @@ function Findings({ sheet, at }: { sheet: FlowsheetSheet; at?: number[] }) {
   const list = (at ? at.map((i) => sheet.findings[i]) : sheet.findings).filter((f) => f && f.status !== 'pass' && !isImpossible(f));
   if (!list.length) return null;
   return (
-    <Section title="What the format check found" count={list.length} open={!!at}>
+    <Section title="Format check results" count={list.length} open={!!at}>
       <ul className="space-y-2">
         {list.slice(0, 12).map((f, i) => (
           <li key={i} className="text-[12.5px] leading-[18px]">
@@ -466,7 +466,7 @@ function Findings({ sheet, at }: { sheet: FlowsheetSheet; at?: number[] }) {
             )}
           </li>
         ))}
-        {list.length > 12 && <li className="text-[12.5px] text-ink-soft">{list.length - 12} more in the record’s own page.</li>}
+        {list.length > 12 && <li className="text-[12.5px] text-ink-soft">{list.length - 12} more on the record’s page.</li>}
       </ul>
     </Section>
   );
@@ -518,17 +518,17 @@ function AreaView({ id, sheet }: { id: string; sheet: FlowsheetSheet }) {
       </p>
       <div className="mt-3">
         <Actions
-          first={s.scope.area === id ? [] : [{ label: 'Open the area', keys: 'Enter', icon: <LogIn size={13} aria-hidden />, run: () => s.goScope({ area: id, grouped: s.scope.grouped }, { sel: null }) }]}
+          first={s.scope.area === id ? [] : [{ label: 'Open area', keys: 'Enter', icon: <LogIn size={13} aria-hidden />, run: () => s.goScope({ area: id, grouped: s.scope.grouped }, { sel: null }) }]}
           more={[
-            { label: 'Its neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, a.unitIds, `area:${id}`) }) },
-            { label: 'Ask Postdoc about it', run: askAbout },
-            { label: 'Copy a link to it', run: () => copyLink(`area:${id}`) },
+            { label: 'Neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, a.unitIds, `area:${id}`) }) },
+            { label: 'Ask Postdoc about this', run: askAbout },
+            { label: 'Copy link', run: () => copyLink(`area:${id}`) },
           ]}
         />
       </div>
       {total > 0 && (
         <p className="mt-3 text-[13px] leading-[19px]">
-          Its equipment costs <b className="font-semibold">{words(show(total, costed[0].costs.installed!.unit, s.units))}</b> installed, {num((total / plant) * 100, 3)} % of the units’ total.
+          Installed equipment cost: <b className="font-semibold">{words(show(total, costed[0].costs.installed!.unit, s.units))}</b>, {num((total / plant) * 100, 3)} % of the plant’s unit total.
         </p>
       )}
       <div className="mt-3">
@@ -550,7 +550,7 @@ function BundleView({ streams, sheet }: { streams: SheetStream[]; sheet: Flowshe
     <div className="p-4" data-testid="bundle-panel">
       <h2 className={TITLE}>{plural(streams.length, 'stream')} drawn as one</h2>
       <p className="text-[13px] text-ink-soft mt-0.5">
-        {returns > 0 ? `${plural(returns, 'stream')} among them ${returns === 1 ? 'returns' : 'return'} material to an earlier unit. ` : ''}Choose one to read it.
+        {returns > 0 ? `${plural(returns, 'stream')} among them ${returns === 1 ? 'returns' : 'return'} material to an earlier unit. ` : ''}Select one to see its values.
       </p>
       <div className="mt-3">
         {[...streams].sort((a, b) => flow(b) - flow(a)).map((x) => (
@@ -570,10 +570,10 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
   const write = flowColumn([...ins, ...outs], s.units);
   return (
     <div className="p-4" data-testid="region-panel">
-      <PanelHead kind="Your own circle" pin={`these ${plural(units.length, 'unit')}`} />
+      <PanelHead kind="Circled units" pin={`these ${plural(units.length, 'unit')}`} />
       <h2 className={TITLE}>{plural(units.length, 'unit')} circled</h2>
       <p className="text-[13px] text-ink-soft mt-0.5">
-        {plural(ins.length, 'stream')} in, {outs.length} out across the line around them.
+        {plural(ins.length, 'stream')} in, {outs.length} out of this group.
       </p>
       <div className="mt-3">
         <Actions
@@ -587,12 +587,12 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
         <Section title="Units" count={units.length}>
           <UnitRows units={units} />
         </Section>
-        <Section title="Crossing in" count={ins.length}>
+        <Section title="Streams in" count={ins.length}>
           {ins.map((x) => (
             <StreamRow key={x.key} st={x} write={write} />
           ))}
         </Section>
-        <Section title="Crossing out" count={outs.length}>
+        <Section title="Streams out" count={outs.length}>
           {outs.map((x) => (
             <StreamRow key={x.key} st={x} write={write} />
           ))}
@@ -618,7 +618,7 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
   const costly = [...sheet.units].filter((u) => installedOf(u) > 0).sort((a, b) => installedOf(b) - installedOf(a)).slice(0, 5);
   return (
     <div className="p-4" data-testid="plant-panel">
-      <h2 className={TITLE}>{sheet.runId ? 'What this run gave' : 'What this record holds'}</h2>
+      <h2 className={TITLE}>{sheet.runId ? 'Run results' : 'Flowsheet record'}</h2>
       <Impossible sheet={sheet} />
       <div className="mt-3">
         {top.map((v) => (
@@ -626,7 +626,7 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
         ))}
         {!top.length && (
           <p className="text-[13px] text-ink-soft">
-            {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')}. Select one to read it.
+            {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')}. Select one to see its values.
           </p>
         )}
       </div>
@@ -634,8 +634,8 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
         <Actions
           first={[
             ...(route ? [{ label: 'Feedstock to product', run: () => s.set({ walk: route }) }] : []),
-            { label: 'Look outward', keys: 'W', icon: <ChevronsLeftRight size={13} aria-hidden />, run: () => void useScale.getState().open({ way: 'out' }) },
-            { label: 'Copy a link', run: () => copyLink(null) },
+            { label: 'Open site view', keys: 'W', icon: <ChevronsLeftRight size={13} aria-hidden />, run: () => void useScale.getState().open({ way: 'out' }) },
+            { label: 'Copy link', run: () => copyLink(null) },
           ]}
         />
       </div>
@@ -665,10 +665,10 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
           <p className="text-[12px] leading-[17px] text-ink-soft border-t border-line pt-2" data-testid="plant-inputs">
             {whole.set.length > 0 && (
               <>
-                Set for the plant as a whole: <span className="text-ink">{whole.set.map(setAt).filter(Boolean).join(', ')}</span>.{' '}
+                Plant-wide inputs set for this run: <span className="text-ink">{whole.set.map(setAt).filter(Boolean).join(', ')}</span>.{' '}
               </>
             )}
-            {whole.set.length < whole.total && `${whole.set.length ? 'The other' : 'The'} ${plural(whole.total - whole.set.length, 'input')} that ${whole.total - whole.set.length === 1 ? 'belongs' : 'belong'} to no unit, finance and utilities, ${whole.total - whole.set.length === 1 ? 'is' : 'are'} the package’s own.`}
+            {whole.set.length < whole.total && `${whole.set.length ? 'The other' : 'The'} ${plural(whole.total - whole.set.length, 'plant-wide input')}, such as finance and utilities, ${whole.total - whole.set.length === 1 ? 'uses' : 'use'} the package’s values.`}
           </p>
         )}
       </div>

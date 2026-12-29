@@ -264,7 +264,7 @@ export function DataTable<T>({
                   {f.options.length === 0 && <div className="text-caption text-ink-soft">—</div>}
                 </div>
                 {f.options.length > FACET_SHOWN && (
-                  <div className="text-[11px] text-ink-soft mt-0.5">{f.options.length} values: the list scrolls for the rest</div>
+                  <div className="text-[11px] text-ink-soft mt-0.5">{f.options.length} values. Scroll for more.</div>
                 )}
               </div>
             ))}
@@ -486,12 +486,12 @@ export function DataTable<T>({
 
           {filtered.length === 0 && (
             <EmptyState
-              title={narrowingFacet ? 'Nothing matches' : emptyTitle}
+              title={narrowingFacet ? 'No matching rows' : emptyTitle}
               body={
                 narrowingFacet
                   ? `“${narrowingFacet.facet.label}: ${narrowingFacet.values
                       .map((v) => narrowingFacet.facet.labelOf?.(v) ?? v)
-                      .join(', ')}” is the narrowing filter.`
+                      .join(', ')}” excludes every row. Change or clear this filter.`
                   : emptyBody
               }
               action={

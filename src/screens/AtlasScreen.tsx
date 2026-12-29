@@ -39,8 +39,8 @@ const REMEMBERED = lastProject();
 /** The screen a person left, in the words of the rail. */
 function whereWords(from: Route | null, drawn = true): string {
   const first = from?.segments[0];
-  if (!first || first === 'sheet') return drawn ? 'the sheet' : 'the study';
-  return first === 'overview' ? 'the overview' : first === 'settings' ? 'Settings' : (DESTINATIONS.find((d) => d.to === `/${first}`)?.label ?? 'where you were');
+  if (!first || first === 'sheet') return drawn ? 'the flowsheet' : 'the study';
+  return first === 'overview' ? 'the overview' : first === 'settings' ? 'Settings' : (DESTINATIONS.find((d) => d.to === `/${first}`)?.label ?? 'the previous page');
 }
 
 export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: string | null; from: Route | null }) {
@@ -68,8 +68,8 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   const listed = own ? places.filter((p) => p.projectId === own) : [];
   const project = useMemo<OwnPlace | null>(() => {
     if (!own) return null;
-    const backLabel = from ? `Back to ${whereWords(from, drawn)}` : drawn ? 'Open the sheet' : 'Open the study';
-    const toSheet = !from || whereWords(from) === 'the sheet';
+    const backLabel = from ? `Back to ${whereWords(from, drawn)}` : drawn ? 'Open the flowsheet' : 'Open the study';
+    const toSheet = !from || whereWords(from) === 'the flowsheet';
     const sheet = () => {
       leavesMap();
       navigate(from && toSheet ? `#${from.hash}` : `/p/${encodeURIComponent(own)}`);
@@ -86,7 +86,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
       regions: held ? regionsOf(held) : [],
       back,
       backLabel,
-      enter: at ? { id: at, label: from && toSheet ? backLabel : drawn ? 'Open the sheet' : 'Open the study', go: sheet } : null,
+      enter: at ? { id: at, label: from && toSheet ? backLabel : drawn ? 'Open the flowsheet' : 'Open the study', go: sheet } : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [own, from, held, places, projects, drawn]);
@@ -101,7 +101,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   ) : (
     <>
       <p>
-        <span className="font-semibold">{nameOf(own) ?? own}</span> has no place on the map yet.
+        <span className="font-semibold">{nameOf(own) ?? own}</span> has no map location yet.
       </p>
       <button type="button" className="btn of-lime mt-2.5 !min-h-[44px] !px-4 !text-[14px]" onClick={() => setPlacing(true)} data-testid="place-this-study">
         <MapPin size={15} aria-hidden /> Place this study on the map

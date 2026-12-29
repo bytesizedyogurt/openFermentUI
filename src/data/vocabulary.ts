@@ -363,13 +363,13 @@ export const UNIT_OPERATIONS: UnitOperation[] = [
     id: 'cell-disruption',
     label: 'Cell disruption',
     stage: 'cell disruption',
-    note: 'homogeniser or bead mill: the product the cells hold moves into the liquid',
+    note: 'homogenizer or bead mill: releases the product from the cells into the liquid',
   },
   {
     id: 'chromatography',
     label: 'Chromatography',
     stage: 'capture/polish',
-    note: 'a column step by its mode, with declared recovery and purity until a column model computes them',
+    note: 'a column step with recovery and purity you specify; no column model is available',
   },
   {
     id: 'heat-exchange',

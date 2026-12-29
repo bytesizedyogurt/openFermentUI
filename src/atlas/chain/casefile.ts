@@ -28,7 +28,7 @@ export interface CaseFile {
   grounds: Ground[];
 }
 
-const MARKS: Record<Mark, string> = { said: 'The plant or its owner says', record: 'Public record', worked: 'Worked out here', if: 'If', unknown: 'Unknown' };
+const MARKS: Record<Mark, string> = { said: 'Stated by the plant or its owner', record: 'Public record', worked: 'Calculated by openFerment', if: 'Calculated with an assumption', unknown: 'Unknown' };
 const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const slug = (s: string) => s.replace(/[^\w-]+/g, (x) => `.${[...x].map((c) => c.codePointAt(0)!.toString(36)).join('')}.`);
 const link = (url: string, words: string) => (/^https?:\/\//.test(url) ? `<a href="${esc(url)}" rel="noreferrer">${esc(words)}</a>` : esc(words));
@@ -75,10 +75,10 @@ export function caseFile({ site, book, made, edition, day, questions, preview, g
     if (p.as === 'stats') body = list(p.stats.map((s) => `${mark(book.figure(s.figure).mark)}${cite(book.figure(s.figure))} ${esc(s.under)}`));
     if (p.as === 'bars' || p.as === 'series') body = bars(cells(p.rows, p.show));
     if (p.as === 'said') body = bars(p.bars.map((b) => ({ name: b.label, figure: book.figure(b.figure) })));
-    if (p.as === 'split') body = `<p>${cite(book.figure(p.whole))} in all</p>${bars(p.slices.map((s) => ({ name: s.label, figure: book.figure(s.figure) })))}`;
+    if (p.as === 'split') body = `<p>${cite(book.figure(p.whole))} in total</p>${bars(p.slices.map((s) => ({ name: s.label, figure: book.figure(s.figure) })))}`;
     if (p.as === 'steps') body = `<ol>${p.steps.map((s) => `<li><b>${esc(s.name)}</b>${list(s.lines.map((l) => said(book.line(l), l.rests)))}</li>`).join('')}</ol>${p.year ? `${p.yearOf ? `<p class="soft">${esc(p.yearOf)}</p>` : ''}${year(p.year)}` : ''}`;
     if (p.as === 'months') body = `${month ? `<p>The map above is coloured by ${monthName(month)}.</p>` : ''}${bars(MONTHS.map((name, i) => ({ name, figure: book.cell(p.table, p.row, `m${String(i + 1).padStart(2, '0')}`) })))}${p.year ? year(p.year) : ''}`;
-    if (p.as === 'model') body = `<p>${esc(p.says)} <a href="#model">The model’s own record</a> is separate from what is published.</p>`;
+    if (p.as === 'model') body = `<p>${esc(p.says)} <a href="#model">The model’s own record</a> is separate from the published information.</p>`;
     return `<section>${head}${body}${foot}</section>`;
   };
 
@@ -88,23 +88,23 @@ export function caseFile({ site, book, made, edition, day, questions, preview, g
     const month = monthOf(v);
     const unknown = book.unknowns(v.id);
     return `<section class="view" id="v-${v.id}"><h2>${esc(v.title)}</h2>${tabs.map((t, i) => `${t && i ? `<h3>${esc(t.title)}</h3>` : ''}${picture(book, v, t?.id, day, grounds)}${[...(i ? [] : v.parts), ...(t?.parts ?? [])].map((p) => part(p, month)).join('')}`).join('')}${
-      unknown.length ? `<section><h4>Unknown <small>no public source read for this case says</small></h4><ul>${unknown.map((u) => `<li>${mark('unknown')}${esc(u.asks)} <span class="soft">To settle it: ${esc(u.settles)}</span></li>`).join('')}</ul></section>` : ''
+      unknown.length ? `<section><h4>Unknown <small>no answer in the public sources reviewed</small></h4><ul>${unknown.map((u) => `<li>${mark('unknown')}${esc(u.asks)} <span class="soft">Evidence needed: ${esc(u.settles)}</span></li>`).join('')}</ul></section>` : ''
     }</section>`;
   });
   const card = (['in', 'made', 'out'] as const).map((side) => {
     const { shown, ...held } = sift(book.chain.card[side].map((l) => ({ l, s: book.line(l) })), (x) => x.s, day);
-    return `<tr><th>${{ in: 'Comes from', made: 'Made here', out: 'Goes to' }[side]}</th><td>${shown.map((x) => `<p>${said(x.s, x.l.rests)}</p>`).join('')}${heldWords(held, 'sentences')}</td></tr>`;
+    return `<tr><th>${{ in: 'Feedstock', made: 'Production', out: 'Products' }[side]}</th><td>${shown.map((x) => `<p>${said(x.s, x.l.rests)}</p>`).join('')}${heldWords(held, 'sentences')}</td></tr>`;
   });
   const differ = sift(book.chain.differ, (d) => d.sides.map((s) => book.figure(s.figure)).find((f) => stands(f, day) !== 'out') ?? book.figure(d.sides[0].figure), day).shown.map((d) => `<li>${esc(d.says)}<ul>${d.sides.map((s) => `<li>${mark(book.figure(s.figure).mark)}${cite(book.figure(s.figure))} ${esc(s.who)}</li>`).join('')}</ul></li>`);
 
   // ── what they rest on ──────────────────────────────────────────────
   const sourceLine = (s: SiteSource | null, locator?: string) => (s ? `<p class="soft">${link(s.url, s.title)}, ${esc(s.publisher)}, ${esc(dateWord(s.date))}${locator ? `. ${esc(locator)}` : ''}</p>` : '');
-  const quoted = (r: Extract<Figure['read'], { from: 'words' }>) => `${r.asWritten ? `<p class="soft">Written as ${esc(r.asWritten)}</p>` : ''}${r.quote ? `<blockquote>${esc(r.quote)}</blockquote>` : ''}${r.translated ? `<p class="soft">In English: ${esc(r.translated)}</p>` : ''}${sourceLine(r.source, r.locator)}`;
+  const quoted = (r: Extract<Figure['read'], { from: 'words' }>) => `${r.asWritten ? `<p class="soft">As written: ${esc(r.asWritten)}</p>` : ''}${r.quote ? `<blockquote>${esc(r.quote)}</blockquote>` : ''}${r.translated ? `<p class="soft">In English: ${esc(r.translated)}</p>` : ''}${sourceLine(r.source, r.locator)}`;
   const entry = (f: Figure): string => {
     const t = f.read?.from === 'table' ? f.read : null;
     if (t) tables.add(t.id);
-    return `<article id="f-${slug(f.id)}"><h4>${esc(f.words)}</h4><p>${mark(f.mark)}${esc(f.says)}${f.when ? `, ${esc(f.when)}` : ''}${f.si ? ` <span class="soft">(about ${esc(f.si)})</span>` : ''}</p>${f.supposes ? `<p><b>It supposes this.</b> ${esc(f.supposes)}</p>` : ''}${
-      f.sum ? `<p>${esc(f.sum)}.</p>${f.inputs.length ? `<ul>${f.inputs.map((x) => `<li>${esc(x.says)}: ${x.read?.from === 'given' ? esc(x.number) : cite(x)}</li>`).join('')}</ul>` : ''}${f.holes.length ? `<p class="soft">Left out, since nobody published them: ${esc(f.holes.join(', '))}.</p>` : ''}` : ''
+    return `<article id="f-${slug(f.id)}"><h4>${esc(f.words)}</h4><p>${mark(f.mark)}${esc(f.says)}${f.when ? `, ${esc(f.when)}` : ''}${f.si ? ` <span class="soft">(about ${esc(f.si)})</span>` : ''}</p>${f.supposes ? `<p><b>Assumption:</b> ${esc(f.supposes)}</p>` : ''}${
+      f.sum ? `<p>${esc(f.sum)}.</p>${f.inputs.length ? `<ul>${f.inputs.map((x) => `<li>${esc(x.says)}: ${x.read?.from === 'given' ? esc(x.number) : cite(x)}</li>`).join('')}</ul>` : ''}${f.holes.length ? `<p class="soft">Not included because no value was published: ${esc(f.holes.join(', '))}.</p>` : ''}` : ''
     }${f.read?.from === 'words' ? quoted(f.read) : ''}${t ? `<p class="soft">Row <a href="#r-${slug(`${t.id}/${t.row.id}`)}">${esc(t.row.name)}</a>, column ${esc(t.column.says)}: ${num(t.cell, t.table.blank)} ${esc(t.column.unit)}</p>` : ''}</article>`;
   };
   // An entry may name another, so the list grows as it is written.
@@ -119,37 +119,37 @@ export function caseFile({ site, book, made, edition, day, questions, preview, g
   const sheets = kept.map((id) => {
     const t = book.table(id);
     const p = t.paper;
-    return `<details id="t-${slug(id)}"><summary><b>${esc(t.says)}</b>, ${esc(t.when)} <span class="soft">${esc(p.credit)}, ${t.rows.length} rows</span></summary><dl><dt>Read in</dt><dd>${link(p.url, p.title)}, ${esc(p.publisher)}</dd><dt>Edition</dt><dd>${esc(p.edition)}</dd><dt>Published</dt><dd>${esc(dateWord(p.released))}</dd><dt>Read on</dt><dd>${esc(dateWord(p.readOn))}</dd><dt>Terms</dt><dd>${esc(p.terms)}</dd><dt>Changes</dt><dd>${esc(p.changes)}</dd><dt>SHA-256</dt><dd><code>${esc(p.sha256)}</code></dd></dl>${t.note ? `<p class="soft">${esc(t.note)}</p>` : ''}<div class="wide"><table><tr><th>${esc(t.row)}</th>${t.columns.map((c) => `<th>${esc(c.says)} <small>${esc(c.unit)}</small></th>`).join('')}</tr>${t.rows.map((r) => `<tr id="r-${slug(`${id}/${r.id}`)}"><th>${esc([r.name, r.of].filter(Boolean).join(', '))}</th>${r.values.map((v) => `<td>${num(v, t.blank)}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
+    return `<details id="t-${slug(id)}"><summary><b>${esc(t.says)}</b>, ${esc(t.when)} <span class="soft">${esc(p.credit)}, ${t.rows.length} rows</span></summary><dl><dt>Source</dt><dd>${link(p.url, p.title)}, ${esc(p.publisher)}</dd><dt>Edition</dt><dd>${esc(p.edition)}</dd><dt>Published</dt><dd>${esc(dateWord(p.released))}</dd><dt>Accessed</dt><dd>${esc(dateWord(p.readOn))}</dd><dt>Terms</dt><dd>${esc(p.terms)}</dd><dt>Changes</dt><dd>${esc(p.changes)}</dd><dt>SHA-256</dt><dd><code>${esc(p.sha256)}</code></dd></dl>${t.note ? `<p class="soft">${esc(t.note)}</p>` : ''}<div class="wide"><table><tr><th>${esc(t.row)}</th>${t.columns.map((c) => `<th>${esc(c.says)} <small>${esc(c.unit)}</small></th>`).join('')}</tr>${t.rows.map((r) => `<tr id="r-${slug(`${id}/${r.id}`)}"><th>${esc([r.name, r.of].filter(Boolean).join(', '))}</th>${r.values.map((v) => `<td>${num(v, t.blank)}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
   });
   const facts = sift(site.facts, (f) => dateOf(f.date), day);
-  const stated = facts.shown.map((f) => `<article id="d-${slug(f.key)}"><h4>${esc(f.label)}</h4><p>${esc(f.says)}</p>${f.quote ? `<blockquote>${esc(f.quote)}</blockquote>` : '<p class="soft">Nobody has read this document yet. It is listed as a lead.</p>'}${f.translated ? `<p class="soft">In English: ${esc(f.translated)}</p>` : ''}${sourceLine(site.sources.find((s) => s.id === f.source) ?? null, f.locator)}</article>`);
+  const stated = facts.shown.map((f) => `<article id="d-${slug(f.key)}"><h4>${esc(f.label)}</h4><p>${esc(f.says)}</p>${f.quote ? `<blockquote>${esc(f.quote)}</blockquote>` : '<p class="soft">This document has not been read. It is listed as a possible source.</p>'}${f.translated ? `<p class="soft">In English: ${esc(f.translated)}</p>` : ''}${sourceLine(site.sources.find((s) => s.id === f.source) ?? null, f.locator)}</article>`);
 
   // ── the general model, apart ───────────────────────────────────────
   const sheet = preview?.sheet;
   const flow = (s: NonNullable<typeof sheet>['streams'] extends (infer U)[] | undefined ? U : never) => s.values?.find((v) => v.ref.endsWith(':massFlow'));
   const beside = site.model;
-  const model = !beside ? '' : `<section class="model" id="model"><h2>The general model</h2><p>${esc(beside.name)}, from the BioSTEAM library, at the library’s own size. ${esc(beside.why)} <b>It describes no facility</b>, and no number here is a published figure of ${esc(site.name)}.</p>${
+  const model = !beside ? '' : `<section class="model" id="model"><h2>Example model</h2><p>${esc(beside.name)}, from the BioSTEAM library, at the library’s default size. ${esc(beside.why)} <b>It represents no specific facility.</b> None of these numbers is a published figure for ${esc(site.name)}.</p>${
     sheet
-      ? `<p class="soft">${esc(preview!.package)}, ${esc(preview!.simulator)}, built ${esc(preview!.builtAt)}.</p><details><summary>${sheet.units?.length ?? 0} units</summary><table><tr><th>Unit</th><th>What it is</th></tr>${(sheet.units ?? []).map((u) => `<tr><th>${esc(u.id)}</th><td>${esc(u.type)}</td></tr>`).join('')}</table></details><details><summary>${sheet.streams?.length ?? 0} streams</summary><table><tr><th>Stream</th><th>From</th><th>To</th><th>Mass flow</th></tr>${(sheet.streams ?? []).map((s) => `<tr><th>${esc(s.id || s.key)}</th><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${typeof flow(s)?.value === 'number' ? `${num(flow(s)!.value as number)} ${esc(flow(s)!.unit)}` : ''}</td></tr>`).join('')}</table></details>`
-      : '<p>The service had yet to draw this model as the file was made, so its record is left out.</p>'
+      ? `<p class="soft">${esc(preview!.package)}, ${esc(preview!.simulator)}, built ${esc(preview!.builtAt)}.</p><details><summary>${sheet.units?.length ?? 0} units</summary><table><tr><th>Unit</th><th>Type</th></tr>${(sheet.units ?? []).map((u) => `<tr><th>${esc(u.id)}</th><td>${esc(u.type)}</td></tr>`).join('')}</table></details><details><summary>${sheet.streams?.length ?? 0} streams</summary><table><tr><th>Stream</th><th>From</th><th>To</th><th>Mass flow</th></tr>${(sheet.streams ?? []).map((s) => `<tr><th>${esc(s.id || s.key)}</th><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${typeof flow(s)?.value === 'number' ? `${num(flow(s)!.value as number)} ${esc(flow(s)!.unit)}` : ''}</td></tr>`).join('')}</table></details>`
+      : '<p>The model had not loaded when this file was made, so its data is not included.</p>'
   }</section>`;
 
-  const asked = questions.length ? `<section id="questions"><h2>Questions raised</h2><ul>${questions.map((q) => `<li>${esc(q.words)}<br><span class="soft">Of ${esc(q.about)}. ${esc(dateWord(q.at.slice(0, 10)))}.</span></li>`).join('')}</ul></section>` : '';
+  const asked = questions.length ? `<section id="questions"><h2>Questions</h2><ul>${questions.map((q) => `<li>${esc(q.words)}<br><span class="soft">About ${esc(q.about)}. ${esc(dateWord(q.at.slice(0, 10)))}.</span></li>`).join('')}</ul></section>` : '';
   const data = JSON.stringify({ made, edition, asOf: day, site: { ...site, facts: facts.shown }, chain: day ? undefined : book.chain, tables: Object.fromEntries(kept.map((id) => [id, book.table(id)])), questions, model: preview }).replace(/</g, '\\u003c');
-  const nav = [...book.chain.views.map((v) => [`v-${v.id}`, v.title]), ['figures', 'Every figure'], ['words', 'What was quoted'], ['tables', 'The tables'], ...(beside ? [['model', 'The general model']] : [])];
+  const nav = [...book.chain.views.map((v) => [`v-${v.id}`, v.title]), ['figures', 'All figures'], ['words', 'Source statements'], ['tables', 'Data tables'], ...(beside ? [['model', 'Example model']] : [])];
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(site.name)}: a case from openFerment</title><style>${STYLE}</style></head><body><main>
-<header><p class="soft">A case from openFerment, taken away on ${esc(dateWord(made))}${day ? `, as it stood on ${esc(dateWord(day))}` : ''}. Reference sites of ${esc(edition)}.</p><h1>${esc(site.name)}</h1><p>${esc(site.place)}. ${day ? '' : esc(site.summary)}</p><table class="card">${card.join('')}</table>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(site.name)}: openFerment case file</title><style>${STYLE}</style></head><body><main>
+<header><p class="soft">openFerment case file, exported ${esc(dateWord(made))}${day ? `, using documents published by ${esc(dateWord(day))}` : ''}. Reference sites edition ${esc(edition)}.</p><h1>${esc(site.name)}</h1><p>${esc(site.place)}. ${day ? '' : esc(site.summary)}</p><table class="card">${card.join('')}</table>
 <nav>${nav.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join(' ')}</nav>
 <ul class="key">${(Object.keys(MARKS) as Mark[]).map((m) => `<li><i class="m ${m}"></i>${MARKS[m]}</li>`).join('')}</ul></header>
 ${views.join('\n')}
 ${differ.length ? `<section id="differ"><h2>Sources disagree</h2><ul>${differ.join('')}</ul></section>` : ''}
 ${asked}
-<section id="figures"><h2>Every figure</h2><p class="soft">Each opens what it was read in, or the arithmetic that made it.</p>${entries.join('\n')}</section>
-<section id="words"><h2>What was quoted</h2>${statements.join('\n')}<h3>What its documents state</h3>${stated.join('\n')}${heldWords(facts, 'statements')}</section>
-<section id="tables"><h2>The tables</h2><p class="soft">Complete, exactly as the map stores them, each with its publisher’s terms.</p>${sheets.join('\n')}</section>
+<section id="figures"><h2>All figures</h2><p class="soft">Each figure links to its source or shows its calculation.</p>${entries.join('\n')}</section>
+<section id="words"><h2>Source statements</h2>${statements.join('\n')}<h3>Statements about this plant</h3>${stated.join('\n')}${heldWords(facts, 'statements')}</section>
+<section id="tables"><h2>Data tables</h2><p class="soft">Complete, exactly as the map stores them, each with its publisher’s terms.</p>${sheets.join('\n')}</section>
 ${model}
-<footer class="soft"><p>This file works offline and contacts no other site. The maps are drawn on Natural Earth, public domain. The same data is at the end in a form a program can read, under the id <code>case</code>.</p></footer>
+<footer class="soft"><p>This file works offline. Map data: Natural Earth, public domain. Machine-readable data is at the end of this file, in the element with id <code>case</code>.</p></footer>
 </main><script type="application/json" id="case">${data}</script><script>addEventListener('hashchange',o);function o(){var e=document.getElementById(decodeURIComponent(location.hash.slice(1)));for(var d=e;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;if(e)e.scrollIntoView()}o()</script></body></html>`;
 }
 

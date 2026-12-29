@@ -64,11 +64,11 @@ export function FiguresSection() {
   return (
     <div className="space-y-4" data-testid="figure-gallery">
       <section>
-        <h2 className="font-medium text-reading mb-1.5">The marks</h2>
+        <h2 className="font-medium text-reading mb-1.5">Chart symbols</h2>
         <p className="text-body text-ink-soft mb-2">
-          The kind of thing decides the mark: a measurement or a record is a point, a computed limit a rule line, a computed
-          curve a line. Provenance decides shape, fill and dash, so a figure reads the same in greyscale. A filled point
-          always stands for an observed value.
+          Points show measurements and records. Straight rules show calculated limits. Curves show simulations. Shape,
+          fill and dash show provenance, so charts can be read without color. A filled point is always a measured or
+          reported value.
         </p>
         <EncodingLegend />
       </section>
@@ -76,16 +76,15 @@ export function FiguresSection() {
         <p className="text-caption text-ink-soft">Loading saved results…</p>
       ) : drawn === 0 ? (
         <p className="text-body text-ink-soft" data-testid="figures-legend-only">
-          No computed ceiling or frontier is kept on this service yet, so the grammar is shown by its legend alone. Compute one
-          in{' '}
+          No saved results to display. Calculate a maximum yield in{' '}
           <a className="text-accent hover:underline" href={href('/geneos/model')}>
             geneOS → Model
           </a>{' '}
-          and it is drawn here as every figure draws it.
+          to see example charts here.
         </p>
       ) : (
         <p className="text-body text-ink-soft" data-testid="figures-from-artifacts">
-          Drawn over the newest results this service keeps, listed in{' '}
+          Examples use the newest results in{' '}
           <a className="text-accent hover:underline" href={href('/biorepo/artifacts')}>
             BioRepo → Artifacts
           </a>
@@ -94,7 +93,7 @@ export function FiguresSection() {
       )}
       {ceilingFigure && (
         <CeilingGap
-          title={`How far is each reported ${ceilingFigure.words.reported} from the most a network allows on ${ceilingFigure.substrate}?`}
+          title={`Reported ${ceilingFigure.words.reported} and maximum yield on ${ceilingFigure.substrate}`}
           records={ceilingFigure.on}
           unit={UNIT}
           quantity={ceilingFigure.words.quantity}
@@ -105,7 +104,7 @@ export function FiguresSection() {
       )}
       {frontier && frontierPoints && (
         <Frontier
-          title={`How much ${productWords(productOfBasis(frontier.inputs)).short} can a growing cell make?`}
+          title={`Maximum ${productWords(productOfBasis(frontier.inputs)).short} yield and growth rate`}
           points={frontierPoints.map((p) => ({ growth: p.growth, product: p.gPerG }))}
           growthUnit="h⁻¹"
           productUnit={UNIT}

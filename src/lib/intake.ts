@@ -75,7 +75,7 @@ export async function explain(response: Response, signal?: AbortSignal): Promise
     try {
       await postdocHealth(signal);
     } catch {
-      throw new IntakeDown('Intake service not running.');
+      throw new IntakeDown('The Intake service is not running.');
     }
   }
   let detail = '';
@@ -85,8 +85,8 @@ export async function explain(response: Response, signal?: AbortSignal): Promise
     /* not JSON — the status is the message */
   }
   throw new IntakeDown(
-    `Intake service answered ${response.status}${detail ? ` — ${detail}` : ''}.`,
-    'The service is running, so check its log — it will name what went wrong.',
+    `The Intake service returned error ${response.status}${detail ? `: ${detail}` : ''}.`,
+    'Check the service log for details.',
   );
 }
 
@@ -123,7 +123,7 @@ export async function postDecision(decision: ReviewDecision, signal?: AbortSigna
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('Intake service not running.');
+    throw new IntakeDown('The Intake service is not running.');
   }
   if (response.status === 422) {
     let detail = '';
@@ -133,7 +133,7 @@ export async function postDecision(decision: ReviewDecision, signal?: AbortSigna
       /* the status is the message */
     }
     const m = /^([a-z]+): (.*)$/s.exec(detail);
-    throw new DecisionRefused(m ? m[1] : 'unknown', m ? m[2] : detail || 'refused without a reason');
+    throw new DecisionRefused(m ? m[1] : 'unknown', m ? m[2] : detail || 'rejected without a reason');
   }
   if (!response.ok) await explain(response, signal);
   return (await response.json()) as ReviewDecision;
@@ -158,7 +158,7 @@ export async function checkDecision(decision: ReviewDecision, signal?: AbortSign
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('Intake service not running.');
+    throw new IntakeDown('The Intake service is not running.');
   }
   if (!response.ok) await explain(response, signal);
   return (await response.json()) as DecisionCheck;
@@ -182,7 +182,7 @@ export async function extractPaper(
     );
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('Intake service not running.');
+    throw new IntakeDown('The Intake service is not running.');
   }
   if (!response.ok) await explain(response, opts.signal);
   return (await response.json()) as ExtractResponse;
@@ -217,7 +217,7 @@ export async function loadOverlay(signal?: AbortSignal): Promise<OverlayLoad> {
       } catch {
         /* not JSON — the status is the message */
       }
-      return { refused: `The service is running and answered ${response.status} for the project's documents and records${detail ? `: ${detail}` : ''}.` };
+      return { refused: `The service returned error ${response.status} for the project's documents and records${detail ? `: ${detail}` : ''}.` };
     }
     return { overlay: (await response.json()) as Overlay };
   } catch {

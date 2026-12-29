@@ -34,15 +34,15 @@ export async function openAsDraft(c: ProposedChange, model: string): Promise<str
   if (useSheet.getState().sheet?.recordId !== c.recordId || useSheet.getState().compare) await useSheet.getState().open(c.recordId, { sel: c.target ? targetOf(c.target) : null });
   const s = useSheet.getState();
   const sheet = s.sheet;
-  if (s.project !== project || sheet?.recordId !== c.recordId) return 'The run this change is for did not open, so the draft was left as it was.';
+  if (s.project !== project || sheet?.recordId !== c.recordId) return 'The run for this change did not open. Your draft is unchanged.';
   if (!sheet.runnable) return 'This record is read-only. The project has no recipe that runs it, so you can’t draft a change.';
-  if (c.value === null) return 'Postdoc named the input and gave no value. Open the input to set one yourself.';
+  if (c.value === null) return 'Postdoc suggested this input without a value. Open the input to enter one.';
   await reportRead(c.recordId);
   const now = useSheet.getState();
-  if (now.sheet?.recordId !== c.recordId) return 'Another sheet was opened first, so the draft was left as it was.';
+  if (now.sheet?.recordId !== c.recordId) return 'Another flowsheet was opened first. Your draft is unchanged.';
   const input = settable(now.report, c.key);
-  if (!input) return now.report ? `This run has no input called ${c.label} that a draft can set.` : 'The run’s inputs have not come back from the service. Try again in a moment.';
-  if (c.unit !== input.spec.unit) return `The value is written in ${c.unit || 'no unit'} and the run takes ${input.spec.unit || 'a bare number'}, so set it by hand.`;
+  if (!input) return now.report ? `This run has no editable input called ${c.label}.` : 'The run’s inputs have not loaded yet. Try again.';
+  if (c.unit !== input.spec.unit) return `The suggested value is in ${c.unit || 'no unit'} but this input uses ${input.spec.unit || 'no unit'}. Open the input and enter the value yourself.`;
   if (c.target && now.sel !== targetOf(c.target)) now.goTo(c.target);
   now.startChange({
     key: c.key,
@@ -61,7 +61,7 @@ export function ProposedChanges({ list, model }: { list: ProposedChange[]; model
   if (!list.length) return null;
   return (
     <section aria-label="Changes Postdoc suggests" className="space-y-2" data-testid="proposed-changes">
-      <h4 className="of-label">{list.length === 1 ? 'A change to try' : 'Changes to try'}</h4>
+      <h4 className="of-label">{list.length === 1 ? 'Suggested change' : 'Suggested changes'}</h4>
       {list.map((c) => (
         <Change key={`${c.recordId}/${c.key}`} c={c} model={model} />
       ))}
@@ -92,19 +92,19 @@ function Change({ c, model }: { c: ProposedChange; model: string }) {
       {c.bounds && <p className="mt-1 text-[12px] leading-[17px] text-ink-soft">{c.bounds}</p>}
       <p className="mt-1.5 flex items-center gap-1.5 text-[12px] leading-[17px]">
         <FlaskConical size={13} className="text-ink-soft shrink-0" aria-hidden />
-        Suggested by Postdoc: an estimate
+        Suggested by Postdoc (estimate)
       </p>
       <div className="flex flex-wrap items-center gap-2 mt-2">
         {asGiven ? (
           <button type="button" className="btn btn-sm" onClick={() => s.set({ side: 'inspector', reviewing: true })} data-testid="change-review">
-            It is in your draft. Review it
+            In your draft. Review draft
           </button>
         ) : (
           <button
             type="button"
             className="btn btn-sm"
             disabled={busy || c.value === null}
-            title={here ? undefined : `Opens ${s.sheet ? 'its own run’s sheet' : 'its sheet'} first`}
+            title={here ? undefined : `Opens ${s.sheet ? 'the flowsheet of its run' : 'its flowsheet'} first`}
             onClick={() => {
               setBusy(true);
               setProblem(null);
@@ -115,10 +115,10 @@ function Change({ c, model }: { c: ProposedChange; model: string }) {
             }}
             data-testid="change-draft"
           >
-            {drafted ? 'Put this value in the draft' : 'Open as a draft'}
+            {drafted ? 'Update draft' : 'Add to draft'}
           </button>
         )}
-        {drafted && !asGiven && <span className="text-[12px] text-ink-soft">Your draft holds {read(c, drafted.value, drafted.unit, units)}</span>}
+        {drafted && !asGiven && <span className="text-[12px] text-ink-soft">Your draft has {read(c, drafted.value, drafted.unit, units)}</span>}
         {!here && <span className="text-[12px] text-ink-soft">For {runWords(c.recordId.replace(/^run-/, ''))}</span>}
       </div>
       {problem && (

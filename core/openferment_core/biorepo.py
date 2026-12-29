@@ -80,9 +80,9 @@ def reviewer_refusal(name: str) -> str | None:
         return "a name is one line of plain text"
     name = (name or "").strip()
     if not name:
-        return "an approval needs a name; an empty name is nobody approving"
+        return "enter a name for this approval"
     if len(name) < MIN_REVIEWER_CHARS or name.lower() in PLACEHOLDER_REVIEWERS:
-        return f"{name!r} is a placeholder, not a person"
+        return f"{name!r} is a placeholder. Enter a person's name"
     return None
 
 
@@ -293,12 +293,11 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
     """
     reviewer = (decision.reviewer or "").strip()
     if not reviewer:
-        raise WriteRefused("reviewer", "a decision needs a reviewer; an empty name is nobody deciding")
+        raise WriteRefused("reviewer", "enter a reviewer name for this decision")
     if len(reviewer) < MIN_REVIEWER_CHARS or reviewer.lower() in PLACEHOLDER_REVIEWERS:
         raise WriteRefused(
             "reviewer",
-            f"{reviewer!r} is a placeholder, not a person. Give the name of the person who decides: "
-            "the decisions are the record of who decided what",
+            f"{reviewer!r} is a placeholder. Enter the name of the person making the decision",
         )
 
     try:
@@ -309,7 +308,7 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
     rec = _resolve(decision.recordId)
     if rec is None:
         raise WriteRefused(
-            "record", f"{decision.recordId} is no candidate anyone extracted in this project"
+            "record", f"{decision.recordId} is not an extracted value in this project"
         )
     paper_id = rec.paperId
     if not _held(paper_id):
@@ -319,7 +318,7 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
             "project. Add the document in Intake first",
         )
     if _is_gold(decision) and decision.status != "verified":
-        raise WriteRefused("status", f"a gold decision is a verified one; this one says {decision.status!r}")
+        raise WriteRefused("status", f"only a verified value can be added to the reference set. This decision is {decision.status!r}")
 
     # What a reviewer typed is held to §2.4 rule 4 like what the model emitted
     # — whatever the record's status, and BOTH typed values when a decision has
@@ -354,7 +353,7 @@ def write(decision: ReviewDecision, *, dry_run: bool = False) -> ReviewDecision:
                 "fulltext",
                 f"{decision.recordId} is on {paper_id}, whose text this project does not have — "
                 + ("a promotion" if _is_promotion(decision) else "a typed value")
-                + " has to anchor in the document's own words, and there are none here",
+                + " needs matching text in the document",
             ) from e
 
         # The quote a decision is based on: the decision's if it brought one,

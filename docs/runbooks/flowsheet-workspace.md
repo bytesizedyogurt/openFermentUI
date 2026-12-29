@@ -1,84 +1,84 @@
-# The flowsheet workspace: a five-minute walkthrough
+# Flowsheet walkthrough
 
-One path through four things: the drawing a project opens on, a result traced and pinned, an alternative run and compared,
-and the view taken outward to the site and inward to a molecule. Every step works with no model key. Decisions: ADR-019 and
-ADR-020. What the service answers: `docs/api/sff.md` (the sheet, its loops, the trace, the probe, the influence, the scales)
-and `docs/api/studies.md` (pins and context records).
+This walkthrough takes about five minutes. You trace a heat duty to its inputs, pin it, change one input, run the plant again
+and compare the two runs. You also open the views around the plant and inside one unit. No model key is needed.
 
-## Start it on the proof's records
+The service's responses are described in `docs/api/sff.md` (flowsheet, utility loops, trace, probe, influence and scales) and
+`docs/api/studies.md` (pins and site data).
 
-The proof makes its own project, runs its plants and leaves the service up. The numbers below come out the same on another
-machine with the same pins. A run is named by what went into it, and the one below has a reading taken during the proof, so
-its short id is new each time.
+## Start with the proof's project
+
+The proof creates a project, runs its plants and leaves the service running on a separate database. Your own projects do not
+change.
 
 ```bash
 pnpm install --frozen-lockfile && (cd core && uv sync --frozen --all-extras)
 pnpm db:up                 # or a local PostgreSQL 16+ with pgvector, named in core/.env
 pnpm build
-pnpm prove --keep          # some four minutes, no key, no network; prints the address and how to stop it
+pnpm prove --keep          # about four minutes; no key; prints the address and how to stop it
 ```
 
-Open the address it prints and choose the project. It works on its own database, and your own projects stay as they are.
+Open the address it prints and choose the project. The numbers below come from the pinned package versions in `core/uv.lock`.
+Run ids will differ, because the proof includes a new bench measurement each time.
 
-To walk your own project instead: `pnpm db:migrate` (0011 adds pins, 0012 context records, 0013 questions raised on the map), start the service, make a
-project, and choose **Run a plant**.
+To use your own project, run `pnpm db:migrate`, start the service, create a project and choose **Run a plant**:
 
 ```bash
 cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 127.0.0.1 --port 8000
 ```
 
-## Walk it
+## Steps
 
-1. **Which plant, which run, where does it go.** The project opens on the whole plant by area, with the plant's name and the
-   run's under it. Blue runs from feedstock to product. Inside an area, and with **Every unit** drawn, an orange pipe with two
-   arrowheads closes a recycle. If another record is open, choose "On the bench's reading" from the run's name at the top left.
-2. **Find a cooler and ask why.** Ctrl+K (⌘K), type `H301`, Enter. Select **Heat duty**. Four numbered callouts on the drawing
-   match four rows alongside it: the two streams' enthalpies, the outlet temperature it was told to hold, and the cooling water
-   it used. Point at a number on the drawing and its row lights; select it and the keyboard goes to that row; point at a row
-   and its number lights. The bar says how much of the cooling water loop's load this one duty is.
-3. **See the loop.** **Utilities**, then **Cooling water loop**: the tower, its supply and return, and each user with its load.
-   The Temperature lens colours the two sides. B goes back. On the plant, the **Duty** lens tells the same heat by the way it
-   goes: `+` taken from steam, `−` given to cooling, `⇄` passed between two process streams.
-4. **Pin the duty.** With the trace open, press the pin alongside its name. The card reads "H301 heat duty −19.87 MW" with its
-   run, and stays wherever you go. Select anything else and the card offers the question between the two; **Return** brings back
-   the view, the lens and the selection. **Keep** puts it under Pins with the project, for another day or another window, and it
-   opens where it was read: saved on the loop, on the loop.
-5. **Look outward.** W, or the outward arrows by the zoom. The ruler at the left is in metres, a factor of ten a mark; 1-2-5
-   adds the parts between. Go to **The standard atmosphere**: "No: this run read no weather", with the cooling water temperature
-   the run was given and the last step that could be verified. Go on to **Earth** and **Sun and Earth**, marked as general
-   reference.
-6. **Add what is around the plant.** The button of that name takes a city, a watershed, a climate record or a site, each with the
-   source you name. A climate record in °C is drawn on one axis with the temperatures the run was given. A site is marked verified
-   or assumed, and an assumed one says so wherever it is used.
-7. **Look inward.** **Return to H301 heat duty**, then D (closer). **Contents** goes to H301's stream, a constituent and a molecule;
-   **Calculation** to the working. H301's record has its duty, its material and two shells, and no size, so its **Construction** is
-   a schematic and says so. `D402`, a distillation column, has its diameter, height, trays and wall on record: closer there is drawn
-   to scale, down to the wall in millimetres. The holes of a tray follow a typical pattern, and a typical structure is hatched and
-   labelled as one. **Auto** changes the view as you zoom, and **Held** magnifies the one in front of you.
-8. **Try a change.** Back on the duty's trace, **Try a change** offers the input it depends on. Type a word: the field refuses
-   it. Type `45` for the outlet temperature, add it, then **Review the draft**. The baseline, the one changed input and
-   everything that stays fixed are listed before anything runs.
-9. **Run it once and compare.** **Run this scenario**, then **Compare**. The drawing has the input that changed (48 to 45 °C) and
-   the duty you came from (−19.87 to −21.18 MW). A closed area names the largest change inside it, and **Where heat and flow
-   moved** steps through them, the largest first: H301 gives 1.307 MW more, R303 and the chilled water plant 1.307 MW less each.
-   The panel gives each difference with its share, and says what limits the comparison. If the run's answer is lost on the way,
-   the draft asks the service what became of it and finds its run by itself, after a reload too. Your values and the first run
-   stay as they are meanwhile, and **Run it again** is offered where the project stores no run of the draft.
-10. **One press back.** **Back to run** (with the first run's id) returns to the same trace, the same view and the same numbers.
+1. **Check the plant and run.** The project opens on the whole plant, drawn by area. The plant name and run are at the top left.
+   Blue pipes run from feedstock to product. Open an area or select **Every unit** to see single units. An orange pipe with two
+   arrowheads closes a recycle. If another record is open, select the run name and choose "On the bench's reading".
+2. **Trace a heat duty.** Press Ctrl+K (⌘K), type `H301` and press Enter. In the inspector, select **Heat duty**. The panel shows
+   the equation and four numbered inputs: the enthalpy flows of the two streams, the outlet temperature setpoint, and the
+   cooling water used, which checks the result. The same numbers appear on the flowsheet. Select a number to go to its row.
+   The bar shows this duty as a share of the cooling water loop's load.
+3. **Pin the duty.** Select the pin icon beside the unit name. A card shows "H301 heat duty −19.87 MW" and its run, and stays
+   open as you move. **Return** restores the view and selection. **Save** adds the pin to **Pins** in this project. **Close**
+   removes the card.
+4. **Open the cooling water loop.** Select **Utilities**, then **Cooling water loop**. The view shows the cooling tower, supply
+   and return temperatures, and the load of each unit. Press B to go back. On the plant, the **Duty** lens marks heat added
+   from steam with `+`, heat removed by cooling with `−`, and heat exchanged between two process streams with `⇄`.
+5. **Open a wider view.** Press W. The plant boundary shows feeds, products, wastes and utilities. The ruler on the left is in
+   metres. Select **The standard atmosphere**. With the duty pinned, the panel says "No: this run did not use weather" and shows
+   the supply temperature the run used for the cooling water loop. **Earth** and **Sun and Earth** are general reference views.
+6. **Add site data.** Select **Add site data** to record a site, city, watershed, weather record or region, with its source.
+   Mark a site as verified or assumed. Simulations do not use these records as inputs.
+7. **Open a closer view.** Select **Return to H301 heat duty**, then press D. **Contents** shows the stream leaving H301 and its
+   composition, down to a molecule. **Calculation** shows the values behind the duty. The record gives H301 no dimensions, so
+   **Construction** is a schematic with no length scale. For a unit drawn to scale, find `D402`, a distillation column with a
+   recorded height, diameter, tray spacing and wall thickness, and press D. Dashed shapes are typical and are not in the
+   record. **Auto** switches views as you zoom. **Hold** keeps the current view.
+8. **Edit an input.** Return to the duty and select **Edit input**. H301 temperature opens with its baseline, unit and bounds.
+   Type a word, and the field asks for a number. Enter `45`, select **Add to draft**, then **Review draft**. The review lists
+   the baseline run, the changed input and the inputs that stay the same.
+9. **Run and compare.** Select **Run this scenario**. When the draft is complete, select **Compare with run** followed by the
+   baseline's id. H301 temperature changes from 48.0 to 45.0 °C and the duty from −19.87 to −21.18 MW. Under **Differences in
+   heat and flow**, H301 rejects 1.307 MW more to the cooling water, while R303 and the chilled water package CWP each reject
+   1.307 MW less. Read **Limits of this comparison** before you use the differences.
+10. **Go back.** Select **Back to run** followed by the baseline's id. The trace, view and selection return as they were.
 
-Two questions worth asking:
+If the service stops answering during a run, the draft checks whether the run was saved and opens it if it was. This also works
+after you reload the page. **Run it again** appears when no saved run is found. The draft values and the baseline do not change.
 
-- Pin H301's duty, open its **temperature**, and press **Did it matter to this run?** on the card: an input the run used,
-  verified in the file, and an effect two runs show once step 9 has run the alternative.
-- Probe (P), then `R303` and `H301`: what connects them, the last step the record verifies, and the link it lacks.
+## Two questions to try
 
-## Records with no model
+- Pin H301's duty, trace its **Temperature**, and select **Did it affect this result?** on the card. The answer shows whether the
+  two are connected, whether the model used the temperature, and whether two runs show an effect.
+- Press P, then select `R303` and `H301`. The panel shows the path between them, the utility loops they share, and what the
+  record does not establish.
 
-A file imported from elsewhere draws, reads, traces, probes and looks closer. The line under its title says "Read only: trace
-and pin it here. To change it, open a run.", and **New scenario** gives the reason its values cannot be varied. Whether one
-thing affected another then reads as unknown, since no run is behind the file.
+## Imported flowsheets
+
+A flowsheet imported from a file has no model, so its inputs cannot be edited. The line under the title says "Read only. You can
+trace and pin values. To edit inputs, open a run." You can still use Probe and the closer views. No run is linked to the file,
+so the record cannot show whether one item affected another.
 
 ## Postdoc
 
-**Ask** carries what is selected, the pinned result and the open trace as labels you can take off before sending. A late answer
-stays with the question it was asked about. With no key the panel says so and everything above still works.
+**Ask** adds the selected item, the pinned result and the open trace to your question. Remove any you do not want to send. An
+answer that arrives late stays with its question. Without a model key, the panel says that Postdoc is unavailable, and the rest
+of the flowsheet still works.

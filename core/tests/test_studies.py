@@ -74,14 +74,14 @@ def test_the_same_values_on_the_same_plant_are_one_scenario(worker):
 
 
 @pytest.mark.parametrize("values, said", [
-    ([person("stream.sugarcane.nothing", 1.0, "USD/kg")], "reads back no parameter"),
-    ([person("stream.sugarcane.price", 0.05, "USD/t")], "is in USD/kg"),
-    ([person("unit.T202.vessel_type", 1.0, "")], "read back in words"),
-    ([person("stream.sugarcane.price", 0.05, "USD/kg"), estimate("stream.sugarcane.price", 0.04, "USD/kg")], "twice"),
+    ([person("stream.sugarcane.nothing", 1.0, "USD/kg")], "has no parameter stream.sugarcane.nothing"),
+    ([person("stream.sugarcane.price", 0.05, "USD/t")], "must be in USD/kg"),
+    ([person("unit.T202.vessel_type", 1.0, "")], "is a text result and can't be set"),
+    ([person("stream.sugarcane.price", 0.05, "USD/kg"), estimate("stream.sugarcane.price", 0.04, "USD/kg")], "only once"),
     ([ScenarioValue(key="stream.sugarcane.price", quantity=Quantity(value=0.05, unit="USD/kg", basis="a placeholder basis",
                                                                     origin=Origin(kind="person-assumption", by="Ada Moreno",
                                                                                   at="2026-10-30")))],
-     "also carries the basis 'a placeholder basis'"),
+     "remove the basis 'a placeholder basis'"),
 ])
 def test_a_scenario_refuses_what_its_plant_cannot_take(worker, values, said):
     with pytest.raises(scenarios.ScenarioRefused, match=said):
@@ -92,7 +92,7 @@ def test_a_scenario_refuses_what_its_plant_cannot_take(worker, values, said):
 def test_a_scenarios_value_is_an_assumption_or_an_estimate_with_its_moment():
     with pytest.raises(ValidationError, match="person's assumption or a model's estimate"):
         ScenarioValue(key="k", quantity=Quantity(value=1.0, unit="", origin=Origin(kind="record", ref="r-1")))
-    with pytest.raises(ValidationError, match="says when"):
+    with pytest.raises(ValidationError, match="needs the date it was set"):
         ScenarioValue(key="k", quantity=Quantity(value=1.0, unit="", origin=Origin(kind="model-estimate", by=MODEL)))
     with pytest.raises(ValidationError, match="one value per parameter"):
         ScenarioValue(key="k", quantity=Quantity(value=1.0, unit="", low=0.5, origin=Origin(
@@ -160,7 +160,7 @@ def test_the_routes_make_read_run_and_refuse(worker):
     assert client.get("/api/studies/scenarios/ssc-000000000000").status_code == 404
     bad = client.post("/api/studies/scenarios", json=asked(
         values=[person("stream.sugarcane.price", 0.05, "USD/t")]).model_dump(mode="json"))
-    assert bad.status_code == 422 and "is in USD/kg" in bad.json()["detail"]
+    assert bad.status_code == 422 and "must be in USD/kg" in bad.json()["detail"]
 
 
 def test_a_kept_value_its_plant_no_longer_reads_is_refused_in_words_at_the_route_and_the_tool(worker, monkeypatch):

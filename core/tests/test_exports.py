@@ -152,7 +152,7 @@ def test_a_run_its_plant_refused_is_in_the_package_as_its_receipt(worker, monkey
     (receipt,) = json.loads(files["study.json"])["runs"]
     assert receipt["status"] == "refused" and receipt["artifactId"] is None
     assert not any(p.startswith("sff/") for p in files)
-    assert "The plant refused it: infeasible here (BioSTEAM's InfeasibleRegion): M1" in files["study.md"].decode("utf-8")
+    assert "Rejected by the plant: infeasible here (BioSTEAM's InfeasibleRegion): M1" in files["study.md"].decode("utf-8")
 
 
 def test_a_contract_engines_run_and_receipt_export_with_its_outputs_and_its_own_versions():
@@ -164,11 +164,11 @@ def test_a_contract_engines_run_and_receipt_export_with_its_outputs_and_its_own_
         SAMPLE.run("refuses", None, [], "Ada Moreno")
     files = exports.files()
     words = files["study.md"].decode("utf-8")
-    assert "Its outputs, each in the unit its artifact states:" in words
+    assert "\nOutputs:\n" in words
     assert f"| given a-parameter | 2.5 | placeholder-unit | artifact {run.artifactId} |" in words
     assert f"| count | 1 | 1 | artifact {run.artifactId} |" in words, "ten significant digits, as every number"
-    assert "The engine refused it: the sample engine refuses every run of this thing, in these words" in words
-    assert "The runs of every other engine, each on the distributions it names:" in words
+    assert "Rejected by the engine: the sample engine refuses every run of this thing, in these words" in words
+    assert "Runs of other engines:" in words
     assert f"| `{run.id}` | {run.tool} ({run.toolVersion}) | openferment-core 0.1.0 |" in words
     assert "| BioSTEAM |" not in words, "no library run, so no table of BioSTEAM's distributions"
     versions = json.loads(files["versions.json"])
@@ -193,8 +193,8 @@ def test_a_project_with_no_study_exports_a_package_that_says_so():
         files = exports.files()
     assert sorted(files) == ["manifest.json", "study.json", "study.md", "versions.json"]
     words = files["study.md"].decode("utf-8")
-    assert words.startswith("# Empty bench: studies") and "The project holds no engine run." in words
-    assert "No study has made a runbook." in words
+    assert words.startswith("# Empty bench: studies") and "This project has no engine runs." in words
+    assert "This project has no runbooks made from a study." in words
 
 
 def test_the_route_and_the_command_line_hand_over_the_same_package(worker, tmp_path, monkeypatch):
@@ -239,4 +239,4 @@ def test_a_proforma_runs_scenario_is_named_in_the_package(monkeypatch, tmp_path)
     held = json.loads(files["study.json"])
     assert [r["id"] for r in held["runs"]] == [ran.artifactId]
     assert held["proformaScenarios"] == [{"id": sid, "name": "A STAND-IN scenario"}]
-    assert f"Asked for by scenario `{sid}` (A STAND-IN scenario)." in files["study.md"].decode("utf-8")
+    assert f"Run for scenario `{sid}` (A STAND-IN scenario)." in files["study.md"].decode("utf-8")

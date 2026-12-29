@@ -76,7 +76,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       else if (now && opened === recordId && at) {
         if (exists(now, target)) goTo(target!);
         // A run's own result is on no one thing, so it opens where the sheet stands.
-        else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this record. The record itself is open.` });
+        else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this flowsheet.` });
       }
       // A person who has gone on to the map meanwhile keeps the address they went to.
       if (!atlasOf(parseHash())) navigate('/', { replace: true });
@@ -180,7 +180,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         return;
       }
       const target = realRef(st.sel);
-      const way = (dir: 'upstream' | 'downstream') => () => (target && !target.startsWith('area:') ? st.set({ walk: follow(st.sheet!, target, dir) }) : tell(`Choose a unit or a stream first, to follow ${dir} from it.`));
+      const way = (dir: 'upstream' | 'downstream') => () => (target && !target.startsWith('area:') ? st.set({ walk: follow(st.sheet!, target, dir) }) : tell(`Select a unit or stream first to trace ${dir}.`));
       const does: Record<string, () => void> = {
         // A view on its way is the newest thing asked for, so it is the first put away.
         Escape: () => {
@@ -197,7 +197,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         '=': () => canvasRef.current?.zoom(1.25),
         '-': () => canvasRef.current?.zoom(0.8),
         '0': () => canvasRef.current?.to(1),
-        b: () => (st.past.length ? st.back() : tell('This is the first view, so there is none to go back to.')),
+        b: () => (st.past.length ? st.back() : tell('There is no previous view.')),
         s: () => st.set({ drawer: st.drawer === 'streams' ? null : 'streams' }),
         c: () => (st.compare ? void st.exitCompare() : st.set({ drawer: 'runs', choosing: true })),
         i: () => st.set(st.sideOpen ? { sideOpen: false } : { sideOpen: true, side: 'inspector' }),
@@ -208,7 +208,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         n: () => {
           const units = target?.startsWith('unit:') ? [target.slice(5)] : st.sheet!.areas.find((a) => `area:${a.id}` === target)?.unitIds;
           if (units) st.set({ walk: neighbours(st.sheet!, units, target!) });
-          else tell('Choose a unit or an area first, to light its neighbours.');
+          else tell('Select a unit or area first to highlight its neighbors.');
         },
         '[': way('upstream'),
         ']': way('downstream'),
@@ -230,7 +230,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
     return (
       <Middle>
         <p className="flex items-center gap-2 text-ink-soft" aria-live="polite">
-          <Loader2 size={16} className="animate-spin" aria-hidden /> Opening the sheet
+          <Loader2 size={16} className="animate-spin" aria-hidden /> Loading the flowsheet
         </p>
       </Middle>
     );
@@ -268,12 +268,12 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
           </FootBar>
           {s.loading && (
             <div className="absolute z-[14] top-3 left-1/2 -translate-x-1/2 of-float px-3 py-1.5 text-[13px] flex items-center gap-2" aria-live="polite">
-              <Loader2 size={14} className="animate-spin" aria-hidden /> Reading the record
+              <Loader2 size={14} className="animate-spin" aria-hidden /> Loading the flowsheet
             </div>
           )}
           {(s.problem || s.missing || s.astray) && (
             <Notice beside={held && room > 320 ? { left: by, top: top + 2, maxWidth: Math.min(460, room) } : undefined} onClose={() => s.set({ problem: null, missing: null, astray: null })}>
-              {s.astray ?? `${s.problem ?? 'The record asked for is not in this project any more.'} The sheet still shows the last record read.`}
+              {s.astray ?? `${s.problem ?? 'The flowsheet was not found in this project.'} The last loaded flowsheet is still shown.`}
             </Notice>
           )}
           {s.drawer === 'streams' && <StreamsDrawer sheet={sheet} height={under} />}
@@ -375,7 +375,7 @@ function FirstRun({ project }: { project: string }) {
       .then((shelf) => {
         const { first } = offered(shelf);
         setPlant(first);
-        if (!first) setUnread('No plant of the installed package was built here.');
+        if (!first) setUnread('No example plants are available.');
       })
       .catch((e: unknown) => !ctrl.signal.aborted && setUnread(e instanceof Error ? e.message : String(e)));
     return () => ctrl.abort();
@@ -406,7 +406,7 @@ function FirstRun({ project }: { project: string }) {
   if (unread)
     return (
       <div className="mt-5 text-[13.5px] leading-[20px]" role="alert">
-        The model plants could not be read. {unread}
+        Example plants could not be loaded. {unread}
         <button type="button" className="btn mt-2 flex" onClick={() => setAgain((n) => n + 1)}>
           Try again
         </button>
@@ -417,21 +417,21 @@ function FirstRun({ project }: { project: string }) {
   const [, name, from] = (plant?.kind === 'flowsheet' && /^((.+?) to [^,]+)/.exec(plant.title ?? '')) || [];
   const example = name ? { name, from: from.toLowerCase() } : null;
   return (
-    <section ref={wait} tabIndex={-1} className="mt-5 rounded-lg border border-line bg-surface-1 p-5 outline-none" aria-label="The model plant" data-testid="first-run">
+    <section ref={wait} tabIndex={-1} className="mt-5 rounded-lg border border-line bg-surface-1 p-5 outline-none" aria-label="Example plant" data-testid="first-run">
       <div className="flex gap-4">
         <Factory size={22} className="shrink-0 mt-0.5" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 className="text-[16px] leading-[22px] font-semibold break-words" data-testid="first-run-title">
-            {plant ? (example?.name ?? plant.title ?? 'The model plant') : 'Reading the installed plants'}
+            {plant ? (example?.name ?? plant.title ?? 'Example plant') : 'Loading example plants'}
           </h2>
           <p className="text-[13.5px] leading-[20px] text-ink-soft min-h-[20px]">
-            {example && `This example models ${example.from} and belongs to no facility. `}
-            {plant && `${size ? `${size} units, solved` : 'Solved'} by BioSTEAM on the package’s own values, as `}
+            {example && `This example models ${example.from}. It represents no specific facility. `}
+            {plant && `${size ? `${size} units, solved` : 'Solved'} by BioSTEAM with the package’s default values: `}
             {(plant || asked) && <span className="font-num text-[12.5px] break-all" data-testid="first-run-plant">{plant?.id ?? asked?.plant}</span>}
           </p>
           {asked ? (
             <div className="mt-4">
-              <RunProgress after="The flowsheet opens here by itself." />
+              <RunProgress after="The flowsheet opens here when the run is complete." />
             </div>
           ) : (
             <>
@@ -442,8 +442,8 @@ function FirstRun({ project }: { project: string }) {
               )}
               {report && !drawn && (
                 <p className="mt-4 text-[13.5px] leading-[20px]" role="alert">
-                  The run finished and wrote no drawing{report.run.sffRefused ? `: ${report.run.sffRefused}` : '.'}{' '}
-                  <a className="underline" href={href(`/proforma/runs/${report.run.id}`)}>Read its report</a>
+                  The run is complete. No flowsheet is available{report.run.sffRefused ? `: ${report.run.sffRefused}` : '.'}{' '}
+                  <a className="underline" href={href(`/proforma/runs/${report.run.id}`)}>View run report</a>
                 </p>
               )}
               {problem?.kind === 'refused' ? (
@@ -453,10 +453,10 @@ function FirstRun({ project }: { project: string }) {
               ) : (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <button type="button" className="btn of-lime !min-h-[44px] !px-4 !text-[14px]" disabled={!plant} aria-describedby="first-run-says" onClick={() => void press()} data-testid="first-run-go">
-                    <Play size={15} aria-hidden /> {problem ? 'Run it again' : 'Run the plant'}
+                    <Play size={15} aria-hidden /> {problem ? 'Run again' : 'Run the plant'}
                   </button>
                   <span id="first-run-says" className="text-[13px] leading-[18px] text-ink-soft" data-testid="first-run-says">
-                    A first run takes a minute or so, then the flowsheet opens here.
+                    The first run takes about a minute.
                   </span>
                 </div>
               )}
@@ -475,9 +475,9 @@ function Start({ project }: { project: string }) {
   if (s.listProblem)
     return (
       <Middle>
-        <h1 className="text-[22px] leading-[28px] font-semibold">The service is not answering</h1>
+        <h1 className="text-[22px] leading-[28px] font-semibold">The service is not responding</h1>
         <p className="mt-2 text-[14px] leading-[21px]" role="alert">
-          {s.listProblem} Your drafts and views are kept in this window’s storage and come back with it.
+          {s.listProblem} Your drafts and view preferences are saved in this browser.
         </p>
         <button type="button" className="btn mt-4" onClick={() => { s.set({ project: null, loading: true }); void useSheet.getState().enter(project); }}>
           Try again
@@ -488,16 +488,16 @@ function Start({ project }: { project: string }) {
   const some = (s.records?.length ?? 0) > 0;
   const ways = [
     some
-      ? { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose a model plant, run it, and its drawing opens here.' }
-      : { icon: FlaskConical, to: '/proforma/studies', title: 'Choose another plant', words: 'Every plant of the installed package, in the configurations it built in.' },
-    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'A flowsheet file opens as a drawing you can read and trace.' },
-    { icon: BookOpen, to: '/intake', title: 'Start from papers', words: 'Collect documents and keep the values they report.' },
+      ? { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose an example plant and run it to see its flowsheet.' }
+      : { icon: FlaskConical, to: '/proforma/studies', title: 'Choose another plant', words: 'Choose from the installed plants and configurations.' },
+    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'Open an SFF flowsheet file.' },
+    { icon: BookOpen, to: '/intake', title: 'Start from papers', words: 'Import documents and extract their values.' },
   ];
   return (
     <Middle>
-      <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'The record you had open is gone' : some ? name : `${name} has no flowsheet yet`}</h1>
+      <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'Flowsheet not found' : some ? name : `${name} has no flowsheet yet`}</h1>
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
-        {s.astray ?? s.problem ?? (s.missing ? 'It is no longer in this project. Your drafts are still saved.' : some ? 'Its records are listed under Runs. The newest opens from here.' : 'Run the model plant, and its drawing opens here.')}
+        {s.astray ?? s.problem ?? (s.missing ? 'It is no longer in this project. Your drafts are still saved.' : some ? 'See Runs for all flowsheets, or open the newest one below.' : 'Run the example plant to see its flowsheet.')}
       </p>
       {notes && (
         <p className="mt-3 text-[14px] leading-[21px] max-w-[68ch] break-words" data-testid="study-notes-kept">
@@ -508,7 +508,7 @@ function Start({ project }: { project: string }) {
         <StudySite project={project} />
       </div>
       {!some && <FirstRun project={project} />}
-      {!some && <h2 className="mt-6 -mb-3 of-label">Or start another way</h2>}
+      {!some && <h2 className="mt-6 -mb-3 of-label">Other ways to start</h2>}
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {some && (
           <li>
@@ -516,7 +516,7 @@ function Start({ project }: { project: string }) {
               <SheetIcon size={20} className="shrink-0" aria-hidden />
               <span>
                 <span className="block font-semibold text-[15px]">Open {s.records![0].title}</span>
-                <span className="block text-[13px] text-ink-soft">The newest of {s.records!.length} records here.</span>
+                <span className="block text-[13px] text-ink-soft">Newest of {s.records!.length} flowsheets in this project.</span>
               </span>
             </button>
           </li>

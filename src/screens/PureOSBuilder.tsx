@@ -14,7 +14,7 @@
 // reason alongside its card (`ProposalReasonLine`); Save keeps it as one of the project's trains. `?copy=<id>` opens a copy of a
 // train a model built (`GET /api/pureos/trains-kept`, pureOS's **Made by Postdoc**) as a new train that names the train it copies,
 // and Save keeps it with the project; the saved train stays the model's. Save moves a new train to its own address; what the page
-// showed (its run, what it was read or copied from, Price this in Proforma) is saved by train id in the store (`builderShown`), so
+// showed (its run, what it was read or copied from, Estimate price in Proforma) is saved by train id in the store (`builderShown`), so
 // the page mounted at the new address shows it still.
 //
 // THE SEAM. The inlet chooser lists the saved simulations each with its broth at harvest, every state with its unit,
@@ -52,7 +52,7 @@
 // person's, and no numeric control is written here: every number is typed
 // in the parameter panel (E.1‴).
 //
-// **Price this in Proforma** makes a scenario on `custom_train_v1` through §6.1's helper
+// **Estimate price in Proforma** makes a scenario on `custom_train_v1` through §6.1's helper
 // (`scenarioFromVesselAndTrain`) from the train run saved on the page and a vessel design the person chooses (the one
 // the inlet names, else one designed for the inlet's simulation, chosen first), and opens it; while either is missing
 // it says, in words, what it needs and how one is made (Run here; fermOS → Vessel).
@@ -126,15 +126,16 @@ import { ProposalMissingList, ProposalReasonLine } from '@/components/ProposedTr
 import { PurityByStream, RecoveryByUnit } from '@/components/figures';
 import { PUREOS_TABS } from '@/data/tabs';
 import { StreamTable } from './PureOSTrain';
+import { plural } from '@/workspace/format';
 
-/** What Price this in Proforma does, said alongside its choices. */
+/** What Estimate price in Proforma does, said alongside its choices. */
 const PRICE_TRAIN_WORDS =
-  'Proforma prices this train as part of custom_train_v1: a fermenter rebuilt from a fermOS vessel design, its beer through the units of this train run, priced with the TEA the shelf flowsheets use. The scenario is saved in the project and opens on its own page, which lists anything still missing.';
+  'Create a scenario that combines a fermOS vessel design with this train run, then estimates its price. The scenario page lists any missing inputs.';
 /** What it needs while no train run is saved on the page. */
-const PRICE_NEEDS_RUN = 'A train run: run this train first. Proforma needs a saved train run.';
+const PRICE_NEEDS_RUN = 'Train run: run this train first.';
 /** What it needs while no vessel design is saved on the service, and how one is made. */
 const PRICE_NEEDS_VESSEL =
-  'A vessel design: there is none yet. Make a simulation in fermOS → Simulate, then design a vessel for it in fermOS → Vessel. It will appear here.';
+  'Vessel design: simulate a batch in fermOS → Simulate, then size a vessel in fermOS → Vessel.';
 
 /** How long the page waits after a change before asking the service what a run would refuse. */
 const CHECK_AFTER_MS = 400;
@@ -254,10 +255,10 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
       .then((list) => {
         const kept = list.find((k) => k.spec.id === copyFrom) ?? null;
         if (!kept) {
-          setCopyInfo({ keptId: copyFrom, kept: null, problem: `There is no train ${copyFrom} built by a model. pureOS lists those trains under Made by Postdoc.` });
+          setCopyInfo({ keptId: copyFrom, kept: null, problem: `Train ${copyFrom} was not found. See Trains built by Postdoc in pureOS.` });
           return;
         }
-        const copy = structureOf({ ...kept.spec, id: timeId('tr'), name: `${kept.spec.name}, a copy` });
+        const copy = structureOf({ ...kept.spec, id: timeId('tr'), name: `${kept.spec.name} (copy)` });
         setDraft(copy);
         setCopyInfo({ keptId: copyFrom, kept, problem: null });
         showInBuilder(copy.id, { copyOf: kept });
@@ -268,7 +269,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
   }, [trainId, copyFrom]);
 
   if (!draft && !saved && trainId !== NEW_TRAIN && !stateLoaded)
-    return <p className="text-body text-ink-soft">Reading the project&rsquo;s trains…</p>;
+    return <p className="text-body text-ink-soft">Loading trains…</p>;
 
   return (
     <div data-testid="pureos-builder" data-train={draft?.id ?? ''}>
@@ -278,7 +279,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
       <PageHeader
         eyebrow="pureOS · Builder"
         title={draft?.name ?? trainId}
-        subtitle="A train, unit by unit: where its broth comes from, each unit with all its parameters and their sources, and where each outlet goes. The service runs it on BioSTEAM and saves the run."
+        subtitle="Choose an inlet, add units and set their parameters. BioSTEAM runs the train."
       />
       <OwnerTabs tabs={PUREOS_TABS} />
 
@@ -289,14 +290,14 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
         <div data-testid="builder-not-found">
           <EmptyState
             icon={<Plus size={28} />}
-            title={`No train ${trainId} is saved in this project`}
+            title={`Train ${trainId} not found`}
             body={
               <>
-                A train built here is kept with the project when it is saved. Start one with{' '}
+                To build a train, select{' '}
                 <a href={href(builderPath(NEW_TRAIN))} className="text-accent hover:underline">
                   New train
                 </a>
-                , or read one from a run on{' '}
+                , or open one from a run in{' '}
                 <a href={href('/pureos')} className="text-accent hover:underline">
                   pureOS
                 </a>
@@ -317,7 +318,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
       )}
 
       <div className="mt-5">
-        <ComponentTag component="pureOS" action={draft ? `train of ${unitsOf(draft).length} units, built here` : 'train builder'} />
+        <ComponentTag component="pureOS" action={draft ? `train of ${plural(unitsOf(draft).length, 'unit')}, built here` : 'train builder'} />
       </div>
     </div>
   );
@@ -326,17 +327,17 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
 function FromRunNote({ info }: { info: { artifactId: string; answer: TrainFromRun | null; problem: string | null } }) {
   if (info.problem)
     return (
-      <Callout kind="warn" title={`No train was read from run ${info.artifactId}`}>
+      <Callout kind="warn" title={`The train from run ${info.artifactId} could not be loaded`}>
         <p className="text-ink" data-testid="builder-from-run-refused">
           {info.problem}
         </p>
       </Callout>
     );
-  if (!info.answer) return <p className="text-caption text-ink-soft">Reading the units of run {info.artifactId}…</p>;
+  if (!info.answer) return <p className="text-caption text-ink-soft">Loading the units of run {info.artifactId}…</p>;
   const a = info.answer;
   return (
     <div className="mb-4">
-      <Callout kind="info" title={`Read from run ${info.artifactId}: ${unitsOf(a.train).length} units by their class`}>
+      <Callout kind="info" title={`${plural(unitsOf(a.train).length, 'unit')} from run ${info.artifactId}`}>
         <ul className="text-caption space-y-0.5" data-testid="builder-from-run">
           {a.notes.map((n) => (
             <li key={n}>{n}</li>
@@ -344,7 +345,7 @@ function FromRunNote({ info }: { info: { artifactId: string; answer: TrainFromRu
         </ul>
         {a.unmapped.length > 0 && (
           <div className="mt-2" data-testid="builder-unmapped">
-            <p className="text-caption font-medium">Left out of the train:</p>
+            <p className="text-caption font-medium">Not included in the train:</p>
             <ul className="text-caption space-y-0.5">
               {a.unmapped.map((m) => (
                 <li key={m.unitId} data-unit={m.unitId}>
@@ -376,21 +377,21 @@ interface CopyInfo {
 function CopyNote({ info }: { info: CopyInfo }) {
   if (info.problem)
     return (
-      <Callout kind="warn" title={`No copy was made of train ${info.keptId}`}>
+      <Callout kind="warn" title={`Train ${info.keptId} could not be copied`}>
         <p className="text-ink" data-testid="builder-copy-refused">
           {info.problem}
         </p>
       </Callout>
     );
-  if (!info.kept) return <p className="text-caption text-ink-soft">Reading train {info.keptId}, which a model built…</p>;
+  if (!info.kept) return <p className="text-caption text-ink-soft">Loading train {info.keptId}…</p>;
   const k = info.kept;
   return (
     <div className="mb-4">
-      <Callout kind="info" title={`A copy of train ${k.spec.id}, which Postdoc built`}>
+      <Callout kind="info" title={`Copy of train ${k.spec.id}, built by Postdoc`}>
         <p className="text-caption" data-testid="builder-copy-of" data-kept={k.spec.id}>
           Built by {k.madeBy}
-          {k.effort ? ` at effort ${k.effort}` : ''}, {stamp(k.at)}, last changed {stamp(k.updatedAt)}. This page opens a copy of it as a new
-          train: change it here, and Save keeps the copy with the project under your name; the train the model built stays the model&rsquo;s, as it is.
+          {k.effort ? ` at effort ${k.effort}` : ''}, {stamp(k.at)}, last changed {stamp(k.updatedAt)}. Changes you
+          save apply to this copy. The original does not change.
         </p>
       </Callout>
     </div>
@@ -400,12 +401,12 @@ function CopyNote({ info }: { info: CopyInfo }) {
 /** What pureOS's proposer said of this train: for what, and what its rules need and nothing holds. */
 function ProposalNote({ proposal }: { proposal: TrainProposal }) {
   return (
-    <section aria-label="The proposal" className="space-y-2" data-testid="builder-proposal" data-product={proposal.product} data-host={proposal.host}>
-      <Callout kind="info" title="Proposed by pureOS's rules, in this session">
+    <section aria-label="Proposed train" className="space-y-2" data-testid="builder-proposal" data-product={proposal.product} data-host={proposal.host}>
+      <Callout kind="info" title="Train proposed by pureOS">
         <p className="text-caption">
           For <span className="font-num">{proposal.product}</span> made in <span className="font-num">{proposal.host}</span>
-          {proposal.productClass ? `, a ${proposal.productClass}` : ''}. Each unit below carries the rule that put it there and the property it read;
-          every parameter is at its library default or waits for a person. Save keeps it as one of the project&rsquo;s trains.
+          {proposal.productClass ? `, a ${proposal.productClass}` : ''}. Each unit shows the rule and product property
+          used to select it. Parameters use library defaults, or need a value from you.
         </p>
       </Callout>
       <ProposalMissingList missing={proposal.missing} />
@@ -483,7 +484,7 @@ function Builder({
   }, [specKey]);
   const fresh = check && check.key === specKey ? check.answer : null;
 
-  // The run on the page, and whether Price this in Proforma is open, are saved by train id in the store: Save moves a
+  // The run on the page, and whether Estimate price in Proforma is open, are saved by train id in the store: Save moves a
   // new train to its own address and the page there shows them still.
   const shownHere = useStore((s) => s.builderShown[draft.id] ?? null);
   const showInBuilder = useStore((s) => s.showInBuilder);
@@ -572,7 +573,7 @@ function Builder({
             Save
           </Button>
           <Button onClick={() => setPricing(true)} className="min-h-[44px]" data-testid="builder-price">
-            Price this in Proforma
+            Estimate price in Proforma
           </Button>
         </div>
         <p className="text-caption text-ink-soft mt-1" data-testid="builder-saved" data-saved={saved ? (savedSame ? 'same' : 'changed') : 'no'}>
@@ -580,10 +581,10 @@ function Builder({
             savedSame ? (
               `Saved in this project ${stamp(saved.savedAt)} by ${saved.by}.`
             ) : (
-              `Saved ${stamp(saved.savedAt)} by ${saved.by}, and changed since. Press Save to save the changes.`
+              `Saved ${stamp(saved.savedAt)} by ${saved.by}. You have unsaved changes.`
             )
           ) : (
-            'Not saved yet. Press Save to add it to the project, with every value typed into its panels.'
+            'Not saved yet.'
           )}
         </p>
         {pricing && <PriceInProforma run={run} spec={spec} changed={!!run && !sameTrain(run.spec, spec)} />}
@@ -594,12 +595,12 @@ function Builder({
       <InletSection draft={draft} spec={spec} change={change} clearInlet={() => clearScope(INLET)} refusals={placeRefusals(INLET)} onSpecs={readSpecs} />
 
       <section aria-labelledby="builder-steps" data-testid="builder-steps">
-        <SectionTitle right={<span className="font-num text-caption text-ink-soft">{units.length} units</span>}>
-          <span id="builder-steps">Steps, in order</span>
+        <SectionTitle right={<span className="font-num text-caption text-ink-soft">{plural(units.length, 'unit')}</span>}>
+          <span id="builder-steps">Units in order</span>
         </SectionTitle>
         {units.length === 0 && (
           <p className="text-body text-ink-soft" data-testid="builder-no-units">
-            No unit yet: add the first from the palette below. A train sends one outlet of each unit on to the next, and the last unit&rsquo;s is the product stream.
+            No units yet. Add one from the list below. One outlet of each unit feeds the next unit. The last unit&rsquo;s outlet is the product stream.
           </p>
         )}
         <div className="space-y-3">
@@ -633,7 +634,7 @@ function Builder({
         {fresh && !fresh.ok && (
           <div className="text-caption" data-testid="builder-waiting" data-count={fresh.refusals.length}>
             <p className="font-medium text-signal-warn">
-              {fresh.refusals.length === 1 ? 'One problem to fix before it can run' : `${fresh.refusals.length} problems to fix before it can run`}, in the service&rsquo;s words:
+              {fresh.refusals.length === 1 ? 'One problem to fix before it can run' : `${fresh.refusals.length} problems to fix before it can run`}:
             </p>
             <ul className="ml-3 list-disc">
               {fresh.refusals.map((r) => (
@@ -644,7 +645,7 @@ function Builder({
         )}
         {fresh && fresh.ok && (
           <p className="text-caption text-ink-soft" data-testid="builder-ready">
-            Nothing holds the run: every unit and the inlet have what they need.
+            Ready to run.
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3 mt-2">
@@ -666,7 +667,7 @@ function Builder({
 }
 
 /**
- * Price this in Proforma: a `custom_train_v1` scenario made through §6.1's helper from the train run saved on the
+ * Estimate price in Proforma: a `custom_train_v1` scenario made through §6.1's helper from the train run saved on the
  * page and a vessel design the person chooses, then opened; while either is missing it says what it needs and how one
  * is made. The browser makes the scenario and computes nothing: its page binds it and says what waits.
  */
@@ -700,7 +701,7 @@ function PriceInProforma({ run, spec, changed }: { run: TrainRun | null; spec: T
   const needs = [...(run ? [] : ['run']), ...(noVessel ? ['vessel'] : [])];
   const make = () => {
     if (!run || !vessel) return;
-    const id = scenarioFromVesselAndTrain(vessel, run.artifactId, `${run.spec.name}, priced`);
+    const id = scenarioFromVesselAndTrain(vessel, run.artifactId, `${run.spec.name}: price estimate`);
     navigate(`/proforma/scenario/${encodeURIComponent(id)}`);
   };
   return (
@@ -712,7 +713,7 @@ function PriceInProforma({ run, spec, changed }: { run: TrainRun | null; spec: T
       {vessels === null && !problem && <p className="text-caption text-ink-soft">Loading saved vessel designs…</p>}
       {needs.length > 0 && (
         <div className="text-caption" data-testid="builder-price-needs">
-          <p className="font-medium text-signal-warn">The scenario still needs:</p>
+          <p className="font-medium text-signal-warn">Still needed:</p>
           <ul className="ml-3 list-disc space-y-0.5">
             {!run && <li data-need="run">{PRICE_NEEDS_RUN}</li>}
             {noVessel && (
@@ -731,7 +732,7 @@ function PriceInProforma({ run, spec, changed }: { run: TrainRun | null; spec: T
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-caption text-ink-soft">
             <span className="block mb-0.5">Vessel design</span>
-            <select className="input min-h-[44px] max-w-[520px]" aria-label="Vessel design to price with" data-testid="builder-price-vessel" value={vessel} onChange={(e) => setVessel(e.target.value)}>
+            <select className="input min-h-[44px] max-w-[520px]" aria-label="Vessel design for the price estimate" data-testid="builder-price-vessel" value={vessel} onChange={(e) => setVessel(e.target.value)}>
               <option value="">Choose a saved vessel design</option>
               {vessels.map((v) => (
                 <option key={v.artifactId} value={v.artifactId}>
@@ -741,17 +742,17 @@ function PriceInProforma({ run, spec, changed }: { run: TrainRun | null; spec: T
             </select>
           </label>
           <Button variant="primary" onClick={make} disabled={!run || !vessel} className="min-h-[44px]" data-testid="builder-price-make">
-            Make the scenario and open it
+            Create scenario
           </Button>
         </div>
       )}
       {run && (
         <p className="text-caption text-ink-soft" data-testid="builder-price-run" data-run={run.artifactId}>
-          The train run priced is{' '}
+          Uses train run{' '}
           <a className="font-num text-ink hover:text-accent" href={href(`/biorepo/artifacts/${run.artifactId}`)}>
             {run.artifactId}
           </a>
-          {changed ? ', the train as it was run: run it again to price the change.' : '.'}
+          {changed ? '. The train has changed since this run. Run it again to include the changes.' : '.'}
         </p>
       )}
     </div>
@@ -801,7 +802,7 @@ function PlacePanel({
           {problem}
         </p>
       )}
-      {!data && !problem && <p className="text-caption text-ink-soft">Asking the service for these parameters…</p>}
+      {!data && !problem && <p className="text-caption text-ink-soft">Loading parameters…</p>}
       <ParameterPanel scope={scope} data={data} request={ask} groups={groups} />
       <StrayOverrides scope={scope} data={data} />
     </div>
@@ -818,12 +819,12 @@ function StrayOverrides({ scope, data }: { scope: string; data: ParamScope | nul
   if (stray.length === 0) return null;
   return (
     <div className="text-caption text-signal-warn mt-1" data-testid="place-stray">
-      Typed for a key this place no longer takes:{' '}
+      Values for parameters that no longer apply:{' '}
       {stray.map((o) => (
         <span key={o.key} className="inline-flex items-center gap-1 mr-2">
           <span className="font-num">{o.key}</span>
           <Button size="sm" className="min-h-[44px]" onClick={() => clearOverride(scope, o.key)}>
-            Drop it
+            Remove
           </Button>
         </span>
       ))}
@@ -854,7 +855,7 @@ function InletAway({ run, streamId, first, take }: { run: RunChoice; streamId: s
         <div className="flex flex-wrap gap-2 mt-1">
           {into.map((s) => (
             <Button key={s.id} size="sm" className="min-h-[44px]" onClick={() => take(s.id)} data-testid="builder-inlet-take">
-              Take {s.id} · {composition(s)}
+              Use {s.id} · {composition(s)}
             </Button>
           ))}
         </div>
@@ -944,15 +945,15 @@ function InletSection({
   return (
     <section aria-labelledby="builder-inlet" data-testid="builder-inlet" data-kind={inlet.kind}>
       <SectionTitle>
-        <span id="builder-inlet">Inlet: where the broth comes from</span>
+        <span id="builder-inlet">Inlet</span>
       </SectionTitle>
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-caption text-ink-soft">
-          <span className="block mb-0.5">The broth</span>
+          <span className="block mb-0.5">Source</span>
           <select className="input min-h-[44px]" aria-label="Inlet kind" data-testid="builder-inlet-kind" value={inlet.kind} onChange={(e) => setKind(e.target.value as TrainSpec['inlet']['kind'])}>
-            <option value="typed">Typed under your name, component by component</option>
-            <option value="simulation">A kept fermOS simulation&rsquo;s harvest</option>
-            <option value="run-stream">A stream of a saved run</option>
+            <option value="typed">Enter each component</option>
+            <option value="simulation">Harvest from a saved fermOS simulation</option>
+            <option value="run-stream">Stream from a saved run</option>
           </select>
         </label>
         {inlet.kind === 'simulation' && sims && (
@@ -963,7 +964,7 @@ function InletSection({
               {inlet.ref && !sims.some((s) => s.artifactId === inlet.ref) && <option value={inlet.ref}>{`simulation ${inlet.ref}`}</option>}
               {sims.map((s) => (
                 <option key={s.artifactId} value={s.artifactId}>
-                  {s.title} · {s.strain ?? 'every strain'} · {s.artifactId} · {harvestLine(harvests[s.artifactId])}
+                  {s.title} · {s.strain ?? 'all strains'} · {s.artifactId} · {harvestLine(harvests[s.artifactId])}
                 </option>
               ))}
             </select>
@@ -973,7 +974,7 @@ function InletSection({
           <label className="text-caption text-ink-soft">
             <span className="block mb-0.5">Broth flow from a vessel design</span>
             <select className="input min-h-[44px]" aria-label="Vessel design" data-testid="builder-inlet-vessel" value={inlet.vessel ?? ''} onChange={(e) => change({ inlet: { ...inlet, vessel: e.target.value || null } })}>
-              <option value="">none: type the broth flow below</option>
+              <option value="">none (enter the broth flow below)</option>
               {ofSim.map((v) => (
                 <option key={v.artifactId} value={v.artifactId}>
                   {v.unitClass} · {v.artifactId}
@@ -988,7 +989,7 @@ function InletSection({
               <span className="block mb-0.5">Run</span>
               <select className="input min-h-[44px]" aria-label="Run" data-testid="builder-inlet-run" value={inlet.ref ?? ''} onChange={(e) => change({ inlet: { ...inlet, ref: e.target.value || null, streamId: null } })}>
                 <option value="">choose one</option>
-                {inlet.ref && !runs.choices.some((r) => r.ref === inlet.ref) && <option value={inlet.ref}>{byScenario ? `the newest run of scenario ${inlet.ref}` : `run ${inlet.ref}`}</option>}
+                {inlet.ref && !runs.choices.some((r) => r.ref === inlet.ref) && <option value={inlet.ref}>{byScenario ? `newest run of scenario ${inlet.ref}` : `run ${inlet.ref}`}</option>}
                 {runs.choices.map((r) => (
                   <option key={`${r.ref}-${r.artifactId}`} value={r.ref} data-scenario={r.scenarioId ?? ''}>
                     {r.label} · {r.artifactId}
@@ -1003,8 +1004,8 @@ function InletSection({
                   <option value="">
                     {chosenRun.scenarioId
                       ? chosenRun.broth
-                        ? `its broth, ${chosenRun.broth}, as its flowsheet names it`
-                        : 'choose one: its flowsheet does not say which is the broth'
+                        ? `broth stream ${chosenRun.broth}`
+                        : 'select one (the flowsheet does not identify the broth stream)'
                       : 'choose one'}
                   </option>
                   {chosenRun.streams.map((s) => (
@@ -1024,26 +1025,26 @@ function InletSection({
       )}
       {inlet.kind === 'run-stream' && chosenRun?.scenarioId && (
         <p className="text-caption text-ink-soft mt-1" data-testid="builder-inlet-scenario" data-broth={chosenRun.broth ?? ''}>
-          The train names scenario <span className="font-num">{chosenRun.scenarioId}</span>, so the service reads its newest run when the train runs (now{' '}
+          The train names scenario <span className="font-num">{chosenRun.scenarioId}</span>. When the train runs, it uses the scenario&rsquo;s newest run (now{' '}
           <span className="font-num">{chosenRun.artifactId}</span>) and{' '}
           {inlet.streamId
-            ? `its stream ${inlet.streamId}.`
+            ? `stream ${inlet.streamId}.`
             : chosenRun.broth
-              ? `the broth its flowsheet names on the shelf, ${chosenRun.broth}.`
-              : 'a stream chosen here: its flowsheet does not say which is the broth.'}
+              ? `broth stream ${chosenRun.broth}.`
+              : 'a stream you select. The flowsheet does not identify the broth stream.'}
         </p>
       )}
       {inlet.kind === 'simulation' && sims && sims.length === 0 && (
         <p className="text-caption mt-1">
-          No simulation is kept yet:{' '}
+          No saved simulations yet. Create one in{' '}
           <a className="text-accent hover:underline" href={href('/fermos/simulate')}>
             fermOS → Simulate
-          </a>{' '}
-          keeps one.
+          </a>
+          .
         </p>
       )}
       {inlet.kind === 'run-stream' && runs && runs.choices.length === 0 && (
-        <p className="text-caption mt-1">No saved run has a stream table yet. Run a scenario in Proforma, a reference run, or a train here.</p>
+        <p className="text-caption mt-1">No saved runs have a stream table. Run a scenario, a reference plant or a train.</p>
       )}
       {runs && runs.problems.length > 0 && <p className="text-caption text-ink-soft mt-1">{runs.problems.join(' · ')}</p>}
       {problem && <Callout kind="warn">{problem}</Callout>}
@@ -1059,7 +1060,7 @@ function InletSection({
           <PlacePanel scope={unitScope(draft.id, INLET)} ask={{ train: spec }} onSpecs={onSpecs} />
         </div>
       ) : (
-        <p className="text-caption text-ink-soft mt-1">Choose the {inlet.kind === 'simulation' ? 'simulation' : 'run and its stream'} the broth is; its values then show here, each with its source.</p>
+        <p className="text-caption text-ink-soft mt-1">Choose the {inlet.kind === 'simulation' ? 'simulation' : 'run and stream'} to use as the inlet.</p>
       )}
     </section>
   );
@@ -1067,14 +1068,14 @@ function InletSection({
 
 /** A simulation's broth at harvest in one line, every state with its unit, as the service read it; else its words why not. */
 function harvestLine(h: FermosHarvest | string | undefined): string {
-  if (h === undefined) return 'reading its broth…';
+  if (h === undefined) return 'loading…';
   if (typeof h === 'string') return h;
   return `${h.states.map((x) => `${x.state} ${fmt(x.value, 4)} ${x.unit}`).join(', ')} at ${fmt(h.hour, 4)} h`;
 }
 
 /** The chosen simulation's broth at the inlet's hour, as the service read it from the saved series. */
 function HarvestRead({ read }: { read: { h: FermosHarvest | null; problem: string | null } | null }) {
-  if (!read) return <p className="text-caption text-ink-soft mt-1">Asking the service for the simulation&rsquo;s broth…</p>;
+  if (!read) return <p className="text-caption text-ink-soft mt-1">Loading the simulation&rsquo;s broth…</p>;
   if (!read.h)
     return (
       <p className="text-caption text-signal-warn mt-1" data-testid="builder-inlet-harvest-refused">
@@ -1085,8 +1086,7 @@ function HarvestRead({ read }: { read: { h: FermosHarvest | null; problem: strin
   return (
     <div className="card p-3 mt-2 text-caption" data-testid="builder-inlet-harvest" data-artifact={h.artifactId} data-hour={h.hour} data-hour-source={h.hourSource} data-exact={String(h.exact)}>
       <p>
-        Its broth at <span className="font-num">{fmt(h.hour, 4)} h</span>, {h.hourSource === "a person's hour" ? 'an hour typed in the panel below' : 'the simulation’s own harvest hour'} ({h.how}),
-        read by the service from the series the simulation keeps:
+        Broth at <span className="font-num">{fmt(h.hour, 4)} h</span>, {h.hourSource === "a person's hour" ? 'the time you entered below' : 'the simulation’s harvest time'} ({h.how}):
       </p>
       <ul className="mt-1 space-y-0.5">
         {h.states.map((x) => (
@@ -1107,7 +1107,7 @@ function composition(s: StreamRow): string {
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
-  return top.length ? top.map(([k, v]) => `${k} ${fmt(v, 3)}`).join(', ') + ' kg/hr' : 'carries nothing';
+  return top.length ? top.map(([k, v]) => `${k} ${fmt(v, 3)}`).join(', ') + ' kg/hr' : 'empty';
 }
 
 function UnitCard({
@@ -1167,7 +1167,7 @@ function UnitCard({
       {reason && <ProposalReasonLine reason={reason} />}
       {unit.readFrom && (
         <p className="text-caption text-ink-soft" data-testid="unit-reads">
-          Reads its values from unit <span className="font-num">{unit.readFrom.unit}</span> of {unit.readFrom.flowsheet}, as the package builds it.
+          Uses values from unit <span className="font-num">{unit.readFrom.unit}</span> of {unit.readFrom.flowsheet}.
         </p>
       )}
       <div className="flex flex-wrap items-end gap-3 mt-2" data-testid="unit-outlets">
@@ -1201,7 +1201,7 @@ function UnitCard({
         </ul>
       )}
       <details className="mt-2" open data-testid="unit-params">
-        <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">Its parameters, each with its source</summary>
+        <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">Parameters and sources</summary>
         <PlacePanel scope={unitScope(spec.id, unit.id)} ask={{ train: spec, unitType: unit.type }} onSpecs={onSpecs} />
       </details>
     </Card>
@@ -1221,10 +1221,10 @@ function Palette({ catalogue, problem, add }: { catalogue: UnitType[] | null; pr
   return (
     <section className="mt-4" aria-labelledby="builder-palette" data-testid="builder-palette">
       <SectionTitle right={<span className="font-num text-caption text-ink-soft">{catalogue ? `${catalogue.length} unit types` : ''}</span>}>
-        <span id="builder-palette">The palette: the catalogue&rsquo;s unit types, by stage</span>
+        <span id="builder-palette">Unit types by stage</span>
       </SectionTitle>
       {problem && <Callout kind="warn">{problem}</Callout>}
-      {!catalogue && !problem && <p className="text-caption text-ink-soft">Asking the service for its catalogue…</p>}
+      {!catalogue && !problem && <p className="text-caption text-ink-soft">Loading unit types…</p>}
       <div className="space-y-3">
         {stages.map(({ stage, types }) => (
           <div key={stage} data-testid="palette-stage" data-stage={stage}>
@@ -1268,12 +1268,12 @@ function TypeDetails({ type }: { type: UnitType }) {
   const defaults = new Map((specs?.defaults ?? []).map((d) => [d.key, d]));
   return (
     <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} data-testid="palette-details">
-      <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">What it takes</summary>
+      <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">Ports and requirements</summary>
       <ul className="text-caption space-y-0.5">
         {type.insOuts.map((p) => (
           <li key={`${p.side}-${p.name}`}>
             {p.side === 'in' ? 'In' : 'Out'} <span className="font-num">{p.name}</span>: {p.what}
-            {p.onward ? ' (goes on by default)' : ''}
+            {p.onward ? ' (feeds the next unit by default)' : ''}
           </li>
         ))}
         {type.needs.map((n) => (
@@ -1288,7 +1288,7 @@ function TypeDetails({ type }: { type: UnitType }) {
         ))}
       </ul>
       {problem && <p className="text-caption text-signal-warn">{problem}</p>}
-      {open && !specs && !problem && <p className="text-caption text-ink-soft">Asking BioSTEAM for its parameters…</p>}
+      {open && !specs && !problem && <p className="text-caption text-ink-soft">Loading parameters…</p>}
       {specs && (
         <table className="w-full text-caption mt-1" data-testid="palette-specs">
           <tbody>
@@ -1324,7 +1324,7 @@ function StartFromRun() {
   return (
     <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} data-testid="builder-from-run-chooser">
       <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">Start from a run&rsquo;s train</summary>
-      {!runs && open && <p className="text-caption text-ink-soft">Reading the runs on file…</p>}
+      {!runs && open && <p className="text-caption text-ink-soft">Loading runs…</p>}
       {runs && (
         <div className="flex flex-wrap items-end gap-2 mt-1">
           <label className="text-caption text-ink-soft">
@@ -1339,9 +1339,9 @@ function StartFromRun() {
             </select>
           </label>
           <Button onClick={() => chosen && navigate(builderFromRunPath(chosen))} disabled={!chosen} className="min-h-[44px]" data-testid="builder-from-run-go">
-            Read its train
+            Load its train
           </Button>
-          {runs.choices.length === 0 && <p className="text-caption">No saved run has a stream table yet.</p>}
+          {runs.choices.length === 0 && <p className="text-caption">No saved runs have a stream table.</p>}
         </div>
       )}
     </details>
@@ -1357,24 +1357,24 @@ function RunResult({ run, changed }: { run: TrainRun; changed: boolean }) {
   return (
     <section className="space-y-4" aria-labelledby="builder-result" data-testid="builder-result" data-artifact={run.artifactId}>
       <SectionTitle>
-        <span id="builder-result">The run</span>
+        <span id="builder-result">Run results</span>
       </SectionTitle>
       {changed && (
         <p className="text-caption text-signal-warn" data-testid="builder-result-stale">
-          The train has changed since this run: what follows is the train as it was run. Run it again to see the change.
+          The train has changed since this run. Run it again to update these results.
         </p>
       )}
       <Card className="p-3">
         <div className="flex flex-wrap items-center gap-2 text-caption">
           <ProvenanceBadge p={run.provenance} />
           <span className="text-ink-soft">
-            Kept as{' '}
+            Saved as{' '}
             <a className="font-num text-ink hover:text-accent" href={href(`/biorepo/artifacts/${run.artifactId}`)}>
               {run.artifactId}
             </a>{' '}
             on {stamp(run.createdAt)} · {t.tablesSource ?? 'tables'} ·{' '}
             <a className="text-ink hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${encodeURIComponent(run.artifactId)}`)} data-testid="builder-result-run">
-              its run of the engine train
+              run report
             </a>
           </span>
           <a className="chip" href={href(`/pureos/train/${encodeURIComponent(run.spec.id)}`)} data-testid="builder-open-train">
@@ -1384,14 +1384,14 @@ function RunResult({ run, changed }: { run: TrainRun; changed: boolean }) {
       </Card>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat label="Product" value={t.product ?? '—'} sub={t.productStream ? `in ${t.productStream}` : 'no product stream'} />
-        <Stat label="Purity" value={share(run.purity.productFraction, 2)} sub="of the product stream's mass" />
-        <Stat label="Overall recovery" value={share(t.overallRecovery)} sub="of what the path delivers or loses" />
+        <Stat label="Purity" value={share(run.purity.productFraction, 2)} sub="mass fraction in the product stream" />
+        <Stat label="Overall recovery" value={share(t.overallRecovery)} sub="share of product recovered in the product stream" />
         <Stat label="Units" value={String(t.units.length)} sub={`${run.costs.filter((c) => !c.costModel).length} with no cost model`} />
       </div>
 
       <div data-testid="builder-purity">
         <PurityByStream
-          title={`How pure is the ${run.purity.product} in each stream of the train?`}
+          title={`${run.purity.product} purity by stream`}
           product={run.purity.product}
           productStream={run.purity.productStream}
           streams={run.purity.streams}
@@ -1405,7 +1405,7 @@ function RunResult({ run, changed }: { run: TrainRun; changed: boolean }) {
       </div>
       <div data-testid="builder-recovery">
         <RecoveryByUnit
-          title={`How much of the ${t.product ?? 'product'} does each unit pass on?`}
+          title={`${t.product ?? 'Product'} recovery by unit`}
           product={t.product}
           units={t.units}
           provenance={run.provenance}
@@ -1414,7 +1414,7 @@ function RunResult({ run, changed }: { run: TrainRun; changed: boolean }) {
           selected={picked}
           onSelect={(id) => setPicked((now) => (now === id ? null : id))}
           csvName={`recovery-${run.artifactId}`}
-          notes={['Click a unit to cut the stream table below to its streams.']}
+          notes={['Select a unit to filter the stream table.']}
         />
       </div>
       <StreamTable train={t} unit={unit} clear={() => setPicked(null)} />
@@ -1438,7 +1438,7 @@ function RunResult({ run, changed }: { run: TrainRun; changed: boolean }) {
         </div>
       )}
       <details data-testid="builder-basis">
-        <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">The basis: every input of the run, with its source</summary>
+        <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">Inputs and sources</summary>
         <ul className="mt-1 space-y-0.5 text-caption">
           {run.basis.inputs.map((i, n) => (
             <li key={`${i.name}-${n}`} className="text-ink-soft" data-testid="builder-basis-input" data-kind={i.source.kind} data-by={i.source.by ?? ''}>
@@ -1457,7 +1457,7 @@ function RunResult({ run, changed }: { run: TrainRun; changed: boolean }) {
 function UnitTable({ run }: { run: TrainRun }) {
   const cost = new Map(run.costs.map((c) => [c.unit, c]));
   // The duties and the power in the units the run's table states (BioSTEAM's), never typed here.
-  const tableUnit = (key: string) => run.train.tableUnits[key] ?? 'unit not stated by the run';
+  const tableUnit = (key: string) => run.train.tableUnits[key] ?? 'unit not recorded';
   const headers = [
     'Unit',
     'Type',
@@ -1493,7 +1493,7 @@ function UnitTable({ run }: { run: TrainRun }) {
           </button>
         }
       >
-        <span id="builder-units">Units, as BioSTEAM ran and costed them</span>
+        <span id="builder-units">Unit costs and duties</span>
       </SectionTitle>
       <Card className="overflow-x-auto">
         <table className="w-full text-caption">
@@ -1520,7 +1520,7 @@ function UnitTable({ run }: { run: TrainRun }) {
         </table>
       </Card>
       <p className="text-caption text-ink-soft mt-1">
-        Costs are BioSTEAM&rsquo;s purchase and installed costs at its default plant cost index; an in-house unit carries no cost model and BioSTEAM costs it at nothing, which is said, never priced. Duties are in {tableUnit('duty')} and power in {tableUnit('power')}, as the run&rsquo;s unit table states them.
+        Purchase and installed costs use BioSTEAM&rsquo;s default plant cost index. Units marked “no cost model” are not included in the cost. Duties are in {tableUnit('duty')} and power in {tableUnit('power')}.
       </p>
     </section>
   );
@@ -1548,7 +1548,7 @@ function Utilities({ run }: { run: TrainRun }) {
           produced, over {u.group}.
         </p>
       ) : (
-        <p className="text-caption text-ink-soft">This run has no utility totals.</p>
+        <p className="text-caption text-ink-soft">Utility totals unavailable for this run.</p>
       )}
     </section>
   );
@@ -1559,7 +1559,7 @@ function Diagram({ run }: { run: TrainRun }) {
     <section aria-label="Diagram" data-testid="builder-diagram">
       <SectionTitle>Diagram</SectionTitle>
       {run.diagram ? (
-        <img src={diagramSrc(run.diagram)} alt={`The train's diagram: ${run.unitOrder.join(', ')}`} className="max-w-full h-auto" />
+        <img src={diagramSrc(run.diagram)} alt={`Train diagram: ${run.unitOrder.join(', ')}`} className="max-w-full h-auto" />
       ) : (
         <>
           <p className="text-caption text-ink-soft" data-testid="builder-diagram-note">
@@ -1579,10 +1579,10 @@ function Diagram({ run }: { run: TrainRun }) {
 function InletRead({ run }: { run: TrainRun }) {
   const i = run.inlet;
   return (
-    <section aria-label="The inlet as built" data-testid="builder-inlet-read">
-      <SectionTitle>The inlet, as the worker built it</SectionTitle>
+    <section aria-label="Inlet conditions" data-testid="builder-inlet-read">
+      <SectionTitle>Inlet conditions</SectionTitle>
       <p className="text-caption">
-        {i.kind === 'typed' ? 'Typed' : i.kind === 'simulation' ? `Simulation ${i.ref}` : `Stream ${i.streamId} of run ${i.ref}`} · {i.phase} · {fmt(i.T, 5)} K ·{' '}
+        {i.kind === 'typed' ? 'Entered' : i.kind === 'simulation' ? `Simulation ${i.ref}` : `Stream ${i.streamId} of run ${i.ref}`} · {i.phase} · {fmt(i.T, 5)} K ·{' '}
         {fmt(i.P, 6)} Pa{i.brothFlow != null ? ` · ${fmt(i.brothFlow, 4)} m³/hr` : ''}
         {i.harvestHour != null ? ` · harvested at ${fmt(i.harvestHour, 4)} h` : ''}
       </p>
@@ -1616,7 +1616,7 @@ function Parameters({ run }: { run: TrainRun }) {
           </button>
         }
       >
-        <span id="builder-params">Every parameter the run took, with its source</span>
+        <span id="builder-params">Parameters used in this run</span>
       </SectionTitle>
       <div className="space-y-2">
         {run.parameters.map((p) => (
@@ -1625,7 +1625,7 @@ function Parameters({ run }: { run: TrainRun }) {
               {p.unit} · {p.type} · <span className="font-num">{p.unitClass}</span>
             </p>
             {p.values.length === 0 ? (
-              <p className="text-caption text-ink-soft">Every parameter left to the class&rsquo;s own defaults.</p>
+              <p className="text-caption text-ink-soft">All parameters use default values.</p>
             ) : (
               <table className="w-full text-caption">
                 <tbody>

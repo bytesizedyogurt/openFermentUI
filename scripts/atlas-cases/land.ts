@@ -108,7 +108,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const rows = await card.locator('tr').evaluateAll((all) => all.map((r) => [...r.children].map((c) => c.textContent)));
     say(JSON.stringify(rows) === JSON.stringify(TRADE.to.map((t) => [t.name, t.asWritten])), `the table reads ${JSON.stringify(rows)}`);
     const words = await card.innerText();
-    say(/thousand barrels/.test(words) && /U\.S\. Energy Information Administration/.test(words) && /30 November 2026/.test(words) && /nothing of one plant/.test(words), `the card says ${words}`);
+    say(/thousand barrels/.test(words) && /U\.S\. Energy Information Administration/.test(words) && /30 November 2026/.test(words) && /do not show any one plant’s shipments/.test(words), `the card says ${words}`);
     await page.keyboard.press('Escape');
     say(!(await card.count()), 'Escape leaves the figures open');
     await show(page, 'goes');

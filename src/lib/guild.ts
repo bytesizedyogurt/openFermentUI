@@ -81,9 +81,9 @@ async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Prom
       /* the status is the message */
     }
     const m = /^([a-z]+): (.*)$/s.exec(detail);
-    throw new GuildRefused(m ? m[1] : 'unknown', m ? m[2] : detail || 'refused without a reason');
+    throw new GuildRefused(m ? m[1] : 'unknown', m ? m[2] : detail || 'rejected without a reason');
   }
-  if (!response.ok) throw new IntakeDown(`The service answered ${response.status}.`, 'Check its log; it names what went wrong.');
+  if (!response.ok) throw new IntakeDown(`The service returned error ${response.status}.`, 'Check the service log for details.');
   return (await response.json()) as T;
 }
 
@@ -138,13 +138,13 @@ export function newEvidenceId(now: number = Date.now()): string {
 export function offlineRefusal(e: GuildEvidence, ledger: Guild): { rule: string; why: string } | null {
   const people = new Map(ledger.people.map((p) => [p.id, p]));
   const person = people.get(e.personId);
-  if (!person || !person.active) return { rule: 'person', why: 'pick someone who is active on the ledger' };
+  if (!person || !person.active) return { rule: 'person', why: 'select someone who is active on the ledger' };
   if (person.role === 'auditor') return { rule: 'role', why: `${person.name} is an auditor and has no skills` };
   if (e.source.kind === 'lesson' || e.source.kind === 'scenario') {
     // Primer's own record of a lesson passed or a practice session closed;
     // which lessons count toward which skills, and which sessions closed, are
     // the service's questions.
-    if (e.observerId) return { rule: 'observer', why: 'Nobody watches a Primer lesson, so it can\u2019t have an observer' };
+    if (e.observerId) return { rule: 'observer', why: 'a Primer lesson or practice session can\u2019t have an observer' };
     const again = ledger.evidence.some(
       (x) => x.id !== e.id && x.source.kind === 'scenario' && e.source.kind === 'scenario' && x.source.ref === e.source.ref && !x.withdrawnAt,
     );
@@ -157,11 +157,11 @@ export function offlineRefusal(e: GuildEvidence, ledger: Guild): { rule: string;
   }
   const observer = people.get(e.observerId ?? '');
   if (!observer || !observer.active)
-    return { rule: 'observer', why: 'choose who you are with Acting as; a sign-off needs a named observer' };
-  if (observer.id === person.id) return { rule: 'observer', why: 'nobody signs off their own work' };
+    return { rule: 'observer', why: 'select your name under Acting as before you sign off' };
+  if (observer.id === person.id) return { rule: 'observer', why: 'you can’t sign off your own work' };
   if (observer.role === 'auditor') return { rule: 'authority', why: `${observer.name} is an auditor and can\u2019t sign` };
   if (e.kind === 'designation') {
-    if (observer.role !== 'lead') return { rule: 'authority', why: 'only the lead designates assessors' };
+    if (observer.role !== 'lead') return { rule: 'authority', why: 'only the lead can designate assessors' };
   } else if (e.source.kind === 'deposition') {
     // A cosigner: whether they hold the skill today is the service's question.
   } else {
@@ -176,6 +176,6 @@ export function offlineRefusal(e: GuildEvidence, ledger: Guild): { rule: string;
     if (!designated)
       return { rule: 'authority', why: `${observer.name} is not an assessor for this skill` };
   }
-  if (e.raw.trim().length < 2) return { rule: 'note', why: 'write what you saw; an empty note cannot be audited' };
+  if (e.raw.trim().length < 2) return { rule: 'note', why: 'describe what you observed' };
   return null;
 }

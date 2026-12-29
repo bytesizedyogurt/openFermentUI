@@ -1,16 +1,14 @@
 // The subsystem shelf, rendered at the foot of an owner's screen.
 //
-// Each named part of a module that has no implementation says so, in an
-// EmptyState that describes the code. The statement describes the code only: a
-// stub stays a stub until the code exists, and this component never changes a
-// subsystem's status.
+// Each named part of a module that has no implementation is marked "not built",
+// with a sentence on what it needs where one is known. A stub stays a stub until
+// the code exists, and this component never changes a subsystem's status.
 //
 // The reference shelf that sat beneath each statement (tables on what the
 // field looks like) left with the seed in alpha 2.0 (ADR-010): literature
 // arrives through Intake, where every passage is read with its source.
 import { CircleDashed } from 'lucide-react';
 import { stubsFor, type SubsystemOwner } from '@/data/subsystems';
-import { Card, EmptyState } from './ui';
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
@@ -36,9 +34,7 @@ function SubsystemBlock({
         </span>
         <span className="font-num text-caption text-ink-soft ml-auto">{id}</span>
       </div>
-      <Card className="mt-2 py-0">
-        <EmptyState title={`${label} has no implementation`} body={state} />
-      </Card>
+      {state && <p className="text-body text-ink-soft mt-2 max-w-3xl">{state}</p>}
     </section>
   );
 }
@@ -63,10 +59,10 @@ export function SubsystemShelf({ owner }: { owner: SubsystemOwner }) {
         <h2 id="subsystem-shelf" className="font-serif text-section-title font-semibold">
           {owner} subsystems
         </h2>
-        <span className="font-num text-caption text-ink-soft">{stubs.length} named, 0 built</span>
+        <span className="font-num text-caption text-ink-soft">{stubs.length} planned</span>
       </div>
       <p className="text-body text-ink-soft mt-2 max-w-3xl">
-        Named parts of {owner} that have no implementation. Each one states what is true of the code.
+        Planned parts of {owner} that are not built yet.
       </p>
       {stubs.map((s) => (
         <SubsystemBlock key={s.id} id={s.id} label={s.label} state={s.state} />

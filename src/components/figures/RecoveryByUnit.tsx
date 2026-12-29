@@ -37,7 +37,7 @@ const mass = (v: number | null) => (v == null || !Number.isFinite(v) ? '—' : f
 /** Why a row draws no bar, or null when it draws one. */
 export function noBar(u: TrainUnit): string | null {
   if (u.recovery != null && Number.isFinite(u.recovery)) return null;
-  return u.note ?? (u.onPath ? 'no recovery is read for this unit' : "off the product's path");
+  return u.note ?? (u.onPath ? 'no recovery recorded for this unit' : "off the product's path");
 }
 
 export function toTable(props: RecoveryByUnitProps): FigureTable {
@@ -88,10 +88,10 @@ export function emptyOf(props: RecoveryByUnitProps): { what: string; where: stri
   if (props.units.length === 0)
     return {
       what: 'this run has no unit table.',
-      where: props.why || 'Run the scenario again in Proforma. Every run saves its tables.',
+      where: props.why || 'Run the scenario again in Proforma to create one.',
     };
   if (!props.product)
-    return { what: 'this run has no product, so there is no recovery to show.', where: 'A run whose flowsheet prices a product stream names one; Proforma runs it.' };
+    return { what: 'this run has no product, so there is no recovery to show.', where: 'Recovery needs a flowsheet with a priced product stream.' };
   return null;
 }
 
@@ -116,7 +116,7 @@ export function RecoveryByUnit(props: RecoveryByUnitProps) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="recovery-by-unit">
         <line x1={x(1)} x2={x(1)} y1={T} y2={H - T - 12} stroke="currentColor" strokeOpacity={0.35} strokeDasharray="2 3" />
         <text x={x(1)} y={H - 4} fontSize={10} textAnchor="middle" fill="currentColor" opacity={0.6}>
-          all of it
+          100 %
         </text>
         <line x1={x(0)} x2={x(0)} y1={T} y2={H - T - 12} stroke="currentColor" strokeOpacity={0.4} />
         {units.map((u, i) => {

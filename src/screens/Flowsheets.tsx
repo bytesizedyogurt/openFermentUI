@@ -1,7 +1,7 @@
 // The project's SFF flowsheets (ADR-003): /flowsheets.
 //
 // Every SFF record the project keeps, newest first (GET /api/flowsheets): the
-// file each engine run wrote, a reference file of the toolkit kept here, or a
+// file each engine run wrote, toolkit reference file kept here, or a
 // file a person imported, each a link to its page and its graph. Three ways
 // in, each in the person's name:
 //
@@ -44,9 +44,9 @@ const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.
 
 /** Where a record came from, with the reason. */
 const ORIGIN_SAYS: Record<SFFFlowsheet['origin'], string> = {
-  run: 'an engine run wrote it',
-  library: 'a reference file of the toolkit',
-  imported: 'imported by a person',
+  run: 'engine run',
+  library: 'toolkit reference file',
+  imported: 'imported file',
 };
 
 /** Which way in a file came: chosen from this computer, or served at an https address. */
@@ -81,9 +81,8 @@ function ImportFile() {
     <Card className="p-4" data-testid="flowsheets-import">
       <h2 className="font-serif text-section-title font-semibold mb-1">Import an SFF file</h2>
       <p className="text-caption text-ink-soft mb-2">
-        An SFF flowsheet from this computer, such as a run&rsquo;s file from an export package, or the file an https address serves, which the service
-        fetches and keeps with the address as its source. The toolkit checks it against the schema it ships; a file that fails is kept with what the check
-        found.
+        Choose a file or enter an https address. The SFF toolkit validates the file. A file that fails validation is
+        still saved with its results.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -96,7 +95,7 @@ function ImportFile() {
           data-testid="flowsheets-import-file"
         />
         <Button variant="primary" disabled={!!busy || !file} onClick={go} data-testid="flowsheets-import-go">
-          <Upload size={14} /> {busy === 'file' ? 'Checking…' : 'Import it'}
+          <Upload size={14} /> {busy === 'file' ? 'Checking…' : 'Import file'}
         </Button>
       </div>
       {problem?.way === 'file' && (
@@ -111,13 +110,13 @@ function ImportFile() {
           className="input flex-1 min-w-[240px]"
           value={address}
           onChange={(e) => setAddress(e.target.value)}
-          placeholder="https://… the address of an SFF file"
-          aria-label="The https address of an SFF file"
+          placeholder="https:// address of an SFF file"
+          aria-label="Address of the SFF file"
           maxLength={2048}
           data-testid="flowsheets-import-url"
         />
         <Button type="submit" disabled={!!busy || !asked} data-testid="flowsheets-import-url-go">
-          <Link2 size={14} /> {busy === 'address' ? 'Fetching…' : 'Fetch and import it'}
+          <Link2 size={14} /> {busy === 'address' ? 'Fetching…' : 'Fetch and import'}
         </Button>
       </form>
       {problem?.way === 'address' && (
@@ -154,12 +153,12 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
   };
   return (
     <Card className="p-4" data-testid="flowsheets-library">
-      <h2 className="font-serif text-section-title font-semibold mb-1">The toolkit&rsquo;s reference files</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Reference flowsheets</h2>
       <p className="text-caption text-ink-soft mb-2">
-        The SFF toolkit&rsquo;s reference flowsheets at the commit openFerment pins, each fetched once, its hash checked, and kept here as a record.
+        Example files supplied with the SFF toolkit.
       </p>
       {listProblem && <p className="text-caption text-signal-warn">{listProblem}</p>}
-      {files === null && !listProblem && <p className="text-body text-ink-soft">Reading the toolkit&rsquo;s list…</p>}
+      {files === null && !listProblem && <p className="text-body text-ink-soft">Loading the list…</p>}
       {files && (
         <table className="w-full text-caption">
           <thead>
@@ -181,11 +180,11 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
                 <td className="py-1 pr-2">
                   {kept.has(f.id) ? (
                     <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${kept.get(f.id)}`)}>
-                      kept as {kept.get(f.id)}
+                      saved as {kept.get(f.id)}
                     </a>
                   ) : (
                     <Button size="sm" disabled={!!busy} onClick={() => void keep(f)} data-testid="flowsheets-library-keep">
-                      {busy === f.id ? 'Fetching…' : f.fetched ? 'Keep it' : 'Fetch and keep it'}
+                      {busy === f.id ? 'Fetching…' : f.fetched ? 'Save' : 'Fetch and save'}
                     </Button>
                   )}
                   {problem?.id === f.id && <span className="block text-signal-warn mt-0.5">{problem.words}</span>}
@@ -214,7 +213,7 @@ export default function Flowsheets() {
       <PageHeader
         eyebrow="Proforma · SFF"
         title="Flowsheets"
-        subtitle="Every SFF flowsheet in the project: the file from each engine run, the toolkit's reference files, and the files people imported. Each was checked and scored by the toolkit."
+        subtitle="SFF flowsheet files from engine runs, imports and the SFF toolkit."
         actions={
           <LinkButton to="/proforma/studies">
             <BookOpen size={14} /> Studies
@@ -233,7 +232,7 @@ export default function Flowsheets() {
           <Card className="p-4" data-testid="flowsheets-held">
             <h2 className="font-serif text-section-title font-semibold mb-1">In this project</h2>
             {held.length === 0 ? (
-              <EmptyState title="No SFF flowsheet yet" body="An engine run writes one; so does importing a file or keeping a reference file below." />
+              <EmptyState title="No SFF flowsheet yet" body="Run a plant, import a file or save a reference file." />
             ) : (
               <table className="w-full text-caption">
                 <thead>

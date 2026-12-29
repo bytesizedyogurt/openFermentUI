@@ -93,12 +93,12 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
       ))}
       <div ref={key} className="absolute inset-x-0 bottom-0 border-t border-line px-2.5 pt-2 pb-2 text-[11.5px] leading-[14px]">
         {on ? (
-          <Key words="On the glass" value={`${lengthWords(span)}${least ? ` down to ${lengthWords(least, 1)}` : ''}`} title={`${across(span)}, down to one pixel`}>
+          <Key words="In this view" value={`${lengthWords(span)}${least ? ` down to ${lengthWords(least, 1)}` : ''}`} title={`${across(span)}, down to one pixel`}>
             <path d="M12 1H4V13H12" fill="rgb(var(--violet) / 0.16)" stroke="rgb(var(--violet))" strokeWidth={2} />
           </Key>
         ) : (
           <p className="mb-1.5">
-            <b className="font-semibold">Schematic: magnification only.</b> This view has no length to measure.
+            <b className="font-semibold">Schematic only.</b> This view has no length scale.
           </p>
         )}
         {on && feature && (
@@ -107,7 +107,7 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
           </Key>
         )}
         {on && stop.resolution && (
-          <Key words="Source is good to" value={lengthWords(stop.resolution.metres, 2)} title={stop.resolution.words}>
+          <Key words="Source resolution" value={lengthWords(stop.resolution.metres, 2)} title={stop.resolution.words}>
             <line x1={0} x2={15} y1={7} y2={7} stroke="rgb(var(--ink))" strokeWidth={1.5} strokeDasharray="4 3" />
           </Key>
         )}
@@ -118,10 +118,10 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
         )}
         {flat.length > 0 && (
           <div className="mt-1">
-            <div className="text-ink-soft">Without a length</div>
+            <div className="text-ink-soft">Views with no length scale</div>
             {flat.map((s) => (
               <button key={s.id} type="button" className={cx('sc-stop !static w-full !px-1 -mx-1', s.id === stop.id && 'font-semibold')} aria-current={s.id === stop.id ? 'step' : undefined} onClick={() => go(s.id)} data-testid="ruler-stop" data-stop={s.id}>
-                <span>{s.direction === 'here' ? 'The sheet' : s.label}</span>
+                <span>{s.direction === 'here' ? 'Flowsheet' : s.label}</span>
               </button>
             ))}
           </div>

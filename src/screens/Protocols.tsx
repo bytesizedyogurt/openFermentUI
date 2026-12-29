@@ -39,6 +39,7 @@ import {
 } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { RUNBOOK_TABS } from '@/data/tabs';
+import { plural } from '@/workspace/format';
 
 // ── Category vocabulary (shared with ProtocolDetail) ───────────────────
 
@@ -136,14 +137,14 @@ export function capabilityKeys(c: Capabilities): CapabilityKey[] {
 /** Why each icon is lit, in the operator's words — used as the chip tooltip. */
 export function capabilityReason(key: CapabilityKey, c: Capabilities): string {
   if (key === 'scalable')
-    return `Computed: ${c.scalableCount} material${c.scalableCount === 1 ? '' : 's'} scale with batch size.`;
+    return `Computed: ${c.scalableCount} material${c.scalableCount === 1 ? ' scales' : 's scale'} with batch size.`;
   if (key === 'timed')
-    return `Computed: ${c.timedCount} step${c.timedCount === 1 ? '' : 's'} declare a timer.`;
+    return `Computed: ${c.timedCount} step${c.timedCount === 1 ? ' has' : 's have'} a timer.`;
   const parts: string[] = [];
   if (c.stockCount > 0)
     parts.push(`${c.stockCount} material${c.stockCount === 1 ? '' : 's'} prepared from a stock solution`);
   if (c.calcStepCount > 0)
-    parts.push(`${c.calcStepCount} step${c.calcStepCount === 1 ? '' : 's'} ask for a calculation`);
+    parts.push(`${c.calcStepCount} step${c.calcStepCount === 1 ? '' : 's'} need a calculation`);
   return `Computed: ${parts.join('; ')}.`;
 }
 
@@ -198,7 +199,7 @@ export function fmtMinutes(min: number): string {
 /** A strain a protocol lists, named as its entry in the project's strain catalogue names it. */
 export function strainLabel(id: string, strains: Strain[]): { label: string; title: string } {
   const s = strains.find((x) => x.id === id);
-  if (!s) return { label: id, title: `${id} — not among the project's strains` };
+  if (!s) return { label: id, title: `${id} (not in this project's strains)` };
   return { label: s.name, title: strainWords(s) };
 }
 
@@ -284,8 +285,8 @@ function FacetPanel({
         ))}
       </div>
       <p className="text-caption text-ink-soft mt-4 pt-3 border-t border-line">
-        Capabilities are computed from protocol content — materials that scale, steps that declare
-        timers, and stock-solution or dilution math.
+        Capabilities come from the protocol: materials that scale, timed steps, and stock-solution or dilution
+        calculations.
       </p>
     </div>
   );
@@ -297,7 +298,7 @@ function CapabilityChips({ caps }: { caps: Capabilities }) {
   const keys = capabilityKeys(caps);
   if (keys.length === 0)
     return (
-      <span className="text-caption text-ink-soft" title="No scaling, timers, or calculations declared">
+      <span className="text-caption text-ink-soft" title="No scaling, timers or calculations">
         Fixed procedure
       </span>
     );
@@ -345,7 +346,7 @@ function ProtocolCard({ row, strains }: { row: ProtoRow; strains: Strain[] }) {
           </div>
           <span
             className="chip font-num text-caption shrink-0"
-            title={`Current version · ${protocol.versions.length} version${protocol.versions.length === 1 ? '' : 's'} on file`}
+            title={`Current version · ${protocol.versions.length} version${protocol.versions.length === 1 ? '' : 's'} `}
           >
             v{version.version}
           </span>
@@ -355,7 +356,7 @@ function ProtocolCard({ row, strains }: { row: ProtoRow; strains: Strain[] }) {
 
         <div className="flex flex-wrap items-center gap-1">
           {(protocol.organisms ?? []).length === 0 && (
-            <span className="text-caption text-ink-soft">Organism-independent</span>
+            <span className="text-caption text-ink-soft">Any organism</span>
           )}
           {row.organisms.map((o) => {
             const s = strainLabel(o, strains);
@@ -376,7 +377,7 @@ function ProtocolCard({ row, strains }: { row: ProtoRow; strains: Strain[] }) {
         </div>
 
         <div className="text-caption text-ink-soft font-num">
-          {(version.steps ?? []).length} steps · {fmtMinutes(version.estMinutes.active)} active ·{' '}
+          {plural((version.steps ?? []).length, 'step')} · {fmtMinutes(version.estMinutes.active)} active ·{' '}
           {fmtMinutes(version.estMinutes.total)} total
         </div>
 
@@ -439,11 +440,11 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
   const steps = lines(f.steps);
   const batch = Number(f.batchValue);
   const missing = [
-    !PROTOCOL_ID.test(f.id.trim()) && 'an id: a letter or a digit first, then letters, digits, ".", "_" or "-"',
+    !PROTOCOL_ID.test(f.id.trim()) && 'an ID (starts with a letter or digit, then letters, digits, ".", "_" or "-")',
     !f.title.trim() && 'a title',
     !(f.batchValue.trim() && Number.isFinite(batch) && batch > 0) && 'a base batch above zero',
     !f.batchUnit.trim() && "the base batch's unit",
-    !(f.active.trim() && Number(f.active) >= 0 && f.total.trim() && Number(f.total) >= 0) && 'the minutes a run takes, hands on and in all',
+    !(f.active.trim() && Number(f.active) >= 0 && f.total.trim() && Number(f.total) >= 0) && 'active and total minutes',
     steps.length === 0 && 'a first step',
   ].filter((x): x is string => Boolean(x));
   const begin = async () => {
@@ -491,10 +492,10 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
   );
   return (
     <Card className="p-4 mb-4" data-testid="begin-protocol">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Begin a protocol</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">New protocol</h2>
       <p className="text-caption text-ink-soft mb-3">
-        The service keeps it once under its id, in your name, with version 1.0. Its materials, equipment, safety notes and the skills each
-        step needs are written in the editor next, which keeps them as version 1.1.
+        This saves version 1.0. Next, use the editor to add materials, equipment, safety notes and required skills.
+        That saves version 1.1.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {box('id', 'Id', 'A letter or a digit first, then letters, digits, ".", "_" or "-".')}
@@ -516,30 +517,30 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
             <option value={2}>BSL-2</option>
           </select>
         </label>
-        {box('batchValue', 'Base batch', 'The batch its amounts are written for.')}
+        {box('batchValue', 'Base batch', 'The batch size that the amounts are for.')}
         {box('batchUnit', "The base batch's unit")}
-        {box('batchLabel', 'What the batch is called')}
+        {box('batchLabel', 'Batch name')}
         <div className="grid grid-cols-2 gap-2">
-          {box('active', 'Minutes hands on')}
-          {box('total', 'Minutes in all')}
+          {box('active', 'Active minutes')}
+          {box('total', 'Total minutes')}
         </div>
         <label className="block text-caption text-ink-soft sm:col-span-2">
           Purpose
           <textarea className="input font-sans text-body block mt-0.5 w-full min-h-[56px]" value={f.purpose} onChange={(e) => set('purpose', e.target.value)} aria-label="Purpose" />
         </label>
         <label className="block text-caption text-ink-soft sm:col-span-2">
-          The organisms it is written for, one a line
+          Organisms, one per line
           <textarea className="input font-sans text-body block mt-0.5 w-full min-h-[44px]" value={f.organisms} onChange={(e) => set('organisms', e.target.value)} aria-label="Organisms" />
         </label>
         <label className="block text-caption text-ink-soft sm:col-span-2">
-          Its steps, one a line
+          Steps, one per line
           <textarea className="input font-sans text-body block mt-0.5 w-full min-h-[88px]" value={f.steps} onChange={(e) => set('steps', e.target.value)} aria-label="Steps" data-testid="begin-protocol-steps" />
         </label>
       </div>
-      {missing.length > 0 && <p className="text-caption text-ink-soft mt-2">To begin it, write {missing.join('; ')}.</p>}
+      {missing.length > 0 && <p className="text-caption text-ink-soft mt-2">Required: {missing.join('; ')}.</p>}
       <div className="flex flex-wrap items-center gap-2 mt-3">
         <Button variant="primary" disabled={busy || missing.length > 0} onClick={begin} data-testid="begin-protocol-keep">
-          {busy ? 'Keeping…' : 'Begin it'}
+          {busy ? 'Creating…' : 'Create protocol'}
         </Button>
         <Button onClick={onClose} disabled={busy}>
           Close
@@ -832,10 +833,9 @@ export default function Protocols() {
       title="Protocols"
       subtitle={
         <>
-          Executable bench procedures whose quantities are bound to materials, so a batch-size change
-          rewrites every number. <span className="font-num">{allRows.length}</span> protocol{allRows.length === 1 ? '' : 's'} across{' '}
-          <span className="font-num">{versionCount}</span> version{versionCount === 1 ? '' : 's'}. Each capability icon is computed from
-          the protocol&rsquo;s content.
+          Bench procedures with amounts that scale to your batch size.{' '}
+          <span className="font-num">{allRows.length}</span> protocol{allRows.length === 1 ? '' : 's'} across{' '}
+          <span className="font-num">{versionCount}</span> version{versionCount === 1 ? '' : 's'}.
         </>
       }
       actions={
@@ -862,7 +862,7 @@ export default function Protocols() {
             )}
             aria-pressed={view === 'table'}
             onClick={() => setView('table')}
-            title="Table view — keeps the current filters"
+            title="Table view"
           >
             <Table2 size={13} /> Table
           </button>
@@ -881,13 +881,13 @@ export default function Protocols() {
         {header}
         <Card>
           <EmptyState
-            title={protocolsProblem ? 'The protocols could not be read' : protocolsRead ? 'No protocols yet' : 'Reading the project\u2019s protocols'}
+            title={protocolsProblem ? 'Protocols could not be loaded' : protocolsRead ? 'No protocols yet' : 'Reading the project\u2019s protocols'}
             body={
               protocolsProblem
                 ? protocolsProblem
                 : protocolsRead
-                  ? 'A protocol enters the project in a person\u2019s name, begun here, and appears with its steps, materials and the records its quantities cite.'
-                  : 'The protocols are read from the service as the page opens.'
+                  ? 'Create a protocol to see it here.'
+                  : 'Please wait.'
             }
             icon={<ClipboardList size={22} />}
             action={
@@ -973,11 +973,11 @@ export default function Protocols() {
   const nothingMatches = (
     <Card>
       <EmptyState
-        title="Nothing matches these filters"
+        title="No protocols match these filters"
         body={
           activeChips.length > 0
-            ? `No protocol satisfies ${activeChips.map((c) => c.label).join(' + ')}${query.trim() ? ` with “${query.trim()}”` : ''}.`
-            : `No protocol matches “${query.trim()}”.`
+            ? `No protocols match ${activeChips.map((c) => c.label).join(' + ')}${query.trim() ? ` with “${query.trim()}”` : ''}.`
+            : `No protocols match “${query.trim()}”.`
         }
         icon={<FilterIcon size={22} />}
         action={
@@ -1028,9 +1028,9 @@ export default function Protocols() {
               onOpen={(r) => navigate(`/runbooks/protocols/${r.protocol.id}`)}
               searchOf={undefined}
               exportName="openferment-protocols"
-              exportNote="CSV exports start with a header that explains each provenance class. Capability columns are computed from protocol content."
-              emptyTitle="Nothing matches these filters"
-              emptyBody="Clear a filter above to widen the view."
+              exportNote="CSV exports include a header that explains each provenance level."
+              emptyTitle="No protocols match these filters"
+              emptyBody="Clear or change a filter to see protocols."
               maxHeight="calc(100vh - 300px)"
               toolbar={
                 <span className="text-caption text-ink-soft inline-flex items-center gap-1.5">

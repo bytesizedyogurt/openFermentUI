@@ -411,7 +411,7 @@ def _bad_request(e: Any, usage: Usage | None = None) -> ModelUnavailable:
         until = regains(message)
         reached = UsageLimitReached(
             f"The Anthropic account's usage limit is reached{until}, so no model can answer; the account's "
-            "owner raises it in the Anthropic console, a limit separate from openFerment's daily cap.", usage)
+            "owner raises it in the Anthropic console, a limit separate from openFerment's daily limit.", usage)
         reached.until = until  # " until <date>" as the API named it, or "": ready's probe row names it the same way
         return reached
     kind = GrammarTooLarge if GRAMMAR_TOO_LARGE in low else ModelUnavailable
@@ -571,7 +571,7 @@ def _reserve(model: str, request: dict[str, Any], max_tokens: int, spent: Usage,
     cost."""
     if model not in PRICES:
         raise BudgetExhausted(
-            f"There is no price on file for {model}, so the daily cap cannot hold for a call on it. "
+            f"No price is set for {model}, so the daily limit cannot hold for a call on it. "
             "Add it to PRICES in core/openferment_core/llm.py, or choose a priced model in core/.env.",
             spent,
         )
@@ -582,7 +582,7 @@ def _reserve(model: str, request: dict[str, Any], max_tokens: int, spent: Usage,
     except spend.CapReached as e:
         held = f" with ${e.reserved:.2f} held for calls in flight" if e.reserved else ""
         raise BudgetExhausted(
-            f"Today's model spend is ${e.spent:.2f} of the ${e.cap:.2f} daily cap{held}, and this call could pass it. "
+            f"Today's model spend is ${e.spent:.2f} of the ${e.cap:.2f} daily limit{held}, and this call could exceed it. "
             f"Raise {spend.DAILY_SETTING} in core/.env, or wait for the next UTC day.",
             spent,
         ) from None

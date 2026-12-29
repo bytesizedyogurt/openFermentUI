@@ -138,7 +138,7 @@ async function follow(
       status: 'failed',
       error: {
         message: 'The request to Postdoc failed.',
-        remedy: 'Check the service log: it names what went wrong.',
+        remedy: 'Check the service log for details.',
       },
     });
     return { status: 'failed', health: null };

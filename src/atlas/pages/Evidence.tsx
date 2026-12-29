@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
 import { cx } from '@/components/ui';
 import { OPERATOR, POSITION, dateWord, factOf, figure, operatorWords, quantitiesOf, rounded, sourceOf, type ReferenceSite, type Review, type Side, type SiteQuantity, type SiteSource } from '../sites';
 
-const UNREAD = 'This document could not be opened for this edition.';
+const UNREAD = 'This document could not be opened when this edition was prepared.';
 
 /** One document: what it is, whose, of when, and whether it was read. */
 export function SourceLine({ source, locator }: { source: SiteSource; locator?: string }) {
@@ -19,7 +19,7 @@ export function SourceLine({ source, locator }: { source: SiteSource; locator?: 
         {source.publisher}, {dateWord(source.date)}
       </div>
       {locator && <div className="text-ink-soft">{locator}</div>}
-      {source.readOn ? <div className="text-ink-soft">Read on {dateWord(source.readOn)}</div> : <div className="text-signal-warn font-medium">{UNREAD}</div>}
+      {source.readOn ? <div className="text-ink-soft">Accessed {dateWord(source.readOn)}</div> : <div className="text-signal-warn font-medium">{UNREAD}</div>}
       {source.note && <div className="text-ink-soft">{source.note}</div>}
     </div>
   );
@@ -85,7 +85,7 @@ export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fac
       ))}
       {e.asWritten && (
         <p className="text-[12px] leading-[18px] text-ink-soft">
-          Written as <span className="font-num text-ink break-words">{e.asWritten}</span>
+          As written: <span className="font-num text-ink break-words">{e.asWritten}</span>
         </p>
       )}
       {e.quote ? (
@@ -94,14 +94,14 @@ export function Evidence({ site, fact, says = true }: { site: ReferenceSite; fac
           {e.translated && <p className="mt-1 text-ink-soft">In English: {e.translated}</p>}
         </blockquote>
       ) : (
-        lead && <p className="at-quote text-ink-soft">No words to quote: nobody has read this document. The figure came with the reference.</p>
+        lead && <p className="at-quote text-ink-soft">No quotation is available because this document has not been read. The figure came from the citation to it.</p>
       )}
       {fact === 'position' && site.position.uncertaintyWhy && <p className="text-[13.5px] leading-[19px] text-ink-soft">{site.position.uncertaintyWhy}</p>}
       {e.datedBy && <p className="text-[13.5px] leading-[19px] text-ink-soft">{e.datedBy}</p>}
       <SourceLine source={source} locator={e.locator ?? undefined} />
       {!lead && lacks && (
         <p className="text-[13.5px] leading-[19px] text-ink-soft" data-testid="none-held">
-          Kept here without {lacks}.
+          Recorded without {lacks}.
         </p>
       )}
     </div>
@@ -129,7 +129,7 @@ export function Sourced({ site, fact, open, onToggle, label, children, says = fa
         <span className="at-source" aria-hidden>
           Source <ChevronDown size={13} className={cx('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
         </span>
-        <span className="sr-only">: {open ? 'close its source' : 'open its source'}</span>
+        <span className="sr-only">: {open ? 'hide source' : 'show source'}</span>
       </button>
       <div id={id} hidden={!open} className="px-2.5 pb-3 pt-1 space-y-4">
         {open && facts.map((f) => <Evidence key={f} site={site} fact={f} says={says} />)}

@@ -26,5 +26,5 @@ export function Mark({ x, y, to, first, second, asked, r = 11, w }: { x: number;
   );
 }
 
-/** How large a length is on this glass, for one too small to see. */
-export const onGlass = (px: number): string => (px < 0.001 ? 'under a thousandth of a pixel on this glass' : px < 0.95 ? `${Number(px.toPrecision(1))} of a pixel on this glass` : `${Math.round(px)} ${Math.round(px) === 1 ? 'pixel' : 'pixels'} on this glass`);
+/** How large a length is in this view, for one too small to see. */
+export const onGlass = (px: number): string => (px < 0.001 ? 'under a thousandth of a pixel in this view' : px < 0.95 ? `${Number(px.toPrecision(1))} of a pixel in this view` : `${Math.round(px)} ${Math.round(px) === 1 ? 'pixel' : 'pixels'} in this view`);

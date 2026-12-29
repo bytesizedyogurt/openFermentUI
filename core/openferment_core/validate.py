@@ -589,14 +589,13 @@ def decline_reason(result: ValidationResult, model_declined: str | None) -> str 
         return None
     if result.rejected:
         return (
-            f"Postdoc produced {result.rejected} "
-            f"claim{'s' if result.rejected != 1 else ''}, none of which passed "
-            "validation, so none of them are shown. This is a fault in the "
-            "answer, not in the corpus — the evidence may well be there."
+            ("The only claim in Postdoc's answer did not pass validation, so it is not shown."
+             if result.rejected == 1 else
+             f"None of the {result.rejected} claims in Postdoc's answer passed validation, so they are not shown.")
+            + " The corpus may still contain relevant evidence."
         )
     return (
-        "The corpus does not contain evidence that bears on this question, so "
-        "there is nothing to answer from."
+        "No evidence for this question was found in the corpus."
     )
 
 

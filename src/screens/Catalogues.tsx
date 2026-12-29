@@ -56,22 +56,22 @@ const KIND_WORDS: Record<CatalogueKind, { one: string; many: string; read: strin
   strain: {
     one: 'strain',
     many: 'strains',
-    read: 'pureOS can propose a train in a strain listed here, and Postdoc reads it with geneOS’s hosts. Its other names are the ones papers use.',
+    read: 'Strains available to pureOS, geneOS and Postdoc. Add the other names papers use for each strain.',
   },
   product: {
     one: 'product',
     many: 'products',
-    read: 'pureOS can propose a train for a product listed here, from its class and where it leaves the cells. ProtParam computes from its sequence.',
+    read: 'Products available to pureOS. It uses the product class and location (secreted or intracellular) to propose a train. ProtParam uses the sequence.',
   },
   skill: {
     one: 'skill',
     many: 'skills',
-    read: 'Guild rates people on the skills listed here. Each skill’s policy says how critical it is, how long a qualification lasts, how many supervised runs come before a witnessed check, and which skills it needs first.',
+    read: 'Skills that Guild rates people on. Each skill’s policy sets its criticality, how long a qualification lasts, the supervised runs needed before a witnessed check, and its prerequisites.',
   },
   lesson: {
     one: 'lesson',
     many: 'lessons',
-    read: 'A lesson listed here counts toward its skills. Passing it moves a learner to Learning on each skill that has a policy.',
+    read: 'Passing a lesson moves a learner to Learning on each of its skills that has a policy.',
   },
 };
 
@@ -189,7 +189,7 @@ function SkillChoice({
   // saved with no policy is marked: nobody reaches Supervised on it, so a skill that needs it first waits too.
   const offered = [
     ...held.filter((s) => s.id !== leaveOut).map((s) => ({ id: s.id, name: s.name, rated: hasPolicy(s) })),
-    ...chosen.filter((id) => !held.some((s) => s.id === id)).map((id) => ({ id, name: 'an id with no entry in the skills catalogue', rated: true })),
+    ...chosen.filter((id) => !held.some((s) => s.id === id)).map((id) => ({ id, name: 'an ID that is not in the skills catalogue', rated: true })),
   ];
   const flip = (id: string) => onChange(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
   return (
@@ -197,7 +197,7 @@ function SkillChoice({
       <legend>{label}</legend>
       {offered.length === 0 ? (
         <p className="mt-0.5">
-          Keep this skill first; the skills kept after it can name it as a prerequisite.
+          No other skills yet. Skills you add later can use this one as a prerequisite.
         </p>
       ) : (
         <div className="mt-0.5 flex flex-wrap gap-x-4 gap-y-1">
@@ -273,26 +273,26 @@ function EntryForm({
       <h2 className="font-serif text-section-title font-semibold mb-1">{editing ? `Edit ${start.id}` : `Add a ${kw.one}`}</h2>
       <p className="text-caption text-ink-soft mb-3">
         {editing
-          ? `Saving replaces the entry ${start.id} with this form, in your name${start.agent === 'model' ? '. A model made the current entry, so saving makes it yours' : ''}.`
+          ? `Saving replaces ${start.id} and records your name${start.agent === 'model' ? '. The current entry was created by the AI model' : ''}.`
           : kind === 'skill'
             ? 'A skill and its policy.'
-            : `Names and descriptions only. A number from a paper is a record, saved in BioRepo.`}
+            : `Enter names and descriptions. Values from papers belong in BioRepo.`}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        {box('id', 'Id', editing ? 'An entry’s id can’t change.' : 'A letter or a digit first, then letters, digits, ".", "_", ":" or "-".')}
+        {box('id', 'Id', editing ? 'The ID can’t be changed.' : 'A letter or a digit first, then letters, digits, ".", "_", ":" or "-".')}
         {box('name', 'Name')}
         {kind === 'strain' && (
           <>
             {box('species', 'Species')}
-            {box('program', 'Chemical set', 'The chemical set its trains use, as pureOS names it.')}
-            <div className="sm:col-span-2">{area('aliases', 'Other names', 'The names papers give it, one a line.')}</div>
+            {box('program', 'Chemical set', 'The pureOS chemical set used for this strain’s trains.')}
+            <div className="sm:col-span-2">{area('aliases', 'Other names', 'Names used in papers, one per line.')}</div>
           </>
         )}
         {kind === 'product' && (
           <>
-            <Field label="Class" hint="The class pureOS's proposer reads.">
+            <Field label="Class" hint="Used by pureOS to propose a train.">
               <select className="input text-body block mt-0.5 w-full" value={d.category} onChange={(e) => set('category', e.target.value as Draft['category'])} aria-label="Class" data-testid="catalogue-field-category">
-                <option value="">None stated</option>
+                <option value="">Not specified</option>
                 {(Object.entries(PRODUCT_CATEGORY_LABEL) as [ProductCategory, string][]).map(([c, label]) => (
                   <option key={c} value={c}>
                     {label}
@@ -300,9 +300,9 @@ function EntryForm({
                 ))}
               </select>
             </Field>
-            <Field label="Where the cells leave it" hint="The proposer's rules split a protein or a polymer on it.">
-              <select className="input text-body block mt-0.5 w-full" value={d.location} onChange={(e) => set('location', e.target.value as Draft['location'])} aria-label="Where the cells leave it" data-testid="catalogue-field-location">
-                <option value="">None stated</option>
+            <Field label="Product location" hint="Secreted or intracellular. pureOS uses it to propose a train.">
+              <select className="input text-body block mt-0.5 w-full" value={d.location} onChange={(e) => set('location', e.target.value as Draft['location'])} aria-label="Product location" data-testid="catalogue-field-location">
+                <option value="">Not specified</option>
                 {(Object.entries(PRODUCT_LOCATION_LABEL) as [ProductLocation, string][]).map(([l, label]) => (
                   <option key={l} value={l}>
                     {label}
@@ -310,15 +310,15 @@ function EntryForm({
                 ))}
               </select>
             </Field>
-            <div className="sm:col-span-2">{area('sequence', 'Sequence', "A protein's own chain, one letter a residue.", true)}</div>
-            <div className="sm:col-span-2">{box('sequenceSource', 'Where the sequence was read', 'A sequence enters with where it was read: an entry of a database, a table of a paper.')}</div>
+            <div className="sm:col-span-2">{area('sequence', 'Sequence', "The amino acid sequence in one-letter codes.", true)}</div>
+            <div className="sm:col-span-2">{box('sequenceSource', 'Sequence source', 'For example, a database entry or a table in a paper.')}</div>
           </>
         )}
         {kind === 'skill' && (
           <>
             <Field label="Family">
               <select className="input text-body block mt-0.5 w-full" value={d.family} onChange={(e) => set('family', e.target.value)} aria-label="Family" data-testid="catalogue-field-family">
-                <option value="">None stated</option>
+                <option value="">Not specified</option>
                 {FAMILIES.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name}
@@ -327,9 +327,9 @@ function EntryForm({
                 {d.family && !FAMILIES.some((f) => f.id === d.family) && <option value={d.family}>{d.family}</option>}
               </select>
             </Field>
-            <Field label="Criticality" hint="Part of the policy Guild's levels read.">
+            <Field label="Criticality" hint="Guild uses this to set skill levels.">
               <select className="input text-body block mt-0.5 w-full" value={d.criticality} onChange={(e) => set('criticality', e.target.value as Draft['criticality'])} aria-label="Criticality" data-testid="catalogue-field-criticality">
-                <option value="">None stated</option>
+                <option value="">Not specified</option>
                 {(Object.entries(SKILL_CRITICALITY_LABEL) as [SkillCriticality, string][]).map(([c, label]) => (
                   <option key={c} value={c}>
                     {label}
@@ -337,43 +337,43 @@ function EntryForm({
                 ))}
               </select>
             </Field>
-            <Field label="Days a qualification stands" hint="Days a qualification lasts without being observed.">
-              <input type="number" min={1} step={1} className="input text-body block mt-0.5 w-full" value={d.recencyDays} onChange={(e) => set('recencyDays', e.target.value)} aria-label="Days a qualification stands" data-testid="catalogue-field-recencyDays" />
+            <Field label="Qualification period (days)" hint="How long a qualification lasts if the person is not observed again.">
+              <input type="number" min={1} step={1} className="input text-body block mt-0.5 w-full" value={d.recencyDays} onChange={(e) => set('recencyDays', e.target.value)} aria-label="Qualification period (days)" data-testid="catalogue-field-recencyDays" />
             </Field>
-            <Field label="Supervised runs before a check" hint="Cosigned runs before a witnessed check can qualify.">
+            <Field label="Supervised runs before a check" hint="Cosigned runs needed before a witnessed check.">
               <input type="number" min={0} step={1} className="input text-body block mt-0.5 w-full" value={d.supervisedRuns} onChange={(e) => set('supervisedRuns', e.target.value)} aria-label="Supervised runs before a check" data-testid="catalogue-field-supervisedRuns" />
             </Field>
             <div className="sm:col-span-2">
-              <SkillChoice label="Skills it needs first, at Supervised or above" held={skills} chosen={d.prerequisites} leaveOut={d.id.trim()} onChange={(ids) => set('prerequisites', ids)} testid="catalogue-field-prerequisites" />
+              <SkillChoice label="Prerequisites, at Supervised or above" held={skills} chosen={d.prerequisites} leaveOut={d.id.trim()} onChange={(ids) => set('prerequisites', ids)} testid="catalogue-field-prerequisites" />
             </div>
-            <div className="sm:col-span-2">{area('mastery', 'What mastery means', 'What an assessor watches for, one criterion a line.')}</div>
+            <div className="sm:col-span-2">{area('mastery', 'Assessment criteria', 'One criterion per line.')}</div>
           </>
         )}
         {kind === 'lesson' && (
           <div className="sm:col-span-2">
             <SkillChoice label="Skills it counts toward" held={skills} chosen={d.skills} onChange={(ids) => set('skills', ids)} testid="catalogue-field-skills" />
             <p className="text-caption text-ink-soft mt-1" data-testid="catalogue-lesson-body">
-              Its body ({bodyWords(start)}) is written in a file of lessons taken in below, and keeping this form keeps the body as the
-              lesson holds it.
+              The lesson content ({bodyWords(start)}) comes from an imported file. Saving this form does not change
+              it.
             </p>
           </div>
         )}
         <div className="sm:col-span-2">
-          {area('summary', 'Summary', kind === 'lesson' ? 'What the lesson is about, in plain words: Primer shows it under the lesson’s name.' : 'What it is, in plain words.')}
+          {area('summary', 'Summary', kind === 'lesson' ? 'A short description shown under the lesson name in Primer.' : 'A short description.')}
         </div>
         {kind === 'lesson'
-          ? box('note', 'Opening words', 'The words Primer opens the lesson with, before its blocks; Markdown.')
-          : box('note', 'Note', 'Source of this entry.')}
-        {box('source', 'Where it came from', 'A document, a record, a person.')}
+          ? box('note', 'Introduction', 'Shown at the start of the lesson. Markdown is supported.')
+          : box('note', 'Note', 'Optional.')}
+        {box('source', 'Source', 'For example, a document, record or person.')}
       </div>
       {kind === 'skill' && (
         <p className="text-caption text-ink-soft mt-2">
-          A policy names its criticality, its days and its supervised runs together; Guild rates people on a skill once its policy is written here.
+          Fill in criticality, qualification period and supervised runs to set a policy. Guild can rate people on a skill only after it has a policy.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 mt-3">
         <Button variant="primary" disabled={busy || !d.id.trim() || !d.name.trim()} onClick={keep} data-testid="catalogue-keep">
-          {busy ? 'Keeping…' : editing ? 'Keep the change' : `Keep the ${kw.one}`}
+          {busy ? 'Saving…' : editing ? 'Save changes' : `Save ${kw.one}`}
         </Button>
         <Button onClick={onDone} disabled={busy} data-testid="catalogue-cancel">
           Close
@@ -413,11 +413,12 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
   const kw = KIND_WORDS[kind];
   return (
     <Card className="p-4" data-testid="catalogue-intake">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Take in a file of {kw.many}</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Import {kw.many} from a file</h2>
       <p className="text-caption text-ink-soft mb-2">
         JSON, a list of entries or one under <span className="font-num">entries</span>, or CSV with <span className="font-num">id</span> and{' '}
-        <span className="font-num">name</span> columns, a list&rsquo;s items split by <span className="font-num">;</span>. Every row that is an entry is kept
-        in your name with the file as its source, an entry under its id replaced; every other row is refused with its reason.
+        <span className="font-num">name</span> columns, list items separated by <span className="font-num">;</span>.
+        Valid rows are saved with your name and the file name. A row with an existing ID replaces that entry. Other
+        rows are refused with a reason.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -430,7 +431,7 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
           data-testid="catalogue-intake-file"
         />
         <Button variant="primary" disabled={busy || !file} onClick={go} data-testid="catalogue-intake-go">
-          <Upload size={14} /> {busy ? 'Taking it in…' : 'Take it in'}
+          <Upload size={14} /> {busy ? 'Importing…' : 'Import file'}
         </Button>
       </div>
       {problem && (
@@ -441,7 +442,7 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
       {taken && (
         <div className="text-caption mt-2" data-testid="catalogue-intake-result" data-kept={taken.kept.length} data-refused={taken.refused.length}>
           <p>
-            {taken.kept.length === 0 ? 'No row was kept.' : `Kept ${taken.kept.length}: `}
+            {taken.kept.length === 0 ? 'No rows were saved.' : `Saved ${taken.kept.length}: `}
             {taken.kept.map((k, i) => (
               <span key={k} className="font-num">
                 {i > 0 && ', '}
@@ -479,7 +480,7 @@ function Cells({ entry }: { entry: CatalogueEntry }) {
         <>
           <td className="py-1 pr-2">{entry.category ? PRODUCT_CATEGORY_LABEL[entry.category] : none}</td>
           <td className="py-1 pr-2">{entry.location ? PRODUCT_LOCATION_LABEL[entry.location] : none}</td>
-          <td className="py-1 pr-2">{entry.sequence ? `${entry.sequence.length} residues, read from ${entry.sequenceSource ?? 'a source left unnamed'}` : none}</td>
+          <td className="py-1 pr-2">{entry.sequence ? `${entry.sequence.length} residues, from ${entry.sequenceSource ?? 'a source that was not recorded'}` : none}</td>
         </>
       );
     case 'skill':
@@ -490,7 +491,7 @@ function Cells({ entry }: { entry: CatalogueEntry }) {
             {hasPolicy(entry) ? (
               `${entry.criticality === 'critical' ? 'Critical' : 'Routine'}; a qualification lasts ${entry.recencyDays} days; ${entry.supervisedRuns} supervised run${entry.supervisedRuns === 1 ? '' : 's'} before a check`
             ) : (
-              <span className="text-signal-warn">No policy yet: Guild rates nobody on it</span>
+              <span className="text-signal-warn">No policy yet. Guild can’t rate people on this skill</span>
             )}
           </td>
           <td className="py-1 pr-2 font-num">{entry.prerequisites?.length ? entry.prerequisites.join(', ') : none}</td>
@@ -516,8 +517,8 @@ function Cells({ entry }: { entry: CatalogueEntry }) {
 
 const COLUMNS: Record<CatalogueKind, string[]> = {
   strain: ['Species', 'Chemical set', 'Other names'],
-  product: ['Class', 'Where the cells leave it', 'Sequence'],
-  skill: ['Family', 'Policy', 'Needs first'],
+  product: ['Class', 'Product location', 'Sequence'],
+  skill: ['Family', 'Policy', 'Prerequisites'],
   lesson: ['Counts toward', 'Body'],
 };
 
@@ -559,7 +560,7 @@ export default function Catalogues({ view }: { view?: string }) {
     <PageHeader
       eyebrow="The project's catalogues"
       title="Catalogues"
-      subtitle="This project’s strains and their other names, its products, Guild's skills and Primer's lessons, each with the name of the person who saved it. Entries can’t be deleted. Saving a file with an existing id replaces that entry."
+      subtitle="Strains, products, skills and lessons for this project. Entries can be replaced but not deleted."
     />
   );
   if (!kind) {
@@ -568,7 +569,7 @@ export default function Catalogues({ view }: { view?: string }) {
         {header}
         <OwnerTabs tabs={CATALOGUE_TABS} />
         <Callout kind="warn">
-          There is no catalogue at <span className="font-num">/catalogues/{view}</span>: the catalogues are the strains, the products, the skills and the
+          No catalogue at <span className="font-num">/catalogues/{view}</span>. Choose strains, products, skills or
           lessons.
         </Callout>
       </div>
@@ -589,7 +590,7 @@ export default function Catalogues({ view }: { view?: string }) {
       <div className="space-y-4">
         <Card className="p-4" data-testid="catalogues-held">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-            <h2 className="font-serif text-section-title font-semibold">The {kw.many} the project keeps</h2>
+            <h2 className="font-serif text-section-title font-semibold">Saved {kw.many}</h2>
             <Button size="sm" onClick={() => setEditing(blankEntry(kind))} disabled={entries === null} data-testid="catalogue-add">
               <Plus size={14} /> Add a {kw.one}
             </Button>
@@ -597,18 +598,18 @@ export default function Catalogues({ view }: { view?: string }) {
           <p className="text-caption text-ink-soft mb-2">{kw.read}</p>
           {kept?.kind === kind && (
             <p className="text-caption mb-2" data-testid="catalogue-kept" data-entry={kept.id}>
-              Kept <span className="font-num">{kept.id}</span> in {kept.by}&rsquo;s name.
+              Saved <span className="font-num">{kept.id}</span> by {kept.by}.
             </p>
           )}
-          {entries === null && !problem && <p className="text-body text-ink-soft">Reading the catalogue…</p>}
+          {entries === null && !problem && <p className="text-body text-ink-soft">Loading the catalogue…</p>}
           {entries && entries.length === 0 && (
-            <EmptyState icon={<BookMarked size={20} />} title={`No ${kw.one} yet`} body={`Add one with the button above, or take in a file of ${kw.many} below.`} />
+            <EmptyState icon={<BookMarked size={20} />} title={`No ${kw.one} yet`} body={`Add one above, or import a file below.`} />
           )}
           {entries && entries.length > 0 && (
             <table className="w-full text-caption">
               <thead>
                 <tr className="border-b border-line text-ink-soft">
-                  {['Id', 'Name', ...COLUMNS[kind], 'Kept', ''].map((h) => (
+                  {['ID', 'Name', ...COLUMNS[kind], 'Saved', ''].map((h) => (
                     <th key={h} className="text-left py-1 pr-2 font-medium">
                       {h}
                     </th>

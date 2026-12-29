@@ -44,14 +44,14 @@ export default function ProtocolEditor({ protocolId }: { protocolId: string }) {
   const base = protocol?.versions.find((v) => v.version === protocol.currentVersion);
   if (!protocol || !base) {
     const title =
-      state === 'problem' ? 'The protocols could not be read' : state === 'reading' ? 'Reading the project\u2019s protocols' : 'Protocol not found';
+      state === 'problem' ? 'Protocols could not be loaded' : state === 'reading' ? 'Reading the project\u2019s protocols' : 'Protocol not found';
     const body =
       state === 'problem'
         ? (problem ?? '')
         : state === 'reading'
-          ? 'The protocols are read from the service as the page opens.'
+          ? 'Loading protocols from the service.'
           : protocol
-            ? `The current version of protocol ${protocolId} is set to ${protocol.currentVersion}, but that version does not exist.`
+            ? `The current version of protocol ${protocolId} is ${protocol.currentVersion}, but that version was not found.`
             : `This project has no protocol ${protocolId}.`;
     return (
       <EmptyState title={title} body={body} action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>} />
@@ -96,8 +96,8 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
         level: 'error',
         text:
           (base.steps ?? []).length > 0
-            ? `This version has no steps, and version ${base.version} has ${(base.steps ?? []).length}. Add the steps before you save.`
-            : 'This version has no steps yet. Add at least one before you save.',
+            ? `Add at least one step before you save. Version ${base.version} has ${(base.steps ?? []).length}.`
+            : 'Add at least one step before you save.',
       });
     for (const s of steps) {
       for (const k of s.skills ?? [])
@@ -110,7 +110,7 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
         if (!names.has(match[1]))
           out.push({
             level: 'error',
-            text: `Step ${s.id} binds “${match[1]}”, which is not in the materials list.`,
+            text: `Step ${s.id} refers to “${match[1]}”, which is not in the materials list.`,
           });
       }
       for (const match of s.text.matchAll(/\{\{stock:([^}]+)\}\}/g)) {
@@ -118,7 +118,7 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
         if (mat && !mat.stock)
           out.push({
             level: 'error',
-            text: `Step ${s.id} asks for a stock volume of “${mat.name}”, which has no stock concentration.`,
+            text: `Step ${s.id} uses a stock volume of “${mat.name}”, but no stock concentration is set.`,
           });
       }
       if (!s.text.trim()) out.push({ level: 'error', text: `Step ${s.id} has no instruction text.` });
@@ -126,15 +126,15 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
     for (const m of materials) {
       if (!m.name.trim()) out.push({ level: 'error', text: 'A material has no name.' });
       if (normalizeUnit(m.unit) === null)
-        out.push({ level: 'warn', text: `Unit “${m.unit}” on ${m.name} is not one the converter knows.` });
+        out.push({ level: 'warn', text: `Unit “${m.unit}” on ${m.name} is not recognized.` });
       if (m.precision <= 0)
-        out.push({ level: 'warn', text: `${m.name} has no rounding precision — scaled amounts may not be pipettable.` });
+        out.push({ level: 'warn', text: `${m.name} has no rounding precision, so scaled amounts may be impractical to measure.` });
     }
     const unbound = materials.filter(
       (m) => !steps.some((s) => s.text.includes(`{{qty:${m.name}}}`) || s.text.includes(`{{stock:${m.name}}}`)),
     );
     for (const m of unbound)
-      out.push({ level: 'warn', text: `${m.name} is never referenced by a step — it will appear only in the materials table.` });
+      out.push({ level: 'warn', text: `${m.name} is not used in any step. It appears only in the materials table.` });
     return out;
   }, [steps, materials, skills, skillsRead, base]);
 
@@ -198,12 +198,10 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
         title={protocol.title}
         subtitle={
           <>
-            Edits here make <strong>version {draftVersion.version}</strong>, kept by the service in your name and
-            made the protocol&rsquo;s current version; every version before it stands as it was kept. Quantities
-            bind to materials with{' '}
+            Saving creates <strong>version {draftVersion.version}</strong> and makes it the current version. Earlier
+            versions do not change. To insert an amount that scales with batch size, use{' '}
             <code className="font-num text-[12px] bg-surface-0 px-1 rounded">{'{{qty:Name}}'}</code> and{' '}
-            <code className="font-num text-[12px] bg-surface-0 px-1 rounded">{'{{stock:Name}}'}</code>,
-            which re-render at whatever scale a run uses.
+            <code className="font-num text-[12px] bg-surface-0 px-1 rounded">{'{{stock:Name}}'}</code>.
           </>
         }
         actions={
@@ -231,7 +229,7 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
             </Callout>
           )}
           {problems.filter((p) => p.level === 'warn').length > 0 && (
-            <Callout kind="warn" title="Worth a look">
+            <Callout kind="warn" title="Warnings">
               <ul className="list-disc pl-4 space-y-0.5">
                 {problems
                   .filter((p) => p.level === 'warn')
@@ -308,10 +306,10 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
                     </div>
 
                     <div className="text-caption" role="group" aria-label={`Step ${i + 1} skills`}>
-                      <span className="text-ink-soft mr-1.5">Skills it needs</span>
+                      <span className="text-ink-soft mr-1.5">Required skills</span>
                       {skills.length === 0 ? (
                         <span className="text-ink-soft">
-                          the project&rsquo;s skill catalogue holds none yet;{' '}
+                          no skills in the catalogue;{' '}
                           <a className="text-accent hover:underline" href={href('/catalogues/skills')}>
                             add one
                           </a>
@@ -344,7 +342,7 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
                             className="chip chip-active text-signal-error border-signal-error/40 ml-1"
                             aria-pressed
                             onClick={() => toggleSkill(i, id)}
-                            title="Not in the project's skill catalogue: press to take it off this step"
+                            title="Not in the skill catalogue. Select to remove it from this step"
                           >
                             {id}
                           </button>
@@ -353,12 +351,12 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
 
                     <details className="text-caption">
                       <summary className="cursor-pointer text-ink-soft hover:text-ink">
-                        Rationale note {step.note ? '' : '(none)'}
+                        Rationale {step.note ? '' : '(none)'}
                       </summary>
                       <textarea
                         className="input mt-1.5 font-sans resize-y"
                         value={step.note ?? ''}
-                        placeholder="Why this step is done this way — shown to the reader on request."
+                        placeholder="Explain why this step is needed or done this way."
                         onChange={(e) => patchStep(i, { note: e.target.value || null })}
                         aria-label={`Step ${i + 1} rationale`}
                       />
@@ -537,7 +535,7 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
             <textarea
               className="input font-sans resize-y min-h-[70px]"
               value={changelog}
-              placeholder="What changed and why — this line appears in the version diff."
+              placeholder="Describe what changed and why. This appears when versions are compared."
               onChange={(e) => setChangelog(e.target.value)}
             />
           </Card>
@@ -546,19 +544,19 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
 
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title={`Publish v${draftVersion.version}?`}>
         <p className="text-body mb-3">
-          This keeps version <span className="font-num">{draftVersion.version}</span> of {protocol.title} with{' '}
+          This saves version <span className="font-num">{draftVersion.version}</span> of {protocol.title} with{' '}
           {steps.length} step{steps.length === 1 ? '' : 's'} and {materials.length} material{materials.length === 1 ? '' : 's'} in{' '}
-          {reviewer ? <>{reviewer}&rsquo;s</> : 'your'} name, and
-          makes it the current version. Every version before it stays as it was kept.
+          {reviewer ? <>{reviewer}&rsquo;s</> : 'your'} name, and makes it the current version. Earlier versions do
+          not change.
         </p>
         {!changelog.trim() && (
           <Callout kind="warn">
-            No changelog yet. The version diff will show what changed, but not why.
+            The changelog is empty. Add a note to explain the change.
           </Callout>
         )}
         {refusal && (
           <div className="mt-3" role="alert">
-            <Callout kind="error" title="The service kept nothing">
+            <Callout kind="error" title="The version was not saved">
               {refusal}
             </Callout>
           </div>
@@ -566,7 +564,7 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
         <div className="flex justify-end gap-2 mt-4">
           <Button onClick={() => setConfirmOpen(false)}>Back to editing</Button>
           <Button variant="primary" disabled={saving} onClick={() => void save()}>
-            <Save size={14} /> {saving ? 'Keeping…' : 'Keep this version'}
+            <Save size={14} /> {saving ? 'Saving…' : 'Save version'}
           </Button>
         </div>
       </Modal>

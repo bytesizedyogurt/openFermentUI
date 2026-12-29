@@ -73,7 +73,7 @@ const STATUS_FACET_LABEL: Record<string, string> = {
   unverified: 'Unverified',
   verified: 'Verified',
   rejected: 'Rejected',
-  gold: 'In gold set',
+  gold: 'In reference set',
 };
 
 function provOf(r: ExtractionRecord): ProvKind {
@@ -108,7 +108,7 @@ function StatusCell({ r }: { r: ExtractionRecord }) {
   }
   if (r.gold) {
     return (
-      <span className="chip text-gold border-gold/45" title="Gold: a value a reviewer typed against the sentence">
+      <span className="chip text-gold border-gold/45" title="Gold: a reviewer entered this value from the source text">
         Gold
       </span>
     );
@@ -202,7 +202,7 @@ export default function Intake() {
   const exportBoth = () => {
     const source = inView;
     if (source.length === 0) {
-      toast({ text: 'Nothing to export — the current filter selects no rows', kind: 'warn' });
+      toast({ text: 'No rows to export. Change the filters', kind: 'warn' });
       return;
     }
     exportCSV(
@@ -478,7 +478,7 @@ export default function Intake() {
               title={
                 mode === 'published'
                   ? 'Show values exactly as the paper reported them'
-                  : 'Convert every row to its SI twin — shared with the paper reader'
+                  : 'Convert values to SI units. Also applies in the paper reader'
               }
               className={cx(
                 'px-2 py-[3px] text-[11px]',
@@ -519,7 +519,7 @@ export default function Intake() {
         disabled={filteredUnverified.length === 0}
         title={
           filteredUnverified.length === 0
-            ? 'Nothing unverified in the current filter — adjust the facets to queue records'
+            ? 'No unverified records match these filters'
             : `Queue the ${filteredUnverified.length} unverified record${
                 filteredUnverified.length === 1 ? '' : 's'
               } currently in view`
@@ -541,9 +541,9 @@ export default function Intake() {
     return (
       <>
         <PageHeader
-          eyebrow="Documents in, anchored to source"
+          eyebrow="Extracted values"
           title="Intake"
-          subtitle="Every quantitative claim the pipeline has pulled out of the corpus, with the span it came from."
+          subtitle="Values extracted from the project's documents, with the source text for each."
           actions={headerActions}
         />
         <OwnerTabs tabs={INTAKE_TABS} />
@@ -554,9 +554,9 @@ export default function Intake() {
             body={
               paperParam
                 ? scopedPaper
-                  ? `${scopedPaper.title} is in the project, with no values extracted from it yet. Run the extractor from the paper reader.`
+                  ? `${scopedPaper.title} has no extracted values yet. Extract values from the Ingest papers page.`
                   : `${paperParam} is not a document in this project.`
-                : 'Documents arrive through Intake. Fetch a paper from the ingest queue, then run the extractor to stage candidate records here.'
+                : 'Import a paper and extract its values. They appear here for review.'
             }
             action={
               paperParam ? (
@@ -567,7 +567,7 @@ export default function Intake() {
                   )}
                 </div>
               ) : (
-                <LinkButton to="/intake/ingest">Open the ingest board</LinkButton>
+                <LinkButton to="/intake/ingest">Open import page</LinkButton>
               )
             }
           />
@@ -585,9 +585,9 @@ export default function Intake() {
   return (
     <>
       <PageHeader
-        eyebrow="Documents in, anchored to source"
+        eyebrow="Extracted values"
         title="Intake"
-        subtitle="Every number the extractor found in the documents, with the sentence it came from. Each one needs a reviewer before you rely on it."
+        subtitle="Values extracted from the project's documents, with the source text for each. Review a value before you use it."
         actions={headerActions}
       />
       <OwnerTabs tabs={INTAKE_TABS} />
@@ -600,7 +600,7 @@ export default function Intake() {
           <span className="font-num text-ink">{unverifiedCount}</span> awaiting review
         </span>
         <span>
-          <span className="font-num text-gold">{goldCount}</span> in the gold set
+          <span className="font-num text-gold">{goldCount}</span> in the reference set
         </span>
         <ProvenanceLegend />
       </div>
@@ -609,8 +609,7 @@ export default function Intake() {
         <div className="mb-3">
           <Callout kind="info" title={`Scoped to ${shortTitle(scopedPaper.title, 60)}`}>
             Showing only records extracted from{' '}
-            <span className="font-serif">{scopedPaper.title}</span>. Facet counts below describe this
-            subset.{' '}
+            <span className="font-serif">{scopedPaper.title}</span>. Filter counts include only these records.{' '}
             <button className="text-accent hover:underline" onClick={() => navigate('/intake')}>
               Show every record
             </button>
@@ -635,10 +634,10 @@ export default function Intake() {
           } ${rec.organism ?? ''} ${rec.componentTag ?? ''} ${rec.quote}`
         }
         emptyTitle="No records match"
-        emptyBody="Every record was filtered out. Clear a facet or widen the row filter."
+        emptyBody="Clear or change a filter to see records."
         exportNote={
           unitMode === 'si'
-            ? 'Values are converted from the stored published pair on every render, so switching back is lossless.'
+            ? 'SI values are converted from the published value and unit.'
             : undefined
         }
       />
@@ -646,9 +645,8 @@ export default function Intake() {
       <SubsystemShelf owner="Intake" />
 
       <p className="text-caption text-ink-soft mt-3 max-w-3xl">
-        Double-click a row (or press Enter) to open the quoted span inside the paper. “Export CSV”
-        writes both the as-published and SI forms alongside each row&rsquo;s provenance, so a
-        downstream reader never has to guess which unit a number is in.
+        Double-click a row (or press Enter) to open the quoted span inside the paper. Export CSV includes published
+        values, SI values and provenance.
       </p>
     </>
   );

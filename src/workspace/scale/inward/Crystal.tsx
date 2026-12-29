@@ -98,7 +98,7 @@ export function CrystalWorld(p: Metric) {
       )}
       <Dim g={g} dir="h" a={l} b={right} at={Math.min(b + r + 34, g.b - 38)} edge={b < g.b - 60 ? [b + r, b + r] : null} first={metric(c.edge)} second="edge of the cell" name={feature?.label ?? 'Edge of the cell'} on={p.picked === key} pick={() => p.pick(key)} />
       {top > g.t + 8 && <Words x={(l + right) / 2 + (s * DEEP[0]) / 2} y={Math.max(g.t + 16, top - s * DEEP[1] - r - 14)} anchor="middle" strong size={13}>{`${c.cell.charAt(0).toUpperCase()}${c.cell.slice(1)} cell`}</Words>}
-      <FootNote g={g} lines={['The edge is to scale, and the atoms are drawn small. A piece of metal is many such crystals, turned every way.']} />
+      <FootNote g={g} lines={['The cell edge is to scale. Atoms are drawn smaller than scale. Real metal contains many crystals in different orientations.']} />
     </g>
   );
 }
@@ -136,9 +136,9 @@ export function MaterialEnd(p: Schematic) {
           ))}
         </g>
       )}
-      <Words x={w / 2} y={y + bh + 64 + Math.min(named.length, 4) * 21} anchor="middle" size={15} strong>The record names the material and stops here.</Words>
+      <Words x={w / 2} y={y + bh + 64 + Math.min(named.length, 4) * 21} anchor="middle" size={15} strong>The record gives the material name only.</Words>
       <Words x={w / 2} y={y + bh + 88 + Math.min(named.length, 4) * 21} anchor="middle" size={13} soft>
-        {closer ? 'The next view shows how the atoms of this metal are typically arranged. No specimen of it was looked at.' : 'A closer look needs a specification, a mill certificate or a micrograph of this metal.'}
+        {closer ? 'The next view shows the typical crystal structure of this metal. It is general reference data.' : 'A closer view needs a specification, mill certificate or micrograph of this metal.'}
       </Words>
     </g>
   );

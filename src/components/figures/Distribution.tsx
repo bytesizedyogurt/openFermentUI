@@ -68,10 +68,10 @@ export function Distribution(props: DistributionProps) {
           ? null
           : props.infeasible.some((i) => i.count > 0)
             ? {
-                what: `each of its ${props.samples} samples failed to price.`,
-                where: `The flowsheet could not hold them: ${props.infeasible.map((i) => `${i.count} ${i.reason}`).join(', ')}.`,
+                what: `none of the ${props.samples} samples produced a price.`,
+                where: `Reasons: ${props.infeasible.map((i) => `${i.count} ${i.reason}`).join(', ')}.`,
               }
-            : { what: 'no sample of this scenario ran.', where: 'Run the scenario in Proforma once every input has a source.' }
+            : { what: 'no samples are recorded for this run.', where: 'Run the scenario in Proforma once every input has a source.' }
       }
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="distribution">

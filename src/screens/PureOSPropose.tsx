@@ -89,10 +89,9 @@ export function ProposeTrain() {
         <span id="pureos-propose">Propose a train</span>
       </SectionTitle>
       <p className="text-body text-ink-soft">
-        The service proposes a train for a product and a host by written rules, each naming the property it read:
-        thermosteam's boiling points and azeotrope for a small molecule, ProtParam's isoelectric point and molecular
-        weight on a protein's sequence, and where the product's entry says the product is. Every parameter stays at its
-        library default or waits for you in the Builder.
+        pureOS selects units with fixed rules. For small molecules, it uses boiling points and azeotropes from
+        thermosteam. For proteins, it uses isoelectric point and molecular weight from ProtParam. It also uses the
+        product location. Set any missing parameters in the Builder.
       </p>
       {open && (
         <Card className="p-4 mt-3 space-y-3" data-testid="pureos-propose-chooser">
@@ -106,7 +105,7 @@ export function ProposeTrain() {
                 onChange={(e) => setProduct(e.target.value)}
                 data-testid="propose-product"
               >
-                <optgroup label="Named by fermOS and geneOS">
+                <optgroup label="From fermOS and geneOS">
                   {named.map((p) => (
                     <option key={p} value={p}>
                       {productWords(p).option}
@@ -114,7 +113,7 @@ export function ProposeTrain() {
                   ))}
                 </optgroup>
                 {catalogue.length > 0 && (
-                  <optgroup label="Products on file">
+                  <optgroup label="Products in this project">
                     {catalogue.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -149,7 +148,7 @@ export function ProposeTrain() {
                 onChange={(e) => setInlet(e.target.value)}
                 data-testid="propose-inlet"
               >
-                <option value="">None: typed in the Builder</option>
+                <option value="">None (enter it in the Builder)</option>
                 {(sims ?? []).map((s) => (
                   <option key={s.artifactId} value={s.artifactId}>
                     {`${s.title} simulation ${s.artifactId}${s.product ? `, ${productWords(s.product).short}` : ''}`}
@@ -164,17 +163,17 @@ export function ProposeTrain() {
             </Button>
             {!hostChosen && (
               <span className="text-caption text-ink-soft" data-testid="propose-no-host">
-                No host is on file yet: a strain the project keeps on the{' '}
+                No hosts yet. Add a strain in{' '}
                 <a className="text-accent hover:underline" href={href('/catalogues')}>
                   Catalogues screen
-                </a>{' '}
-                is a host here.
+                </a>
+                .
               </span>
             )}
           </div>
           {problem && (
             <div data-testid="propose-problem">
-              <Callout kind="warn" title="The service did not propose a train">
+              <Callout kind="warn" title="No train was proposed">
                 <p className="text-ink">{problem}</p>
               </Callout>
             </div>

@@ -45,7 +45,7 @@ export function emptyOf(props: OxygenBalanceProps): { what: string; where: strin
   if (props.t.length < 2 || props.our.length !== props.t.length)
     return {
       what: 'the simulation has no oxygen uptake over time.',
-      where: 'An aerobic simulation (Yx/o set) has one. Make it in fermOS → Simulate, and Design reads it here.',
+      where: 'Run an aerobic simulation (with Yx/o set) in fermOS → Simulate to show it here.',
     };
   return null;
 }

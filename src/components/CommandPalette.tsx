@@ -48,8 +48,9 @@ import { useScale } from '@/workspace/scale/store';
 import { useSheet } from '@/workspace/state';
 import { goSheet, mapAddress, useOnSheet } from './Shell';
 import { cx } from './ui';
+import { plural } from '@/workspace/format';
 
-const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the sheet', Navigate: 'Navigate', Actions: 'Actions', Ask: 'Ask' };
+const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the flowsheet', Navigate: 'Navigate', Actions: 'Actions', Ask: 'Ask' };
 
 interface Item {
   id: string;
@@ -153,20 +154,20 @@ export function CommandPalette() {
     return [
       ...sheet.units.map((u): Item => ({ id: `u-${u.id}`, group: 'Sheet', label: `${u.id}: ${u.type}`, hint: [sheet.areas.find((a) => a.id === u.area)?.label ?? 'unit', works(u)].filter(Boolean).join(', '), aliases: [u.id, works(u) ?? ''].filter(Boolean), icon: Boxes, run: go(unitRef(u.id)) })),
       ...sheet.streams.map((x): Item => ({ id: `st-${x.key}`, group: 'Sheet', label: `Stream ${streamName(x)}`, hint: `${x.from ?? 'outside'} → ${x.to ?? 'outside'}`, aliases: [x.id ?? '', x.name ?? ''].filter(Boolean), icon: GitBranch, run: go(streamRef(x.key)) })),
-      ...sheet.areas.map((a): Item => ({ id: `ar-${a.id}`, group: 'Sheet', label: a.label, hint: `${a.unitIds.length} units: ${a.leading.join(', ')}`, icon: SheetIcon, run: () => goSheet(() => s().goScope({ area: a.id, grouped: s().scope.grouped }, { sel: null, frame: 'fit' })) })),
-      ...sheet.loops.map((l): Item => ({ id: `lo-${l.id}`, group: 'Sheet', label: l.label, hint: `${l.kind} utility, ${l.users.length} units`, aliases: ['utility', 'utilities'], icon: Droplets, run: () => goSheet(() => openLoop(l)) })),
+      ...sheet.areas.map((a): Item => ({ id: `ar-${a.id}`, group: 'Sheet', label: a.label, hint: `${plural(a.unitIds.length, 'unit')}: ${a.leading.join(', ')}`, icon: SheetIcon, run: () => goSheet(() => s().goScope({ area: a.id, grouped: s().scope.grouped }, { sel: null, frame: 'fit' })) })),
+      ...sheet.loops.map((l): Item => ({ id: `lo-${l.id}`, group: 'Sheet', label: l.label, hint: `${l.kind} utility, ${plural(l.users.length, 'unit')}`, aliases: ['utility', 'utilities'], icon: Droplets, run: () => goSheet(() => openLoop(l)) })),
       ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: titleOfRun(r), hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
-      command('probe', Spline, 'Probe: how are two things related?', 'P', () => s().setTool('probe'), ['related', 'relationship', 'between']),
+      command('probe', Spline, 'Probe: how are two items related?', 'P', () => s().setTool('probe'), ['related', 'relationship', 'between']),
       command('compare', GitCompareArrows, 'Compare with another run', 'C', () => s().set({ drawer: 'runs', choosing: true })),
       ...(sheet.runnable ? [command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if'])] : []),
-      command('ask', Sparkles, 'Ask Postdoc about what is on the sheet', 'A', askAbout, ['question', 'postdoc']),
+      command('ask', Sparkles, 'Ask Postdoc about this flowsheet', 'A', askAbout, ['question', 'postdoc']),
       command('streams', Table2, 'Stream table', 'S', () => s().set({ drawer: 'streams' })),
-      command('pins', Pin, 'Pins', 'places saved in the project', () => s().set({ drawer: 'pins' })),
+      command('pins', Pin, 'Pins', 'saved values and views', () => s().set({ drawer: 'pins' })),
       command('sources', BookOpenText, 'Sources of this record', 'sources', () => s().set({ drawer: 'sources' }), ['evidence', 'assumptions', 'provenance']),
-      command('wider', ChevronsLeftRight, 'Look wider: past the plant’s fence', 'W', () => void useScale.getState().open({ way: 'out' }), ['scale', 'outward', 'site', 'earth', 'zoom out', 'context']),
-      command('closer', ChevronsRightLeft, 'Look closer into what is selected', 'D', () => void useScale.getState().open({ way: 'in' }), ['scale', 'inside', 'construction', 'contents', 'zoom in', 'molecule']),
-      command('around', MapPin, 'Add something near the plant', 'a site, a city, a watershed or the weather, from a source', () => useScale.getState().write(), ['context', 'site', 'location', 'weather', 'watershed']),
-      command('whole', Maximize, 'Whole plant', 'fit the drawing', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
+      command('wider', ChevronsLeftRight, 'Wider view: plant boundary and site', 'W', () => void useScale.getState().open({ way: 'out' }), ['scale', 'outward', 'site', 'earth', 'zoom out', 'context']),
+      command('closer', ChevronsRightLeft, 'Closer view of the selected item', 'D', () => void useScale.getState().open({ way: 'in' }), ['scale', 'inside', 'construction', 'contents', 'zoom in', 'molecule']),
+      command('around', MapPin, 'Add site data', 'site, city, watershed or weather, with a source', () => useScale.getState().write(), ['context', 'site', 'location', 'weather', 'watershed']),
+      command('whole', Maximize, 'Whole plant', 'fit the flowsheet', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
       ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `view, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
   }, [sheet, report, runs, sheetScenarios, project, sheetProject]);
@@ -177,12 +178,12 @@ export function CommandPalette() {
     const nav: Item[] = [
       ...(project
         ? [
-            { id: 'n-sheet', group: 'Navigate' as const, label: 'Sheet', hint: 'the project’s plant as a drawing', aliases: ['home', 'flowsheet', 'drawing', 'start'], icon: SheetIcon, run: () => goSheet() },
+            { id: 'n-sheet', group: 'Navigate' as const, label: 'Flowsheet', hint: 'the project’s plant flowsheet', aliases: ['home', 'sheet', 'drawing', 'start'], icon: SheetIcon, run: () => goSheet() },
             { id: 'n-overview', group: 'Navigate' as const, label: 'Project overview', hint: 'conversations and the live trace', aliases: ['dashboard', 'home'], icon: FlaskConical, run: () => navigate(`/p/${encodeURIComponent(project)}/overview`) },
           ]
         : []),
       { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'reference sites and studies', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: () => { window.location.hash = '/'; } },
-      ...(project ? [{ id: 'n-own-map', group: 'Navigate' as const, label: 'This study on the map', hint: 'its place, and what is saved around it', aliases: ['map', 'location', 'place'], icon: MapPin, run: () => navigate(mapAddress(project)) }] : []),
+      ...(project ? [{ id: 'n-own-map', group: 'Navigate' as const, label: 'This study on the map', hint: 'study location and site data', aliases: ['map', 'location', 'place'], icon: MapPin, run: () => navigate(mapAddress(project)) }] : []),
       ...RAIL.map((r) => ({
         id: `n-${r.label.toLowerCase()}`,
         group: 'Navigate' as const,
@@ -204,7 +205,7 @@ export function CommandPalette() {
       { id: 'n-ing', group: 'Navigate', label: 'Intake: ingest board', hint: 'what is queued, fetched, failed', aliases: ['ingest', 'library ingest', 'fetch'], icon: Library, run: () => navigate('/intake/ingest') },
       { id: 'n-cmp', group: 'Navigate', label: 'Proforma: compare scenarios', aliases: ['compare', 'simulate compare'], icon: LineChart, run: () => navigate('/biorepo/compare') },
       { id: 'n-set', group: 'Navigate', label: 'Settings', icon: SettingsIcon, run: () => navigate('/settings/appearance') },
-      { id: 'n-arch', group: 'Navigate', label: 'Architecture: the named components', hint: 'what every name means', aliases: ['components', 'names', 'glossary', 'vocabulary', 'map'], icon: Boxes, run: () => navigate('/settings/architecture') },
+      { id: 'n-arch', group: 'Navigate', label: 'Architecture: components', hint: 'what each component does', aliases: ['components', 'names', 'glossary', 'vocabulary', 'map'], icon: Boxes, run: () => navigate('/settings/architecture') },
       { id: 'n-abt', group: 'Navigate', label: 'About & colophon', icon: SettingsIcon, run: () => navigate('/settings/about') },
     ];
     for (const p of papers) {
@@ -285,7 +286,7 @@ export function CommandPalette() {
         id: 'a-new-scenario',
         group: 'Actions',
         label: 'New Proforma scenario',
-        hint: 'pick a flowsheet from the shelf',
+        hint: 'choose a flowsheet',
         aliases: ['new scenario', 'flowsheet', 'biosteam'],
         icon: LineChart,
         run: () => {
@@ -319,7 +320,7 @@ export function CommandPalette() {
       },
       { id: 'a-help', group: 'Actions', label: 'Keyboard shortcuts', run: () => useStore.getState().setUI({ helpOpen: true }) },
       // Clearing asks first, so the palette opens the panel that asks.
-      { id: 'a-reset', group: 'Actions', label: 'Clear this browser’s data…', hint: 'asks first, in Settings', run: () => navigate('/settings/corpus') },
+      { id: 'a-reset', group: 'Actions', label: 'Clear this browser’s data…', hint: 'opens Settings to confirm', run: () => navigate('/settings/corpus') },
     ];
 
     return { items: [...nav, ...actions] };
@@ -341,7 +342,7 @@ export function CommandPalette() {
         group: 'Ask',
         label: `Ask Postdoc: “${query.trim()}”`,
         icon: Sparkles,
-        hint: beside ? 'puts it in the question box' : undefined,
+        hint: beside ? 'adds it to the question box' : undefined,
         // With a plant on the screen the question is asked alongside it, in the box that says what goes with it.
         run: () => {
           if (!beside) return navigate(`/postdoc?q=${encodeURIComponent(query.trim())}`);
@@ -461,7 +462,7 @@ export function CommandPalette() {
           })}
           {results.length === 0 && (
             <div className="px-3 py-6 text-center text-ink-soft text-body">
-              Nothing matches. Type three characters or more to ask Postdoc.
+              No matches. Enter at least three characters to ask Postdoc.
             </div>
           )}
         </div>

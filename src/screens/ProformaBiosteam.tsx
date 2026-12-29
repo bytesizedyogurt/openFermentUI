@@ -26,6 +26,7 @@ import { Tick } from '@/components/Provenance';
 import { CostWaterfall, Distribution, Tornado, priceNote, waterfallTotal } from '@/components/figures';
 import {
   infeasibleWords,
+  noPrice,
   NO_DIAGRAM,
   asResultGrid,
   baseCaseRefusal,
@@ -41,8 +42,8 @@ import {
 const SOURCE_WORDS: Record<string, string> = {
   record: 'records',
   assumption: 'assumption',
-  'model-estimate': 'a model’s estimate',
-  deposition: 'a deposition’s reading',
+  'model-estimate': 'AI model estimate',
+  deposition: 'bench measurement',
   model: 'reference model',
   artifact: 'artifact',
   convention: 'convention',
@@ -147,26 +148,26 @@ export function RunResult({ view, priceBasis, scenarioId }: { view: RunView; pri
             {price.basis}; {price.reads}
             {price.low != null && price.high != null && (
               <>
-                , <span className="font-num">{fmt(price.low, 4)}</span> to <span className="font-num">{fmt(price.high, 4)}</span> between the 5th and
-                95th percentiles
+                , <span className="font-num">{fmt(price.low, 4)}</span> to <span className="font-num">{fmt(price.high, 4)}</span>{' '}
+                (5th to 95th percentile)
               </>
             )}
             . Provenance {view.provenance}
-            {view.provenance === 'assumed' ? ': it depends on at least one person’s assumption or a model’s estimate.' : '.'}
+            {view.provenance === 'assumed' ? ': at least one input is an assumption or an estimate.' : '.'}
           </div>
         </Tick>
       ) : (
-        <p className="text-body">No sample in this run solved, so it has no price.</p>
+        <p className="text-body">{noPrice(view)}</p>
       )}
       <p className="text-body mt-3" data-testid="base-case">
         {view.basePrice != null ? (
           <>
-            Base case, every input at its value: <span className="font-num">{fmt(view.basePrice, 4)}</span> {priceBasis}.
+            Base case (inputs at their base values): <span className="font-num">{fmt(view.basePrice, 4)}</span> {priceBasis}.
           </>
         ) : view.baseInfeasible ? (
-          <span className="text-signal-warn">The base case could not run: {baseCaseRefusal(view.baseInfeasible)}. The tables below are empty for it.</span>
+          <span className="text-signal-warn">The base case could not run: {baseCaseRefusal(view.baseInfeasible)}. The tables below are empty.</span>
         ) : (
-          <span className="text-ink-soft">This run has no base-case price.</span>
+          <span className="text-ink-soft">Base-case price unavailable.</span>
         )}
       </p>
       <p className="text-caption text-ink-soft mt-2">
@@ -178,14 +179,14 @@ export function RunResult({ view, priceBasis, scenarioId }: { view: RunView; pri
         >
           {view.artifactId}
         </a>{' '}
-        (its page, with its SFF file;{' '}
+        (run report and SFF file;{' '}
         <a className="hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${view.artifactId}`)}>
-          its artifact
+          artifact
         </a>
         )
         {view.createdAt && (
           <>
-            , computed <span className="font-num">{stamp(view.createdAt)}</span>
+            , calculated <span className="font-num">{stamp(view.createdAt)}</span>
           </>
         )}
         {view.durationMs != null && (
@@ -194,7 +195,7 @@ export function RunResult({ view, priceBasis, scenarioId }: { view: RunView; pri
             in <span className="font-num">{fmt(view.durationMs / 1000, 1)}</span> s
           </>
         )}
-        {view.scenarioId && view.scenarioId !== scenarioId && <> · its basis names scenario {view.scenarioId}</>}
+        {view.scenarioId && view.scenarioId !== scenarioId && <> · made for scenario {view.scenarioId}</>}
         {view.tables.tablesSource && <> · tables from {view.tables.tablesSource}</>}.
       </p>
     </Card>
@@ -221,7 +222,7 @@ function CostBreakdown({
   return (
     <div data-testid="cost-breakdown">
       <CostWaterfall
-        title="What is the price made of?"
+        title="Cost breakdown"
         lines={tea?.lines ?? []}
         total={waterfallTotal(tea?.productPrice, view.basePrice, totalLabel)}
         unit={unit}
@@ -243,7 +244,7 @@ function CostBreakdown({
 function costBreakdownNote(view: RunView): string | null {
   const tea = view.tables.tea;
   if (!tea) return null;
-  return `Read from BioSTEAM's ${tea.teaClass} object for the base case: sales ${cell(tea.sales)} ${u(view, 'annual', 'USD/yr')}; installed equipment ${cell(tea.installedEquipmentCost)}, fixed capital ${cell(tea.FCI)} and total capital ${cell(tea.TCI)} ${u(view, 'cost', 'USD')}, once; over ${cell(tea.operatingHours)} operating hours a year.`;
+  return `Base case from BioSTEAM's ${tea.teaClass}: sales ${cell(tea.sales)} ${u(view, 'annual', 'USD/yr')}; installed equipment ${cell(tea.installedEquipmentCost)}, fixed capital ${cell(tea.FCI)} and total capital ${cell(tea.TCI)} ${u(view, 'cost', 'USD')}(one time); ${cell(tea.operatingHours)} operating hours per year.`;
 }
 
 /**
@@ -254,9 +255,9 @@ function costBreakdownEmpty(view: RunView): { what: string; where: string } {
   if (view.baseInfeasible)
     return {
       what: `the base case could not run: ${baseCaseRefusal(view.baseInfeasible)}.`,
-      where: 'The flowsheet can’t solve these inputs, so it has no cost breakdown. Change the input given in the reason, then run it again.',
+      where: 'Change the input named in the reason, then run again.',
     };
-  return { what: 'this run has no TEA breakdown.', where: 'A flowsheet with a cost model (TEA) saves its breakdown with every run. Run the scenario again to make one.' };
+  return { what: 'cost breakdown unavailable for this run.', where: 'If the flowsheet has a cost model (TEA), run the scenario again to create a breakdown.' };
 }
 
 // ── Sensitivity, the distribution, the sliders ──────────────────────────
@@ -265,8 +266,8 @@ export function Sensitivity({ view, labels, csvName }: { view: RunView; labels: 
   return (
     <div data-testid="sensitivity">
       <Tornado
-        title="Which input moves the price most?"
-        drawn="The rank correlation of each sampled input with the price over the feasible samples, strongest first, each labelled with where the input came from."
+        title="Price sensitivity to inputs"
+        drawn="Rank correlation between each sampled input and the price, for samples that solved. Labels show the source of each input."
         series={['Spearman ρ']}
         unit="rank correlation"
         provenance={view.provenance}
@@ -280,7 +281,7 @@ export function Sensitivity({ view, labels, csvName }: { view: RunView; labels: 
 function PriceDistribution({ view, priceBasis, csvName }: { view: RunView; priceBasis: string; csvName: string }) {
   return (
     <Distribution
-      title="What would this plant's product cost, across the inputs' ranges?"
+      title="Price distribution"
       quantity="Minimum selling price"
       unit={priceBasis}
       bins={view.histogram}
@@ -289,7 +290,7 @@ function PriceDistribution({ view, priceBasis, csvName }: { view: RunView; price
       samples={view.samples}
       infeasible={Object.entries(view.infeasible).map(([reason, count]) => ({ reason: infeasibleWords(reason, view.flowsheet), count }))}
       basis={[view.basis]}
-      notes={['The inputs are sampled independently; a real vessel links them, so the infeasible share is part of the result.']}
+      notes={['Inputs are sampled independently, although they are related in a real vessel. This can produce combinations that fail to solve.']}
       csvName={`${csvName}-distribution`}
     />
   );
@@ -301,10 +302,10 @@ function PriceDistribution({ view, priceBasis, csvName }: { view: RunView; price
  * uses for another quantity.
  */
 const SLIDER_LINE_LABEL: Record<CostLine, string> = {
-  capex: 'Capital: what the price leaves after the operating lines',
-  media: 'Feed and other materials bought',
+  capex: 'Capital (price minus operating costs)',
+  media: 'Feedstock and other materials',
   utilities: 'Fermentation section\u2019s utilities',
-  labor: 'Labour',
+  labor: 'Labor',
   downstream: 'Downstream units\u2019 utilities and supplies',
   other: 'Other fixed operating cost',
 };
@@ -335,11 +336,11 @@ function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labe
   const r = atPoint(grid, point);
   return (
     <Card className="p-4" data-testid="proforma-sliders">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Move three inputs over the run's grid</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Adjust three inputs</h2>
       <p className="text-caption text-ink-soft mb-3">
-        Interpolated between the {g.msp.length} grid cases the service simulated; the other inputs stay at their base value. The cost lines
-        are split as the flowsheet splits its grid, the fermentation section apart from the downstream units, not as the breakdown above.
-        {g.infeasible > 0 && ` ${g.infeasible} case${g.infeasible === 1 ? '' : 's'} could not run, and a point near one shows no price.`}
+        Interpolated between the {g.msp.length} simulated cases. Other inputs stay at their base values. Costs here
+        are grouped by fermentation and downstream sections, so the groups differ from the breakdown above.
+        {g.infeasible > 0 && ` ${g.infeasible} case${g.infeasible === 1 ? '' : 's'} could not run. No price is shown near those cases.`}
       </p>
       <div className="space-y-3">
         {g.dims
@@ -363,7 +364,7 @@ function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labe
           ))}
       </div>
       <div className="mt-3 font-num text-section-title" data-testid="slider-price">
-        {Number.isFinite(r.msp) ? `${fmt(r.msp, 3)} ${priceBasis}` : 'No price here: a neighbouring case could not run.'}
+        {Number.isFinite(r.msp) ? `${fmt(r.msp, 3)} ${priceBasis}` : 'Price unavailable: a nearby case could not run.'}
       </div>
       {Number.isFinite(r.msp) && (
         <table className="w-full text-caption mt-2">
@@ -431,10 +432,10 @@ function StreamsTable({ view, csvName }: { view: RunView; csvName: string }) {
     <Section
       title="Streams"
       testid="streams-table"
-      reads="Every stream of the base case after the run: the unit it leaves (feed, if it enters the plant) and the one it enters (out, if it leaves the plant), its phase, temperature, pressure and mass flow, by component."
+      reads="Streams in the base case. “Feed” enters the plant and “out” leaves it."
       csv={{ name: `${csvName}-streams`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="stream-row" wide={7} /> : <p className="text-body text-ink-soft">This run has no stream table.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="stream-row" wide={7} /> : <p className="text-body text-ink-soft">Stream table unavailable for this run.</p>}
     </Section>
   );
 }
@@ -465,10 +466,10 @@ function EquipmentTable({ view, csvName }: { view: RunView; csvName: string }) {
     <Section
       title="Equipment"
       testid="equipment-table"
-      reads="Every unit operation in run order, with BioSTEAM's installed and purchase cost and its heat duties and power; a dash where the unit has none."
+      reads="Unit operations in run order. A dash means no value is reported."
       csv={{ name: `${csvName}-equipment`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="unit-row" /> : <p className="text-body text-ink-soft">This run has no unit table.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="unit-row" /> : <p className="text-body text-ink-soft">Equipment table unavailable for this run.</p>}
     </Section>
   );
 }
@@ -502,10 +503,10 @@ function UtilitiesCard({ view, csvName }: { view: RunView; csvName: string }) {
     <Section
       title="Utilities"
       testid="utilities"
-      reads={`The plant's heating, cooling and electricity, as BioSTEAM's UnitGroup totals them over ${d ? d.group : 'the units'}, each in the unit the UnitGroup states.`}
+      reads={`Total heating, cooling and electricity for ${d ? d.group : 'the units'}, from BioSTEAM.`}
       csv={{ name: `${csvName}-utilities`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="utility-row" /> : <p className="text-body text-ink-soft">This run has no utility duties.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="utility-row" /> : <p className="text-body text-ink-soft">Utility totals unavailable for this run.</p>}
     </Section>
   );
 }
@@ -526,7 +527,7 @@ function DiagramCard({ view, csvName, sffRecord = null }: { view: RunView; csvNa
     <Section
       title="Diagram"
       testid="diagram"
-      reads={view.tables.diagram ? 'The flowsheet as BioSTEAM draws it with Graphviz on the host that ran it.' : 'The units in the order the run simulated them.'}
+      reads={view.tables.diagram ? 'Flowsheet diagram from BioSTEAM.' : 'Units in simulation order.'}
       csv={{ name: `${csvName}-unit-order`, headers: ['Order', 'Unit', 'Class'], rows: order.map((id, i) => [i + 1, id, classOf.get(id) ?? '']) }}
     >
       {view.tables.diagram ? (
@@ -535,18 +536,18 @@ function DiagramCard({ view, csvName, sffRecord = null }: { view: RunView; csvNa
         <>
           {library ? (
             <p className="text-caption text-ink-soft mb-2" data-testid="diagram-note">
-              A library plant&rsquo;s run draws no diagram on any host: its SFF file&rsquo;s graph is its drawing
+              BioSTEAM diagrams are not available for library plants. See the flowsheet in the SFF file
               {sffRecord ? (
                 <>
-                  , on the record{' '}
+                  {' '}
                   <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${encodeURIComponent(sffRecord)}`)} data-testid="diagram-sff">
                     {sffRecord}
                   </a>
                 </>
               ) : (
-                ', on the run’s SFF record when it wrote one'
+                ', if the run saved one'
               )}
-              . The units are listed in run order.
+              . Units are listed in run order.
             </p>
           ) : (
             <p className="text-caption text-signal-warn mb-2" data-testid="diagram-note">
@@ -563,7 +564,7 @@ function DiagramCard({ view, csvName, sffRecord = null }: { view: RunView; csvNa
               ))}
             </ol>
           ) : (
-            <p className="text-body text-ink-soft">This run has no unit order.</p>
+            <p className="text-body text-ink-soft">Unit order unavailable for this run.</p>
           )}
         </>
       )}
@@ -577,27 +578,24 @@ function DiagramCard({ view, csvName, sffRecord = null }: { view: RunView; csvNa
 const READ_BACK_GROUPS: { origin: ReadBackRow['origin']; title: string; reads: string }[] = [
   {
     origin: 'setting',
-    title: 'What the package, BioSTEAM and the run\u2019s conventions set',
-    reads:
-      'The settings the inputs leave to the package\u2019s finance model, to BioSTEAM\u2019s units or to a convention the basis names, read back after the base case ran; nobody typed these.',
+    title: 'Default values',
+    reads: 'Values set by the package, BioSTEAM or a stated convention.',
   },
   {
     // A value a named person set, as the run's basis names them.
     origin: 'person',
-    title: 'What a named person set',
-    reads:
-      'Each a named person\u2019s assumption, or a reading deposited at the bench that a person chose, as the run\u2019s basis names it (a Finance value typed or chosen in this scenario\u2019s panel, or a vessel setting typed in fermOS \u2192 Vessel), read back after the base case ran; a reading is named by its depositor.',
+    title: 'Values set by a person',
+    reads: 'Assumptions and bench measurements chosen for this scenario, including Finance values and vessel settings from fermOS \u2192 Vessel.',
   },
   {
     origin: 'case',
-    title: 'What this case gave',
-    reads:
-      'Set by this case\u2019s bound records, named assumptions and chosen readings, through BioSTEAM\u2019s units, and read back after the base case ran; the reference model supplied none of these.',
+    title: 'Values calculated from the inputs',
+    reads: 'Values BioSTEAM set from this scenario\u2019s inputs.',
   },
   {
     origin: 'read',
-    title: 'Also read back from the run',
-    reads: 'Read from the run\u2019s objects after the base case ran; this page does not know which setting each one is, so it credits nobody.',
+    title: 'Other values from the run',
+    reads: 'The source of these values is not recorded.',
   },
 ];
 
@@ -620,7 +618,7 @@ function ReadBack({ view, flowsheet }: { view: RunView; flowsheet: FlowsheetInfo
                     <td className="py-0.5 pr-2">
                       {r.label}
                       {r.label !== r.key && <span className="font-num text-ink-soft"> ({r.key})</span>}
-                      {r.by && <span className="text-ink-soft"> · {r.reading ? 'a reading deposited by' : 'by'} {r.by}</span>}
+                      {r.by && <span className="text-ink-soft"> · {r.reading ? 'a measurement recorded by' : 'by'} {r.by}</span>}
                     </td>
                     <td className="py-0.5 px-1.5 text-right font-num">{typeof r.value === 'number' ? fmt(r.value, 4) : r.value}</td>
                     <td className="py-0.5 pl-1.5 font-num text-ink-soft">{r.unit}</td>

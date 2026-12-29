@@ -15,7 +15,7 @@
 // vessel designs the service keeps (`GET /api/fermos/vessels`) and one over its train runs (`GET
 // /api/pureos/train-runs`). An empty list says why in words and where one is made, and Make the scenario
 // waits, saying what for; nothing is silent. The scenario keeps both ids in its row (`vessel`,
-// `trainRun`). fermOS → Vessel's **Price this in Proforma** opens this with its design chosen
+// `trainRun`). fermOS → Vessel's **Estimate price in Proforma** opens this with its design chosen
 // (`initialVessel`).
 //
 // NEW SCENARIO FROM A RUN. Opened with `fromRun`, an engine run's report, the dialog makes a study
@@ -63,8 +63,8 @@ import {
 export function NoFlowsheetLine() {
   return (
     <span data-testid="no-flowsheet">
-      No flowsheet is on this service&rsquo;s shelf yet, so there is nothing to start a scenario from. The reference
-      plants are the library shelf&rsquo;s, run whole from Proforma&rsquo;s Reference runs row or from Studies.
+      No scenario flowsheets are available on this service. To run a complete reference plant, use Reference runs in
+      Proforma, or Studies.
     </span>
   );
 }
@@ -77,9 +77,9 @@ const BUILT_FROM_WORDS: Record<string, string> = {
 
 /** How one input of a flowsheet gets its value, with the reason. */
 export function inputSourceWords(i: FlowsheetInfo['inputs'][number]): string {
-  if (i.fields.length > 0) return `binds to records of ${i.fields.join(' or ')}`;
-  if (i.kind === 'convention') return 'a convention the run states';
-  return "a named person's assumption";
+  if (i.fields.length > 0) return `from records of ${i.fields.join(' or ')}`;
+  if (i.kind === 'convention') return 'set by the flowsheet';
+  return 'your assumption';
 }
 
 interface ShelfProps {
@@ -89,7 +89,7 @@ interface ShelfProps {
   initialFlowsheet?: string | null;
   /** A fermOS fit's artifact id the new scenario's page attaches when it opens (fermOS → Forecast, "Send to Proforma"). */
   attachFit?: string | null;
-  /** The vessel design chosen when it opens (fermOS → Vessel, "Price this in Proforma"). */
+  /** The vessel design chosen when it opens (fermOS → Vessel, "Estimate price in Proforma"). */
   initialVessel?: string | null;
   /** The train run chosen when it opens. */
   initialTrainRun?: string | null;
@@ -177,7 +177,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
       : (vessels.length === 0 && !vessel) || (trainRuns.length === 0 && !trainRun)
         ? null
         : !vessel || !trainRun
-          ? `Choose ${!vessel && !trainRun ? 'a vessel design and a train run' : !vessel ? 'a vessel design' : 'a train run'} to make the scenario from.`
+          ? `Choose ${!vessel && !trainRun ? 'a vessel design and a train run' : !vessel ? 'a vessel design' : 'a train run'} to create the scenario.`
           : null;
 
   // The name follows the flowsheet until a person types one.
@@ -193,18 +193,18 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
     const id = createScenario(flowsheet.id, name, parts);
     onClose();
     navigate(attachFit ? sendFitPath(id, attachFit) : `/proforma/scenario/${id}`);
-    toast({ text: `Scenario made on ${flowsheet.title}; it has not run yet`, kind: 'success' });
+    toast({ text: `Scenario created from ${flowsheet.title}. It has not run yet`, kind: 'success' });
   };
 
   return (
     <Modal open={open} onClose={onClose} title="New scenario" width={620}>
       <div data-testid="new-scenario-dialog">
         <p className="text-body text-ink-soft mb-3">
-          A scenario runs one flowsheet from the shelf. Its process inputs bind to records when it runs, and every other
-          input waits for a named person&rsquo;s assumption, typed on its page.
+          A scenario runs one flowsheet. Process inputs use matching project records when it runs. You enter the other
+          inputs as assumptions on the scenario page.
         </p>
-        {problem && <p className="text-body text-signal-warn mb-2">The shelf is the service&rsquo;s. {problem}</p>}
-        {!problem && shelf === null && <p className="text-body text-ink-soft">Reading the shelf…</p>}
+        {problem && <p className="text-body text-signal-warn mb-2">Could not load flowsheets. {problem}</p>}
+        {!problem && shelf === null && <p className="text-body text-ink-soft">Loading flowsheets…</p>}
         {shelf !== null && choices.length === 0 && (
           <p className="text-body mb-2">
             <NoFlowsheetLine />
@@ -246,21 +246,21 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
               <fieldset className="mb-3 card p-3" data-testid="new-scenario-composite">
                 <legend className="text-caption uppercase tracking-wide text-ink-soft px-1">New scenario from a vessel and a train</legend>
                 <p className="text-caption text-ink-soft mb-2">
-                  The fermenter is rebuilt from a vessel design fermOS keeps, every design parameter as the design holds it, and the train&rsquo;s
-                  units follow it from a train run pureOS keeps, each with its values as that run held them. The train&rsquo;s own inlet is not an
-                  input: the fermenter&rsquo;s beer is.
+                  The fermenter uses a saved vessel design from fermOS, with the same design parameters. The downstream
+                  units and their values come from a saved train run in pureOS. The fermenter outlet replaces the
+                  train&rsquo;s original inlet.
                 </p>
                 {partsProblem && <p className="text-caption text-signal-warn mb-1">{partsProblem}</p>}
                 {vessels !== null && vessels.length === 0 && !vessel && (
                   <p className="text-body mb-1" data-testid="new-scenario-composite-empty" data-part="vessel">
-                    No vessel design is kept on this service yet: <a className="text-accent underline underline-offset-2" href={href('/fermos/vessel')}>fermOS → Vessel</a>{' '}
-                    designs one for a kept simulation, and it is listed here.
+                    There are no saved vessel designs yet. Create one in <a className="text-accent underline underline-offset-2" href={href('/fermos/vessel')}>fermOS → Vessel</a>{' '}
+                    from a saved simulation.
                   </p>
                 )}
                 {trainRuns !== null && trainRuns.length === 0 && !trainRun && (
                   <p className="text-body mb-1" data-testid="new-scenario-composite-empty" data-part="train-run">
-                    No train run is kept on this service yet: <a className="text-accent underline underline-offset-2" href={href('/pureos')}>pureOS → New train</a>{' '}
-                    builds and runs one, and it is listed here.
+                    There are no saved train runs yet. Create one in <a className="text-accent underline underline-offset-2" href={href('/pureos')}>pureOS → New train</a>{' '}
+                    and run it.
                   </p>
                 )}
                 <div className="grid grid-cols-1 gap-2">
@@ -307,7 +307,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
                 </div>
                 {(partsWait || (vessels !== null && trainRuns !== null && ((vessels.length === 0 && !vessel) || (trainRuns.length === 0 && !trainRun)))) && (
                   <p className="text-caption text-signal-warn mt-2" data-testid="new-scenario-composite-waits">
-                    {partsWait ?? 'You need a saved vessel design and a saved train run to make the scenario.'}
+                    {partsWait ?? 'You need a saved vessel design and a saved train run to create the scenario.'}
                   </p>
                 )}
               </fieldset>
@@ -342,7 +342,7 @@ function ShelfScenario({ open, onClose, initialFlowsheet = null, attachFit = nul
           <Button onClick={onClose}>Cancel</Button>
           {choices.length > 0 && (
             <Button variant="primary" onClick={create} disabled={!flowsheet || !name.trim() || (needsParts && !parts)} data-testid="new-scenario-create">
-              Make the scenario
+              Create scenario
             </Button>
           )}
         </div>
@@ -445,12 +445,12 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
     const at = new Date().toISOString();
     const bad = settings.find((s) => s.source === 'typed' && (s.value.trim() === '' || !Number.isFinite(Number(s.value))));
     if (bad) {
-      setProblem(`${bad.label}: a value is one number, in ${bad.unit || 'the parameter’s own terms'}.`);
+      setProblem(`${bad.label}: enter one number${bad.unit ? ` in ${bad.unit}` : ''}.`);
       return;
     }
     const unread = settings.find((s) => s.source === 'reading' && !chosenOf(s));
     if (unread) {
-      setProblem(`${unread.label}: choose a reading, or type your own value.`);
+      setProblem(`${unread.label}: choose a measurement or enter your own value.`);
       return;
     }
     const by = await askName();
@@ -484,14 +484,13 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
     <Modal open={open} onClose={onClose} title="New scenario from this run" width={780}>
       <div className="max-h-[78vh] overflow-y-auto pr-1" data-testid="run-make-scenario-dialog">
         <p className="text-caption text-ink-soft mb-2">
-          The scenario runs {where} with the values you set, and every parameter you leave alone stays the package&rsquo;s own. Find a parameter by its
-          words and set it: to your own value, typed as your assumption, or to a reading a person deposited at the bench and confirmed, which the
-          service looks up in the project&rsquo;s depositions when the scenario is made and again when it runs.
+          The scenario runs {where} with the values you set. Other parameters keep the package&rsquo;s values. For each
+          parameter, enter your own value as an assumption or choose a confirmed bench measurement from this project.
         </p>
         <input
           className="input text-body w-full mb-2"
           aria-label="Find a parameter"
-          placeholder="Words of a parameter: xylose ethanol, moisture, price…"
+          placeholder="Search parameters: xylose ethanol, moisture, price…"
           value={words}
           onChange={(e) => setWords(e.target.value)}
           data-testid="scenario-find"
@@ -509,10 +508,10 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
                 </span>
               </li>
             ))}
-            {found.length > FOUND_ROWS && <li className="text-ink-soft">and {found.length - FOUND_ROWS} more: add words to narrow them.</li>}
+            {found.length > FOUND_ROWS && <li className="text-ink-soft">and {found.length - FOUND_ROWS} more. Add words to narrow the search.</li>}
           </ul>
         )}
-        {wanted.length > 0 && found.length === 0 && <p className="text-caption text-ink-soft mb-2">No parameter of this run left to set matches those words.</p>}
+        {wanted.length > 0 && found.length === 0 && <p className="text-caption text-ink-soft mb-2">No other parameters match your search.</p>}
         {settings.length > 0 && (
           <ul className="space-y-2 mb-3" data-testid="scenario-settings">
             {settings.map((s) => {
@@ -523,15 +522,15 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
                     <span className="text-body">
                       {s.label} <span className="font-num text-ink-soft">({s.unit || 'no unit'})</span>
                     </span>
-                    <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Where ${s.label} comes from`}>
+                    <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Source of the value for ${s.label}`}>
                       <button className={cx('chip', s.source === 'typed' && 'border-accent text-accent')} aria-pressed={s.source === 'typed'} onClick={() => change(s.key, { source: 'typed' })} data-testid="scenario-source-typed">
                         Your value
                       </button>
                       <button className={cx('chip', s.source === 'reading' && 'border-accent text-accent')} aria-pressed={s.source === 'reading'} onClick={() => change(s.key, { source: 'reading' })} data-testid="scenario-source-reading">
-                        A reading
+                        Measurement
                       </button>
-                      <button className="chip" onClick={() => setSettings((list) => list.filter((x) => x.key !== s.key))} aria-label={`Leave ${s.label} as the run's`}>
-                        Leave
+                      <button className="chip" onClick={() => setSettings((list) => list.filter((x) => x.key !== s.key))} aria-label={`Restore ${s.label} to the run’s value`}>
+                        Remove
                       </button>
                     </span>
                   </div>
@@ -556,13 +555,13 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
                   ) : (
                     <div className="mt-1 space-y-1" data-testid="scenario-readings" data-unit={s.unit}>
                       {!held || held.readings === null ? (
-                        <p className="text-ink-soft">Asking the service for the project&rsquo;s readings in {s.unit || 'no unit'}…</p>
+                        <p className="text-ink-soft">Loading the project&rsquo;s measurements in {s.unit || 'no unit'}…</p>
                       ) : held.problem ? (
                         <p className="text-signal-warn">{held.problem}</p>
                       ) : held.readings.length === 0 ? (
                         <p className="text-ink-soft" data-testid="scenario-no-reading">
-                          No confirmed reading of this project is in {s.unit || 'no unit'} or in a unit that converts into it. A reading is deposited at the
-                          bench on a locked runbook, from its page, and read back there.
+                          This project has no confirmed measurements in {s.unit || 'no unit'} or a compatible unit. Record
+                          and confirm measurements on the page of a locked runbook.
                         </p>
                       ) : (
                         held.readings.map((r) => (
@@ -581,7 +580,7 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
                       <input
                         className="input text-caption w-full"
                         aria-label={`Source of the reading for ${s.label}`}
-                        placeholder="Why this reading fits (optional)"
+                        placeholder="Reason for using this measurement (optional)"
                         value={s.readingNote}
                         onChange={(e) => change(s.key, { readingNote: e.target.value })}
                       />
@@ -593,10 +592,10 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
           </ul>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <input className="input text-body" aria-label="The scenario's title" placeholder="What the scenario asks" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input className="input text-body flex-1 min-w-48" aria-label="Source of the scenario" placeholder="Source, in your own words" value={note} onChange={(e) => setNote(e.target.value)} />
+          <input className="input text-body" aria-label="Scenario name" placeholder="Scenario name" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className="input text-body flex-1 min-w-48" aria-label="Source of the scenario" placeholder="Source or reason for these values" value={note} onChange={(e) => setNote(e.target.value)} />
           <Button variant="primary" disabled={busy || settings.length === 0 || !title.trim()} onClick={make} data-testid="run-make-scenario-go">
-            <Play size={14} /> {busy ? 'Running…' : 'Make the scenario and run it'}
+            <Play size={14} /> {busy ? 'Running…' : 'Create and run scenario'}
           </Button>
           <Button onClick={onClose}>Cancel</Button>
         </div>
@@ -606,11 +605,11 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
             {made && (
               <>
                 {' '}
-                The scenario <span className="font-num">{made}</span> is kept;{' '}
+                The scenario <span className="font-num">{made}</span> is saved. See{' '}
                 <a className="underline underline-offset-2" href={href('/proforma/studies')}>
                   Studies
-                </a>{' '}
-                lists it.
+                </a>
+                .
               </>
             )}
           </p>

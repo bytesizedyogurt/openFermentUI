@@ -151,8 +151,8 @@ def test_a_chemicals_missing_run_changes_an_input_behind_the_stream_the_trace_na
     _, rid = made(price=0.06)
     got = ask(rid, "component:Two")
     # J1 is below the duty and carries it too; X1 fills the stream the trace of the duty names
-    assert got.missing.startswith("A run with an input behind it changed alone") and "X1" in got.missing and "J1" not in got.missing
-    assert "No input of the run sets how much of it there is" in got.steps[2].words
+    assert got.missing.startswith("A run with an input that affects it as the only change") and "X1" in got.missing and "J1" not in got.missing
+    assert "No run input sets its amount" in got.steps[2].words
 
 
 def test_a_component_no_stream_carries_is_excluded_when_every_stream_states_its_composition(toolkit):  # noqa: F811
@@ -170,7 +170,7 @@ def test_what_stands_upstream_or_on_the_loop_is_connected_and_no_more(worker):
     _, rid = made()
     up = ask(rid, "unit:X1")
     assert up.verdict.standing == "connected" and rungs(up) == ["yes", "unknown", "unknown"]
-    assert "stands upstream" in up.steps[1].words and "solved with the whole plant" in up.steps[1].words and up.steps[0].refs[0] == "unit:X1"
+    assert "It is upstream" in up.steps[1].words and "solved with the whole plant" in up.steps[1].words and up.steps[0].refs[0] == "unit:X1"
     assert "X1" in up.missing
     beside = ask(rid, "unit:W1")
     assert beside.verdict.standing == "connected" and "cooling water loop" in beside.steps[0].words
@@ -187,7 +187,7 @@ def test_no_stream_carries_a_price_or_a_cost(worker, monkeypatch):
     for of, on in ((f"run-input:{CANE}", "stream:s2:massFlow"), ("stream:feed:price", "stream:feed:massFlow"), ("unit:R1:cost.installed", "stream:s2:massFlow")):
         got = ask(rid, of, on)
         assert rungs(got) == ["no", "unknown", "unknown"] and got.verdict.standing == "unknown", of
-        assert "carry material and heat" in got.steps[0].words and "went into that solution" not in got.verdict.words, of
+        assert "carry material and heat" in got.steps[0].words and "part of that solution" not in got.verdict.words, of
     # the amount of the same feed does run there
     assert ask(rid, "stream:feed:massFlow", "stream:s2:massFlow").steps[0].standing == "yes"
 
@@ -214,7 +214,7 @@ def test_a_duty_and_the_one_utility_that_carries_it_answer_alike(worker):
 def test_a_second_way_to_a_number_is_a_tie_and_shows_no_order(worker):
     _, rid = made()
     got = ask(rid, "unit:W1:utility.cooling_water", "loop:cooling_water:load")
-    assert rungs(got) == ["yes", "unknown", "unknown"] and "second way" in got.steps[0].words
+    assert rungs(got) == ["yes", "unknown", "unknown"] and "calculated another way" in got.steps[0].words
 
 
 def test_what_stands_downstream_alone_is_said_to_run_the_other_way(worker):
@@ -226,16 +226,16 @@ def test_what_stands_downstream_alone_is_said_to_run_the_other_way(worker):
 def test_an_input_the_run_set_is_held_whatever_stands_upstream(worker):
     _, rid = made(E2_T=303.0)
     got = ask(rid, "unit:X1", "unit:E2:input.T")
-    assert got.verdict.standing == "excluded" and "is an input" in got.verdict.title and "held at what the run was given" in got.verdict.words
+    assert got.verdict.standing == "excluded" and "is an input" in got.verdict.title and "an input with the value given to the run" in got.verdict.words
 
 
 def test_an_input_left_alone_is_held_when_a_run_solved_again_reads_the_same_value(worker):
     _, rid = made()
     alone = ask(rid, "unit:X1", "unit:E2:input.T")
-    assert alone.verdict.standing == "connected" and "No run here left it alone and solved the plant again" in alone.steps[1].words
+    assert alone.verdict.standing == "connected" and "No run here solved the plant again without setting it" in alone.steps[1].words
     made(price=0.06)
     got = ask(rid, "unit:X1", "unit:E2:input.T")
-    assert got.verdict.standing == "excluded" and "1 run of this project left it alone" in got.steps[1].words
+    assert got.verdict.standing == "excluded" and "1 run in this project did not set it" in got.steps[1].words
 
 
 class Reckons(Plant):
@@ -255,7 +255,7 @@ def test_an_input_the_model_works_out_is_no_input_held(worker, monkeypatch):
     other, moved = made(price=0.06)
     for one in (rid, moved):
         got = ask(one, "unit:X1", "unit:E2:input.T")
-        assert got.verdict.standing == "connected" and got.steps[1].standing == "unknown" and "works it out as the plant is solved" in got.steps[1].words, one
+        assert got.verdict.standing == "connected" and got.steps[1].standing == "unknown" and "calculates it when it solves the plant" in got.steps[1].words, one
     assert other.id[:6] in ask(rid, "unit:X1", "unit:E2:input.T").steps[1].words
     # and the run that has it so says where the number came from
     assert "the package starts from" in ask(moved, "unit:E2:input.T").steps[1].words
@@ -274,7 +274,7 @@ def test_a_parameter_read_back_and_never_set_is_offered_to_no_scenario(worker, m
     _, rid = made(price=0.06)
     held, _ = sheet.read(rid, project_id=TEST_PROJECT)
     assert held.settable("unit.J1.hold") and not held.settable("unit.J1.turnover")
-    assert "no scenario sets it" in ask(rid, "run-input:unit.J1.turnover").steps[2].words
+    assert "a scenario can't set it" in ask(rid, "run-input:unit.J1.turnover").steps[2].words
 
 
 def test_an_exchangers_vapour_share_is_told_with_no_volumes_unit(worker, monkeypatch):
@@ -336,12 +336,12 @@ def test_a_run_read_as_built_beside_one_solved_again_shows_no_effect_however_far
     got = ask(rid, of)
     step = got.steps[2]
     assert step.standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
-    assert built.id[:6] in step.words and "as the package built the plant" in step.words
+    assert built.id[:6] in step.words and "uses the package's first solution" in step.words
     assert [r.runId for r in step.runs] == [built.id, changed.id] and step.runs[1].change.value
     # the pair as fields says which of the two leaves it open
-    assert got.tested.moved == "unknown" and got.tested.leftOpen.startswith(f"Run {built.id[:6]} set nothing")
+    assert got.tested.moved == "unknown" and got.tested.leftOpen.startswith(f"Run {built.id[:6]} has no changed inputs")
     # the run that was solved again needs one more alongside it, and its own value is no other one
-    assert got.missing.startswith("One more run") and changed.id[:6] in got.missing and "both solved again" in got.missing
+    assert got.missing.startswith("One more run") and changed.id[:6] in got.missing and "Compare two runs that both have changed inputs" in got.missing
 
 
 def test_two_runs_solved_again_settle_what_a_run_read_as_built_seems_to_show(worker, monkeypatch):
@@ -352,7 +352,7 @@ def test_two_runs_solved_again_settle_what_a_run_read_as_built_seems_to_show(wor
     for one in (rid, two):
         got = ask(one, f"run-input:{CANE}")
         assert got.verdict.standing == "excluded" and got.steps[2].standing == "no", one
-        assert "olving again can move a value by itself" in got.steps[2].words
+        assert "olving again can itself change a value" in got.steps[2].words
 
 
 def test_a_run_solved_again_with_the_same_inputs_stands_for_the_one_read_as_built(worker):
@@ -364,7 +364,7 @@ def test_a_run_solved_again_with_the_same_inputs_stands_for_the_one_read_as_buil
         assert step.standing == "yes" and {r.runId for r in step.runs} == {again.id, far.id}, one
         assert "One pair of runs differs" in step.words and built.id[:6] not in step.words
     mine = ask(rid, "unit:E2:input.T").steps[2].words
-    assert "This run set nothing" in mine and f"Run {again.id[:6]} holds the same inputs and was solved again" in mine
+    assert "This run has no changed inputs" in mine and f"Run {again.id[:6]} has the same inputs and was solved again" in mine
 
 
 def test_the_pair_that_answers_for_a_unit_names_the_input_it_tried_and_where_the_open_run_stands(worker):
@@ -384,7 +384,7 @@ def test_the_pair_that_answers_for_a_unit_names_the_input_it_tried_and_where_the
     assert ask(three, "unit:E2").tested.here == "pair" and third.id in {r.runId for r in ask(three, "unit:E2").tested.runs}
     # a run that set nothing, and one with another input changed as well, are outside, and it says why
     left = ask(as_built, "unit:E2").tested
-    assert left.here == "outside" and "set nothing" in left.why and built.id not in {r.runId for r in left.runs}
+    assert left.here == "outside" and "no changed inputs" in left.why and built.id not in {r.runId for r in left.runs}
     apart = ask(elsewhere, "unit:E2").tested
     assert apart.here == "outside" and "as well" in apart.why
     # asked of the input itself, the title says "it"
@@ -404,7 +404,7 @@ def test_a_temperature_a_unit_holds_at_its_outlet_is_named_by_it(worker, monkeyp
 def test_a_thing_no_two_runs_try_has_no_test_to_show(worker):
     _, one = made(E2_T=302.0)
     got = ask(one, "unit:E2")
-    assert got.tested is None and "No two runs of this project differ in E2's temperature alone" in got.steps[2].words
+    assert got.tested is None and "No two runs in this project differ only in E2's temperature" in got.steps[2].words
     # a pair that left the value where it was says so of the one input tried
     made(E2_T=302.0, price=0.09)
     still = ask(one, f"run-input:{CANE}").tested
@@ -456,10 +456,10 @@ def test_a_size_of_a_units_design_stands_apart_from_its_heat_and_leaves_its_cost
     _, rid = made(E2_T=302.0)
     made(E2_T=304.0)
     got = ask(rid, "unit:E2:result.Area")
-    assert got.steps[0].standing == "no" and "a result of E2's design" in got.steps[0].words and "once the streams are solved" in got.steps[0].words
+    assert got.steps[0].standing == "no" and "a result of E2's design" in got.steps[0].words and "after it solves the streams" in got.steps[0].words
     assert got.verdict.standing == "unknown" and got.missing.startswith("The effect of E2's temperature")
     priced = ask(rid, "unit:E2:result.Area", PRICE)
-    assert priced.steps[0].standing == "unknown" and "which of them each cost rests on" in priced.steps[0].words
+    assert priced.steps[0].standing == "unknown" and "does not say which sizes each cost uses" in priced.steps[0].words
     # what a unit gives off is no size of it
     assert ask(rid, "unit:W1:result.Flow rate").steps[0].words.count("design") == 0
 
@@ -482,8 +482,8 @@ def test_a_change_the_solver_could_have_left_is_neither_shown_nor_ruled_out(work
     assert 0 < abs(moved) < STAY * abs(value_of(one, DUTY))
     got = ask(one, "run-input:unit.J1.hold")
     assert got.steps[2].standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
-    assert got.steps[2].runs[1].change.value == pytest.approx(moved) and "less than one part in a hundred thousand" in got.steps[2].words
-    assert got.tested.moved == "unknown" and "less than one part in a hundred thousand" in got.tested.leftOpen
+    assert got.steps[2].runs[1].change.value == pytest.approx(moved) and "less than 0.001 %" in got.steps[2].words
+    assert got.tested.moved == "unknown" and "less than 0.001 %" in got.tested.leftOpen
     assert "further apart" in got.missing
 
 
@@ -499,8 +499,8 @@ def test_a_move_under_other_settings_is_no_answer_for_a_run_whose_own_pairs_held
     assert ask(there, "run-input:unit.J1.hold").verdict.standing == "demonstrated"
     got = ask(own, "run-input:unit.J1.hold")
     assert got.steps[2].standing == "unknown" and got.verdict.standing not in ("demonstrated", "excluded")
-    assert "Both differ from this run in E2's temperature" in got.steps[2].words and "held still, so the effect at this run's own settings is open" in got.steps[2].words
-    assert (got.tested.moved, got.tested.leftOpen) == ("unknown", "In the pair set beside this run, E2's heat duty held still.")
+    assert "Both differ from this run in E2's temperature" in got.steps[2].words and "did not change, so the effect at this run's settings is unknown" in got.steps[2].words
+    assert (got.tested.moved, got.tested.leftOpen) == ("unknown", "In the pair that includes this run, E2's heat duty did not change.")
 
 
 def test_two_numbers_the_arithmetic_leaves_near_nothing_show_no_effect():
@@ -540,7 +540,7 @@ def test_runs_that_differ_in_the_input_and_state_no_such_value_are_said_so(worke
 def test_a_result_no_run_sets_names_the_input_behind_it(worker):
     _, rid = made()
     got = ask(rid, "stream:warm:temperature", "stream:heated:enthalpyFlow")
-    assert got.steps[2].standing == "unknown" and "no input of the run" in got.steps[2].words and "X1" in got.missing
+    assert got.steps[2].standing == "unknown" and "is not a run input" in got.steps[2].words and "X1" in got.missing
 
 
 def test_what_is_missing_asks_for_no_run_the_project_holds(worker):
@@ -548,7 +548,7 @@ def test_what_is_missing_asks_for_no_run_the_project_holds(worker):
     _, rid = made(E2_T=310.0, X1_dT=6.0)
     # done carries what E2 was told to reach, and the two runs above change that input only
     got = ask(rid, "stream:done:enthalpyFlow", "unit:W1:utility.cooling_water")
-    assert got.missing.startswith("The effect of E2's temperature") and "Runs of this project already change that input alone" in got.missing
+    assert got.missing.startswith("The effect of E2's temperature") and "Runs of this project already change that input only" in got.missing
     assert ask(rid, "unit:E2:input.T", "unit:W1:utility.cooling_water").verdict.standing == "demonstrated"
 
 
@@ -571,7 +571,7 @@ def record(rid: str, kind: str, name: str) -> str:
     return f"context:{rid}"
 
 
-@pytest.mark.parametrize("kind, words", [("weather", "whatever the weather"), ("city", "wherever the plant stands"), ("region", "wherever the plant stands")])
+@pytest.mark.parametrize("kind, words", [("weather", "regardless of the weather"), ("city", "regardless of the plant location"), ("region", "regardless of the plant location")])
 def test_a_reading_of_the_place_is_excluded_when_the_runs_whole_list_names_none(worker, kind, words):
     _, rid = made()
     got = ask(rid, record(f"c-{kind}", kind, "Placeholder ground"))
@@ -579,7 +579,7 @@ def test_a_reading_of_the_place_is_excluded_when_the_runs_whole_list_names_none(
     assert words in got.verdict.words and "cooling water at 16.9 °C" in got.verdict.words and "loop:cooling_water:supply" in got.steps[1].refs
     assert f"The run read {len(PARAMETERS)} parameters" in got.lastVerified and got.of.label == "Placeholder ground"
     flow = ask(rid, f"context:c-{kind}", "loop:cooling_water:flow")
-    assert "rests on the cooling water loop's supply temperature" in flow.verdict.words
+    assert "depends on the cooling water loop's supply temperature" in flow.verdict.words
 
 
 def test_a_price_a_person_set_leaves_the_place_open_for_what_rests_on_it(worker):
@@ -599,7 +599,7 @@ def test_a_file_with_no_run_behind_it_leaves_the_weather_open_and_names_the_miss
     assert got.verdict.standing == "unknown" and rungs(got) == ["unknown"] * 3
     assert "The run that wrote this file" in got.missing and "16.9 °C" in got.lastVerified
     # Each step is read by itself on a panel, so it names what it speaks of.
-    assert "does not say whether its model read" in got.verdict.words and got.steps[2].words == "Without the inputs behind this file, no two runs can be set side by side here."
+    assert "does not say whether its model read" in got.verdict.words and got.steps[2].words == "The inputs for this file are not known, so two runs can't be compared."
 
 
 def test_a_watershed_is_open_when_the_file_states_no_water_drawn(worker):
@@ -650,7 +650,7 @@ def test_the_sun_is_asked_of_as_sunlight_and_weather(worker, monkeypatch):
     monkeypatch.setitem(scale_references.REFERENCES, "placeholder", SimpleNamespace(label="Sun and a placeholder"))
     _, rid = made()
     got = ask(rid, "reference:placeholder")
-    assert got.verdict.standing == "excluded" and got.verdict.title == "No: this run read no sunlight and no weather"
+    assert got.verdict.standing == "excluded" and got.verdict.title == "No: this run did not use sunlight or weather"
     assert "none of them names sunlight or weather" in got.steps[1].words
 
 

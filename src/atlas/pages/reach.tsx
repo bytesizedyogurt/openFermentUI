@@ -4,7 +4,7 @@ import { SITES, siteOf, type Reach, type ReferenceSite } from '../sites';
 import { Evidence } from './Evidence';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const BY = { road: 'by road', rail: 'by rail', sea: 'by sea', pipe: 'by pipe', belt: 'by belt' };
+const BY = { road: 'by road', rail: 'by rail', sea: 'by sea', pipe: 'by pipeline', belt: 'by conveyor' };
 /** What travels, whose it is where the statement speaks of the whole company, and how and when. */
 const whatOf = (site: ReferenceSite, r: Reach) => cap(site.facts.find((f) => f.key === r.fact)?.about === 'company' ? `the company’s ${r.what}` : r.what);
 const howOf = (r: Reach) => [r.by?.map((b) => BY[b]).join(' and '), r.past].filter(Boolean).join(', ');
@@ -57,7 +57,7 @@ export function sideSaid(site: ReferenceSite, way: Reach['way']): string | null 
   const none = way === 'out' ? /name no destination/ : /no place of origin/;
   const open = site.open.some((o) => none.test(o));
   if (!mine.length && !open) return null;
-  return [mine[0] && `${mine[0].short}.`, open && (way === 'out' ? 'Its documents do not say where it goes.' : 'Its documents do not say where it comes from.')].filter(Boolean).join(' ');
+  return [mine[0] && `${mine[0].short}.`, open && (way === 'out' ? 'The documents do not give a destination.' : 'The documents do not give an origin.')].filter(Boolean).join(' ');
 }
 
 /** What is alongside a far end: the statement, its words, its source, and where the dot stands. */
@@ -75,7 +75,7 @@ export function ReachWords({ id }: { id: string }) {
           {n}
         </p>
       ))}
-      <p className="text-[13.5px] leading-[19px] text-ink-soft">{r.draw.as === 'between' ? 'The stretch joins two places. The roads between them are unpublished.' : 'The line joins two places. The way taken between them is unpublished.'}</p>
+      <p className="text-[13.5px] leading-[19px] text-ink-soft">{r.draw.as === 'between' ? 'This line joins two documented places. The route between them is not published.' : 'This line joins two documented places. The route between them is not published.'}</p>
     </div>
   );
 }

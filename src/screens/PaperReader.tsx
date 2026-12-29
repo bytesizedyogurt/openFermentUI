@@ -284,7 +284,7 @@ export default function PaperReader({
       <div className="max-w-2xl">
         <Card className="p-6">
           <EmptyState
-            title="No such paper"
+            title="Paper not found"
             body={`${paperId} is not a document in this project.`}
             action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
             icon={<AlertTriangle size={22} />}
@@ -307,7 +307,7 @@ export default function PaperReader({
 
   const askQuery = topField
     ? `What does ${paper.id} report for ${fieldName(topField)}, and under what culture conditions?`
-    : `Summarise the quantitative claims in ${paper.id} and flag anything still unverified.`;
+    : `Summarise the quantitative claims in ${paper.id} and identify any that are still unverified.`;
 
   const parseFailed = paper.ingest === 'failed:parse';
   const ingesting = paper.ingest.startsWith('stage:');
@@ -364,7 +364,7 @@ export default function PaperReader({
           role="button"
           tabIndex={0}
           aria-pressed={activeId === r.id}
-          aria-label={`Extraction ${r.id}: ${fieldName(r.field)}, ${r.value} ${r.unit}. Select to show in the extraction rail.`}
+          aria-label={`Extraction ${r.id}: ${fieldName(r.field)}, ${r.value} ${r.unit}. Select to show it in the Extractions panel.`}
           title={`${r.id} · ${fieldName(r.field)} · ${r.value} ${r.unit}`}
           className={cx(
             markClass(r),
@@ -396,7 +396,7 @@ export default function PaperReader({
   const miniMap = (
     <nav
       className="hidden lg:flex w-[14px] shrink-0 sticky top-0 self-start flex-col gap-[2px] h-[62vh] min-h-[280px]"
-      aria-label="Section map — extraction density"
+      aria-label="Sections and extraction counts"
     >
       {paper.sections.map((s) => {
         const count = (sectionSpans.get(s.id) ?? []).length;
@@ -430,7 +430,7 @@ export default function PaperReader({
         </span>
         {fromSheet && (
           <a href={href('/')} className="ml-auto shrink-0 inline-flex items-center gap-1 min-h-[24px] hover:text-accent" data-testid="back-to-sheet">
-            <SheetIcon size={13} aria-hidden /> Back to the sheet
+            <SheetIcon size={13} aria-hidden /> Back to the flowsheet
           </a>
         )}
       </div>
@@ -453,7 +453,7 @@ export default function PaperReader({
         <div className="mt-2 text-caption text-accent flex items-start gap-1.5">
           <span className="inline-block w-[3px] h-3 rounded-[1px] shrink-0 mt-[3px] bg-accent" aria-hidden />
           <span>
-            {paper.source === 'paste' ? 'The full text as it was pasted' : `Full text from ${fetchSourceName(paper.source)}`}
+            {paper.source === 'paste' ? 'Pasted text' : `Full text from ${fetchSourceName(paper.source)}`}
             {' · '}
             {licenceWords(paper.licenceClass ?? 'unknown')}
             {paper.license && /^https?:\/\//.test(paper.license) ? (
@@ -466,23 +466,21 @@ export default function PaperReader({
             ) : paper.license ? (
               <>: {paper.license.trim().replace(/\.+$/, '')}</>
             ) : null}
-            .
-            The sections below are the document&rsquo;s own words; a record whose quote is not found in
-            them is listed in the rail as pending verification.
+            . Records whose quotes are not found in this text are listed as pending verification.
           </span>
         </div>
       )}
 
       {onShelf && (
         <div className="mt-4">
-          <Callout kind="info" title="Not ingested yet">
+          <Callout kind="info" title="Not imported yet">
             <p className="mb-2">
-              <span className="font-num">{paper.id}</span> is still in the ingest queue, so it is not part of
-              the searchable corpus and carries no extractions.
+              <span className="font-num">{paper.id}</span> is in the import queue. You can&rsquo;t search it or
+              extract values from it yet.
             </p>
             <div className="flex gap-2">
               <LinkButton to="/intake/ingest" size="sm">
-                Open ingest board
+                Open import page
               </LinkButton>
             </div>
           </Callout>
@@ -491,11 +489,11 @@ export default function PaperReader({
 
       {ingesting && (
         <div className="mt-4">
-          <Callout kind="info" title="Ingest in progress">
+          <Callout kind="info" title="Import in progress">
             <span className="inline-flex items-center gap-1.5">
               <Loader2 size={13} className="animate-spin" />
-              Currently at <strong>{stageLabelOf(paper, ingestJobFor(jobs, paper.id))}</strong>. Extractions
-              appear once the pipeline reaches Extract.
+              Currently at <strong>{stageLabelOf(paper, ingestJobFor(jobs, paper.id))}</strong>. Extracted values
+              appear after the Extract stage.
             </span>
           </Callout>
         </div>
@@ -503,13 +501,13 @@ export default function PaperReader({
 
       {parseFailed && (
         <div className="mt-4">
-          <Callout kind="error" title="Section boundaries not detected — full text unavailable">
+          <Callout kind="error" title="Section boundaries not found">
             <p className="mb-2">
-              The parser could not segment this paper into sections, so extraction spans cannot be anchored.
+              Extracted values can&rsquo;t be linked to their source text in this paper.
             </p>
             <div className="flex gap-2">
               <LinkButton to="/intake/ingest" size="sm">
-                Open ingest board
+                Open import page
               </LinkButton>
             </div>
           </Callout>
@@ -519,19 +517,17 @@ export default function PaperReader({
       <>
           {quote && sectionId && !paper.sections.some((s) => s.id === sectionId) && (
             <p className="mt-4 text-caption text-signal-warn" data-testid="quote-missing">
-              The passage from the search is in section {sectionId} of the fetched text, which this
-              reader does not hold.
-              Fetch the paper in Intake to read it here.
+              The passage is in section {sectionId}, which is not available here. Import the paper again in Intake to
+              read it.
             </p>
           )}
           {parseFailed ? (
             <section className="mt-4">
               <h2 className="font-serif text-section-title font-semibold mb-1">
-                Raw text — unsegmented
+                Raw text
               </h2>
               <p className="text-caption text-ink-soft mb-2">
-                Recovered character stream from the fetch stage. Headings were not identified, so no
-                extraction spans are anchored here.
+                The importer did not identify headings in this text.
               </p>
               <div className="card p-3 bg-surface-0 font-num text-caption leading-relaxed whitespace-pre-line max-h-[420px] overflow-y-auto">
                 {paper.sections.map((s) => `${s.heading}\n${s.text}`).join('\n\n')}
@@ -548,7 +544,7 @@ export default function PaperReader({
               >
                 {!quote && !spanId && s.id === sectionId && (
                   <p className="text-caption text-ink-soft mb-1" data-testid="section-asked">
-                    The passage you opened
+                    Selected passage
                   </p>
                 )}
                 {/* A passage with no heading of its own has the document's title as one
@@ -558,8 +554,7 @@ export default function PaperReader({
                 )}
                 {quote && s.id === sectionId && !quoted && (
                   <p className="text-caption text-signal-warn mb-1" data-testid="quote-missing">
-                    The sentence from the search is not in this section&rsquo;s text as shown here. The
-                    section is open at its heading.
+                    The sentence was not found in this section.
                   </p>
                 )}
                 <div className="prose-reading">
@@ -613,12 +608,12 @@ export default function PaperReader({
             title="No extractions yet"
             body={
               parseFailed
-                ? 'Nothing can be extracted until the paper parses into sections. Retry the ingest, or continue with abstract-only text from the ingest board.'
-                : 'Nothing has been pulled from this paper yet. Extract on the ingest board runs it through the service.'
+                ? 'Values can’t be extracted until the paper has sections. Retry the import, or continue with the abstract only, on the import page.'
+                : 'Select Extract on the import page.'
             }
             action={
               <LinkButton to="/intake/ingest" size="sm">
-                Open ingest board
+                Open import page
               </LinkButton>
             }
           />
@@ -641,9 +636,9 @@ export default function PaperReader({
                   aria-pressed={isActive}
                   title={
                     located
-                      ? `Scroll to the quoted span for ${r.id}`
+                      ? `Go to the quoted text for ${r.id}`
                       : parseFailed
-                        ? `${r.id}: spans cannot be anchored while the paper is unparsed`
+                        ? `${r.id}: no link to the source text because the paper has no sections`
                         : `${r.id}: the quoted text was not found in this paper's sections`
                   }
                   className={cx(
@@ -678,7 +673,7 @@ export default function PaperReader({
                   {!located && (
                     <span className="mt-1 text-caption text-signal-warn flex items-center gap-1">
                       <AlertTriangle size={11} />
-                      {parseFailed ? 'No anchor — paper is unparsed' : 'Quote not located in the text'}
+                      {parseFailed ? 'No source link: paper has no sections' : 'Quote not found in the text'}
                     </span>
                   )}
                 </button>
@@ -693,13 +688,12 @@ export default function PaperReader({
                   className="text-caption font-medium text-signal-warn flex items-center gap-1.5 mb-1"
                 >
                   <AlertTriangle size={12} aria-hidden />
-                  Quote not found in source text — pending verification
+                  Quote not found in source text: pending verification
                   <span className="font-num ml-auto">{pending.length}</span>
                 </h3>
                 <p className="text-caption text-ink-soft mb-2">
-                  These quotes do not appear verbatim in the document&rsquo;s text as the project holds it.
-                  Each stays unverified until a reviewer anchors it to the paper&rsquo;s words or rejects
-                  it.
+                  These quotes do not match the document text. Each record stays unverified until a reviewer corrects
+                  or rejects it.
                 </p>
                 {pending.map(({ record: r }) => {
                   const p = provOf(r);
@@ -767,7 +761,7 @@ export default function PaperReader({
           </Button>
         </div>
         <p className="text-caption text-ink-soft mt-2">
-          Extract on the ingest board runs extraction through the service.
+          To extract values, select Extract on the import page.
         </p>
       </Card>
     </aside>

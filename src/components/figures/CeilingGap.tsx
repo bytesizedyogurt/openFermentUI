@@ -10,8 +10,8 @@ import type { FigureTable } from './FigureFrame';
 
 /** The two fixed sentences every ceiling carries. */
 export const CEILING_NOTES = [
-  'A ceiling from flux balance analysis: the most product this reaction network can make from this feed, under the constraints listed. It has no time axis and no vessel.',
-  'A genome-scale ceiling uses every reaction in the full reconstruction, including routes a living cell may never run at pace. A reported yield above the line is marked for a reviewer to check its basis.',
+  'Maximum yield from flux balance analysis: the most product this reaction network can make from this feed under the constraints listed. It does not include time or a vessel.',
+  'A genome-scale maximum uses every reaction in the reconstruction, including routes a cell may not use at a significant rate. Reported yields above the line are marked for review.',
 ];
 
 export interface Ceiling {
@@ -50,9 +50,9 @@ function asStrip(props: CeilingGapProps): EvidenceStripProps {
     empty: {
       what:
         props.sugar && props.sugar.elsewhere > 0
-          ? `no reported yield on ${props.sugar.name}; ${props.sugar.elsewhere} record${props.sugar.elsewhere === 1 ? '' : 's'} of this field name another sugar or none.`
-          : 'no reported yield of this field in the store.',
-      where: 'Reported yields arrive through Intake and its extraction; ceilings are computed in geneOS → Model.',
+          ? `no reported yield on ${props.sugar.name}; ${props.sugar.elsewhere} record${props.sugar.elsewhere === 1 ? '' : 's'} of this field report a different sugar or none.`
+          : 'no reported yield for this field in the project.',
+      where: 'Extract reported yields from documents in Intake. Calculate maximum yields in geneOS → Model.',
     },
   };
 }

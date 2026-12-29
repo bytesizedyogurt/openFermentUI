@@ -43,7 +43,7 @@ def test_a_database_that_does_not_answer_closes_the_gate():
     down = make_engine("postgresql://nobody:nothing@127.0.0.1:9/none")
     previous_binding, previous_engine = db.bind(None), db.use_engine(down)
     try:
-        with pytest.raises(spend.SpendUnknown, match="no model call is made"):
+        with pytest.raises(spend.SpendUnknown, match="the AI model was not called"):
             spend.total_today()
         with pytest.raises(spend.SpendUnknown):
             spend.reserve("answer", 0.01)

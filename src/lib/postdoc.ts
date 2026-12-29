@@ -96,10 +96,10 @@ export async function postdocHealth(signal?: AbortSignal): Promise<Health> {
   try {
     response = await fetch('/api/health', { signal });
   } catch {
-    throw new PostdocDown('Postdoc service not running.');
+    throw new PostdocDown('The Postdoc service is not running.');
   }
   if (!response.ok) {
-    throw new PostdocDown(`Postdoc service answered ${response.status}.`);
+    throw new PostdocDown(`The Postdoc service returned error ${response.status}.`);
   }
   return (await response.json()) as Health;
 }
@@ -142,7 +142,7 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
   } catch (e) {
     // An aborted request is a person changing their mind, and it passes as one.
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new PostdocDown('Postdoc service not running.');
+    throw new PostdocDown('The Postdoc service is not running.');
   }
 
   if (!response.ok) {
@@ -157,12 +157,12 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
       try {
         await postdocHealth(opts.signal);
       } catch {
-        throw new PostdocDown('Postdoc service not running.');
+        throw new PostdocDown('The Postdoc service is not running.');
       }
     }
     throw new PostdocDown(
-      `Postdoc service answered ${response.status} ${response.statusText}.`,
-      'The service is running, and its log says what went wrong.',
+      `The Postdoc service returned error ${response.status} ${response.statusText}.`,
+      'Check the service log for details.',
     );
   }
   return response;
@@ -205,8 +205,8 @@ export async function askPostdocStream(
   opts: AskOptions = {},
 ): Promise<AnswerPlan> {
   const response = await post('/api/ask/stream', question, opts);
-  const checkLog = 'The service is running, and its log says what went wrong.';
-  if (!response.body) throw new PostdocDown('Postdoc answered with no stream.', checkLog);
+  const checkLog = 'Check the service log for details.';
+  if (!response.body) throw new PostdocDown('Postdoc returned an empty response.', checkLog);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -221,7 +221,7 @@ export async function askPostdocStream(
       else if (e.event === 'plan') return e.data as AnswerPlan;
       else if (e.event === 'error') throw new PostdocDown(String((e.data as { message?: string }).message ?? 'Postdoc failed.'), checkLog);
     }
-    if (done) throw new PostdocDown('The stream from Postdoc ended before its answer.', checkLog);
+    if (done) throw new PostdocDown('The connection to Postdoc closed before the answer finished.', checkLog);
   }
 }
 
@@ -250,6 +250,6 @@ export function cachedShare(u: AnswerPlanUsage): number | null {
  */
 export async function fetchConversation(id: string, signal?: AbortSignal): Promise<LiveConversation> {
   const response = await apiFetch(`/api/conversations/${encodeURIComponent(id)}`, { signal });
-  if (!response.ok) throw new PostdocDown(`Postdoc answered ${response.status} for conversation ${id}.`);
+  if (!response.ok) throw new PostdocDown(`Postdoc returned error ${response.status} for conversation ${id}.`);
   return (await response.json()) as LiveConversation;
 }

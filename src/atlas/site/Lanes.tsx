@@ -223,7 +223,7 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
   return (
     <div ref={root} className="st-both" data-testid="lanes" data-job={open ?? undefined} data-lit={lit ?? undefined}>
     <div ref={page} tabIndex={-1} className="st-lanes" {...(open ? { inert: '' } : {})} onPointerOver={(e) => e.pointerType !== 'touch' && lights(e)} onPointerLeave={() => setLit(null)} onFocus={lights}>
-      <nav className="flex flex-wrap items-center gap-2" aria-label="From these processes">
+      <nav className="flex flex-wrap items-center gap-2" aria-label="Process comparison actions">
         <a className="btn at-act" href={at.compare(a.id, b.id)} data-testid="lanes-back">
           <ArrowLeft size={15} aria-hidden /> Back to the comparison
         </a>
@@ -231,7 +231,7 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
       <h1>
         {a.name} and {b.name}, step by step
       </h1>
-      <p className="text-ink-soft">What is published of each process, each step under the job it does. Press a step or a job, or push on it, to read it at both plants side by side.</p>
+      <p className="text-ink-soft">Published process steps, grouped by function. Select a step or function to compare it at both plants.</p>
       <div className="st-table-box">
         <table className="st-table" style={{ '--cols': jobs.length } as CSSProperties}>
           <thead>
@@ -285,9 +285,9 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
               return model ? (
                 <tr key={`m${s.id}`} data-lane="model" data-testid="lanes-model">
                   <th scope="row">
-                    Example model beside {s.name}
+                    Example model for {s.name}
                     <span>
-                      {model.name}. {model.fit}. It describes no facility.
+                      {model.name}. {model.fit}. It represents no specific facility.
                     </span>
                   </th>
                   {jobs.map((j) => {
@@ -295,7 +295,7 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
                     const n = p ? unitsFor(p, [j]).length : null;
                     return (
                       <td key={j} data-lit={lit === j || undefined}>
-                        {n === null ? <span className="text-ink-soft">{held[i]?.status === 'silent' ? 'Waits for the service' : 'On its way'}</span> : n ? plural(n, 'unit') : 'No such step'}
+                        {n === null ? <span className="text-ink-soft">{held[i]?.status === 'silent' ? 'Waiting for the service' : 'Loading'}</span> : n ? plural(n, 'unit') : 'Not included'}
                       </td>
                     );
                   })}
@@ -348,7 +348,7 @@ export function Lanes({ a, b, job }: { a: ReferenceSite; b: ReferenceSite; job?:
                       ))}
                   </div>
                 ))}
-                {!cell(s, shows).length && <p className="text-ink-soft">The documents read give no such step.</p>}
+                {!cell(s, shows).length && <p className="text-ink-soft">This step is not described in the documents reviewed.</p>}
               </section>
             ))}
           </div>

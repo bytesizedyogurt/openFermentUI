@@ -84,10 +84,10 @@ _EXCHANGERS = ("HX", "HXutility", "HXutilities", "HXprocess")
 _FLASHES = ("Flash", "SplitFlash")
 _BATCH = ("NRELAnaerobicBatchBioreactor", "NRELEthanolFermentation", "NRELBatchBioreactor")
 
-_KELVIN = Limits("above absolute zero", "a temperature in kelvins starts there", above=0.0)
-_PASCAL = Limits("above zero", "it is counted from a perfect vacuum", above=0.0)
+_KELVIN = Limits("above absolute zero", "the kelvin scale starts there", above=0.0)
+_PASCAL = Limits("above zero", "it is an absolute pressure", above=0.0)
 _TIME = Limits("zero or longer", at_least=0.0)
-_CUT = Limits("above 0 and below 1", "BioSTEAM refuses any other share here", above=0.0, below=1.0)
+_CUT = Limits("above 0 and below 1", "BioSTEAM rejects other values", above=0.0, below=1.0)
 _VAPOUR = Limits("from 0, all liquid, to 1, all vapour", at_least=0.0, at_most=1.0)
 
 TABLE: dict[str, tuple[DesignInput, ...]] = {
@@ -98,19 +98,19 @@ TABLE: dict[str, tuple[DesignInput, ...]] = {
         advice="BioSTEAM writes 225 to 600 mm beside it in one place and 152 to 915 mm in another, and holds a value to neither"),),
     "weir_height": (DesignInput(
         "", "Weir height as a fraction tray spacing.", COLUMN, noun="of the tray spacing",
-        limits=Limits("above 0 and below 1", "it is a share of the tray spacing, and BioSTEAM refuses any other", above=0.0, below=1.0)),),
+        limits=Limits("above 0 and below 1", "it is a fraction of the tray spacing, and BioSTEAM rejects other values", above=0.0, below=1.0)),),
     "foaming_factor": (DesignInput(
         "", "Foaming factor (0 to 1).", COLUMN,
-        limits=Limits("from 0 to 1", "BioSTEAM refuses any other", at_least=0.0, at_most=1.0)),),
+        limits=Limits("from 0 to 1", "BioSTEAM rejects other values", at_least=0.0, at_most=1.0)),),
     "open_tray_area": (DesignInput(
         "", "Ratio of open area, A_h, to active area, A_a.", COLUMN, noun="of the active area",
-        limits=Limits("from 0.06 to 1", "BioSTEAM sizes a column with no other share", at_least=0.06, at_most=1.0)),),
+        limits=Limits("from 0.06 to 1", "BioSTEAM rejects other values", at_least=0.06, at_most=1.0)),),
     "velocity_fraction": (DesignInput(
         "", "Fraction of actual velocity to maximum velocity allowable before flooding.", COLUMN, noun="of the flooding velocity",
-        limits=Limits("above zero", "the column's width comes from dividing by it", above=0.0)),),
+        limits=Limits("above zero", "the column diameter is calculated by dividing by it", above=0.0)),),
     "k": (DesignInput(
-        "", "Ratio of reflux to minimum reflux.", COLUMN, noun="times the least reflux",
-        limits=Limits("above 1", "at the least reflux itself a column needs trays without end", above=1.0),
+        "", "Ratio of reflux to minimum reflux.", COLUMN, noun="times the minimum reflux",
+        limits=Limits("above 1", "at minimum reflux a column needs an infinite number of trays", above=1.0),
         of=("BinaryDistillation", "ShortcutColumn", "Distillation")),),
     "Rmin": (DesignInput("", "User enforced minimum reflux ratio.", COLUMN),),
     "y_top": (DesignInput("", "light key composition in the distillate must be a fraction", COLUMN, limits=_CUT),),
@@ -122,16 +122,16 @@ TABLE: dict[str, tuple[DesignInput, ...]] = {
     "P": (DesignInput("Pa", "'P': UnitsOfMeasure('Pa')", STATE, limits=_PASCAL),),
     "Q": (DesignInput("kJ/hr", "#: Duty (kJ/hr)", FLASH, of=_FLASHES),),
     "V": (
-        DesignInput("", "Vapor fraction of outlet stream.", EXCHANGER, noun="of it vapour", limits=_VAPOUR, of=("HXutility", "HXutilities")),
-        DesignInput("", "Molar vapor fraction.", FLASH, noun="of it vapour", limits=_VAPOUR, of=_FLASHES),
-        DesignInput("", "#: [float] Molar fraction evaporated.", "biosteam/units/_multi_effect_evaporator.py", noun="of it evaporated",
+        DesignInput("", "Vapor fraction of outlet stream.", EXCHANGER, noun="as vapour", limits=_VAPOUR, of=("HXutility", "HXutilities")),
+        DesignInput("", "Molar vapor fraction.", FLASH, noun="as vapour", limits=_VAPOUR, of=_FLASHES),
+        DesignInput("", "#: [float] Molar fraction evaporated.", "biosteam/units/_multi_effect_evaporator.py", noun="evaporated",
                     of=("MultiEffectEvaporator",)),
         DesignInput("m3", "Target volume of vessels [m^3].", "biosteam/units/_batch_crystallizer.py", of=("BatchCrystallizer",)),
     ),
     # exchangers
     "U": (DesignInput(
         "kW/m^2/K", "#: [float] Enforced overall heat transfer coefficent (kW/m^2/K)", EXCHANGER,
-        limits=Limits("above zero", "the exchanger's area comes from dividing by it", above=0.0), of=_EXCHANGERS),),
+        limits=Limits("above zero", "the exchanger area is calculated by dividing by it", above=0.0), of=_EXCHANGERS),),
     "dT": (DesignInput(
         "K", "#: [float] Pinch temperature difference.", EXCHANGER, why="a difference of two of its temperatures, which are in K",
         limits=Limits("above zero", "heat crosses an exchanger from the warmer side to the cooler", above=0.0), of=("HXprocess",)),),
@@ -155,22 +155,22 @@ TABLE: dict[str, tuple[DesignInput, ...]] = {
     "tau_cofermentation": (DesignInput("hr", "#: Co-Fermentation time (hr)", CELLULOSIC, limits=_TIME),),
     "V_max": (
         DesignInput("m3", "maximum reactor volume must be greater than 1 m3", BATCH,
-                    limits=Limits("above 1 m3", "BioSTEAM refuses a smaller batch reactor", above=1.0), of=_BATCH),
+                    limits=Limits("above 1 m3", "BioSTEAM rejects a smaller batch reactor", above=1.0), of=_BATCH),
         DesignInput("m3", "Maximum volume of a reactor [m3]. Defaults to 355.", REACTOR,
-                    limits=Limits("above zero", "it is the most one vessel holds", above=0.0)),
+                    limits=Limits("above zero", "it is the capacity of one vessel", above=0.0)),
     ),
     "V_wf": (DesignInput(
         "", "Fraction of working volume over total volume.", TANK, noun="of the vessel",
-        limits=Limits("above 0 and no more than 1", "it is the share of a vessel its contents fill", above=0.0, at_most=1.0)),),
+        limits=Limits("above 0 and no more than 1", "it is the filled fraction of the vessel", above=0.0, at_most=1.0)),),
     "kW_per_m3": (DesignInput(
         "kW/m3", "Electricity requirement per unit volume [kW/m^3].", TANK,
-        limits=Limits("zero or more", "it is the power a stirrer draws", at_least=0.0)),),
+        limits=Limits("zero or more", "it is the power the stirrer uses", at_least=0.0)),),
     "dT_hx_loop": (DesignInput("K", "Maximum change in temperature for the heat exchanger loop. Defaults to 5 K.", REACTOR),),
     "jacket_annular_diameter": (DesignInput("m", "Annular diameter of heat exchanger jacket to vessel [m]. Defaults to 0.1 m.", REACTOR),),
     "cooler_pressure_drop": (DesignInput("Pa", "Pressure drop at the cooler [Pa].", "biosteam/units/aerated_bioreactor.py"),),
     "N": (DesignInput(
         "", "number of reactors must be greater than 1", BATCH, noun="reactors",
-        limits=Limits("a whole number above 1", "BioSTEAM refuses a single batch reactor", above=1.0, whole=True), of=_BATCH),),
+        limits=Limits("a whole number above 1", "BioSTEAM needs at least two batch reactors", above=1.0, whole=True), of=_BATCH),),
     "Nmin": (DesignInput("", "Minimum number of fermentors.", BATCH, noun="reactors",
                          limits=Limits("a whole number, one or more", at_least=1.0, whole=True), of=_BATCH),),
     "Nmax": (DesignInput("", "Maximum number of fermentors.", BATCH, noun="reactors",
@@ -180,11 +180,11 @@ TABLE: dict[str, tuple[DesignInput, ...]] = {
                               why="the rise a pump is sized for between two pressures, which are in Pa", of=("Pump",)),),
     # solids
     "moisture_content": (DesignInput(
-        "", "Moisture content of solids [wt / wt].", DRYER, noun="of it water, by mass",
+        "", "Moisture content of solids [wt / wt].", DRYER, noun="water by mass",
         limits=Limits("from 0 to below 1", "at 1 no solids are left to hold the water", at_least=0.0, below=1.0)),),
     "solids_loading": (DesignInput(
-        "", "Final solids loading after mixing in process water.", "biosteam/units/mixing.py", noun="of it solids, by mass",
-        limits=Limits("above 0 and no more than 1", "the water to mix in comes from dividing by it", above=0.0, at_most=1.0), of=("SteamMixer",)),),
+        "", "Final solids loading after mixing in process water.", "biosteam/units/mixing.py", noun="solids by mass",
+        limits=Limits("above 0 and no more than 1", "the water to add is calculated by dividing by it", above=0.0, at_most=1.0), of=("SteamMixer",)),),
     "duty_per_kg": (DesignInput("kJ/kg", "Duty per kg of feed. Defaults to 105858 kJ / kg.", DRYER, of=("ThermalOxidizer",)),),
     "H": (DesignInput("kg/hr/m3", "Specific evaporation rate [kg/hr/m3].", DRYER, of=("DrumDryer",)),),
 }
@@ -289,7 +289,7 @@ def refused(limits: Limits | None, value: float, unit: str) -> str | None:
 def read_from(d: DesignInput) -> tuple[str, str]:
     """What an input's unit depends on: in words, what the simulator counts it in, and the phrase of its source that says
     so with the file it is in."""
-    said = ("BioSTEAM leaves its unit open" if d.unit is None else f"BioSTEAM counts it in {d.unit}" if d.unit else
-            "BioSTEAM holds it as a number with no unit")
+    said = ("BioSTEAM does not specify a unit" if d.unit is None else f"BioSTEAM uses {d.unit}" if d.unit else
+            "BioSTEAM treats it as dimensionless")
     quote = re.sub(r"^#:\s*|\[(?:float|int)\]\s*", "", d.quote).rstrip(".")
     return f"{said}: {d.why}." if d.why else f"{said}.", f"“{quote}”, {d.where}"

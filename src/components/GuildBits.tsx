@@ -27,6 +27,7 @@ import { checkEvidence, offlineRefusal } from '@/lib/guild';
 import { isOpen, mayQueue, shownTo } from '@/engine/checks';
 import { download } from '@/lib/csv';
 import { href, useRoute } from '@/router';
+import { plural } from '@/workspace/format';
 
 // ── the ledger, as every Guild view reads it ───────────────────────────
 
@@ -102,7 +103,7 @@ export function ActingAs({ id, label = 'Acting as' }: { id: string; label?: stri
         value={actingId ?? ''}
         onChange={(e) => setActing(e.target.value || null)}
       >
-        <option value="">Nobody chosen</option>
+        <option value="">No one selected</option>
         {guild.people
           .filter((p) => p.active)
           .map((p) => (
@@ -137,8 +138,8 @@ export function GuildHeader({ title, subtitle }: { title: string; subtitle: Reac
       </div>
       {pending > 0 && (
         <p className="text-caption text-signal-warn mb-3">
-          {pending} change{pending === 1 ? '' : 's'} kept in this browser
-          {serviceUp === false ? ' until the service answers' : ', being sent to the service'}.
+          {pending} change{pending === 1 ? '' : 's'} saved in this browser
+          {serviceUp === false ? ' until the service responds' : ' and being sent to the service'}.
         </p>
       )}
       <GuildTabs />
@@ -255,12 +256,12 @@ export function EvidenceRow({
       {open && (
         <div className="flex flex-wrap items-center gap-2 mt-1">
           <label className="sr-only" htmlFor={`withdraw-${e.id}`}>
-            Why is this entry withdrawn
+            Reason for withdrawing this entry
           </label>
           <input
             id={`withdraw-${e.id}`}
             className="input flex-1 min-w-[180px]"
-            placeholder="Why it is withdrawn"
+            placeholder="Reason"
             value={reason}
             onChange={(ev) => setReason(ev.target.value)}
           />
@@ -274,7 +275,7 @@ export function EvidenceRow({
             Withdraw entry
           </Button>
           <Button size="sm" onClick={() => setOpen(false)}>
-            Keep it
+            Keep entry
           </Button>
         </div>
       )}
@@ -317,7 +318,7 @@ const SIGN_LABEL: Record<SignKind, string> = {
 };
 
 const SIGN_HINT: Record<SignKind, string> = {
-  knowledge: 'You briefed them on the procedure and they talked it back to you.',
+  knowledge: 'You briefed them on the procedure and they explained it back to you.',
   supervised: 'They performed it while you watched.',
   witnessed: 'You watched them perform it against every criterion below.',
 };
@@ -441,26 +442,26 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
           </Fact>
           <Fact label="Supervised runs">
             <span className="font-num">
-              {rated(skill) ? `${st.supervisedCount} of ${skill.supervisedRuns}` : `${st.supervisedCount}, and the skill has no policy yet`}
+              {rated(skill) ? `${st.supervisedCount} of ${skill.supervisedRuns}` : `${st.supervisedCount}. This skill has no policy yet`}
             </span>
           </Fact>
           <Fact label="Training">{st.knowledgeComplete ? 'Signed off' : 'Not yet'}</Fact>
         </div>
 
         {st.blockedBy.length > 0 && (
-          <Callout kind="info" title="Stays at Learning until a prerequisite is met">
+          <Callout kind="info" title="Prerequisites not met">
             {st.blockedBy.map((s) => SKILL_BY_ID[s]?.name ?? s).join(', ')} must reach Supervised first.
           </Callout>
         )}
         {st.suspended && (
           <Callout kind="error" title="Suspended">
-            The latest witnessed check did not meet every criterion. {person.name} runs this skill with a cosigner until a check passes.
+            The latest witnessed check did not meet every criterion. {person.name} needs a cosigner for this skill until a check passes.
           </Callout>
         )}
         {st.lapsed && (
           <Callout kind="warn" title="Lapsed">
-            Nothing on {person.name}&rsquo;s ledger shows them performing this within {skill.recencyDays} days: no witnessed check, cosigned
-            run or run alone. A cosigned run or a passed witnessed check brings it back.
+            {person.name} has no recorded use of this skill in the last {plural(skill.recencyDays ?? 0, 'day')}. A cosigned run or a
+            passed witnessed check restores the qualification.
           </Callout>
         )}
         {readyForCheck(st, skill) && (
@@ -472,7 +473,7 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
         {canSign ? (
           <div className="rounded-card border border-line p-3 space-y-3">
             <div className="font-medium">Record what you saw</div>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="What you are signing">
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Type of sign-off">
               {(Object.keys(SIGN_LABEL) as SignKind[]).map((k) => (
                 <button
                   key={k}
@@ -518,7 +519,7 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
 
             <div className="grid sm:grid-cols-2 gap-2">
               <label className="text-caption text-ink-soft flex flex-col gap-1">
-                Seen on
+                Date observed
                 <input
                   id="signoff-day"
                   type="date"
@@ -529,7 +530,7 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
                 />
               </label>
               <label className="text-caption text-ink-soft flex flex-col gap-1">
-                At step
+                Protocol step
                 <select id="signoff-step" className="input" value={where} onChange={(e) => setWhere(e.target.value)}>
                   <option value="">No step: a training record</option>
                   {steps.map((s) => (
@@ -541,16 +542,16 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
               </label>
             </div>
             <label className="text-caption text-ink-soft flex flex-col gap-1">
-              In your words
+              Notes
               <textarea
                 id="signoff-note"
                 className="input min-h-[72px] text-body"
                 placeholder={
                   kind === 'witnessed' && allMarked && !passed
-                    ? `What you saw on: ${missed.join('; ')}`
+                    ? `What did you observe for: ${missed.join('; ')}`
                     : kind === 'witnessed' && allMarked
                       ? 'Met every criterion at the bench'
-                      : 'What you saw'
+                      : 'What did you observe?'
                 }
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -570,7 +571,7 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
               </Button>
               {!allMarked && <span className="text-caption text-ink-soft">Mark every criterion first.</span>}
               {allMarked && !passed && !note.trim() && (
-                <span className="text-caption text-ink-soft">A check that did not pass needs your words.</span>
+                <span className="text-caption text-ink-soft">Add notes for a check that did not pass.</span>
               )}
               {blocked && <span className="text-caption text-signal-error">{blocked.why}</span>}
             </div>
@@ -578,10 +579,10 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
         ) : (
           <p className="text-caption text-ink-soft">
             {!ctx.acting
-              ? 'Choose who you are with Acting as to sign anything here.'
+              ? 'Select your name under Acting as before you sign.'
               : ctx.acting.id === personId
-                ? 'Nobody signs off their own work.'
-                : `Sign-offs on ${skill.name} are made by an assessor on it. ${ctx.acting.name} is not one.`}
+                ? 'You can’t sign off your own work.'
+                : `Only an assessor for ${skill.name} can sign off on it. ${ctx.acting.name} is not an assessor for this skill.`}
           </p>
         )}
 
@@ -590,12 +591,12 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
             <div className="rounded-card border border-gold/50 p-3 space-y-2">
               <div className="font-medium">Designate {person.name} an assessor on {skill.name}</div>
               <p className="text-caption text-ink-soft">
-                They will be able to sign off this skill for anyone else. The designation stands until you withdraw it.
+                They will be able to sign off this skill for other people until you withdraw the designation.
               </p>
               <input
                 id="designate-note"
                 className="input w-full"
-                placeholder="Why, in your words"
+                placeholder="Reason for the designation"
                 value={designNote}
                 onChange={(e) => setDesignNote(e.target.value)}
               />
@@ -603,7 +604,7 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
                 <Button variant="primary" disabled={busy} onClick={designate}>
                   Designate
                 </Button>
-                <Button onClick={() => setDesignating(false)}>Not now</Button>
+                <Button onClick={() => setDesignating(false)}>Cancel</Button>
               </div>
             </div>
           ) : (
@@ -703,10 +704,10 @@ export function AddPersonForm({ onDone }: { onDone?: () => void }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" variant="primary" disabled={busy || name.trim().length < 2 || !canAdd}>
-          <UserPlus size={14} /> {first ? 'Start the ledger as its lead' : 'Add person'}
+          <UserPlus size={14} /> {first ? 'Create the ledger as lead' : 'Add person'}
         </Button>
-        {!canAdd && <span className="text-caption text-ink-soft">Only the lead adds people. Choose the lead with Acting as.</span>}
-        {first && <span className="text-caption text-ink-soft">The first person on the ledger is its lead.</span>}
+        {!canAdd && <span className="text-caption text-ink-soft">Only the lead can add people. Select the lead under Acting as.</span>}
+        {first && <span className="text-caption text-ink-soft">The first person added becomes the lead.</span>}
       </div>
     </form>
   );
@@ -779,9 +780,9 @@ export function WorkforceCard() {
   if (ctx.guild.people.length === 0) {
     return (
       <Card className="p-3 text-body">
-        <span className="text-ink-soft">Nobody is on Guild&rsquo;s ledger yet. </span>
+        <span className="text-ink-soft">No one is on the Guild ledger yet. </span>
         <a className="text-accent hover:underline" href={href('/guild/matrix')}>
-          Start it
+          Create the ledger
         </a>
       </Card>
     );
@@ -815,7 +816,7 @@ export function WorkforceCard() {
         </a>
       ))}
       <div className="text-caption text-ink-soft pt-1">
-        {ctx.members.length} {ctx.members.length === 1 ? 'person' : 'people'} on the ledger, auditors aside
+        {ctx.members.length} {ctx.members.length === 1 ? 'person' : 'people'} on the ledger, excluding auditors
       </div>
     </Card>
   );

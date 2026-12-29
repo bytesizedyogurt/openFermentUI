@@ -70,7 +70,7 @@ export function ContextForm() {
       ref={root}
       className="p-4 space-y-4"
       noValidate
-      aria-label={d.id ? `Edit ${d.name}` : 'Add something near the plant'}
+      aria-label={d.id ? `Edit ${d.name}` : 'Add site data'}
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -84,11 +84,11 @@ export function ContextForm() {
       data-testid="context-form"
     >
       <div>
-        <h2 className={TITLE}>{d.id ? `Edit ${d.name || 'the record'}` : 'Add something near the plant'}</h2>
-        <p className="text-[13px] leading-[19px] text-ink-soft mt-1">Saved in this project, from a source you give. Nothing here is sent to an outside service, and no run reads it.</p>
+        <h2 className={TITLE}>{d.id ? `Edit ${d.name || 'the record'}` : 'Add site data'}</h2>
+        <p className="text-[13px] leading-[19px] text-ink-soft mt-1">These records are saved with the project. Simulations do not use them as inputs.</p>
       </div>
 
-      <Field id={at('kind')} label="What it is">
+      <Field id={at('kind')} label="Record type">
         <select id={at('kind')} className="input w-full" value={d.kind} onChange={(e) => put({ kind: e.target.value as ContextKind })} data-testid="context-kind">
           {KINDS.map((k) => (
             <option key={k.id} value={k.id}>
@@ -100,20 +100,20 @@ export function ContextForm() {
       {field('name', 'Name')}
 
       <Group title="Source">
-        {field('source', 'Where these facts come from', { hint: 'The publisher, the document and its table or page.' })}
-        {field('sourceUrl', 'Its address', { mode: 'url', placeholder: 'https://' })}
+        {field('source', 'Source citation', { hint: 'Give the publisher, document, and table or page.' })}
+        {field('sourceUrl', 'Source URL', { mode: 'url', placeholder: 'https://' })}
         <div className="grid grid-cols-2 gap-3">
-          <Field id={at('date')} label="Its date">
+          <Field id={at('date')} label="Source date">
             <input id={at('date')} className="input w-full" value={d.date} onChange={(e) => put({ date: e.target.value })} data-testid="context-date" />
           </Field>
-          <Field id={at('scope')} label="Area it speaks for">
+          <Field id={at('scope')} label="Geographic coverage">
             <input id={at('scope')} className="input w-full" value={d.scope} onChange={(e) => put({ scope: e.target.value })} data-testid="context-scope" />
           </Field>
         </div>
       </Group>
 
-      <Group title="Size and place" says="Leave these empty where the source states none. A record without a size is shown as a card.">
-        <Field id={at('span')} label="How far across" problem={says('span')}>
+      <Group title="Size and location" says="Leave blank if the source does not give a value. A record without a span is shown as a card.">
+        <Field id={at('span')} label="Span" problem={says('span')}>
           <div className="flex gap-2">
             <input id={at('span')} className="input flex-1 min-w-0" inputMode="decimal" value={d.span} aria-invalid={!!says('span')} aria-describedby={says('span') ? `${at('span')}-says` : undefined} onChange={(e) => put({ span: e.target.value })} data-testid="context-span" />
             <select className="input w-[84px]" aria-label="Unit of length" value={d.spanUnit} onChange={(e) => put({ spanUnit: e.target.value })} data-testid="context-span-unit">
@@ -124,18 +124,18 @@ export function ContextForm() {
           </div>
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          {field('latitude', 'Latitude of its middle', { mode: 'decimal', hint: 'Degrees, south below zero' })}
-          {field('longitude', 'Longitude', { mode: 'decimal', hint: 'Degrees, west below zero' })}
+          {field('latitude', 'Center latitude', { mode: 'decimal', hint: 'Degrees. South is negative.' })}
+          {field('longitude', 'Longitude', { mode: 'decimal', hint: 'Degrees. West is negative.' })}
         </div>
       </Group>
 
-      <Group title="Readings" says="Numbers the source gives, such as a mean temperature or a flow, each with its unit.">
+      <Group title="Readings" says="Values from the source, such as a mean temperature or a flow, each with its unit.">
         {d.readings.map((r, i) => (
           <fieldset key={i} className="rounded-md border border-line p-2.5 grid grid-cols-[minmax(0,1fr)_84px_84px] gap-2 relative">
             <legend className="sr-only">Reading {i + 1}</legend>
             <div className="col-span-3 flex gap-2">
-              <input id={i === 0 ? at('readings') : undefined} className="input flex-1 min-w-0" aria-label={`Reading ${i + 1}: what it is`} placeholder="What it is" value={r.label} onChange={(e) => reading(i, { label: e.target.value })} data-testid="context-reading-label" />
-              <button type="button" className="w-8 h-8 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label={`Take reading ${i + 1} away`} onClick={() => put({ readings: d.readings.filter((_, j) => j !== i) })}>
+              <input id={i === 0 ? at('readings') : undefined} className="input flex-1 min-w-0" aria-label={`Reading ${i + 1}: quantity`} placeholder="Quantity" value={r.label} onChange={(e) => reading(i, { label: e.target.value })} data-testid="context-reading-label" />
+              <button type="button" className="w-8 h-8 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label={`Remove reading ${i + 1}`} onClick={() => put({ readings: d.readings.filter((_, j) => j !== i) })}>
                 <X size={14} aria-hidden />
               </button>
             </div>
@@ -146,7 +146,7 @@ export function ContextForm() {
         ))}
         {says('readings') && <Problem id={at('readings')}>{says('readings')}</Problem>}
         <button type="button" className="btn btn-sm" onClick={() => put({ readings: [...d.readings, { label: '', value: '', unit: '', period: '' }] })} data-testid="context-reading-add">
-          <Plus size={13} aria-hidden /> Add a reading
+          <Plus size={13} aria-hidden /> Add reading
         </button>
       </Group>
 
@@ -156,7 +156,7 @@ export function ContextForm() {
 
       <fieldset className="border-t border-line pt-3">
         <legend className="float-left w-full text-[13.5px] leading-[20px] font-semibold mb-2">
-          {d.kind === 'site' ? 'Has someone verified this is the project’s site, or is it assumed for this study?' : 'Has someone verified this for the project’s site, or is it assumed for this study?'}
+          {d.kind === 'site' ? 'Is this verified as the project’s site, or assumed for this study?' : 'Is this verified for the project’s site, or assumed for this study?'}
         </legend>
         <div className="clear-both space-y-1">
           {(['verified', 'assumed'] as const).map((v, i) => (
@@ -164,7 +164,7 @@ export function ContextForm() {
               <input id={i === 0 ? at('standing') : undefined} type="radio" className="mt-[3px]" name={at('standing')} checked={d.standing === v} onChange={() => put({ standing: v })} data-testid={`context-${v}`} />
               <span>
                 <span className="block font-medium">{v === 'verified' ? 'Verified' : 'Assumed for this study'}</span>
-                <span className="block text-ink-soft">{v === 'verified' ? 'A person has checked it. The globe turns to a verified place.' : 'It is used until someone checks it, and is marked as assumed wherever it appears.'}</span>
+                <span className="block text-ink-soft">{v === 'verified' ? 'A person has checked it. The globe centers on a verified site.' : 'Marked as assumed wherever it appears, until someone verifies it.'}</span>
               </span>
             </label>
           ))}
@@ -174,13 +174,13 @@ export function ContextForm() {
 
       <div className="flex items-center gap-2 pt-1">
         <button type="submit" className="btn btn-violet" data-testid="context-keep">
-          {d.id ? 'Keep the changes' : 'Keep it with the project'}
+          {d.id ? 'Save changes' : 'Save site data'}
         </button>
         <button type="button" className="btn" onClick={() => setForm(null)} data-testid="context-cancel">
           Cancel
         </button>
       </div>
-      {known && <p className="text-[12.5px] leading-[18px] text-ink-soft">Kept in the name of {known}.</p>}
+      {known && <p className="text-[12.5px] leading-[18px] text-ink-soft">Your name, {known}, is saved with this record.</p>}
     </form>
   );
 }

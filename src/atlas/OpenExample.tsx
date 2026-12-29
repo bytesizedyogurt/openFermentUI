@@ -77,7 +77,7 @@ export function OpenExample({ from, onClose }: { from: string; onClose: () => vo
             <h2 id={title} className="text-[22px] leading-[25px] font-semibold">
               {EXAMPLE.name}
             </h2>
-            <p className="text-[13.5px] leading-[20px] text-ink-soft">An example model, tied to no real place</p>
+            <p className="text-[13.5px] leading-[20px] text-ink-soft">An example model with no real location</p>
           </div>
           <button type="button" className="of-tool -mt-1" onClick={onClose} disabled={busy} aria-label="Close">
             <X size={17} aria-hidden />
@@ -85,20 +85,20 @@ export function OpenExample({ from, onClose }: { from: string; onClose: () => vo
         </header>
         <div className="px-5 pt-3 pb-5 space-y-4 text-[13.5px] leading-[20px]">
           <p>
-            It opens in a project of its own, kept by this service, where you run the plant and read its flowsheet. A first run takes a minute or so. Nothing joins it to {from}.
+            This creates a new project where you can run the plant and view its flowsheet. The first run takes about a minute. The project is not linked to {from}.
           </p>
           <label className="block">
-            <span className="block text-[13.5px] leading-[18px] font-semibold">Name of the project</span>
+            <span className="block text-[13.5px] leading-[18px] font-semibold">Project name</span>
             <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" value={name} maxLength={120} disabled={busy} aria-invalid={!name.trim()} onChange={(e) => setName(e.target.value)} data-testid="example-name" />
           </label>
           {problem && (
             <p className="text-signal-error" role="alert" data-testid="example-problem">
-              The project did not open. {problem}
+              Could not open the project. {problem}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[13.5px]" aria-disabled={busy || !name.trim()} data-testid="example-open">
-              {busy ? 'Opening it' : 'Open the example'}
+              {busy ? 'Opening…' : 'Open example'}
             </button>
             <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={onClose} disabled={busy}>
               Cancel

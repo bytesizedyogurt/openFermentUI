@@ -10,7 +10,7 @@ import { SET_BY, useSheet, type SheetState } from './state';
 /** What a name is read from: the project's lists, and the open sheet, which knows its plant's inputs by name. */
 export type Known = Pick<SheetState, 'runs' | 'records' | 'scenarios' | 'sheet' | 'report' | 'units'>;
 
-const OWN = 'Package’s own run';
+const OWN = 'Package default run';
 
 /** The values somebody set for a run, of all it was given. */
 const setOf = (run: EngineRun) => run.inputs.filter((i) => i.quantity.origin && SET_BY.has(i.quantity.origin.kind));

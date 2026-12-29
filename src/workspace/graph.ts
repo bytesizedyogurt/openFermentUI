@@ -109,7 +109,7 @@ export function follow(sheet: FlowsheetSheet, start: string, way: 'upstream' | '
   return {
     kind: way,
     title: `${up ? 'Upstream' : 'Downstream'} of ${name}`,
-    words: `${stops.length ? `Stops where ${stops.slice(0, 3).join('; ')}${stops.length > 3 ? `; and ${plural(stops.length - 3, 'more place')}` : ''}.` : ''}${looped ? ' It meets itself through a recycle and stops there.' : ''}`.trim(),
+    words: `${stops.length ? `Stops where ${stops.slice(0, 3).join('; ')}${stops.length > 3 ? `; and ${plural(stops.length - 3, 'more place')}` : ''}.` : ''}${looped ? ' It stops where a recycle returns to a unit already included.' : ''}`.trim(),
     unitIds: [...units],
     streamKeys: [...streams],
     open,

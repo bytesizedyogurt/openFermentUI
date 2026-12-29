@@ -69,7 +69,7 @@ export async function takeBack(q: Raised, by: string): Promise<void> {
 /** The question as a message: what it asks, what it asks it of, and the address the figure is at. Its writer's name stays out. */
 export const messageOf = (q: FigureQuestion, page: string, evidence: string[]): { title: string; body: string } => ({
   title: `${page}: ${q.words.split('\n')[0].slice(0, 90)}`,
-  body: [q.words, '', `Asked of: ${q.about}`, `Page: ${page}`, `Address in openFerment: ${q.address}`, ...(evidence.length ? ['', 'It rests on:', ...evidence.map((e) => `- ${e}`)] : []), '', `Raised on ${q.at.slice(0, 10)}.`].join('\n'),
+  body: [q.words, '', `About: ${q.about}`, `Page: ${page}`, `Address in openFerment: ${q.address}`, ...(evidence.length ? ['', 'Sources:', ...evidence.map((e) => `- ${e}`)] : []), '', `Asked on ${q.at.slice(0, 10)}.`].join('\n'),
 });
 const ISSUES = 'https://github.com/bytesizedyogurt/openFermentUI/issues/new';
 export const issueLink = (m: { title: string; body: string }) => `${ISSUES}?title=${encodeURIComponent(m.title)}&body=${encodeURIComponent(m.body.slice(0, 5000))}`;

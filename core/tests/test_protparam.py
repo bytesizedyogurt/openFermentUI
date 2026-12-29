@@ -155,9 +155,9 @@ def test_a_product_entrys_sequence_is_computed_with_its_source_named(store, seed
 
 
 @pytest.mark.parametrize("product, err, words", [
-    ("taq-dna-polymerase", protparam.ProtParamMissing, "taq-dna-polymerase's entry carries no sequence"),
+    ("taq-dna-polymerase", protparam.ProtParamMissing, "product taq-dna-polymerase has no sequence"),
     ("nonesuch", protparam.ProtParamMissing, "there is no product 'nonesuch'"),
-    ("nameless-source", protparam.ProtParamRefused, "names no source"),
+    ("nameless-source", protparam.ProtParamRefused, "has a sequence but no source"),
     ("with-an-x", protparam.ProtParamRefused, "'X' at 5"),
     ("", protparam.ProtParamRefused, "by its id"),
 ])
@@ -221,7 +221,7 @@ def test_post_computes_get_reads_and_neither_takes_a_sequence(store, seed, clien
 
 
 @pytest.mark.parametrize("product, status, words", [
-    ("taq-dna-polymerase", 404, "carries no sequence"),
+    ("taq-dna-polymerase", 404, "has no sequence"),
     ("nonesuch", 404, "there is no product"),
     ("with-an-x", 422, "'X' at 5"),
     ("", 422, "by its id"),

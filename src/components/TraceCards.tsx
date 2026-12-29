@@ -169,7 +169,7 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
       <Card className="p-3" data-testid="trace-card" data-kind="artifact">
         <div className="flex items-center gap-2 text-body">
           <Box size={14} aria-hidden className="text-ink-soft" />
-          <span className="font-semibold truncate">Kept · {card.tool}</span>
+          <span className="font-semibold truncate">Saved · {card.tool}</span>
           <ProvenanceBadge p={card.provenance} compact />
           <a className="ml-auto font-num text-caption text-accent hover:underline" href={href(`/biorepo/artifacts/${card.id}`)}>
             {card.id}
@@ -203,7 +203,7 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
         {card.state === 'running'
           ? `${card.steps} step${card.steps === 1 ? '' : 's'} so far`
           : card.state === 'declined'
-            ? 'Declined, in words'
+            ? 'Declined'
             : `${card.claims ?? 0} claim${card.claims === 1 ? '' : 's'} in the answer`}
       </div>
     </Card>
@@ -229,12 +229,12 @@ export function TraceCards({ project, only, limit = 30 }: { project: string; onl
     <section className="space-y-2" data-testid="trace-cards" data-open={open ? 'true' : 'false'}>
       <div className="flex items-center gap-2 text-caption uppercase tracking-wide text-ink-soft">
         <Alive on={open && live} />
-        <span>{live ? 'Working' : 'As it happens'}</span>
-        {!open && <span className="normal-case tracking-normal">the stream is closed; it reconnects by itself</span>}
+        <span>{live ? 'Working' : 'Live activity'}</span>
+        {!open && <span className="normal-case tracking-normal">disconnected. Reconnecting…</span>}
       </div>
       {shown.length === 0 ? (
         <p className="text-caption text-ink-soft">
-          Runs, tool calls, artifacts and Postdoc's turns show here as they happen.
+          Runs, tool calls, saved artifacts and Postdoc activity appear here.
         </p>
       ) : (
         shown.map((c) => <OneCard key={c.key} card={c} now={now} />)

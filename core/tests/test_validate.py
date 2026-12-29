@@ -523,7 +523,7 @@ def test_when_every_claim_is_rejected_the_plan_declines():
     reason = decline_reason(_one({"text": "The content reached 40 percent.", "recordIds": ["r-X1-1"]}), None)
     assert reason is not None
     assert "validation" in reason
-    assert "fault in the answer, not in the corpus" in reason
+    assert "The corpus may still contain relevant evidence" in reason
 
 
 def test_the_models_own_decline_wins():
@@ -533,7 +533,7 @@ def test_the_models_own_decline_wins():
 
 
 def test_no_claims_and_no_rejections_declines_on_the_corpus():
-    assert "corpus does not contain evidence" in decline_reason(validate_plan([], _seen(), _Pool()), None)
+    assert "No evidence for this question was found in the corpus" in decline_reason(validate_plan([], _seen(), _Pool()), None)
 
 
 def test_a_valid_plan_does_not_decline():

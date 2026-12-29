@@ -124,7 +124,7 @@ export async function walkView({ page, origin, project, record, step, runTimeout
     if (await by('change-keep').isEnabled()) throw new Error('the draft took a word for a value');
     await field.fill(String(held - 1));
     await by('change-keep').click();
-    await page.getByRole('button', { name: /Review the draft/ }).first().click();
+    await page.getByRole('button', { name: /^Review draft/ }).first().click();
     await by('draft-review').waitFor();
     await by('draft-run').click();
     await by('draft-done').waitFor({ timeout: runTimeout });

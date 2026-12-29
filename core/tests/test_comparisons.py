@@ -128,7 +128,7 @@ def test_what_cannot_be_compared_is_refused_in_words(worker, monkeypatch):
     with pytest.raises(library.LibraryRefused):
         scenarios.run(made.id, by="Ada Moreno")
     (receipt,) = scenarios.get(made.id).runIds
-    with pytest.raises(comparisons.ComparisonRefused, match="refused by its plant"):
+    with pytest.raises(comparisons.ComparisonRefused, match="rejected by its plant"):
         comparisons.make(ComparisonCreate(title="t", runIds=[base.id, receipt]))
     assert comparisons.listed() == []
 

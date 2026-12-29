@@ -30,7 +30,7 @@ function Values({ p, d }: { p: Pair; d: Difference }) {
   if (d.kind === 'moved' && a.text === b.text && a.unit === b.unit)
     return (
       <>
-        <Reading v={p.b} /> in both, rounded
+        <Reading v={p.b} /> in both runs after rounding
       </>
     );
   return (
@@ -56,7 +56,7 @@ function PairRow({ p, on, onPick, mono, title }: { p: Pair; on?: boolean; onPick
           {p.of && <span className="text-ink-soft"> {p.of}</span>}
         </span>
         {d.kind === 'moved' && (
-          <span className={by} title={`Alternative minus baseline: ${d.exact}`}>
+          <span className={by} title={d.exact}>
             <span aria-hidden>{d.up ? '▲ ' : '▼ '}</span>
             {d.share ?? d.by}
           </span>
@@ -68,9 +68,9 @@ function PairRow({ p, on, onPick, mono, title }: { p: Pair; on?: boolean; onPick
         </span>
         {d.kind === 'moved' && d.share && <span className={cx(by, 'ml-auto')}>{d.by}</span>}
       </span>
-      {d.kind === 'moved' && d.zero && <span className="block text-[12px] leading-[16px] text-ink-soft">The baseline is 0, so there is no percent.</span>}
-      {d.kind === 'one' && <span className="block text-[12px] leading-[16px] text-ink-soft">Only the {d.in} states it, so no difference is worked out.</span>}
-      {d.kind === 'units' && <span className="block text-[12px] leading-[16px] text-signal-warn">Stated in {d.words}.</span>}
+      {d.kind === 'moved' && d.zero && <span className="block text-[12px] leading-[16px] text-ink-soft">Percentage change is undefined because the baseline is zero.</span>}
+      {d.kind === 'one' && <span className="block text-[12px] leading-[16px] text-ink-soft">Only the {d.in} reports this value.</span>}
+      {d.kind === 'units' && <span className="block text-[12px] leading-[16px] text-signal-warn">{d.words}</span>}
     </>
   );
   return (
@@ -101,16 +101,16 @@ function Pairs({ pairs, none, most = 40 }: { pairs: Pair[]; none?: string; most?
   return (
     <>
       {told.slice(0, all ? undefined : most).map((p) => (
-        <PairRow key={p.ref} p={p} title={`Where ${lower(p.label)} comes from`} onPick={() => trace(p)} />
+        <PairRow key={p.ref} p={p} title={`Trace ${lower(p.label)}`} onPick={() => trace(p)} />
       ))}
       {!all && told.length > most && (
         <button type="button" className="text-[13px] py-1 underline decoration-dotted underline-offset-2 text-ink-soft hover:text-ink" onClick={() => setAll(true)}>
-          Show {plural(told.length - most, 'more reading')} that moved
+          Show {plural(told.length - most, 'more difference')}
         </button>
       )}
       {same > 0 && (
         <p className="text-[13px] leading-[19px] text-ink-soft py-1">
-          {told.length === 0 ? (same === 1 ? 'Its one reading is the same in both.' : `All ${same} readings are the same in both.`) : same <= 4 ? `The same in both: ${pairs.filter((p) => !told.includes(p)).map((p) => lower(p.label)).join(', ')}.` : `${same} others are the same in both.`}
+          {told.length === 0 ? (same === 1 ? 'Its one value is the same in both runs.' : `All ${same} values are the same in both runs.`) : same <= 4 ? `Same in both runs: ${pairs.filter((p) => !told.includes(p)).map((p) => lower(p.label)).join(', ')}.` : `${same} other values are the same in both runs.`}
         </p>
       )}
     </>
@@ -158,10 +158,10 @@ function Lone({ list }: { list: Unmatched[] }) {
         const mine = list.filter((u) => u.in === side);
         return mine.length ? (
           <div key={side} className="py-1 text-[13px]">
-            <div className="text-ink-soft mb-1">{side === 'base' ? 'In the baseline alone' : 'In the alternative alone'}</div>
+            <div className="text-ink-soft mb-1">{side === 'base' ? 'Only in the baseline' : 'Only in the alternative'}</div>
             <div className="flex flex-wrap gap-1">
               {mine.map((u) => (
-                <button key={u.ref} type="button" className="font-num text-[12px] leading-[18px] min-h-6 rounded px-1.5 border border-line hover:border-ink/50" title={`Show ${u.tag} on the sheet`} onClick={() => { s.showSide(side); s.goTo(u.ref); }}>
+                <button key={u.ref} type="button" className="font-num text-[12px] leading-[18px] min-h-6 rounded px-1.5 border border-line hover:border-ink/50" title={`Show ${u.tag} on the flowsheet`} onClick={() => { s.showSide(side); s.goTo(u.ref); }}>
                   {u.tag}
                 </button>
               ))}
@@ -247,19 +247,19 @@ export function ComparePanel() {
   return (
     <div className="p-4" data-testid="compare-panel" ref={panel}>
       <div className="flex flex-wrap items-center gap-1.5 mb-3">
-        <button type="button" className="btn btn-sm" onClick={() => void s.exitCompare()} title={`${origin ? nameOf(origin) : 'The run you came from'}, with what you had open there (C)`} data-testid="compare-back">
+        <button type="button" className="btn btn-sm" onClick={() => void s.exitCompare()} title={`${origin ? nameOf(origin) : 'The run you started from'}. Restores your view and selection (C)`} data-testid="compare-back">
           <ArrowLeft size={13} aria-hidden /> Back to {runName(c.before.runId)}
         </button>
         {drafted && (
-          <button type="button" className="btn btn-sm" onClick={() => void s.exitCompare({ toDraft: true })} title="The draft with its values, to change and run again">
-            Change the draft
+          <button type="button" className="btn btn-sm" onClick={() => void s.exitCompare({ toDraft: true })} title="Return to the draft and its values">
+            Edit draft
           </button>
         )}
       </div>
       <h2 className="text-[19px] leading-[25px] font-semibold" tabIndex={-1}>
         What changed
       </h2>
-      <div className="mt-2.5 rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Which run the sheet shows">
+      <div className="mt-2.5 rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Run shown on the flowsheet">
         {(
           [
             ['base', 'Baseline', base],
@@ -286,7 +286,7 @@ export function ComparePanel() {
                     </>
                   )}
                 </span>
-                <span>{c.showing === k ? 'on the sheet' : 'show it'}</span>
+                <span>{c.showing === k ? 'on the flowsheet' : 'show'}</span>
               </span>
               <span className="block font-medium break-words">{nameOf(sh, same)}</span>
             </span>
@@ -294,7 +294,7 @@ export function ComparePanel() {
         ))}
       </div>
       <div className="flex flex-wrap gap-1.5 mt-2">
-        <button type="button" className="btn btn-sm" onClick={s.swapCompare} title="Make the alternative the baseline">
+        <button type="button" className="btn btn-sm" onClick={s.swapCompare} title="Swap the baseline and the alternative">
           <ArrowLeftRight size={13} aria-hidden /> Swap
         </button>
         <KeepPair c={c} title={`${nameOf(other, same)} against ${nameOf(base, same)}`} />
@@ -321,9 +321,9 @@ export function ComparePanel() {
         {same && (
           <Section title="Changed inputs" count={baseReport && otherReport ? inputs.length : undefined}>
             {!baseReport || !otherReport ? (
-              <p className="text-[13px] text-ink-soft">{base.runId && other.runId ? 'Reading both runs’ inputs' : 'One of them has no run behind it, so its inputs are not listed.'}</p>
+              <p className="text-[13px] text-ink-soft">{base.runId && other.runId ? 'Loading both runs’ inputs' : 'At least one side has no linked run, so its inputs are not available.'}</p>
             ) : inputs.length === 0 ? (
-              <p className="text-[13px] text-ink-soft">Both runs hold the same inputs.</p>
+              <p className="text-[13px] text-ink-soft">No differences in the inputs compared.</p>
             ) : (
               inputs.map((i) => (
                 <div key={i.key} className="py-1.5 text-[13px] leading-[19px] border-b border-line last:border-0" data-testid="set-row" data-key={i.key}>
@@ -339,7 +339,7 @@ export function ComparePanel() {
           </Section>
         )}
         {(limits.list.length > 0 || limits.clear) && (
-          <Section title="What limits this comparison">
+          <Section title="Limits of this comparison">
             <ul className="space-y-1.5" data-testid="compare-warnings">
               {limits.list.map((w) => (
                 <Note key={w} warn>
@@ -351,19 +351,19 @@ export function ComparePanel() {
           </Section>
         )}
         <Section title="Results" count={results.length}>
-          <Pairs pairs={results} none="No result of one run has the same name in the other." />
-          <p className="text-[12px] leading-[17px] text-ink-soft mt-1.5">Each change is the alternative minus the baseline, with its share of the baseline. A heat duty and the heat of a utility are compared by their size. Values within one part in a hundred thousand count as the same.</p>
+          <Pairs pairs={results} none="The two runs have no results with the same name." />
+          <p className="text-[12px] leading-[17px] text-ink-soft mt-1.5">Each change is the alternative minus the baseline, with the percentage relative to the baseline. A heat duty or utility load with the same sign in both runs is compared by magnitude, so ▲ means more heating or more cooling. Differences under 0.001 % are treated as no change.</p>
         </Section>
         {listed && (
-          <Section title={s.lens === 'evidence' ? 'Where readings moved' : `Where ${lensWords.replace(' or ', ' and ')} moved`} count={s.lens === 'evidence' ? undefined : moved.length}>
+          <Section title={s.lens === 'evidence' ? 'Differences' : `Differences in ${lensWords.replace(' or ', ' and ')}`} count={s.lens === 'evidence' ? undefined : moved.length}>
             {moved.length === 0 ? (
               <div className="text-[13px] leading-[19px] text-ink-soft">
-                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows where each value comes from. The readings that differ are under:' : 'No reading on the drawing differs.') : `No recorded ${lensWords} differs${elsewhere.length ? ', and these readings do:' : ', and neither does anything in the other lenses.'}`}</p>
+                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows input sources. These lenses show differences:' : 'No values on the flowsheet differ.') : `No differences in recorded ${lensWords}. ${elsewhere.length ? 'These lenses show differences:' : 'The other lenses show none either.'}`}</p>
                 {elsewhere.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {elsewhere.map((l) => (
                       <button key={l.id} type="button" className="btn btn-sm min-h-7" title={`Show the ${l.label} lens`} onClick={() => s.set({ lens: l.id })}>
-                        <l.icon size={13} aria-hidden /> {l.label}, {l.n} moved
+                        <l.icon size={13} aria-hidden /> {l.label} ({l.n})
                       </button>
                     ))}
                   </div>
@@ -372,26 +372,26 @@ export function ComparePanel() {
             ) : (
               <>
                 <div className="flex items-center gap-1.5 mb-1">
-                  <button type="button" className="btn btn-sm min-h-7" aria-label="Previous difference" title="The one before, on the sheet" onClick={() => go(at < 0 ? -1 : at - 1)}>
+                  <button type="button" className="btn btn-sm min-h-7" aria-label="Previous difference" title="Show the previous difference on the flowsheet" onClick={() => go(at < 0 ? -1 : at - 1)}>
                     <ChevronLeft size={13} />
                   </button>
-                  <button type="button" className="btn btn-sm min-h-7" aria-label="Next difference" title="The next one, on the sheet" onClick={() => go(at + 1)} data-testid="next-difference">
+                  <button type="button" className="btn btn-sm min-h-7" aria-label="Next difference" title="Show the next difference on the flowsheet" onClick={() => go(at + 1)} data-testid="next-difference">
                     <ChevronRight size={13} />
                   </button>
                   <span className="text-[13px] text-ink-soft" aria-live="polite">
-                    {moved[at] ? `${at + 1} of ${moved.length}: ${moved[at].label}` : 'Step through them, the largest first'}
+                    {moved[at] ? `${at + 1} of ${moved.length}: ${moved[at].label}` : 'Step through, largest first'}
                   </span>
                 </div>
                 {moved.slice(0, 12).map((m, i) => (
-                  <PairRow key={m.ref} p={m} mono on={at === i} title={`Show ${m.label} on the sheet`} onPick={() => go(i)} />
+                  <PairRow key={m.ref} p={m} mono on={at === i} title={`Show ${m.label} on the flowsheet`} onPick={() => go(i)} />
                 ))}
-                {moved.length > 12 && <p className="text-[13px] text-ink-soft py-1">{moved.length - 12} smaller ones follow with the arrows.</p>}
+                {moved.length > 12 && <p className="text-[13px] text-ink-soft py-1">Use the arrows to reach the {moved.length - 12} smaller ones.</p>}
               </>
             )}
           </Section>
         )}
         {unmatched.length > 0 && (
-          <Section title="On one drawing alone" count={unmatched.length}>
+          <Section title="Only in one run" count={unmatched.length}>
             <Lone list={unmatched} />
           </Section>
         )}

@@ -84,24 +84,24 @@ const problemOf = (e: unknown) =>
 
 /** Each origin in words, for the card that says what a simulation was built from. */
 function originWords(v: ParameterValue): string {
-  if (v.origin === 'measurement') return `readings deposited by ${v.overriddenBy ?? 'nobody named'}`;
-  if (v.origin === 'model-estimate') return `estimates by ${v.overriddenBy ?? 'no model named'}`;
-  if (v.overriddenBy) return `values typed by ${v.overriddenBy}`;
+  if (v.origin === 'measurement') return `measurements recorded by ${v.overriddenBy ?? 'name not recorded'}`;
+  if (v.origin === 'model-estimate') return `estimates by ${v.overriddenBy ?? 'model not recorded'}`;
+  if (v.overriddenBy) return `values entered by ${v.overriddenBy}`;
   switch (v.origin) {
     case 'record':
       return 'records';
     case 'fit':
       return 'a fit';
     case 'artifact':
-      return 'a kept artifact';
+      return 'a saved result';
     case 'simulation':
-      return 'a kept simulation';
+      return 'a saved simulation';
     case 'convention':
       return 'stated conventions';
     case 'library-default':
       return "the library's defaults";
     default:
-      return 'nothing yet';
+      return 'no source';
   }
 }
 
@@ -146,13 +146,13 @@ function BuiltFrom({ r }: { r: SimulationResult }) {
     <div className="card p-3" data-testid="simulation-built-from" data-provenance={r.provenance}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">
-          A simulation of {r.title} ({r.family}), not a measurement
+          Simulation: {r.title} ({r.family})
         </span>
         <ProvenanceBadge p={r.provenance} />
       </div>
       <p className="text-caption text-ink-soft mt-1">
-        Every value below was computed from the sources its parameters name, and its provenance follows the weakest of them
-        {r.provenance === 'assumed' ? ': a value a person typed makes it assumed' : ''}. Kept as{' '}
+        Provenance is that of the least certain parameter source
+        {r.provenance === 'assumed' ? ' (assumed, because it uses a value a person entered)' : ''}. Saved as{' '}
         <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${r.artifactId}`)}>
           {r.artifactId}
         </a>
@@ -187,7 +187,7 @@ function SteadyStateCard({ ss, units }: { ss: SteadyState; units: Record<string,
       data-reached={ss.reached ?? ''}
     >
       <h4 className={`font-medium text-body ${ss.washout ? 'text-signal-warn' : ''}`}>
-        {ss.washout ? 'No steady culture: the cells wash out' : `At steady state, D = ${fmt(ss.dilutionRate, 4)} h⁻¹`}
+        {ss.washout ? 'No steady state: the cells wash out' : `At steady state, D = ${fmt(ss.dilutionRate, 4)} h⁻¹`}
       </h4>
       {!ss.washout && (
         <ul className="text-body space-y-0.5">
@@ -208,7 +208,7 @@ function EndState({ r }: { r: SimulationResult }) {
   const conc = u.P ?? u.Q ?? u.X ?? '';
   return (
     <section className="card p-3" aria-label="End state" data-testid="simulation-end">
-      <h3 className="font-medium text-body mb-1">At harvest</h3>
+      <h3 className="font-medium text-body mb-1">Results at harvest</h3>
       <ul className="text-body space-y-0.5">
         <li>
           Final titre: <span className="font-num" data-testid="simulation-titre">{r.finalTitre == null ? '—' : fmt(r.finalTitre, 4)}</span> {r.finalTitre == null ? 'this model family has no product' : conc}
@@ -219,7 +219,7 @@ function EndState({ r }: { r: SimulationResult }) {
         </li>
         <li data-testid="simulation-productivity">
           Productivity: <span className="font-num">{r.productivity == null ? '—' : fmt(r.productivity, 4)}</span> {conc} h⁻¹,{' '}
-          {r.steadyState ? "the final titre over the run's hours, a batch's measure: a chemostat's is D·P at its steady state, below" : 'the titre over the harvest hour'}
+          {r.steadyState ? "final titre divided by run time. For a chemostat, use the steady-state value (D·P) below" : 'titre divided by harvest time'}
         </li>
         <li data-testid="simulation-runs-out">
           {r.sugarRunsOutH != null ? (
@@ -247,19 +247,18 @@ function EndState({ r }: { r: SimulationResult }) {
 function CeilingCard({ r }: { r: SimulationResult }) {
   const c = r.ceiling;
   return (
-    <section className="card p-3" aria-label="Yield beside the ceiling" data-testid="simulation-ceiling" data-flagged={c?.flagged ? 'true' : 'false'}>
-      <h3 className="font-medium text-body mb-1">Yp/s next to the geneOS ceiling</h3>
+    <section className="card p-3" aria-label="Yield and maximum yield" data-testid="simulation-ceiling" data-flagged={c?.flagged ? 'true' : 'false'}>
+      <h3 className="font-medium text-body mb-1">Yp/s and the geneOS maximum yield</h3>
       {!c ? (
         <p className="text-caption text-ink-soft">
-          No ceiling is read beside this simulation: the service reads one when a strain, a product and a sugar are all named, and geneOS
-          computes a ceiling for that product.
+          No maximum yield to compare. Select a strain, product and sugar that geneOS has a model for.
         </p>
       ) : (
         <>
           {c.flagged && (
-            <Callout kind="warn" title="Above a ceiling: flagged, never clamped">
-              Yp/s lies above what a reaction network of this organism allows from {c.sugar}. The value stands as it was bound or typed; a
-              reviewer should check what it rests on.
+            <Callout kind="warn" title="Yp/s is above the maximum yield">
+              Yp/s is higher than the maximum yield that the organism&rsquo;s reaction network allows from {c.sugar}.
+              The simulation uses the value unchanged. Check its source and basis.
             </Callout>
           )}
           {c.rows.length > 0 && (
@@ -269,7 +268,7 @@ function CeilingCard({ r }: { r: SimulationResult }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{row.modelName}</span>
                     <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${row.artifactId}`)}>
-                      ceiling {fmt(row.ceilingGPerG, 4)} g g⁻¹
+                      maximum {fmt(row.ceilingGPerG, 4)} g g⁻¹
                     </a>
                     <ProvenanceBadge p={row.provenance} compact />
                   </div>
@@ -319,7 +318,7 @@ function ParamTable({ r, specs }: { r: SimulationResult; specs: ParameterSpec[] 
     );
   return (
     <section aria-label="Parameters" data-testid="simulation-params">
-      <SectionTitle right={<Button onClick={csv}>CSV</Button>}>Every parameter, with its source</SectionTitle>
+      <SectionTitle right={<Button onClick={csv}>CSV</Button>}>Parameters and sources</SectionTitle>
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
           <thead>
@@ -365,7 +364,7 @@ export default function FermOSSimulate() {
   const [strain, setStrain] = useState<string>(route.query.get('strain') ?? '');
   // The products this build has words for (lib/geneos.ts's PRODUCT_WORDS).
   const products = useMemo(() => Object.keys(PRODUCT_WORDS), []);
-  // null: nobody has chosen, so the family's own default; '': None named, chosen.
+  // null: nobody has chosen, so the family's own default; '': Not specified, chosen.
   const [product, setProduct] = useState<string | null>(route.query.get('product'));
   const [sugar, setSugar] = useState<string>(route.query.get('sugar') ?? 'glucose');
   const queryStart = route.query.get('start');
@@ -396,7 +395,7 @@ export default function FermOSSimulate() {
 
   const runnable = (families ?? []).filter((f) => !f.socket);
   const chosen = runnable.find((f) => f.id === family) ?? runnable.find((f) => f.id === 'batch_v1') ?? runnable[0] ?? null;
-  // A family with no product state in the broth (P) names no product by default, and None named stays chosen
+  // A family with no product state in the broth (P) names no product by default, and Not specified stays chosen
   // once a person chose it.
   const freeProduct = !!chosen && chosen.states.includes('P');
   const productDefault = freeProduct ? (products.includes('ethanol') ? 'ethanol' : (products[0] ?? '')) : '';
@@ -432,7 +431,7 @@ export default function FermOSSimulate() {
             // The fits list is read for a flowsheet (what each can feed it):
             // the first one a scenario can name; the fits are the same for any.
             const flowsheet = shelf[0];
-            if (!flowsheet) throw new FermosRefused(422, 'No flowsheet a scenario can name is on the shelf, so the fits list cannot be read.');
+            if (!flowsheet) throw new FermosRefused(422, 'Fits could not be loaded because no scenario flowsheet is available.');
             return fermosFits(flowsheet.id, ctrl.signal).then((all) => setFits(all.filter((x) => x.tool !== 'fermos.simulation')));
           })
         : fermosSimulations(ctrl.signal).then(setSims);
@@ -504,12 +503,11 @@ export default function FermOSSimulate() {
   return (
     <div className="space-y-4" data-testid="fermos-simulate">
       <p className="text-body text-ink-soft">
-        A simulation integrates a model family from its parameters, each bound to a source the panel names: a fit a person chose, the
-        records through the aggregate gate, a kept simulation, a named person&rsquo;s value, or a stated convention. It is kept as an
-        artifact whose provenance follows those sources; it is never a measurement.
+        Choose a kinetic model and a source for each parameter: records from papers, a fit, a saved simulation, your
+        own value or a convention.
       </p>
       {problem && <Callout kind="warn">{problem}</Callout>}
-      {families === null && !problem && <p className="text-caption text-ink-soft">Asking the service for the model families…</p>}
+      {families === null && !problem && <p className="text-caption text-ink-soft">Loading models…</p>}
       {families && <FamilyChooser families={families} chosen={chosen?.id ?? ''} onChoose={setFamily} />}
 
       {chosen && (
@@ -517,7 +515,7 @@ export default function FermOSSimulate() {
           <label className="text-caption text-ink-soft">
             <span className="block mb-0.5">Strain</span>
             <select className="input" aria-label="Strain" value={strainChosen} onChange={(e) => setStrain(e.target.value)} data-testid="simulate-strain">
-              <option value="">Every strain on file</option>
+              <option value="">All strains</option>
               {strains.map((s) => (
                 <option key={s.id} value={s.id}>
                   {strainLabel(s.id)}
@@ -533,7 +531,7 @@ export default function FermOSSimulate() {
                   {productWords(p).option}
                 </option>
               ))}
-              <option value="">None named</option>
+              <option value="">Not specified</option>
             </select>
           </label>
           <label className="text-caption text-ink-soft">
@@ -559,7 +557,7 @@ export default function FermOSSimulate() {
               <label className="text-caption text-ink-soft">
                 <span className="block mb-0.5">Fit</span>
                 <select className="input" aria-label="Fit" value={fit} onChange={(e) => setFit(e.target.value)} data-testid="simulate-fit">
-                  <option value="">choose one</option>
+                  <option value="">select one</option>
                   {fits.map((f) => (
                     <option key={f.artifactId} value={f.artifactId}>
                       {FIT_TOOL_WORDS[f.tool] ?? f.tool} {f.artifactId}
@@ -579,9 +577,9 @@ export default function FermOSSimulate() {
           )}
           {start === 'simulation' && sims && sims.length > 0 && (
             <label className="text-caption text-ink-soft">
-              <span className="block mb-0.5">Kept simulation</span>
-              <select className="input" aria-label="Kept simulation" value={kept} onChange={(e) => setKept(e.target.value)} data-testid="simulate-kept">
-                <option value="">choose one</option>
+              <span className="block mb-0.5">Saved simulation</span>
+              <select className="input" aria-label="Saved simulation" value={kept} onChange={(e) => setKept(e.target.value)} data-testid="simulate-kept">
+                <option value="">select one</option>
                 {sims.map((s) => (
                   <option key={s.artifactId} value={s.artifactId}>
                     {s.title} · {s.strain ?? 'every strain'} · {s.artifactId}
@@ -595,7 +593,7 @@ export default function FermOSSimulate() {
       {listProblem && <Callout kind="warn">{listProblem}</Callout>}
       {start === 'fit' && fits && fits.length === 0 && (
         <p className="text-caption" data-testid="simulate-no-fit">
-          No fit is on file yet. A fit is made from a deposited run on{' '}
+          No fits yet. Fit a bench run in{' '}
           <a className="text-accent hover:underline" href={href('/fermos')}>
             fermOS → Fits
           </a>
@@ -604,18 +602,18 @@ export default function FermOSSimulate() {
       )}
       {start === 'simulation' && sims && sims.length === 0 && (
         <p className="text-caption" data-testid="simulate-no-kept">
-          No simulation is kept yet: the first one made here is.
+          No saved simulations yet.
         </p>
       )}
-      {chosen && !ready && <p className="text-caption text-ink-soft">Choose the {start === 'fit' ? 'fit' : 'kept simulation'} to start from.</p>}
+      {chosen && !ready && <p className="text-caption text-ink-soft">Choose the {start === 'fit' ? 'fit' : 'saved simulation'} to start from.</p>}
 
       {chosen && ready && (
         <section aria-label="Parameters" className="card p-3" data-testid="simulate-panel">
           <SectionTitle>
-            <span>The parameters of {chosen.title}, each with its source</span>
+            <span>Parameters of {chosen.title}</span>
           </SectionTitle>
           {scopeProblem && <Callout kind="warn">{scopeProblem}</Callout>}
-          {!scopeData && !scopeProblem && <p className="text-caption text-ink-soft">Asking the service what binds…</p>}
+          {!scopeData && !scopeProblem && <p className="text-caption text-ink-soft">Loading parameter sources…</p>}
           <ParameterPanel scope={scope} data={scopeData} request={ask ? paramAskOf(ask) : undefined} groups={SIMULATE_GROUPS} />
           {binding && binding.notes.length > 0 && (
             <ul className="text-caption text-ink-soft space-y-0.5 mt-2" data-testid="simulate-notes">
@@ -634,26 +632,26 @@ export default function FermOSSimulate() {
           {binding && waiting.length > 0 && (
             <div className="text-caption" data-testid="simulate-waiting" data-keys={waiting.join(',')}>
               <p className="font-medium text-signal-warn">
-                {waiting.length === 1 ? 'One parameter waits' : `${waiting.length} parameters wait`} before {chosen.id} can run:
+                {waiting.length === 1 ? 'One parameter needs a value' : `${waiting.length} parameters need values`} before {chosen.id} can run:
               </p>
               <ul className="ml-3 list-disc">
                 {waiting.map((k) => (
                   <li key={k}>
-                    <span className="font-num">{k}</span> ({label(k)}): {plainNote(binding.values.find((v) => v.key === k)?.detail ?? 'no source yet')}
+                    <span className="font-num">{k}</span> ({label(k)}): {plainNote(binding.values.find((v) => v.key === k)?.detail ?? 'no value')}
                   </li>
                 ))}
               </ul>
-              <p className="text-ink-soft mt-1">Type each one in the panel, saved with your name, or choose a strain, sugar or fit whose records provide it.</p>
+              <p className="text-ink-soft mt-1">Enter each value in the panel, or choose a strain, sugar or fit that provides it.</p>
             </div>
           )}
           {binding && waiting.length === 0 && refused && (
             <p className="text-caption text-signal-warn" data-testid="simulate-refused">
-              Every parameter of {chosen.id} has a source, but the run would be refused: {refused}
+              The service will not run these values: {refused}
             </p>
           )}
           {binding && waiting.length === 0 && !refused && (
             <p className="text-caption text-ink-soft" data-testid="simulate-ready">
-              Nothing waits: every parameter of {chosen.id} has a source.
+              All parameters have values.
             </p>
           )}
           <Button variant="primary" onClick={simulate} disabled={!canRun} data-testid="simulate-button">
@@ -667,7 +665,7 @@ export default function FermOSSimulate() {
         <div className="space-y-4" data-testid="simulation-result" data-artifact={result.artifactId}>
           <BuiltFrom r={result} />
           <TimeCourse
-            title={`How does a simulated ${result.title.toLowerCase()} culture of ${result.strain ? strainLabel(result.strain) : 'every strain on file'} run${result.product ? `, making ${productWords(result.product).short}` : ''}${result.sugar ? ` from ${result.sugar}` : ''}?`}
+            title={`Simulated ${result.title.toLowerCase()} culture of ${result.strain ? strainLabel(result.strain) : 'all strains'}${result.product ? `, making ${productWords(result.product).short}` : ''}${result.sugar ? ` from ${result.sugar}` : ''}`}
             {...timeCourseOf(result)}
             csvName={`simulation-${result.artifactId}`}
           />
@@ -687,7 +685,7 @@ export default function FermOSSimulate() {
             </a>
             {/* The broth that leaves fermOS is the stream that enters pureOS. */}
             <a className="btn" href={href(builderInletPath({ kind: 'simulation', id: result.artifactId }))} data-testid="simulation-train-inlet">
-              Use as a train&rsquo;s inlet
+              Use as the inlet of a train
             </a>
           </div>
           <SendToProforma artifactId={result.artifactId} tool="fermos.simulation" />

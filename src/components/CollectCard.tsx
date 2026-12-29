@@ -130,18 +130,17 @@ export function CollectCard() {
         Add to this project
       </SectionTitle>
       <p className="text-caption text-ink-soft mb-2">
-        Collected text is split into passages, embedded on this machine and kept in the project&rsquo;s
-        corpus, where search, answers and extraction read it. A paper another project holds already is
-        linked to the copy that project holds.
+        Documents you add are split into passages and saved in this project for search, answers and extraction. A paper
+        already in another project is linked to the existing copy.
       </p>
 
       {serviceUp === false && (
         <Callout kind="warn" title="The service is not running">
-          Nothing can be collected until it is: start it, then reload.
+          Start the service, then reload this page to add documents.
         </Callout>
       )}
 
-      <div className="flex gap-1 mb-2" role="tablist" aria-label="How to add">
+      <div className="flex gap-1 mb-2" role="tablist" aria-label="Import method">
         {MODES.map(({ mode: m, label, icon: Icon }) => (
           <button
             key={m}
@@ -199,8 +198,8 @@ export function CollectCard() {
               className="input w-full"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="Where it came from (optional)"
-              aria-label="Where it came from"
+              placeholder="Source (optional)"
+              aria-label="Source"
               maxLength={2000}
             />
           </>
@@ -223,14 +222,14 @@ export function CollectCard() {
           className="input w-full"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Why it belongs here (optional)"
-          aria-label="Why it belongs here"
+          placeholder="Reason for adding (optional)"
+          aria-label="Reason for adding"
           maxLength={2000}
         />
         <div className="flex items-center gap-2">
           <Button type="submit" variant="primary" size="sm" disabled={busy || !ready || serviceUp === false}>
             {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
-            {busy ? 'Collecting…' : 'Collect'}
+            {busy ? 'Adding…' : 'Add document'}
           </Button>
         </div>
       </form>
@@ -252,12 +251,12 @@ export function CollectCard() {
 
       {documents && documents.length === 0 && (
         <div className="mt-3">
-          <EmptyState title="Nothing collected yet" body="What this project reads appears here once it is added." />
+          <EmptyState title="No documents yet" body="Documents you add appear here." />
         </div>
       )}
       {documents && documents.length > 0 && (
         <p className="mt-3 text-caption text-ink-soft">
-          The newest {Math.min(NEWEST, documents.length)} of the project&rsquo;s documents; the list beside this card holds every one.
+          The newest {Math.min(NEWEST, documents.length)} of the project&rsquo;s documents. The full list is next to this card.
         </p>
       )}
       {documents && documents.length > 0 && (

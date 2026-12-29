@@ -51,7 +51,7 @@ const STAGE_META: Record<
   },
   queued: { Icon: Clock, color: 'text-ink-soft', dot: 'bg-ink-soft/60', label: 'queued' },
   pending: { Icon: Circle, color: 'text-ink-soft/70', dot: 'bg-ink-soft/25', label: 'pending' },
-  review: { Icon: Eye, color: 'text-signal-warn', dot: 'bg-signal-warn', label: 'held for review' },
+  review: { Icon: Eye, color: 'text-signal-warn', dot: 'bg-signal-warn', label: 'needs review' },
   blocked: {
     Icon: AlertTriangle,
     color: 'text-signal-error',

@@ -35,10 +35,10 @@ MAX_SETTABLE = 40
 # BioSTEAM's own conversion factors, which its design results carry.
 FT2_PER_M2 = 10.763
 KJ_PER_GCAL = 4.184e6
-BALANCE = ("The record holds flows the simulator solved together. A balance confirms this one from its neighbours; it "
-           "does not say which was set first.")
-NOTHING = "The simulator wrote this number, and the record holds no relation that reproduces it."
-OWN = "Worked out here from the record's own numbers."
+BALANCE = ("The simulator solved these flows together. A balance confirms this value from the neighboring streams. It does not show "
+           "which value was set first.")
+NOTHING = "This value comes from the simulator. The file has no equation that reproduces it."
+OWN = "Calculated here from values in the file."
 
 
 def fmt(v: Any) -> str:
@@ -249,10 +249,10 @@ def _net(u: Unit) -> str:
 
 def _unconfirmed(u: Unit, change: float | None) -> str:
     if u.twins:
-        return f"The file gives the id {u.raw['id']} to {len(u.twins) + 1} units, so no stream can be held to one of them to confirm it."
+        return f"The file gives the id {u.raw['id']} to {len(u.twins) + 1} units, so streams can't be matched to one unit to confirm it."
     if u.reactions:
         return "The unit reacts, so its streams cannot confirm it."
-    return "The file states no enthalpies to confirm it." if change is None else "Its streams change by a different amount."
+    return "The file has no enthalpies to confirm it." if change is None else "The change across its streams is different."
 
 
 def duty_of(read: Read, unit: str) -> Duty | None:
@@ -265,11 +265,11 @@ def duty_of(read: Read, unit: str) -> Duty | None:
     if not any(u.heat.values()):
         two = exchanged(read, u)
         if two is not None:
-            return Duty(two[2], f"The heat {two[0][0].key} takes from {two[1][0].key}, from the enthalpies the file states.", "pair")
+            return Duty(two[2], f"The heat {two[0][0].key} takes from {two[1][0].key}, from enthalpies in the file.", "pair")
         if pairs(read, u) is not None or (len(u.ins) == 2 and len(u.outs) == 2 and not u.twins and u.cls.startswith("HX")):
             got = by_area(read, u)
             if got is not None and (got[1] or _unstated_units_hold(read)):
-                return Duty(got[0], "The heat passed between the two streams, from the exchanger's area; the file states no enthalpies.", "area")
+                return Duty(got[0], "Heat transferred between the two streams, calculated from exchanger area. The file has no enthalpies.", "area")
         return None
     heat, change = utility_heat(read, u), heat_change(read, u)
     if heat is None:
@@ -278,7 +278,7 @@ def duty_of(read: Read, unit: str) -> Duty | None:
         return Duty(change, "Heat added to the process, from the enthalpies of the unit's streams; negative when heat is removed." + _net(u), "streams")
     if change is not None and not u.reactions and off(change, heat, abs(heat)) > DENIES:
         return None  # its own streams say the process does not gain this heat
-    return Duty(heat, "Heat the unit's utilities give it; negative when they take heat away. " + _unconfirmed(u, change) + _net(u), "utilities")
+    return Duty(heat, "Heat from the unit's utilities. Negative values remove heat. " + _unconfirmed(u, change) + _net(u), "utilities")
 
 
 # ── operands ────────────────────────────────────────────────────────────
@@ -346,14 +346,14 @@ def _param_op(read: Read, key: str, label: str | None = None, source: str | None
     origin = _param_origin(read, key)
     return Op(label=label or spec.label, value=v.value, unit=read.values[ref].unit if ref else spec.unit, ref=ref, origin=origin,
               target=find(read, ref).target if ref else None,
-              source=source or (f"set for this run: {_who(origin)}" if v.source and is_set(v.source) else "the run's parameters, at the package's own value"))
+              source=source or (f"set for this run: {_who(origin)}" if v.source and is_set(v.source) else "run parameter at its default value"))
 
 
 def _who(origin: Origin | None) -> str:
     if origin is None:
-        return "its source is not recorded"
+        return "source not recorded"
     if origin.kind == "measurement":
-        return f"a bench reading{f' by {origin.by}' if origin.by else ''}"
+        return f"a bench measurement{f' by {origin.by}' if origin.by else ''}"
     if origin.kind == "model-estimate":
         return f"an estimate by the model {origin.by}"
     if origin.kind == "person-assumption":
@@ -459,13 +459,13 @@ def _with_balances(read: Read, key: str, name: str, symbol: str, what: str) -> D
     ends = NOTHING
     if found and found[0].zero:
         r = min(found, key=lambda r: r.residual)
-        ends = (f"The balance around {r.at} leaves {said(r.result, r.unit)}, {share(r.residual)} of the flows it adds up. That is too coarse to confirm a zero, so the value stands as recorded.")
+        ends = (f"The balance around {r.at} leaves {said(r.result, r.unit)}, {share(r.residual)} of the total flow. This is not precise enough to confirm a value of zero, so the recorded value is shown.")
     elif found:
         at = " and ".join(x for x in (s.source, s.sink) if x in read.units)
-        ends = (f"The other streams of {at} do not add up to it: the nearest balance is off by {share(min(r.residual for r in found))}. "
-                "The record does not say where the difference goes.")
+        ends = (f"The other streams of {at} do not add up to it. The closest balance differs by {share(min(r.residual for r in found))}. "
+                "The file does not explain the difference.")
     elif name.startswith("component."):
-        ends = "Its units react or state no composition for a stream, so no balance of this component can be drawn from the record."
+        ends = "A component balance is not possible because its units react or a stream has no composition."
     return Draft("recorded", f"{what}.", others=found, ends=ends, follow=False)
 
 
@@ -473,29 +473,29 @@ def _stream(read: Read, key: str, name: str) -> Draft:
     s, ref = read.streams[key], f"stream:{key}:{name}"
     who = s.id or key
     if name == "price":
-        return _given(read, f"stream.{s.id}.price", ref, f"The price of {who}, in the record's own currency",
-                      f"{humanised(who).lower()} price", default_words=f"The price the file states for {who}")
+        return _given(read, f"stream.{s.id}.price", ref, f"The price of {who}, in the file's currency",
+                      f"{humanised(who).lower()} price", default_words=f"Price in the file for {who}")
     if name.startswith("component."):
         return _component(read, key, name[len("component."):])
     v = s.q[name][0]
     if name == "massFlow":
         param = f"stream.{s.id}.F_mass"
         if param in read.params:
-            out = _given(read, param, ref, f"The flow of {who} the run was made on", f"{humanised(who).lower()} feed rate biorefinery")
+            out = _given(read, param, ref, f"The flow of {who} used in the run", f"{humanised(who).lower()} feed rate biorefinery")
             out.others = _balances(read, key, name, "ṁ")
             return out
-        what = f"The mass flow of {who} into the plant, as the file states it" if s.source is None else f"The mass flow of {who}, as the simulator solved it"
+        what = f"The mass flow of {who} into the plant, from the file" if s.source is None else f"The mass flow of {who}, solved by the simulator"
         return _with_balances(read, key, name, "ṁ", what)
     if name == "molarFlow":
         made = _molar(read, s)
         if made is not None and made.closes:
-            return Draft("derived", f"The amount of {who} flowing: its mass flow divided through its components' molar masses.", made, follow=False)
-        return Draft("recorded", f"The molar flow of {who}, as the file states it.", others=[made] if made else [],
-                     ends="The file states the shares of each phase and no phase's flow, so its components' molar masses cannot be averaged over the stream." if s.by_phase else
+            return Draft("derived", f"The amount of {who}, calculated from mass flow and component molar masses.", made, follow=False)
+        return Draft("recorded", f"The molar flow of {who}, from the file.", others=[made] if made else [],
+                     ends="The file gives the composition of each phase but no phase flows, so an average molar mass can't be calculated." if s.by_phase else
                      "The file lacks a molar mass or a fraction for a component of this stream, or they do not reproduce the flow.")
     if name == "enthalpyFlow":
         u = read.units.get(s.source or "")
-        words = f"The enthalpy {who} carries with it, sensible and latent, as the simulator's property package gives it."
+        words = f"Enthalpy of {who}, sensible and latent, from the simulator's property package."
         if u is not None and not u.reactions:
             heat = utility_heat(read, u) if u.heat or u.unread else 0.0
             if heat is not None:
@@ -503,27 +503,27 @@ def _stream(read: Read, key: str, name: str) -> Draft:
                         "the unit's utilities, each times its efficiency", f"unit:{u.id}")
                 got = _balance(read, key, name, u.id, "H", heat, op)
                 if got is not None and got.closes:
-                    return Draft("derived", f"{words} The heat balance around {u.id} gives the same number.", got, ends=BALANCE, follow=False)
-        why = (f"{u.id} reacts, and the file leaves out heats of formation, so no heat balance around it can close."
+                    return Draft("derived", f"{words} The heat balance around {u.id} gives the same value.", got, ends=BALANCE, follow=False)
+        why = (f"{u.id} reacts, and the file does not include heats of formation, so its heat balance can't be checked."
                if u is not None and u.reactions else NOTHING)
         return Draft("recorded", words, ends=why, basis=_property_basis(read, s))
     # temperature, pressure, volumetric flow
     label = {"temperature": "The temperature", "pressure": "The pressure", "volumetricFlow": "The volumetric flow"}.get(name, "The value")
     if s.source is None:
-        return Draft("given" if name != "volumetricFlow" else "recorded", f"{label} {who} arrives at, as the file states it for this feed."
+        return Draft("given" if name != "volumetricFlow" else "recorded", f"{label} of {who} at the plant inlet, from the file."
                      if name != "volumetricFlow" else f"{label} of {who}, from its density at the feed's conditions.",
-                     ends="The file does not say who set it or on what evidence." if name != "volumetricFlow" else
-                     "The density model's own numbers are not in the record.")
+                     ends="The file does not give a source for this value." if name != "volumetricFlow" else
+                     "The file does not include the density model's values.")
     held = {"temperature": "T", "pressure": "P"}.get(name)
     if held:
         spec = f"unit:{s.source}:input.{held}"
         got = read.values.get(spec)
         if got is not None and _near(number(got.value), v):
-            return Draft("derived", f"{label} {s.source} is set to hold at its outlet.",
+            return Draft("derived", f"{label} setpoint at the outlet of {s.source}.",
                          Relation(f"{held}({who}) = {held} set on {s.source}", said(got.value, got.unit or s.q[name][1]), float(got.value),
                                   s.q[name][1], off(float(got.value), v), [_op(read, spec, "the unit's specification")]))
-    return Draft("recorded", f"{label} of {who} where it leaves {s.source}, as the simulator solved it.",
-                 ends=NOTHING if name != "volumetricFlow" else "It rests on the density the simulator's property package gives, which the record does not hold.",
+    return Draft("recorded", f"{label} of {who} where it leaves {s.source}, solved by the simulator.",
+                 ends=NOTHING if name != "volumetricFlow" else "It uses a density from the simulator's property package. That density is not in the file.",
                  basis=_property_basis(read, s))
 
 
@@ -551,8 +551,8 @@ def _component(read: Read, key: str, name: str) -> Draft:
                    [_op(read, f"stream:{key}:{whole}"),
                     Op(f"{name}, share of the {'mass' if s.basis == 'mass' else 'amount'}", w, "", None, "the stream's composition", f"stream:{key}")], OWN)
     others = [r for r in _balances(read, key, f"component.{name}", sym[0])]
-    return Draft("derived", f"The {name} {s.id or key} carries: its flow times the share of {name} the file states.", rel, others=others,
-                 ends="The share is the simulator's result; the record holds no relation for it.", follow=False)
+    return Draft("derived", f"The {name} {s.id or key} carries, calculated as flow times the fraction of {name} in the file.", rel, others=others,
+                 ends="The fraction is a simulator result. The file has no equation for it.", follow=False)
 
 
 _CLASS = re.compile(r"([A-Z][a-z]+(?:[A-Z][a-z]+)+)(?:\((.*)\))?")
@@ -599,17 +599,18 @@ def _given(read: Read, param: str, ref: str, words: str, query: str, default_wor
         if v.source is not None and is_set(v.source):
             out.words = f"{words}, set for this run by {_who(origin)}."
             if origin and origin.kind == "measurement":
-                out.ends = f"It ends at the reading {origin.ref}, kept with its deposition."
+                out.ends = f"The source is measurement {origin.ref}, saved in its deposition."
             else:
-                out.ends = f"It ends at {_who(origin)}{f': {origin.note}' if origin and origin.note else ''}."
-                out.gap = TraceGap(words="No measurement or publication stands behind this value in the record.", query=query)
+                note = re.sub(r"^typed on ", "entered on ", origin.note) if origin and origin.note else ""
+                out.ends = f"Source: {_who(origin)}{f', {note}' if note else ''}."
+                out.gap = TraceGap(words="No measurement or publication is given for this value.", query=query)
         else:
-            out.words = f"{words}. This run left it at the package's own value."
-            out.ends = f"It ends at the package ({origin.ref if origin else 'its name is not recorded'}). The record names no measurement or publication for it."
-            out.gap = TraceGap(words="The record does not say what the package's value rests on.", query=query)
+            out.words = f"{words}. This run uses the package default."
+            out.ends = f"Source: the package ({origin.ref if origin else 'its name is not recorded'}). No measurement or publication is given for it."
+            out.gap = TraceGap(words="The file does not give a source for the default value.", query=query)
         return out
-    out = Draft("given", f"{default_words or words}.", ends="The file states it and does not say who set it or on what evidence.")
-    out.gap = TraceGap(words="The file names no source for this value.", query=query)
+    out = Draft("given", f"{default_words or words}.", ends="The value is in the file, without a source.")
+    out.gap = TraceGap(words="The file gives no source for this value.", query=query)
     return out
 
 
@@ -619,14 +620,14 @@ def _input(read: Read, u: Unit, key: str) -> Draft:
     param = f"rxn.{u.id}.{key[4:]}" if key.startswith("rxn.") else f"unit.{u.id}.{key}"
     kind = str(u.raw.get("unit_type") or u.cls)
     if v.value is None:
-        return Draft("given", f"{v.label} of {u.id} was left open: the file states no value.", ends="The file does not say why it was left open.")
-    what = f"The share converted by this reaction in {u.id}" if key.startswith("rxn.") else f"A design input of {u.id}"
+        return Draft("given", f"{v.label} of {u.id} has no value in the file.", ends="The file does not say why.")
+    what = f"Fraction converted by this reaction in {u.id}" if key.startswith("rxn.") else f"A design input of {u.id}"
     query = f"{v.label.split(':')[-1].strip()} conversion" if key.startswith("rxn.") else f"{kind} {v.label.lower()}"
     out = _given(read, param, ref, what, query, default_words=f"A design input of {u.id}, as the file states it")
     if v.impossible is not None:
         out.words += f" {v.impossible}"
     if (b := v.unitBasis) is not None:
-        out.basis = [*out.basis, ("Unit", b.words + (f" Its source: {b.evidence}." if b.evidence else ""))]
+        out.basis = [*out.basis, ("Unit", b.words + (f" Source: {b.evidence}." if b.evidence else ""))]
     return out
 
 
@@ -649,7 +650,7 @@ def _area_relation(read: Read, u: Unit, against: float, eta: float = 1.0) -> Rel
         return None
     q, stated = got
     text = "Q = U × A × F × ΔT_lm" + (" × η" if eta != 1.0 else "")
-    check = f"The area is written in ft² and read at {FT2_PER_M2} ft² per m², BioSTEAM's own factor."
+    check = f"The area is written in ft² and read at {FT2_PER_M2} ft² per m², the BioSTEAM conversion factor."
     if not stated:
         check += f" The file states no units for its design results; read in BioSTEAM's, {_unstated_units_hold(read)} exchangers of this file reproduce their utility duty."
     result = math.copysign(q * eta, against)
@@ -663,7 +664,7 @@ def _outlet_held(read: Read, u: Unit) -> list[Op]:
     v = read.values.get(ref)
     if v is None or len(u.outs) != 1 or not _near(number(v.value), read.streams[u.outs[0]].get("temperature", "K")):
         return []
-    return [_op(read, ref, f"what {u.id} was told to hold at its outlet")]
+    return [_op(read, ref, f"{u.id} outlet setpoint")]
 
 
 def _heat_ops(read: Read, u: Unit) -> list[Op]:
@@ -719,20 +720,20 @@ def _duty(read: Read, u: Unit) -> Draft:
         ha, hb = _h(hot[0]) or 0.0, _h(hot[1]) or 0.0
         others = [Relation(f"Q = H({hot[0].key}) − H({hot[1].key})", f"{fmt(ha)} − {fmt(hb)} kJ/hr", ha - hb, "kJ/hr", off(ha - hb, q),
                            [_op(read, f"stream:{hot[0].key}:enthalpyFlow", f"the cooled side, entering {u.id}"),
-                            _op(read, f"stream:{hot[1].key}:enthalpyFlow", f"the cooled side, leaving {u.id}")], "What the cooled side gives up.")]
+                            _op(read, f"stream:{hot[1].key}:enthalpyFlow", f"the cooled side, leaving {u.id}")], "Heat lost by the cooled side.")]
         area = _area_relation(read, u, q)
         if area:
             others.append(area)
-        return Draft("derived", f"The heat {hot[0].key} gives to {cold[0].key} in {u.id}. The file states no duty; it is what the heated side gains.",
-                     rel, others=others, basis=[("Sign", "the heat passed from the hot side to the cold side"), basis[1],
-                                                ("Sides", "paired here by equal mass and composition; the file does not name them")],
-                     ends="The streams' enthalpies are the simulator's, from its property package.")
+        return Draft("derived", f"The heat {hot[0].key} gives to {cold[0].key} in {u.id}. The file has no duty. This value is the heat gained by the heated side.",
+                     rel, others=others, basis=[("Sign", "heat transferred from the hot side to the cold side"), basis[1],
+                                                ("Sides", "streams matched by mass flow and composition; the file does not identify them")],
+                     ends="Stream enthalpies come from the simulator's property package.")
     if duty.how == "area":
         area = _area_relation(read, u, duty.value)
-        return Draft("derived", f"The heat passed between the two streams of {u.id}, from its area. The file states no duty and no enthalpies.",
+        return Draft("derived", f"Heat transferred between the two streams of {u.id}, calculated from its area. The file has no duty or enthalpies.",
                      Relation(**{**area.__dict__, "check": OWN + " " + area.check}) if area else None,
-                     basis=[("Sign", "the heat passed from the hot side to the cold side"), basis[1]],
-                     ends="The file states no enthalpies, so the streams cannot confirm it.")
+                     basis=[("Sign", "heat transferred from the hot side to the cold side"), basis[1]],
+                     ends="The file has no enthalpies, so the streams cannot confirm it.")
     held = _outlet_held(read, u)
     util = _by_utilities(read, u, duty.value)
     change = heat_change(read, u)
@@ -746,23 +747,23 @@ def _duty(read: Read, u: Unit) -> Draft:
         outs, ins = " + ".join(f"H({k})" for k in u.outs), " − ".join(f"H({k})" for k in u.ins)
         parts = [("+", _h(read.streams[k]) or 0.0) for k in u.outs] + [("−", _h(read.streams[k]) or 0.0) for k in u.ins]
         rel = Relation(f"Q = {outs} − {ins}", _sum_text(parts, "kJ/hr"), duty.value, "kJ/hr", 0.0, _heat_ops(read, u), OWN)
-        return Draft("derived", f"The heat {'given to' if duty.value > 0 else 'taken from'} the process in {u.id}: what its streams {'gain' if duty.value > 0 else 'lose'}. "
-                                "Its utilities give the same number." + _net(u), rel, ops=held, others=[util, *others], basis=basis,
-                     ends="The streams' enthalpies are the simulator's, from its property package.")
+        return Draft("derived", f"Heat {'added to' if duty.value > 0 else 'removed from'} the process in {u.id}, equal to the enthalpy its streams {'gain' if duty.value > 0 else 'lose'}. "
+                                "The utility data give the same value." + _net(u), rel, ops=held, others=[util, *others], basis=basis,
+                     ends="Stream enthalpies come from the simulator's property package.")
     util.check = OWN
     design = _design_duties(read, u, duty.value) if u.reactions else None
     if design is not None and design.closes:
         others.append(design)
     if u.reactions:
         ends = ("Its reactions release or take heat, and the file's enthalpies leave out heats of formation, so its streams cannot confirm the duty."
-                if change is not None else "The file states no enthalpies, so its streams cannot confirm the duty.")
+                if change is not None else "The file has no enthalpies, so its streams cannot confirm the duty.")
     elif change is None:
-        ends = "The file states no enthalpies, so its streams cannot confirm the duty."
+        ends = "The file has no enthalpies, so its streams cannot confirm the duty."
     else:
-        ends = (f"Its streams change by {said(change, 'kJ/hr')} between inlet and outlet, which is a different amount. The file does not say where the rest goes.")
+        ends = (f"Its streams change by {said(change, 'kJ/hr')} between inlet and outlet, which differs from this value. The file does not explain the difference.")
         others.append(Relation("ΔH = ΣH leaving − ΣH entering", _sum_text([("+", _h(read.streams[k]) or 0.0) for k in u.outs] + [("−", _h(read.streams[k]) or 0.0) for k in u.ins], "kJ/hr"),
-                               change, "kJ/hr", off(change, duty.value), [], "The streams do not confirm the utilities."))
-    return Draft("derived", f"The heat the utilities of {u.id} {'give it' if duty.value > 0 else 'take from it'}, as the file states them." + _net(u),
+                               change, "kJ/hr", off(change, duty.value), [], "The stream change does not match the utility duty."))
+    return Draft("derived", f"The heat the utilities of {u.id} {'give it' if duty.value > 0 else 'take from it'}, from the file." + _net(u),
                  util, ops=held, others=others, basis=basis, ends=ends)
 
 
@@ -773,30 +774,30 @@ def _utility(read: Read, u: Unit, key: str) -> Draft:
     name = humanised(agent).lower()
     out = held.label.endswith("supplied to the site")
     if agent in u.unread:
-        return Draft("recorded", f"The {name} {u.id} {'supplies to the site' if out else 'uses'}, as the file writes it.",
-                     ends=f"{u.unread[agent]} The record holds no relation that reproduces it.")
+        return Draft("recorded", f"The {name} {u.id} {'supplies to the site' if out else 'uses'}, from the file.",
+                     ends=f"{u.unread[agent]} The file has no equation that reproduces it.")
     if agent in u.heat:
         # Worked in kJ/hr under BioSTEAM's sign, and given in the unit and the sign the file writes.
         v = u.heat[agent]
-        basis = [("Sign", (held.note or "").lower().rstrip(".") if (held.note or "").startswith("Written as an amount") else "positive when the agent gives heat to the unit"),
+        basis = [("Sign", (held.note or "").lower().rstrip(".") if (held.note or "").startswith("Amount the unit") else "positive when the agent gives heat to the unit"),
                  ("Time", "per hour, at steady state")]
         if u.network:
             return _integrated(u, agent, v, held)
         if number(held.value) == 0:
             return Draft("recorded", f"{u.id} exchanges no heat with {name}.", ends=NOTHING, basis=basis)
         if all(f"unit:{u.id}:utility.{agent}{x}" in read.values for x in ("", " (produced)")):
-            return Draft("recorded", f"The {name} {u.id} {'supplies to the site' if out else 'uses'}, as the file writes it.", basis=basis,
-                         ends="The file writes what the unit takes in and what it gives out apart, and the record holds no relation that gives one of the two alone.")
+            return Draft("recorded", f"The {name} {u.id} {'supplies to the site' if out else 'uses'}, from the file.", basis=basis,
+                         ends="The file gives utility use and supply separately. It has no equation for either one.")
         if agent in u.supplies:
             return _supply(read, u, agent, v, held, basis)
         if made := hands_on(u, agent):
             passed = -u.heat[made]
-            return Draft("derived", f"The {name} {u.id} uses: it passes on the heat it takes from the {humanised(made).lower()} it supplies.",
+            return Draft("derived", f"The {name} {u.id} uses, equal to the heat it transfers from the {humanised(made).lower()} it supplies.",
                          _written(Relation(f"Q({name}) = −Q({humanised(made).lower()})", f"−({fmt(u.heat[made])}) kJ/hr", passed, "kJ/hr", off(passed, v),
                                            [_heat_op(read, u, made, "what the unit supplies")]), held, v), basis=basis)
         if (mixed := _mixed_in(read, u, agent, v)) is not None and mixed.closes:
-            return Draft("derived", f"The {name} {u.id} uses: the heat its steam and its hot water bring in, over the share that reaches the process.", _written(mixed, held, v), basis=basis,
-                         ends=f"BioSTEAM writes both on its steam mixer as {name}, and the steam itself goes into the process. The streams' enthalpies are the simulator's, from its property package.")
+            return Draft("derived", f"The {name} {u.id} uses, calculated as heat from its steam and hot water divided by the fraction that reaches the process.", _written(mixed, held, v), basis=basis,
+                         ends=f"BioSTEAM writes both on its steam mixer as {name}, and the steam enters the process. Stream enthalpies come from the simulator's property package.")
         # the energy balance, solved for this agent
         change, others = heat_change(read, u), {a: q for a, q in u.heat.items() if a != agent and q}
         eta = read.efficiency(agent)
@@ -822,32 +823,32 @@ def _utility(read: Read, u: Unit, key: str) -> Draft:
             rel = _written(Relation(text, put, result, "kJ/hr", off(result, v), ops), held, v)
             if rel.closes:
                 part = (" It serves the reboiler, as the column's only heating." if v > 0 else " It serves the condenser, as the column's only cooling.") if read.values.get(f"unit:{u.id}:result.Reflux") and len(u.heat) == 2 else ""
-                return Draft("derived", f"The {name} {u.id} uses: what its streams {'gain' if v > 0 else 'lose'}"
-                             + (", with its other utility set against it" if others else "") + (", over the share that reaches the process." if factor != 1.0 else ".") + part,
-                             rel, ops=_outlet_held(read, u), others=tried, basis=basis, ends="The streams' enthalpies are the simulator's, from its property package.")
+                return Draft("derived", f"The {name} {u.id} uses, equal to the enthalpy its streams {'gain' if v > 0 else 'lose'}"
+                             + (", after subtracting its other utility" if others else "") + (", divided by the fraction that reaches the process." if factor != 1.0 else ".") + part,
+                             rel, ops=_outlet_held(read, u), others=tried, basis=basis, ends="Stream enthalpies come from the simulator's property package.")
             tried.append(rel)
         closing = next((r for r in tried if r.closes), None)
         design = _design_duties(read, u, v) if len(u.heat) == 1 else None
         if closing is None and design is not None and design.closes:
             closing = _written(design, held, v)
-            word = f"The {name} {u.id} uses: the duties its own design states, together."
+            word = f"The {name} {u.id} uses, as the sum of the duties in its design results."
         else:
-            word = f"The {name} {u.id} uses, from the exchanger's area."
+            word = f"The {name} {u.id} uses, calculated from exchanger area."
         why = (f"{u.id} reacts, and the file's enthalpies leave out heats of formation, so its streams cannot confirm this." if u.reactions and change is not None else
-               "The file states no enthalpies, so its streams cannot confirm this." if change is None else
-               f"The unit's streams change by {said(change, 'kJ/hr')}, which this does not match. The file does not say where the difference goes.")
+               "The file has no enthalpies, so its streams cannot confirm this." if change is None else
+               f"The unit's streams change by {said(change, 'kJ/hr')}, which does not match this value. The file does not explain the difference.")
         if closing is not None:
             return Draft("derived", word, closing, ops=_outlet_held(read, u), others=[r for r in tried if r is not closing], basis=basis, ends=why)
-        return Draft("recorded", f"The {name} {u.id} uses, as the simulator wrote it.", others=tried, basis=basis, ends=why)
+        return Draft("recorded", f"The {name} {u.id} uses, from the simulator.", others=tried, basis=basis, ends=why)
     v = float(held.value)  # type: ignore[arg-type]
     if agent in read.power_agents:
         return _power(read, u, key, v)
     s = read.streams.get(agent)
     if s is not None and s.sink == u.id and _near(s.get("massFlow", "kg/hr"), v):
-        return Draft("derived", f"The {name} {u.id} takes in, which the file also draws as a stream.",
+        return Draft("derived", f"The {name} {u.id} uses, which is also a stream in the file.",
                      Relation(f"ṁ({agent}, used) = ṁ({agent}, stream)", said(v, held.unit), s.q["massFlow"][0], held.unit,
                               off(s.q["massFlow"][0], v), [_op(read, f"stream:{agent}:massFlow", f"entering {u.id}")]))
-    return Draft("recorded", f"The {name} {u.id} uses, as the simulator wrote it.", ends=NOTHING)
+    return Draft("recorded", f"The {name} {u.id} uses, from the simulator.", ends=NOTHING)
 
 
 def _mixed_in(read: Read, u: Unit, agent: str, against: float) -> Relation | None:
@@ -871,13 +872,13 @@ def _mixed_in(read: Read, u: Unit, agent: str, against: float) -> Relation | Non
 
 def _integrated(u: Unit, agent: str, q: float, held: SheetValue) -> Draft:
     """What a heat exchanger network changes in the plant's demand of one agent."""
-    name, ends = humanised(agent).lower(), "The file writes the net change in demand and lists none of the network's own exchangers, so the number cannot be worked again from it."
-    basis = [("Sign", "turned round, as the file writes it: positive for cooling saved, negative for heating saved" if agent in u.saves else "positive when the agent gives heat to the unit"),
+    name, ends = humanised(agent).lower(), "The file gives the net change in demand but not the exchangers in the network, so this value can't be recalculated."
+    basis = [("Sign", "opposite sign, as in the file: positive for cooling saved, negative for heating saved" if agent in u.saves else "positive when the agent gives heat to the unit"),
              ("Time", "per hour, at steady state")]
     if not q:
-        return Draft("recorded", f"Heat integration in {u.id} leaves the plant's use of {name} as it was" + (", to the rounding of the simulator's own sums." if held.value else "."), ends=ends, basis=basis)
+        return Draft("recorded", f"Heat integration in {u.id} leaves the plant's use of {name} unchanged" + (", within the simulator's rounding." if held.value else "."), ends=ends, basis=basis)
     if agent in u.saves:
-        return Draft("recorded", f"The {name} that heat integration in {u.id} saves: its exchangers pass heat between the plant's own streams, so the units need this much less.", ends=ends, basis=basis)
+        return Draft("recorded", f"The {name} that heat integration in {u.id} saves by exchanging heat between process streams.", ends=ends, basis=basis)
     return Draft("recorded", f"The {name} that heat integration in {u.id} adds to what the plant's units use.", ends=ends, basis=basis)
 
 
@@ -901,30 +902,30 @@ def _supply(read: Read, u: Unit, agent: str, v: float, held: SheetValue, basis: 
                                 f"−({_sum_text([('+', q) for _, q in chosen], 'kJ/hr')})", total, "kJ/hr", off(total, v), ops), held, v)
         if rel.closes:
             n, every = len(chosen) - len(savers), len(users) - len(savers)
-            more = (f" {', '.join(left)} also uses {name} and is left out of this sum; the file does not say what supplies it." if left else "")
+            more = (f" {', '.join(left)} also uses {name} but is not included in this sum. The file does not identify its supplier." if left else "")
             took = f"{n} of the {every} units" if left else f"the {n} unit{'s' if n != 1 else ''}"
             return Draft("derived", f"{words}: what {took} that use{'s' if n == 1 and not left else ''} it take{'s' if n == 1 else ''}{', together' if n > 1 else ''}{less}.", rel, others=tried, basis=basis, follow=False,
                          deps={f"unit:{x.id}:utility.{agent}" for x, _ in chosen},
-                         ends=f"The file writes utilities as duties on units and draws no pipes for them.{more}")
+                         ends=f"The file lists utilities as duties on units, without pipes.{more}")
         tried.append(rel)
-    return Draft("recorded", f"{words}, as the simulator wrote it.", others=tried, basis=basis,
-                 ends="The units that use it do not add up to it, and the file draws no pipes for utilities." if users else "No other unit of the file uses it.")
+    return Draft("recorded", f"{words}, from the simulator.", others=tried, basis=basis,
+                 ends="The total for the units that use it does not match this value. The file has no pipes for utilities." if users else "No other unit of the file uses it.")
 
 
 def _power(read: Read, u: Unit, key: str, v: float) -> Draft:
     produced = key.endswith("(produced)")
     if produced:
         work = read.values.get(f"unit:{u.id}:result.Work")
-        ops = [_op(read, f"unit:{u.id}:result.Work", "the unit's design results state the same number")] if work and _near(number(work.value), v) else []
-        return Draft("recorded", f"The electricity {u.id} generates, as the simulator wrote it.", ops=ops, ends=NOTHING)
+        ops = [_op(read, f"unit:{u.id}:result.Work", "the unit's design results give the same value")] if work and _near(number(work.value), v) else []
+        return Draft("recorded", f"The electricity {u.id} generates, from the simulator.", ops=ops, ends=NOTHING)
     words = f"The electricity {u.id} draws"
     p = read.values.get(f"unit:{u.id}:result.Power")
     if p is not None and number(p.value) is not None and read.biosteam and p.unit in ("hp", ""):
         kw = float(p.value) * 0.7457  # type: ignore[arg-type]
         rel = Relation("P(electric) = P(shaft)", f"{said(p.value, 'hp')} × 0.7457 kW/hp", kw, "kW", off(kw, v), [_op(read, f"unit:{u.id}:result.Power", "the pump's design")])
         if rel.closes:
-            return Draft("derived", f"{words}: the power its design states, turned into kilowatts.", rel,
-                         ends="Losses in the motor are not stated apart in the record.")
+            return Draft("derived", f"{words}, converted from its design power.", rel,
+                         ends="The file does not list motor losses separately.")
     terms = []
     for item, c in _dict(u.raw.get("purchase_cost_correlations")).items():
         c = _dict(c)
@@ -934,14 +935,14 @@ def _power(read: Read, u: Unit, key: str, v: float) -> Draft:
             terms.append((item, rate, float(s.value) / size, f"unit:{u.id}:result.{by}"))  # type: ignore[arg-type]
     if terms:
         total = math.fsum(r * x for _, r, x, _ in terms)
-        ops = [_op(read, r, "the size its equipment scales on") for r in dict.fromkeys(r for *_, r in terms)]
+        ops = [_op(read, r, "equipment size used for scaling") for r in dict.fromkeys(r for *_, r in terms)]
         ops += [Op(f"{item}: power at the reference size", r, "kW", None, "the file's cost correlation for this item", f"unit:{u.id}") for item, r, _, _ in terms]
         rel = Relation("P = Σ P_ref × S / S_ref", " + ".join(f"{fmt(r)} × {fmt(x)}" for _, r, x, _ in terms) + " kW", total, "kW", off(total, v), ops)
         if rel.closes:
-            return Draft("derived", f"{words}: each item's reference power scaled by its size.", rel, ends="The reference powers are the package's own; the record names no source for each.")
-        return Draft("recorded", f"{words}, as the simulator wrote it.", others=[rel],
-                     ends=f"Scaling each item's reference power by its size gives {said(total, 'kW')}. The file does not state how many items run in parallel, which could make the difference.")
-    return Draft("recorded", f"{words}, as the simulator wrote it.", ends=NOTHING)
+            return Draft("derived", f"{words}, calculated by scaling each item's reference power by size.", rel, ends="Reference powers are package defaults. The file gives no sources for them.")
+        return Draft("recorded", f"{words}, from the simulator.", others=[rel],
+                     ends=f"Scaling each item's reference power by its size gives {said(total, 'kW')}. The file does not give the number of parallel items, which could explain the difference.")
+    return Draft("recorded", f"{words}, from the simulator.", ends=NOTHING)
 
 
 # ── design results ──────────────────────────────────────────────────────
@@ -984,13 +985,13 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
     ref = f"unit:{u.id}:result.{key}"
     held = read.values[ref]
     v, unit = number(held.value), held.unit
-    plain = Draft("recorded", f"{held.label} of {u.id}, as its design routine wrote it.", ends=NOTHING)
+    plain = Draft("recorded", f"{held.label} of {u.id}, from its design calculation.", ends=NOTHING)
     if v is None or not read.biosteam:
         return plain
     words = f"{held.label} of {u.id}"
     tried: list[tuple[str, Relation]] = []
     if key == _LMTD and (rel := _lmtd(read, u)):
-        tried.append((f"The mean temperature difference that drives the heat in {u.id}, taken counter-current from the temperatures at its two ends.", rel))
+        tried.append((f"Mean temperature difference for heat transfer in {u.id}, calculated for countercurrent flow from the end temperatures.", rel))
     if key == _AREA:
         k, dt, f = _design(read, u, _U)[0], _design(read, u, _LMTD)[0], _design(read, u, _F)[0]
         two = exchanged(read, u)
@@ -1000,8 +1001,8 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
             q = abs(next(iter(u.heat.values())) if len(u.heat) == 1 else float(read.values[q_ref].value))  # type: ignore[index,arg-type]
             f = f if f is not None else 1.0
             area = q / 3600 / k / dt / f * FT2_PER_M2
-            tried.append((f"The area {u.id} needs to pass its duty.", Relation("A = Q / (U × F × ΔT_lm)", f"{fmt(q / 3600)} kW / ({fmt(k)} kW/m²/K × {fmt(f)} × {fmt(dt)} K) × {FT2_PER_M2} ft²/m²",
-                          area, unit, off(area, v), [_op(read, q_ref, "the heat to pass"), *_area_ops(read, u, leave=_AREA)])))  # type: ignore[arg-type]
+            tried.append((f"The area {u.id} needs for its duty.", Relation("A = Q / (U × F × ΔT_lm)", f"{fmt(q / 3600)} kW / ({fmt(k)} kW/m²/K × {fmt(f)} × {fmt(dt)} K) × {FT2_PER_M2} ft²/m²",
+                          area, unit, off(area, v), [_op(read, q_ref, "heat to transfer"), *_area_ops(read, u, leave=_AREA)])))  # type: ignore[arg-type]
     if "duty" in key.lower() and unit in ("Gcal/hr", "kJ/hr"):
         k = KJ_PER_GCAL if unit == "Gcal/hr" else 1.0
         # A design duty may be written with the utility's sign or the other one; the agent whose sign it has is read first.
@@ -1014,7 +1015,7 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
                                        [_heat_op(read, u, agent, "the unit's utilities")])))
                 break
     if key == "Power" and (ideal := _design(read, u, "Ideal power")[0]) is not None and (eff := _design(read, u, "Efficiency")[0]):
-        tried.append((f"The power {u.id}'s shaft needs: the ideal power over the pump's efficiency.",
+        tried.append((f"The power {u.id}'s shaft needs, calculated as ideal power divided by pump efficiency.",
                       Relation("P = P_ideal / η", f"{said(ideal, unit)} / {fmt(eff)}", ideal / eff, unit, off(ideal / eff, v),
                                [_op(read, f"unit:{u.id}:result.Ideal power", "the pump's design"), _op(read, f"unit:{u.id}:result.Efficiency", "the pump's design")])))
     if key == "Ideal power" and len(u.ins) == 1 and len(u.outs) == 1:
@@ -1022,10 +1023,10 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
         flow, p1, p2 = a.get("volumetricFlow", "m3/hr"), a.get("pressure", "Pa"), b.get("pressure", "Pa")
         if flow is not None and p1 is not None and p2 is not None and unit in ("hp", ""):
             if p1 == p2:
-                plain.ends = (f"Pressure is the same on both sides of {u.id} in the record, so its streams give no power. The design priced a head the streams do not show.")
+                plain.ends = (f"Pressure is the same on both sides of {u.id} in the file, so power can't be calculated from the streams. The design uses a pressure rise that the streams do not show.")
             else:
                 hp = flow / 3600 * (p2 - p1) / 1000 / 0.7457
-                tried.append((f"The power that lifts the flow through {u.id} by its pressure rise, with no losses.",
+                tried.append((f"Power to raise the flow through {u.id} by its pressure rise, with no losses.",
                               Relation("P_ideal = V̇ × ΔP", f"{said(flow, 'm3/hr')} / 3,600 × ({fmt(p2)} − {fmt(p1)}) Pa / 745.7 W/hp", hp, unit, off(hp, v),
                                        [_op(read, f"stream:{a.key}:volumetricFlow", "entering"), _op(read, f"stream:{b.key}:pressure", "leaving"), _op(read, f"stream:{a.key}:pressure", "entering")])))
     if key == "Total volume" and len(u.ins) >= 1:
@@ -1034,25 +1035,25 @@ def _result(read: Read, u: Unit, key: str) -> Draft:
         if tau is not None and wf is not None and number(tau.value) is not None and number(wf.value) and None not in flows:
             total = math.fsum(flows)  # type: ignore[arg-type]
             result = total * float(tau.value) / float(wf.value)  # type: ignore[arg-type]
-            tried.append((f"The volume that holds {u.id}'s flow for its residence time, with the vessel filled to its working share.",
+            tried.append((f"Volume needed to hold {u.id}'s flow for its residence time, at its working volume fraction.",
                           Relation("V = V̇ × τ / f", f"{said(total, 'm3/hr')} × {said(tau.value, 'hr')} / {fmt(wf.value)}", result, unit, off(result, v),
                                    [*(_op(read, f"stream:{k}:volumetricFlow", "entering") for k in u.ins), _op(read, tau.ref, "the unit's specification"), _op(read, wf.ref, "the unit's specification")])))
     if key == "Residence time" and (tau := read.values.get(f"unit:{u.id}:input.tau")) is not None and _near(number(tau.value), v):
-        tried.append((f"The residence time {u.id} was given.", Relation("τ = τ set", said(tau.value, unit), float(tau.value), unit, 0.0, [_op(read, tau.ref, "the unit's specification")])))  # type: ignore[arg-type]
+        tried.append((f"The residence time {u.id} uses.", Relation("τ = τ set", said(tau.value, unit), float(tau.value), unit, 0.0, [_op(read, tau.ref, "the unit's specification")])))  # type: ignore[arg-type]
     if "flow rate" in key.lower():
         got = _as_flow(read, u, v, unit)
         if got:
             tried.append((f"{words}: {got[0]}.", got[1]))
-        tried += [(f"The {x.name} {u.id} circulates: the heat of the units it serves, over the change in enthalpy between supply and return.", rel)
+        tried += [(f"The {x.name} {u.id} circulates, calculated as heat for the units it serves divided by the enthalpy change between supply and return.", rel)
                   for x, rel in _circulated(read, ref)]
     for w, rel in tried:
         if rel.closes:
             return Draft("derived", w, rel, others=[r for _, r in tried if r is not rel], ends="" or None)
     plain.others = [r for _, r in tried]
     if tried:
-        plain.ends = f"The relation that would give it is off by {share(tried[0][1].residual)}, and the record does not say why."
+        plain.ends = f"The equation for it differs from the recorded value by {share(tried[0][1].residual)}. The file does not explain the difference."
     elif not unit and not isinstance(held.value, str) and held.note:
-        plain.ends = f"{NOTHING} The file states no unit for it."
+        plain.ends = f"{NOTHING} The file gives no unit."
     return plain
 
 
@@ -1113,56 +1114,56 @@ def _cost(read: Read, u: Unit, key: str) -> Draft:
         theirs = number((row or {}).get(f"{kind}Cost"))
         if theirs is not None:
             others.append(Relation(f"C in the run's own unit table", said(theirs, unit), theirs, unit, off(theirs, v, abs(v)), [], "The run's artifact states the total as well."))
-        return Draft("derived", f"{word} cost of {u.id}: its items added up. The file prices each item and states no total.", rel, others=others, basis=basis,
+        return Draft("derived", f"{word} cost of {u.id}, as the sum of its items. The file gives item costs but no total.", rel, others=others, basis=basis,
                      deps={o.ref for o in ops if o.ref})
     corr = _dict(_dict(u.raw.get("purchase_cost_correlations")).get(item))
     bought = read.values.get(f"unit:{u.id}:cost.purchase.{item}")
     if kind == "installed":
         factor = number(corr.get("installation_factor"))
         if bought is None or not number(bought.value):
-            return Draft("recorded", f"Installed cost of {item} in {u.id}, as the simulator wrote it.", ends=NOTHING, basis=basis)
+            return Draft("recorded", f"Installed cost of {item} in {u.id}, from the simulator.", ends=NOTHING, basis=basis)
         paid = float(bought.value)  # type: ignore[arg-type]
         if factor is not None:
             rel = Relation("C(installed) = C(purchased) × f", f"{said(paid, unit)} × {fmt(factor)}", paid * factor, unit, off(paid * factor, v),
                            [_op(read, bought.ref, "the unit's cost items"), Op(f"{item}: installation factor", factor, "", None, "the file's cost correlation", f"unit:{u.id}")])
             if rel.closes:
-                return Draft("derived", f"Installed cost of {item}: what it costs to buy, times its installation factor.", rel, basis=basis,
-                             ends="The factor is the package's own; the record names no source for it.")
-            return Draft("recorded", f"Installed cost of {item} in {u.id}, as the simulator wrote it.", others=[rel], basis=basis,
-                         ends=f"The record's own two costs stand at a ratio of {fmt(v / paid)}, and the factor it states is {fmt(factor)}. It does not say why they differ.")
-        return Draft("recorded", f"Installed cost of {item} in {u.id}, as the simulator wrote it.", ops=[_op(read, bought.ref, f"the same item bought; this is {fmt(v / paid)} times it")],
-                     ends="The file states no installation factor for this item.", basis=basis)
+                return Draft("derived", f"Installed cost of {item}, calculated as purchase cost times installation factor.", rel, basis=basis,
+                             ends="The factor is a package default. The file gives no source for it.")
+            return Draft("recorded", f"Installed cost of {item} in {u.id}, from the simulator.", others=[rel], basis=basis,
+                         ends=f"The ratio of the two costs in the file is {fmt(v / paid)}, but the factor is {fmt(factor)}. The file does not explain the difference.")
+        return Draft("recorded", f"Installed cost of {item} in {u.id}, from the simulator.", ops=[_op(read, bought.ref, f"purchase cost of the item; this cost is {fmt(v / paid)} times it")],
+                     ends="The file has no installation factor for this item.", basis=basis)
     index = read.params.get("utility.CEPCI")
     size_ref = f"unit:{u.id}:result.{corr.get('basis')}"
     size, ref_size, ref_cost, n, ce = (number(x) for x in (read.values[size_ref].value if size_ref in read.values else None, corr.get("reference_size"),
                                                           corr.get("reference_cost"), corr.get("exponent"), corr.get("reference_CE_index")))
-    plain = Draft("recorded", f"Purchase cost of {item} in {u.id}, as the simulator wrote it.", basis=basis,
-                  ends="The file holds no cost correlation for this item." if not corr else "The file's correlation for this item leaves out a number it needs.")
+    plain = Draft("recorded", f"Purchase cost of {item} in {u.id}, from the simulator.", basis=basis,
+                  ends="The file has no cost correlation for this item." if not corr else "The cost correlation for this item is missing a value.")
     if None in (size, ref_size, ref_cost, n, ce) or not ref_size:
         return plain
     if index is None or number(index[1].value) is None:
-        plain.ends = "The file states the correlation and leaves out the plant cost index it was brought to, so the cost cannot be worked again from it."
+        plain.ends = "The file has the correlation but not the plant cost index, so this cost can't be recalculated."
         return plain
     now = float(index[1].value)  # type: ignore[arg-type]
     one = now / ce * ref_cost * abs(size / ref_size) ** n  # type: ignore[operator]
     # A duty is a size that may be written negative; the correlation takes the ratio's magnitude.
     open_, close = ("|", "|") if size / ref_size < 0 else ("(", ")")  # type: ignore[operator]
     rel = Relation(f"C = C_ref × {open_}S / S_ref{close}ⁿ × CE / CE_ref", f"{said(ref_cost, unit)} × {open_}{fmt(size)} / {fmt(ref_size)}{close}^{fmt(n)} × {fmt(now)} / {fmt(ce)}",
-                   one, unit, off(one, v), [_op(read, size_ref, "the size the cost scales on"), _param_op(read, "utility.CEPCI"),
+                   one, unit, off(one, v), [_op(read, size_ref, "size used for cost scaling"), _param_op(read, "utility.CEPCI"),
                                             Op(f"{item}: cost at the reference size", ref_cost, unit, None, "the file's cost correlation", f"unit:{u.id}"),
                                             Op(f"{item}: reference size", ref_size, read.values[size_ref].unit, None, "the file's cost correlation", f"unit:{u.id}"),
                                             Op(f"{item}: scaling exponent", n, "", None, "the file's cost correlation", f"unit:{u.id}"),
                                             Op(f"{item}: cost index of the reference", ce, "", None, "the file's cost correlation", f"unit:{u.id}")])
     if rel.closes:
-        return Draft("derived", f"Purchase cost of {item}: a reference cost scaled by size and brought to the run's cost index.", rel, basis=basis,
-                     params={"utility.CEPCI"}, ends="The reference cost is the package's own; the record names no source for it.")
+        return Draft("derived", f"Purchase cost of {item}, calculated by scaling a reference cost by size and adjusting it to the run's cost index.", rel, basis=basis,
+                     params={"utility.CEPCI"}, ends="The reference cost is a package default. The file gives no source for it.")
     plain.others = [rel]
     times = v / one if one else 0.0
     if times > 1.5 and abs(times - round(times)) < 1e-3 * times:
-        plain.ends = (f"The file's correlation gives the cost of one, {said(one, unit)}, and the recorded cost is {round(times)} times it. "
-                      "A count of parallel items would explain that, and the file states none for this cost.")
+        plain.ends = (f"The file's correlation gives the cost of one, {said(one, unit)}, and the recorded cost is {round(times)} times that. "
+                      "Parallel items could explain this, but the file does not give a number.")
     else:
-        plain.ends = f"The file's correlation gives {said(one, unit)}, and the record does not say why it differs."
+        plain.ends = f"The file's correlation gives {said(one, unit)}. The file does not explain the difference."
     return plain
 
 
@@ -1202,8 +1203,8 @@ def _yearly(read: Read, keys: list[str], v: float, text: str, what: str) -> Rela
     return Relation(text, f"({shown}) USD/hr × {fmt(hours)} hr/yr", total, "USD/yr", off(total, v), [*ops, op])
 
 
-_CASH = ("The price is the one at which the plant's net present value is zero at its rate of return. The record keeps the figures that enter that "
-         "cash flow and leaves out its year-by-year lines, so this last step cannot be worked again from the record. Replaying the run repeats it.")
+_CASH = ("At this price, the plant's net present value is zero at its rate of return. The file does not include the yearly cash flows, so "
+         "the price can't be recalculated here. Run the plant again to repeat the calculation.")
 
 
 def _run_output(read: Read, name: str) -> Draft:
@@ -1212,7 +1213,7 @@ def _run_output(read: Read, name: str) -> Draft:
     label = read.values[f"run:{name}"].label
     has = lambda n: f"run:{n}" in read.values  # noqa: E731
     val = lambda n: float(read.values[f"run:{n}"].value)  # type: ignore[arg-type]  # noqa: E731
-    plain = Draft("recorded", f"{label}, an output of the run.", ends="The run's artifact holds the result; the record holds no relation that reproduces it. Replaying the run repeats it.")
+    plain = Draft("recorded", f"{label}, a run output.", ends="This is a run result. The file has no equation that reproduces it. Run the plant again to repeat the calculation.")
     if v is None or not name.startswith(("price.", "outputs.")) or read.art is None:
         if name in ("price.solvedPrice",):
             plain.standing = "solved"
@@ -1223,70 +1224,70 @@ def _run_output(read: Read, name: str) -> Draft:
         ops = [_param_op(read, k) for k, (_, x) in read.params.items() if x.source is not None and is_set(x.source)]
         if feed and f"stream:{feed}:price" in read.values and f"stream.{feed}.price" not in {k for k, (_, x) in read.params.items() if x.source and is_set(x.source)}:
             ops.append(_op(read, f"stream:{feed}:price", "the feedstock's price"))
-        for r, why in ((f"stream:{feed}:massFlow", "the feedstock bought"), (f"stream:{product}:massFlow", "the product sold, over which costs are spread")):
+        for r, why in ((f"stream:{feed}:massFlow", "feedstock purchased"), (f"stream:{product}:massFlow", "product sold, used to allocate costs")):
             if r in read.values:
                 ops.append(_op(read, r, why))
-        for r, why in (("price.material_cost", "enters the yearly cash flow"), ("price.utility_cost", "enters the yearly cash flow"),
-                       ("price.FOC", "enters the yearly cash flow"), ("price.TCI", "the capital to be paid back"), ("price.IRR", "the rate the price is solved at")):
+        for r, why in (("price.material_cost", "used in the yearly cash flow"), ("price.utility_cost", "used in the yearly cash flow"),
+                       ("price.FOC", "used in the yearly cash flow"), ("price.TCI", "capital investment"), ("price.IRR", "rate of return used to solve the price")):
             if has(r):
                 ops.append(_op(read, f"run:{r}", why))
         params = {k for k in read.params if k.startswith("tea.") and read.settable(k)}
-        d = Draft("solved", "The product price at which the plant just earns its rate of return, solved over the plant's life by the run's economic model."
-                  + ("" if name == "price.solvedPrice" else " The run states the same number as its solved price."), ops=ops, params=params, ends=_CASH,
+        d = Draft("solved", "The product price at which the plant earns its required rate of return over its life, solved by the run's economic model."
+                  + ("" if name == "price.solvedPrice" else " The run gives the same value as its solved price."), ops=ops, params=params, ends=_CASH,
                   basis=[*_cost_basis(read), ("Per", f"kg of the {read.streams[product].id} stream" if product else "not stated"),
                          ("Economic model", str((read.art.output.get("price") or {}).get("teaClass") or "not stated"))])
         package = number((read.art.output.get("price") or {}).get("packagePrice"))
         if package is not None and v is not None:
-            d.words += (f" The {read.streams[product].id} stream's own price in the file, {said(package, unit)}, is the package's own quantity, set by the package." if product and not _near(package, v) else
-                        " It equals the price the package holds for the product, whose rate of return the package solved at that price." if product and has("price.NPV") and val("price.NPV") == 0 else "")
+            d.words += (f" The {read.streams[product].id} stream's price in the file, {said(package, unit)}, is a separate value set by the package." if product and not _near(package, v) else
+                        " It equals the product price in the package. The package solved the rate of return at that price." if product and has("price.NPV") and val("price.NPV") == 0 else "")
         return d
     if name == "price.IRR":
         if "tea.IRR" in read.params:
-            return _given(read, "tea.IRR", f"run:{name}", "The rate of return the plant must earn", "biorefinery internal rate of return techno-economic analysis")
+            return _given(read, "tea.IRR", f"run:{name}", "Required rate of return", "biorefinery internal rate of return techno-economic analysis")
     elif name == "price.installed_equipment_cost":
         parts = [(x, read.values[f"unit:{x}:cost.installed"]) for x in read.units if f"unit:{x}:cost.installed" in read.values]
         if parts:
             total = math.fsum(float(p.value) for _, p in parts)  # type: ignore[arg-type]
             ops = _largest([_op(read, p.ref, "the unit's installed cost") for _, p in parts], "units")
-            got = (f"The installed cost of the plant's equipment: the {len(parts)} units the file prices, added up.",
+            got = (f"The installed cost of the plant's equipment: the {len(parts)} units with costs in the file.",
                    Relation("C = Σ installed cost over the units", _sum_text([("+", float(p.value)) for _, p in parts], unit), total, unit, off(total, v), ops),  # type: ignore[arg-type]
                    {p.ref for _, p in parts}, None)
         lang, bought = read.params.get("tea.lang_factor"), [read.values[r] for x in read.units if (r := f"unit:{x}:cost.purchase") in read.values]
         if got is not None and not got[1].closes and lang and bought and number(lang[1].value):
             f, paid = float(lang[1].value), math.fsum(float(p.value) for p in bought)  # type: ignore[arg-type]
-            got = (f"The installed cost as this economic model reckons it: what the {len(bought)} units cost to buy, times one factor for the whole plant.",
+            got = (f"Installed cost in this economic model, calculated from the purchase cost of {len(bought)} units and one factor for the whole plant.",
                    Relation("C = f × Σ purchase cost over the units", f"{fmt(f)} × {fmt(paid)} {unit}", f * paid, unit, off(f * paid, v),
                             [_param_op(read, "tea.lang_factor"), *_largest([_op(read, p.ref, "the unit's purchase cost") for p in bought], "units")]),
-                   {p.ref for p in bought}, "The file prices each unit's installation as well; this model leaves those figures out.")
+                   {p.ref for p in bought}, "The file also has an installed cost for each unit. This model does not use those values.")
     elif name == "price.TCI" and has("price.FCI") and "tea.WC_over_FCI" in read.params:
         w = number(read.params["tea.WC_over_FCI"][1].value) or 0.0
-        got = ("The whole investment: the fixed capital and the working capital beside it.",
+        got = ("Total capital investment: fixed capital plus working capital.",
                Relation("TCI = FCI × (1 + working capital share)", f"{said(val('price.FCI'), unit)} × (1 + {fmt(w)})", val("price.FCI") * (1 + w), unit,
                         off(val("price.FCI") * (1 + w), v), [_op(read, "run:price.FCI", "the run"), _param_op(read, "tea.WC_over_FCI")]), set(),
-               "The fixed capital adds factors of the economic model to the installed cost, which the record does not list.")
+               "Fixed capital includes factors from the economic model that are not in the file.")
     elif name == "price.FCI" and has("price.installed_equipment_cost"):
-        plain.ops = [_op(read, "run:price.installed_equipment_cost", f"the equipment it is built on; the fixed capital is {fmt(v / val('price.installed_equipment_cost'))} times it")]
-        plain.ends = "The factors the economic model adds to the installed cost are not all in the record, so the step between the two cannot be worked again."
+        plain.ops = [_op(read, "run:price.installed_equipment_cost", f"installed equipment cost; fixed capital is {fmt(v / val('price.installed_equipment_cost'))} times it")]
+        plain.ends = "Some factors in the economic model are not in the file, so this value can't be recalculated."
         lang = read.params.get("tea.lang_factor")
         if lang and number(lang[1].value) and _near(number(lang[1].value) * val("price.installed_equipment_cost"), v, CLOSES):  # type: ignore[operator]
             f = float(lang[1].value)  # type: ignore[arg-type]
-            got = ("The fixed capital: the equipment's cost times the economic model's factor.", Relation("FCI = C × f", f"{fmt(val('price.installed_equipment_cost'))} × {fmt(f)} {unit}",
+            got = ("Fixed capital: equipment cost times the factor in the economic model.", Relation("FCI = C × f", f"{fmt(val('price.installed_equipment_cost'))} × {fmt(f)} {unit}",
                    val("price.installed_equipment_cost") * f, unit, off(val("price.installed_equipment_cost") * f, v), [*plain.ops, _param_op(read, "tea.lang_factor")]), set(), None)
         elif _near(val("price.installed_equipment_cost"), v):
-            got = ("The fixed capital, which this economic model takes as the installed equipment cost.", Relation("FCI = C(installed)", said(val("price.installed_equipment_cost"), unit),
+            got = ("Fixed capital. In this economic model, it equals the installed equipment cost.", Relation("FCI = C(installed)", said(val("price.installed_equipment_cost"), unit),
                    val("price.installed_equipment_cost"), unit, off(val("price.installed_equipment_cost"), v), plain.ops), set(), None)
     elif name == "price.VOC" and has("price.material_cost") and has("price.utility_cost"):
         total = val("price.material_cost") + val("price.utility_cost")
-        got = ("What the plant spends in proportion to what it makes: its materials and its utilities.",
+        got = ("Costs that vary with production: materials and utilities.",
                Relation("VOC = materials + utilities", f"{fmt(val('price.material_cost'))} + ({fmt(val('price.utility_cost'))}) {unit}", total, unit, off(total, v),
                         [_op(read, "run:price.material_cost", "the run"), _op(read, "run:price.utility_cost", "the run")]), set(), None)
     elif name in ("price.material_cost", "price.sales"):
         role = [k for k, s in read.streams.items() if (s.source is None) == (name == "price.material_cost") and (s.sink is None) == (name == "price.sales")]
-        rel = _yearly(read, role, v, "C = Σ price × ṁ × hours", "a feed bought" if name == "price.material_cost" else "a product sold")
+        rel = _yearly(read, role, v, "C = Σ price × ṁ × hours", "purchased feed" if name == "price.material_cost" else "product sold")
         if rel is not None:
             deps = {f"stream:{k}:{f}" for k in role for f in ("price", "massFlow") if read.streams[k].get("price", "USD/kg") and read.streams[k].get("massFlow", "kg/hr")}
-            got = ("What the plant pays for its feeds in a year." if name == "price.material_cost" else "What the plant earns in a year at the prices the file states for its products.", rel, deps,
-                   None if name == "price.material_cost" else "It uses the package's own product price, and the solved price is a separate output.")
+            got = ("Annual cost of feeds." if name == "price.material_cost" else "Annual revenue at the product prices in the file.", rel, deps,
+                   None if name == "price.material_cost" else "This uses the product price set in the package. The solved price is a separate output.")
     elif name == "price.utility_cost":
         hours, price = _hours(read), read.params.get("utility.electricity_price")
         used = math.fsum(float(x.value) for r, x in read.values.items() if r.startswith("unit:") and ":utility." in r and r.split(":utility.", 1)[1] in read.power_agents)  # type: ignore[arg-type]
@@ -1294,45 +1295,45 @@ def _run_output(read: Read, name: str) -> Draft:
         if hours and price and number(price[1].value) is not None:
             p = float(price[1].value)  # type: ignore[arg-type]
             net = (used - made) * p * hours[0]
-            rel = Relation("C = (electricity used − electricity made) × price × hours", f"({fmt(used)} − {fmt(made)}) kW × {fmt(p)} USD/kWh × {fmt(hours[0])} hr/yr", net, unit, off(net, v),
-                           [Op("Electricity used on the site", used, "kW", None, "the sum over the units"), Op("Electricity made on the site", made, "kW", None, "the sum over the units"),
+            rel = Relation("C = (electricity used − electricity produced) × price × hours", f"({fmt(used)} − {fmt(made)}) kW × {fmt(p)} USD/kWh × {fmt(hours[0])} hr/yr", net, unit, off(net, v),
+                           [Op("Electricity used on site", used, "kW", None, "the sum over the units"), Op("Electricity produced on site", made, "kW", None, "the sum over the units"),
                             _param_op(read, "utility.electricity_price"), hours[1]])
             if rel.closes:
-                got = ("What the plant pays for utilities in a year: the electricity it buys, less what it sells.", rel, set(), None)
+                got = ("Annual utility cost: electricity purchased minus electricity sold.", rel, set(), None)
             else:
                 plain.others = [rel]
                 plain.ops = rel.ops
                 plain.params = {"utility.electricity_price", "tea.operating_days"}
-                plain.words = "What the plant pays for utilities in a year, negative when it earns more from electricity than it spends."
-                plain.ends = (f"Net electricity accounts for {said(net, unit)}. The record does not say what the remaining {said(v - net, unit)} is, so the total cannot be worked again from it.")
+                plain.words = "Annual utility cost. Negative when electricity sales exceed utility costs."
+                plain.ends = (f"Net electricity accounts for {said(net, unit)}. The file does not identify the remaining {said(v - net, unit)}, so the total can't be recalculated.")
     elif name in ("price.feedstockKgPerH", "outputs.ethanolKgPerH", "price.packagePrice"):
         field_name = "price" if name == "price.packagePrice" else "massFlow"
         k = feed if name == "price.feedstockKgPerH" else product
         x = read.values.get(f"stream:{k}:{field_name}") if k else None
         if x is not None and number(x.value) is not None:
-            what = {"price.feedstockKgPerH": "The feedstock the plant takes", "outputs.ethanolKgPerH": "The product the plant makes: the whole stream, with the water and denaturant in it",
-                    "price.packagePrice": "The price the package holds for the product. The solved price is a separate output"}[name]
+            what = {"price.feedstockKgPerH": "Feedstock to the plant", "outputs.ethanolKgPerH": "Product stream, including water and denaturant",
+                    "price.packagePrice": "Product price set in the package. The solved price is a separate output"}[name]
             sym = "price" if field_name == "price" else "ṁ"
             got = (f"{what}.", Relation(f"{sym} = {sym}({read.streams[k].id})", said(x.value, unit), float(x.value), unit, off(float(x.value), v), [_op(read, x.ref, "the file's stream")]), set(), None)  # type: ignore[index,arg-type]
     elif name == "outputs.dryFeedKgPerH" and feed and "Water" in read.streams[feed].fractions and read.streams[feed].basis == "mass":
         s = read.streams[feed]
         m, w = s.q["massFlow"][0], s.fractions["Water"]
-        got = ("The feedstock with its water taken off.", Relation("ṁ(dry) = ṁ × (1 − w(water))", f"{said(m, unit)} × (1 − {fmt(w)})", m * (1 - w), unit, off(m * (1 - w), v),
-               [_op(read, f"stream:{feed}:massFlow", "the feedstock"), Op("Water, share of the feedstock's mass", w, "", f"stream:{feed}:component.Water", "the stream's composition", f"stream:{feed}")]), set(), None)
+        got = ("Feedstock without water.", Relation("ṁ(dry) = ṁ × (1 − w(water))", f"{said(m, unit)} × (1 − {fmt(w)})", m * (1 - w), unit, off(m * (1 - w), v),
+               [_op(read, f"stream:{feed}:massFlow", "the feedstock"), Op("Water, mass fraction of the feedstock", w, "", f"stream:{feed}:component.Water", "the stream's composition", f"stream:{feed}")]), set(), None)
     elif name == "outputs.ethanolKgPerKgDryFeed" and has("outputs.ethanolKgPerH") and has("outputs.dryFeedKgPerH") and val("outputs.dryFeedKgPerH"):
         a, b = val("outputs.ethanolKgPerH"), val("outputs.dryFeedKgPerH")
-        got = ("The product made from each kilogram of dry feedstock. The product is the whole stream, with the water and denaturant in it.",
+        got = ("Product per kilogram of dry feedstock. The product stream includes water and denaturant.",
                Relation("Y = ṁ(product) / ṁ(dry feedstock)", f"{said(a, 'kg/hr')} / {said(b, 'kg/hr')}", a / b, unit, off(a / b, v),
                         [_op(read, "run:outputs.ethanolKgPerH", "the run"), _op(read, "run:outputs.dryFeedKgPerH", "the run")]), set(), None)
     elif name == "outputs.mespUsdPerGal" and has("outputs.mespUsdPerKg") and has("outputs.ethanolDensityKgPerGal"):
         a, b = val("outputs.mespUsdPerKg"), val("outputs.ethanolDensityKgPerGal")
         kg = "run:price.solvedPrice" if has("price.solvedPrice") and val("price.solvedPrice") == a else "run:outputs.mespUsdPerKg"
-        got = ("The least selling price for a gallon.", Relation("price(gal) = price(kg) × ρ", f"{said(a, 'USD/kg')} × {said(b, 'kg/gal')}", a * b, unit, off(a * b, v),
-               [_op(read, kg, "the run"), _op(read, "run:outputs.ethanolDensityKgPerGal", "the density the package holds")]), set(), None)
+        got = ("Minimum selling price per gallon.", Relation("price(gal) = price(kg) × ρ", f"{said(a, 'USD/kg')} × {said(b, 'kg/gal')}", a * b, unit, off(a * b, v),
+               [_op(read, kg, "the run"), _op(read, "run:outputs.ethanolDensityKgPerGal", "density in the package")]), set(), None)
     if got is None or not got[1].closes:
         if got is not None:
             plain.others = [got[1]]
-            plain.ends = f"The relation that would give it is off by {share(got[1].residual)}, and the record does not say why."
+            plain.ends = f"The equation for it differs from the recorded value by {share(got[1].residual)}. The file does not explain the difference."
         return plain
     words, rel, deps, ends = got
     params = {k for k in ("tea.operating_days", "tea.WC_over_FCI", "tea.lang_factor", "utility.electricity_price") if k in read.params and any(o.label == read.params[k][0].label for o in rel.ops)}
@@ -1366,10 +1367,10 @@ def draft(read: Read, ref: str) -> Draft:
     else:
         from .sheet import RefRefused
 
-        raise RefRefused(f"{at.label} is a {'unit' if kind == 'unit' else kind}: a trace starts from one of its values")
+        raise RefRefused(f"{at.label} is a {'unit' if kind == 'unit' else kind}. Select one of its values to trace")
     if out.relation is not None and not out.relation.closes:
         out.others.insert(0, out.relation)
-        out.ends = out.ends or f"The relation that would give it is off by {share(out.relation.residual)}."
+        out.ends = out.ends or f"The equation for it differs from the recorded value by {share(out.relation.residual)}."
         out.relation, out.standing = None, "recorded"
     read.traces[ref] = out
     return out
@@ -1444,8 +1445,8 @@ def _settables(read: Read, ref: str, target: str | None) -> list[TraceSettable]:
 def _agrees(r: Relation) -> str:
     """How a second way to a value stands to it."""
     if r.zero and not r.closes:
-        return f"That is {share(r.residual)} of the flows it adds up, too coarse to confirm a zero."
-    return ("It gives 0 as well." if r.zero else f"It agrees to {share(r.residual)}.") if r.closes else f"It does not close: it is off by {share(r.residual)}."
+        return f"That is {share(r.residual)} of the total flow, which is not precise enough to confirm a value of zero."
+    return ("It also gives 0." if r.zero else f"It agrees to {share(r.residual)}.") if r.closes else f"It does not close. The difference is {share(r.residual)}."
 
 
 def traced(read: Read, ref: str) -> ValueTrace:
@@ -1457,7 +1458,7 @@ def traced(read: Read, ref: str) -> ValueTrace:
     contributors: list[TraceContributor] = []
     seen: set[str] = set()
     ops = [(o, "") for o in (d.relation.ops if d.relation else [])] + [(o, "") for o in d.ops]
-    ops += [(o, f"{'a second check' if r.closes else 'a check that does not close'}: ") for r in d.others for o in r.ops]
+    ops += [(o, f"{'check' if r.closes else 'check that does not close'}: ") for r in d.others for o in r.ops]
     for o, prefix in ops:
         mark = o.ref or f"{o.label}|{o.target}"
         if mark in seen or o.ref == ref:
@@ -1476,7 +1477,7 @@ def traced(read: Read, ref: str) -> ValueTrace:
     if d.relation is not None:
         r = d.relation
         check = (r.check if r.check.startswith(OWN) else
-                 ("It gives 0 as well." if r.result == 0 else f"What it leaves is {share(r.residual)} of the flows it adds up, so it gives 0 as well.") if r.zero else
+                 ("It also gives 0." if r.result == 0 else f"The remainder is {share(r.residual)} of the total flow, so it also gives 0.") if r.zero else
                  f"It differs from the recorded value by {share(r.residual)}." + (f" {r.check}" if r.check else ""))
         equation = TraceEquation(text=r.text, substituted=r.put_in, result=r.result, resultUnit=r.unit, residual=r.residual, check=check)
     facts = []
@@ -1496,7 +1497,7 @@ def traced(read: Read, ref: str) -> ValueTrace:
     facts += [SheetFact(label=a, value=b) for a, b in d.basis]
     doi = _dict(read.doc.get("metadata")).get("source_doi")
     if isinstance(doi, str) and doi:
-        facts.append(SheetFact(label="Source the file names for the plant", value=doi))
+        facts.append(SheetFact(label="Source given in the file for the plant", value=doi))
     alternates = [TraceAlternate(text=r.text, substituted=r.put_in, result=r.result, resultUnit=r.unit, residual=r.residual, words=(r.check + " " if r.check else "") + _agrees(r))
                   for r in d.others]
     from .sheet_loops import share_of

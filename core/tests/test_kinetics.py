@@ -81,7 +81,7 @@ def reference(fam, p, y0, t_end, monkeypatch):
 D5 = {
     "batch_v1": ["dX/dt = μ·X − kd·X", "μ = μmax · S/(Ks + S) · 1/(1 + S/Ki) · (1 − P/Pmax)ⁿ", "dP/dt = (α·μ + β)·X",
                  "dS/dt = −(1/Yxs)·μ·X − (1/Yps)·dP/dt − m·X",
-                 "states X, S, P; optional kd, Ki, m (zero when absent, said so)"],
+                 "states X, S, P; optional kd, Ki, m (zero when absent)"],
     "fedbatch_v1": ["adds V with dV/dt = F(t), feed concentration Sf, profile `constant` | `exponential` (set μ_set, "
                     "F = μ_set·X·V/(Yxs·(Sf − S))) | `steps` (a table), dilution terms on every state"],
     "chemostat_v1": ["dilution D on every state, feed Sf, steady state solved and the dynamic path integrated; washout "
@@ -163,7 +163,7 @@ def test_the_light_socket_refuses_in_words():
     assert fam.socket and [s.key for s in fam.specs()] == ["irradiance", "path_length", "attenuation",
                                                            "k_photoinhibition"]
     for call in (lambda: fam.simulate({}, {}, None), lambda: fam.fit({"X": ([0, 1], [1, 2])}, {}, {})):
-        with pytest.raises(FamilyRefused, match="light_v1 is declared and not built.*What would build it"):
+        with pytest.raises(FamilyRefused, match="light_v1 is not built.*It would need"):
             call()
 
 
@@ -246,7 +246,7 @@ def test_the_sugar_runs_out_at_its_share_of_the_start_and_a_stalled_run_is_refus
     tr = fam.simulate(STANDIN_KINETICS, STANDIN_START, None)
     assert tr.t_final == tr.runout_h
     assert tr.y_final[IX["S"]] == pytest.approx(K.RUN_OUT_SHARE * STANDIN_START["S"], rel=1e-6)
-    with pytest.raises(FamilyRefused, match="the sugar does not run out.*name a run length"):
+    with pytest.raises(FamilyRefused, match="the sugar does not run out.*Enter a run length"):
         fam.simulate(STANDIN_PMAX, STANDIN_PMAX_START, None)
     with pytest.raises(FamilyRefused, match="needs a run length"):
         FAMILIES["fedbatch_v1"].simulate(STANDIN_FED["constant"], STANDIN_FED_START, None)
@@ -308,7 +308,7 @@ def test_the_exponential_feed_holds_its_set_growth_rate():
     Y = tr.sample(ts)
     mus = [K._terms(fam, tr.p, col, tr.segment_at(t).mode, tr.segment_at(t).t_regime)["mu"] for t, col in zip(ts, Y.T)]
     assert np.mean(mus) == pytest.approx(p["mu_set"], rel=0.02)
-    with pytest.raises(FamilyRefused, match="μset is above μmax"):
+    with pytest.raises(FamilyRefused, match="μset is higher than μmax"):
         fam.simulate({**p, "mu_set": p["mu_max"] * 2}, STANDIN_FED_START, STANDIN_FED_RUN_H["exponential"])
 
 

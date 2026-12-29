@@ -382,7 +382,7 @@ def test_an_answer_that_lost_the_race_keeps_nothing(team):
         return stand_in(reply("why"))(**kwargs)
 
     why = turn_refused_with(sc, held, meanwhile)
-    assert "first" in why
+    assert "this session has a newer answer" in why
 
 
 def rewrite(session_id: str, change) -> None:

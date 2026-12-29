@@ -47,16 +47,16 @@ interface StripPoint {
 
 const EXCLUSION_WORDS: Record<string, string> = {
   rejected: 'rejected by a reviewer',
-  'industry-estimate': 'an industry estimate, never evidence',
+  'industry-estimate': 'an industry estimate',
   computed: 'computed from values already counted',
-  assumed: 'assumed, never evidence',
+  assumed: 'an assumption',
   'not-primary': 'cites another paper’s measurement',
 };
 
 function groupOf(r: ExtractionRecord, by: EvidenceStripProps['groupBy']): string {
   if (by === 'paper') return r.paperId;
   const carbon = r.carbonSource ? ` · ${r.carbonSource}` : '';
-  return `${r.organism ?? 'organism not stated'}${carbon}`;
+  return `${r.organism ?? 'organism not recorded'}${carbon}`;
 }
 
 /** The marks the strip draws, in order; what the chart and its table share. */
@@ -153,7 +153,7 @@ export function EvidenceStrip(props: EvidenceStripProps) {
       sources={sources}
       basis={props.basis}
       notes={props.notes}
-      empty={points.length === 0 && rules.length === 0 ? props.empty ?? { what: 'no record of this field.', where: 'Records arrive through Intake and are saved in BioRepo.' } : null}
+      empty={points.length === 0 && rules.length === 0 ? props.empty ?? { what: 'no records of this field.', where: 'Add records by extracting values from documents in Intake.' } : null}
     >
       <svg viewBox={`0 0 ${W} ${H2}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="evidence-strip">
         {groups.map((g, i) => (
@@ -180,7 +180,7 @@ export function EvidenceStrip(props: EvidenceStripProps) {
         {points.map((p) => (
           <g key={p.record.id}>
             <title>
-              {`${p.record.id} · ${fmt(p.value)} ${props.unit} · ${p.provenance}${p.heldOut ? ` · held out: ${p.heldOut}` : ''}${p.above ? ` · ${p.above}` : ''}`}
+              {`${p.record.id} · ${fmt(p.value)} ${props.unit} · ${p.provenance}${p.heldOut ? ` · excluded:  ${p.heldOut}` : ''}${p.above ? ` · ${p.above}` : ''}`}
             </title>
             <Mark p={p.provenance} x={x(p.value)} y={TOP + groups.indexOf(p.group) * ROW} faint={Boolean(p.heldOut)} flagged={Boolean(p.above)} />
           </g>

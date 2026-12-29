@@ -34,7 +34,7 @@ export interface TornadoProps {
 /** The words for a sensitivity with no row: what a scenario's own Tornado says. */
 const NOTHING_VARIES = {
   what: 'nothing varies in this run.',
-  where: 'An input with a range moves the price; a fixed input draws no bar.',
+  where: 'Only inputs with a range appear here. Fixed inputs have no bar.',
 };
 
 const magnitude = (r: TornadoRow) => Math.max(...r.values.map(Math.abs));

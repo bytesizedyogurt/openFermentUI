@@ -57,7 +57,7 @@ export function loopHere(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, i
   const theirs = beside ? loopOf(beside, id) : undefined;
   if (!theirs) return null;
   const { label, kind, supplier } = theirs;
-  return { gone: true, loop: { id: theirs.id, label, kind, supplier, supplierWords: '', words: `No unit draws on the ${label.toLowerCase()} in this run.`, limits: [], load: null, supply: null, return: null, flow: null, closes: false, users: [] } };
+  return { gone: true, loop: { id: theirs.id, label, kind, supplier, supplierWords: '', words: `No unit uses the ${label.toLowerCase()} in this run.`, limits: [], load: null, supply: null, return: null, flow: null, closes: false, users: [] } };
 }
 
 /** A unit as one run has it on the loop. */
@@ -91,7 +91,7 @@ function seatsOf(sheet: FlowsheetSheet, beside: FlowsheetSheet | null, id: strin
     const seen = runs.map((r): Seen => {
       const unit = r.units.get(uid) ?? any;
       const user = r.loop?.users.find((u) => u.unitId === uid);
-      const why = user ? (piped(user) ? null : user.saves ? 'Its exchangers lower the load' : `Outside ${r.loop!.supplier ?? 'the supplier'}’s total`) : r.units.has(uid) ? `No ${agent} in this run` : 'Not in this run';
+      const why = user ? (piped(user) ? null : user.saves ? 'Its exchangers lower the load' : `Not in ${r.loop!.supplier ?? 'the supplier'}’s total`) : r.units.has(uid) ? `No ${agent} in this run` : 'Not in this run';
       const returns = !user || user.returns;
       const words = why ?? (returns ? null : `No ${agent} returns`);
       const { w, h } = EQUIPMENT[unit.symbol];

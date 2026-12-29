@@ -22,7 +22,7 @@ export function Paths({ ladder, path, tight, choose }: { ladder: ScaleLadder; pa
     all[(all.indexOf(e.target as HTMLButtonElement) + by + all.length) % all.length]?.focus();
   };
   return (
-    <div className="of-float p-[3px] inline-flex" role="radiogroup" aria-label="Which path to follow" onKeyDown={walk} data-testid="scale-paths">
+    <div className="of-float p-[3px] inline-flex" role="radiogroup" aria-label="Type of detail" onKeyDown={walk} data-testid="scale-paths">
       {PATHS.map((p) => {
         const open = hasPath(ladder, p.key);
         const why = whyNot(ladder, p.key);

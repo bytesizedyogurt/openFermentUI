@@ -140,7 +140,7 @@ const EMPTY = {
   coming: null,
   problem: null,
   landed: null,
-  home: { words: 'the sheet', ref: null },
+  home: { words: 'the flowsheet', ref: null },
 };
 
 /** The navigation asked for last, by its number. An answer opens a view, says why there is none and ends the wait only
@@ -206,7 +206,7 @@ export const peek = (ref: string | null): Promise<ScaleLadder> | null => {
 /** The open result, or the thing selected, as a person says it: “H301 heat duty”. */
 export function homeWords(s: SheetState): { words: string; ref: string | null } {
   const ref = s.value ?? realRef(s.sel);
-  return s.sheet && ref ? { words: named(s.sheet, ref), ref } : { words: 'the sheet', ref: null };
+  return s.sheet && ref ? { words: named(s.sheet, ref), ref } : { words: 'the flowsheet', ref: null };
 }
 
 /** The hand's own part of the route from the stop on the glass. */
@@ -339,9 +339,9 @@ export const useScale = create<ScaleState>((set, get) => {
             : // The first view past the plant's edge: the one that stands next to the sheet.
               routeOf(ladder, 'site').filter((s) => s.direction === 'out').pop();
       if (!stop) {
-        const why = opts.way === 'in' || opts.path ? (whyNot(ladder, inward ?? 'construction') ?? '') : 'The service has no wider view of this record.';
+        const why = opts.way === 'in' || opts.path ? (whyNot(ladder, inward ?? 'construction') ?? '') : 'There is no wider view of this record.';
         const what = ladder.focus?.label ?? 'this plant';
-        set({ loading: false, coming: null, problem: opts.way === 'in' ? `There is nothing smaller to show at ${what}. ${why}` : why });
+        set({ loading: false, coming: null, problem: opts.way === 'in' ? `There is no closer view of ${what}. ${why}` : why });
         return;
       }
       // Where the way home leads and what it is called are read from the sheet at one moment, as the view takes the stage.

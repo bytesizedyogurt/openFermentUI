@@ -143,8 +143,7 @@ def check(sequence: Any) -> str:
         said = "; ".join(f"{ch!r} at {_where(at)}" for ch, at in bad.items())
         raise ProtParamRefused(
             f"the sequence has letters outside the twenty standard amino acids ({''.join(sorted(letters))}, upper "
-            f"case): {said}. ProtParam uses only those twenty, so nothing is computed and no letter is "
-            "dropped, upper-cased or read as another")
+            f"case): {said}. ProtParam can't calculate properties for this sequence")
     return sequence
 
 
@@ -260,16 +259,14 @@ def sequence_of(product: str) -> tuple[str, BasisSource]:
         raise ProtParamRefused("a product's properties name the product by its id")
     entry = next((p for p in products() if p.get("id") == pid), None)
     if entry is None:
-        raise ProtParamMissing(f"there is no product {pid!r} in the products catalogue, so it carries no sequence to compute from")
+        raise ProtParamMissing(f"there is no product {pid!r} in the products catalogue")
     seq = entry.get("sequence")
     if not seq:
-        raise ProtParamMissing(f"product {pid}'s entry carries no sequence, so its molecular weight, isoelectric point, "
-                               "extinction coefficients and GRAVY are not computed: a sequence enters the products catalogue "
-                               "with where it was read (sequenceSource), never invented")
+        raise ProtParamMissing(f"product {pid} has no sequence. Add its sequence and source in Catalogues to calculate molecular "
+                               "weight, isoelectric point, extinction coefficients and GRAVY")
     where = (entry.get("sequenceSource") or "").strip()
     if not where:
-        raise ProtParamRefused(f"product {pid}'s entry carries a sequence and names no source for it; a sequence enters "
-                               "with where it was read (sequenceSource), so nothing is computed from this one")
+        raise ProtParamRefused(f"product {pid} has a sequence but no source. Add the source (sequenceSource) in Catalogues")
     return str(seq), BasisSource(kind="convention", note=f"product {pid}'s own sequence in the products catalogue, read from {where}")
 
 

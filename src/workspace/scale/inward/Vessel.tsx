@@ -62,8 +62,8 @@ function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean, feed: st
     const tray = cut.trays && shells.some((x) => x.trays.some((t) => g.Y(x.up + t) > g.t - 60 && g.Y(x.up + t) < g.b + (x.b.weir?.metres ?? 0) * g.k));
     return {
       lines: [
-        metal ? 'The thickness and the metal are the record’s. It states no lining, cladding or insulation.' : 'The thickness is from the record, which does not give a metal, lining, cladding or insulation.',
-        ...(tray ? ['The tray’s plate, its ring and its liquid follow a typical pattern.'] : []),
+        metal ? 'Thickness and metal are recorded. Lining, cladding and insulation are not.' : 'Thickness is recorded. Metal, lining, cladding and insulation are not.',
+        ...(tray ? ['The tray plate, support ring and liquid level use typical proportions.'] : []),
       ],
     };
   }
@@ -72,19 +72,19 @@ function footnotes(shells: Shell[], cut: Cut, g: Glass, metal: boolean, feed: st
     const area = Number(s.b.openArea?.value);
     return {
       lines: [
-        `Holes, plate, downcomers and liquid follow a typical pattern${Number.isFinite(area) && area > 0 ? `, open over ${+(area * 100).toFixed(1)} % of the tray as recorded` : ''}.`,
-        'The record states no hole size and no downcomer width.',
+        `Holes, tray plate, downcomers and liquid level use typical proportions${Number.isFinite(area) && area > 0 ? `. The recorded hole area is ${+(area * 100).toFixed(1)} % of the tray` : ''}.`,
+        'Hole size and downcomer width are not recorded.',
       ],
     };
   }
   const open = [shells.some((x) => x.openLength) && (s.lying ? 'length' : 'height'), shells.some((x) => x.openDiameter) && 'diameter'].filter(Boolean);
-  const lines = [`Dashed: heads, ${s.lying ? 'saddles' : 'skirt'} and nozzles, drawn by custom. The record states no shape or height for them.`];
+  const lines = [`Dashed: heads, ${s.lying ? 'saddles' : 'skirt'} and nozzles use typical shapes. Their shapes and heights are not recorded.`];
   if (feed && bore(shells[0]) * g.k >= 3) lines.push(feed);
-  if (wayOpen) lines.push('It also does not say whether this is upright or on its side.');
-  if (cut.trays && cut.detail.downcomers) lines.push('Downcomers and liquid follow a typical pattern. The record states no downcomer width.');
+  if (wayOpen) lines.push('The orientation is not recorded either.');
+  if (cut.trays && cut.detail.downcomers) lines.push('Downcomers and liquid level use typical proportions. Downcomer width is not recorded.');
   if (s.radius * g.k > 6) {
-    if (open.length) lines.push(`The record states no ${open.join(' and no ')}, so the outline is one that fits what it does state.`);
-    else if (cut.trays && s.trays.length && !s.traysPlaced) lines.push('The record counts the stages and gives their spacing. The stack is drawn in the middle of the shell.');
+    if (open.length) lines.push(`The ${open.join(' and ')} ${open.length > 1 ? 'are' : 'is'} not recorded, so the outline is an estimate consistent with the recorded sizes.`);
+    else if (cut.trays && s.trays.length && !s.traysPlaced) lines.push('The number of stages and their spacing are recorded. The position of the tray stack is not, so it is centered in the shell.');
   }
   return { lines, dash: true };
 }

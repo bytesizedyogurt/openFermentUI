@@ -233,6 +233,6 @@ def test_the_vessel_panel_refuses_n_beside_v_max_and_both_scales(store, monkeypa
     with pytest.raises(params.ParamRefused, match="give N or V_max, not both"):
         params.resolve_scope(scope, ParamResolveRequest(inputs=as_inputs([o("plant_scale", 1000.0), o("N", 3.0),
                                                                           o("V_max", 500.0)], vessel.UNITS)))
-    with pytest.raises(params.ParamRefused, match="give plant_scale or batch_volume, not both"):
+    with pytest.raises(params.ParamRefused, match="enter either plant_scale or batch_volume"):
         params.resolve_scope(scope, ParamResolveRequest(inputs=as_inputs([o("plant_scale", 1000.0),
                                                                           o("batch_volume", 50.0)], vessel.UNITS)))

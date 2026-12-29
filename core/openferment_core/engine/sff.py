@@ -380,13 +380,12 @@ def parsed(data: bytes, name: str) -> tuple[str, dict[str, Any]]:
     try:
         doc = json.loads(text)
     except json.JSONDecodeError as e:
-        raise SFFRefused(f"{name} is not JSON: its text stops reading as JSON at line {e.lineno}, column "
+        raise SFFRefused(f"{name} is not valid JSON. The error is at line {e.lineno}, column "
                          f"{e.colno}") from None
     except RecursionError:
-        raise SFFRefused(f"{name} nests its JSON deeper than a flowsheet's reader follows") from None
+        raise SFFRefused(f"{name} has too many nested levels") from None
     if not isinstance(doc, dict) or not isinstance(doc.get("units"), list) or not isinstance(doc.get("streams"), list):
-        raise SFFRefused(f"{name} is not an SFF flowsheet: an SFF file is a JSON object with a list of units and a "
-                         "list of streams")
+        raise SFFRefused(f"{name} is not an SFF flowsheet. An SFF file must have a list of units and a list of streams")
     return text, doc
 
 
@@ -530,8 +529,8 @@ def import_url(url: str, data: bytes, *, project_id: str, by: str, served: str |
         found = parsed(data, name)
     except SFFRefused:
         if kind and "json" not in kind and not _reads_as_json(data):
-            raise SFFRefused(f"{name} is not an SFF file: the address served {_served_as(kind)}, and an SFF file "
-                             "is JSON") from None
+            raise SFFRefused(f"{name} is not an SFF file. The address returned {_served_as(kind)}, but an SFF file "
+                             "must be JSON") from None
         raise
     via = f", served from {served}" if served and served != url else ""
     title = unquote(PurePosixPath(urlsplit(url).path).stem)

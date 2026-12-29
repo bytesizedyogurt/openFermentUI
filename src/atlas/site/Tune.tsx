@@ -5,19 +5,19 @@ import { MOTION, SHIPPED, tune, type Motion, type Named } from '@/lib/motion';
 
 type Row = [label: string, key: keyof Motion, part: 'response' | 'damping' | null, least: number, most: number, step: number];
 const spring = (label: string, key: Named, least: number, most: number): Row[] => [
-  [`${label}: how slow, s`, key, 'response', least, most, 0.01],
-  [`${label}: how firm`, key, 'damping', 0.4, 1, 0.01],
+  [`${label}: duration, s`, key, 'response', least, most, 0.01],
+  [`${label}: damping`, key, 'damping', 0.4, 1, 0.01],
 ];
 const ROWS: Row[] = [
-  ...spring('A view going on by itself', 'settle', 0.12, 1),
-  ...spring('Small things', 'snap', 0.08, 0.6),
-  ...spring('A camera on its way', 'drift', 0.2, 1.4),
-  ...spring('Back from an end', 'give', 0.12, 1),
-  ['Coasting: speed left after 1 ms', 'coast', null, 0.99, 0.9995, 0.0005],
-  ['How much an end gives', 'soft', null, 0.1, 1, 0.01],
-  ['How far ahead a release looks, ms', 'headingMs', null, 40, 500, 10],
-  ['The hand’s way through a level', 'travel', null, 1.3, 5, 0.1],
-  ['A steady hand goes on after, ms', 'restMs', null, 200, 2500, 50],
+  ...spring('Automatic view change', 'settle', 0.12, 1),
+  ...spring('Small elements', 'snap', 0.08, 0.6),
+  ...spring('Camera movement', 'drift', 0.2, 1.4),
+  ...spring('Return from a zoom limit', 'give', 0.12, 1),
+  ['Momentum: speed kept after 1 ms', 'coast', null, 0.99, 0.9995, 0.0005],
+  ['Stretch at a zoom limit', 'soft', null, 0.1, 1, 0.01],
+  ['Release prediction, ms', 'headingMs', null, 40, 500, 10],
+  ['Zoom distance per level', 'travel', null, 1.3, 5, 0.1],
+  ['Delay before continuing, ms', 'restMs', null, 200, 2500, 50],
 ];
 const read = ([, key, part]: Row, m: Motion): number => (part ? (m[key] as { response: number; damping: number })[part] : (m[key] as number));
 
@@ -33,9 +33,9 @@ export function Tune() {
   };
   const words = JSON.stringify(now, null, 2);
   return (
-    <section className="of-float st-tune" aria-label="Tuning sheet for motion" data-testid="tune">
-      <h2>How things move</h2>
-      <p>Your preferences, saved in this browser.</p>
+    <section className="of-float st-tune" aria-label="Animation settings" data-testid="tune">
+      <h2>Animation settings</h2>
+      <p>These preferences are saved in this browser.</p>
       {ROWS.map((row) => (
         <label key={row[0]}>
           <span>
@@ -54,10 +54,10 @@ export function Tune() {
           onClick={() => {
             tune(null);
             setNow(structuredClone(SHIPPED));
-            setSaid('As shipped.');
+            setSaid('Defaults restored.');
           }}
         >
-          As shipped
+          Restore defaults
         </button>
       </div>
       <p role="status">{said}</p>

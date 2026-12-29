@@ -72,8 +72,8 @@ function Price({ price, provenance, testid }: { price: PriceRead; provenance: Ar
         {price.basis}; {price.reads}
         {price.low != null && price.high != null && (
           <>
-            , <span className="font-num">{fmt(price.low, 4)}</span> to <span className="font-num">{fmt(price.high, 4)}</span>{' '}
-            between the 5th and 95th percentiles
+            , <span className="font-num">{fmt(price.low, 4)}</span> to{' '}
+            <span className="font-num">{fmt(price.high, 4)}</span>{' '} (5th to 95th percentile)
           </>
         )}
       </div>
@@ -146,28 +146,24 @@ function ReferenceCard({
       <a href={href(referencePath(plant.id))} className="font-serif text-section-title font-semibold leading-snug hover:text-accent" data-testid="reference-title">
         {plant.title ?? plant.id}
       </a>
-      <p className="text-caption text-ink-soft mb-2">
+      <p className="text-caption text-ink-soft mb-3 flex-1">
         From <span className="font-num">{shelf.package}, {plant.module}</span>
         {test && (
           <>
             {' '}
-            · held to <span className="font-num">{test}</span>
+            · tested against <span className="font-num">{test}</span>
           </>
         )}
-      </p>
-      <p className="text-body text-ink-soft mb-3 flex-1">
-        A plant of the library shelf, run whole by BioSTEAM on the package&rsquo;s own values, and held to the values its package&rsquo;s own test
-        asserts.
       </p>
       {problem && <p className="text-body text-signal-warn mb-2">{problem}</p>}
       {run === 'unread' && !art && (
         <p className="text-body text-signal-warn mb-2" data-testid="reference-runs-unread">
-          Its newest run could not be read: the project&rsquo;s runs did not answer.
+          The newest run could not be loaded.
         </p>
       )}
       {run === null && !art && (
         <p className="text-body mb-2" data-testid="reference-not-run">
-          {kept.length > 0 ? 'The library plant has not run in this project yet.' : 'Not run in this project yet.'}
+          {kept.length > 0 ? 'This plant has no runs in this project.' : 'No runs in this project.'}
         </p>
       )}
       {art && (
@@ -175,17 +171,17 @@ function ReferenceCard({
           {price ? (
             <Price price={price} provenance={art.provenance} testid="reference-price" />
           ) : (
-            <p className="text-body text-ink-soft">This run has no price. The plant has no cost model (TEA), or the cost model did not solve.</p>
+            <p className="text-body text-ink-soft">Price unavailable. The plant may have no cost model (TEA), or the cost model may not have solved.</p>
           )}
           {checks.length > 0 && (
             <p className="text-caption font-num" data-testid="reference-within">
-              {within} of {checks.length} values of <span className="font-num">{test ?? 'its package’s test'}</span> within the package&rsquo;s
-              tolerance on this run.
+              {within} of {checks.length} values in <span className="font-num">{test ?? 'the package’s test'}</span>{' '}
+              are within the package&rsquo;s tolerance.
             </p>
           )}
           <p className="text-caption text-ink-soft flex flex-wrap items-center gap-1.5">
             <ProvenanceBadge p={art.provenance} compact /> Ran <span className="font-num">{when(art.createdAt)}</span> ·
-            kept as{' '}
+            saved as{' '}
             <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${art.id}`)}>
               {art.id}
             </a>
@@ -194,12 +190,12 @@ function ReferenceCard({
       )}
       {kept.length > 0 && (
         <div className="text-caption text-ink-soft mb-2" data-testid="reference-kept">
-          {kept.length === 1 ? 'One run' : `${kept.length} runs`} kept from the retired entry{' '}
+          {kept.length === 1 ? 'One run' : `${kept.length} runs`} saved from the retired entry{' '}
           <span className="font-num">{retiredEntryOf(kept[0])}</span>, the newest{' '}
           <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${encodeURIComponent(kept[0].id)}`)}>
             {kept[0].id}
           </a>{' '}
-          of <span className="font-num">{when(kept[0].createdAt)}</span>; its page lists them.
+          of <span className="font-num">{when(kept[0].createdAt)}</span>. See the plant page for the list.
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 mt-auto pt-1">
@@ -207,12 +203,12 @@ function ReferenceCard({
           <Play size={13} /> {busy ? 'Running…' : art ? 'Rerun' : 'Run'}
         </Button>
         <LinkButton to={referencePath(plant.id)}>
-          <BookOpen size={13} /> Its page
+          <BookOpen size={13} /> Open plant page
         </LinkButton>
         <span className="text-caption text-ink-soft" data-testid="reference-status">
           {status ? SIMULATOR_SAYS[status.status] : 'The simulator is the service’s.'}
           {status?.error && <> {status.error}</>}
-          {busy && ' A first run starts the simulator and takes a minute or two; it stays warm after.'}
+          {busy && ' The first run takes a minute or two while the simulator starts.'}
         </span>
       </div>
     </Card>
@@ -342,35 +338,35 @@ function BiosteamCard({
       <div className="mb-3 flex-1">
         {!runId && served !== undefined && (
           <p className="text-body" data-testid="scenario-not-run">
-            Not run yet.
+            No runs yet.
           </p>
         )}
-        {runId && problem && <p className="text-caption text-signal-warn">Its newest run, {runId}, could not be read: {problem}</p>}
+        {runId && problem && <p className="text-caption text-signal-warn">The newest run, {runId}, could not be loaded: {problem}</p>}
         {art && price && <Price price={price} provenance={art.provenance} testid="scenario-price" />}
-        {art && !price && <p className="text-body text-ink-soft">Its newest run has no sample the flowsheet could hold, so no price.</p>}
+        {art && !price && <p className="text-body text-ink-soft">Price unavailable.</p>}
         {art && (
           <p className="text-caption text-ink-soft mt-1">
             Ran <span className="font-num">{when(art.createdAt)}</span> ·{' '}
             <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${art.id}`)}>
               {art.id}
             </a>{' '}
-            (<a className="hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${art.id}`)}>its artifact</a>)
+            (<a className="hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${art.id}`)}>artifact</a>)
           </p>
         )}
       </div>
       {refused && (
         <p className="text-caption text-signal-warn mb-3" data-testid="scenario-refused">
-          The service refused its binding as it stands: {refused}
+          The service will not accept these inputs: {refused}
         </p>
       )}
       {counts && (
         <p className="text-caption text-ink-soft mb-3 font-num" data-testid="scenario-inputs">
-          {counts.total} inputs: {counts.records} {counts.bound ? 'bound to records' : 'can bind to records'}
-          {counts.computed > 0 && `, ${counts.computed} with a fermOS fit chosen`}
-          {counts.kept > 0 && `, ${counts.kept} bound to ${counts.keptBy.join(' and ')}`}
-          {counts.measured > 0 && `, ${counts.measured} set to a reading from the bench`}
+          {counts.total} inputs: {counts.records} {counts.bound ? 'from records' : 'can use records'}
+          {counts.computed > 0 && `, ${counts.computed} from fermOS fits`}
+          {counts.kept > 0 && `, ${counts.kept} from ${counts.keptBy.join(' and ')}`}
+          {counts.measured > 0 && `, ${counts.measured} from bench measurements`}
           {counts.assumed > 0 && `, ${counts.assumed} assumed`}
-          {counts.conventions > 0 && `, ${counts.conventions} by convention`}, {counts.waiting} waiting for an assumption
+          {counts.conventions > 0 && `, ${counts.conventions} from conventions`}, {counts.waiting} with no value
         </p>
       )}
       <LinkButton to={`/proforma/scenario/${scenario.id}`} variant="primary" className="justify-center">
@@ -466,7 +462,7 @@ export default function Proforma() {
       <PageHeader
         eyebrow="Cost and scale"
         title="Proforma"
-        subtitle="Techno-economics on BioSTEAM: published plants of the library shelf run whole on their package's own values, and scenarios made from a flowsheet on the shelf, each input bound to records or to a named person's assumption."
+        subtitle="Techno-economic analysis with BioSTEAM. Run published plants or create scenarios with your own inputs."
         actions={
           <>
             <LinkButton to="/proforma/studies">
@@ -485,7 +481,7 @@ export default function Proforma() {
 
       {(shelfProblem || libraryProblem) && (
         <Card className="p-4 mb-5" data-testid="shelf-down">
-          <p className="text-body text-signal-warn">The shelf and the reference runs are the service&rsquo;s. {shelfProblem ?? libraryProblem}</p>
+          <p className="text-body text-signal-warn">Plants and flowsheets could not be loaded. {shelfProblem ?? libraryProblem}</p>
         </Card>
       )}
 
@@ -494,16 +490,14 @@ export default function Proforma() {
           <BookOpen size={16} className="text-ink-soft" /> Reference runs
         </h2>
         <p className="text-body text-ink-soft mb-3">
-          Published biorefineries from the BioSTEAM project&rsquo;s own <span className="font-num">biorefineries</span>{' '}
-          package, on the library shelf, run whole with every setting the package&rsquo;s own, before Proforma prices anything
-          new. Each run is held to the values the package&rsquo;s own test asserts, and its card says how many of them it
-          holds: how close this installation comes to the plant as its authors built it. Studies runs every other plant of
-          the shelf.
+          Published plant models from the BioSTEAM <span className="font-num">biorefineries</span>{' '}
+          package, run with default settings. Each card shows how many results match the package&rsquo;s test values.
+          Run other plants from Studies.
         </p>
         {library && references.length === 0 && (
-          <p className="text-body text-ink-soft">The library has no reference plant here.</p>
+          <p className="text-body text-ink-soft">No reference plants available.</p>
         )}
-        {runs === null && <p className="text-caption text-ink-soft mb-2">The project&rsquo;s runs could not be read, so no card names its newest run.</p>}
+        {runs === null && <p className="text-caption text-ink-soft mb-2">Runs could not be loaded, so the newest run is not shown on each card.</p>}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {library &&
             references.map((p) => (
@@ -525,8 +519,7 @@ export default function Proforma() {
           <FlaskConical size={16} className="text-ink-soft" /> Flowsheets
         </h2>
         <p className="text-body text-ink-soft mb-3">
-          The flowsheets a scenario can run. Records bind each flowsheet&rsquo;s process inputs, and a named person types the
-          rest.
+          Flowsheets available for scenarios.
         </p>
         {shelf && flowsheets.length === 0 && (
           <p className="text-body">
@@ -546,11 +539,11 @@ export default function Proforma() {
         </h2>
         {scenarios.length === 0 ? (
           <EmptyState
-            title={studyScenarios ? 'No Proforma scenario yet' : 'No scenario yet'}
+            title={studyScenarios ? 'No Proforma scenarios yet' : 'No scenarios yet'}
             body={
               studyScenarios
-                ? `The project's studies hold ${studyScenarios} scenario${studyScenarios === 1 ? '' : 's'}, listed on Studies. A Proforma scenario runs one flowsheet from the shelf above: New scenario picks the flowsheet, names it and opens it, with its inputs listed.`
-                : 'A scenario runs one flowsheet from the shelf above: New scenario picks the flowsheet, names it and opens it, with its inputs listed.'
+                ? `${studyScenarios} scenario${studyScenarios === 1 ? ' is' : 's are'} listed in Studies. To create a Proforma scenario, select New scenario and choose a flowsheet.`
+                : 'Select New scenario and choose a flowsheet.'
             }
             icon={<LineChart size={28} />}
             action={

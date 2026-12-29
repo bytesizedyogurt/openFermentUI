@@ -72,11 +72,11 @@ export function IntervalLedger(props: IntervalLedgerProps) {
   return (
     <FigureFrame
       title={props.title}
-      drawn="Each prediction as locked, outlined: an interval as a bar, a point with its ten percent band, a bound as a rule with its allowed side shaded. A reconciled reading is a filled diamond; a tick or a cross says held or missed."
-      axes={['each row on its own axis, in its prediction’s unit']}
+      drawn="Locked predictions are outlined. An interval is a bar, a single value has a ±10 % band, and a limit is a line with the allowed side shaded. A measured value is a filled diamond. A check mark means the prediction was met and a cross means it was missed."
+      axes={['each row has its own axis, in the prediction’s unit']}
       table={toTable(props)}
       csvName={props.csvName ?? 'prediction-ledger'}
-      empty={props.rows.length ? null : props.empty ?? { what: 'no prediction to draw.', where: 'A runbook’s predictions appear here once they are written.' }}
+      empty={props.rows.length ? null : props.empty ?? { what: 'no predictions.', where: 'A runbook’s predictions appear here once they are written.' }}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="interval-ledger">
         {props.rows.map((r, i) => {
@@ -114,7 +114,7 @@ export function IntervalLedger(props: IntervalLedgerProps) {
               )}
               {r.observed && <Mark p="measured" x={x(r.observed.value)} y={y} size={5} />}
               <text x={W - R + 10} y={y + 4} fontSize={11} fill="currentColor">
-                {r.held === null ? 'untested' : r.held ? '✓ held' : '✗ missed'}
+                {r.held === null ? 'untested' : r.held ? '✓ met' : '✗ not met'}
               </text>
             </g>
           );

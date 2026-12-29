@@ -350,11 +350,10 @@ async def _write_person(project_id: str, person: GuildPerson, dry_run: bool) -> 
                 if person.role != "lead":
                     raise GuildRefused(
                         "role",
-                        "the ledger's first person is its lead: someone has to be able to add the rest "
-                        "and designate assessors",
+                        "the first person on the ledger must be the lead",
                     )
                 if person.addedBy is not None:
-                    raise GuildRefused("added", "the first person on the ledger is added by nobody")
+                    raise GuildRefused("added", "the first person on the ledger can't have an adder")
             elif not _active_lead(ledger, person.addedBy):
                 raise GuildRefused("added", f"{person.addedBy!r} is not an active lead; only a lead adds people")
             # A person added and changed while the service was away arrives as one add that has the change: the
@@ -488,7 +487,7 @@ def _precheck(
         if held.closedAt is None:
             raise GuildRefused("source", f"practice session {held.id} is still open")
         if held.personId != entry.personId or held.skillId != entry.skillId:
-            raise GuildRefused("source", f"practice session {held.id} is someone else's, or on another skill")
+            raise GuildRefused("source", f"practice session {held.id} belongs to another person or skill")
         if entry.at[:10] != held.closedAt[:10]:
             raise GuildRefused("date", f"practice session {held.id} closed on {held.closedAt[:10]}, and the entry is dated otherwise")
 
@@ -582,7 +581,7 @@ def _admit(
     if person is None or not person.active:
         raise GuildRefused("person", f"{entry.personId!r} is not an active person on the ledger")
     if person.role == "auditor":
-        raise GuildRefused("role", f"{person.name} is an auditor; an auditor reads the ledger and has no skills")
+        raise GuildRefused("role", f"{person.name} is an auditor. Auditors can't have skills")
     skill_name = known[entry.skillId]["name"]
     # Why nobody holds the skill whatever the ledger says, when its catalogue entry has no policy.
     no_policy = unrated(known[entry.skillId])
@@ -616,8 +615,7 @@ def _admit(
         if kind == "independent" and not holds(person.id):
             raise GuildRefused(
                 "authority",
-                f"{no_policy}: nobody is qualified, and a run alone is a deviation, until its "
-                "catalogue entry has a policy" if no_policy else
+                f"{no_policy}. Until then, a run alone counts as a deviation" if no_policy else
                 f"{person.name} is not qualified in {skill_name} today, so a run of it alone is a deviation, "
                 "or a supervised run with a cosigner",
             )
@@ -626,27 +624,26 @@ def _admit(
         if observer is None or not observer.active:
             raise GuildRefused("observer", f"a {kind} entry needs an observer who is an active person on the ledger")
         if observer.id == person.id:
-            raise GuildRefused("observer", "nobody signs off their own work")
+            raise GuildRefused("observer", "you can't sign off your own work")
         if observer.role == "auditor":
             raise GuildRefused(
                 "authority",
-                f"{observer.name} is an auditor; an auditor reads the ledger and "
-                "can't sign, whatever skills they had before",
+                f"{observer.name} is an auditor. Auditors can't sign entries",
             )
         if kind == "designation":
             if observer.role != "lead":
-                raise GuildRefused("authority", f"{observer.name} is not the lead; only the lead designates assessors")
+                raise GuildRefused("authority", f"{observer.name} is not the lead. Only the lead can designate assessors")
         elif src == "deposition":
             if not holds(observer.id):
                 raise GuildRefused(
                     "authority",
                     f"{no_policy}: nobody is qualified, and nobody can cosign, until its catalogue "
-                    "entry has a policy" if no_policy else f"{observer.name} is not qualified in {skill_name} today, so cannot cosign it",
+                    "entry has a policy" if no_policy else f"{observer.name} is not qualified in {skill_name} today, so can't cosign it",
                 )
         elif not _assessor_on(ledger, observer.id, entry.skillId):
             raise GuildRefused(
                 "authority",
-                f"{observer.name} is not an assessor for {skill_name}, so cannot sign it off",
+                f"{observer.name} is not an assessor for {skill_name}, so can't sign it off",
             )
 
     stored = entry.model_copy(
@@ -659,7 +656,7 @@ def withdraw(request: GuildWithdrawal, *, dry_run: bool = False) -> GuildEvidenc
     """Mark one entry withdrawn. The entry stays, with who withdrew it, when
     and why; the browser leaves it out of every level from then on."""
     if len(request.reason.strip()) < 2:
-        raise GuildRefused("note", "a withdrawal says why")
+        raise GuildRefused("note", "enter a reason for the withdrawal")
     if _day(request.at) is None:
         raise GuildRefused("date", f"{request.at!r} is not a date")
     stored = db.run(_withdraw(projects.current(), request, dry_run))

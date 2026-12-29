@@ -33,9 +33,10 @@ function prf(tp: number, fp: number, fn: number) {
 
 const FAILURE_LABEL: Record<string, string> = {
   value_mismatch: 'value mismatch',
-  unit_error: 'unit normalization',
-  span_error: 'wrong span',
-  miss: 'missed entirely',
+  unit_error: 'incompatible unit',
+  span_error: 'quote not found',
+  miss: 'missed',
+  spurious: 'rejected value',
 };
 
 /**

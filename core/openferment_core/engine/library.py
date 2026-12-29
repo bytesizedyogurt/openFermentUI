@@ -118,11 +118,11 @@ def _runnable(plant_id: str, configuration: str | None) -> LibraryPlant:
                 "none": "offers no plant", "unimportable": f"cannot be imported here: {p.error}"}[p.kind]
         raise LibraryRefused(f"{p.module} {said}")
     if configuration is None and p.requiresConfiguration:
-        raise LibraryRefused(f"{p.module} is built in one of its configurations: {', '.join(p.configurations)}")
+        raise LibraryRefused(f"{p.module} needs a configuration. Available configurations: {'; '.join(p.configurations)}")
     if configuration is not None and configuration not in p.configurations:
-        raise LibraryRefused(f"{p.module} names no configuration {configuration!r}"
-                             + (f"; it names {', '.join(p.configurations)}" if p.configurations
-                                else "; it is built in one configuration, its own"))
+        raise LibraryRefused(f"{p.module} has no configuration {configuration!r}"
+                             + (f". Available configurations: {'; '.join(p.configurations)}" if p.configurations
+                                else ". It has only its default configuration"))
     return p
 
 
@@ -189,24 +189,24 @@ DIMENSIONS = {"K": "temperature", "Pa": "pressure", "hr": "time", "yr": "time", 
 def _bounds(key: str, unit: str, kind: str) -> tuple[float | None, float | None, str]:
     """A parameter's bounds, conventions each with its reason."""
     if kind == "text":
-        return None, None, "read back in words, never set: BioSTEAM states no choices for it here"
+        return None, None, "read only: BioSTEAM lists no choices for this text input"
     if unit in ("K", "Pa") and design_inputs.is_difference(key):
-        return None, None, "a difference of two temperatures or two pressures may be anything"
+        return None, None, "a difference in temperature or pressure can have any value"
     if unit == "K":
-        return 0.0, None, "a temperature lies above absolute zero"
+        return 0.0, None, "temperature must be above absolute zero"
     if unit == "Pa":
-        return 0.0, None, "an absolute pressure lies above a vacuum"
+        return 0.0, None, "absolute pressure must be above zero"
     if unit == "d/yr":
-        return 0.0, 365.0, "a year holds 365 days"
+        return 0.0, 365.0, "a year has 365 days"
     if unit in ("hr", "yr", "month"):
         return 0.0, None, "a time is not negative"
     if unit == "kg/hr":
         return 0.0, None, "a flow is not negative"
     if unit.startswith("USD/"):
-        return None, None, "a price may lie below zero: a stream or utility the plant pays to send away is priced so"
+        return None, None, "a price can be negative when the plant pays to dispose of a stream or utility"
     if any(key.endswith(s) or s in key for s in SHARES):
-        return 0.0, 1.0, "a share lies between none and all"
-    return None, None, "BioSTEAM states no bounds for this input, and none is set here"
+        return 0.0, 1.0, "a fraction must be between 0 and 1"
+    return None, None, "BioSTEAM gives no bounds for this input"
 
 
 def unit_of(p: dict[str, Any]) -> str:

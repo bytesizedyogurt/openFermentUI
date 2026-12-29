@@ -21,7 +21,7 @@ import { renderStepText } from '@/engine/scale';
 import { href } from '@/router';
 
 const SUBTITLE =
-  'Witnessed checks at the bench: proposed by fixed rules over the ledger or asked for, then scheduled and run by an assessor. The person checked is not told in advance.';
+  'Witnessed checks at the bench. openFerment suggests them from the ledger, or someone requests one. An assessor schedules and runs each check without telling the person in advance.';
 
 export default function GuildChecks({ checkId }: { checkId?: string }) {
   const ctx = useGuild();
@@ -40,7 +40,7 @@ export default function GuildChecks({ checkId }: { checkId?: string }) {
         <Card className="max-w-2xl">
           <EmptyState
             title="Nobody is on the ledger yet"
-            body="Checks are proposed from the ledger: the people on it and what has been recorded about each. Start it under People with yourself as its lead, then add the team."
+            body="Checks are suggested from the ledger. Add yourself as lead under People, then add the team."
             action={
               <LinkButton to="/guild/people" variant="primary">
                 Add the first person
@@ -69,22 +69,22 @@ export default function GuildChecks({ checkId }: { checkId?: string }) {
       {down && (
         <div className="mb-4 max-w-3xl">
           <Callout kind="warn" title="Checks need the openFerment service">
-            The queue is kept by the service, which is not answering here. The Matrix, the ledgers and sign-offs work without it.
+            The service is not responding, so the check queue is unavailable. You can still use the Matrix, ledgers and sign-offs.
           </Callout>
         </div>
       )}
       {!ctx.acting ? (
         <Card className="p-4 text-body max-w-3xl">
-          Choose who you are with Acting as. The queue is for the lead and for assessors, and a check never shows to the person it names until it
-          has been run.
+          Select your name under Acting as. Leads and assessors can see the queue. A person being checked can&rsquo;t
+          see the check until it has been run.
         </Card>
       ) : ctx.acting.role === 'auditor' ? (
-        <Finished ctx={ctx} checks={shown} intro={`${ctx.acting.name} reads the record: every check run or dismissed, who signed it, and why.`} />
+        <Finished ctx={ctx} checks={shown} intro={`${ctx.acting.name} can see every completed or dismissed check, who signed it, and why.`} />
       ) : !mayQueue(ctx.acting, ctx.status) ? (
         <Card className="p-4 text-body max-w-3xl space-y-3">
           <p>
-            The queue is for the lead and for assessors, and {ctx.acting.name} holds Assessor on no skill yet. To ask for a check on your own
-            skills, use My path: an assessor picks the moment.
+            Only leads and assessors can see the queue, and {ctx.acting.name} is not an assessor for any skill. To
+            request a check of your own skills, use My path.
           </p>
           <LinkButton to="/primer/path" size="sm">
             Open My path
@@ -116,14 +116,14 @@ function Queue({ ctx, checks, down }: { ctx: GuildContext; checks: Check[]; down
             setSaid(
               'why' in r
                 ? { text: r.why, bad: true }
-                : { text: r.made === 0 ? 'Nothing new to propose. Every suggested check is already in the queue.' : `${r.made} check${r.made === 1 ? '' : 's'} proposed.`, bad: false },
+                : { text: r.made === 0 ? 'No new checks. Every suggested check is already in the queue.' : `${r.made} check${r.made === 1 ? '' : 's'} added.`, bad: false },
             );
           }}
         >
-          {busy ? 'Ranking…' : 'Propose now'}
+          {busy ? 'Finding checks…' : 'Suggest checks now'}
         </Button>
         <span className="text-caption text-ink-soft max-w-2xl">
-          The service ranks every person and skill each night. This runs the same ranking now and adds what is not in the queue already.
+          The service suggests checks each night. Select this to suggest them now.
         </span>
         {said && (
           <span role="status" className={cx('text-caption', said.bad ? 'text-signal-error' : 'text-ink')}>
@@ -150,8 +150,7 @@ function Queue({ ctx, checks, down }: { ctx: GuildContext; checks: Check[]; down
       <Finished ctx={ctx} checks={checks} />
 
       <p className="text-caption text-ink-soft max-w-3xl">
-        A check that names {ctx.acting?.name ?? 'the person acting'} does not show here while they are acting; it reaches their ledger once it has
-        been run. Reasons are written by fixed rules from the ledger, and every call at the bench is the assessor&rsquo;s.
+        A check that names {ctx.acting?.name ?? 'the person acting'} is hidden here until it has been run.
       </p>
     </div>
   );
@@ -168,7 +167,7 @@ function stateLine(ctx: GuildContext, c: Check): string {
   if (c.state === 'scheduled') return `Scheduled for ${c.scheduledFor} by ${nameOf(ctx, c.assessorId)}`;
   if (c.state === 'done') return `Run on ${c.closedAt?.slice(0, 10)} by ${nameOf(ctx, c.assessorId)}`;
   if (c.state === 'dismissed') return `Dismissed on ${c.closedAt?.slice(0, 10)} by ${nameOf(ctx, c.dismissedBy)}`;
-  return c.proposedBy ? `Asked for by ${nameOf(ctx, c.proposedBy)} on ${c.proposedAt.slice(0, 10)}` : `Proposed by the ranking on ${c.proposedAt.slice(0, 10)}`;
+  return c.proposedBy ? `Requested by ${nameOf(ctx, c.proposedBy)} on ${c.proposedAt.slice(0, 10)}` : `Suggested by openFerment on ${c.proposedAt.slice(0, 10)}`;
 }
 
 function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
@@ -212,7 +211,7 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
 
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div>
-          <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Skills and why</div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Skills and reasons</div>
           <SkillReasons ctx={ctx} check={c} />
         </div>
         <div>
@@ -222,7 +221,7 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
           ) : (
             <div className="space-y-1">
               <p className="text-caption text-ink-soft">
-                The service drafts one each night: steps to watch, criteria to probe, and questions to ask, with no number in them.
+                No brief yet. The service drafts one each night with steps to watch, criteria to check and questions to ask.
               </p>
               <Button size="sm" disabled={busy !== null || !canDismiss || gone} onClick={() => act('brief', () => brief(c.id))}>
                 {busy === 'brief' ? 'Drafting…' : 'Draft a brief now'}
@@ -265,12 +264,12 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
         ) : (
           <span className="flex flex-wrap items-center gap-2 basis-full mt-1">
             <label className="sr-only" htmlFor={`dismiss-${c.id}`}>
-              Why this check is dismissed
+              Reason for dismissing
             </label>
             <input
               id={`dismiss-${c.id}`}
               className="input flex-1 min-w-[240px]"
-              placeholder="Why you are dismissing it (saved in the audit trail)"
+              placeholder="Reason for dismissing (saved in the audit trail)"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -284,7 +283,7 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
               Dismiss check
             </Button>
             <Button size="sm" onClick={() => setDismissing(false)}>
-              Keep it
+              Cancel
             </Button>
           </span>
         )}
@@ -293,8 +292,8 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
             {gone
               ? `${nameOf(ctx, c.personId)} is no longer active, so the check can only be dismissed.`
               : mine
-              ? 'Never run, scheduled or dismissed by the person checked.'
-              : `Run and scheduled by an assessor on every one of its skills${canDismiss ? '; you may dismiss it.' : '.'}`}
+              ? 'You can’t run, schedule or dismiss your own check.'
+              : `Only an assessor for all of its skills can run or schedule this check${canDismiss ? '. You can dismiss it.' : '.'}`}
           </span>
         )}
       </div>
@@ -377,7 +376,7 @@ export function BriefView({ brief, large }: { brief: CheckBrief; large?: boolean
       )}
       {brief.criteria.length > 0 && (
         <div>
-          <div className={label}>Criteria to probe hardest</div>
+          <div className={label}>Criteria to check closely</div>
           <ul className="list-disc pl-5">
             {brief.criteria.map((cr) => (
               <li key={`${cr.skillId}:${cr.index}`} className={text}>
@@ -401,8 +400,8 @@ export function BriefView({ brief, large }: { brief: CheckBrief; large?: boolean
         </div>
       )}
       <p className={large ? 'text-body text-ink' : 'text-caption text-ink-soft'}>
-        Drafted by <span className="font-num">{brief.model}</span> on {brief.draftedAt.slice(0, 10)}. A suggestion of where to look; every call is
-        the assessor&rsquo;s.
+        Drafted by <span className="font-num">{brief.model}</span> on {brief.draftedAt.slice(0, 10)}. The assessor
+        makes every decision.
       </p>
     </div>
   );
@@ -487,13 +486,13 @@ function OneCheck({ ctx, check: c, id, asked, down }: { ctx: GuildContext; check
     return (
       <Card className="max-w-2xl">
         <EmptyState
-          title={!asked ? 'Asking the service' : down ? 'Checks need the openFerment service' : 'No check by that id to show'}
+          title={!asked ? 'Loading the check' : down ? 'Checks need the openFerment service' : 'Check not available'}
           body={
             !asked
-              ? 'One moment.'
+              ? 'Please wait.'
               : down
                 ? 'The service is not responding, so checks can’t be loaded.'
-                : `${id} is not a check this browser can show to whoever is acting.`
+                : `${id} does not exist, or you do not have access to it.`
           }
           action={<LinkButton to="/guild/checks">All checks</LinkButton>}
         />
@@ -515,7 +514,7 @@ function OneCheck({ ctx, check: c, id, asked, down }: { ctx: GuildContext; check
           <a className="text-accent hover:underline" href={href(`/guild/people/${c.personId}`)}>
             {nameOf(ctx, c.personId)}
           </a>
-          . {c.proposedBy ? `Asked for by ${nameOf(ctx, c.proposedBy)}` : 'Proposed by the ranking'} on {c.proposedAt.slice(0, 10)}
+          . {c.proposedBy ? `Requested by ${nameOf(ctx, c.proposedBy)}` : 'Suggested by openFerment'} on {c.proposedAt.slice(0, 10)}
           {c.state === 'done' && (
             <>
               ; run and signed by <span className="font-medium">{nameOf(ctx, c.assessorId)}</span> on {c.closedAt?.slice(0, 10)}
@@ -529,7 +528,7 @@ function OneCheck({ ctx, check: c, id, asked, down }: { ctx: GuildContext; check
           .
         </p>
         <div>
-          <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Why it was proposed</div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Reason for the check</div>
           <SkillReasons ctx={ctx} check={c} />
         </div>
       </Card>
@@ -557,7 +556,7 @@ function OneCheck({ ctx, check: c, id, asked, down }: { ctx: GuildContext; check
               </ol>
               <div className="mt-3 border-t border-line pt-2">
                 <div className="text-caption uppercase tracking-wide text-ink-soft">On the ledger</div>
-                {entry ? <EvidenceRow e={entry} ctx={ctx} /> : <p className="text-caption text-ink-soft">The project&rsquo;s ledger, as this page last read it, holds no such entry.</p>}
+                {entry ? <EvidenceRow e={entry} ctx={ctx} /> : <p className="text-caption text-ink-soft">The ledger entry for this check was not found.</p>}
               </div>
             </Card>
           );

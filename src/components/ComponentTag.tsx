@@ -24,7 +24,7 @@ import { cx } from './ui';
 /**
  * The named components. A union rather than a string so a typo is a compile error and
  * the naming layer is real in the codebase rather than a convention people
- * remember. 'Guild' is the attribution short form of "Guild of Applied Life".
+ * remember.
  */
 export type ComponentName =
   | 'Postdoc'
@@ -49,21 +49,21 @@ export type ComponentName =
  * architecture.
  */
 export const COMPONENT_ROLE: Record<ComponentName, string> = {
-  Postdoc: 'The agent — plans, retrieves, and answers with its working shown',
-  Intake: 'Evidence in — ingest and extraction of parameters from sources',
-  BioRepo: 'Evidence in — the project\u2019s records, the decisions on them, and search over its documents',
-  geneOS: 'The organism as an engineered system — host, parts, pathway, model, strain design',
-  fermOS: 'The reactor — kinetics, transport, operating mode and scale; control not built',
-  pureOS: 'Downstream — harvest, capture, polish, recovery, formulation, storage',
-  Proforma: 'Computing — plants and flowsheets on BioSTEAM, scenario economics and studies',
-  Primer: 'Keeping it honest — the introductory text: the platform taught through itself',
-  Audit: 'Keeping it honest — provenance, and what is left out of averages',
-  Witness: 'Keeping it honest — extractor validation against the values reviewers typed',
-  'Common Seal': 'Keeping it honest — timestamping and attestation (not built)',
-  Guild: 'People and permissions — review, roles and who decided what',
-  Runbook: 'Assay — the outbound falsifiable claim',
-  Deposition: 'Assay — the inbound account of what actually happened',
-  Catalogues: 'Evidence in — the strains, products, skills and lessons in a project',
+  Postdoc: 'AI assistant: plans, searches and answers with citations',
+  Intake: 'Document import and parameter extraction',
+  BioRepo: 'Project records, review decisions and document search',
+  geneOS: 'Organism engineering: host, parts, pathway, model and strain design',
+  fermOS: 'Reactor: kinetics, transport, operating mode and scale. Control is not built.',
+  pureOS: 'Downstream processing: harvest, capture, polish, recovery, formulation and storage',
+  Proforma: 'BioSTEAM plants and flowsheets, scenario economics and studies',
+  Primer: 'Lessons on how to use openFerment',
+  Audit: 'Provenance and exclusions from averages',
+  Witness: 'Extraction precision and recall against reviewer annotations',
+  'Common Seal': 'Timestamping and attestation (not built)',
+  Guild: 'Extraction review, roles and training records',
+  Runbook: 'Predictions to test at the bench',
+  Deposition: 'Bench measurements and observations',
+  Catalogues: 'Strains, products, skills and lessons in a project',
 };
 
 /**

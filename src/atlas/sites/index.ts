@@ -39,7 +39,7 @@ const EXACT: Record<Precision, string> = {
 };
 /** How exact a point is, in a few words: what it marks, and the circle round it. */
 export function howExact({ position }: Pick<ReferenceSite, 'position'>): string {
-  const within = position.uncertaintyKm === null ? 'how exact is unknown' : `within about ${distance(position.uncertaintyKm)}`;
+  const within = position.uncertaintyKm === null ? 'accuracy unknown' : `within about ${distance(position.uncertaintyKm)}`;
   return `${EXACT[position.precision]}, ${within}`;
 }
 /** What the point marks, in its record's first sentence. */
@@ -67,7 +67,7 @@ export const rounded = (q: SiteQuantity) => !!q.converted && Math.abs(q.value * 
 export const quantitiesOf = (f: SiteFact): SiteQuantity[] => (f.quantity ? [f.quantity, ...(f.more ?? [])] : []);
 
 export const ABOUT: About[] = ['unit', 'site', 'company', 'region', 'process-in-general'];
-const ABOUT_WORD: Record<About, string> = { unit: 'The plant', site: 'The site round it', company: 'The company', region: 'The region', 'process-in-general': 'The process in general' };
+const ABOUT_WORD: Record<About, string> = { unit: 'The plant', site: 'The surrounding site', company: 'The company', region: 'The region', 'process-in-general': 'The process in general' };
 export const aboutWord = (site: ReferenceSite, about: About) => site.scopes[about] ?? ABOUT_WORD[about];
 
 // ── the map ──────────────────────────────────────────────────────────

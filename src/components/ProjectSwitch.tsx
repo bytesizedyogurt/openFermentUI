@@ -35,7 +35,7 @@ function ProjectChooser() {
 
   return (
     <div className="space-y-3" data-testid="project-chooser">
-      {problem && <div className="text-caption text-signal-error">The projects could not be listed: {problem}</div>}
+      {problem && <div className="text-caption text-signal-error">Could not load projects: {problem}</div>}
       {projects && projects.length > 0 && (
         <ul className="space-y-1" aria-label="Projects">
           {projects.map((p) => (
@@ -53,7 +53,7 @@ function ProjectChooser() {
                   <span className="truncate">{p.name}</span>
                 </span>
                 <span className="block text-caption text-ink-soft truncate">
-                  {p.description || `made by ${p.createdBy}`}
+                  {p.description || `created by ${p.createdBy}`}
                 </span>
               </button>
             </li>
@@ -74,12 +74,12 @@ function ProjectChooser() {
           className="input w-full min-h-[56px]"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="What it is for (optional)"
+          placeholder="Description (optional)"
           aria-label="Project description"
           maxLength={2000}
         />
         <button className="btn btn-sm btn-primary" type="submit" disabled={!name.trim() || busy}>
-          Make it and open it
+          Create and open
         </button>
         {refused && <p className="text-caption text-signal-error">{refused}</p>}
       </form>
@@ -98,7 +98,7 @@ export function ProjectSwitch() {
       width={340}
       label="Projects"
       trigger={(p) => (
-        <button {...p} className="inline-flex items-center gap-2 h-[34px] px-2 rounded-[7px] sm:shrink-0 min-w-0 max-w-[13rem] hover:bg-[rgb(var(--frame-2))]" title={`${name}: the project this page acts in. Open another.`} data-testid="project-switch">
+        <button {...p} className="inline-flex items-center gap-2 h-[34px] px-2 rounded-[7px] sm:shrink-0 min-w-0 max-w-[13rem] hover:bg-[rgb(var(--frame-2))]" title={`${name}: current project. Select to switch projects.`} data-testid="project-switch">
           <Box size={17} className="shrink-0 text-[rgb(var(--frame-soft))]" aria-hidden />
           <span className={cx('truncate font-medium', !projectId && 'text-[rgb(var(--lime))]')}>{name}</span>
         </button>
@@ -122,8 +122,8 @@ export function ProjectNeeded() {
     <section className="card p-4 mb-4 max-w-[720px]" data-testid="project-needed" aria-label="No project open">
       <div className="font-medium">No project is open</div>
       <p className="text-body text-ink-soft mt-1">
-        Every record, run, runbook and conversation the service keeps belongs to a project.{' '}
-        {projects.length ? 'Open one, or make another.' : 'Make the first one.'}
+        Every record, run, runbook and conversation belongs to a project.{' '}
+        {projects.length ? 'Open a project or create a new one.' : 'Create your first project.'}
       </p>
       <div className="mt-3">
         <ProjectChooser />

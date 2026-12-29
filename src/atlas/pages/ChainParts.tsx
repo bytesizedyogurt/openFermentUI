@@ -17,13 +17,13 @@ import { Asked, Questions } from './Questions';
 import { SourceLine } from './Evidence';
 import { ModelDraws } from './ModelDraws';
 
-export const MARKS: Record<Mark, string> = { said: 'The plant or its owner says', record: 'Public record', worked: 'Worked out here', if: 'Rests on an assumption', unknown: 'Unknown' };
+export const MARKS: Record<Mark, string> = { said: 'Stated by the plant or its owner', record: 'Public record', worked: 'Calculated by openFerment', if: 'Calculated with an assumption', unknown: 'Unknown' };
 const MEANS: Record<Mark, string> = {
   said: 'Quoted from the plant or the company that owns it.',
-  record: 'Read from a public table, or quoted from someone other than the owner.',
-  worked: 'Arithmetic on figures you can open one by one.',
-  if: 'Arithmetic that supposes something nobody has said, which its sentence names.',
-  unknown: 'No public source we have read says.',
+  record: 'From a public dataset, or quoted from a source other than the owner.',
+  worked: 'Calculated from figures you can open.',
+  if: 'Calculated with an assumption, which is stated with the figure.',
+  unknown: 'Not found in the public sources reviewed.',
 };
 export const Swatch = ({ mark, says = true, small }: { mark: Mark; says?: boolean; small?: boolean }) => (
   <span className="ch-swatch" data-mark={mark} data-small={small || undefined} data-testid={small ? 'own-mark' : 'mark'} title={MARKS[mark]}>
@@ -148,7 +148,7 @@ function Ledger({ book, part: p, onOpen }: { book: Book; part: Extract<Part, { a
               {p.columns.map((c) => {
                 const f = book.open(`${c.table}/${p.row}/${g}`);
                 // A table that counts the good and has no row for the country saw none of it.
-                return <td key={c.table}>{f?.value ? <Fig of={f} onOpen={onOpen}>{short(f.value)}</Fig> : <span className="ch-soft">{book.table(c.table).columns.some((x) => x.key === g) ? '0' : 'uncounted'}</span>}</td>;
+                return <td key={c.table}>{f?.value ? <Fig of={f} onOpen={onOpen}>{short(f.value)}</Fig> : <span className="ch-soft">{book.table(c.table).columns.some((x) => x.key === g) ? '0' : 'no data'}</span>}</td>;
               })}
             </tr>
           ))}
@@ -159,7 +159,7 @@ function Ledger({ book, part: p, onOpen }: { book: Book; part: Extract<Part, { a
           {all ? 'Show fewer' : `Show all ${p.goods.length}`}
         </button>
       )}
-      <p className="ch-soft">Uncounted: no open table says how much of it each country makes.</p>
+      <p className="ch-soft">Production by country is not available in open data.</p>
     </>
   );
 }
@@ -439,7 +439,7 @@ function Words({ read, says }: { read: Spoken['rests'][number]['read']; says?: s
       {says && <p>{says}</p>}
       {read.asWritten && (
         <p className="ch-soft">
-          Written as <span className="tabular-nums text-ink">{read.asWritten}</span>
+          As written: <span className="tabular-nums text-ink">{read.asWritten}</span>
         </p>
       )}
       <blockquote className="at-quote">
@@ -527,7 +527,7 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
       <Late of={f} />
       {f.supposes && (
         <p className="ch-supposes" data-testid="supposes">
-          <b>It supposes this.</b> {f.supposes}
+          <b>Assumption:</b> {f.supposes}
         </p>
       )}
       <dl>
@@ -543,13 +543,13 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
       </dl>
       {doubt !== undefined && (
         <p className="ch-supposes" data-testid="doubt">
-          <b>Its weight is in doubt.</b> The weight and the price reported for {t!.table.row === 'way' ? 'this way' : 'some of its ways'} disagree. At the price of the year before, moved as the world’s price moved, it would be about {short(doubt)} {t!.column.unit}.
+          <b>The reported weight is uncertain.</b> The weight and value reported for {t!.table.row === 'way' ? 'this trade flow' : 'some of its trade flows'} are inconsistent. Using the previous year’s price, adjusted for the change in world price, the weight would be about {short(doubt)} {t!.column.unit}.
         </p>
       )}
       {leads.length > 0 && <Leads leads={leads} />}
       {f.sum && (
         <section>
-          <h3>How it was worked out</h3>
+          <h3>Calculation</h3>
           <p data-testid="sum">
             {f.sum}
             {f.value !== null && (
@@ -561,20 +561,20 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
           <Inputs of={f.inputs} onOpen={onOpen} />
           {f.holes.length > 0 && (
             <p className="ch-soft" data-testid="holes">
-              Left out, since nobody published {f.holes.length === 1 ? 'it' : 'them'}: {f.holes.join(', ')}. The true sum is larger.
+              Not included because no value was published: {f.holes.join(', ')}. The actual total may be larger.
             </p>
           )}
         </section>
       )}
       {f.read?.from === 'words' && (
         <section>
-          <h3>What it was read in</h3>
+          <h3>Source</h3>
           <Words read={f.read} says={f.read.says} />
         </section>
       )}
       {t && (
         <section>
-          <h3>What it was read in</h3>
+          <h3>Source</h3>
           <a href={t.table.paper.url} target="_blank" rel="noreferrer" className="at-out font-medium" data-testid="paper-link">
             {t.table.paper.title}
             <ExternalLink size={13} className="inline ml-1 -mt-0.5" aria-hidden />

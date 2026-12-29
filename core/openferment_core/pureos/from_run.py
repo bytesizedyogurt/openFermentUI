@@ -131,7 +131,7 @@ def _read(art: Artifact) -> tuple[Any, str | None, str | None, str | None, str |
     else:
         stream_id, chem, how = product_of(t)
         if not chem:
-            raise TrainRefused(f"run {art.id} names no product to trace ({how}), so no train is read from it")
+            raise TrainRefused(f"run {art.id} has no product to trace ({how}), so a train can't be made from it")
         pid = _product_id(chem)
         scenarios = held_scenarios() if art.tool == RUN else []
         sid, sname = scenario_of(art, scenarios) if art.tool == RUN else (None, None)
@@ -148,14 +148,14 @@ def _read(art: Artifact) -> tuple[Any, str | None, str | None, str | None, str |
         program = ""
         label = f"{plant} ({configuration})" if plant and configuration else plant or art.id
     if not chem or not stream_id:
-        raise TrainRefused(f"run {art.id} names no product stream, so no train is read from it")
+        raise TrainRefused(f"run {art.id} has no product stream, so a train can't be made from it")
     if not pid:
         from .. import thermo
 
-        raise TrainRefused(f"run {art.id} traces {chem}, which no product a train traces here is "
+        raise TrainRefused(f"run {art.id} traces {chem}, which is not a product pureOS can trace "
                            f"({', '.join(f'{k}: {v}' for k, v in thermo.CHEMICALS.items())})")
     if not program and art.tool != LIBRARY_RUN:
-        raise TrainRefused(f"run {art.id} belongs to no program, and a train is one program's")
+        raise TrainRefused(f"run {art.id} has no chemical set, so a train can't be made from it")
     return t, stream_id, chem, pid, program or "", label
 
 
@@ -189,15 +189,15 @@ def _parts_train(art: Artifact, flowsheet: str | None) -> tuple[str | None, Trai
         return None, None, None
     named = next((i for i in art.inputs if i.name == "train run" and i.source.kind == "artifact"), None)
     if named is None:
-        return None, None, f"run {art.id}'s basis names no train run"
+        return None, None, f"run {art.id} does not name its train run"
     rid = str(named.source.id or named.value)
     try:
         tr = artifacts.get(rid)
         return rid, TrainSpec.model_validate((tr.output or {})["train"]), None
     except artifacts.ArtifactNotFound:
-        return rid, None, f"train run {rid}, which run {art.id} names, is not on file here"
+        return rid, None, f"train run {rid}, used by run {art.id}, was not found"
     except (artifacts.ArtifactDamaged, KeyError, TypeError, ValueError):
-        return rid, None, f"train run {rid}, which run {art.id} names, cannot be read"
+        return rid, None, f"train run {rid}, used by run {art.id}, can't be read"
 
 
 def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
@@ -209,10 +209,10 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
     try:
         art = artifacts.get(artifact_id)
     except artifacts.ArtifactNotFound:
-        raise RunNotOnFile(f"there is no saved artifact {artifact_id} here: a train is read from a saved run (a Proforma "
-                           "run, a library plant's run or a pureOS train run)") from None
+        raise RunNotOnFile(f"there is no saved artifact {artifact_id}. A train is made from a saved run (a Proforma run, a "
+                           "library plant run or a pureOS train run)") from None
     if art.tool not in RUN_TOOLS:
-        raise TrainRefused(f"artifact {art.id} is a {art.tool} artifact; a train is read from a run ("
+        raise TrainRefused(f"artifact {art.id} is a {art.tool} artifact. A train is made from a run ("
                            f"{', '.join(RUN_TOOLS)})")
     t, stream_id, chem, pid, program, label = _read(art)
     streams = {s.id: s for s in t.streams}
@@ -228,8 +228,7 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
     for u in sorted(t.units, key=lambda x: x.order):
         if not any(o in leads for _, outs in passes(u) for o in outs):
             unmapped.append(TrainUnmapped(unitId=u.id, unitClass=u.unitClass, why=(
-                f"off the product's path: no outlet of {u.id} leads to {stream_id}, and a train is the line the "
-                "product takes")))
+                f"no outlet of {u.id} leads to the product stream, {stream_id}")))
             continue
         # A train is what the product passes through: a unit the run's stream
         # table shows no product entering is upstream of the broth, or forms
@@ -238,25 +237,23 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
         # enters (pureOS's own reading, as train_of says "formed here").
         if not any(carries(s) > EPS for s in u.ins):
             unmapped.append(TrainUnmapped(unitId=u.id, unitClass=u.unitClass, why=(
-                f"no {chem} enters {u.id} in the run: it is upstream of the broth, forms the product, or brings "
-                "another stream to the path, and a train is what the product passes through")))
+                f"no {chem} enters {u.id} in the run. The train includes only units that {chem} passes through")))
             continue
         e = by_class.get(u.unitClass)
         if e is None:
             unmapped.append(TrainUnmapped(unitId=u.id, unitClass=u.unitClass, why=(
-                f"{u.unitClass} is no unit type of pureOS's catalogue, so the train passes on what enters it without "
-                "it")))
+                f"pureOS has no unit type for {u.unitClass}, so the train bypasses it")))
             continue
         ports = [p for p in e.ports if p.side == "out"]
         if len(ports) != len(u.outs):
             unmapped.append(TrainUnmapped(unitId=u.id, unitClass=u.unitClass, why=(
-                f"{u.id} has {len(u.outs)} outlet{'' if len(u.outs) == 1 else 's'} in the run, and the catalogue's "
-                f"{e.id} has {len(ports)}: its outlets cannot be routed one for one")))
+                f"{u.id} has {len(u.outs)} outlet{'' if len(u.outs) == 1 else 's'} in the run, but pureOS's "
+                f"{e.id} has {len(ports)}, so the outlets can't be matched")))
             continue
         taken.append((u, e))
     if not taken:
-        raise TrainRefused(f"no unit of run {art.id} that its product passes through is a unit type of pureOS's catalogue, "
-                           "so no train is read from it: "
+        raise TrainRefused(f"pureOS has no unit type for any unit that the product of run {art.id} passes through, so a "
+                           "train can't be made from it: "
                            + "; ".join(f"{m.unitId} ({m.unitClass}): {m.why}" for m in unmapped))
     flow_unit = t.tableUnits.get("massFlow") or ""
 
@@ -300,15 +297,14 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
         start = 0
         first = taken[0][0]
         if not first.ins:
-            raise TrainRefused(f"unit {first.id}, the first of run {art.id}'s train, has no inlet in its unit table")
+            raise TrainRefused(f"unit {first.id}, the first unit of the train in run {art.id}, has no inlet")
         inlet_id = first.ins[0]
     first = taken[start][0]
     for u, _ in taken[:start]:
         took_in = sum(carries(s) for s in u.ins)
         unmapped.append(TrainUnmapped(unitId=u.id, unitClass=u.unitClass, why=(
-            f"before {first.id}, where the train starts: {inlet_id} carries the most {chem} into the train from "
-            f"outside it ({kg(best.flow)} by the run's stream table) and enters {first.id}, and {kg(took_in)} of "
-            f"{chem} enters {u.id}")))
+            f"{u.id} is before {first.id}, where the train starts. The largest {chem} flow from outside the train, "
+            f"{kg(best.flow)}, enters {first.id} in {inlet_id}. {kg(took_in)} of {chem} enters {u.id}")))
     taken = taken[start:]
     ids = [u.id for u, _ in taken]
     notes: list[str] = []
@@ -370,25 +366,25 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
                 if up is not None and up.many:
                     routes[p.name] = f"{RECYCLE}{names[target]}"
                     continue
-                notes.append(f"Unit {names[u.id]}'s outlet {p.name} ({sid}) runs back to {names[target]} in the run, whose "
-                             f"inlet takes one stream in the catalogue's {te.id}: it goes to waste in the train.")
+                notes.append(f"Unit {names[u.id]}'s outlet {p.name} ({sid}) returns to {names[target]} in the run, but "
+                             f"pureOS's {te.id} accepts only one inlet stream. In the train, this outlet goes to waste.")
             routes[p.name] = WASTE
         if len(onward) > 1:
             keep = max(onward, key=lambda x: carries(x[1]))
             for name, sid in onward:
                 if name != keep[0]:
                     routes[name] = WASTE
-            notes.append(f"Unit {names[u.id]}: outlets {', '.join(n for n, _ in onward)} all lead on in the run; "
-                         f"{keep[0]} ({keep[1]}) carries the more {chem} by the run's stream table and goes on, and "
-                         "the others go to waste in the train.")
+            notes.append(f"Unit {names[u.id]}: outlets {', '.join(n for n, _ in onward)} all go to later units in the run. In the "
+                         f"train, {keep[0]} ({keep[1]}), which has the most {chem}, goes to the next unit and the others go "
+                         "to waste.")
         elif not onward:
             on_path = [(p.name, sid) for p, sid in zip(ports, u.outs) if sid in leads]
             if on_path:
                 keep = max(on_path, key=lambda x: carries(x[1]))
                 routes[keep[0]] = ONWARD
-                notes.append(f"Unit {names[u.id]}: no outlet reaches "
-                             f"{'the next unit taken, ' + names[nxt] if nxt else 'the product stream'} directly in the "
-                             f"run; {keep[0]} ({keep[1]}), on the product's path, goes on.")
+                notes.append(f"Unit {names[u.id]}: no outlet goes directly to "
+                             f"{'the next unit in the train, ' + names[nxt] if nxt else 'the product stream'} in the run. "
+                             f"The train uses {keep[0]} ({keep[1]}), which leads to the product.")
         between = []
         if nxt is not None:
             order = {x.id: x.order for x in t.units}
@@ -396,9 +392,9 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
                        if order[u.id] < x.order < order[nxt] and x.id not in ids
                        and any(o in leads for _, outs in passes(x) for o in outs)]
         if between:
-            notes.append(f"Unit {names[u.id]}'s onward outlet goes straight to {names[nxt]} in the train; between them "
-                         "the run passes it through " + ", ".join(f"{x.id} ({x.unitClass})" for x in between)
-                         + ", which the train leaves out.")
+            notes.append(f"Unit {names[u.id]} connects directly to {names[nxt]} in the train. The run has these units "
+                         "between them, which are not included: " + ", ".join(f"{x.id} ({x.unitClass})" for x in between)
+                         + ".")
         theirs = own.get(u.id)
         if theirs is not None and theirs.type == e.id:
             carried.append(names[u.id])
@@ -411,36 +407,35 @@ def from_run(artifact_id: str, train_id: str | None = None) -> TrainFromRun:
             readFrom=TrainUnitReadFrom(flowsheet=reads, unit=u.id) if reads else None))
     others = [x for x in from_outside() if x.stream != inlet_id]
     if best is not None and best.flow > EPS:
-        notes.append(f"The inlet is {inlet_id}, the stream carrying the most {chem} into the train from outside it "
-                     f"by the run's stream table ({kg(best.flow)}), entering {first.id}"
-                     + (f"; the train starts there, and the {start} unit{'s' if start != 1 else ''} taken before it "
-                        f"{'are' if start != 1 else 'is'} left out ("
-                        + ", ".join(m.unitId for m in unmapped[-start:]) + ")" if start else "") + ".")
+        notes.append(f"The inlet is {inlet_id}, which enters {first.id}. It has the largest {chem} flow into the train "
+                     f"from outside, {kg(best.flow)}."
+                     + (f" The {start} unit{'s' if start != 1 else ''} before {first.id} "
+                        f"{'are' if start != 1 else 'is'} not included ("
+                        + ", ".join(m.unitId for m in unmapped[-start:]) + ")." if start else ""))
     else:
-        notes.append(f"The inlet is {inlet_id}, the first inlet of {first.id} in the run, as its stream table holds it: "
-                     f"no stream from outside the train carries {chem} into it there.")
+        notes.append(f"The inlet is {inlet_id}, the first inlet of {first.id} in the run. No stream from outside the "
+                     f"train contains {chem}.")
     if others:
-        notes.append("Also entering the train from outside it in the run, and left out of it: " + "; ".join(
+        notes.append("Other streams from outside the train in the run, not included: " + "; ".join(
             f"{x.stream} into {x.unit.id} ({kg(x.flow)} of {chem})" for x in others) + ".")
     renamed = [f"{uid} as {names[uid]}" for uid in ids if names[uid] != uid]
     if renamed:
-        notes.append(f"A unit id BioSTEAM would not take is renamed: {', '.join(renamed)}.")
+        notes.append(f"Unit ids that BioSTEAM does not accept were renamed: {', '.join(renamed)}.")
     if parts_id is not None or parts_why is not None:
-        notes.append(f"Run {art.id} is of {t.flowsheet}, built from a vessel design and a train run: the worker reads no "
-                     "unit of it, so no unit here reads from it. " + (
-                         f"{', '.join(carried) or 'No unit taken'} {'takes' if len(carried) == 1 else 'take'} the "
-                         f"flowsheet unit and the records, where any, that train run {parts_id} named for "
-                         f"{'it' if len(carried) == 1 else 'them'}"
-                         + (f"; what a person typed there is theirs and not carried: {', '.join(typed)}" if typed else "")
-                         + "; every other value starts at its class's own default."
-                         if parts is not None else f"Its train is not read ({parts_why}): each unit starts at its "
-                                                   "class's own defaults."))
+        notes.append(f"Run {art.id} uses {t.flowsheet}, built from a vessel design and a train run. Values can't be read "
+                     "from its units. " + (
+                         (f"{', '.join(carried)} {'uses' if len(carried) == 1 else 'use'} the flowsheet units and records "
+                          f"set in train run {parts_id}. " if carried else f"No unit uses values from train run {parts_id}. ")
+                         + (f"Values entered by a person were not copied: {', '.join(typed)}. " if typed else "")
+                         + "Other values start at the unit class's defaults."
+                         if parts is not None else f"Its train run could not be used ({parts_why}), so each unit starts at "
+                                                   "the unit class's defaults."))
     else:
-        notes.append(f"Each unit reads its values from {reads}'s own unit of the same id, as the package builds it: a "
-                     "model input naming the package's version when the train runs." if reads else
-                     "Each unit starts at its class's own defaults: a value its class requires and gives none for waits "
-                     "for a record or a person in the Builder.")
+        notes.append(f"Each unit takes its values from the unit with the same id in {reads}, as the package builds it. The "
+                     "run records the package version." if reads else
+                     "Each unit starts at its class's defaults. A required value with no default needs a record or a person "
+                     "in the Builder.")
     spec = TrainSpec(
-        id=train_id or f"from-{art.id}", name=f"The train of {label}", program=program, product=pid,
+        id=train_id or f"from-{art.id}", name=f"Train from {label}", program=program, product=pid,
         inlet=TrainInlet(kind="run-stream", ref=art.id, streamId=inlet_id), units=spec_units)
     return TrainFromRun(train=spec, unmapped=unmapped, notes=notes, refusals=validate(spec))

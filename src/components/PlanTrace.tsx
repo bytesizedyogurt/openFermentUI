@@ -17,11 +17,11 @@ const ICON: Record<string, typeof Database> = {
 
 /** Why the loop stopped, with the reason. */
 export const STOPPED_WORDS: Record<StopReason, string> = {
-  done: 'answered when it had what it needed',
-  rounds: 'stopped at its round limit and answered from what it had',
-  calls: 'stopped at its tool-call limit and answered from what it had',
-  cost: 'stopped at its cost limit and answered from what it had',
-  time: 'stopped at its time limit and answered from what it had',
+  done: 'completed',
+  rounds: 'reached the step limit and answered with the evidence found',
+  calls: 'reached the tool-call limit and answered with the evidence found',
+  cost: 'reached the cost limit and answered with the evidence found',
+  time: 'reached the time limit and answered with the evidence found',
 };
 
 function duration(ms: number): string {
@@ -112,7 +112,7 @@ function StepLine({ step }: { step: TraceStep }) {
 export function PlanTrace({ steps, running }: { steps: TraceStep[]; running: boolean }) {
   if (steps.length === 0 && !running) return null;
   return (
-    <section aria-label="What Postdoc did" data-testid="plan-trace">
+    <section aria-label="Postdoc activity" data-testid="plan-trace">
       <ol className="divide-y divide-line/60">
         {steps.map((s) => (
           <StepLine key={s.n} step={s} />

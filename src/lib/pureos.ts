@@ -111,8 +111,7 @@ export const proposeTrain = (ask: ProposeRequest, signal?: AbortSignal) =>
 
 /** What a train's run was made from, in words the page shows alongside its numbers. */
 export const RUN_WORDS =
-  'Read from the run Proforma priced: one artifact has its stream and unit tables, and every number here is ' +
-  'arithmetic on that stream table, done by the service. Nothing is typed or simulated again.';
+  'Values are calculated from the stream table saved with the run.';
 
 // ── pureOS → Builder ───────────────────────
 //

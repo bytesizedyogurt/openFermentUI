@@ -181,11 +181,11 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
   if (!lesson) {
     return (
       <EmptyState
-        title={read ? 'Lesson not found' : problem ? 'The lessons could not be read' : 'Reading the project\u2019s lessons'}
+        title={read ? 'Lesson not found' : problem ? 'Lessons could not be loaded' : 'Loading lessons'}
         body={
           read
-            ? `The project's lesson catalogue holds no lesson ${lessonId}.`
-            : (problem ?? 'The lessons are read from the project\u2019s lesson catalogue as the page opens.')
+            ? `This project has no lesson ${lessonId}.`
+            : (problem ?? 'Please wait.')
         }
         action={<Button onClick={() => navigate('/primer')}>Back to Primer</Button>}
       />
@@ -253,7 +253,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
       )}
 
       {counts.length > 0 && (
-        <Card className="p-3 mb-6 space-y-2" aria-label="What this lesson counts toward">
+        <Card className="p-3 mb-6 space-y-2" aria-label="Skills this lesson counts toward">
           <div className="flex flex-wrap items-center gap-2 text-body">
             <span className="text-ink-soft">Counts toward</span>
             {counts.map((id) => {
@@ -270,22 +270,22 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
           <p className="text-body text-ink-soft">
             {learner ? (
               onLedger.length === counts.length ? (
-                <>Already on {learner.name}&rsquo;s ledger as a lesson passed. A training sign-off from an assessor, at the bench, is the next step on each skill.</>
+                <>{learner.name} has passed this lesson. Next, an assessor signs off training at the bench for each skill.</>
               ) : (
                 <>
-                  Passing the checkpoint records this lesson on {learner.name}&rsquo;s ledger, which puts them at Learning on each skill. A
-                  training sign-off from an assessor, at the bench, is what moves them to Supervised.
+                  Passing the checkpoint moves {learner.name} to Learning on each skill. An assessor&rsquo;s training
+                  sign-off at the bench moves them to Supervised.
                 </>
               )
             ) : ctx.guild.people.length === 0 ? (
               <>
-                Nobody is on Guild&rsquo;s ledger yet, so passing the checkpoint records nothing.{' '}
+                No one is on the Guild ledger yet, so your result will not be recorded.{' '}
                 <a className="text-accent hover:underline" href={href('/guild/matrix')}>
                   Start the ledger
                 </a>
               </>
             ) : (
-              <>Choose who is learning to have this lesson count toward a skill.</>
+              <>Select a learner to record this lesson.</>
             )}
           </p>
           {ctx.guild.people.length > 0 && <ActingAs id="lesson-learning-as" label="Learning as" />}
@@ -312,12 +312,11 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
 
       {blocks.length === 0 && checkpoint.length === 0 && (
         <Card className="p-4 text-body text-ink-soft">
-          The lesson catalogue keeps this lesson&rsquo;s name, words and skills, and no body yet: no block to read and no
-          checkpoint to pass. A body kept in the{' '}
+          This lesson has no content yet. Add content in the{' '}
           <a className="text-accent hover:underline" href={href('/catalogues/lessons')}>
             lesson catalogue
-          </a>{' '}
-          appears here.
+          </a>
+          .
         </Card>
       )}
 
@@ -326,8 +325,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
         <section className="mt-8">
           <h2 className="font-serif text-section-title font-semibold mb-1">Checkpoint</h2>
           <p className="text-body text-ink-soft mb-3">
-            {checkpoint.length} question{checkpoint.length === 1 ? '' : 's'}. Retry as many times as you like: the
-            explanation is the point of each one.
+            {checkpoint.length} question{checkpoint.length === 1 ? '' : 's'}. You can retry as often as you like.
           </p>
           <div className="space-y-3">
             {checkpoint.map((q) => (
@@ -340,18 +338,18 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
       {isComplete && (
         <div className="mt-5">
           <Callout kind="info" title="Lesson complete">
-            {counts.length === 0 && <p>This lesson counts toward no skill, so its passing goes on no ledger.</p>}
+            {counts.length === 0 && <p>This lesson is not linked to a skill, so it is not recorded on a ledger.</p>}
             {counts.length > 0 && learner && onLedger.length === counts.length && (
               <p className="mt-1">
-                On {learner.name}&rsquo;s ledger as a lesson passed for {skillNames(counts)}.
+                Recorded on {learner.name}&rsquo;s ledger for {skillNames(counts)}.
               </p>
             )}
             {counts.length > 0 && onLedger.length < counts.length && (
               <div className="mt-1 space-y-2">
                 <p>
                   {learner
-                    ? `Not yet on ${learner.name}\u2019s ledger for ${skillNames(counts.filter((c) => !onLedger.includes(c)))}: the checkpoint was passed before ${learner.name} was chosen. Answer it again and it counts.`
-                    : 'Recorded for nobody, because nobody was chosen as learning when the checkpoint was passed.'}
+                    ? `Not yet on ${learner.name}\u2019s ledger for ${skillNames(counts.filter((c) => !onLedger.includes(c)))}. The checkpoint was passed before ${learner.name} was selected. Answer it again to record it.`
+                    : 'Not recorded because no learner was selected.'}
                 </p>
                 {learner && (
                   <Button size="sm" onClick={answerAgain}>

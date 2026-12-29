@@ -342,7 +342,7 @@ def _source_of(aid: str) -> tuple[Artifact, dict[str, Any]]:
     try:
         art = artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise VesselNotFound(f"no artifact {aid!r} is on file here: a vessel is designed for a fermOS simulation "
+        raise VesselNotFound(f"no artifact {aid!r} was found. A vessel is designed for a fermOS simulation "
                              "(make one in fermOS → Simulate) or, anaerobic, a kinetic fit or forecast") from None
     if art.tool == SIMULATION:
         return art, simulation_inputs(art)
@@ -601,7 +601,7 @@ def _held(kind: str, ws: dict[str, Any], overrides: Iterable[Override]) -> None:
     # The pairs a design refuses are refused here, where the panel's resolve
     # and the design both ask, never in the design only.
     if "plant_scale" in num and "batch_volume" in num:
-        raise VesselRefused("give plant_scale or batch_volume, not both: one sets how much broth the vessels take")
+        raise VesselRefused("enter either plant_scale or batch_volume. Clear one of them")
     if "N" in num and "V_max" in num:
         raise VesselRefused("give N or V_max, not both: BioSTEAM sizes by one of them")
     if "N" in num and "batch_volume" in num:
@@ -710,7 +710,7 @@ def _kla_method(kind: str, design: str | None, ws: dict[str, Any], kla_method: s
     if not kla_method:
         return None
     if kind != AEROBIC or design is None:
-        raise VesselRefused("an anaerobic vessel takes no air, so it has no kLa correlation to name")
+        raise VesselRefused("an anaerobic vessel has no aeration, so a kLa correlation does not apply")
     each = ws["designs"][design]
     if kla_method not in each["runs"]:
         idle = [m for m in each["registered"] if m not in each["runs"]]
@@ -881,14 +881,13 @@ def basis_inputs(req: VesselRequest) -> tuple[list[BasisInput], list[ParameterSp
         # The scales the design's own scope offers: an anaerobic design takes a plant scale only.
         if any(s.key == "batch_volume" for s in got.specs):
             raise VesselRefused("a vessel design needs plant_scale (tonnes of product a year) or batch_volume (one "
-                                "vessel's working volume, m³), a named person's assumption; neither was given")
-        raise VesselRefused("a vessel design needs plant_scale (tonnes of product a year), a named person's "
-                            "assumption; none was given")
+                                "vessel's working volume, m³). Enter one of them")
+        raise VesselRefused("a vessel design needs plant_scale (tonnes of product a year). Enter a value")
     # Both scales, and N alongside V_max, are refused by `_held`, which `provided` ran above for
     # the design and runs for the panel alike.
     waiting = [v.key for v in values if v.origin == "waiting" and v.key not in ("plant_scale", "batch_volume")]
     if waiting:
-        raise VesselRefused("these design parameters wait for a source: " + ", ".join(waiting))
+        raise VesselRefused("these design parameters need values: " + ", ".join(waiting))
     ws = read["worker"]
     lib = BasisSource(kind="model", id=f"biosteam@{ws['biosteam']}")
     inputs = [

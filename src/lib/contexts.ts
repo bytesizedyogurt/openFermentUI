@@ -70,18 +70,18 @@ export type DraftField = 'name' | 'span' | 'latitude' | 'longitude' | 'source' |
 /** What keeps a draft from being a record, by field, in words a person can act on. */
 export function draftProblems(d: ContextDraft): Partial<Record<DraftField, string>> {
   const out: Partial<Record<DraftField, string>> = {};
-  if (!d.name.trim()) out.name = 'Give it a name.';
-  if (!d.source.trim()) out.source = 'Name the source these facts come from.';
-  if (d.sourceUrl.trim() && !/^https?:\/\/[^\s/]+/i.test(d.sourceUrl.trim())) out.sourceUrl = 'An address starts with https:// or http://.';
-  if (d.span.trim() && !(readNumber(d.span) > 0)) out.span = 'Write a length above zero, or leave it empty.';
+  if (!d.name.trim()) out.name = 'Enter a name.';
+  if (!d.source.trim()) out.source = 'Enter the source citation.';
+  if (d.sourceUrl.trim() && !/^https?:\/\/[^\s/]+/i.test(d.sourceUrl.trim())) out.sourceUrl = 'Enter a URL that starts with https:// or http://.';
+  if (d.span.trim() && !(readNumber(d.span) > 0)) out.span = 'Enter a span above zero, or leave this blank.';
   const [lat, lon] = [d.latitude.trim(), d.longitude.trim()];
-  if (lat && !(Math.abs(readNumber(lat)) <= 90)) out.latitude = 'A latitude is a number from −90 to 90.';
-  if (lon && !(Math.abs(readNumber(lon)) <= 180)) out.longitude = 'A longitude is a number from −180 to 180.';
-  if (lat && !lon) out.longitude = 'A place needs its longitude too.';
-  if (lon && !lat) out.latitude = 'A place needs its latitude too.';
-  if (!d.standing) out.standing = 'Say which it is.';
+  if (lat && !(Math.abs(readNumber(lat)) <= 90)) out.latitude = 'Enter a latitude from −90 to 90.';
+  if (lon && !(Math.abs(readNumber(lon)) <= 180)) out.longitude = 'Enter a longitude from −180 to 180.';
+  if (lat && !lon) out.longitude = 'Enter the longitude too.';
+  if (lon && !lat) out.latitude = 'Enter the latitude too.';
+  if (!d.standing) out.standing = 'Select verified or assumed.';
   const bad = d.readings.findIndex((r) => (r.label.trim() || r.value.trim() || r.unit.trim()) && (!r.label.trim() || !r.unit.trim() || Number.isNaN(readNumber(r.value))));
-  if (bad >= 0) out.readings = `Reading ${bad + 1} needs what it is, a number and a unit.`;
+  if (bad >= 0) out.readings = `Reading ${bad + 1} needs a quantity, a number and a unit.`;
   return out;
 }
 

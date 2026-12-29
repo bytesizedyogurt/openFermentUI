@@ -62,11 +62,11 @@ export function useOnSheet(): boolean {
 const isActive = (path: string, to: string) => path === to || path.startsWith(`${to}/`);
 
 const PLACES: { id: Drawer; label: string; icon: LucideIcon; does: string }[] = [
-  { id: null, label: 'Sheet', icon: SheetIcon, does: 'The plant as a drawing' },
-  { id: 'streams', label: 'Streams', icon: Table2, does: 'Every stream in a table under the drawing (S)' },
+  { id: null, label: 'Flowsheet', icon: SheetIcon, does: 'The plant flowsheet' },
+  { id: 'streams', label: 'Streams', icon: Table2, does: 'Table of all streams (S)' },
   { id: 'runs', label: 'Runs', icon: Play, does: 'This project’s runs and records' },
   { id: 'sources', label: 'Sources', icon: BookOpenText, does: 'Sources of this record and its inputs, and the project’s papers' },
-  { id: 'pins', label: 'Pins', icon: Pin, does: 'Places, questions and views saved in the project' },
+  { id: 'pins', label: 'Pins', icon: Pin, does: 'Values, views and questions saved in the project' },
 ];
 
 export function WorkspaceRail() {
@@ -113,22 +113,22 @@ export function WorkspaceRail() {
       })}
       {(none || (projectId && empty)) && (
         <p className="px-1 pt-2 text-center text-[12px] leading-[15px]" data-testid="rail-waits">
-          {none ? 'These open with your first project' : 'These open once a plant has run'}
+          {none ? 'Available after you create a project' : 'Available after the first run'}
         </p>
       )}
       <span className="flex-1 min-h-3" />
       <Popover
         openOnHover={false}
         width={328}
-        label="More places"
+        label="More"
         trigger={(p) => (
-          <button {...p} type="button" className="of-rail-item" data-on={elsewhere} title="The specialist screens, the project’s overview and settings" data-testid="rail-more">
+          <button {...p} type="button" className="of-rail-item" data-on={elsewhere} title="Other tools, project overview and settings" data-testid="rail-more">
             <LayoutGrid size={19} aria-hidden />
             More
           </button>
         )}
       >
-        <nav aria-label="More places" className="-m-1">
+        <nav aria-label="More" className="-m-1">
           <ul>
             {[...(projectId ? [{ to: '/overview', label: 'Project overview', descriptor: 'conversations and the live trace', icon: FlaskConical }] : []), ...DESTINATIONS].map((d) => (
               <li key={d.to}>
@@ -226,7 +226,7 @@ function Path({ steps }: { steps: Step[] }) {
   const last = steps.length - 1;
   const face = (x: Step) => (x.tag ? 'font-num text-[12.5px]' : '');
   return (
-    <nav ref={box} className="relative flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden" aria-label="Where you are" data-testid="crumbs">
+    <nav ref={box} className="relative flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden" aria-label="Breadcrumb" data-testid="crumbs">
       <span ref={ghost} className="absolute invisible whitespace-nowrap" aria-hidden>
         {steps.map((x) => (
           <span key={x.label} className={face(x)}>
@@ -240,9 +240,9 @@ function Path({ steps }: { steps: Step[] }) {
           <Popover
             openOnHover={false}
             width={240}
-            label="Steps between"
+            label="Intermediate levels"
             trigger={(p) => (
-              <button {...p} type="button" className={cx(STEP, 'h-7 w-7 grid place-items-center rounded shrink-0')} aria-label="Show the steps between" title={steps.slice(0, folded).map((x) => x.label).join(' > ')}>
+              <button {...p} type="button" className={cx(STEP, 'h-7 w-7 grid place-items-center rounded shrink-0')} aria-label="Show intermediate levels" title={steps.slice(0, folded).map((x) => x.label).join(' > ')}>
                 <Ellipsis size={16} aria-hidden />
               </button>
             )}
@@ -300,13 +300,13 @@ function Crumbs() {
 
 /** What the lime button does next, by where the run on the sheet stands. */
 const NEXT: Record<Stage, { label: string; title: string; icon: LucideIcon }> = {
-  none: { label: 'New scenario', title: 'Propose changes to the run on the sheet, then run them', icon: Plus },
-  fixed: { label: 'New scenario', title: 'This record has no model behind it: see where a scenario can start', icon: Plus },
-  draft: { label: 'Review draft', title: 'Every proposed value next to the baseline, then the run', icon: ListChecks },
-  running: { label: 'See the run', title: 'The draft is running. Open it to see its progress', icon: Loader2 },
+  none: { label: 'New scenario', title: 'Edit inputs from this run in a new draft', icon: Plus },
+  fixed: { label: 'New scenario', title: 'This record has no runnable model. Open to choose a run to start from', icon: Plus },
+  draft: { label: 'Review draft', title: 'Review changed inputs before running', icon: ListChecks },
+  running: { label: 'View run', title: 'The draft is running. Open it to see its progress', icon: Loader2 },
   refused: { label: 'Review draft', title: 'The run did not finish. The draft is saved, with the reason.', icon: TriangleAlert },
-  done: { label: 'Compare result', title: 'The draft ran. Compare its result with the baseline', icon: GitCompareArrows },
-  compare: { label: 'Back', title: 'Put the comparison away and return to where it started, as you left it', icon: Undo2 },
+  done: { label: 'Compare result', title: 'The draft run is complete. Compare it with the baseline', icon: GitCompareArrows },
+  compare: { label: 'Back', title: 'Close the comparison and restore your view and selection', icon: Undo2 },
 };
 
 export function WorkspaceHeader() {
@@ -352,7 +352,7 @@ export function WorkspaceHeader() {
         <span className="hidden lg:inline text-[12px] text-[rgb(var(--frame-soft))]">⌘K</span>
       </button>
       {projectId && !empty && stage !== 'compare' && (
-        <button type="button" className="of-frame-btn max-md:!hidden" onClick={startCompare} disabled={onSheet && !sheet} title="Compare the run on the sheet with another (C)" data-testid="compare">
+        <button type="button" className="of-frame-btn max-md:!hidden" onClick={startCompare} disabled={onSheet && !sheet} title="Compare this run with another (C)" data-testid="compare">
           <GitCompareArrows size={15} aria-hidden /> Compare
         </button>
       )}
@@ -360,8 +360,8 @@ export function WorkspaceHeader() {
         empty ? (
           // The empty sheet has the plant and its run on it, and Studies has every plant.
           !onSheet && !choosing && (
-            <a className="of-frame-btn of-lime" href={sheetAddress(projectId)} title={asked ? 'Progress of the plant’s run' : 'The model plant, ready to run'} data-testid="run-a-plant">
-              {asked ? <Loader2 size={15} className="motion-safe:animate-spin" aria-hidden /> : <Play size={15} aria-hidden />} {asked ? 'See the run' : 'Run a plant'}
+            <a className="of-frame-btn of-lime" href={sheetAddress(projectId)} title={asked ? 'View run progress' : 'Open the model plant to run it'} data-testid="run-a-plant">
+              {asked ? <Loader2 size={15} className="motion-safe:animate-spin" aria-hidden /> : <Play size={15} aria-hidden />} {asked ? 'View run' : 'Run a plant'}
             </a>
           )
         ) : (
@@ -387,9 +387,9 @@ export function WorkspaceHeader() {
       <Popover
         openOnHover={false}
         width={250}
-        label="You and this window"
+        label="Name and display settings"
         trigger={(p) => (
-          <button {...p} type="button" className="of-frame-btn !border-transparent !px-1.5" title="Your name and how this window looks">
+          <button {...p} type="button" className="of-frame-btn !border-transparent !px-1.5" title="Name and display settings">
             <span className={cx('text-[12.5px] truncate max-w-[9rem]', !reviewer && 'text-[rgb(var(--frame-soft))]')} data-testid="signed-in">
               {reviewer || 'Your name'}
             </span>
@@ -403,8 +403,8 @@ export function WorkspaceHeader() {
             </a>
           ) : (
             <button type="button" className="w-full text-left rounded-md px-2 py-1.5 hover:bg-ink/5" onClick={() => void askName()} data-testid="give-name">
-              Give your name
-              <span className="block text-[12px] leading-[16px] text-ink-soft">Asked for when you first keep something.</span>
+              Enter your name
+              <span className="block text-[12px] leading-[16px] text-ink-soft">Needed the first time you save a record.</span>
             </button>
           )}
           <button type="button" className="w-full flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-ink/5" onClick={() => setUI({ theme: ui.theme === 'bench' ? 'night' : 'bench' })} aria-label="Toggle theme">

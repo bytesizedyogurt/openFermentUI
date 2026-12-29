@@ -97,7 +97,7 @@ export const RAIL: (NavSurface & { key: string })[] = [
   {
     label: 'Intake',
     to: '/intake',
-    descriptor: 'documents in, anchored to source',
+    descriptor: 'import documents and extract values',
     aliases: ['extract', 'extraction', 'records', 'ingest', 'import'],
     icon: Table2,
     component: 'Intake',
@@ -115,7 +115,7 @@ export const RAIL: (NavSurface & { key: string })[] = [
   {
     label: 'Postdoc',
     to: '/postdoc',
-    descriptor: 'ask, plan, answer from records',
+    descriptor: 'ask questions about the project',
     aliases: ['ask', 'chat', 'agent'],
     icon: MessagesSquare,
     component: 'Postdoc',
@@ -206,7 +206,7 @@ export const RAIL: (NavSurface & { key: string })[] = [
   {
     label: 'Runbooks',
     to: '/runbooks',
-    descriptor: 'claims to be tested',
+    descriptor: 'predictions to test',
     aliases: ['claims', 'predictions', 'protocols', 'run mode', 'deposition', 'depositions'],
     icon: GitBranch,
     component: 'Runbook',
@@ -215,7 +215,7 @@ export const RAIL: (NavSurface & { key: string })[] = [
   {
     label: 'Primer',
     to: '/primer',
-    descriptor: 'how the system works',
+    descriptor: 'lessons',
     aliases: ['learn', 'lessons', 'tutorial'],
     icon: GraduationCap,
     component: 'Primer',
@@ -224,7 +224,7 @@ export const RAIL: (NavSurface & { key: string })[] = [
   {
     label: 'Guild',
     to: '/guild',
-    descriptor: 'who may verify',
+    descriptor: 'review and training records',
     aliases: [
       'review',
       'review queue',
@@ -283,7 +283,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Model',
     to: '/geneos/model',
-    descriptor: 'the most product a published reaction network allows, next to what was reported',
+    descriptor: 'maximum predicted yields compared with reported yields',
     aliases: ['ceiling', 'yield ceiling', 'flux balance', 'fba', 'genome-scale model', 'cobra', 'frontier', 'sugar mix'],
     icon: Dna,
     owner: 'geneOS',
@@ -291,7 +291,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Forecast',
     to: '/fermos/forecast',
-    descriptor: 'a band for the next run, drawn from a fitted one',
+    descriptor: 'predicted range for the next run, from a fitted run',
     aliases: ['forecast', 'kinetic fit', 'growth rate', 'mu max', 'luedeking piret', 'logistic', 'time series'],
     icon: FlaskConical,
     owner: 'fermOS',
@@ -301,7 +301,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     // sources, and the fermenter a simulation needs.
     label: 'Simulate',
     to: '/fermos/simulate',
-    descriptor: 'a run integrated from a model family, every parameter with its source',
+    descriptor: 'simulate a run from a kinetic model',
     aliases: ['simulation', 'simulate a run', 'model family', 'monod', 'batch culture', 'fed-batch', 'fed batch', 'chemostat', 'time course'],
     icon: FlaskConical,
     owner: 'fermOS',
@@ -309,7 +309,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Vessel',
     to: '/fermos/vessel',
-    descriptor: 'the fermenter a simulation needs, sized on BioSTEAM',
+    descriptor: 'size a fermenter for a simulation with BioSTEAM',
     aliases: ['vessel', 'vessel design', 'bioreactor', 'kla', 'aeration', 'oxygen balance'],
     icon: FlaskConical,
     owner: 'fermOS',
@@ -318,7 +318,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     // 'build' is reserved under /pureos: /pureos/build/:trainId, `new` for a fresh train.
     label: 'Builder',
     to: '/pureos/build',
-    descriptor: 'a train built unit by unit from the catalogue, every parameter in hand, run on BioSTEAM',
+    descriptor: 'build a downstream train and run it in BioSTEAM',
     aliases: ['builder', 'build a train', 'new train', 'train builder', 'unit catalogue', 'palette', 'purity', 'downstream train'],
     icon: Filter,
     owner: 'pureOS',
@@ -327,7 +327,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     // 'train' is reserved under /pureos: /pureos/train/:id opens one train; the Trains page lists them.
     label: 'Train',
     to: '/pureos',
-    descriptor: 'the trains read from runs, each with what every unit passes on',
+    descriptor: 'recovery and losses at each unit of a train',
     aliases: ['train', 'step recovery', 'recovery by unit', 'stream table', 'mass balance by unit'],
     icon: Filter,
     owner: 'pureOS',
@@ -337,7 +337,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
     // /proforma/reference/:plant, one a plant of the library shelf.
     label: 'Corn ethanol reference',
     to: '/proforma/reference/corn',
-    descriptor: 'the dry-grind corn plant from the library, next to its package\u2019s own test',
+    descriptor: 'dry-grind corn plant compared with its package test',
     aliases: ['reference', 'reference plant', 'dry grind', 'corn ethanol', 'package test', 'regression values'],
     icon: LineChart,
     owner: 'Proforma',
@@ -345,7 +345,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Corn stover benchmark',
     to: '/proforma/reference/cornstover',
-    descriptor: 'the NREL 2011 corn stover design from the library, next to its package\u2019s own test',
+    descriptor: 'NREL 2011 corn stover design compared with its package test',
     aliases: ['benchmark', 'corn stover', 'nrel 2011', 'reference run'],
     icon: LineChart,
     owner: 'Proforma',
@@ -361,7 +361,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Depositions',
     to: '/runbooks/depositions',
-    descriptor: 'bench capture, what actually happened',
+    descriptor: 'bench measurements and observations',
     aliases: ['depositions', 'deposition', 'run mode', 'bench'],
     icon: GitBranch,
     owner: 'Runbooks',
@@ -370,7 +370,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Prediction ledger',
     to: '/runbooks/ledger',
-    descriptor: 'what was predicted, against what was measured',
+    descriptor: 'predictions compared with measurements',
     aliases: ['ledger', 'predictions', 'hit rate', 'scorecard'],
     icon: GitBranch,
     owner: 'Runbooks',
@@ -378,7 +378,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Witness',
     to: '/biorepo/witness',
-    descriptor: 'does it reproduce',
+    descriptor: 'extraction precision and recall',
     aliases: ['witness', 'validation', 'gold set', 'metrics'],
     icon: LibraryIcon,
     owner: 'BioRepo',
@@ -387,7 +387,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Search',
     to: '/biorepo/search',
-    descriptor: "the papers' own words, searched",
+    descriptor: 'full-text search of project documents',
     aliases: ['search', 'passages', 'full text search', 'find in papers'],
     icon: LibraryIcon,
     owner: 'BioRepo',
@@ -395,7 +395,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Artifacts',
     to: '/biorepo/artifacts',
-    descriptor: 'what was computed, and from what',
+    descriptor: 'computed results and their inputs',
     aliases: ['artifacts', 'computed', 'basis', 'replay'],
     icon: LibraryIcon,
     owner: 'BioRepo',
@@ -403,7 +403,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Compare',
     to: '/biorepo/compare',
-    descriptor: 'scenarios side by side',
+    descriptor: 'compare runs of pinned scenarios',
     aliases: ['compare', 'diff'],
     icon: LibraryIcon,
     owner: 'BioRepo',
@@ -412,7 +412,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'My path',
     to: '/primer/path',
-    descriptor: 'the next step on each skill, and what is ready for the bench',
+    descriptor: 'your next training step for each skill',
     aliases: ['my path', 'training path', 'next up', 'what to learn'],
     icon: GraduationCap,
     owner: 'Primer',
@@ -420,7 +420,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Practice',
     to: '/primer/practice',
-    descriptor: 'scenarios from the bench, and a tutor who asks why',
+    descriptor: 'practice bench scenarios with a tutor',
     aliases: ['practice', 'scenarios', 'tutor', 'drill'],
     icon: GraduationCap,
     owner: 'Primer',
@@ -428,7 +428,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Matrix',
     to: '/guild/matrix',
-    descriptor: 'who has which skill, and who can run a protocol',
+    descriptor: 'skill levels, and who can run each protocol',
     aliases: ['matrix', 'training matrix', 'who can run'],
     icon: Users,
     owner: 'Guild',
@@ -436,7 +436,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'People',
     to: '/guild/people',
-    descriptor: 'everyone on the ledger, and each person\u2019s entries',
+    descriptor: 'people on the ledger and their entries',
     aliases: ['people', 'team', 'ledger', 'roster'],
     icon: Users,
     owner: 'Guild',
@@ -444,7 +444,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Skills',
     to: '/guild/skills',
-    descriptor: 'what each skill is and which steps need it',
+    descriptor: 'skill definitions and the steps that need them',
     aliases: ['skills', 'mastery', 'criteria'],
     icon: Users,
     owner: 'Guild',
@@ -452,7 +452,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Checks',
     to: '/guild/checks',
-    descriptor: 'the assessor queue, and witnessed checks at the bench',
+    descriptor: 'assessor queue and witnessed checks',
     aliases: ['checks', 'assessor queue', 'surprise checks', 'bench check', 'witnessed check'],
     icon: Users,
     owner: 'Guild',
@@ -469,7 +469,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Products',
     to: '/catalogues/products',
-    descriptor: 'the products a train recovers: each one’s class, where the cells leave it, its sequence',
+    descriptor: 'products, with their class, location in the cell and sequence',
     aliases: ['products', 'product catalogue', 'product class', 'secreted', 'intracellular', 'sequence'],
     icon: BookMarked,
     owner: 'Catalogues',
@@ -477,7 +477,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Skill policies',
     to: '/catalogues/skills',
-    descriptor: 'each skill’s policy: how critical it is, how long a qualification lasts, what it needs first',
+    descriptor: 'skill criticality, qualification period and prerequisites',
     aliases: ['skill policy', 'skills catalogue', 'criticality', 'recency', 'supervised runs', 'prerequisites'],
     icon: BookMarked,
     owner: 'Catalogues',
@@ -485,7 +485,7 @@ export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
   {
     label: 'Lessons',
     to: '/catalogues/lessons',
-    descriptor: 'Primer’s lessons, and the skills each counts toward',
+    descriptor: 'lessons and the skills they count toward',
     aliases: ['lessons', 'lesson catalogue'],
     icon: BookMarked,
     owner: 'Catalogues',

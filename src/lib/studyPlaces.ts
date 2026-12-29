@@ -75,11 +75,11 @@ export const placeName = (r: Pick<ContextRecord, 'name' | 'reference'>): string 
 /** Where a study's place comes from, in a sentence, and whether the directory has moved on since. */
 export function siteWords(r: Pick<ContextRecord, 'name' | 'reference' | 'standing'>): { says: string; newer: string | null } {
   const ref = r.reference;
-  if (!ref) return { says: r.standing === 'assumed' ? `${r.name}. The place is assumed.` : `${r.name}.`, newer: null };
+  if (!ref) return { says: r.standing === 'assumed' ? `${r.name}. The location is assumed.` : `${r.name}.`, newer: null };
   const site = siteOf(ref.site);
   return {
-    says: `Refers to ${site?.name ?? r.name}, one of the ${editionWords(ref.edition)}. The place is assumed.`,
-    newer: !site || ref.edition >= EDITION ? null : 'The reference sites have a newer edition. This study stays as it was.',
+    says: `Refers to ${site?.name ?? r.name}, one of the ${editionWords(ref.edition)}. The location is assumed.`,
+    newer: !site || ref.edition >= EDITION ? null : 'The reference sites have a newer edition. This study still uses the earlier one.',
   };
 }
 

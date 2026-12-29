@@ -87,7 +87,7 @@ def test_a_scenario_refuses_a_value_that_is_nan_or_infinite_in_words(number):
     answer = TestClient(api.app).post("/api/studies/scenarios", content=body,
                                       headers={"content-type": "application/json"})
     assert answer.status_code == 422, answer.text
-    assert "a scenario's value is a finite number" in json.dumps(strict(answer.text)["detail"])
+    assert "a scenario value must be a finite number" in json.dumps(strict(answer.text)["detail"])
     assert scenarios.listed() == []
 
 

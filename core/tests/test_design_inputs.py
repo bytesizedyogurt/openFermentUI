@@ -151,7 +151,7 @@ def test_every_unit_is_found_in_the_words_of_the_installed_package():
 
 def test_a_name_that_means_two_things_is_read_by_its_class():
     share, volume = design_inputs.held("V", "HXutility"), design_inputs.held("V", "BatchCrystallizer")
-    assert (share.unit, share.noun, volume.unit, volume.limits) == ("", "of it vapour", "m3", None)
+    assert (share.unit, share.noun, volume.unit, volume.limits) == ("", "as vapour", "m3", None)
     assert design_inputs.held("V", "WasteVaporCondenser") is share, "a class a package builds on another holds what that one holds"
     assert design_inputs.held("V", "Mixer") is None and design_inputs.held("no_such_input", "HXutility") is None
     assert design_inputs.of_parameter(GAP, "BinaryDistillation.tray_spacing").unit == "mm"
@@ -188,7 +188,7 @@ def test_an_input_no_entry_names_is_held_to_what_its_unit_rules_out():
     def of(name: str, unit_: str, value: float):
         return refused(f"unit.X9.{name}", f"Placeholder.{name}", unit_, value)
 
-    assert of("T_condenser", "K", 0) == "is 0 K, and it has to be above absolute zero: a temperature in kelvins starts there"
+    assert of("T_condenser", "K", 0) == "is 0 K, and it has to be above absolute zero: the kelvin scale starts there"
     assert of("dT_approach", "K", -5) is None and of("pressure_drop", "Pa", -5) is None, "a difference may be below zero"
     assert of("share", "", -3) is None, "nothing is known of it, so nothing is claimed"
 
@@ -220,13 +220,13 @@ def test_the_line_behind_each_setting_stands_in_the_file_named(start):
 def test_each_input_is_listed_with_its_unit_what_it_rests_on_and_what_it_has_to_be(worker):
     specs = {s.key: s for s in library.parameters("sugarcane").specs}
     gap, share, shells, drop, open_ = (specs[k] for k in (GAP, WEIR, SHELLS, DROP, FURNACE))
-    assert (gap.unit, gap.unitBasis.source, gap.unitBasis.words) == ("mm", "engine", "BioSTEAM counts it in mm.")
+    assert (gap.unit, gap.unitBasis.source, gap.unitBasis.words) == ("mm", "engine", "BioSTEAM uses mm.")
     assert gap.unitBasis.evidence == "“Tray spacing (225-600 mm)”, biosteam/units/distillation.py"
     assert (gap.limits.above, gap.limits.words, gap.limits.why) == (0, "above zero", "it is the height from one tray to the next")
     assert "225 to 600 mm" in gap.limits.customary and (gap.min, gap.max) == (None, None), "a customary range is told and holds no value"
     assert (share.unit, share.unitBasis.noun) == ("", "of the tray spacing") and (shells.unitBasis.noun, shells.limits.whole) == ("shells", True)
     assert (drop.unit, drop.limits) == ("Pa", None)
-    assert (open_.unit, open_.unitBasis.source) == ("", "open") and "leaves its unit open" in open_.unitBasis.words and open_.limits is None
+    assert (open_.unit, open_.unitBasis.source) == ("", "open") and "does not specify a unit" in open_.unitBasis.words and open_.limits is None
     assert specs["stream.feed.price"].unitBasis is None
 
 
@@ -366,11 +366,11 @@ def test_a_missing_an_impossible_and_an_unknown_spacing_are_three_things(toolkit
         return column(kept(doc, name))
 
     body, _, why = drawn(lambda doc, s: s.pop("tray_spacing"), "missing.sff.json")
-    assert body.noSpacing == "no spacing recorded" and "states no tray spacing" in why["Shell: tray spacing"]
+    assert body.noSpacing == "no spacing recorded" and "but no tray spacing" in why["Shell: tray spacing"]
     body, ids, why = drawn(lambda doc, s: s.update(tray_spacing=0), "zero.sff.json")
     assert body.noSpacing == "spacing recorded as 0 mm" and "above zero" in why["Shell: tray spacing"] and "internals" not in ids
     body, _, why = drawn(lambda doc, s: doc["metadata"].update(process_simulator={"name": "Another simulator", "version": "1"}), "unknown.sff.json")
-    assert body.noSpacing == "spacing recorded as 500, unit unknown" and "its unit is unknown" in why["Shell: tray spacing"]
+    assert body.noSpacing == "spacing recorded as 500, unit unknown" and "The unit is unknown" in why["Shell: tray spacing"]
     body, ids, _ = drawn(lambda doc, s: None, "sound.sff.json")
     assert body.noSpacing is None and body.trays == STAGES - 1 and "internals" in ids
 
@@ -387,17 +387,17 @@ def test_an_impossible_run_is_no_evidence_of_an_effect_and_the_words_name_it(wor
         return next(s for s in got.steps if s.kind == "demonstrated")
 
     step = shown(base)
-    assert step.standing == "yes" and f"Run {bad.id[:6]} is left out: D1 tray spacing is 0 mm" in step.words
+    assert step.standing == "yes" and f"Run {bad.id[:6]} is excluded: D1 tray spacing is 0 mm" in step.words
     assert {r.runId for r in step.runs} == {base.id, tall.id}
     step = shown(bad)
-    assert "This run is no evidence of an effect: D1 tray spacing is 0 mm" in step.words
+    assert "This run can't be used to show an effect: D1 tray spacing is 0 mm" in step.words
 
 
 def test_with_one_sound_run_and_an_impossible_one_nothing_is_demonstrated(worker, monkeypatch):
     base, bad = solve(gap=450), before(monkeypatch, gap=0)
     got = sheet.influence(base.sff.recordId, "unit:D1:input.tray_spacing", "unit:D1:result.Height", project_id=TEST_PROJECT)
     step = next(s for s in got.steps if s.kind == "demonstrated")
-    assert step.standing == "unknown" and f"Run {bad.id[:6]} is left out" in step.words
+    assert step.standing == "unknown" and f"Run {bad.id[:6]} is excluded" in step.words
 
 
 # ── a comparison ────────────────────────────────────────────────────────

@@ -73,7 +73,7 @@ async function built(page: Page, ...plants: string[]) {
   }
 }
 const PLANT: Record<string, string> = { jewell: 'corn', 'costa-pinto': 'cornstover', panipat: 'cornstover', sarina: 'sugarcane' };
-const BAND = 'A general model that describes no facility.';
+const BAND = 'It represents no specific facility.';
 const focused = (page: Page) =>
   page.evaluate(() => {
     const e = document.activeElement as HTMLElement | null;

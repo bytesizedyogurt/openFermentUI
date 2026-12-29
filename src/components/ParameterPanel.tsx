@@ -216,9 +216,9 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
       {problem && (
         <p className="text-caption text-signal-warn mb-2" role="status" data-testid="param-problem" data-down={problem.down ? 'true' : 'false'}>
           {problem.away
-            ? `The service could not check these values: ${problem.words} Your changes wait in this browser until the service answers, and go to the project then, with the run.`
+            ? `The service could not check these values: ${problem.words} Your changes are saved in this browser until the service responds. They are sent to the project with the run.`
             : problem.down
-              ? `The service could not check these values: ${problem.words} Your changes are saved in the project and go with the run.`
+              ? `The service could not check these values: ${problem.words} Your changes are saved in the project and are used in the run.`
               : `The service rejected these values: ${problem.words}`}
         </p>
       )}

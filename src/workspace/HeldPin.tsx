@@ -66,7 +66,7 @@ export function HeldPin({ sheet, free, height }: { sheet: FlowsheetSheet; free: 
     <div ref={root} className={cx('absolute flex flex-col items-start gap-2 pointer-events-none', staged ? 'z-[17]' : 'z-[11]')} style={{ left, top, width: staged ? 'max-content' : WIDTH, maxWidth: `calc(100% - ${left + 16 + over}px)` }} data-over-scale>
       {held && <Card held={held} sheet={sheet} room={Math.max(220, height - top - free.bottom)} top={top} staged={staged} />}
       <p className="sr-only" role="status">
-        {held && `Held: ${held.label}${held.reading ? `, ${held.reading}` : ''}, ${runWords(held.runId)}.`}
+        {held && `Pinned: ${held.label}${held.reading ? `, ${held.reading}` : ''}, ${runWords(held.runId)}.`}
       </p>
       {answer && <BackToAnswer />}
       {arrived.length > 0 && <Arrived />}
@@ -96,11 +96,11 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
 
   const giveBack = async () => {
     setProblem(null);
-    if (!(await h.giveBack())) setProblem(`${cap(runWords(held.runId))} did not open. ${useSheet.getState().missing ? 'Its record is no longer in this project.' : 'Try again in a moment.'}`);
+    if (!(await h.giveBack())) setProblem(`${cap(runWords(held.runId))} did not open. ${useSheet.getState().missing ? 'Its record is no longer in this project.' : 'Try again.'}`);
   };
   if (staged) return <OneLine held={held} mine={mine} problem={problem} />;
   return (
-    <section ref={box} className="of-float !rounded-[10px] pointer-events-auto w-full flex flex-col !border-violet/50 overflow-hidden" style={{ maxHeight: room }} aria-label={`Held: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
+    <section ref={box} className="of-float !rounded-[10px] pointer-events-auto w-full flex flex-col !border-violet/50 overflow-hidden" style={{ maxHeight: room }} aria-label={`Pinned: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
       <div className="px-3 pt-2 pb-1 border-l-[3px] border-violet">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 leading-[22px]">
           <p className="text-[13.5px] font-semibold break-words min-w-0" data-testid="held-label">
@@ -117,23 +117,23 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
           <span className="font-num text-ink">{runWords(held.runId)}</span>, {title}
         </p>
         <div className="flex items-center gap-0.5 mt-0.5 -ml-2">
-          <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'You are where it was read'} says="Back to where it was read: the same view, colours and selection" id="held-return">
+          <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'Already showing the source view'} says="Return to its source with the same view, lens and selection" id="held-return">
             Return
           </Do>
           <Do icon={<MessageSquareText size={13} aria-hidden />} run={() => askHere(!mine)} says="Ask Postdoc about this" id="held-ask">
             Ask
           </Do>
           {kept ? (
-            <Do icon={<BookmarkCheck size={13} aria-hidden />} run={() => openPin(held.pinId!)} says="Saved in the project. Open it under Pins to ask a question about it." id="held-kept" lit>
-              Kept
+            <Do icon={<BookmarkCheck size={13} aria-hidden />} run={() => openPin(held.pinId!)} says="Saved to this project. Open it under Pins." id="held-kept" lit>
+              Saved
             </Do>
           ) : (
-            <Do icon={<BookmarkPlus size={13} aria-hidden />} run={() => void keepHeld()} says="Keep it with the project, under Pins" id="held-keep">
-              Keep
+            <Do icon={<BookmarkPlus size={13} aria-hidden />} run={() => void keepHeld()} says="Save to Pins in this project" id="held-keep">
+              Save
             </Do>
           )}
-          <Do icon={<X size={13} aria-hidden />} run={letGo} says={kept ? 'Put the card away. It stays under Pins.' : 'Put the card away'} id="held-drop">
-            Let go
+          <Do icon={<X size={13} aria-hidden />} run={letGo} says={kept ? 'Close this card. The pin stays under Pins.' : 'Close this card'} id="held-drop">
+            Close
           </Do>
         </div>
       </div>
@@ -155,7 +155,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
   const title = useSheet((s) => titleOfId(held.runId, s)) ?? held.runTitle;
   const quiet = (words: string) => <span className="sr-only">{words}</span>;
   return (
-    <section className="of-float !rounded-[8px] pointer-events-auto max-w-full !border-violet/50 overflow-hidden" aria-label={`Held: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
+    <section className="of-float !rounded-[8px] pointer-events-auto max-w-full !border-violet/50 overflow-hidden" aria-label={`Pinned: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
       <div className="flex items-center gap-2 h-[34px] pl-2.5 pr-1 border-l-[3px] border-violet text-[13px] leading-[18px]">
         <Pin size={13} className="text-violet shrink-0" aria-hidden />
         <span className="font-semibold truncate" title={held.label} data-testid="held-label">
@@ -174,16 +174,16 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
             {quiet('Ask')}
           </Do>
           {kept ? (
-            <Do icon={<BookmarkCheck size={14} aria-hidden />} run={() => openPin(held.pinId!)} says="Saved in the project. Open it under Pins to ask a question about it." id="held-kept" lit>
-              {quiet('Kept')}
+            <Do icon={<BookmarkCheck size={14} aria-hidden />} run={() => openPin(held.pinId!)} says="Saved to this project. Open it under Pins." id="held-kept" lit>
+              {quiet('Saved')}
             </Do>
           ) : (
-            <Do icon={<BookmarkPlus size={14} aria-hidden />} run={() => void keepHeld()} says="Keep it with the project, under Pins" id="held-keep">
-              {quiet('Keep')}
+            <Do icon={<BookmarkPlus size={14} aria-hidden />} run={() => void keepHeld()} says="Save to Pins in this project" id="held-keep">
+              {quiet('Save')}
             </Do>
           )}
-          <Do icon={<X size={14} aria-hidden />} run={letGo} says={kept ? 'Put the card away. It stays under Pins.' : 'Put the card away'} id="held-drop">
-            {quiet('Let go')}
+          <Do icon={<X size={14} aria-hidden />} run={letGo} says={kept ? 'Close this card. The pin stays under Pins.' : 'Close this card'} id="held-drop">
+            {quiet('Close')}
           </Do>
         </span>
       </div>
@@ -315,11 +315,11 @@ function Other({ held, sheet, other, asking }: { held: Held; sheet: FlowsheetShe
       <div className="px-3 pt-2 pb-2.5">
         <p className="text-[13px] leading-[19px]" aria-live="polite">
           and <span className="font-semibold">{name}</span>
-          {r ? `: ${relationWords(r, held, sheet)}` : r === null ? ': the service did not answer how they are tied' : <span className="text-ink-soft">: reading how they are tied</span>}
+          {r ? `: ${relationWords(r, held, sheet)}` : r === null ? ': could not load how they are related' : <span className="text-ink-soft">: loading how they are related</span>}
         </p>
         <div className="flex flex-wrap gap-1.5 mt-1.5">
           <button type="button" className="btn btn-sm" aria-expanded={read} onClick={() => (read ? set({ asking: false }) : askMatter())} data-testid="held-matter">
-            {read ? 'Close the answer' : 'Did it matter to this run?'}
+            {read ? 'Close the answer' : 'Did it affect this result?'}
           </button>
           <button
             type="button"
@@ -333,7 +333,7 @@ function Other({ held, sheet, other, asking }: { held: Held; sheet: FlowsheetShe
             title={`Show how ${held.label} and ${name} are related`}
             data-testid="held-relate"
           >
-            How are they tied?
+            How are they related?
           </button>
         </div>
       </div>
@@ -365,7 +365,7 @@ export function HeldAnswer({ sheet }: { sheet: FlowsheetSheet }) {
     <section className="p-4 border-b border-line" data-testid="held-answer">
       <div className="flex items-start gap-2 mb-2">
         <h2 className="flex-1 min-w-0 text-[13px] leading-[19px] font-semibold break-words" tabIndex={-1}>
-          Did {owned(sheet, other)} matter to {owned(sheet, held.ref)}?
+          Did {owned(sheet, other)} affect {owned(sheet, held.ref)}?
         </h2>
         <button type="button" className="shrink-0 w-7 h-7 -mt-1 -mr-1.5 grid place-items-center rounded text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label="Close the answer" title="Close the answer" onClick={close}>
           <X size={15} aria-hidden />
@@ -399,8 +399,8 @@ function Elsewhere({ held, sheet, s, other, newer }: { held: Held; sheet: Flowsh
       <p className="flex gap-2" aria-live="polite">
         <TriangleAlert size={14} className="shrink-0 mt-[2px]" aria-hidden />
         <span>
-          This sheet shows {runWords(sheet.runId)}
-          {newer && ', a newer run of the same scenario'}. The held result belongs to {runWords(held.runId)}
+          This flowsheet shows {runWords(sheet.runId)}
+          {newer && ', a newer run of the same scenario'}. The pinned result is from {runWords(held.runId)}
           {paired ? `, the ${c.base.recordId === held.recordId ? 'baseline' : 'alternative'} here` : ''}.
           {other && ` To see how ${named(sheet, other)} is related to it, go back to ${held.runId ? runWords(held.runId) : 'the imported one'}.`}
         </span>
@@ -451,7 +451,7 @@ function BackToAnswer() {
       <button type="button" className="inline-flex items-center gap-1.5 h-8 pl-3 pr-2 text-[13px] font-medium rounded-l-[8px] hover:bg-ink/[0.06]" onClick={() => void back()}>
         <CornerUpLeft size={14} aria-hidden /> Back to the answer
       </button>
-      <button type="button" className="h-8 w-7 grid place-items-center text-ink-soft hover:text-ink rounded-r-[8px] hover:bg-ink/[0.06]" aria-label="Stay here" title="Stay here" onClick={() => set({ answer: null })}>
+      <button type="button" className="h-8 w-7 grid place-items-center text-ink-soft hover:text-ink rounded-r-[8px] hover:bg-ink/[0.06]" aria-label="Dismiss" title="Dismiss" onClick={() => set({ answer: null })}>
         <X size={13} aria-hidden />
       </button>
     </div>
@@ -473,9 +473,9 @@ function Arrived() {
       <MessageSquareText size={14} className="text-violet shrink-0" aria-hidden />
       <span className="min-w-0">Postdoc answered about {last.about}</span>
       <button type="button" className="shrink-0 h-7 px-2 rounded-md font-medium text-violet hover:bg-violet-wash" onClick={read}>
-        Read it
+        Open answer
       </button>
-      <button type="button" className="shrink-0 h-7 w-6 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.06]" aria-label="Put this notice away" title="Put this notice away" onClick={() => useAsking.setState({ arrived: [] })}>
+      <button type="button" className="shrink-0 h-7 w-6 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.06]" aria-label="Dismiss" title="Dismiss" onClick={() => useAsking.setState({ arrived: [] })}>
         <X size={13} aria-hidden />
       </button>
     </div>

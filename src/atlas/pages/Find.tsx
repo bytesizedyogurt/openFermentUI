@@ -32,7 +32,7 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
   const box = useRef<HTMLDivElement>(null);
   const typed = query.trim() !== '';
   const found = typed ? find(query) : [];
-  const pages = typed && lists ? [...near(lists.goods, query).map((g) => ({ key: `good-${g.id}`, to: page.good(g.id), name: g.name, says: 'Who grows or makes it, and who trades it' })), ...near(lists.countries, query).map((c) => ({ key: `country-${c.id}`, to: page.country(c.id), name: c.name, says: `What ${the(c.name)} grows, sends and brings in` }))] : [];
+  const pages = typed && lists ? [...near(lists.goods, query).map((g) => ({ key: `good-${g.id}`, to: page.good(g.id), name: g.name, says: 'Producers, exporters and importers' })), ...near(lists.countries, query).map((c) => ({ key: `country-${c.id}`, to: page.country(c.id), name: c.name, says: `Production and trade in ${the(c.name)}` }))] : [];
   const named = typed ? projects.filter((p) => plain(p.name).includes(plain(query))).slice(0, MOST) : [];
   /** The plants first, then goods and countries, then the projects of that name, as the arrows go through them. */
   const ids = [...found.map((f) => f.site.id), ...pages.map((p) => p.key), ...named.map((p) => `project ${p.id}`)];
@@ -123,7 +123,7 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
       {showing && (
         <div className="at-results of-float" data-testid="find-results">
           {ids.length > 0 ? (
-            <ul id={list} role="listbox" aria-label="What was found">
+            <ul id={list} role="listbox" aria-label="Search results">
               {found.map(({ site, by }, i) => (
                 <li
                   key={site.id}

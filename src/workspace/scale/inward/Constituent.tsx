@@ -43,7 +43,7 @@ export function ConstituentCard(p: Schematic) {
   const after = c.properties.length ? table + 32 + rows * ROW : table - 4;
   return (
     <g data-testid="constituent-card">
-      <g {...(go ? button(go) : {})} className={go ? 'group' : undefined} aria-label={go ? `Look at one molecule of ${c.name ?? c.id}` : undefined}>
+      <g {...(go ? button(go) : {})} className={go ? 'group' : undefined} aria-label={go ? `Show one molecule of ${c.name ?? c.id}` : undefined}>
         <rect
           x={1}
           y={1}
@@ -57,7 +57,7 @@ export function ConstituentCard(p: Schematic) {
         {c.atoms.length > 0 ? <Drawing c={c} w={cardW} h={cardH - (go ? 34 : 0)} /> : <NoDrawing words={c.drawnFrom} w={cardW} h={cardH} />}
         {go && (
           <text x={cardW / 2} y={cardH - 15} textAnchor="middle" fontSize={13} fontWeight={600} fill="rgb(var(--violet))" className="group-hover:underline">
-            {c.size ? `See one molecule, ${metric(c.size.metres)}` : 'See its structure large'}
+            {c.size ? `Show one molecule, ${metric(c.size.metres)}` : 'Show the structure'}
           </text>
         )}
       </g>
@@ -75,7 +75,7 @@ export function ConstituentCard(p: Schematic) {
       ))}
       {c.properties.length > 0 && (
         <g data-testid="constituent-properties">
-          <Words x={x} y={table + 12} size={13.5} strong>The pure chemical, general reference</Words>
+          <Words x={x} y={table + 12} size={13.5} strong>Pure-component properties (general reference)</Words>
           <path d={`M${x} ${table + 22}H${w}`} stroke={LINE} strokeOpacity={0.35} />
           {c.properties.slice(0, rows).map((q, i) => {
             const y = table + 22 + i * ROW;
@@ -94,7 +94,7 @@ export function ConstituentCard(p: Schematic) {
       )}
       {c.missing.length > 0 && (
         <g data-testid="constituent-missing">
-          <Words x={x} y={after + 24} size={13.5} strong>Left out by the data packages</Words>
+          <Words x={x} y={after + 24} size={13.5} strong>Not in the data packages</Words>
           {c.missing.flatMap((m) => wrap(m, 13, room, 3)).map((l, i) => (
             <text key={i} x={x} y={after + 45 + i * 19} fontSize={13} fill={INK}>{l}</text>
           ))}
@@ -115,7 +115,7 @@ function NoDrawing({ words: why, w, h }: { words: string; w: number; h: number }
   const top = h / 2 - (lines.length * 18 + 22) / 2;
   return (
     <g data-testid="no-structure">
-      <text x={w / 2} y={top + 12} textAnchor="middle" fontSize={14} fontWeight={600} fill={INK}>No structure to draw</text>
+      <text x={w / 2} y={top + 12} textAnchor="middle" fontSize={14} fontWeight={600} fill={INK}>No structure available</text>
       {lines.map((l, i) => (
         <text key={i} x={w / 2} y={top + 38 + i * 18} textAnchor="middle" fontSize={13} fill={SOFT}>{l}</text>
       ))}

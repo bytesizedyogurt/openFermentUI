@@ -279,16 +279,16 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
         <EmptyState
           title={
             protocolState === 'problem'
-              ? 'The protocols could not be read'
+              ? 'Protocols could not be loaded'
               : protocolState === 'reading'
-                ? 'Reading the project\u2019s protocols'
+                ? 'Loading protocols'
                 : 'Protocol not found'
           }
           body={
             protocolState === 'problem'
               ? (protocolProblem ?? '')
               : protocolState === 'reading'
-                ? 'The protocols are read from the service as the page opens.'
+                ? 'Please wait.'
                 : `This project has no protocol ${protocolId}.`
           }
           action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>}
@@ -306,8 +306,8 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           title="This run is no longer active"
           body={
             open.length > 0
-              ? `A run at the bench lives in this page's memory, so a reload ends it, and a deposition it wrote into stays on the service with every reading and observation. ${open.length === 1 ? 'This protocol has one deposition still open: its record takes it' : `This protocol has ${open.length} depositions still open: each one's record takes it`} up again at this protocol's run, or closes it.`
-              : "A bench run exists only on this page, so a reload ends it. Export its text log before you leave. The protocol is saved in the project, and a new run starts from its current version."
+              ? `A run ends when you reload the page. The deposition and its entries are saved. ${open.length === 1 ? 'This protocol has one open deposition. Open its record to continue' : `This protocol has ${open.length} open depositions. Open a record to continue`} it or close it.`
+              : "A run ends when you reload the page. The protocol is saved. A new run uses its current version. To keep a run log, export it before you leave the page."
           }
           action={
             <div className="flex flex-col items-center gap-3">
@@ -354,8 +354,8 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
     return (
       <div className="p-8">
         <EmptyState
-          title="This run's version is not in the protocol"
-          body={`Run ${runId} follows version ${run.version} of ${protocol.title}. The protocol has versions ${protocol.versions.map((v) => v.version).join(', ')}.`}
+          title="Protocol version not found"
+          body={`Run ${runId} uses version ${run.version} of ${protocol.title}. The protocol has versions ${protocol.versions.map((v) => v.version).join(', ')}.`}
           action={<Button onClick={() => navigate(`/runbooks/protocols/${protocolId}`)}>Open the protocol</Button>}
         />
       </div>
@@ -407,25 +407,23 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
                         </span>
                         {p ? (
                           <span className="font-num text-body text-accent">
-                            tests {p.value} {p.unit}
+                            predicted {p.value} {p.unit}
                           </span>
                         ) : (
-                          <span className="text-body text-ink-soft">context only, no prediction</span>
+                          <span className="text-body text-ink-soft">no prediction</span>
                         )}
                       </li>
                     );
                   })}
                 </ul>
                 <p className="text-body text-ink-soft mt-3">
-                  This is the last moment this list can change. Once recording starts it is what the
-                  run is judged against, and a schema edited afterwards would be answering a
-                  different question.
+                  You can&rsquo;t change this list after recording starts.
                 </p>
               </>
             ) : (
               <p className="text-body text-ink-soft">
-                This runbook declares no measurements, so nothing here will be reconciled. Anything
-                you record will be kept as an observation.
+                This runbook has no planned measurements. Anything you record will be saved as an observation and
+                can&rsquo;t be compared with a prediction.
               </p>
             )}
           </div>
@@ -457,7 +455,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
             </Button>
             {/* Its record keeps it staged on the service, and takes it up again or closes it. */}
             <Button style={{ minHeight: 56 }} onClick={() => navigate(`/runbooks/depositions/${encodeURIComponent(deposition.id)}`)}>
-              Not yet
+              Back
             </Button>
             <ComponentTag component="Deposition" action="staged" />
           </div>
@@ -475,9 +473,9 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
       `Started ${new Date(run.startedAt).toLocaleString()} · duration ${elapsedLabel(Date.now() - run.startedAt)}`,
       '',
       '# openFerment export',
-      "# This version of the protocol was written by the lab.",
-      '# Amounts are computed by scaling the base batch, not measured at this scale.',
-      '# Timings below are wall-clock from a walkthrough in the app, not a record of bench work.',
+      "# Protocol version written by the lab.",
+      '# Amounts are scaled from the base batch.',
+      '# Times show when steps were marked in the app.',
       '',
       'STEPS',
       ...steps.map((s, i) => {
@@ -610,7 +608,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           </div>
 
           {deposition && deposition.state !== 'closed' && (
-            <Callout kind="info" title="Closing this deposition stops new entries">
+            <Callout kind="info" title="Close this deposition?">
               <span className="font-num">{deposition.entries.length}</span> measurement
               {deposition.entries.length === 1 ? '' : 's'} and{' '}
               <span className="font-num">{deposition.observations.length}</span> observation
@@ -620,13 +618,12 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
                   {' '}
                   <span className="text-signal-warn">
                     {deposition.entries.filter((e) => !e.confirmed).length} value
-                    {deposition.entries.filter((e) => !e.confirmed).length === 1 ? '' : 's'} were
-                    never read back and will be marked unconfirmed in the record.
+                    {deposition.entries.filter((e) => !e.confirmed).length === 1 ? '' : 's'} not confirmed. They will
+                    be marked unconfirmed in the record.
                   </span>
                 </>
               )}{' '}
-              The record is append-only either way — closing prevents additions, it does not lock
-              anything you already wrote.
+              You can&rsquo;t add entries after closing it.
             </Callout>
           )}
 
@@ -638,7 +635,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
                   closeDeposition(deposition.id);
                   finishRun(runId);
                   toast({
-                    text: 'Deposition closed. Reconcile it against the runbook when you are ready.',
+                    text: 'Deposition closed. You can now compare it with the runbook',
                     kind: 'success',
                     href: `#/runbooks/depositions/${deposition.id}`,
                     hrefLabel: 'Open',
@@ -872,7 +869,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
                     <div className="flex-1">
                       <div className="font-medium">{step.timerLabel ?? 'Timed step'}</div>
                       <div className="text-caption text-ink-soft font-num">
-                        {mmss(step.timerSec)} — timers keep running while you move between steps
+                        {mmss(step.timerSec)} (the timer continues when you change steps)
                       </div>
                     </div>
                     <Button variant="primary" style={{ minHeight: 44 }} onClick={startStepTimer}>
@@ -1000,8 +997,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
       {/* Deviation note */}
       <Modal open={noteOpen} onClose={() => setNoteOpen(false)} title="Add deviation note">
         <p className="text-body text-ink-soft mb-2">
-          Recorded verbatim against step {run.currentStep + 1} with a timestamp, and reproduced in
-          the run summary.
+          Saved with step {run.currentStep + 1} and the time, and included in the run summary.
         </p>
         <textarea
           ref={noteRef}
@@ -1035,13 +1031,12 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
       {/* Skip with reason */}
       <Modal open={skipOpen} onClose={() => setSkipOpen(false)} title="Skip this step">
         <p className="text-body text-ink-soft mb-3">
-          A skipped step appears in the run summary with its reason. Nothing is silently omitted.
+          The run summary lists skipped steps and their reasons.
         </p>
         {/* A held step can still be skipped, and the skip is on the record. */}
         {hold && (
           <p className="text-body text-ink mb-3">
-            {holdText(hold)} Skipping it is kept with the run, and goes on the operator&rsquo;s ledger as a deviation on each skill it
-            needs.
+            {holdText(hold)} If you skip it, the operator&rsquo;s ledger records a deviation for each skill it needs.
           </p>
         )}
         <div className="space-y-1.5">
@@ -1147,12 +1142,12 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
   }
   if (!deposition || !runbook || deposition.protocolId !== null || deposition.state === 'closed') {
     const [title, body] = !deposition
-      ? ['Deposition not found', `This project has no deposition ${depositionId}, or it has not loaded from the service yet.`]
+      ? ['Deposition not found', `This project has no deposition ${depositionId}, or it has not loaded yet.`]
       : !runbook
-        ? ['Its runbook is not here', `Deposition ${deposition.id} tests runbook ${deposition.runbookId}, which this project does not hold, so there is no measure to record against.`]
+        ? ['Runbook not found', `Deposition ${deposition.id} tests runbook ${deposition.runbookId}. That runbook is not in this project, so measurements can’t be recorded.`]
         : deposition.state === 'closed'
-          ? ['This deposition is closed', `Deposition ${deposition.id} takes no new entries. What is in it is what happened.`]
-          : ['A protocol’s steps record this one', `Deposition ${deposition.id} runs protocol ${deposition.protocolId}; its record takes it up again at that protocol’s run, or closes it.`];
+          ? ['This deposition is closed', `Deposition ${deposition.id} can’t accept new entries.`]
+          : ['This deposition uses a protocol', `Deposition ${deposition.id} runs protocol ${deposition.protocolId}. Open its record to continue or close it.`];
     return (
       <div className="h-full overflow-y-auto bg-surface-0" data-testid="deposition-bench" data-state={deposition?.state ?? 'missing'}>
         <div className="max-w-[860px] mx-auto p-6">
@@ -1179,17 +1174,17 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
     return (
       <div className="h-full overflow-y-auto bg-surface-0" data-testid="deposition-bench" data-deposition={deposition.id} data-state="staged">
         <div className="max-w-[860px] mx-auto p-6">
-          <div className="text-caption uppercase tracking-wide text-ink-soft">Deposition · staged · readings only</div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft">Deposition · staged · measurements only</div>
           <h1 className="font-serif text-page-title font-semibold mt-0.5">{runbook.title}</h1>
           <div className="text-body text-ink mt-1">
             Deposition <span className="font-num">{deposition.id}</span>, against{' '}
             <a className="text-accent underline underline-offset-2 inline-flex items-center min-h-[44px]" href={href(`/runbooks/${runbook.id}`)}>
               the runbook
             </a>
-            , with no protocol&rsquo;s steps
+            , without a protocol
           </div>
           <div className="card p-4 mt-5">
-            <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">What will be recorded</div>
+            <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">Planned measurements</div>
             {schema.length > 0 ? (
               <ul className="space-y-2" data-testid="deposition-bench-measures">
                 {schema.map((m) => (
@@ -1203,11 +1198,11 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
               </ul>
             ) : (
               <p className="text-body text-ink">
-                This runbook declares no measurements, so anything recorded here is kept as an observation.
+                This runbook has no planned measurements. Anything you record will be saved as an observation.
               </p>
             )}
             <p className="text-body text-ink mt-3">
-              The list is the locked runbook&rsquo;s: these are the measures the readings are judged against.
+              These measurements come from the locked runbook. Results will be compared with its predictions.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 mt-5">
@@ -1220,9 +1215,9 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
               <Play size={17} /> Begin recording
             </Button>
             <Button style={{ minHeight: 56 }} onClick={() => navigate(`/runbooks/${runbook.id}`)}>
-              Not yet
+              Back
             </Button>
-            <ComponentTag component="Deposition" action="staged, the readings alone" />
+            <ComponentTag component="Deposition" action="staged, measurements only" />
           </div>
         </div>
       </div>
@@ -1235,7 +1230,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
         <div className="min-w-0 flex-1">
           <div className="font-serif text-section-title font-semibold truncate">{runbook.title}</div>
           <div className="text-caption text-ink font-num">
-            Deposition {deposition.id} · the readings alone · {deposition.entries.length} measured · {deposition.observations.length} observed
+            Deposition {deposition.id} · measurements only · {deposition.entries.length} measured · {deposition.observations.length} observed
           </div>
         </div>
         <Button style={{ minHeight: 44 }} onClick={() => navigate(recordOf(deposition.id))}>
@@ -1247,7 +1242,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
         <div className="max-w-[720px] mx-auto">
           {/* on ink for ≥7:1 contrast at arm's length */}
           <p className="text-ink font-medium mb-4" style={{ fontSize: 21, lineHeight: '31px' }}>
-            Read each measure and say what it came to, with its unit. Every number is read back before it is kept.
+            Say each measurement with its value and unit. openFerment reads it back for you to confirm.
           </p>
           <ul className="card p-4 space-y-2" data-testid="deposition-bench-measures">
             {schema.map((m) => {
@@ -1264,10 +1259,10 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
                     {e ? (
                       <>
                         {e.value} {e.unit}
-                        {!e.confirmed && <span className="text-ink font-medium"> · to read back</span>}
+                        {!e.confirmed && <span className="text-ink font-medium"> · confirm value</span>}
                       </>
                     ) : (
-                      'not yet read'
+                      'not measured'
                     )}
                   </span>
                 </li>
@@ -1296,10 +1291,10 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
           {unconfirmed > 0 && (
             <span className="text-signal-warn">
               {' '}
-              {unconfirmed} value{unconfirmed === 1 ? ' was' : 's were'} never read back and stay{unconfirmed === 1 ? 's' : ''} unconfirmed in the record.
+              {unconfirmed} value{unconfirmed === 1 ? ' was' : 's were'} not confirmed and stay{unconfirmed === 1 ? 's' : ''} unconfirmed in the record.
             </span>
           )}{' '}
-          Closing stops new entries; the record is append-only either way.
+          You can&rsquo;t add entries after closing it.
         </p>
         <div className="flex justify-end gap-2 flex-wrap">
           <Button style={{ minHeight: 44 }} onClick={() => setClosing(false)}>
@@ -1313,7 +1308,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
               setClosing(false);
               closeDeposition(deposition.id);
               toast({
-                text: 'Deposition closed. Reconcile it against the runbook when you are ready.',
+                text: 'Deposition closed. You can now compare it with the runbook',
                 kind: 'success',
                 href: `#${recordOf(deposition.id)}`,
                 hrefLabel: 'Open',

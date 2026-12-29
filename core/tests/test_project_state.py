@@ -147,7 +147,7 @@ def test_a_key_another_page_changed_since_this_page_read_it_refuses_the_write_in
     project_state.put("overrides", SCOPE, [first], "Ada Moreno", base=[])
     # A second page read the scope empty, and sets the same key to another value, alongside its own key.
     with pytest.raises(project_state.StateRefused,
-                       match=r"titre was kept by Ada Moreno at 2026-10-30T07:05:00Z; .*nothing here was saved"):
+                       match=r"titre was kept by Ada Moreno at 2026-10-30T07:05:00Z\. Your change was not saved"):
         project_state.put("overrides", SCOPE, [_o("titre", 6.0, "Ben Okafor"), _o("price", 1.25, "Ben Okafor")],
                           "Ben Okafor", base=[])
     assert _kept_overrides() == {"titre": first}
@@ -217,10 +217,10 @@ def test_a_row_the_write_leaves_as_kept_keeps_its_maker_and_its_time():
     ("kind", "item_id", "value", "base", "words"),
     [
         ("trains", "tr-1", TRAIN, [], "only a write of overrides lists"),
-        ("overrides", SCOPE, [], {"titre": 1}, "are a list, each naming this scope and its key"),
-        ("overrides", SCOPE, [], [{"scope": "proforma:sc-2", "key": "titre"}], "each naming this scope"),
-        ("overrides", SCOPE, [], [_o("titre", 1.0), _o("titre", 2.0)], "name titre more than once"),
-        ("overrides", SCOPE, [_o("titre", 1.0), _o("titre", 2.0)], None, "name titre more than once"),
+        ("overrides", SCOPE, [], {"titre": 1}, "must be a list, each with this scope and its key"),
+        ("overrides", SCOPE, [], [{"scope": "proforma:sc-2", "key": "titre"}], "each with this scope"),
+        ("overrides", SCOPE, [], [_o("titre", 1.0), _o("titre", 2.0)], "set titre more than once"),
+        ("overrides", SCOPE, [_o("titre", 1.0), _o("titre", 2.0)], None, "set titre more than once"),
     ],
 )
 def test_rows_a_write_says_it_read_that_are_not_a_scopes_rows_are_refused_in_words(kind, item_id, value, base, words):
@@ -247,16 +247,16 @@ def test_a_projects_rows_are_its_own():
         ("fits", "sc-1", {"mu_max": 3}, "map each input to an artifact id"),
         ("runbookLocks", "rb-1", {"lockedAt": "yesterday", "lockHash": "abc"}, "is not a time"),
         ("runbookLocks", "rb-1", {"lockHash": "abc"}, "needs the time it was made"),
-        ("overrides", "proforma:sc-1", [{"scope": "proforma:sc-2", "key": "price"}], "naming this scope"),
+        ("overrides", "proforma:sc-1", [{"scope": "proforma:sc-2", "key": "price"}], "each with this scope"),
         # A reading in its own unit is on a Proforma scenario's scope only: a saved train keeps each value in
         # its parameter's unit (src/lib/pureos.ts `trainSpecOf`), and fermOS's panels offer no reading.
         *[("overrides", scope, [{"scope": scope, "key": "a_placeholder_key", "value": 2.0, "by": "Ada Moreno",
                                  "at": AT, "origin": "measurement", "ref": "dep-1/de-1", "unit": "placeholder-unit"}],
-           "which only a Proforma scenario's scope can do")
+           "Only a value for a Proforma scenario")
           for scope in ("pureos:unit:tr-1:u-1", "fermos:family:monod")],
         ("overrides", "proforma:sc-1", [{"scope": "proforma:sc-1", "key": "price", "value": 0.4, "by": "Ada Moreno",
-                                         "at": AT, "chosenBy": "Ada Moreno"}], "names who chose it"),
-        ("depositions", "dep-1", {"id": "dep-1", "blob": "x" * 2_000_001}, "over 2 MB"),
+                                         "at": AT, "chosenBy": "Ada Moreno"}], "can say who chose it"),
+        ("depositions", "dep-1", {"id": "dep-1", "blob": "x" * 2_000_001}, "larger than the 2 MB limit"),
         ("conversations", "lc-1", {"id": "lc-1", "turns": "every word"}, "is a Live conversation"),
     ],
 )
@@ -307,8 +307,8 @@ def test_a_row_holding_a_number_json_cannot_carry_is_refused_in_words(number):
     body = '{"by": "Ada Moreno", "value": {"id": "s-nan", "values": [{"key": "a-placeholder", "value": %s}]}}' % number
     r = client().put("/api/state/scenarios/s-nan", content=body, headers={"content-type": "application/json"})
     assert r.status_code == 422, r.text
-    assert r.json()["detail"] == ("this scenarios row holds a number that is NaN, infinite or past a float's range at "
-                                  "values[0].value; only finite numbers can be saved, so nothing was saved")
+    assert r.json()["detail"] == ("this scenarios entry has a number that is not finite at values[0].value. "
+                                  "Nothing was saved")
     assert project_state.load()["scenarios"] == [] and audit.read() == []
 
 
@@ -500,7 +500,7 @@ def test_a_pin_is_kept_changed_and_taken_back_and_one_that_does_not_read_is_refu
     assert c.put("/api/state/pins/pin-1", json={"by": "Ada Moreno", "value": {**PIN, "note": "a note"}}).status_code == 200
     assert [p["note"] for p in c.get("/api/state").json()["pins"]] == ["a note"]
     r = c.put("/api/state/pins/pin-3", json={"by": "Ada Moreno", "value": {**PIN, "id": "pin-3", "kind": "star"}})
-    assert r.status_code == 422 and "does not read as a pin" in r.json()["detail"]
+    assert r.status_code == 422 and "this pin is not valid: kind" in r.json()["detail"]
     assert c.delete("/api/state/pins/pin-1", params={"by": "Ada Moreno"}).json()["removed"] is True
     assert c.get("/api/state").json()["pins"] == []
     assert [(a.action, a.target) for a in audit.read()] == [("keep_pins", "pin-1"), ("remove_pins", "pin-1")]
@@ -522,7 +522,7 @@ def test_text_cut_through_a_character_is_refused_and_the_project_still_loads():
     c = client()
     body = json.dumps({"by": "Ada Moreno", "value": {**PIN, "note": "\ud83d"}})
     r = c.put("/api/state/pins/pin-1", content=body, headers={"content-type": "application/json"})
-    assert r.status_code == 422 and "half of a character" in r.json()["detail"]
+    assert r.status_code == 422 and "contains an invalid character" in r.json()["detail"]
     assert c.get("/api/state").json()["pins"] == []
 
 
@@ -549,15 +549,15 @@ def test_a_context_record_is_kept_changed_and_taken_back_and_stays_in_its_projec
 
 
 @pytest.mark.parametrize("wrong, says", [
-    ({"kind": "planet"}, "kind"), ({"source": " "}, "needs a name, a source"), ({"latitude": 91}, "latitude"), ({"longitude": None}, "gives one of them"),
-    ({"span": {"value": -1, "unit": "km"}}, "span.value"), ({"span": {"value": 1, "unit": "a placeholder"}}, "a span is a length"),
-    ({"span": {"value": 1e9, "unit": "km"}}, "span"), ({"sourceUrl": "a page"}, "starts with http"), ({"standing": "likely"}, "standing"),
+    ({"kind": "planet"}, "kind"), ({"source": " "}, "needs a name, a source"), ({"latitude": 91}, "latitude"), ({"longitude": None}, "needs both a latitude and a longitude"),
+    ({"span": {"value": -1, "unit": "km"}}, "span.value"), ({"span": {"value": 1, "unit": "a placeholder"}}, "is not a length unit"),
+    ({"span": {"value": 1e9, "unit": "km"}}, "span"), ({"sourceUrl": "a page"}, "must start with http"), ({"standing": "likely"}, "standing"),
     ({"readings": [{"label": "A placeholder reading", "value": 1}]}, "readings[0].unit"),
 ])
 def test_a_context_record_that_does_not_read_is_refused_in_words(wrong, says):
     c = client()
     r = c.put("/api/state/contexts/ctx-1", json={"by": "Ada Moreno", "value": {**SITE, **wrong}})
-    assert r.status_code == 422 and "does not read as a context record" in r.json()["detail"] and says in r.json()["detail"]
+    assert r.status_code == 422 and "this context record is not valid: " in r.json()["detail"] and says in r.json()["detail"]
     assert c.get("/api/state").json()["contexts"] == []
 
 
@@ -584,7 +584,7 @@ def test_a_study_keeps_the_reference_site_and_the_edition_it_was_started_from():
     ({**SITE, "reference": {"site": "A Site", "edition": "2026"}}, "reference.site"),
     ({**SITE, "reference": {"site": "a-site", "edition": " "}}, "reference.edition"),
     ({**SITE, "reference": {"site": "a-site"}}, "reference.edition"),
-    ({**SITE, "kind": "city", "reference": REFERENCE}, "belongs to the study's own site"),
+    ({**SITE, "kind": "city", "reference": REFERENCE}, "only a site record can have a reference site"),
 ])
 def test_a_reference_that_does_not_read_is_refused_in_words(value, says):
     c = client()
@@ -611,12 +611,12 @@ def test_a_question_beside_a_figure_is_kept_in_a_study_and_read_with_its_place()
 
 
 @pytest.mark.parametrize("wrong, says", [
-    ({"words": " "}, "has words"), ({"figure": ""}, "figure"), ({"address": "https://elsewhere.example/"}, "address"), ({"value": 3}, "value"),
+    ({"words": " "}, "enter a question and the name of the person asking it"), ({"figure": ""}, "figure"), ({"address": "https://elsewhere.example/"}, "address"), ({"value": 3}, "value"),
 ])
 def test_a_question_that_does_not_read_is_refused_in_words(wrong, says):
     c = client()
     r = c.put("/api/state/questions/q-1", json={"by": "Ada Moreno", "value": {**QUESTION, **wrong}})
-    assert r.status_code == 422 and "does not read as a question beside a figure" in r.json()["detail"] and says in r.json()["detail"]
+    assert r.status_code == 422 and "this question is not valid: " in r.json()["detail"] and says in r.json()["detail"]
     assert c.get("/api/state").json()["questions"] == []
 
 
@@ -756,26 +756,24 @@ def test_a_runbooks_lock_digest_reads_the_same_through_the_state():
 
 @pytest.mark.parametrize(("kind", "item_id", "value", "words"), [
     ("depositions", "dep-1", {**DEPOSITION, "state": "paused"},
-     "this depositions row does not read as a deposition: state: Input should be 'staged', 'running' or 'closed'; "
-     "nothing was saved"),
+     "this deposition is not valid: state: Input should be 'staged', 'running' or 'closed'. Nothing was saved"),
     ("depositions", "dep-1", {**DEPOSITION, "entries": [{"id": "de-1", "value": 7.2}]},
-     "does not read as a deposition: entries[0].measureId: Field required"),
+     "this deposition is not valid: entries[0].measureId: Field required"),
     ("measuredEvidence", "me-1", {k: v for k, v in MEASURED.items() if k != "conditions"},
-     "this measuredEvidence row does not read as measured evidence: conditions: Field required"),
-    ("runbooks", "rb-2", {**RUNBOOK, "id": "rb-2", "status": "shelved"}, "does not read as a runbook: status: "),
+     "this measured evidence is not valid: conditions: Field required"),
+    ("runbooks", "rb-2", {**RUNBOOK, "id": "rb-2", "status": "shelved"}, "this runbook is not valid: status: "),
     ("scenarios", "sc-1", {"id": "sc-1", "kind": "biosteam", "name": "n"},
-     "this scenarios row does not read as a Proforma scenario: modelId: Field required"),
+     "this Proforma scenario is not valid: modelId: Field required"),
     ("trains", "tr-1", {"train": {"id": "tr-1", "units": []}, "savedAt": AT, "by": "Ada Moreno"},
-     "this trains row does not read as a train the Builder saved: train.name: Field required"),
+     "this train is not valid: train.name: Field required"),
     ("overrides", "proforma:sc-1", [{**PANEL[0], "value": True}],
-     "the override of a_placeholder_key in proforma:sc-1 does not read as an override: value: an override's value, "
-     "low and high are numbers or words, never true or false; nothing was saved"),
+     "the override of a_placeholder_key in proforma:sc-1 is not valid: value: a parameter's value, "
+     "low and high must be numbers or text. Nothing was saved"),
     ("overrides", "proforma:sc-1", [{k: v for k, v in PANEL[1].items() if k != "ref"}],
-     "names its reading as <deposition id>/<entry id> (ref)"),
+     "needs the id of its reading, as <deposition id>/<entry id> (ref)"),
     ("overrides", "proforma:sc-1", [{**PANEL[0], "unit": "placeholder-unit"}],
-     "the override of a_placeholder_key in proforma:sc-1 does not read as an override: the row: the override of "
-     "a_placeholder_key keeps a unit of its own for a deposition's reading alone, and a person's assumption is in "
-     "its parameter's unit; nothing was saved"),
+     "the override of a_placeholder_key in proforma:sc-1 is not valid: only a bench measurement can "
+     "have its own unit for a_placeholder_key. Enter a person's assumption in the parameter's unit. Nothing was saved"),
 ])
 def test_a_row_that_does_not_read_as_its_kind_is_refused_in_words_and_nothing_is_kept(kind, item_id, value, words):
     with pytest.raises(project_state.StateRefused) as refused:
@@ -804,8 +802,8 @@ def test_a_live_conversation_is_served_whole_an_older_turn_among_them():
 
 
 @pytest.mark.parametrize(("kind", "item_id", "row", "other", "words"), [
-    ("scenarios", "sc-1", SCENARIO, "engine", "a study's scenario"),
-    ("trains", "tr-2", BUILT, "kept", "a train a model built"),
+    ("scenarios", "sc-1", SCENARIO, "engine", "a study scenario"),
+    ("trains", "tr-2", BUILT, "kept", "a train built by a model"),
 ])
 def test_a_write_naming_a_row_another_kind_keeps_is_refused_in_words_and_the_row_stays(kind, item_id, row, other, words):
     """Bug hunt H5-03: a study's scenario and a model's saved train share their tables with a page's scenarios and
@@ -824,7 +822,7 @@ def test_a_write_naming_a_row_another_kind_keeps_is_refused_in_words_and_the_row
             return r.kind, r.body, r.created_by
 
     db.run(keep())
-    with pytest.raises(project_state.StateRefused, match=f"keeps {item_id} as {words}"):
+    with pytest.raises(project_state.StateRefused, match=f"the id {item_id} is already used by {words}"):
         project_state.put(kind, item_id, row, "Ben Okafor")
     r = client().put(f"/api/state/{kind}/{item_id}", json={"by": "Ben Okafor", "value": row})
     assert r.status_code == 422 and words in r.json()["detail"]

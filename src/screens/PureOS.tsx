@@ -54,17 +54,18 @@ import { ComponentTag } from '@/components/ComponentTag';
 import { UnbuiltList } from '@/components/Unbuilt';
 import { SubsystemShelf } from '@/components/ReferenceView';
 import { ProposeTrain } from '@/screens/PureOSPropose';
+import { plural } from '@/workspace/format';
 
 // Recovery per unit is no longer here: the trains above read it from a run.
 // Train selection left this list with OF-BLD-020 §7.2: Propose a train, below.
 const PLANNED = [
   {
     what: 'Formulation and storage',
-    why: 'Which format a product survives in, and what that format costs in stability.',
+    why: 'Product formats and their effect on stability.',
   },
   {
     what: 'Resin and consumable selection',
-    why: 'The chemistry behind a capture step, and what it rules out downstream.',
+    why: 'Capture chemistry and its effect on later steps.',
   },
 ];
 
@@ -89,20 +90,20 @@ function TrainsOnFile() {
   const listed = (trains ?? []).filter((t) => t.tool !== TRAIN_RUN_TOOL);
   return (
     <section className="mt-5" aria-labelledby="pureos-trains" data-testid="pureos-trains">
-      <SectionTitle right={<span className="font-num text-caption text-ink-soft">{trains ? `${listed.length} on file` : ''}</span>}>
-        <span id="pureos-trains">Trains read from Proforma&rsquo;s runs</span>
+      <SectionTitle right={<span className="font-num text-caption text-ink-soft">{trains ? `${listed.length} ${listed.length === 1 ? 'train' : 'trains'}` : ''}</span>}>
+        <span id="pureos-trains">Trains from Proforma runs</span>
       </SectionTitle>
       {problem && (
-        <Callout kind="warn" title="The trains are read from the service">
+        <Callout kind="warn" title="Trains could not be loaded">
           <p className="text-ink">{problem}</p>
         </Callout>
       )}
-      {!problem && !trains && <p className="text-body text-ink-soft">Reading the runs on file…</p>}
+      {!problem && !trains && <p className="text-body text-ink-soft">Loading runs…</p>}
       {trains && listed.length === 0 && (
         <Card className="p-4" data-testid="pureos-trains-empty">
-          <p className="text-body text-ink">No train is on file yet.</p>
+          <p className="text-body text-ink">No trains yet.</p>
           <p className="text-body text-ink-soft mt-1">
-            A train is read from a run: a library plant&rsquo;s run or a scenario&rsquo;s run, from{' '}
+            Run a library plant or scenario in{' '}
             <a className="text-accent hover:underline" href={href('/proforma/studies')}>
               Studies
             </a>{' '}
@@ -110,8 +111,7 @@ function TrainsOnFile() {
             <a className="text-accent hover:underline" href={href('/proforma')}>
               Proforma
             </a>
-            , or a train built and run in the Builder. pureOS then reads the run&rsquo;s units and streams here, with the
-            recovery at each step.
+            , or build and run a train in the Builder. Its units, streams and recovery at each step appear here.
           </p>
         </Card>
       )}
@@ -126,8 +126,8 @@ function TrainsOnFile() {
                   </a>
                   <span className="text-caption text-ink-soft font-num">{t.flowsheet}</span>
                   <ProvenanceBadge p={t.provenance} compact />
-                  <span className="ml-auto font-num text-caption text-ink" title="the share of the product the path delivers to the product stream">
-                    {t.overallRecovery == null ? 'no recovery read' : `${share(t.overallRecovery)} recovered`}
+                  <span className="ml-auto font-num text-caption text-ink" title="share of the product that reaches the product stream">
+                    {t.overallRecovery == null ? 'recovery not available' : `${share(t.overallRecovery)} recovered`}
                   </span>
                 </div>
                 <div className="text-caption text-ink-soft mt-0.5">
@@ -162,10 +162,10 @@ function TrainsBuiltHere({ runs, problem }: { runs: TrainSummary[] | null; probl
       </SectionTitle>
       {listed.length === 0 ? (
         <Card className="p-4" data-testid="pureos-built-empty">
-          <p className="text-body text-ink">No train is saved in this project yet.</p>
+          <p className="text-body text-ink">No saved trains yet.</p>
           <p className="text-body text-ink-soft mt-1">
-            <strong>New train</strong> opens the Builder: choose where the broth comes from, add units from the catalogue in order, give each what it
-            needs, run it, and Save.
+            <strong>New train</strong> opens the Builder. Choose the inlet, add units, set their parameters, then run
+            and save the train.
           </p>
         </Card>
       ) : (
@@ -183,19 +183,19 @@ function TrainsBuiltHere({ runs, problem }: { runs: TrainSummary[] | null; probl
                     <span className="ml-auto text-caption text-ink-soft">
                       {run ? (
                         <a className="hover:text-accent" href={href(`/pureos/train/${encodeURIComponent(m.train.id)}`)}>
-                          ran: {share(run.overallRecovery)} recovered
+                          {share(run.overallRecovery)} recovered
                         </a>
                       ) : problem ? (
-                        'its runs are read from the service'
+                        'runs could not be loaded'
                       ) : runs === null ? (
-                        'reading its runs on the service…'
+                        'loading runs…'
                       ) : (
-                        'no run on the service'
+                        'no runs'
                       )}
                     </span>
                   </div>
                   <div className="text-caption text-ink-soft mt-0.5">
-                    {unitsOf(m.train).length} units · product {m.train.product} · inlet {m.train.inlet.kind} · saved {stamp(m.savedAt)} by {m.by}
+                    {plural(unitsOf(m.train).length, 'unit')} · product {m.train.product} · inlet {m.train.inlet.kind} · saved {stamp(m.savedAt)} by {m.by}
                   </div>
                 </li>
               );
@@ -229,20 +229,20 @@ function TrainsMadeByPostdoc({ runs, problem: runsProblem }: { runs: TrainSummar
   return (
     <section className="mt-5" aria-labelledby="pureos-kept" data-testid="pureos-kept">
       <SectionTitle right={<span className="font-num text-caption text-ink-soft">{kept ? `${listed.length} kept` : ''}</span>}>
-        <span id="pureos-kept">Made by Postdoc</span>
+        <span id="pureos-kept">Trains built by Postdoc</span>
       </SectionTitle>
       {problem && (
-        <Callout kind="warn" title="Trains built by a model are saved on the service">
+        <Callout kind="warn" title="Trains could not be loaded">
           <p className="text-ink">{problem}</p>
         </Callout>
       )}
-      {!problem && !kept && <p className="text-body text-ink-soft">Reading the trains a model built…</p>}
+      {!problem && !kept && <p className="text-body text-ink-soft">Loading trains…</p>}
       {kept && listed.length === 0 && (
         <Card className="p-4" data-testid="pureos-kept-empty">
-          <p className="text-body text-ink">No trains built by a model yet.</p>
+          <p className="text-body text-ink">No trains yet.</p>
           <p className="text-body text-ink-soft mt-1">
-            Postdoc builds one with <span className="font-num">pureos_build</span> when a question asks for a train, from unit type names and record ids; the
-            service keeps it as the model&rsquo;s, and it is listed here, ready to open as a copy you can change and save.
+            Ask Postdoc to build a train. It uses the <span className="font-num">pureos_build</span> tool. You can
+            open a copy, change it and save it.
           </p>
         </Card>
       )}
@@ -263,14 +263,14 @@ function TrainsMadeByPostdoc({ runs, problem: runsProblem }: { runs: TrainSummar
                     <span className="ml-auto text-caption text-ink-soft">
                       {run ? (
                         <a className="hover:text-accent" href={href(`/pureos/train/${encodeURIComponent(k.spec.id)}`)}>
-                          ran: {share(run.overallRecovery)} recovered
+                          {share(run.overallRecovery)} recovered
                         </a>
                       ) : runsProblem ? (
-                        'its runs are read from the service'
+                        'runs could not be loaded'
                       ) : runs === null ? (
-                        'reading its runs on the service…'
+                        'loading runs…'
                       ) : (
-                        'no run on the service'
+                        'no runs'
                       )}
                     </span>
                   </div>
@@ -298,18 +298,18 @@ function TrainRunsOnFile({ runs, problem }: { runs: TrainSummary[] | null; probl
   const listed = runs ?? [];
   return (
     <section className="mt-5" aria-labelledby="pureos-train-runs" data-testid="pureos-train-runs">
-      <SectionTitle right={<span className="font-num text-caption text-ink-soft">{runs ? `${listed.length} on file` : ''}</span>}>
-        <span id="pureos-train-runs">Train runs on the service</span>
+      <SectionTitle right={<span className="font-num text-caption text-ink-soft">{runs ? `${listed.length} ${listed.length === 1 ? 'run' : 'runs'}` : ''}</span>}>
+        <span id="pureos-train-runs">Train runs</span>
       </SectionTitle>
       {problem && (
-        <Callout kind="warn" title="Train runs are read from the service">
+        <Callout kind="warn" title="Train runs could not be loaded">
           <p className="text-ink">{problem}</p>
         </Callout>
       )}
-      {!problem && !runs && <p className="text-body text-ink-soft">Reading the train runs on file…</p>}
+      {!problem && !runs && <p className="text-body text-ink-soft">Loading train runs…</p>}
       {runs && listed.length === 0 && (
         <Card className="p-4" data-testid="pureos-train-runs-empty">
-          <p className="text-body text-ink">No train built in pureOS has run on this service yet.</p>
+          <p className="text-body text-ink">No train runs yet.</p>
         </Card>
       )}
       {listed.length > 0 && (
@@ -324,7 +324,7 @@ function TrainRunsOnFile({ runs, problem }: { runs: TrainSummary[] | null; probl
                   <span className="text-caption text-ink-soft font-num">{t.artifactId}</span>
                   <ProvenanceBadge p={t.provenance} compact />
                   <span className="ml-auto font-num text-caption text-ink">
-                    {t.overallRecovery == null ? 'no recovery read' : `${share(t.overallRecovery)} recovered`}
+                    {t.overallRecovery == null ? 'recovery not available' : `${share(t.overallRecovery)} recovered`}
                   </span>
                 </div>
                 <div className="text-caption text-ink-soft mt-0.5">
@@ -338,7 +338,7 @@ function TrainRunsOnFile({ runs, problem }: { runs: TrainSummary[] | null; probl
                       </a>
                     </>
                   ) : (
-                    ' · its train built by a model or a tool, or not yet saved in the Builder'
+                    ' · train not saved in the Builder'
                   )}
                 </div>
               </li>
@@ -396,7 +396,7 @@ export default function PureOS() {
       <PageHeader
         eyebrow="Harvest, capture, recovery"
         title="pureOS"
-        subtitle="Everything after the fermenter: harvest, disruption, capture, polishing, recovery and storage. pureOS builds a train unit by unit from a catalogue of BioSTEAM's units and runs it, and reads the train a flowsheet ran from the run Proforma priced; Proforma prices a train, pureOS decides it: whether centrifugation or filtration suits a cell-wall-deficient host is a process question."
+        subtitle="Build and run downstream processing trains with BioSTEAM units, from harvest to product recovery."
       />
       <OwnerTabs tabs={PUREOS_TABS} />
 
@@ -406,34 +406,23 @@ export default function PureOS() {
         </Button>
       </div>
 
-      <Callout kind="warn" title="The train starts with a decision made in geneOS">
+      <Callout kind="warn" title="Product location affects the train">
         <p className="text-ink">
-          <strong>Secreted or intracellular</strong> is the single choice with the largest effect
-          on downstream cost, and it is a genetic design choice — made in{' '}
+          <strong>Secreted or intracellular</strong> products need different first steps. The location depends on the
+          host and signal peptide chosen in{' '}
           <a href={href('/geneos')} className="text-accent hover:underline">
             geneOS
-          </a>{' '}
-          when the chassis and signal peptide are picked, long before anybody touches a column. A
-          secreted product starts at centrifuge and filter. An intracellular one starts at lysis
-          and inherits every problem after it. So the handoff from{' '}
-          <a href={href('/fermos')} className="text-accent hover:underline">
-            fermOS
-          </a>{' '}
-          carries the product&rsquo;s location beside its titre.
-        </p>
-        <p className="text-ink mt-2">
-          Properties flow downstream and are stored once. Thermostability is predicted in geneOS
-          and consumed here, where it decides whether a heat step can replace most of the capture
-          chromatography. It stays a geneOS field, so one question keeps one answer.
+          </a>
+          . A secreted product goes to centrifugation and filtration. An intracellular product first needs cell lysis.
         </p>
       </Callout>
 
       <div className="grid grid-cols-2 gap-3 my-5">
         <Stat label="Unit operations" value={String(UNIT_OPERATIONS.length)} sub={`across ${byStage.length} stages`} />
         <Stat
-          label="Products on file"
+          label="Products"
           value={String(products.length)}
-          sub={`${classed} with the class the proposer reads`}
+          sub={`${classed} with a product class`}
         />
       </div>
 
@@ -448,18 +437,15 @@ export default function PureOS() {
       <ProposeTrain />
 
       <div className="mt-5">
-        <Callout kind="info" title="The vocabulary: names for the steps">
-          Everything below is a name for a step and the stage it belongs to, with the BioSTEAM classes
-          that perform it. A train above is built by a person in the Builder or read from a run somebody
-          made, and a proposed one is the service's rules, each naming the property it read. Judging whether a
-          train is a good one is the piece still to build.
-          What exists is the shared language the rest of the platform describes a train in.
+        <Callout kind="info" title="Unit operation reference">
+          Unit operations by stage, with the BioSTEAM classes that model them. pureOS does not evaluate whether a
+          train is a good design.
         </Callout>
       </div>
 
       <div className="mt-5 space-y-5">
         {byStage.map(({ stage, ops }) => (
-          <section key={stage} aria-labelledby={`stage-${stage}`}>
+          <section key={stage} aria-labelledby={`stage-${stage.replace(/\s+/g, "-")}`}>
             <SectionTitle
               right={
                 <span className="font-num text-caption text-ink-soft">
@@ -467,7 +453,7 @@ export default function PureOS() {
                 </span>
               }
             >
-              <span id={`stage-${stage}`} className="capitalize">
+              <span id={`stage-${stage.replace(/\s+/g, "-")}`} className="capitalize">
                 {stage}
               </span>
             </SectionTitle>
@@ -511,8 +497,8 @@ export default function PureOS() {
 
       <div className="mt-6">
         <UnbuiltList
-          title="What pureOS will hold"
-          note="The Builder, the trains on file and the vocabulary are the parts that exist. Everything here would need code, and none of it has any."
+          title="Planned features"
+          note="These features are not available yet."
           items={PLANNED}
         />
       </div>
@@ -520,7 +506,7 @@ export default function PureOS() {
       <SubsystemShelf owner="pureOS" />
 
       <div className="mt-5">
-        <ComponentTag component="pureOS" action={`${UNIT_OPERATIONS.length} operations; trains built here and read from runs`} />
+        <ComponentTag component="pureOS" action={`${UNIT_OPERATIONS.length} unit operations`} />
       </div>
     </>
   );

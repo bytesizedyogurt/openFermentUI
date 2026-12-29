@@ -34,9 +34,9 @@ export function ModelDraws({ site: id, part: p }: { site: string; part: Extract<
       ) : (
         <Waiting held={held} />
       )}
-      <p className="ch-soft">{model.name[0].toUpperCase() + model.name.slice(1)}, from the BioSTEAM library, at the library’s own size. It describes no facility.</p>
+      <p className="ch-soft">{model.name[0].toUpperCase() + model.name.slice(1)}, from the BioSTEAM library, at the library’s default size. It represents no specific facility.</p>
       <button type="button" className="of-tool" onClick={() => into(to.model(id))} data-testid="model-opens">
-        Open the model <ChevronRight size={14} aria-hidden />
+        Open model <ChevronRight size={14} aria-hidden />
       </button>
     </div>
   );

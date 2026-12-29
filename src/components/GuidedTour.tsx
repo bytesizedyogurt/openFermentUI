@@ -1,9 +1,4 @@
-// Guided tour (§19 fallback narrator). Six stops through the platform. Every
-// stop opens a route that exists.
-//
-// It is also the first place a new reader meets the vocabulary, so every stop
-// names the surface it is based on. Six stops is six names learned in context
-// — which is the only way a coined word ever sticks.
+// Guided tour: six stops. Each stop opens an existing route and names its page.
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, ArrowLeft, X } from 'lucide-react';
@@ -22,39 +17,39 @@ interface Stop {
 const STOPS: Stop[] = [
   {
     route: '/',
-    surface: 'Sheet',
-    title: 'The plant first',
-    body: 'A project opens on a drawing of its plant. Select equipment or a stream to open its details. Select a value to see where it comes from. Probe shows how two things are related. Utilities opens each steam and cooling loop. Try a change on a run and compare the two on the same drawing. All of it works with or without Postdoc.',
+    surface: 'Flowsheet',
+    title: 'Inspect the flowsheet',
+    body: 'Select equipment or a stream to view its properties. Select a value to trace its inputs.',
   },
   {
     route: '/postdoc',
     surface: 'Postdoc',
-    title: 'Ask, with the work shown',
-    body: 'Postdoc is the thing you talk to. Its plan, tool calls, and retrieved passages are first-class UI — collapsed by default, never hidden. Every number in an answer carries a citation chip that resolves to a source span in two interactions.',
+    title: 'Check an answer',
+    body: 'Ask a question about this project. Open a citation to read the source passage.',
   },
   {
     route: '/biorepo/search',
     surface: 'BioRepo · Search',
-    title: 'Evidence in context',
-    body: 'BioRepo has the project’s records and searches its documents. Open a search result to see the sentence marked in its passage, next to every value extracted from that paper. Citation chips work the same way: each one opens its source passage.',
+    title: 'Search project documents',
+    body: 'Open a search result to see the matching passage and the values extracted from the document.',
   },
   {
     route: '/guild',
     surface: 'Guild',
-    title: 'Human-in-the-loop',
-    body: 'The Guild of Applied Life is who may verify. Reviewers triage by keyboard: a accept, r reject, e edit, g flag for gold, u undo. Every decision lands in the record’s audit trail immediately — and propagates to the strain pages and to Witness.',
+    title: 'Review extracted values',
+    body: 'Compare each value with the highlighted passage. Accept, edit or reject the extraction. The keyboard shortcuts are A, E and R.',
   },
   {
     route: '/geneos/model',
     surface: 'geneOS · Model',
-    title: 'A computed ceiling next to the reported values',
-    body: 'geneOS runs flux balance analysis on published reaction networks. It finds the most product each network can make from a sugar, saves the result, and draws it next to every reported yield. A yield above the ceiling is circled for a reviewer to check. If the service is down, the page says so.',
+    title: 'Compare reported and modeled yields',
+    body: 'The chart compares reported yields with the maximum predicted under the model’s constraints. Review values above that limit.',
   },
   {
     route: '/biorepo/witness',
     surface: 'BioRepo · Witness',
-    title: 'How we know, and how we’re honest when we’re wrong',
-    body: 'Witness checks whether extraction can be repeated. It scores the extractor\'s run against values that reviewers typed, and lists the values no reviewer has typed. With no run to score, it shows no figure.',
+    title: 'Check extraction accuracy',
+    body: 'Compare extracted values with reviewer annotations. Inspect disagreements and review precision and recall.',
   },
 ];
 

@@ -8,43 +8,31 @@ Read `docs/PROGRESS.md` for current status. Read `docs/DECISIONS.md` before chan
 
 ## Writing
 
-These rules cover comments, docstrings, screen text, error messages, commits and docs. Older text in
-this repository breaks some of them. Follow the rules here, and fix old text when you edit near it.
+Write for an engineer learning this application. Use the established name of the quantity, object or
+operation. Explain unfamiliar concepts once, near first use.
 
-- Write the way the Python standard library is documented: short sentences, ordinary verbs, one idea each.
-- Keep sentences under 25 words. Use a full stop where you want a semicolon.
-- Use the common word:
+Use nouns for objects and headings, verbs for commands, and short factual statements for status.
+Address the reader directly when giving instructions. A control that already explains itself needs no
+subtitle.
 
-  | Write | For |
-  |---|---|
-  | save, store | keep, kept |
-  | has, contains, checks | holds, held |
-  | is, are | stands |
-  | reject, or "can't ... because ..." | refuse |
-  | shows, returns, equals | reads, says |
-  | specifies | names |
-  | responds | answers |
-  | only | alone (after a noun) |
-  | its own X | an X of its own |
-  | with a message | in words |
-  | next to, alongside | beside |
-  | depends on | rests on |
-  | pending, missing | waits, owed |
+Before adding a sentence, identify the decision it helps someone make. Remove repetition, promotional
+claims, design commentary and explanations of the software's good intentions. Keep warnings,
+assumptions, limitations and recovery steps.
 
-- Screen text says "you" and tells the reader what to do next. Name the button or page.
-- An error message says what went wrong, which value caused it, and how to fix it.
+Match the message to the condition that triggers it. Give a cause only when the evidence establishes
+it. Distinguish missing, zero, undefined, pending and failed. Preserve units, sign conventions,
+precision, basis, uncertainty and source.
+
+Match visible labels, accessible names, shortcuts, tooltips and documentation. Read the finished screen
+aloud, including dynamic values. Prefer a clear sentence over a rigid word limit or synonym rule.
+
+In code:
+
 - A comment explains the code under it: a source, a unit, an assumption, or a trap. Put dates, stage
   names and decision history in the commit message.
 - A docstring is shorter than the code it describes.
 - A test name gives the input and the expected result in ten words or fewer.
 - A commit subject starts with a verb and is under 70 characters: "Add water view to plant page".
-
-Examples:
-
-- Before: "The run holds no price: the plant carries no TEA here, or its TEA solved none."
-  After: "This run has no price. The plant has no cost model (TEA), or the cost model did not solve."
-- Before: "A protocol is kept in a person's name: give yours first."
-  After: "Enter your name before saving a protocol."
 
 ## Working habits
 

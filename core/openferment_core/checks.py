@@ -191,28 +191,28 @@ def rank_pairs(ledger: Guild, skills: dict[str, dict[str, Any]], today: str, cov
 
             if st.level == 3 and st.suspended:
                 failed = max(e.at[:10] for e in mine if e.kind == "witnessed" and e.outcome == "fail")
-                add("suspended", f"Did not meet every criterion at the witnessed check on {failed}; a passed re-check lifts the suspension.")
+                add("suspended", f"The witnessed check on {failed} did not meet every criterion. Passing a new check lifts the suspension.")
             if st.level == 3 and st.lapsed:
-                add("lapsed", f"Expired on {st.lapsesAt}: the ledger shows no use within {skill['recencyDays']} days.")
+                add("lapsed", f"Lapsed on {st.lapsesAt}. The ledger shows no use within {skill['recencyDays']} days.")
             elif st.level == 3 and st.lapsesAt and days_between(today, st.lapsesAt) <= LAPSING_DAYS:
                 add("lapsing", f"Lapses on {st.lapsesAt}.")
             blocked = any(comp.level(person.id, p) < 2 for p in skill["prerequisites"])
             if _ready(st, skill, blocked):
-                add("ready", f"Supervised runs done ({st.supervisedCount} of {skill['supervisedRuns']}); a passed check would make it Qualified.")
+                add("ready", f"Supervised runs are complete ({st.supervisedCount} of {skill['supervisedRuns']}). Passing a check would make this skill Qualified.")
             deviated = [
                 e.at[:10] for e in mine if e.kind == "deviation" and 0 <= days_between(e.at, today) <= DEVIATION_DAYS
             ]
             if deviated:
-                add("deviation", f"A deviation recorded on {max(deviated)}.")
+                add("deviation", f"A deviation was recorded on {max(deviated)}.")
             if st.level == 3 and not st.lapsed and not st.suspended and st.confidence == "low":
-                add("confidence", "Qualified and current, with low confidence on the ledger’s own evidence.")
+                add("confidence", "Qualified and current, but the ledger’s evidence gives low confidence.")
             if st.level == 3 and skill["criticality"] == "critical" and policy.checksPerQuarter > 0:
                 checked = sum(1 for e in mine if e.kind == "witnessed" and quarter <= e.at[:10] <= today)
                 if checked < policy.checksPerQuarter:
                     add(
                         "rate",
-                        f"A critical skill with {checked} witnessed check{'' if checked == 1 else 's'} this quarter; "
-                        f"the lead asks for {policy.checksPerQuarter}.",
+                        f"This critical skill had {checked} witnessed check{'' if checked == 1 else 's'} this quarter. "
+                        f"The lead requires {policy.checksPerQuarter}.",
                     )
             if not reasons:
                 continue
@@ -277,7 +277,7 @@ def propose(by: str | None, *, today: str | None = None, limit: int = PROPOSALS_
     nightly job, else an assessor or the lead."""
     ledger = guild.read()
     if by is not None and not (_lead(ledger, by) or _assessor_anywhere(ledger, by)):
-        raise CheckRefused("authority", "the ranking is run by an assessor or the lead")
+        raise CheckRefused("authority", "only the lead or an assessor can suggest checks")
     day = today or date.today().isoformat()
     made = db.run(_propose(projects.current(), ledger, guild.skills(), by, day, limit))
     log.info("checks: %d proposed%s", len(made), f" by {by}" if by else " by the nightly ranking")
@@ -319,9 +319,9 @@ def request(asked: CheckRequest) -> Check:
         raise CheckRefused("skill", "choose at least one skill for the check, from this project's skill catalogue")
     no_policy = [why for s in asked.skillIds if (why := unrated(known[s]))]
     if no_policy:
-        raise CheckRefused("skill", f"{no_policy[0]}: it can't be checked until its catalogue entry has a policy")
+        raise CheckRefused("skill", f"{no_policy[0]}. It can't be checked until then")
     if asked.by != asked.personId and not any(_assessor(ledger, asked.by, s) for s in asked.skillIds):
-        raise CheckRefused("authority", "a check is asked for by the person, or by an assessor on one of its skills")
+        raise CheckRefused("authority", "only the person or an assessor for one of the skills can request this check")
     return db.run(_request(projects.current(), ledger, asked))
 
 
@@ -371,7 +371,7 @@ async def _schedule(project_id: str, ledger: Guild, check_id: str, asked: CheckS
         c = _open(await _locked(s, project_id), check_id)
         _still_active(ledger, c)
         if asked.by == c.personId or not all(_assessor(ledger, asked.by, k) for k in c.skillIds):
-            raise CheckRefused("authority", "a check is scheduled by an assessor on every one of its skills, never by the person checked")
+            raise CheckRefused("authority", "only an assessor for all of its skills can schedule this check. The person being checked can't schedule it")
         return await _keep(s, project_id, c.model_copy(update={"state": "scheduled", "assessorId": asked.by, "scheduledFor": day.isoformat()}))
 
 
@@ -388,7 +388,7 @@ async def _dismiss(project_id: str, ledger: Guild, check_id: str, d: CheckDismis
     async with db.session() as s:
         c = _open(await _locked(s, project_id), check_id)
         if d.by == c.personId or not (_lead(ledger, d.by) or any(_assessor(ledger, d.by, k) for k in c.skillIds)):
-            raise CheckRefused("authority", "a check is dismissed by an assessor on one of its skills or by the lead, never by the person checked")
+            raise CheckRefused("authority", "only the lead or an assessor for one of its skills can dismiss this check. The person being checked can't dismiss it")
         made = c.model_copy(update={"state": "dismissed", "dismissedBy": d.by, "dismissReason": d.reason.strip(), "closedAt": _now()})
         return await _keep(s, project_id, made)
 
@@ -420,7 +420,7 @@ async def _record(
         c = _open(await _locked(s, project_id), check_id)
         _still_active(ledger, c)
         if r.by == c.personId or not all(_assessor(ledger, r.by, k) for k in c.skillIds):
-            raise CheckRefused("authority", "a check is run by an assessor on every one of its skills, never by the person checked")
+            raise CheckRefused("authority", "only an assessor for all of its skills can run this check. The person being checked can't run it")
         # A day's slack, as for the future: the bench sends its own calendar's
         # day, and the check was stamped in UTC.
         proposed = _day(c.proposedAt)
@@ -431,16 +431,16 @@ async def _record(
             if res.skillId not in c.skillIds or not 0 <= res.criterion < len(known[res.skillId]["mastery"]):
                 raise CheckRefused("results", f"{res.skillId} criterion {res.criterion} is not one this check asks about")
             if (res.skillId, res.criterion) in calls:
-                raise CheckRefused("results", f"{res.skillId} criterion {res.criterion} is called twice")
+                raise CheckRefused("results", f"{res.skillId} criterion {res.criterion} is marked twice")
             calls[(res.skillId, res.criterion)] = res.meets
         for k in c.skillIds:
             missing = [i for i in range(len(known[k]["mastery"])) if (k, i) not in calls]
             if missing:
-                raise CheckRefused("results", f"every criterion of {known[k]['name']} is called before the check is signed")
+                raise CheckRefused("results", f"every criterion of {known[k]['name']} must be marked before the check is signed")
         notes = {n.skillId: n.text.strip() for n in r.notes}
         for k in c.skillIds:
             if len(notes.get(k, "")) < 2:
-                raise CheckRefused("note", f"write what you saw on {known[k]['name']}; an empty note cannot be audited")
+                raise CheckRefused("note", f"add notes for {known[k]['name']}. Notes are required")
         held = await guild.read_in(s, project_id)
         landed = [e for e in held.evidence if e.source.kind == "check" and e.source.ref == c.id and not e.withdrawnAt]
         if landed:
@@ -613,7 +613,7 @@ def brief(check_id: str, by: str | None, *, ask=None) -> Check:
         raise CheckRefused("state", f"{c.id} is {c.state}")
     _still_active(ledger, c)
     if by is not None and (by == c.personId or not (_lead(ledger, by) or any(_assessor(ledger, by, k) for k in c.skillIds))):
-        raise CheckRefused("authority", "a brief is asked for by an assessor on one of its skills or by the lead, never by the person checked")
+        raise CheckRefused("authority", "only the lead or an assessor for one of its skills can request a brief. The person being checked can't request it")
     try:
         result = (ask or llm.call)(
             system=BRIEF_SYSTEM, user=_brief_payload(c, ledger), schema=BRIEF_SCHEMA, max_tokens=BRIEF_TOKENS, label="check brief: "

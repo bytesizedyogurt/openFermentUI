@@ -117,7 +117,7 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
           </h1>
           <div className={cx('flex mt-0.5', stacked ? 'flex-col items-start' : 'items-center gap-2')}>
             {c ? (
-              <div className="inline-flex of-float !shadow-none p-0.5" role="radiogroup" aria-label="Which run the sheet shows" onKeyDown={walk}>
+              <div className="inline-flex of-float !shadow-none p-0.5" role="radiogroup" aria-label="Run shown on the flowsheet" onKeyDown={walk}>
                 {(['base', 'other'] as const).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={c.showing === k} tabIndex={c.showing === k ? 0 : -1} className="of-tool !h-7 !text-[12.5px]" title={`${runName(c[k])}, run ${c[k].runId?.slice(0, 6) ?? 'none'}`} onClick={() => s.showSide(k)}>
                     {k === 'base' ? 'Baseline' : 'Alternative'}
@@ -143,7 +143,7 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
         </div>
       </div>
       <div className={cx('pointer-events-auto flex flex-col items-end gap-1.5 ml-auto', covered && 'hidden')}>
-        <div className="of-float p-[3px] inline-flex" role="radiogroup" aria-label="What the sheet shows" onKeyDown={walk}>
+        <div className="of-float p-[3px] inline-flex" role="radiogroup" aria-label="Data shown on the flowsheet" onKeyDown={walk}>
           {LENSES.map((l, i) => (
             <button
               key={l.id}
@@ -196,7 +196,7 @@ function Ways({ sheet, ruled }: { sheet: FlowsheetSheet; ruled: boolean }) {
             void s.investigate(null);
             s.set({ sel: null, region: [], walk: null, reviewing: false, sideOpen: true, side: 'inspector' });
           }}
-          title="What this run gave: its price, its product, its cost"
+          title="Price, product and cost results for this run"
           data-testid="results"
         >
           <ListChecks size={14} aria-hidden /> Results
@@ -214,7 +214,7 @@ function Ways({ sheet, ruled }: { sheet: FlowsheetSheet; ruled: boolean }) {
           width={348}
           label="Utilities"
           trigger={(p) => (
-            <button {...p} type="button" className={LINK} title="The heating and cooling loops, each with its load" data-testid="utilities">
+            <button {...p} type="button" className={LINK} title="Heating and cooling loops and their loads" data-testid="utilities">
               <Droplets size={14} aria-hidden /> Utilities <ChevronDown size={13} aria-hidden />
             </button>
           )}
@@ -251,7 +251,7 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
               <span className="block text-[13.5px] leading-[18px] font-medium">{l.label}</span>
               <span className="block text-[12px] leading-[16px] text-ink-soft">
                 {plural(l.users.filter(piped).length, 'unit')}
-                {l.supplier ? `, supplied by ${l.supplier}` : ', no supplier named'}
+                {l.supplier ? `, supplied by ${l.supplier}` : ', supplier not recorded'}
               </span>
             </span>
             <span className="font-num text-[13px] leading-[18px] whitespace-nowrap">{l.load ? words(showValue(l.load, s.units)) : <span className="font-sans italic text-ink-soft">no load</span>}</span>
@@ -271,12 +271,12 @@ export function useGeneral(sheet: FlowsheetSheet | null): string | null {
 function General({ sheet }: { sheet: FlowsheetSheet }) {
   const site = useGeneral(sheet);
   if (!sheet.runId) return null;
-  const says = `A general model that describes no facility.${site ? ` This study refers to ${site}.` : ''}`;
+  const says = `General process model. It represents no specific facility.${site ? ` This study refers to ${site}.` : ''}`;
   return (
     // One line. The second sentence stands whole alongside the first, or stays under the pointer where there is no
     // room for it.
     <p className="text-[13px] leading-[19px] h-[19px] overflow-hidden flex flex-wrap gap-x-1 text-ink-soft" title={says} data-testid="general-model">
-      <span className="text-ink font-medium truncate max-w-full">A general model that describes no facility.</span>
+      <span className="text-ink font-medium truncate max-w-full">General process model. It represents no specific facility.</span>
       {site && <span className="max-w-full">This study refers to {site}.</span>}
     </p>
   );
@@ -287,7 +287,7 @@ function ReadOnly() {
   const s = useSheet();
   return (
     <p className="text-[13px] leading-[19px] text-ink-soft" data-testid="read-only">
-      Read only: trace and pin it here. To change it,{' '}
+      Read only. You can trace and pin values. To edit inputs,{' '}
       <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink" onClick={() => s.set({ drawer: 'runs', choosing: false })}>
         open a run
       </button>
@@ -300,9 +300,9 @@ export const day = (iso: string) => new Date(iso).toLocaleString('en-GB', { day:
 
 const TOOLS: { id: Tool; label: string; key: string; icon: LucideIcon; does: string }[] = [
   { id: 'pick', label: 'Pick', key: 'V', icon: MousePointer2, does: 'Select equipment, streams and areas' },
-  { id: 'pan', label: 'Pan', key: 'H', icon: Hand, does: 'Drag the drawing; or hold Space with any tool' },
-  { id: 'probe', label: 'Probe', key: 'P', icon: Spline, does: 'Ask how two things are related' },
-  { id: 'region', label: 'Circle', key: 'R', icon: CircleDashed, does: 'Draw round several units to read them together' },
+  { id: 'pan', label: 'Pan', key: 'H', icon: Hand, does: 'Drag to move the flowsheet. Hold Space to pan with any tool' },
+  { id: 'probe', label: 'Probe', key: 'P', icon: Spline, does: 'Show how two units or streams are related' },
+  { id: 'region', label: 'Circle', key: 'R', icon: CircleDashed, does: 'Draw around several units to select them' },
 ];
 
 const Rule = () => <span className="w-px h-6 bg-line mx-1 shrink-0" aria-hidden />;
@@ -363,13 +363,13 @@ export function CameraCluster({ canvas, scale, tight, width }: { canvas: CanvasH
         <Plus size={15} aria-hidden />
       </button>
       <Rule />
-      <button type="button" className="of-tool" aria-label="Fit" title="Fit the drawing in the window (F)" aria-keyshortcuts="F" onClick={() => canvas?.fit()} data-testid="sheet-fit">
+      <button type="button" className="of-tool" aria-label="Fit" title="Fit the flowsheet to the window (F)" aria-keyshortcuts="F" onClick={() => canvas?.fit()} data-testid="sheet-fit">
         <Scan size={15} aria-hidden /> {!tight && 'Fit'}
       </button>
       <Rule />
       <LookButtons tight={width < SLIM} />
       <Rule />
-      <button type="button" className="of-tool !px-0" aria-label="Back to the view before" title={s.past.length ? 'Back to the view before (B)' : 'This is the first view, so there is none to go back to'} aria-keyshortcuts="B" aria-disabled={!s.past.length} onClick={() => (s.past.length ? s.back() : tell('This is the first view, so there is none to go back to.'))} data-testid="sheet-back">
+      <button type="button" className="of-tool !px-0" aria-label="Previous view" title={s.past.length ? 'Previous view (B)' : 'There is no previous view'} aria-keyshortcuts="B" aria-disabled={!s.past.length} onClick={() => (s.past.length ? s.back() : tell('There is no previous view.'))} data-testid="sheet-back">
         <Undo2 size={16} aria-hidden />
       </button>
     </div>
@@ -449,7 +449,7 @@ export function Legend({ view, plan, marks, scale, tight, unsaid }: { view: Lens
   const keys: Entry[] = [
     ...view.keys.filter((k) => (!k.returns || plan.pipes.some((p) => p.returns)) && !(far && k.look === 'mark')),
     ...(!view.loop && plan.pipes.some((p) => p.streams.length > 1) ? [{ look: 'several' as const, text: 'Several streams drawn as one' }] : []),
-    ...(plan.nodes.some((n) => n.kind === 'unit' && marks.never.has(n.ref)) ? [{ look: 'finding' as const, text: 'An input no unit can have' }] : plan.nodes.some((n) => n.kind === 'unit' && marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
+    ...(plan.nodes.some((n) => n.kind === 'unit' && marks.never.has(n.ref)) ? [{ look: 'finding' as const, text: 'Physically impossible input' }] : plan.nodes.some((n) => n.kind === 'unit' && marks.finding.has(n.ref)) ? [{ look: 'finding' as const, text: 'The format check has a finding' }] : []),
   ];
   const subject = { process: view.loop ? 'duties, flows and temperatures' : 'heat and mass flows', temperature: 'temperature', flow: 'flow', duty: 'heat', cost: 'installed cost', evidence: null }[view.lens];
   return (
@@ -482,12 +482,12 @@ export function Legend({ view, plan, marks, scale, tight, unsaid }: { view: Lens
           </ul>
           {moved !== null && subject && (
             <p className="flex items-center gap-2 text-[12px] leading-[16px] mt-1 text-violet font-medium">
-              {!samePlant(compare!) ? 'Two different plants: the drawing marks no difference' : moved ? `▲ ▼ The alternative’s ${subject} against the baseline’s` : `The same ${subject} in both runs`}
+              {!samePlant(compare!) ? 'The runs are not from the same plant, so differences are not marked' : moved ? `▲ ▼ Alternative relative to baseline: ${subject}` : `No differences in ${subject}`}
             </p>
           )}
           {(view.note || far) && (
             <p className="text-[11.5px] leading-[15px] text-ink-soft mt-1.5">
-              {far ? 'Tags and readings appear as you zoom in. Point at a unit or a pipe to read it from here.' : `${view.note}${unsaid ? ' Words with no room here wait for a closer view.' : ''}`}
+              {far ? 'Zoom in to see tags and values, or point at a unit or pipe.' : `${view.note}${unsaid ? ' Some labels are hidden. Zoom in to see them.' : ''}`}
             </p>
           )}
         </div>
@@ -510,12 +510,12 @@ export function StatusBar({ sheet, plan, unsaid }: { sheet: FlowsheetSheet; plan
           {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')} in the plant
         </span>
         {never > 0 && <span className="text-signal-error font-medium">{plural(never, 'impossible input')}</span>}
-        {unsaid > 0 && <span title="Zoom in, or point at a pipe or a unit, to read it">{plural(unsaid, 'label')} hidden at this size</span>}
+        {unsaid > 0 && <span title="Zoom in, or point at a unit or pipe, to see its label">{plural(unsaid, 'label')} hidden at this size</span>}
         {sheet.recycles.length > 0 && <span>{plural(sheet.recycles.length, 'recycle')}</span>}
         {failing > 0 && <span>{plural(failing, 'format finding')}</span>}
       </div>
-      {s.listProblem && <span className="text-signal-warn truncate">The service is not answering; the sheet is as last read.</span>}
-      <button type="button" className="shrink-0 min-h-6 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Values stay as recorded; this changes how they are written">
+      {s.listProblem && <span className="text-signal-warn truncate">The service is not responding. This flowsheet shows the last data loaded.</span>}
+      <button type="button" className="shrink-0 min-h-6 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Changes the display units. Recorded values stay the same.">
         Units: {s.units === 'plant' ? 'plant' : 'as recorded'}
       </button>
     </div>

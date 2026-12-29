@@ -130,13 +130,13 @@ function PredictionsCard() {
       <div className="grid grid-cols-2 gap-y-1 text-body">
         <span>Locked</span><span className="font-num text-right">{c.locked}</span>
         <span>Tested</span><span className="font-num text-right">{c.tested}</span>
-        <span>Held</span><span className="font-num text-right">{c.held}</span>
-        <span>Missed</span><span className="font-num text-right">{c.missed}</span>
+        <span>Met</span><span className="font-num text-right">{c.held}</span>
+        <span>Not met</span><span className="font-num text-right">{c.missed}</span>
         <span>Inconclusive runs</span><span className="font-num text-right">{c.inconclusiveRuns}</span>
       </div>
       <p className="text-caption text-ink-soft mt-2">
         {c.hitRate === null
-          ? `Too few tested for a hit rate; one is shown from ${HIT_RATE_MIN_TESTED}.`
+          ? `The hit rate appears after ${HIT_RATE_MIN_TESTED} tested predictions.`
           : `Hit rate ${Math.round(c.hitRate * 100)} % of ${c.tested} tested.`}{' '}
         <a className="text-accent hover:underline" href={href('/runbooks/ledger')}>Open the ledger</a>
       </p>
@@ -280,18 +280,18 @@ function stateOf(n: Counted): Record<string, { now: string; built: boolean }> {
   return {
     Intake: { now: `${n.records} extraction record${n.records === 1 ? '' : 's'}`, built: true },
     BioRepo: { now: `${n.papers} paper${n.papers === 1 ? '' : 's'}`, built: true },
-    Postdoc: { now: 'answers with citations; needs an API key', built: true },
-    geneOS: { now: `${n.strains} host${n.strains === 1 ? '' : 's'} · no sequence tooling`, built: true },
+    Postdoc: { now: 'needs an API key', built: true },
+    geneOS: { now: `${n.strains} host${n.strains === 1 ? '' : 's'} · strains and yield models`, built: true },
     fermOS: {
-      now: `${n.fittable} deposited run${n.fittable === 1 ? '' : 's'} it can fit · fits, forecasts, simulations and vessel designs saved in the project`,
+      now: `${n.fittable} recorded run${n.fittable === 1 ? '' : 's'} ready to fit`,
       built: true,
     },
     pureOS: { now: `${UNIT_OPERATIONS.length} unit operations · trains run on BioSTEAM`, built: true },
     Proforma: { now: proformaNow(n), built: true },
     Runbooks: { now: `${n.runbooks} runbook${n.runbooks === 1 ? '' : 's'} · ${n.protocols} protocol${n.protocols === 1 ? '' : 's'}`, built: true },
     Primer: { now: `${n.lessons} lesson${n.lessons === 1 ? '' : 's'}`, built: true },
-    Guild: { now: 'review queue and roles', built: true },
-    Catalogues: { now: 'saved on the service, each with the name of the person who saved it', built: true },
+    Guild: { now: 'review queue, people and skills', built: true },
+    Catalogues: { now: 'strains, products, skills and lessons', built: true },
   };
 }
 
@@ -306,35 +306,35 @@ const ENTRY_CARDS: {
     to: '/postdoc',
     title: 'Ask a question',
     where: 'Postdoc',
-    desc: 'Get a cited answer with the plan, tool calls and retrieved passages shown.',
+    desc: 'Ask about this project’s documents or results.',
     Icon: MessagesSquare,
   },
   {
     to: '/guild',
     title: 'Review extractions',
     where: 'Guild',
-    desc: 'Triage machine-extracted parameters against the span they came from.',
+    desc: 'Compare extracted values with their sources.',
     Icon: Table2,
   },
   {
     to: '/runbooks/protocols',
     title: 'Run a protocol',
     where: 'Protocols → the bench',
-    desc: 'Scale a verified procedure to your batch size and execute it at the bench.',
+    desc: 'Scale a protocol to your batch size and run it at the bench.',
     Icon: ClipboardList,
   },
   {
     to: '/proforma',
     title: 'Model a process',
     where: 'Proforma',
-    desc: 'Run a scenario on BioSTEAM and see where the cost per kilogram goes.',
+    desc: 'Run a BioSTEAM scenario and review its cost breakdown.',
     Icon: LineChart,
   },
   {
     to: '/runbooks',
     title: 'Open a runbook',
     where: 'Runbooks',
-    desc: 'A synthesised answer to "how would we make this", with the stages it took to get there.',
+    desc: 'A process plan with predictions to test at the bench.',
     Icon: GitBranch,
   },
 ];
@@ -474,7 +474,7 @@ export default function Home() {
   if (projects?.length === 0)
     return (
       <div className="max-w-[640px]">
-        <PageHeader title="Start your first project" subtitle="A project has its own plants, runs, papers and pins. Name it, then run a plant and read its flowsheet." />
+        <PageHeader title="Start your first project" subtitle="A project holds its own plants, runs, papers and pins. Name the project, then run a plant to see its flowsheet." />
         <FirstProject />
       </div>
     );
@@ -483,7 +483,7 @@ export default function Home() {
   if (!projectId)
     return (
       <div className="max-w-[1000px]">
-        <PageHeader title="Projects" subtitle="A project has its own plants, runs, papers and pins. Open one, or make a new one." />
+        <PageHeader title="Projects" subtitle="A project holds its own plants, runs, papers and pins." />
         <HomeStart />
       </div>
     );
@@ -492,7 +492,7 @@ export default function Home() {
   if (unread)
     return (
       <div className="max-w-[1000px]">
-        <PageHeader title="Projects" subtitle="A project has its own plants, runs, papers and pins. Open one, or make a new one." />
+        <PageHeader title="Projects" subtitle="A project holds its own plants, runs, papers and pins." />
         <HomeStart />
         <p className="text-[14px] leading-[21px] text-ink-soft" data-testid="home-unread">The open project has not loaded yet.</p>
       </div>
@@ -503,7 +503,7 @@ export default function Home() {
       <div className="min-w-0">
         <PageHeader
           title="Projects"
-          subtitle="A project has its own plants, runs, papers and pins. Open one, or make a new one."
+          subtitle="A project holds its own plants, runs, papers and pins."
         />
 
         <HomeStart />
@@ -513,30 +513,28 @@ export default function Home() {
           <SectionTitle
             right={
               <Explain label="What do the tick marks mean?">
-                Every number in openFerment carries a provenance tick: a solid gold bar for
-                gold values a reviewer typed, green for human-verified extractions, grey for
-                unverified machine output, and a dashed amber bar for a value that rests on an
-                assumption or an estimate. The tiles below wear the dominant tick of the data
-                behind them.
+                The mark shows the source of each number. Gold: a reviewer entered the value. Green: a reviewer
+                accepted an extracted value. Gray: an extracted value has not been reviewed. Dashed amber: the value
+                depends on an assumption or estimate. Each tile uses the most common source of its data.
               </Explain>
             }
           >
-            <span id="home-vitals">What {projects?.find((p) => p.id === projectId)?.name ?? 'the open project'} holds</span>
+            <span id="home-vitals">In {projects?.find((p) => p.id === projectId)?.name ?? 'the open project'}</span>
           </SectionTitle>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <TileBoundary label="Documents held">
+            <TileBoundary label="Documents">
               <VitalTile
                 to="/intake/ingest"
-                label="Documents held"
+                label="Documents"
                 prov="user"
                 tickTitle="Documents a person added to the project through Intake"
                 sub={
                   papers.length === 0 ? (
-                    'No documents yet: they arrive through Intake'
+                    'No documents yet. Add them in Intake'
                   ) : (
                     <>
-                      <span className="font-num">{passages}</span> passages, each searchable and quotable
+                      <span className="font-num">{passages}</span> passages
                     </>
                   )
                 }
@@ -593,18 +591,18 @@ export default function Home() {
               </VitalTile>
             </TileBoundary>
 
-            <TileBoundary label="Gold set">
+            <TileBoundary label="Reference set">
               <VitalTile
                 to="/biorepo/witness"
-                label="Gold set"
+                label="Reference set"
                 prov="gold"
                 sub={
                   goldRecords.length === 0 ? (
-                    'No gold values yet — promote a record with g in review'
+                    'No records yet. Add one with G in the review queue'
                   ) : (
                     <>
                       across <span className="font-num">{goldPapers}</span>{' '}
-                      {goldPapers === 1 ? 'paper' : 'papers'} · the evaluation baseline
+                      {goldPapers === 1 ? 'paper' : 'papers'} · used to score extraction
                     </>
                   )
                 }
@@ -639,11 +637,8 @@ export default function Home() {
         <section aria-labelledby="home-runbooks" className="mb-7">
           <SectionTitle
             right={
-              <Explain label="Why this is a separate band">
-                The tiles above count real literature: papers with DOIs, records that resolve to a
-                span, protocols bound to those records. This one counts runbooks, synthesised
-                answers modeled throughout. A runbook is useful and is no evidence, so it wears the
-                dashed amber tick and sits in its own row.
+              <Explain label="What is a runbook?">
+                A runbook is a process plan built from models and assumptions. Its predictions have not been measured.
               </Explain>
             }
           >
@@ -656,7 +651,7 @@ export default function Home() {
                 to="/runbooks"
                 label="Runbooks"
                 prov="assumed"
-                tickTitle="Synthesised answers — modeled throughout, and never a clearance opinion"
+                tickTitle="Process plans based on models and assumptions"
                 sub={
                   <>
                     <span className="font-num">{runbooksRunning}</span> running ·{' '}
@@ -667,7 +662,7 @@ export default function Home() {
                     >
                       {runbooksWaiting.length}
                     </span>{' '}
-                    waiting on a person
+                    {runbooksWaiting.length === 1 ? 'needs' : 'need'} review
                   </>
                 }
               >
@@ -710,7 +705,7 @@ export default function Home() {
                   kicker="Review queue"
                   title={`${queueRemaining} of ${reviewQueue.length} remaining`}
                   prov="user"
-                  meta="Pick up where you stopped — a accept, r reject, e edit, g gold"
+                  meta="Continue reviewing. A accept, R reject, E edit, G add to reference set"
                 >
                   <Bar value={reviewIndex} max={Math.max(1, reviewQueue.length)} />
                 </ResumeCard>
@@ -718,12 +713,12 @@ export default function Home() {
                 <ResumeCard
                   to="/guild"
                   kicker="Review queue"
-                  title={unverifiedCount === 0 ? 'Nothing left unverified' : `${unverifiedCount} unverified records waiting`}
+                  title={unverifiedCount === 0 ? 'All records reviewed' : `${unverifiedCount} unverified records waiting`}
                   prov="unverified"
                   meta={
                     unverifiedCount === 0
-                      ? 'Every extraction has been decided. Open the queue to re-check any of them.'
-                      : 'Start a queue and triage them one span at a time.'
+                      ? 'Open the queue to review any of them again.'
+                      : 'Compare each value with its source.'
                   }
                 />
               )}
@@ -754,11 +749,11 @@ export default function Home() {
                       ? `/runbooks/${runbooksWaiting[0].id}`
                       : '/runbooks'
                   }
-                  kicker="Runbooks waiting on you"
+                  kicker="Runbooks that need review"
                   title={
                     runbooksWaiting.length === 1
                       ? runbooksWaiting[0].title
-                      : `${runbooksWaiting.length} runbooks need a decision`
+                      : `${runbooksWaiting.length} runbooks need review`
                   }
                   prov="assumed"
                   meta={runbooksWaiting
@@ -787,7 +782,7 @@ export default function Home() {
           ) : (
             <>
               <p className="text-body text-ink-soft mb-3 max-w-2xl" data-testid="home-no-work">
-                Nothing is in progress yet. Ask{' '}
+                No work in progress. Ask{' '}
                 <a className="text-accent hover:underline" href={href('/postdoc')}>
                   Postdoc
                 </a>{' '}
@@ -795,7 +790,7 @@ export default function Home() {
                 <a className="text-accent hover:underline" href={href('/intake/ingest')}>
                   Intake
                 </a>
-                ; what you start lands here.
+                .
               </p>
             </>
           )}
@@ -809,14 +804,14 @@ export default function Home() {
           <SectionTitle
             right={
               <span className="font-num text-caption text-ink-soft">
-                {DESTINATIONS.filter((d) => STATE[d.label]?.built).length}/{DESTINATIONS.length} with something behind them
+                {DESTINATIONS.filter((d) => STATE[d.label]?.built).length}/{DESTINATIONS.length} available
               </span>
             }
           >
-            <span id="home-destinations">The destinations</span>
+            <span id="home-destinations">Tools</span>
           </SectionTitle>
           <p className="text-body text-ink-soft mb-3 max-w-3xl">
-            Everything this platform does lives inside one of these {DESTINATIONS.length}.
+            openFerment has {DESTINATIONS.length} tools.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {DESTINATIONS.map((d) => {
@@ -898,7 +893,7 @@ export default function Home() {
               onClick={() => useStore.getState().setUI({ tourStop: 0 })}
             >
               <Compass size={14} aria-hidden />
-              What is this platform?
+              Take the tour
             </button>
             {/* The full map, one click from Home. The grid above names the
                 destinations; this is where every component each one owns is
@@ -908,7 +903,7 @@ export default function Home() {
               className="inline-flex items-center gap-1.5 text-body text-ink-soft hover:text-accent"
             >
               <Boxes size={14} aria-hidden />
-              The map behind these names
+              Components
             </a>
           </div>
         </section>
@@ -936,11 +931,10 @@ export default function Home() {
         <Card className="overflow-hidden">
           {activity.length === 0 ? (
             <EmptyState
-              title="Nothing has happened since this page opened"
+              title="No activity since this page opened"
               body={
                 <>
-                  What a person does here is listed as it happens: a paper fetched, a record
-                  reviewed, a run deposited, a runbook adopted. To start, review the next record
+                  Imported papers, reviewed records, recorded runs and adopted runbooks appear here. To start, review the next record
                   in <a href={href('/guild')} className="text-accent hover:underline">Guild</a> or
                   fetch a paper in <a href={href('/intake/ingest')} className="text-accent hover:underline">Intake</a>.
                 </>
@@ -1004,7 +998,7 @@ export default function Home() {
           )}
         </Card>
         <p className="text-caption text-ink-soft mt-2">
-          Activity is session-only and resets on refresh.
+          This list clears when you reload the page.
         </p>
       </aside>
     </div>

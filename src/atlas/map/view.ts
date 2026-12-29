@@ -472,7 +472,7 @@ export class MapView {
       else this.fill();
       return;
     }
-    this.end(short > 0 ? 'No finer detail in this map' : 'This is the whole map');
+    this.end(short > 0 ? 'Maximum map zoom' : 'Minimum map zoom');
     if (!turn.coasting) this.over(short, 0, at);
   }
   private end(words: string) {
@@ -595,7 +595,7 @@ export class MapView {
       if (wide <= door.board.opens || (then <= door.board.opens && this.armed)) return this.goIn(p1.id);
     }
     if (Math.abs(Math.log(k / from)) < 1e-9) {
-      if (by < 1 || !this.entrance()) this.end(by < 1 ? 'This is the whole map' : 'No finer detail in this map');
+      if (by < 1 || !this.entrance()) this.end(by < 1 ? 'Minimum map zoom' : 'Maximum map zoom');
       return this.draw();
     }
     if (still()) {
@@ -992,7 +992,7 @@ export class MapView {
     const at = (kind: Sheet['kind']) => HELD.some((b) => b.kind === kind && boxHolds(b.box, e));
     const county = on.find((s) => s.kind === 'county' && at('county'));
     const wide = metresPer(middle.y, cam.k) * free.w;
-    const base = z < TAKES.region - 0.6 ? '' : county ? (z < 11.6 ? `Main roads and rail of ${county.says}` : `Roads, streams and rail of ${county.says}`) : at('region') ? 'Roads and towns here are drawn at 1:10 million' : 'Coasts and borders here are drawn at 1:50 million';
+    const base = z < TAKES.region - 0.6 ? '' : county ? (z < 11.6 ? `Main roads and rail of ${county.says}` : `Roads, streams and rail of ${county.says}`) : at('region') ? 'Roads and towns shown at 1:10 million scale' : 'Coasts and borders here are drawn at 1:50 million';
     const finest = base && cam.k >= this.closestAt(middle) * 0.985;
     const near: Record<string, string> = {};
     this.props.points.forEach((p, i) => {

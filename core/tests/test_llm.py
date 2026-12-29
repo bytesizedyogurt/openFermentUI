@@ -1006,7 +1006,7 @@ def test_a_call_the_daily_cap_refuses_is_counted_with_no_model_asked(monkeypatch
         run(client)
     assert client.asked == []
     assert [(s.outcome, s.tried, s.usage, s.failure) for s in spent] == [("unavailable", (), Usage(), str(e.value))]
-    assert "daily cap" in spent[0].failure
+    assert "$1.00 daily limit" in spent[0].failure
 
 
 def test_a_tally_inside_another_counts_its_calls_in_both():

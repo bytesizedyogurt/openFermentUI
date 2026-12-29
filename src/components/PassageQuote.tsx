@@ -38,7 +38,7 @@ export function PassageQuote({ cite, passage }: { cite: PassageRef; passage: Pas
               href={passageReaderHref(passage, cite.quote)}
               data-testid="quote-in-reader"
             >
-              Open at this sentence <ExternalLink size={10} aria-hidden />
+              Open passage <ExternalLink size={10} aria-hidden />
             </a>
           </>
         ) : (

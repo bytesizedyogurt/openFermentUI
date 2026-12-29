@@ -95,7 +95,7 @@ function studyOf(book: Book, ask: { country: string; make?: string }): StudyPlac
   return {
     name: land.name,
     at: { longitude: book.site.position.longitude, latitude: book.site.position.latitude },
-    asks: { name: `${good.name} in ${the(land.name)}`, notes: `What would it take to make ${low(good.name)} in ${the(land.name)}? The public figures are at ${pageOf({ country: ask.country, make: ask.make })}` },
+    asks: { name: `${good.name} in ${the(land.name)}`, notes: `What would it take to make ${low(good.name)} in ${the(land.name)}? Public data: ${pageOf({ country: ask.country, make: ask.make })}` },
   };
 }
 /** A plant whose chain is written opens on the ground its feedstock comes from. */
@@ -615,12 +615,12 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
         }}
       />
 
-      <div ref={top} className="at-top" role="group" aria-label="Which plants to show">
+      <div ref={top} className="at-top" role="group" aria-label="Filter plants">
         <button ref={listButton} type="button" className="of-float of-tool at-listed" aria-expanded={listed} onClick={() => setListed(!listed)} data-testid="open-list">
           <List size={16} aria-hidden /> List
         </button>
         {!project && !comparing && (
-          <a className="of-float of-tool at-listed" href={worldPage.goods} aria-current={route.view === 'good' && !route.a ? 'page' : undefined} title="Any good: who grows or makes it, and who trades it" data-testid="open-goods">
+          <a className="of-float of-tool at-listed" href={worldPage.goods} aria-current={route.view === 'good' && !route.a ? 'page' : undefined} title="Production and trade data by product" data-testid="open-goods">
             <Package size={16} aria-hidden /> Goods
           </a>
         )}
@@ -649,7 +649,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       {listed && <SiteList box={list} sites={shown} all={SITES.length} chosen={chosen} onPick={pick} onClose={closeList} onAll={filtered ? everything : undefined} empty={nothing} />}
 
       <div ref={foot} className="at-foot">
-        <div className="of-float flex" role="group" aria-label="Move the map">
+        <div className="of-float flex" role="group" aria-label="Map controls">
           <button type="button" className="of-tool" onClick={() => map.current?.zoom(1 / STEP)} aria-label="Zoom out" data-testid="zoom-out">
             <Minus size={17} aria-hidden />
           </button>
@@ -666,12 +666,12 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
           </button>
         )}
         {onPlace && !comparing && (
-          <button type="button" className="of-float of-tool" onClick={onPlace} title="Choose a point on the map for a study of your own" data-testid="place-a-study">
+          <button type="button" className="of-float of-tool" onClick={onPlace} title="Choose a map location for your own study" data-testid="place-a-study">
             <MapPin size={16} aria-hidden /> Place a study
           </button>
         )}
         {!project && !comparing && !asking && !chosen && !toured && low && cam && box && onGlass(near.position, cam, box, room) && (
-          <button type="button" className="of-float of-tool" onClick={() => playsTour(near.id)} title={`From the world to the inside of a unit, at ${near.name}`} data-testid="play-tour">
+          <button type="button" className="of-float of-tool" onClick={() => playsTour(near.id)} title={`Zoom from the world map to the inside of a unit at ${near.name}`} data-testid="play-tour">
             <Play size={15} aria-hidden /> Take the tour
           </button>
         )}
@@ -689,7 +689,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
 
       {offline ? (
         <div className="at-hint at-offline of-float" role="status" data-testid="offline-note">
-          <span>The openFerment service is out of reach. The map, the plants and what is quoted from their sources work without it. Your projects need it.</span>
+          <span>The openFerment service is not responding. You can still use the map and the published plant data. Your projects are unavailable until it returns.</span>
           <button type="button" className="of-tool" onClick={onOfflineSeen} aria-label="Close this note">
             <X size={16} aria-hidden />
           </button>
@@ -767,7 +767,7 @@ function Stage({ route, project, studies, mine, onPlace, query, setQuery, family
       ) : asking && world.book === false ? (
         <Panel box={beside} label="Not found" over="openFerment" title="No match on this map" onClose={letGo} closes="Close" testid="world-lost">
           <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
-            The list of <a href={worldPage.goods}>goods</a> has a page for each, and the search finds every country.
+            See the list of <a href={worldPage.goods}>goods</a> or search for a country.
           </p>
         </Panel>
       ) : own && project ? (

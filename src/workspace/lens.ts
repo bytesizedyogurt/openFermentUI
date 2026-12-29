@@ -71,11 +71,11 @@ export function lensesOf(sheet: FlowsheetSheet, report: RunReport | null): Recor
   const has = (field: string) => sheet.streams.some((s) => numberOf(s, field) !== null);
   return {
     process: null,
-    temperature: has('temperature') ? null : 'The record states no stream temperature.',
-    flow: has('massFlow') || has('molarFlow') || has('volumetricFlow') ? null : 'The record states no stream flow.',
-    duty: sheet.units.some((u) => waysOf(u.heat).length) ? null : 'The record states no heat duty for its units.',
-    cost: sheet.units.some((u) => typeof u.costs.installed?.value === 'number') ? null : 'The record ties no cost to its equipment.',
-    evidence: report?.parameters ? null : sheet.runId ? 'This run lists no inputs with their origins.' : 'This record has no run, so it lists no inputs with their sources.',
+    temperature: has('temperature') ? null : 'No stream temperatures recorded.',
+    flow: has('massFlow') || has('molarFlow') || has('volumetricFlow') ? null : 'No stream flows recorded.',
+    duty: sheet.units.some((u) => waysOf(u.heat).length) ? null : 'No heat duties recorded.',
+    cost: sheet.units.some((u) => typeof u.costs.installed?.value === 'number') ? null : 'No equipment costs recorded.',
+    evidence: report?.parameters ? null : sheet.runId ? 'This run has no list of input sources.' : 'This record has no linked run, so its input sources are unknown.',
   };
 }
 
@@ -136,8 +136,8 @@ export function originsOn(sheet: FlowsheetSheet, report: RunReport | null) {
 /** What is said of the inputs the drawing has no place for. */
 function wholeWords(e: Origins | undefined): string {
   if (!e) return '';
-  const set = e.set.length ? `${[...new Set(e.tones)].map((t) => MARKS[t].mark).join('')} ${e.set.length} set` : 'all the package’s own';
-  return ` The whole plant’s own ${e.total}, finance and utilities, ${e.total === 1 ? 'belongs' : 'belong'} to no unit: ${set}.`;
+  const set = e.set.length ? `${[...new Set(e.tones)].map((t) => MARKS[t].mark).join('')} ${e.set.length} set` : 'all from the package';
+  return ` The ${e.total} plant-wide ${e.total === 1 ? 'input' : 'inputs'}, such as finance and utilities: ${set}.`;
 }
 
 /** The legend's line for the pipes that close a recycle, which the drawing gives two arrowheads. */
@@ -183,7 +183,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
       unit: none,
       area: none,
       keys: HEAT.map((colour, i) => ({ look: 'band', colour, text: `${at(lo + i * step)}–${at(lo + (i + 1) * step)}` })),
-      note: `${units === 'plant' ? '°C' : 'K'}, five even steps from the coldest stream to the hottest. Dashed: the record states none.`,
+      note: `${units === 'plant' ? '°C' : 'K'}, in five equal steps from the coldest stream to the hottest. Dashed: not recorded.`,
     };
   }
   if (lens === 'flow') {
@@ -203,7 +203,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
       unit: none,
       area: none,
       keys: [...[0.02, 0.25, 1].map((f) => ({ look: 'width' as const, colour: PIPE, width: wide(f * max), text: words(show(Number((f * max).toPrecision(2)), unit, units)) })), ...returning(sheet)],
-      note: `A line’s thickness grows with the square root of ${BASIS_WORDS[basis].toLowerCase()} flow. A pipe between closed areas adds its streams. Dashed: not stated.`,
+      note: `Line thickness increases with the square root of ${BASIS_WORDS[basis].toLowerCase()} flow. A pipe between closed areas shows the sum of its streams. Dashed: not recorded.`,
     };
   }
   if (lens === 'duty') {
@@ -230,11 +230,11 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
       },
       area: (a) => read(heatIn(sheet.units.filter((u) => a.unitIds.includes(u.id))), 'plain'),
       keys: [
-        { look: 'mark', colour: RETURN, mark: '+', text: 'Taken from a heating utility' },
-        { look: 'mark', colour: PIPE, mark: '−', text: 'Given to a cooling utility' },
-        ...(sheet.units.some((u) => u.heat?.passed) ? [{ look: 'mark' as const, colour: 'rgb(var(--ink-soft))', mark: '⇄', text: 'Passed between process streams' }] : []),
+        { look: 'mark', colour: RETURN, mark: '+', text: 'Heating, from a utility' },
+        { look: 'mark', colour: PIPE, mark: '−', text: 'Cooling, to a utility' },
+        ...(sheet.units.some((u) => u.heat?.passed) ? [{ look: 'mark' as const, colour: 'rgb(var(--ink-soft))', mark: '⇄', text: 'Exchanged between process streams' }] : []),
       ],
-      note: `${sheet.runId ? 'From this run.' : 'From this file.'} An area adds what its units take and what they give, apart. Bar: a unit’s heat against the most any unit has.`,
+      note: `${sheet.runId ? 'From this run.' : 'From this file.'} An area shows total heating and total cooling separately. Bar: relative to the unit with the largest heat duty.`,
     };
   }
   if (lens === 'cost') {
@@ -254,7 +254,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
         return c ? { text: brief(c), tone: 'plain', share: c / total } : null;
       },
       keys: [{ look: 'band', colour: 'rgb(var(--ink) / 0.7)', text: 'Bar: share of the costliest unit, or of the plant for an area' }],
-      note: `Capital only, ${words(show(total, 'USD', units))} in all, bare installed. Site and shared equipment has its own figure. k: thousand, M: million. No figure: no cost recorded.`,
+      note: `Capital cost only, bare installed, ${words(show(total, 'USD', units))} in total. Site and shared equipment is shown separately. k: thousand, M: million. No figure: no cost recorded.`,
     };
   }
   if (lens === 'evidence') {
@@ -267,7 +267,7 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
     };
     return {
       lens,
-      title: 'Where inputs come from',
+      title: 'Input sources',
       pipe: (streams, st) => {
         const all = streams.map((s) => on.get(`stream:${s.key}`)).filter((x): x is NonNullable<typeof x> => !!x);
         const b = say(all.length ? { total: all.reduce((n, e) => n + e.total, 0), tones: all.flatMap((e) => e.tones) } : undefined);
@@ -280,12 +280,12 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
         return say(all.length ? { total: all.reduce((n, e) => n + e.total, 0), tones: all.flatMap((e) => e.tones) } : undefined);
       },
       keys: [
-        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.person.mark, text: 'Set on a person’s assumption' },
-        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.measured.mark, text: 'Set from a bench measurement' },
-        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.estimate.mark, text: 'Set on a model’s estimate' },
-        { look: 'mark', colour: 'rgb(var(--ink-soft))', mark: '○', text: 'Inputs left at the package’s own values' },
+        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.person.mark, text: 'Person’s assumption' },
+        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.measured.mark, text: 'Bench measurement' },
+        { look: 'mark', colour: 'rgb(var(--ink))', mark: MARKS.estimate.mark, text: 'Model’s estimate' },
+        { look: 'mark', colour: 'rgb(var(--ink-soft))', mark: '○', text: 'Package value' },
       ],
-      note: `Counts inputs, by where each came from.${wholeWords(on.get(WHOLE))}`,
+      note: `Number of inputs from each source.${wholeWords(on.get(WHOLE))}`,
     };
   }
   return {
@@ -299,6 +299,6 @@ function plantView(sheet: FlowsheetSheet, lens: Lens, basis: FlowBasis, units: U
       { look: 'line', colour: QUIET, width: 3.2, text: 'Other streams' },
       ...returning(sheet),
     ],
-    note: 'Symbols are generic for each unit type. Position and size have no physical meaning.',
+    note: 'Symbols are generic for each unit type. Positions and sizes are schematic.',
   };
 }

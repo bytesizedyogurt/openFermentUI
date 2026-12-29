@@ -64,36 +64,36 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
     <>
       {pin ? (
         <>
-          <button type="button" className="btn btn-sm text-violet" title="Saved in the project. Open it under Pins to ask a question about it." onClick={() => openPin(pin.id)} data-testid="compare-kept">
-            <BookmarkCheck size={13} aria-hidden /> Kept
+          <button type="button" className="btn btn-sm text-violet" title="Saved to this project. Open it under Pins." onClick={() => openPin(pin.id)} data-testid="compare-kept">
+            <BookmarkCheck size={13} aria-hidden /> Saved
           </button>
           {c.kept ? (
             <a className="btn btn-sm" href={href(`/proforma/comparisons/${c.kept}`)} data-testid="compare-page">
-              <FileText size={13} aria-hidden /> Its page
+              <FileText size={13} aria-hidden /> Open comparison page
             </a>
           ) : (
             !saving &&
             pageable &&
             (none || doing) && (
-              <button type="button" className="btn btn-sm" title="The service computes the differences again and saves them on a page" onClick={() => void keep()} data-testid="compare-write">
-                Write its page
+              <button type="button" className="btn btn-sm" title="Calculate the differences again and save them on a page" onClick={() => void keep()} data-testid="compare-write">
+                Create comparison page
               </button>
             )
           )}
         </>
       ) : (
-        <button type="button" className="btn btn-sm" disabled={saving} title="Save it in the project: under Pins, where it opens as it is now, and on its own page" onClick={() => void keep()} data-testid="compare-keep">
-          <BookmarkPlus size={13} aria-hidden /> Keep
+        <button type="button" className="btn btn-sm" disabled={saving} title="Save this comparison to Pins and create its page" onClick={() => void keep()} data-testid="compare-keep">
+          <BookmarkPlus size={13} aria-hidden /> Save
         </button>
       )}
       {saving && (
         <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-soft" role="status">
-          <Loader2 size={13} className="animate-spin" aria-hidden /> Writing its page
+          <Loader2 size={13} className="animate-spin" aria-hidden /> Creating comparison page
         </span>
       )}
       {typeof doing === 'object' && doing && (
         <p className="basis-full text-[13px] text-signal-error" role="alert">
-          Its page was not written: {doing.problem}
+          Could not create the comparison page: {doing.problem}
         </p>
       )}
     </>

@@ -56,11 +56,11 @@ export function PostdocDock({ sheet }: { sheet: FlowsheetSheet }) {
     <div className="p-4 space-y-4" data-testid="postdoc-dock">
       {!talk && (
         <div>
-          <h2 className="text-[19px] leading-[25px] font-semibold text-balance">Ask about what you see</h2>
+          <h2 className="text-[19px] leading-[25px] font-semibold text-balance">Ask about this flowsheet</h2>
           <p className="mt-1.5 text-[13.5px] leading-[20px]">
-            Select a unit, a stream or a value, and it goes with your question as a label below. Postdoc reads this record and the project’s papers, and shows what each answer rests on.
+            Select a unit, stream or value to include it with your question. Postdoc uses this record and the project’s papers, and cites its sources.
           </p>
-          {!cannot && <p className="mt-1.5 text-[12.5px] leading-[18px] text-ink-soft">Each question uses the day’s model budget.</p>}
+          {!cannot && <p className="mt-1.5 text-[12.5px] leading-[18px] text-ink-soft">Each question uses part of the daily model budget.</p>}
         </div>
       )}
       {talk && (
@@ -84,7 +84,7 @@ export function PostdocDock({ sheet }: { sheet: FlowsheetSheet }) {
       {talk?.turns.map((t) => <Turn key={t.id} t={t} sheet={sheet} known={known} talkId={talk.id} cannot={cannot} busy={talk.turns.some((x) => x.status === 'running')} />)}
       {!talk && earlier.length > 0 && (
         <div>
-          <div className="of-label mb-1">Asked about this record before</div>
+          <div className="of-label mb-1">Earlier questions about this record</div>
           {earlier.map((c) => (
             <button key={c.id} type="button" className="of-row" onClick={() => s.set({ talks: { ...s.talks, [sheet.recordId]: c.id } })}>
               <span className="truncate">{c.title}</span>
@@ -112,7 +112,7 @@ function Turn({ t, sheet, known, talkId, cannot, busy }: { t: LiveTurn; sheet: F
       s.set({ pointed: ref ? [targetOf(ref) ?? ref] : [] });
       const where = ref && s.sheet ? elsewhere(s, s.sheet, ref) : null;
       const r = at?.getBoundingClientRect();
-      setTip(ref && r ? { words: where ? `${named(s.sheet!, targetOf(ref) ?? ref)} is ${where}. Press to show it.` : 'Press to show it on the sheet.', left: Math.max(8, Math.min(r.left, window.innerWidth - 268)), top: r.top } : null);
+      setTip(ref && r ? { words: where ? `${named(s.sheet!, targetOf(ref) ?? ref)} is ${where}. Select to show it.` : 'Select to show it on the flowsheet.', left: Math.max(8, Math.min(r.left, window.innerWidth - 268)), top: r.top } : null);
     },
     [],
   );
@@ -151,8 +151,8 @@ function Turn({ t, sheet, known, talkId, cannot, busy }: { t: LiveTurn; sheet: F
           <PlanTrace steps={t.steps} running />
         </div>
       )}
-      {t.status === 'stopped' && <p className="text-[13px] text-ink-soft">Stopped before an answer came back.</p>}
-      {t.status === 'interrupted' && <p className="text-[13px] text-ink-soft">Cut short before an answer came back.</p>}
+      {t.status === 'stopped' && <p className="text-[13px] text-ink-soft">Stopped before Postdoc answered.</p>}
+      {t.status === 'interrupted' && <p className="text-[13px] text-ink-soft">Interrupted before Postdoc answered.</p>}
       {t.status === 'failed' && t.error && (
         <p className="text-[13px] leading-[19px]" role="alert">
           {t.error.message} <span className="text-ink-soft">{t.error.remedy}</span>
@@ -229,10 +229,10 @@ function AskedAbout({ t, sheet, here }: { t: LiveTurn; sheet: FlowsheetSheet; he
         {' '}
         on <span className="font-num text-ink whitespace-nowrap">{runWords(c.runId)}</span>
       </span>
-      {c.unresolved.length > 0 && <span className="block text-ink-soft">Left unread: {c.unresolved.join('; ')}</span>}
+      {c.unresolved.length > 0 && <span className="block text-ink-soft">Could not include: {c.unresolved.join('; ')}</span>}
       {moved && (
         <button type="button" className="mt-0.5 flex items-center gap-1 min-h-[24px] font-medium underline decoration-dotted underline-offset-2 hover:decoration-solid" onClick={() => void back()} data-testid="asked-back">
-          <CornerUpLeft size={12} aria-hidden /> {here ? 'Show what it was asked about' : `Open ${runWords(c.runId)}`}
+          <CornerUpLeft size={12} aria-hidden /> {here ? 'Show the items in this question' : `Open ${runWords(c.runId)}`}
         </button>
       )}
     </div>

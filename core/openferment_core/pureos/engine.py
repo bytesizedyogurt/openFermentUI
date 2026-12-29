@@ -89,7 +89,7 @@ MADE, KEPT = "made", "kept"
 THINGS_ARE = "a project's trains, each saved in pureOS's Builder or built by a model"
 # The words a parameter's note gains when the train fills it itself as a run
 # leaves it unset, the resolution's reason alongside them.
-FILLS_ITSELF = "A run may leave it unset, and the train then fills it itself"
+FILLS_ITSELF = "If a run leaves this unset, the train sets it"
 # What a train conformance leaves out is, in words (`unready`): one its
 # validation refuses, one each of whose run's refusals is a value or a unit's
 # need that waits, and one whose run is refused for another reason before it
@@ -177,9 +177,8 @@ def _parameter(place: str, spec: ParameterSpec, v: ParameterValue) -> EnginePara
     is refused with a message (EngineRefused, a 422 at the routes) where it would read
     as another origin."""
     if v.value is not None and v.origin in RUN_SETS:
-        raise EngineRefused(f"{place}{catalogue.SEP}{spec.key} holds {RUN_SETS[v.origin]} as the train's own value, and "
-                            "a train's own values are a person's, typed in pureOS's Builder; a run sets such a value "
-                            "in its own inputs")
+        raise EngineRefused(f"{place}{catalogue.SEP}{spec.key} has {RUN_SETS[v.origin]} saved in the train. A train's saved values "
+                            "must be entered by a person in pureOS's Builder. Set this value in the run's inputs")
     origin = _origin(v, spec)
     held = {**spec.model_dump(), "key": f"{place}{catalogue.SEP}{spec.key}"}
     if origin is None and v.origin != "waiting":
@@ -193,7 +192,7 @@ def _refused(e: BaseException) -> Exception:
     naming it), else said with nothing kept."""
     words = str(e).strip().strip("'\"")
     if isinstance(e, artifacts.ArtifactNotFound):
-        words = f"the project holds no artifact {words}"
+        words = f"this project has no artifact {words}"
     receipt = getattr(e, "run_id", None)
     return runs.RunRefused(words, receipt) if receipt else EngineRefused(words)
 
@@ -238,7 +237,7 @@ class TrainEngine:
                                 f"{', '.join(held) or 'nothing: this project has no train'}")
         cfg = (configuration or "").strip() or None
         if cfg is not None:
-            raise EngineRefused(f"{thing_id} takes no configuration, and {cfg!r} was named")
+            raise EngineRefused(f"{thing_id} has no configurations. Remove {cfg!r}")
         return held[thing_id]
 
     def _parameters(self, spec: TrainSpec) -> list[EngineParameter]:

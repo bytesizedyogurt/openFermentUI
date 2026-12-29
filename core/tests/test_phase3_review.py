@@ -88,7 +88,7 @@ class _NeverSends:
 def test_a_call_on_a_model_with_no_price_is_refused(monkeypatch):
     monkeypatch.setenv("OPENFERMENT_MODEL", "claude-unpriced-9")
     monkeypatch.setenv("OPENFERMENT_FALLBACK_MODEL", "claude-unpriced-9")
-    with pytest.raises(llm.BudgetExhausted, match="no price on file"):
+    with pytest.raises(llm.BudgetExhausted, match="No price is set for"):
         llm.call(system="s", user="u", schema={"type": "object"}, max_tokens=10, client_factory=lambda: _NeverSends())
 
 

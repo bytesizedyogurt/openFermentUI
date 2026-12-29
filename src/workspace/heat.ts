@@ -9,7 +9,7 @@ export type Way = 'taken' | 'given' | 'passed';
 export const WAYS: Record<Way, { sign: string; does: string; kind: string }> = {
   taken: { sign: '+', does: 'takes', kind: 'heating' },
   given: { sign: '−', does: 'gives', kind: 'cooling' },
-  passed: { sign: '⇄ ', does: 'passes', kind: 'passed on' },
+  passed: { sign: '⇄ ', does: 'passes', kind: 'exchanged' },
 };
 const ORDER: Way[] = ['taken', 'given', 'passed'];
 

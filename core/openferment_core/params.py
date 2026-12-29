@@ -431,10 +431,9 @@ def _checked(spec: ParameterSpec, o: Override, by: str | None) -> Override:
         from .measurements import unnamed
 
         name = (o.by or "").strip()
-        why = unnamed(name) if name and all(ch.isprintable() for ch in name) else "names nobody on one line"
+        why = unnamed(name) if name and all(ch.isprintable() for ch in name) else "has no valid name for the person who recorded it"
         if why:
-            raise ParamRefused(f"the measurement of {spec.key} names the person who deposited its reading: its "
-                               f"reading {why}")
+            raise ParamRefused(f"the measurement of {spec.key} {why}")
     else:
         name = (o.by or "").strip() or (by or "").strip()
         why = reviewer_refusal(name)
@@ -447,10 +446,10 @@ def _checked(spec: ParameterSpec, o: Override, by: str | None) -> Override:
         if not isinstance(o.value, str) or o.value not in spec.choices:
             raise ParamRefused(f"{spec.key} is one of {', '.join(spec.choices)}; {o.value!r} is not")
         if o.low is not None or o.high is not None:
-            raise ParamRefused(f"{spec.key} is a choice of words and takes no low or high")
+            raise ParamRefused(f"{spec.key} is a choice and can't have a low or high value")
         return o.model_copy(update={"by": name})
     if not _is_number(o.value):
-        raise ParamRefused(f"{spec.key} takes a number, not words")
+        raise ParamRefused(f"{spec.key} must be a number")
     ends = [x for x in (o.value, o.low, o.high) if x is not None]
     if not all(math.isfinite(x) for x in ends):
         raise ParamRefused(f"the override of {spec.key} must be a finite number, with a finite low and high")
@@ -740,18 +739,17 @@ def _proforma(ids: tuple[str, ...], req: ParamResolveRequest) -> Provided:
     name = held.get(scenario_id, {}).get("name")
     title = f"{name} ({info.title})" if name else info.title
     notes = [
-        f"Bound as a run of {flowsheet} binds it: each process input to the records of its fields in the evidence "
-        "pool that pass the aggregate gate" + (f" and name {feed} as their carbon source" if flowsheet in proforma.FEED_CARBON else "")
-        + ", converted into the input's unit; a fermOS fit a person chose replaces them for titre, yield and productivity.",
-        "A person's override wins over the records and any fit for its input, here and in the run, which carries the "
-        "overrides and names the person in its basis.",
+        "Each process input uses the project's records of its field that pass the rules for averages"
+        + (f", with {feed} as the carbon source" if flowsheet in proforma.FEED_CARBON else "")
+        + ", converted to the input's unit. For titre, yield and productivity, a fermOS fit you choose replaces the records.",
+        "A value entered by a person replaces the records and any fit for that input. The run records the value and the "
+        "person's name.",
     ]
     if finance:
-        notes.append(f"Built from vessel design {req.vessel} and train run {req.trainRun}: the "
-                     "fermenter is that design's, every design parameter as the design holds it, and the train's units "
-                     "follow it with their values as that run held them; the train's own inlet is not an input, the "
-                     "fermenter's beer is. Finance is the dry-grind corn plant's TEA: each parameter the package's own "
-                     "default until a person sets one, held at its value across the run's samples.")
+        notes.append(f"Built from vessel design {req.vessel} and train run {req.trainRun}. The fermenter and the train's "
+                     "units keep the values from those results, and the fermenter's beer is the train's inlet. "
+                     "Financial inputs use the package defaults for the dry-grind corn plant until a person changes "
+                     "them. Each stays fixed across the run's samples.")
     return Provided(title=title, specs=specs + finance, sources=sources, notes=notes,
                     basis=added + proforma.values_read(sets),
                     refuses=(composite.finance_refusal if finance else None))

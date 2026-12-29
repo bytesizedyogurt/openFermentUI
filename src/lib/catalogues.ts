@@ -136,7 +136,7 @@ export function edited(start: CatalogueEntry, fields: Partial<CatalogueEntry>): 
 export function bodyWords(lesson: Pick<CatalogueEntry, 'minutes' | 'blocks' | 'checkpoint'>): string {
   const blocks = (lesson.blocks ?? []).length;
   const questions = (lesson.checkpoint ?? []).length;
-  if (lesson.minutes == null && blocks === 0 && questions === 0) return 'no body yet';
+  if (lesson.minutes == null && blocks === 0 && questions === 0) return 'no content yet';
   return [
     lesson.minutes != null ? `${lesson.minutes} min` : null,
     `${blocks} block${blocks === 1 ? '' : 's'}`,
@@ -148,10 +148,10 @@ export function bodyWords(lesson: Pick<CatalogueEntry, 'minutes' | 'blocks' | 'c
 
 /** Whose lane an entry was saved in, in words: a person's keep, or a model's write through the interface it came in by. */
 export function keptIn(entry: CatalogueEntry): string {
-  if (entry.agent !== 'model') return 'a person’s keep';
-  if (entry.via === 'mcp') return 'a model’s write, over MCP';
-  if (entry.via === 'http') return 'a model’s write, at the HTTP endpoint';
-  return 'Postdoc’s write';
+  if (entry.agent !== 'model') return 'saved by a person';
+  if (entry.via === 'mcp') return 'saved by a model over MCP';
+  if (entry.via === 'http') return 'saved by a model over HTTP';
+  return 'saved by Postdoc';
 }
 
 /** Whether a skill's entry has its policy, which Guild's levels read; Guild rates nobody on a skill with none. */

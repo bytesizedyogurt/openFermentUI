@@ -15,16 +15,16 @@ const META: Record<ProvKind, { label: string; Icon: typeof Award; color: string;
     color: 'text-gold',
     tick: 'tick-measured',
   },
-  gold: { label: 'Gold · a value a reviewer typed', Icon: Award, color: 'text-gold', tick: 'tick-gold' },
+  gold: { label: 'Gold · reviewer annotation', Icon: Award, color: 'text-gold', tick: 'tick-gold' },
   verified: { label: 'Verified against source', Icon: ShieldCheck, color: 'text-accent', tick: 'tick-verified' },
   curated: {
-    label: 'Curated · written by hand',
+    label: 'Curated · entered by hand',
     Icon: BookMarked,
     color: 'text-accent/70',
     tick: 'tick-curated',
   },
   computed: {
-    label: 'Computed · basis attached',
+    label: 'Computed · calculation available',
     Icon: Calculator,
     color: 'text-signal-info',
     tick: 'tick-computed',
@@ -155,12 +155,11 @@ export function ProvenanceLegend() {
         </span>
       ))}
       {excluded.length > 0 && (
-        <Explain label={`${excluded.length} of these are left out of averages`} width={460}>
+        <Explain label={`${excluded.length} of these are excluded from averages`} width={460}>
           <div className="text-body">
             <p className="mb-2 text-ink">
-              A tick says where a number came from. A level marked No stays out of every aggregate:
-              an industry estimate is a vendor&rsquo;s figure outside the evidence, and a computed value
-              is derived from values already counted. Counting either would overstate what the corpus knows.
+              Each mark shows where a number came from. Levels marked No are excluded from averages. An industry estimate
+              is a vendor&rsquo;s figure, and a computed value is derived from values that are already counted.
             </p>
             <table className="w-full border-collapse text-body">
               <thead>

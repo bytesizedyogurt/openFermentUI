@@ -19,7 +19,7 @@ function ValidationFound({ validation }: { validation: SFFFlowsheet['validation'
     <div className="mt-2 text-body" data-testid="flowsheet-findings">
       {counts.length > 0 && (
         <p className="text-ink-soft">
-          What the check found:{' '}
+          Validation results:{' '}
           {counts.map((c, i) => (
             <span key={`${c.severity}-${c.status}`}>
               {i > 0 && '; '}
@@ -40,7 +40,7 @@ function ValidationFound({ validation }: { validation: SFFFlowsheet['validation'
                 <th className="py-1 pr-2 font-medium">Check</th>
                 <th className="py-1 pr-2 font-medium">Severity</th>
                 <th className="py-1 pr-2 font-medium">Status</th>
-                <th className="py-1 pr-2 font-medium">What it says</th>
+                <th className="py-1 pr-2 font-medium">Message</th>
               </tr>
             </thead>
             <tbody>
@@ -99,7 +99,7 @@ export function FlowsheetPage({ recordId }: { recordId: string }) {
               )}
             </p>
             <a className="chip" href={href(`/sheet/${f.id}`)}>
-              Open on the sheet
+              Open flowsheet
             </a>
             <button className="chip" onClick={() => downloadFlowsheet(f.id).catch((e: unknown) => setProblem(String(e)))}>
               <Download size={12} aria-hidden /> {f.id}.sff.json
@@ -107,7 +107,7 @@ export function FlowsheetPage({ recordId }: { recordId: string }) {
           </div>
           <ValidationFound validation={f.validation} />
           <div className="mt-3">
-            {f.graph ? <SffGraph graph={f.graph} /> : <p className="text-caption text-ink-soft">The file draws no graph.</p>}
+            {f.graph ? <SffGraph graph={f.graph} /> : <p className="text-caption text-ink-soft">No flowsheet diagram available.</p>}
           </div>
         </Card>
       )}

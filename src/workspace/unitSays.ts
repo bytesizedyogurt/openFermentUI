@@ -46,13 +46,13 @@ function heatWords(u: SheetUnit, sheet: FlowsheetSheet, units: Units): string[] 
     .filter((l) => l.supplier === u.id && l.load?.value)
     .map((l) => {
       const [load, to] = [heat(l.load!, l, units), plural(l.users.filter((x) => x.counted && !x.saves).length, 'unit')];
-      return heating(l) ? `supplies ${load} of ${agent(l)} to ${to}` : `carries off the ${load} that ${to} give${to.startsWith('1 ') ? 's' : ''} to the ${agent(l)}`;
+      return heating(l) ? `supplies ${load} of ${agent(l)} to ${to}` : `removes the ${load} that ${to} reject${to.startsWith('1 ') ? 's' : ''} to the ${agent(l)}`;
     });
   const drawn = sheet.loops
     .flatMap((l) => l.users.filter((x) => x.unitId === u.id && !x.saves && x.duty.value).map((x) => ({ l, x })))
     .sort((a, b) => Number(heating(b.l)) - Number(heating(a.l)))
-    .map(({ l, x }) => (heating(l) ? `takes ${heat(x.duty, l, units)} from the ${agent(l)}` : `gives ${heat(x.duty, l, units)} to the ${agent(l)}`));
-  if (u.heat?.passed && !drawn.length) drawn.push(`passes ${words(show(u.heat.passed, 'kJ/hr', units))} from one of its streams to the other`);
+    .map(({ l, x }) => (heating(l) ? `takes ${heat(x.duty, l, units)} from the ${agent(l)}` : `rejects ${heat(x.duty, l, units)} to the ${agent(l)}`));
+  if (u.heat?.passed && !drawn.length) drawn.push(`transfers ${words(show(u.heat.passed, 'kJ/hr', units))} between its streams`);
   return [...supplied, ...drawn];
 }
 

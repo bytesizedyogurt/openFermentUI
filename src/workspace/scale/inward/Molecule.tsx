@@ -18,8 +18,8 @@ const tint = (share: number) => `color-mix(in srgb, ${WATER} ${share}%, ${GROUND
 const stateOf = (c: Constituent) => (c.size && /pure solid/.test(c.size.words) ? 'solid' : 'liquid');
 
 function captions(c: Constituent): string[] {
-  const lines = [`A representation: atoms and bonds as drawn${c.size ? `, size from the ${stateOf(c)}’s molar volume.` : '.'}`];
-  if (skeletal(c)) lines.push('Corners and open ends are carbon atoms. The hydrogens on them are left out.');
+  const lines = [`Structure diagram: atoms and bonds${c.size ? `, size from the ${stateOf(c)}’s molar volume.` : '.'}`];
+  if (skeletal(c)) lines.push('Corners and open ends are carbon atoms. Their hydrogens are not drawn.');
   return lines;
 }
 
@@ -52,7 +52,7 @@ export function MoleculeWorld(p: Metric) {
       {c.atoms.length > 0 ? (
         <Structure d={c} x={(l + r) / 2} y={(t + b) / 2} bond={bond} />
       ) : (
-        <Words x={(l + r) / 2} y={(t + b) / 2} anchor="middle">No structure is known</Words>
+        <Words x={(l + r) / 2} y={(t + b) / 2} anchor="middle">No structure available</Words>
       )}
       <Dim g={g} dir="h" a={l} b={r} at={Math.min(b + 40, g.b - 38)} edge={b < g.b - 50 ? [b, b] : null} first={metric(edge)} second="edge of its cube" name={feature?.label ?? 'Edge of the cube'} on={p.picked === key} pick={() => p.pick(key)} />
       <FootNote g={g} lines={captions(c)} />
@@ -69,7 +69,7 @@ export function MoleculeSketch(p: Schematic) {
   const bond = Math.min((w * 0.62) / box.w, (h * 0.5) / box.h, 92);
   const [bw, bh] = [box.w * bond + 90, box.h * bond + 90];
   const [cx, cy] = [w / 2, h * 0.44];
-  const why = c.missing.find((m) => /size/i.test(m)) ?? 'The record and the data packages give no size for it.';
+  const why = c.missing.find((m) => /size/i.test(m)) ?? 'No molecular size is available.';
   return (
     <g data-testid="molecule-sketch">
       <rect x={cx - bw / 2} y={cy - bh / 2} width={bw} height={bh} rx={10} fill={GROUND} fillOpacity={0.7} {...CUSTOM} />

@@ -26,7 +26,7 @@ export function ProposalMissingList({ missing }: { missing: ProposalMissing[] })
   if (!missing.length) return null;
   return (
     <div data-testid="proposal-missing-list">
-      <Callout kind="warn" title="What the rules need and nothing provides">
+      <Callout kind="warn" title="Missing properties required by the rules">
         <ul className="space-y-1">
           {missing.map((m) => (
             <li key={`${m.property}-${m.why}`} data-testid="proposal-missing" data-property={m.property}>
@@ -51,7 +51,7 @@ export function ProposalReasonLine({ reason }: { reason: ProposalReason }) {
       data-artifact={reason.artifactId ?? ''}
     >
       <div>
-        Rule <span className="font-num text-ink">{reason.rule}</span>, reading{' '}
+        Rule <span className="font-num text-ink">{reason.rule}</span>, based on{' '}
         <span className="font-num text-ink">{reason.property}</span>
         {reason.artifactId ? (
           <>
@@ -83,13 +83,13 @@ export function ProposedTrainView({ proposal, trainId }: { proposal: TrainPropos
     <div className="space-y-3" data-testid="pureos-proposal" data-product={proposal.product} data-train={trainId ?? ''}>
       <p className="text-body text-ink">
         For <span className="font-num">{proposal.product}</span> made in <span className="font-num">{proposal.host}</span>
-        {proposal.productClass ? `, a ${proposal.productClass}` : ', whose class nothing states'}
+        {proposal.productClass ? `, a ${proposal.productClass}` : ', product class not recorded'}
         {proposal.program ? `, on the ${proposal.program} chemicals` : ''}.
       </p>
       <ProposalMissingList missing={proposal.missing} />
       {units.length === 0 ? (
         <p className="text-body text-ink-soft" data-testid="proposal-none">
-          Nothing is proposed: the rules need the properties named above.
+          No train proposed. The rules need the properties listed above.
         </p>
       ) : (
         <Card className="px-4 py-1">
@@ -126,10 +126,10 @@ export function ProposedTrainView({ proposal, trainId }: { proposal: TrainPropos
       {trainId && (
         <p className="text-body">
           <a className={LINK} href={href(builderPath(trainId))} data-testid="proposal-open-builder">
-            Open it in the Builder
+            Open in Builder
           </a>{' '}
           <span className="text-caption text-ink-soft">
-            to fill what waits under your name and run it: every parameter is at its library default or waiting.
+            to enter the missing values and run it. All other parameters use library defaults.
           </span>
         </p>
       )}

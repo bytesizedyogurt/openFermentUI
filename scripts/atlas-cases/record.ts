@@ -49,7 +49,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'as-of-link': async (page) => {
     await open(page, '/site/jewell/supply?figure=corn-50&asof=2026-01-01', 'figure-page');
     await t(page, 'came-after').waitFor();
-    say((await t(page, 'came-after').innerText()).includes('It came out after 1 January 2026'), await t(page, 'came-after').innerText());
+    say((await t(page, 'came-after').innerText()).includes('Published after 1 January 2026'), await t(page, 'came-after').innerText());
     await open(page, '/case/costa-pinto?asof=2024-01-01', 'case-page');
     say((await t(page, 'asof').getAttribute('data-day')) === '2024-01-01', 'the day of the address was lost');
     const later = Number(await t(page, 'held').first().getAttribute('data-later'));
@@ -88,7 +88,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'question-copy').click();
     await page.getByText('Copied.').waitFor();
     const message = await page.evaluate(() => navigator.clipboard.readText());
-    say(message.includes(words) && message.includes('Address in openFerment: #/site/jewell/supply?figure=corn-50') && message.includes('It rests on:') && message.includes('USDA'), `the message reads ${message}`);
+    say(message.includes(words) && message.includes('Address in openFerment: #/site/jewell/supply?figure=corn-50') && message.includes('Sources:') && message.includes('USDA'), `the message reads ${message}`);
     const link = new URL((await t(page, 'question-send').getAttribute('href'))!);
     say(link.host === 'github.com' && link.searchParams.get('body')!.includes(words), `the link goes to ${link.host}`);
     await t(page, 'figure-back').click();
@@ -126,7 +126,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.reload();
     const mine = page.locator(`[data-testid=question][data-study="${project}"]`);
     await mine.waitFor();
-    say((await mine.innerText()).includes(words) && (await mine.innerText()).includes(`Kept in the study ${name}`), await mine.innerText());
+    say((await mine.innerText()).includes(words) && (await mine.innerText()).includes(`Saved in the study ${name}`), await mine.innerText());
     const state = (await (await page.request.get('/api/state', { headers: { 'X-OpenFerment-Project': project } })).json()) as { questions: { words: string; by: string }[] };
     say(state.questions.length === 1 && state.questions[0].words === words && state.questions[0].by === 'Ada Atlas', JSON.stringify(state.questions));
     await mine.getByTestId('question-remove').click();

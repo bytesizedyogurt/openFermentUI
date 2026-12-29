@@ -50,14 +50,14 @@ export function Questions({ of }: { of: About }) {
           ))}
         </ul>
       )}
-      {lost && <p className="text-signal-warn">This browser forgets everything between visits, so the question goes when the page does. Copy it before you leave.</p>}
+      {lost && <p className="text-signal-warn">This browser is not saving data between visits. Copy your question before you leave this page.</p>}
       {writing ? (
         <form onSubmit={keep} className="ch-ask">
-          <label htmlFor={id}>What do you want to ask of this?</label>
+          <label htmlFor={id}>What is your question about this?</label>
           <textarea id={id} rows={3} maxLength={4000} value={words} onChange={(e) => setWords(e.target.value)} autoFocus data-testid="question-words" />
           <div>
             <button type="submit" className="btn of-lime at-act" disabled={!words.trim()} data-testid="question-keep">
-              Keep it here
+              Save question
             </button>
             <button type="button" className="btn at-act" onClick={() => setWriting(false)}>
               Cancel
@@ -67,7 +67,7 @@ export function Questions({ of }: { of: About }) {
       ) : (
         <button type="button" className="ch-more" onClick={() => setWriting(true)} data-testid="question-raise">
           <MessageCircleQuestion size={14} className="inline mr-1.5 -mt-0.5" aria-hidden />
-          Raise a question
+          Add a question
         </button>
       )}
     </section>
@@ -86,7 +86,7 @@ function One({ of, q }: { of: About; q: Raised }) {
     try {
       await what(by);
     } catch (e) {
-      setSaid(e instanceof Error ? e.message : 'The service refused it.');
+      setSaid(e instanceof Error ? e.message : 'The service rejected the question.');
     } finally {
       setBusy(false);
     }
@@ -96,8 +96,8 @@ function One({ of, q }: { of: About; q: Raised }) {
       <p className="whitespace-pre-wrap break-words">{q.words}</p>
       <p className="ch-soft">
         {q.by === 'unnamed' ? '' : `${q.by}, `}
-        {dateWord(q.at.slice(0, 10))}. {q.study ? <>Kept in the study {q.study.name}.</> : 'Saved in this browser until you move it to a study.'}
-        {q.about !== of.about && <> It was asked of an earlier reading: {q.about}.</>}
+        {dateWord(q.at.slice(0, 10))}. {q.study ? <>Saved in the study {q.study.name}.</> : 'Saved in this browser until you move it to a study.'}
+        {q.about !== of.about && <> This question was asked about an earlier value: {q.about}.</>}
       </p>
       <p className="ch-question-ways">
         <button
@@ -112,13 +112,13 @@ function One({ of, q }: { of: About; q: Raised }) {
         >
           Copy as a message
         </button>
-        <a href={issueLink(message)} target="_blank" rel="noreferrer" title="GitHub opens with the question filled in. Whoever can read the repository can read it once you submit it there." data-testid="question-send">
+        <a href={issueLink(message)} target="_blank" rel="noreferrer" title="Opens a GitHub issue with the question filled in. If you submit it, anyone who can read the repository can read it." data-testid="question-send">
           Open on GitHub
         </a>
         {!q.study &&
           studies.map((s) => (
             <button key={s.projectId} type="button" disabled={busy} onClick={() => void signed((by) => keepInStudy(q, s.projectId, by))} data-testid="question-study">
-              Keep in {s.projectName}
+              Save to {s.projectName}
             </button>
           ))}
         <button type="button" disabled={busy} onClick={() => void (q.study ? signed((by) => takeBack(q, by)) : takeBack(q, ''))} data-testid="question-remove">
@@ -137,8 +137,8 @@ export function AllQuestions({ onOpen }: { onOpen: (figure: string) => void }) {
   return (
     <section className="ch-part" data-testid="all-questions">
       <div className="ch-head">
-        <h3>Questions raised</h3>
-        <span>{plural(asked.length, 'question')}, each beside its figure</span>
+        <h3>Questions</h3>
+        <span>{plural(asked.length, 'question')}, each linked to its figure</span>
       </div>
       <ul className="ch-used">
         {asked.map((q) => (

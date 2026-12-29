@@ -54,11 +54,11 @@ export default function BenchCheck({ checkId }: { checkId: string }) {
     return (
       <Shell title="Witnessed check" onExit={() => navigate('/guild/checks')}>
         <p className="text-ink" style={{ fontSize: 21, lineHeight: '31px' }}>
-          {!asked ? 'Asking the service for this check.' : `There is no open check ${checkId} to run here.`}
+          {!asked ? 'Loading this check.' : `There is no open check ${checkId} to run here.`}
         </p>
         {asked && (
           <p className="text-body text-ink mt-3">
-            It may have been run or dismissed already, the service may not be answering, or it names whoever is acting. The queue lists what is open.
+            It may already be complete or dismissed, the service may not be responding, or you may be the person being checked. See the queue for open checks.
           </p>
         )}
         <div className="mt-6">
@@ -130,7 +130,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
     at >= 0 && at < items.length
       ? items[at].kind === 'criterion'
         ? `Criterion ${items.slice(0, at + 1).filter((i) => i.kind === 'criterion').length} of ${criteriaTotal}`
-        : `What you saw on ${SKILL_BY_ID[items[at].skillId]?.name}`
+        : `Notes on ${SKILL_BY_ID[items[at].skillId]?.name}`
       : at === items.length
         ? 'Sign the check'
         : '';
@@ -143,7 +143,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
       </div>
       {leaving && (
         <div role="alertdialog" aria-label="Leave without signing" className="card p-4 mb-5 border-signal-warn/50">
-          <p className="text-ink text-reading">Leave without signing? The calls made so far will not be saved, and the check stays in the queue.</p>
+          <p className="text-ink text-reading">Leave without signing? Your marks will not be saved. The check stays in the queue.</p>
           <div className="flex flex-wrap gap-2 mt-3">
             <Button style={TAP} onClick={() => navigate('/guild/checks')}>
               Leave without signing
@@ -171,8 +171,8 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
           </p>
         </div>
         <p className="text-reading text-ink">
-          {check.skillIds.length} witnessed {check.skillIds.length === 1 ? 'entry is' : 'entries are'} on {person}&rsquo;s ledger, each with your
-          words and this check as its source. The Matrix reads them now.
+          {check.skillIds.length} witnessed {check.skillIds.length === 1 ? 'entry is' : 'entries are'} on {person}&rsquo;s ledger,
+          with your notes and a link to this check. The Matrix now includes them.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button style={BIG} variant="primary" onClick={() => navigate(`/guild/people/${check.personId}`)}>
@@ -198,8 +198,8 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
             </p>
           ) : (
             <p className="text-ink text-reading">
-              {assessor ? `${assessor.name} cannot run this check: ` : ''}a check is run by an assessor on every one of its skills, never by the
-              person checked. Who is assessing?
+              {assessor ? `${assessor.name} cannot run this check: ` : ''}the assessor must be qualified on every skill in
+              the check and can&rsquo;t be the person being checked. Who is assessing?
             </p>
           )}
           <div className="flex flex-wrap gap-2 mt-3">
@@ -214,7 +214,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
                 I am {m.name}
               </Button>
             ))}
-            {eligible.length === 0 && <p className="text-body text-ink">Nobody on the ledger is an assessor on every one of these skills.</p>}
+            {eligible.length === 0 && <p className="text-body text-ink">No one on the ledger is an assessor for all of these skills.</p>}
           </div>
         </div>
 
@@ -243,12 +243,12 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
 
             {startedBy && startedBy !== assessor!.id && (
               <p className="text-reading text-ink border-l-4 border-signal-warn pl-3">
-                The calls so far were {nameOf(ctx, startedBy)}&rsquo;s. Beginning as {assessor!.name} starts the check afresh.
+                {nameOf(ctx, startedBy)} made the marks so far. If you begin as {assessor!.name}, the check restarts.
               </p>
             )}
           </>
         ) : (
-          <p className="text-body text-ink">Who is checked, why, and the brief show once an assessor on every one of its skills is chosen.</p>
+          <p className="text-body text-ink">Select an assessor to see who is being checked and the instructions.</p>
         )}
 
         <Button
@@ -299,19 +299,19 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
               <p className="text-body text-ink mt-1">
                 {met
                   ? 'Writes a witnessed pass to the ledger.'
-                  : 'Records a witnessed check as not met. Anyone with the skill is suspended on it until they pass a new check.'}
+                  : 'Records that the check was not met. If this person holds the skill, it is suspended until they pass a new check.'}
               </p>
               <p className="text-body text-ink mt-1">&ldquo;{words[k]?.trim()}&rdquo;</p>
             </div>
           );
         })}
         <p className="text-body text-ink">
-          Dated <span className="font-num">{day}</span>, signed as {assessor?.name ?? 'nobody'}.
+          Dated <span className="font-num">{day}</span>, signed as {assessor?.name ?? 'no one selected'}.
         </p>
         {!own && assessor && startedBy && (
           <p className="text-reading text-ink border-l-4 border-signal-warn pl-3">
-            The calls are {nameOf(ctx, startedBy)}&rsquo;s, and are signed by them. Choose {nameOf(ctx, startedBy)} again, or begin afresh as{' '}
-            {assessor.name} from the start.
+            {nameOf(ctx, startedBy)} made these marks and must sign them. Select {nameOf(ctx, startedBy)}, or restart the
+            check as{' '} {assessor.name}.
           </p>
         )}
         {why && (
@@ -342,7 +342,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
               else setSigned({ by: assessor!.id, day });
             }}
           >
-            {busy ? 'Signing…' : `Sign as ${assessor?.name ?? 'nobody'}`}
+            {busy ? 'Signing…' : `Sign as ${assessor?.name ?? '…'}`}
           </Button>
         </div>
       </div>,
@@ -362,10 +362,10 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
     <div>
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <span className="text-caption uppercase tracking-wide text-ink-soft font-num">
-          {item.kind === 'criterion' ? `Criterion ${item.index + 1} of ${ofSkill} · ${skill?.name}` : `${skill?.name} · in your words`}
+          {item.kind === 'criterion' ? `Criterion ${item.index + 1} of ${ofSkill} · ${skill?.name}` : `${skill?.name} · notes`}
         </span>
         <span className="text-caption text-ink-soft font-num ml-auto">
-          {Math.min(nth, criteriaTotal)} of {criteriaTotal} called
+          {Math.min(nth, criteriaTotal)} of {criteriaTotal} marked
         </span>
       </div>
       <div className="w-full h-2 rounded-full bg-ink-soft/15 overflow-hidden mb-5">
@@ -399,7 +399,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
             </button>
           </div>
           <label className="block mt-5">
-            <span className="text-caption text-ink">What you saw on this criterion, if anything to add (saved as written)</span>
+            <span className="text-caption text-ink">Notes on this criterion (optional)</span>
             <textarea
               id={`bench-note-${at}`}
               className="input font-sans resize-y min-h-[88px] w-full mt-1 text-reading"
@@ -411,10 +411,10 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
       ) : (
         <>
           <p className="text-ink font-medium mb-2" style={{ fontSize: 21, lineHeight: '31px' }}>
-            What did you see {person} do on {skill?.name}?
+            What did you observe {person} do for {skill?.name}?
           </p>
           <p className="text-body text-ink mb-3">
-            Kept word for word as the entry on {person}&rsquo;s ledger, where an auditor reads it beside your name.
+            Your notes are saved word for word in {person}&rsquo;s ledger with your name. Auditors can read them.
           </p>
           <ul className="mb-3 space-y-1">
             {items
@@ -429,7 +429,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
               ))}
           </ul>
           <label className="sr-only" htmlFor={`bench-words-${item.skillId}`}>
-            What you saw on {skill?.name}
+            Notes on {skill?.name}
           </label>
           <textarea
             id={`bench-words-${item.skillId}`}
@@ -445,7 +445,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
           <ArrowLeft size={16} /> Back
         </Button>
         <Button style={BIG} variant="primary" className="flex-1 justify-center" disabled={!ready} onClick={() => setAt(at + 1)}>
-          {at + 1 === items.length ? 'To the sign step' : 'Next'} <ArrowRight size={18} />
+          {at + 1 === items.length ? 'Review and sign' : 'Next'} <ArrowRight size={18} />
         </Button>
       </div>
     </div>,

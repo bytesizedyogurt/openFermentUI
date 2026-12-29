@@ -984,8 +984,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   );
   const [unread, wordless] = [await loseAnswer(true, { method: 'POST' }, 422), await callAgainst({ status: 422 })];
   check('a refusal whose reason was cut off on the way is a lost answer, and one that came whole with no reason stands by its status',
-    kind(unread) === 'lost' && unread.asked === 1 && wordless instanceof ServiceRefused && wordless.message === 'The service answered 422.', `${says(unread)} | ${wordless}`);
-  check('a write whose answer was lost may be done, and the words say to look first', /may have done what was asked/.test(says(write)) && !/may have done/.test(says(lost)), says(write));
+    kind(unread) === 'lost' && unread.asked === 1 && wordless instanceof ServiceRefused && wordless.message === 'The service returned error 422.', `${says(unread)} | ${wordless}`);
+  check('a write whose answer was lost may be done, and the words say to look first', /may have completed the request/.test(says(write)) && !/may have completed/.test(says(lost)), says(write));
   const down = await loseAnswer(false);
   check('a service whose health goes unanswered too is said to be down, with the command that starts it', kind(down) === 'silent' && says(down).startsWith(NOT_RUNNING) && says(down).includes(START_COMMAND), says(down));
   const left = new AbortController();
@@ -1008,7 +1008,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     'a refusal of the request’s own fields is said field by field, with what to do when the page is older than the service',
     stale instanceof ServiceRefused &&
       stale.message ===
-        "Some fields are not valid: overrides: Extra inputs are not permitted. This page was loaded before the service changed what it takes: reload the page." &&
+        "Some fields are not valid: overrides: Extra inputs are not permitted. This page is out of date with the service. Reload the page." &&
       !stale.message.includes('[object Object]'),
     String(stale),
   );
@@ -1424,17 +1424,17 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check(
     'a runbook made from a study leaves Draft as the bench takes it: running with a deposition open, held for a person once it is closed, complete once a person records the reconciliation, on its page and on the board',
     JSON.stringify(seen) ===
-      JSON.stringify(['Draft in draft', 'Draft in draft', 'Running in running', 'Held for review in needs_review', 'Complete in complete']),
+      JSON.stringify(['Draft in draft', 'Draft in draft', 'Running in running', 'Needs review in needs_review', 'Complete in complete']),
     JSON.stringify(seen),
   );
   check(
     'a closed deposition’s page panel sends the person to reconcile it, and offers no ruling on a boundary map',
-    started !== null && held.includes(`/runbooks/depositions/${started.depositionId}`) && held.includes('Reconcile the deposition') &&
+    started !== null && held.includes(`/runbooks/depositions/${started.depositionId}`) && held.includes('Compare results') &&
       !held.includes('Accept the boundary map'),
   );
   check(
     'once reconciled the page says the outcome a person recorded, and the locked draft no longer reads as scoped only',
-    reconciled.includes('Reconciled · confirmed') && !reconciled.includes('Scoped only'),
+    reconciled.includes('Reconciled · confirmed') && !reconciled.includes('No bench run yet'),
   );
   const at = (state: Deposition['state'], reconciliation: Deposition['reconciliation'] = null) => aDeposition(`dep-${state}`, { runbookId: 'rb-s', state, reconciliation });
   const recorded = { at: AT, outcome: 'refuted' as const, deltas: [], note: '' };
@@ -1502,7 +1502,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('and leaves its keeper, lane, door and time for the service to write', sent.by === '' && sent.at === '' && sent.agent === null && sent.via === null);
   check(
     "a lesson's body is said in words, and one with none says so",
-    bodyWords(lesson) === '5 min, 2 blocks, 1 checkpoint question' && bodyWords({ minutes: null, blocks: [], checkpoint: [] }) === 'no body yet',
+    bodyWords(lesson) === '5 min, 2 blocks, 1 checkpoint question' && bodyWords({ minutes: null, blocks: [], checkpoint: [] }) === 'no content yet',
     bodyWords(lesson),
   );
 }
@@ -1642,7 +1642,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const none = sentencesOf(join(SRC, 'screens', 'Postdoc.tsx')).find((s) => s.testid === 'live-conversations-none');
   check(
     'Postdoc’s empty list says the service keeps each conversation with the project, for every page that opens it',
-    !!none && /\bThe service keeps each conversation with the project\b/.test(none.text) && /\bevery page that opens the project\b/.test(none.text),
+    !!none && /\bConversations are saved with the project\b/.test(none.text),
     none?.text ?? 'no live-conversations-none words in src/screens/Postdoc.tsx',
   );
 }
@@ -1696,9 +1696,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check(
     'a kept note reads on a screen with its decision tags, build documents and constants dropped, its plain parentheses kept',
     said.join(' | ') ===
-      'No death or decay term: zero when absent, said so. | Until the sugar runs out: the first hour. A run stops. | ' +
+      'No death or decay term: zero when absent. | Until the sugar runs out: the first hour. A run stops. | ' +
         'Absent: anaerobic. A record of biomass_yield_oxygen binds it. | the medium belongs to the experimenter. | ' +
-        'Off when absent, said so, never Ki = 0. Left out.' &&
+        'Off when absent, never Ki = 0. Left out.' &&
+      plainNote("waits for a source: a fit a person chooses, a record of growth_rate_mu through the aggregate gate, a kept simulation, a named person's assumption. No record of growth_rate_mu on glucose binds") ===
+        'Needs a value from a fit you choose, a record of growth_rate_mu, a saved simulation or your assumption. No matching record of growth_rate_mu on glucose was found' &&
+      plainNote("waits for a source: a named person's assumption, a model's estimate or a reading deposited at the bench") ===
+        "Needs a value from your assumption, a model's estimate or a bench measurement" &&
       plainNote('the Haldane term (Haldane) and 2026-11-08T03:23:03Z') === 'the Haldane term (Haldane) and 2026-11-08 03:23 UTC',
     said.join(' | '),
   );
@@ -1953,7 +1957,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
         want === null
           ? 'a correction an older page held unsigned is never sent under a name set since, and the page says it keeps it unsent'
           : 'a held decision is sent under the reviewer who made it, the name set since signing nothing',
-        want === null ? signers.length === 0 && /no reviewer name/.test(said) : signers.length === 1 && signers[0] === want,
+        want === null ? signers.length === 0 && /without a reviewer name/.test(said) : signers.length === 1 && signers[0] === want,
         JSON.stringify({ asked, signers, said }),
       );
     }
@@ -2040,7 +2044,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const first = renderToStaticMarkup(createElement(FermOSForecast));
   check(
     'Forecast with no fit in the session says it reads the project’s kept fits, and keeps "No fit to forecast from yet" for after the read',
-    first.includes('data-testid="forecast-reading"') && !first.includes('No fit to forecast from yet'),
+    first.includes('data-testid="forecast-reading"') && !first.includes('No fits yet'),
     first.slice(0, 200),
   );
 }
@@ -2541,11 +2545,11 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     useHeld.getState().drop();
     useSheet.setState({ cams: {} });
     const lost = [await opened({ ...onLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray, H()?.reading];
-    check('where the run holds no such loop the sheet opens in the unit’s area, and says so', lost[0] === JSON.stringify(['rec-k3', 'A', 'duty', 'unit:E1', duty]) && lost[1] === '“E1 heat duty” was saved on the water loop. Run k3 has no such loop, so the sheet opened in Area A, near E1.' && lost[2] === '−4 MW' && Object.keys(W().cams).length === 0, lost.join(' '));
+    check('where the run holds no such loop the sheet opens in the unit’s area, and says so', lost[0] === JSON.stringify(['rec-k3', 'A', 'duty', 'unit:E1', duty]) && lost[1] === '“E1 heat duty” was saved on the water loop. Run k3 has no such loop, so the flowsheet opened in Area A, near E1.' && lost[2] === '−4 MW' && Object.keys(W().cams).length === 0, lost.join(' '));
     useHeld.getState().drop();
     asked.length = 0;
     const none = [await opened({ ...ofLoop, flowsheetId: 'rec-k3', runId: 'k3' }), W().astray];
-    check('and of the loop’s own load it reads and holds nothing', none[0] === JSON.stringify(['rec-k3', null, 'duty', null, null]) && !!none[1]?.includes('so there is nothing of it to read here') && H() === null && !asked.some((u) => u.includes('/trace')), none.join(' '));
+    check('and of the loop’s own load it reads and holds nothing', none[0] === JSON.stringify(['rec-k3', null, 'duty', null, null]) && !!none[1]?.includes('so it can’t be shown here') && H() === null && !asked.some((u) => u.includes('/trace')), none.join(' '));
 
     // Two ends and two runs, saved on the loop.
     at('k1', { area: null, loop: 'water' }, duty);
@@ -3396,7 +3400,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       became = { state: 'none' };
       await press();
       check('with no run kept and none under way the draft looks on until it has heard so twice, then says it, and that running it again is safe; an older run of another scenario is never taken for it',
-        seen.join(', ') === 'running, running (unknown), editing (unknown)' && D()?.status === 'editing' && D()?.kind === 'unknown' && D()?.resultRunId === null && /has no run .* safe to run it again/.test(D()?.problem ?? '') && count('look') === 2 && values() === '301', `${seen.join(', ')} ${D()?.problem}`);
+        seen.join(', ') === 'running, running (unknown), editing (unknown)' && D()?.status === 'editing' && D()?.kind === 'unknown' && D()?.resultRunId === null && /has no run .* safely run it again/.test(D()?.problem ?? '') && count('look') === 2 && values() === '301', `${seen.join(', ')} ${D()?.problem}`);
       run = async () => reply({ run: { id: 'r3' } });
       await W().runDraft();
       check('and asked for once more it ends in its run, with the last remark gone', D()?.status === 'done' && D()?.resultRunId === 'r3' && D()?.problem === null && count('run') === 2);
@@ -3427,7 +3431,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       up = true;
       await wait;
       check('while the service answers nothing the draft says that, with the command that starts it, and keeps its values over the same run; a press meanwhile asks nothing, and the draft finds its run once the service answers',
-        !!silent && silent.status === 'running' && /does not answer/.test(silent.problem ?? '') && !!silent.problem?.includes(START_COMMAND) && still && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && count('run') === 1 && count('make') === 1,
+        !!silent && silent.status === 'running' && /not responding/.test(silent.problem ?? '') && !!silent.problem?.includes(START_COMMAND) && still && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && count('run') === 1 && count('make') === 1,
         `${seen.join(', ')} ${silent?.problem} runs asked for ${count('run')}`);
       run = async () => reply({ run: { id: 'r2' } });
       const early = press();
@@ -3490,7 +3494,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       come();
       await until(() => D()?.status === 'done');
       check('a draft whose wait was stopped says that its run is waited for no longer, and has the run once its answer comes, with the list of runs read again',
-        asIs === 'editing note' && /no longer waited for/.test(line) && !/has not run/.test(line) && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && inList(), `${asIs} | ${line} | ${D()?.status} ${inList()}`);
+        asIs === 'editing note' && /no longer waiting for the draft’s run/.test(line) && !/has not run/.test(line) && D()?.status === 'done' && D()?.resultRunId === 'r2' && D()?.problem === null && inList(), `${asIs} | ${line} | ${D()?.status} ${inList()}`);
       await stopped();
       put(302);
       come();
@@ -3589,7 +3593,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       await older_.getState().enter('lost');
       await until(() => theirs().r5?.status === 'done');
       check('a draft left before its scenario had a name goes back to the person with a remark and no claim that nothing ran, and one an earlier page called cut off is looked for',
-        theirs().r1?.status === 'editing' && theirs().r1.kind === 'note' && /running it now is safe/.test(theirs().r1.problem ?? '') && !/nothing ran/i.test(theirs().r1.problem ?? '') && theirs().r5?.status === 'done' && theirs().r5.resultRunId === 'r2',
+        theirs().r1?.status === 'editing' && theirs().r1.kind === 'note' && /safely run it now/.test(theirs().r1.problem ?? '') && !/nothing ran/i.test(theirs().r1.problem ?? '') && theirs().r5?.status === 'done' && theirs().r5.resultRunId === 'r2',
         `${theirs().r1?.problem} | ${theirs().r5?.status}`);
 
       // Two windows of one browser share its drafts. The other one finds the run, and this one hears of it.
@@ -3622,7 +3626,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       };
       const [cold, old] = [await elsewhere(90), await elsewhere(900)];
       check('a draft whose scenario another window is still having made waits as long as a cold service may take, and one nobody named in a quarter of an hour was left',
-        cold?.status === 'running' && old?.status === 'editing' && /was left/.test(old.problem ?? ''), `${cold?.status} ${cold?.problem} | ${old?.status}`);
+        cold?.status === 'running' && old?.status === 'editing' && /page closed/.test(old.problem ?? ''), `${cold?.status} ${cold?.problem} | ${old?.status}`);
 
       // A person on another screen is told how it ended, with a message that are true of that ending.
       const told: string[] = [];
@@ -3648,7 +3652,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
         delete (globalThis as { window?: unknown }).window;
         useStore.setState({ toast, projectId });
       }
-      check('a person on another screen is told each ending for what it is, and once', told.length === 6 && /^success: The alternative finished/.test(told[0]) && /^warn: .*rejected/.test(told[1]) && /^warn: .*failed/.test(told[2]) && /^warn: .*has no run/.test(told[3]), told.join(' | '));
+      check('a person on another screen is told each ending for what it is, and once', told.length === 6 && /^success: Scenario complete/.test(told[0]) && /^warn: .*rejected/.test(told[1]) && /^warn: .*failed/.test(told[2]) && /^warn: .*has no run/.test(told[3]), told.join(' | '));
     } finally {
       stop();
       globalThis.fetch = real;
@@ -3662,7 +3666,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
   const value = (v: number | null, unit = 'kg/hr'): Value => ({ ref: 'result:x', label: 'x', value: v, unit }) as Value;
   const moved = differenceOf({ a: value(8), b: value(10) }, 'recorded');
-  check('a difference is the alternative minus the baseline, with its share of the baseline', moved.kind === 'moved' && moved.up && moved.share === '+25 %' && moved.exact === '10 − 8 = 2 kg/hr', JSON.stringify(moved));
+  check('a difference is the alternative minus the baseline, with its share of the baseline', moved.kind === 'moved' && moved.up && moved.share === '+25 %' && moved.exact === 'Alternative minus baseline: 10 − 8 = 2 kg/hr', JSON.stringify(moved));
   const zero = differenceOf({ a: value(0), b: value(10) }, 'recorded');
   check('a baseline of zero gives an amount and no percent', zero.kind === 'moved' && zero.zero && zero.share === null, JSON.stringify(zero));
   const lone = differenceOf({ a: value(null), b: value(0) }, 'recorded');
@@ -3689,17 +3693,17 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   type Spec = Parameters<typeof boundsOf>[0];
   /** An input as the service lists it (engine/library.py `_spec`): its unit with what that depends on, and what its value has to be. */
   const listed = (unit: string, limits: Partial<NonNullable<Spec['limits']>> | null, more: Partial<Spec> = {}): Spec =>
-    ({ key: 'unit.X1.x', label: 'X1: x', unit, min: null, max: null, unitBasis: null, limits: limits && { above: null, atLeast: null, below: null, atMost: null, whole: false, words: '', why: null, ...limits }, boundsReason: 'BioSTEAM states no bounds for this input', ...more }) as Spec;
-  const shells = listed('', { atLeast: 1, whole: true, words: 'a whole number, one or more' }, { unitBasis: { source: 'engine', words: 'BioSTEAM holds it as a number with no unit.', evidence: null, noun: 'shells' } });
+    ({ key: 'unit.X1.x', label: 'X1: x', unit, min: null, max: null, unitBasis: null, limits: limits && { above: null, atLeast: null, below: null, atMost: null, whole: false, words: '', why: null, ...limits }, boundsReason: 'BioSTEAM gives no bounds for this input', ...more }) as Spec;
+  const shells = listed('', { atLeast: 1, whole: true, words: 'a whole number, one or more' }, { unitBasis: { source: 'engine', words: 'BioSTEAM treats it as dimensionless.', evidence: null, noun: 'shells' } });
   check('a count goes up by one, and a number that counts nothing by about a fiftieth', stepOf(2, isCount(shells)) === 1 && !isCount(listed('', null)) && stepOf(500, isCount(listed('', null))) === 10 && stepOf(1.4) !== 1);
   check('a count takes whole things alone, one or more', impossible(shells, 2.5) === 'has to be a whole number, one or more' && !!impossible(shells, 0) && impossible(shells, 3) === null);
-  check('and it reads with what it counts', words(inputShown(2, shells, 'plant')) === '2 shells' && unitWords(shells, 3) === '3 shells. BioSTEAM holds it as a number with no unit.', `${words(inputShown(2, shells, 'plant'))} | ${unitWords(shells, 3)}`);
-  const spacing = listed('mm', { above: 0, words: 'above zero', why: 'it is the height from one tray to the next' }, { unitBasis: { source: 'engine', words: 'BioSTEAM counts it in mm.', evidence: '“Tray spacing”, a file', noun: null }, boundsReason: 'it has to be above zero: it is the height from one tray to the next' });
+  check('and it reads with what it counts', words(inputShown(2, shells, 'plant')) === '2 shells' && unitWords(shells, 3) === '3 shells. BioSTEAM treats it as dimensionless.', `${words(inputShown(2, shells, 'plant'))} | ${unitWords(shells, 3)}`);
+  const spacing = listed('mm', { above: 0, words: 'above zero', why: 'it is the height from one tray to the next' }, { unitBasis: { source: 'engine', words: 'BioSTEAM uses mm.', evidence: '“Tray spacing”, a file', noun: null }, boundsReason: 'it has to be above zero: it is the height from one tray to the next' });
   check('a spacing of zero or under it is refused with its reason, and any length above it stands',
     impossible(spacing, 0) === 'has to be above zero: it is the height from one tray to the next' && !!impossible(spacing, -450) && [450.5, 1e-9, 5000].every((v) => impossible(spacing, v) === null));
-  check('its unit and what it has to be are said beside the field', unitWords(spacing, 450) === 'BioSTEAM counts it in mm.' && boundsOf(spacing, entryOf(spacing, 500, 'plant')) === 'It has to be above zero: it is the height from one tray to the next.' && inputWords(450, spacing, 'plant') === '450 mm');
-  const kelvin = listed('K', { above: 0, words: 'above absolute zero', why: 'a temperature in kelvins starts there' });
-  check('a temperature at or under absolute zero is refused before a run, told in the degrees it is typed in', impossible(kelvin, 0) === 'has to be above absolute zero, −273.15 °C: a temperature in kelvins starts there' && impossible(kelvin, -5, 'recorded')?.startsWith('has to be above absolute zero: ') === true && !impossible(kelvin, 268));
+  check('its unit and what it has to be are said beside the field', unitWords(spacing, 450) === 'BioSTEAM uses mm.' && boundsOf(spacing, entryOf(spacing, 500, 'plant')) === 'It has to be above zero: it is the height from one tray to the next.' && inputWords(450, spacing, 'plant') === '450 mm');
+  const kelvin = listed('K', { above: 0, words: 'above absolute zero', why: 'the kelvin scale starts there' });
+  check('a temperature at or under absolute zero is refused before a run, told in the degrees it is typed in', impossible(kelvin, 0) === 'has to be above absolute zero, −273.15 °C: the kelvin scale starts there' && impossible(kelvin, -5, 'recorded')?.startsWith('has to be above absolute zero: ') === true && !impossible(kelvin, 268));
   const hours = listed('hr', { atLeast: 0, words: 'zero or longer' });
   check('a zero stands wherever the input can be one: no time at all, no pressure lost', !!impossible(hours, -1) && !impossible(hours, 0) && !impossible(listed('Pa', null), 0) && !impossible(listed('Pa', null), -1));
   const { lacksUnit, showValue: shown } = format;
@@ -3718,7 +3722,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const pairOf = (a: Record<string, string>, b: Record<string, string>) => ({ base: sheetOf('r1'), other: sheetOf('r2'), baseReport: held(a), otherReport: held(b) }) as unknown as Parameters<typeof noEvidence>[0];
   const bad = pairOf({ 'unit.V1.gap': 'V1 gap is 0 mm, and it has to be above zero.' }, {});
   check('a side given a value no unit can have is named as no evidence, and a comparison of two sound runs says nothing of it',
-    noEvidence(bad).length === 1 && noEvidence(bad)[0].startsWith('The baseline is no evidence of an effect. V1 gap is 0 mm') && limitsOf(bad, [], []).clear === null && noEvidence(pairOf({}, {})).length === 0 && limitsOf(pairOf({}, {}), [], []).clear !== null, JSON.stringify(noEvidence(bad)));
+    noEvidence(bad).length === 1 && noEvidence(bad)[0].startsWith('The baseline has a physically impossible input. V1 gap is 0 mm') && limitsOf(bad, [], []).clear === null && noEvidence(pairOf({}, {})).length === 0 && limitsOf(pairOf({}, {}), [], []).clear !== null, JSON.stringify(noEvidence(bad)));
 }
 
 {
@@ -3884,9 +3888,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('what runs against a loop comes off its load', saving.a === 5 * MW && saving.b === 4 * MW && saving.sum === -MW && saving.branches.find((b) => b.unitId === 'N1')!.b === -2 * MW, JSON.stringify(saving));
   check('a sum keeps what each addition would round away', exactly([1e16, 1, -1e16, 1]) === 2 && exactly([]) === 0);
   const words = sayChange(c, 'plant');
-  check('a load that stands the same names the branches that moved against each other', words === 'E1 puts 1.310 MW more on the loop and E3 1.310 MW less, so its load is the same in both runs.', words);
+  check('a load that stands the same names the branches that moved against each other', words === 'E1 places 1.310 MW more load on the loop and E3 1.310 MW less, so its load is the same in both runs.', words);
   const rising = sayChange(loopChange({ base: first, other: run({ water: list(-21.18, -20.81), cold: [user('E2', -1)] }) }, 'water')!, 'plant');
-  check('a load that moved says by how much, with the branch it came from', rising === 'E1 puts 1.310 MW more on the loop, so its load rises by 1.310 MW.', rising);
+  check('a load that moved says by how much, with the branch it came from', rising === 'E1 places 1.310 MW more load on the loop, so its load rises by 1.310 MW.', rising);
   const listed = (lens: Parameters<typeof movedOn>[1]) => movedOn(both(first, second), lens, 'massFlow', 'water').map((m) => m.label).sort().join();
   check('the list beside a loop names the branches its drawing marks, and none where the lens reads no amount', listed('process') === 'E1,E3' && listed('duty') === 'E1,E3' && listed('evidence') === '', [listed('process'), listed('duty'), listed('evidence')].join(' | '));
   const on = (showing: 'base' | 'other') => [...diffsOf(both(first, second, showing), 'process', 'massFlow', 'plant', 'water')].map(([ref, b]) => `${ref} ${b.pair?.from}→${b.pair?.to} ${b.text}`).sort().join('; ');
@@ -3901,7 +3905,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const told = { parameters: { values: [['unit.E1.T', 'library-default'], ['unit.gone.T', 'library-default'], ['tea.IRR', 'assumption'], ['utility.price', 'library-default']].map(([key, origin]) => ({ key, origin, value: 1 })), specs: [] } } as never;
   const origins = originsOn(first, told);
   const evidence = lensView(first, 'evidence', 'massFlow', 'plant', told);
-  check('every input of a run is counted once, and one that stands on no unit is counted on the plant and said in the legend', [...origins.values()].reduce((n, e) => n + e.total, 0) === 4 && origins.get(WHOLE)?.set.join() === 'tea.IRR' && origins.get(WHOLE)?.total === 3 && /The whole plant’s own 3,.*◆ 1 set/.test(evidence.note), evidence.note);
+  check('every input of a run is counted once, and one that stands on no unit is counted on the plant and said in the legend', [...origins.values()].reduce((n, e) => n + e.total, 0) === 4 && origins.get(WHOLE)?.set.join() === 'tea.IRR' && origins.get(WHOLE)?.total === 3 && /The 3 plant-wide inputs.*◆ 1 set/.test(evidence.note), evidence.note);
   const flows = columnsOf([430232.8, 1076, 133.7].map((value) => ({ value, unit: 'kg/hr' })), 'plant');
   const said = (value: number, unit = 'kg/hr') => write(flows({ value, unit })!);
   check('a list of flows stands in one unit at the same places, with one place more for its smallest', [430232.8, 1076, 133.7].map((n) => said(n)).join() === '430.23 t/h,1.08 t/h,0.13 t/h' && flows({ value: 1, unit: 'm3' }) === undefined, said(133.7));
@@ -3948,9 +3952,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const input = { key: spec.key, target: 'unit:E1', a: 321.15, b: 318.15, unit: 'K', spec, aOrigin: 'library-default', bOrigin: 'assumption' };
   const compared = (a: string, b: string) => ({ ...both(first, second), baseReport: report([{ key: spec.key, value: 321.15, origin: a }]), otherReport: report([{ key: spec.key, value: 318.15, origin: b }]) }) as never;
   const own = limitsOf(compared('library-default', 'assumption'), [input] as never, []);
-  check('beside the package’s own run a comparison says what solving again does, and which run leaves it out', own.clear === null && own.list.some((w) => /Solving again moves many readings/.test(w) && /set E1.* back to 48\.0 °C/.test(w)), JSON.stringify(own));
+  check('beside the package’s own run a comparison says what solving again does, and which run leaves it out', own.clear === null && own.list.some((w) => /Solving again can change many values/.test(w) && /set E1.* back to 48\.0 °C/.test(w)), JSON.stringify(own));
   const twice = limitsOf(compared('assumption', 'assumption'), [input] as never, []);
-  check('two runs solved with one input apart are read as that input’s effect', twice.list.length === 0 && /One input differs/.test(twice.clear ?? ''), JSON.stringify(twice));
+  check('two runs solved with one input apart are read as that input’s effect', twice.list.length === 0 && /One of the inputs compared differs/.test(twice.clear ?? ''), JSON.stringify(twice));
 
   // On the plant, heat is told by the way it goes: a column takes steam and gives to water at once, an exchanger between
   // two streams reaches no utility, and what moved between two runs is on its unit first.
@@ -3996,7 +4000,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     marked('process').slice(0, 2).sort().join('; ') === 'unit:C1 ▲ +1.300 MW cooling; unit:K1 ▼ −1.300 MW cooling' && marked('process').length === 4 && marked('duty').length === 2 && marked('evidence').length === 0, marked('process').join('; '));
   const lines = (lens: Parameters<typeof movedOn>[1]) => movedOn(held, lens, 'massFlow').map((m) => `${m.ref} ${m.of ?? ''}`.trim());
   check('the list beside it names the utility of each, and one change along a chain of streams once',
-    lines('process').slice(0, 2).sort().join('; ') === 'unit:C1:utility.water cooling water; unit:K1:utility.water cooling water' && lines('process').slice(2).join() === 'stream:feed and on through handed_on' && lines('evidence').length === 0, lines('process').join('; '));
+    lines('process').slice(0, 2).sort().join('; ') === 'unit:C1:utility.water cooling water; unit:K1:utility.water cooling water' && lines('process').slice(2).join() === 'stream:feed and downstream in handed_on' && lines('evidence').length === 0, lines('process').join('; '));
 
   // Closed areas and shared ends name what moved inside them; an open drawing shortens a change before it drops one.
   const marks = marksOf(warm, [], diffsOf(held, 'process', 'massFlow', 'plant'), new Set(), 0, [], 'plant', 'other');
@@ -4110,7 +4114,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const sheet = (runId: string | null, more: object = {}) => ({ runId, scenarioTitle: null, origin: runId ? 'run' : 'imported', title: 'A plant (with a long title)', ...more }) as unknown as Parameters<typeof titleOnSheet>[0];
   check(
     'a run has one name on its sheet, in a list and by its id alone',
-    titleOfRun(own, all) === 'Package’s own run' && titleOnSheet(sheet('1'), all) === titleOfRun(own, all) && titleOfId('1', all) === titleOfRun(own, all) && titleOfRun(named, all) === 'A warmer outlet' && titleOnSheet(sheet('2', { scenarioTitle: 'A warmer outlet' }), all) === titleOfId('2', all) && titleOnSheet(sheet(null), all) === 'Imported file' && titleOfId('9', all) === null,
+    titleOfRun(own, all) === 'Package default run' && titleOnSheet(sheet('1'), all) === titleOfRun(own, all) && titleOfId('1', all) === titleOfRun(own, all) && titleOfRun(named, all) === 'A warmer outlet' && titleOnSheet(sheet('2', { scenarioTitle: 'A warmer outlet' }), all) === titleOfId('2', all) && titleOnSheet(sheet(null), all) === 'Imported file' && titleOfId('9', all) === null,
   );
   check('a run somebody set values for outside a scenario is named by them, on its sheet too', titleOfRun(unnamed, all) === setWords(unnamed, all) && /^E1 T 26/.test(titleOfRun(unnamed, all)) && titleOnSheet(sheet('4'), all) === titleOfRun(unnamed, all), titleOfRun(unnamed, all));
   check('the plant is said beside a run where the project has run more than one', plantOf(own, all) === null && plantOf(other, known([own, other])) === 'Another plant' && plantOf(own, known([own, other])) === 'one');
@@ -4210,7 +4214,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const placed = SITES.filter((s) => {
     const p = s.position;
     const source = s.sources.find((x) => x.id === p.source);
-    return !source || (source.readOn === null) !== (p.review !== 'read in the document') || !p.asWritten || !p.pointIs || !p.uncertaintyWhy || (p.uncertaintyKm === null) !== p.uncertaintyWhy.startsWith('Unknown.') || (p.uncertaintyKm === null) !== howExact(s).endsWith('how exact is unknown') || Math.abs(p.latitude) > 90 || Math.abs(p.longitude) > 180 || p.others.some((o) => !s.sources.some((x) => x.id === o.source));
+    return !source || (source.readOn === null) !== (p.review !== 'read in the document') || !p.asWritten || !p.pointIs || !p.uncertaintyWhy || (p.uncertaintyKm === null) !== p.uncertaintyWhy.startsWith('Unknown.') || (p.uncertaintyKm === null) !== howExact(s).endsWith('accuracy unknown') || Math.abs(p.latitude) > 90 || Math.abs(p.longitude) > 180 || p.others.some((o) => !s.sources.some((x) => x.id === o.source));
   });
   check('a point says what it marks, as it was written, how far off it may be or that this is unknown, and by which document', !placed.length, placed.map((s) => s.id).join());
   const amounts = facts.flatMap(([s, f]) => quantitiesOf(f).map((q) => [s, q] as const));

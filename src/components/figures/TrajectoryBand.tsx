@@ -112,7 +112,7 @@ export function TrajectoryBand(props: TrajectoryBandProps) {
       csvName={props.csvName ?? 'trajectory'}
       basis={props.basis}
       notes={props.notes}
-      empty={readings === 0 && !props.forecast ? { what: 'no reading with a time.', where: 'Readings arrive through a deposition: type them in run mode, or attach them on the deposition page.' } : null}
+      empty={readings === 0 && !props.forecast ? { what: 'no measurements with a time.', where: 'Enter measurements in run mode, or import them on the deposition page.' } : null}
     >
       <div className="space-y-1" data-testid="trajectory-band">
         {props.series.map((s) => (

@@ -326,7 +326,7 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   const doubted = Object.values(shelf).flatMap((t) => t.rows.flatMap((r) => Object.entries(r.doubt ?? {}).map(([k, v]) => ({ t, r, k, v }))));
   const one = doubted.find((d) => d.t.row === 'way')!;
   const doubtPage = pageBook({ good: one.t.good! });
-  check('a weight at odds with its price says so on its own page', doubted.every((d) => d.v > 0 && d.t.columns.some((c) => c.key === d.k)) && renderToStaticMarkup(h(FigurePage, { book: doubtPage, of: doubtPage.open(`ways-${one.t.good}/${one.r.id}/tonnes`)!, onOpen: () => undefined, onView: () => undefined })).includes('Its weight is in doubt'));
+  check('a weight at odds with its price says so on its own page', doubted.every((d) => d.v > 0 && d.t.columns.some((c) => c.key === d.k)) && renderToStaticMarkup(h(FigurePage, { book: doubtPage, of: doubtPage.open(`ways-${one.t.good}/${one.r.id}/tonnes`)!, onOpen: () => undefined, onView: () => undefined })).includes('The reported weight is uncertain'));
 
   // The page draws what it is given: nothing here is ethanol, corn or a country anyone has heard of.
   const made = madeUp();

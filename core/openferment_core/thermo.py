@@ -163,8 +163,7 @@ def _run_of(aid: str) -> Artifact:
     try:
         art = artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise ThermoNotFound(f"no artifact {aid!r} is on file here: a stream is read from a Proforma run's stream "
-                             "table, so run the scenario in Proforma first") from None
+        raise ThermoNotFound(f"no artifact {aid!r} was found. Run the scenario in Proforma first") from None
     if art.tool not in STREAM_RUNS:
         raise ThermoRefused(f"artifact {aid} is a {art.tool} artifact; a stream is read from the stream table of a "
                             f"run: a {', '.join(STREAM_RUNS[:-1])} or {STREAM_RUNS[-1]} artifact")
@@ -181,7 +180,7 @@ def _row(art: Artifact, sid: str):
         raise ThermoNotFound(f"run {art.id} has no stream {sid!r}" + (f"; its streams are {have}" if have else
                                                                        "; it has no stream table"))
     if not any(v > 0 for v in row.massFlows.values()):
-        raise ThermoRefused(f"stream {sid} of run {art.id} carries nothing in the run's base case")
+        raise ThermoRefused(f"stream {sid} of run {art.id} has no flow in the run's base case")
     if row.phase not in ("l", "g", "s"):
         raise ThermoRefused(f"stream {sid} of run {art.id} is in phases {row.phase!r}, and the stream table "
                             "has no split by phase; thermosteam is asked about one phase and not asked to guess the split")
@@ -193,8 +192,8 @@ def _record(rid: str, pool: Any) -> dict[str, Any]:
 
     r = pool.record(rid) if pool is not None else None
     if r is None:
-        raise ThermoNotFound(f"no record {rid!r} is in the evidence pool this reads: an ethanol titre extracted from "
-                             "a paper in this project and anchored to its sentence fills this")
+        raise ThermoNotFound(f"no record {rid!r} was found. Use an ethanol titre record extracted from a paper in this "
+                             "project")
     if r.get("field") != TITRE_FIELD:
         raise ThermoRefused(f"record {rid} is a {r.get('field')}, not an ethanol titre ({TITRE_FIELD}); "
                             f"{BEER} reads a titre")

@@ -40,8 +40,8 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
           {children}
         </div>
         <div className="st-rests" data-scrolls="">
-          <section aria-label="What the documents say">
-            <h3>What the documents say</h3>
+          <section aria-label="Statements in the documents">
+            <h3>Statements in the documents</h3>
             <ul>
               {facts.map((f) => (
                 <li key={f.key} data-testid="step-fact" data-fact={f.key}>
@@ -49,7 +49,7 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
                   <Evidence site={site} fact={f.key} />
                   {quantitiesOf(f).map((q) => (
                     <p key={q.measures} className="st-written" data-testid="as-written" data-written={q.asWritten}>
-                      Written as <span className="font-num">{q.asWritten}</span>
+                      As written: <span className="font-num">{q.asWritten}</span>
                     </p>
                   ))}
                 </li>
@@ -57,8 +57,8 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
             </ul>
           </section>
           {differ.length > 0 && (
-            <section aria-label="Where documents differ">
-              <h3>Where documents differ</h3>
+            <section aria-label="Differences between documents">
+              <h3>Differences between documents</h3>
               {differ.map((d) => (
                 <div key={d.says} className="st-differ" data-testid="step-differ">
                   <p>{d.says}</p>
@@ -72,8 +72,8 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
             </section>
           )}
           {!!step.asks?.length && (
-            <section aria-label="Still open" data-testid="step-asks">
-              <h3>Still open</h3>
+            <section aria-label="Open questions" data-testid="step-asks">
+              <h3>Open questions</h3>
               <ul className="st-open">
                 {step.asks.map((i) => (
                   <li key={i} data-ask={i}>
@@ -87,14 +87,14 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
             <section aria-label="In the example model" className="st-model" data-seat={to.model(site.id, { job: step.does })} data-testid="step-model">
               <h3>In the example model</h3>
               <p className="text-ink-soft">
-                {model.name}, from the BioSTEAM library. {model.fit}. A general model that describes no facility.
+                {model.name}, from the BioSTEAM library. {model.fit}. It represents no specific facility.
               </p>
               {units === null ? (
                 <Waiting held={held} />
               ) : units.length ? (
                 <>
                   <p>
-                    {plural(units.length, 'unit')} {units.length === 1 ? 'does' : 'do'} this job, “{JOB_WORDS[step.does].toLowerCase()}”:
+                    {plural(units.length, 'unit')} {units.length === 1 ? 'does' : 'do'} this step, “{JOB_WORDS[step.does].toLowerCase()}”:
                   </p>
                   <p className="st-tags">
                     {units.slice(0, 14).map((u) => (
@@ -106,11 +106,11 @@ export function StepView({ site, step, model, held, openModel, children }: { sit
                   </p>
                 </>
               ) : (
-                <p>The model has no such step.</p>
+                <p>The model does not include this step.</p>
               )}
               {openModel && (
                 <button type="button" className="btn at-act" onClick={openModel} data-testid="step-model-open">
-                  Open the model here <ArrowRight size={15} aria-hidden />
+                  Open model at this step <ArrowRight size={15} aria-hidden />
                 </button>
               )}
             </section>

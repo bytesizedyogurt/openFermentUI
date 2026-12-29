@@ -28,7 +28,7 @@ import { href } from '@/router';
 
 /** Up to three names, then how many more. */
 function few(names: string[]): string {
-  if (names.length === 0) return 'nobody on the ledger yet';
+  if (names.length === 0) return 'none yet';
   if (names.length <= 3) return names.join(', ');
   return `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`;
 }
@@ -52,7 +52,7 @@ export default function PrimerPath() {
       <PageHeader
         eyebrow="Primer"
         title="My path"
-        subtitle="One person’s way from the screen to the bench: the next step on each skill, what an assessor can see now, and what is due for a refresh."
+        subtitle="Next training step for each skill, skills ready for assessment, and qualifications due for renewal."
       />
       <div className="-mt-2 mb-4">
         <ActingAs id="path-learning-as" label="Learning as" />
@@ -62,8 +62,8 @@ export default function PrimerPath() {
       {ctx.guild.people.length === 0 ? (
         <Card>
           <EmptyState
-            title="Nobody is on Guild’s ledger yet"
-            body="A path is read from the ledger: the people on the team and what has been recorded about each of them. Start the ledger in Guild with yourself as its lead, then add the team."
+            title="No one is on the Guild ledger yet"
+            body="Add yourself as lead in Guild, then add the team."
             action={
               <LinkButton to="/guild/people" variant="primary">
                 Add the first person
@@ -72,10 +72,10 @@ export default function PrimerPath() {
           />
         </Card>
       ) : !learner ? (
-        <Card className="p-4 text-body">Choose who is learning, and their path appears here.</Card>
+        <Card className="p-4 text-body">Select a learner to see their path.</Card>
       ) : learner.role === 'auditor' ? (
         <Card className="p-4 text-body">
-          {learner.name} is an auditor: they read the ledger and hold no skills, so there is no path to show.
+          {learner.name} is an auditor. Auditors have no training path.
         </Card>
       ) : (
         <Path ctx={ctx} personId={learner.id} name={learner.name} lessonsFor={lessonsFor} openRuns={openRuns} />
@@ -132,7 +132,7 @@ function Path({
     switch (i.step.kind) {
       case 'suspended':
         return {
-          text: <>Suspended after the latest witnessed check. Until an assessor checks again, run it with a cosigner beside you. Assessors: {assessors(sk)}.</>,
+          text: <>Suspended after the latest witnessed check. Work with a cosigner until an assessor checks you again. Assessors: {assessors(sk)}.</>,
           ...run,
           ask: personId,
         };
@@ -140,8 +140,8 @@ function Path({
         return {
           text: (
             <>
-              Lapsed on <span className="font-num">{st.lapsesAt}</span>, so it counts as Supervised until someone sees it performed. Run it with
-              a cosigner, or ask an assessor for a witnessed check. Qualified to cosign: {cosigners(sk)}.
+              Lapsed on <span className="font-num">{st.lapsesAt}</span>. This skill now counts as Supervised. Perform
+              it with a cosigner, or request a witnessed check. Qualified cosigners: {cosigners(sk)}.
             </>
           ),
           ...run,
@@ -151,7 +151,7 @@ function Path({
         return {
           text: (
             <>
-              Lapses on <span className="font-num">{st.lapsesAt}</span>. A run of it before then, alone or witnessed, keeps it current.
+              Lapses on <span className="font-num">{st.lapsesAt}</span>. Perform it before then to keep it current.
             </>
           ),
           ...run,
@@ -159,13 +159,12 @@ function Path({
       case 'held':
         return { text: null };
       case 'waiting':
-        return { text: <>Waits for {i.step.on.map((b) => SKILL_BY_ID[b]?.name ?? b).join(' and ')} to reach Supervised.</> };
+        return { text: <>Requires {i.step.on.map((b) => SKILL_BY_ID[b]?.name ?? b).join(' and ')} to reach Supervised.</> };
       case 'unrated':
         return {
           text: (
             <>
-              Its entry in the project&rsquo;s skill catalogue holds no policy (how critical it is, how long a qualification stands
-              and how many supervised runs come before a witnessed check), so Guild rates nobody on it yet.
+              This skill has no policy yet, so Guild can&rsquo;t rate it. Add a policy in the skill catalogue.
             </>
           ),
           to: '/catalogues/skills',
@@ -173,17 +172,17 @@ function Path({
         };
       case 'witnessed-check':
         return {
-          text: <>Supervised runs done. Ready for a witnessed check: an assessor watches you perform it against the criteria. Assessors: {assessors(sk)}.</>,
+          text: <>Supervised runs done. Ready for a witnessed check. Assessors: {assessors(sk)}.</>,
           to: `/guild/skills/${sk}`,
-          cta: 'What the assessor watches for',
+          cta: 'Assessment criteria',
           ask: personId,
         };
       case 'cosigned-runs':
         return {
           text: (
             <>
-              Run it with a cosigner beside you: <span className="font-num">{i.step.done}</span> of{' '}
-              <span className="font-num">{i.step.needed}</span> supervised runs before a witnessed check. Qualified to cosign: {cosigners(sk)}.
+              Perform it with a cosigner: <span className="font-num">{i.step.done}</span> of{' '}
+              <span className="font-num">{i.step.needed}</span> supervised runs before a witnessed check. Qualified cosigners: {cosigners(sk)}.
             </>
           ),
           ...run,
@@ -201,7 +200,7 @@ function Path({
                 </>
               )}
               .{' '}
-              {st.level === 0 ? 'Passing it puts you at Learning; the bench does the rest.' : 'Passing it goes on your ledger beside what is there.'}
+              {st.level === 0 ? 'Passing it moves you to Learning.' : 'Passing it is recorded on your ledger.'}
             </>
           ),
           to: `/primer/${i.step.lessonId}`,
@@ -213,15 +212,15 @@ function Path({
           ? {
               text: (
                 <>
-                  Lessons passed. Ready for a training sign-off: an assessor briefs you at the bench and hears you talk the steps back. Assessors:{' '}
+                  Lessons passed. Ready for training sign-off at the bench. Assessors:{' '}
                   {assessors(sk)}.
                 </>
               ),
               to: `/guild/skills/${sk}`,
-              cta: 'What the assessor watches for',
+              cta: 'Assessment criteria',
             }
           : {
-              text: <>No lesson counts toward it yet. An assessor briefs you at the bench and signs off your training. Assessors: {assessors(sk)}.</>,
+              text: <>This skill has no lessons. Ask an assessor for training at the bench. Assessors: {assessors(sk)}.</>,
               to: `/guild/skills/${sk}`,
               cta: 'Read the skill',
             };
@@ -237,10 +236,10 @@ function Path({
       <div>
         <SectionTitle>Next up</SectionTitle>
         <p className="text-caption text-ink-soft -mt-1 mb-2">
-          Skills a run in progress needs come first, then critical skills, then skills with a lesson to take.
+          Skills needed for a current run appear first, then critical skills, then skills with lessons.
         </p>
         {top.length === 0 ? (
-          <Card className="p-4 text-body text-ink-soft">Nothing open: every skill is held, ready for the bench, or waiting on another.</Card>
+          <Card className="p-4 text-body text-ink-soft">No training steps to take now.</Card>
         ) : (
           <Card>
             {top.map((i) => (
@@ -251,20 +250,20 @@ function Path({
       </div>
 
       <div>
-        <SectionTitle>Due for refresh</SectionTitle>
-        <Rows items={of('refresh')} say={say} none={`Nothing lapses in the next ${REFRESH_WINDOW} days.`} />
+        <SectionTitle>Due for renewal</SectionTitle>
+        <Rows items={of('refresh')} say={say} none={`No qualifications lapse in the next ${REFRESH_WINDOW} days.`} />
       </div>
 
       <div>
         <SectionTitle>Ready for the bench</SectionTitle>
         <p className="text-caption text-ink-soft -mt-1 mb-2">
-          The screen has done what it can for these. The next entry on {name}&rsquo;s ledger is an assessor&rsquo;s, at the bench.
+          An assessor can now assess {name} on these skills at the bench.
         </p>
-        <Rows items={of('bench')} say={say} none="Nothing yet: pass a lesson, or finish the supervised runs a skill asks for." />
+        <Rows items={of('bench')} say={say} none="None yet. Pass a lesson or finish the supervised runs for a skill." />
       </div>
 
       <div>
-        <SectionTitle>Held</SectionTitle>
+        <SectionTitle>Current skills</SectionTitle>
         {of('held').length === 0 ? (
           <Card className="p-4 text-body text-ink-soft">No skills yet.</Card>
         ) : (
@@ -294,9 +293,9 @@ function Path({
         Levels are computed from{' '}
         <a className="text-accent hover:underline" href={href(`/guild/people/${personId}`)}>
           {name}&rsquo;s ledger
-        </a>{' '}
-        and change only when an entry does. A lesson passed puts a skill at Learning. A training sign-off, supervised runs and a witnessed check
-        come from people at the bench.
+        </a>
+        . Passing a lesson moves a skill to Learning. Higher levels need a training sign-off, supervised runs and a
+        witnessed check.
       </p>
     </div>
   );
@@ -327,7 +326,7 @@ function Row({ item, say, compact }: { item: PathItem; say: Say; compact?: boole
         </a>
         <span className="text-caption text-ink-soft">{levelLabel(status)}</span>
         {skill.criticality === 'critical' && <span className="chip text-signal-warn border-signal-warn/40">critical</span>}
-        {item.soon && <span className="chip text-accent border-accent/40">a run in progress needs it</span>}
+        {item.soon && <span className="chip text-accent border-accent/40">needed for a current run</span>}
       </div>
       {text && <p className={cx('text-body mt-1', compact && 'text-ink-soft')}>{text}</p>}
       {!compact && ((to && cta) || ask) && (
@@ -340,7 +339,7 @@ function Row({ item, say, compact }: { item: PathItem; say: Say; compact?: boole
           )}
           {item.step.kind !== 'held' && item.step.kind !== 'waiting' && (
             <LinkButton to={`/primer/practice?skill=${skill.id}`} size="sm">
-              Practise it with the tutor
+              Practice with the tutor
             </LinkButton>
           )}
         </div>
@@ -361,7 +360,7 @@ function AskForCheck({ personId, skillId }: { personId: string; skillId: string 
   if (state === 'asked')
     return (
       <span role="status" className="text-caption text-ink">
-        Asked. It is in the assessors&rsquo; queue; they pick the moment, unannounced.
+        Requested. An assessor will choose when to run it.
       </span>
     );
   return (
@@ -377,7 +376,7 @@ function AskForCheck({ personId, skillId }: { personId: string; skillId: string 
           setState(r ? 'idle' : 'asked');
         }}
       >
-        Ask for a check
+        Request a check
       </Button>
       {why && (
         <span role="alert" className="text-caption text-signal-error basis-full">

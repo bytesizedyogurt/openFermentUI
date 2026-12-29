@@ -123,11 +123,11 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
       {!day && <p className="px-2.5 py-2 text-[13.5px] leading-[20px]">{site.summary}</p>}
       {row(
         'position',
-        'The point',
+        'Map location',
         <>
           {howExact(site)}
           <span className="block text-[12px] leading-[17px] text-ink-soft">{marks(site)}</span>
-          {site.position.review !== 'read in the document' && <span className="block text-[12px] leading-[17px] text-signal-warn">The document it comes from could not be opened</span>}
+          {site.position.review !== 'read in the document' && <span className="block text-[12px] leading-[17px] text-signal-warn">Its source document could not be opened</span>}
         </>,
       )}
       {/* A name learnt from a later document waits with the rest of it. */}
@@ -185,7 +185,7 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
       }
     >
       <div className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
-        {project.note ?? (point.precision === 'assumed' ? 'Placed by a person for this study. The location is an assumption, and nothing was measured here.' : 'The location saved with this study. Nothing was measured here.')}
+        {project.note ?? (point.precision === 'assumed' ? 'Study location chosen by a person. It is an assumption. Nothing was measured here.' : 'The location saved with this study. Nothing was measured here.')}
       </div>
     </Panel>
   );
@@ -194,7 +194,7 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
 /** Choosing the second plant of a comparison, here or on the map. */
 export function ChooseSecond({ first, second, onPick, onLook, onClose, box }: { first: ReferenceSite; second: string | null; onPick: (id: string) => void; onLook: (id: string | null) => void; onClose: () => void; box?: Ref<HTMLElement> }) {
   return (
-    <Panel box={box} testid="choose-second" label="Choose a second plant" over={`Compare ${first.name} with`} title="Choose a second plant" under="Here, or on the map." onClose={onClose} closes="Stop comparing">
+    <Panel box={box} testid="choose-second" label="Choose a second plant" over={`Compare ${first.name} with`} title="Choose a second plant" under="Select from this list or on the map." onClose={onClose} closes="Stop comparing">
       <ul className="divide-y divide-line">
         {SITES.filter((s) => s.id !== first.id).map((s) => (
           <SiteRow key={s.id} site={s} on={s.id === second} onPick={() => onPick(s.id)} onLook={(looking) => onLook(looking ? s.id : null)} />

@@ -52,7 +52,7 @@ export function MixLine(props: MixLineProps) {
   return (
     <FigureFrame
       title={props.title}
-      drawn={`The most product ${props.model} allows at ${pts.length} mixtures of ${props.a} and ${props.b}, at the same total carbon.`}
+      drawn={`Maximum product from ${props.model} for ${pts.length} mixtures of ${props.a} and ${props.b} with the same total carbon.`}
       axes={[`share of carbon fed as ${props.b}`, `${props.quantity} (${props.unit})`]}
       table={toTable(props)}
       csvName={props.csvName ?? 'sugar-mix'}

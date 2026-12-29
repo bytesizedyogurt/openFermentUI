@@ -89,16 +89,16 @@ import FermOSVessel from './FermOSVessel';
  * reaches zero only when it does.
  */
 const UNIDENTIFIED_WORDS: Record<UnidentifiedReason, string> = {
-  gauge: 'the run has no biomass series, so it scales with X0, which the fit held at a gauge',
-  rule: 'the run has no biomass series, and μmax is then unidentified by rule',
-  budget: 'the optimizer stopped at its budget before it converged',
-  'null-space': "it lies in the Jacobian's null space, so the run does not pin it",
-  interval: 'its interval reaches zero',
+  gauge: 'the run has no biomass data, so this value scales with the assumed X0',
+  rule: 'the run has no biomass data, which μmax requires',
+  budget: 'the optimizer reached its limit before it converged',
+  'null-space': "changing this parameter does not change the fitted curve (it lies in the null space of the Jacobian)",
+  interval: 'its confidence interval includes zero',
 };
 
 function unidentifiedWords(p: FitParam): string {
   if (p.unidentifiedBy?.length)
-    return p.unidentifiedBy.map((r) => (r === 'gauge' && p.name === 'x0' ? 'the run has no biomass series, so X0 is a gauge the fit held, not a reading' : UNIDENTIFIED_WORDS[r])).join('; ');
+    return p.unidentifiedBy.map((r) => (r === 'gauge' && p.name === 'x0' ? 'the run has no biomass data, so X0 is an assumed value' : UNIDENTIFIED_WORDS[r])).join('; ');
   return p.low <= 0 ? UNIDENTIFIED_WORDS.interval : 'the fit gave no reason';
 }
 
@@ -114,7 +114,7 @@ function ParamTable({ params }: { params: FitParam[] }) {
           <th className="py-1 pr-2 font-medium">Value</th>
           <th className="py-1 pr-2 font-medium">95 % interval</th>
           <th className="py-1 pr-2 font-medium">Unit</th>
-          <th className="py-1 font-medium">What the run says</th>
+          <th className="py-1 font-medium">Notes</th>
         </tr>
       </thead>
       <tbody>
@@ -124,13 +124,13 @@ function ParamTable({ params }: { params: FitParam[] }) {
             <td className="py-1 pr-2 font-num">{fmt(p.value, 4)}</td>
             <td className="py-1 pr-2 font-num">
               {fmt(p.low, 4)} to {fmt(p.high, 4)}
-              {untrusted(p) && <span className="block font-sans text-caption text-signal-warn">not to be trusted as a range</span>}
+              {untrusted(p) && <span className="block font-sans text-caption text-signal-warn">interval is unreliable</span>}
             </td>
             <td className="py-1 pr-2 font-num text-caption">{p.unit}</td>
             <td className="py-1 text-caption" data-testid="fit-param-why" data-key={p.name} data-why={(p.unidentifiedBy ?? []).join(',')}>
               {p.identified === true && 'identified'}
               {p.identified === false && <span className="text-signal-warn">not identified: {unidentifiedWords(p)}</span>}
-              {p.indistinguishableFromZero === true && <span className="text-ink-soft">indistinguishable from zero on this run</span>}
+              {p.indistinguishableFromZero === true && <span className="text-ink-soft">not distinguishable from zero with this data</span>}
             </td>
           </tr>
         ))}
@@ -229,17 +229,16 @@ function Fits() {
         <div data-testid="fermos-empty">
           <EmptyState
             icon={<FlaskConical size={28} />}
-            title="No run deposited yet"
+            title="No bench runs yet"
             body={
               <>
-                fermOS fits what a run measured, and nothing else. Deposit a run in{' '}
+                To fit a model, record a bench run in{' '}
                 <a href={href('/runbooks/depositions')} className="text-accent hover:underline">
                   Runbooks → Depositions
-                </a>{' '}
-                with these readings: the time of each sample, in hours into the run; a biomass reading at four or more of
-                those times; and, for the production and uptake terms, a product reading and a substrate reading at the
-                same times. On the deposition&rsquo;s Time series panel, give each reading its hours and mark each series as
-                biomass, product or substrate. The run then appears here to fit.
+                </a>
+                . Record biomass at four or more sample times. To fit production and uptake, also record product and
+                substrate at the same times. In the deposition&rsquo;s Time series panel, enter the time of each
+                measurement in hours and mark each series as biomass, product or substrate.
               </>
             }
           />
@@ -250,22 +249,22 @@ function Fits() {
 
       {result && chosen && result.kinetic?.model && result.kinetic.model !== LOGISTIC && (
         <p className="text-caption text-ink-soft" data-testid="fit-family-note">
-          A {result.kinetic.model} fit draws no closed-form curve through the readings: its parameters are below, and{' '}
+          No curve is shown for a {result.kinetic.model} fit because it has no closed-form solution. Its parameters are below. To see a curve, use{' '}
           {result.kineticArtifactId ? (
             <a className="text-accent hover:underline" href={href(simulateFromFitPath(result.kinetic.model, result.kineticArtifactId))}>
               Simulate from this fit
             </a>
           ) : (
-            'a simulation from it'
-          )}{' '}
-          integrates the family with them.
+            'fermOS → Simulate'
+          )}
+          .
           {(result.kinetic.notes ?? []).length > 0 && ` ${(result.kinetic.notes ?? []).map(plainNote).join(' ')}`}
         </p>
       )}
       {result && chosen && (
         <>
           <TrajectoryBand
-            title={`What did ${chosen} do, and what curve fits it?`}
+            title={`${chosen}: measurements and fitted curve`}
             series={fitFigureSeries(seriesFor(chosen), result.kinetic)}
             readingProvenance="measured"
             notes={result.notes?.map(plainNote)}
@@ -278,7 +277,7 @@ function Fits() {
                 <span className="font-num">
                   {fmt(result.growth.mu.low, 4)} to {fmt(result.growth.mu.high, 4)}
                 </span>
-                ), doubling every <span className="font-num">{fmt(result.growth.doublingTimeH ?? 0, 3)} h</span>, read over{' '}
+                ), doubling every <span className="font-num">{fmt(result.growth.doublingTimeH ?? 0, 3)} h</span>, fitted over{' '}
                 <span className="font-num">
                   {fmt(result.growth.window[0])} to {fmt(result.growth.window[1])} h
                 </span>{' '}
@@ -297,7 +296,7 @@ function Fits() {
             {Math.round(result.confirmedShare * 100)} % of the readings were confirmed by a person.{' '}
             {result.kineticArtifactId && (
               <>
-                Kept as{' '}
+                Saved as{' '}
                 <a className="font-num hover:text-accent" href={href(`/biorepo/artifacts/${result.kineticArtifactId}`)}>
                   {result.kineticArtifactId}
                 </a>
@@ -329,7 +328,7 @@ function BrothProperties() {
             <label className="text-caption text-ink-soft flex items-center gap-1.5">
               Titre record
               <select className="input" aria-label="Titre record" value={picked} onChange={(e) => setPicked(e.target.value)}>
-                <option value="">pick one</option>
+                <option value="">select one</option>
                 {titres.map((r) => (
                   <option key={r.id} value={r.id} title={r.id}>
                     {fmt(r.value)} {r.unit} · {shortTitle(papers.find((p) => p.id === r.paperId)?.title ?? r.paperId, 40)}
@@ -340,21 +339,20 @@ function BrothProperties() {
           )
         }
       >
-        <span id="broth-properties-title">Properties of a broth</span>
+        <span id="broth-properties-title">Broth properties</span>
       </SectionTitle>
       <p className="text-caption text-ink-soft mb-2">
-        Density, heat capacity, viscosity, and bubble and dew points of water and ethanol at a titre a paper measured, as
-        thermosteam (BioSTEAM&rsquo;s property engine) computes them. The page names the record; the service reads its value,
-        and nothing is typed. The beer&rsquo;s cells, residual sugar and dissolved carbon dioxide are not in the mixture.
+        thermosteam, BioSTEAM&rsquo;s property engine, calculates density, heat capacity, viscosity, and bubble and
+        dew points for a mixture of water and ethanol at a reported titre. The calculation excludes cells, residual
+        sugar and dissolved carbon dioxide.
       </p>
       {titres.length === 0 ? (
         <p className="text-body text-ink-soft" data-testid="broth-properties-empty">
-          No ethanol titre record is on file yet. A titre extracted from a paper in{' '}
+          No ethanol titre records yet. Extract one from a paper in{' '}
           <a href={href('/intake')} className="text-accent hover:underline">
             Intake
           </a>
-          , anchored to its sentence, fills this: pick it here and thermosteam computes the density, heat capacity and
-          boiling point of water and ethanol at that titre.
+          .
         </p>
       ) : chosen ? (
         <PropertiesPanel
@@ -367,7 +365,7 @@ function BrothProperties() {
           question={{ preset: BEER, recordId: chosen.id }}
         />
       ) : (
-        <p className="text-body text-ink-soft">Pick a titre record above to ask what thermosteam says of that beer.</p>
+        <p className="text-body text-ink-soft">Select a titre record above to calculate its properties.</p>
       )}
     </section>
   );
@@ -387,7 +385,7 @@ export default function FermOS() {
       <PageHeader
         eyebrow="Reactor, kinetics, scale"
         title="fermOS"
-        subtitle="The vessel. See what a real reactor achieves over time: fits to the runs recorded here, forecasts from those fits, simulations whose every parameter has a source, and the vessel BioSTEAM sizes for a saved simulation, with its oxygen balance. Control is not built."
+        subtitle="Fit kinetic models to bench runs, forecast and simulate fermentations, and size vessels with BioSTEAM."
       />
       <OwnerTabs tabs={FERMOS_TABS} />
 
@@ -396,39 +394,35 @@ export default function FermOS() {
       <BrothProperties />
 
       <div className="mt-6 space-y-4">
-        <Callout kind="warn" title="A fit takes only measurements; a simulation names every source">
+        <Callout kind="warn" title="Fits and simulations">
           <p className="text-ink">
-            mu_max, Xmax and the production and uptake coefficients of a <em>fit</em> are fitted to a real fermentation in a
-            specific vessel, from a{' '}
+            The parameters of a <em>fit</em> come from measurements in a{' '}
             <a href={href('/runbooks/depositions')} className="text-accent hover:underline">
               deposition
-            </a>{' '}
-            and nothing else. A <em>simulation</em> may take a parameter from a paper&rsquo;s records, a fit, a kept artifact, a
-            person&rsquo;s assumption or a stated convention, and it names which for every one: a number lifted from a paper about
-            another strain in another reactor is labelled as that, and the simulation&rsquo;s provenance follows the weakest of its
-            sources. It is never a measurement.
+            </a>
+            . A <em>simulation</em> can use values from papers, fits, saved results, assumptions or
+            conventions. Each parameter shows its source, and the simulation&rsquo;s provenance is that of its least
+            certain source.
           </p>
         </Callout>
 
-        <Callout kind="info" title="Titre is fermOS's output — and the seam on either side">
+        <Callout kind="info" title="How fermOS connects to geneOS and pureOS">
           <p className="text-ink">
-            Upstream,{' '}
+
             <a href={href('/geneos')} className="text-accent hover:underline">
               geneOS
             </a>{' '}
-            is stoichiometry: a genome-scale model gives a yield ceiling with no time axis. fermOS
-            is dynamics: the curve in a specific vessel. The gap between the ceiling and the titre
-            actually achieved is exactly what reconciliation measures.
+            calculates the maximum theoretical yield from a genome-scale model. fermOS calculates concentrations over
+            time in a vessel.
           </p>
           <p className="text-ink mt-2">
-            Downstream, the seam to{' '}
+            The input to{' '}
             <a href={href('/pureos')} className="text-accent hover:underline">
               pureOS
             </a>{' '}
-            is the harvest step, and it carries a decision made back in geneOS:{' '}
-            <strong>secreted or intracellular</strong>. A secreted product starts at centrifuge
-            and filter; an intracellular one starts at lysis and inherits every problem after it.
-            The handoff carries the product&rsquo;s location beside its titre.
+            depends on whether the product is{' '}
+            <strong>secreted or intracellular</strong>. A secreted product goes to centrifugation and filtration. An
+            intracellular product first needs cell lysis.
           </p>
         </Callout>
       </div>
@@ -438,7 +432,7 @@ export default function FermOS() {
       <div className="mt-5">
         <ComponentTag
           component="fermOS"
-          action={`kinetics, operating modes, transport and scale live; ${stubs.length} subsystem${stubs.length === 1 ? '' : 's'} named and unbuilt`}
+          action={`kinetics, operating modes, transport and scale available; ${stubs.length} subsystem${stubs.length === 1 ? '' : 's'} not built`}
         />
       </div>
     </>

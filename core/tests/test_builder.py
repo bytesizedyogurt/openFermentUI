@@ -220,10 +220,10 @@ def test_a_runs_train_takes_every_unit_the_product_passes_through_by_its_class(s
     unmapped = {m.unitId: m.why for m in got.unmapped}
     assert set(unmapped) == {"M1", "R1", "P2"}
     assert "no Ethanol enters M1" in unmapped["M1"] and "no Ethanol enters R1" in unmapped["R1"]
-    assert "off the product's path" in unmapped["P2"]
+    assert "no outlet of P2 leads to the product stream" in unmapped["P2"]
     assert got.refusals == [] and pureos.validate(spec) == []
     assert any("The inlet is beer" in n for n in got.notes)
-    assert any("package's version" in n for n in got.notes)
+    assert any("records the package version" in n for n in got.notes)
 
 
 # A run whose first unit taken is a vent's mixer (every number invented for the test, a balance that holds on
@@ -270,14 +270,12 @@ def test_a_runs_train_starts_on_the_stream_carrying_the_most_product_into_it_fro
     assert (spec.inlet.kind, spec.inlet.ref, spec.inlet.streamId) == ("run-stream", RUN_ID, "beer")
     unmapped = {m.unitId: m.why for m in got.unmapped}
     assert set(unmapped) == {"M1", "R1", "M3", "D3"}
-    assert unmapped["M3"] == ("before M4, where the train starts: beer carries the most Ethanol into the train from "
-                              "outside it (49 kg/hr by the run's stream table) and enters M4, and 1 kg/hr of Ethanol "
-                              "enters M3")
-    assert "VentScrubber is no unit type" in unmapped["D3"]
-    assert ("The inlet is beer, the stream carrying the most Ethanol into the train from outside it by the run's "
-            "stream table (49 kg/hr), entering M4; the train starts there, and the 1 unit taken before it is left out "
-            "(M3).") in got.notes
-    assert ("Also entering the train from outside it in the run, and left out of it: scrubbed into M4 (1 kg/hr of "
+    assert unmapped["M3"] == ("M3 is before M4, where the train starts. The largest Ethanol flow from outside the "
+                              "train, 49 kg/hr, enters M4 in beer. 1 kg/hr of Ethanol enters M3")
+    assert "pureOS has no unit type for VentScrubber" in unmapped["D3"]
+    assert ("The inlet is beer, which enters M4. It has the largest Ethanol flow into the train from outside, "
+            "49 kg/hr. The 1 unit before M4 is not included (M3).") in got.notes
+    assert ("Other streams from outside the train in the run, not included: scrubbed into M4 (1 kg/hr of "
             "Ethanol).") in got.notes
     assert {u.id: u.outlets for u in spec.units}["D1"] == {"distillate": "onward", "bottoms": "waste"}
 
@@ -296,10 +294,10 @@ def test_a_runs_train_fed_through_a_unit_before_it_starts_on_that_units_outlet(s
     _keep(streams=streams, units=units)
     got = pureos.from_run(RUN_ID)
     assert [u.id for u in got.train.units] == ["P1", "D1", "M2", "D2", "U1"] and got.train.inlet.streamId == "hot"
-    assert ("The inlet is hot, the stream carrying the most Ethanol into the train from outside it by the run's stream "
-            "table (50 kg/hr), entering P1.") in got.notes
-    assert not any(n.startswith("Also entering the train") for n in got.notes)
-    assert "HXprocess is no unit type" in {m.unitId: m.why for m in got.unmapped}["H0"]
+    assert ("The inlet is hot, which enters P1. It has the largest Ethanol flow into the train from outside, "
+            "50 kg/hr.") in got.notes
+    assert not any(n.startswith("Other streams from outside the train") for n in got.notes)
+    assert "pureOS has no unit type for HXprocess" in {m.unitId: m.why for m in got.unmapped}["H0"]
 
 
 def test_a_runs_train_whose_streams_from_outside_carry_no_product_starts_at_its_first_unit(store):
@@ -317,8 +315,8 @@ def test_a_runs_train_whose_streams_from_outside_carry_no_product_starts_at_its_
     _keep(streams=streams, units=units)
     got = pureos.from_run(RUN_ID)
     assert [u.id for u in got.train.units] == ["M1", "P1", "D1"] and got.train.inlet.streamId == "water"
-    assert ("The inlet is water, the first inlet of M1 in the run, as its stream table holds it: no stream from outside "
-            "the train carries Ethanol into it there.") in got.notes
+    assert ("The inlet is water, the first inlet of M1 in the run. No stream from outside the train contains "
+            "Ethanol.") in got.notes
 
 
 def test_a_unit_whose_class_no_type_holds_is_named_and_the_line_passes_through_it(store):
@@ -332,9 +330,9 @@ def test_a_unit_whose_class_no_type_holds_is_named_and_the_line_passes_through_i
     got = pureos.from_run(RUN_ID, train_id="tr-mine")
     assert got.train.id == "tr-mine" and [u.id for u in got.train.units][:2] == ["P1", "D1"]
     assert {m.unitId: m.unitClass for m in got.unmapped}["H1"] == "HXprocess"
-    assert "HXprocess is no unit type" in {m.unitId: m.why for m in got.unmapped}["H1"]
+    assert "pureOS has no unit type for HXprocess" in {m.unitId: m.why for m in got.unmapped}["H1"]
     assert got.train.units[0].outlets == {"outlet": "onward"}
-    assert any("H1 (HXprocess), which the train leaves out" in n for n in got.notes)
+    assert any("between them, which are not included: H1 (HXprocess)" in n for n in got.notes)
 
 
 def test_a_train_run_is_read_back_into_its_own_units_with_no_package_to_read_from(store, worker, no_pool):
@@ -343,22 +341,22 @@ def test_a_train_run_is_read_back_into_its_own_units_with_no_package_to_read_fro
     assert [(u.id, u.type) for u in got.train.units] == [("C1", "centrifugation"), ("F1", "flash"), ("D1", "drying-drum")]
     assert all(u.readFrom is None for u in got.train.units) and got.train.product == "ethanol"
     assert got.train.inlet.ref == run.artifactId and got.train.inlet.streamId == "inlet"
-    assert any("class's own defaults" in n for n in got.notes)
+    assert any("class's defaults" in n for n in got.notes)
 
 
 def test_a_run_no_train_is_read_from_is_refused_in_words(store, monkeypatch):
-    with pytest.raises(pureos.RunNotOnFile, match="there is no saved artifact cccccccccccccccc here"):
+    with pytest.raises(pureos.RunNotOnFile, match="there is no saved artifact cccccccccccccccc\\."):
         pureos.from_run("c" * 16)
     _keep("ddddddddddddddd1", tea=None)
-    with pytest.raises(pureos.TrainRefused, match="names no product to trace"):
+    with pytest.raises(pureos.TrainRefused, match="has no product to trace"):
         pureos.from_run("ddddddddddddddd1")
     _keep("ddddddddddddddd2", units=[dict(u, unitClass="StandIn") for u in UNITS])
-    with pytest.raises(pureos.TrainRefused, match="no unit of run ddddddddddddddd2 that its product passes through"):
+    with pytest.raises(pureos.TrainRefused, match="no unit type for any unit that the product of run ddddddddddddddd2 passes through"):
         pureos.from_run("ddddddddddddddd2")
     elsewhere = [dict(s, massFlows={("Unobtainium" if k == "Ethanol" else k): v for k, v in s["massFlows"].items()})
                  for s in STREAMS]
     _keep("ddddddddddddddd3", streams=elsewhere, tea=_tea())
-    with pytest.raises(pureos.TrainRefused, match="traces Unobtainium, which no product a train traces here is"):
+    with pytest.raises(pureos.TrainRefused, match="traces Unobtainium, which is not a product pureOS can trace"):
         pureos.from_run("ddddddddddddddd3")
     other = _keep("ddddddddddddddd4", tool="convert_units")
     with pytest.raises(pureos.TrainRefused, match="is a convert_units artifact"):
@@ -373,7 +371,7 @@ def test_the_from_run_endpoint_answers_200_404_and_422_and_starts_no_simulator(c
     assert client.post("/api/pureos/train/from-run", json={"artifactId": "e" * 16}).status_code == 404
     _keep("ddddddddddddddd1", tea=None)
     bad = client.post("/api/pureos/train/from-run", json={"artifactId": "ddddddddddddddd1"})
-    assert bad.status_code == 422 and "names no product" in bad.json()["detail"]
+    assert bad.status_code == 422 and "has no product" in bad.json()["detail"]
     assert client.post("/api/pureos/train/from-run", json={"artifactId": RUN_ID, "units": []}).status_code == 422
 
 
@@ -482,6 +480,6 @@ def test_a_composite_runs_train_reads_no_unit_of_the_composite_on_the_real_worke
     got = pureos.from_run(composite.artifactId)
     assert [u.id for u in got.train.units] == ["C1", "F1", "D1"]
     assert all(u.readFrom is None for u in got.train.units) and got.refusals == []
-    assert any(p.train in n and "custom_train_v1" in n and "not carried" in n for n in got.notes), got.notes
+    assert any(p.train in n and "custom_train_v1" in n and "Values entered by a person were not copied" in n for n in got.notes), got.notes
     checked = pureos.check_train(got.train)
     assert not any("built from a vessel design" in w for w in checked.refusals), checked.refusals

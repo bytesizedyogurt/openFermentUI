@@ -113,11 +113,6 @@ CLASS_OF_CATEGORY = {
     "glycoside": SMALL,
     "biopolymer": POLYMER,
 }
-CLASS_WHY = ("the products catalogue's category, read as a word: an enzyme, an antigen and a food, sweet, structural, "
-             "research or therapeutic protein is a protein; a human milk oligosaccharide, a terpene and a glycoside "
-             "are small molecules; a biopolymer is a polymer")
-LIBRARY_CLASS_WHY = ("no products catalogue entry; thermosteam's library is asked about it by name (thermo.CHEMICALS) and "
-                     "gives it a normal boiling point, so it is a chemical that boils as a pure compound: a small molecule")
 
 # A unit's id in a proposal: a letter-led prefix by catalogue type and a count
 # (BioSTEAM's ids take letters, digits and underscores). Structural words.
@@ -144,50 +139,49 @@ class Rule:
 
 RULES: dict[str, Rule] = {r.id: r for r in (
     Rule("volatile-separate", "distillation",
-         "a small molecule that boils before water is separated from the broth by boiling: a column, BioSTEAM's "
-         "BinaryDistillation, the beer column (a flash drum is the single-stage step the rule also names, a person's "
-         "choice in the Builder)"),
+         "The product boils at a lower temperature than water, so a distillation column (BioSTEAM's "
+         "BinaryDistillation) separates it from the broth. A single-stage flash drum is an alternative in "
+         "the Builder."),
     Rule("azeotrope-dehydrate", "molecular-sieve",
-         "thermosteam's own vapour-liquid equilibrium gives the product and water a minimum-boiling azeotrope, which the "
-         "column's top cannot pass, so a dehydration step takes the water left: a molecular sieve"),
+         "The product and water form a minimum-boiling azeotrope, which limits the purity of the "
+         "distillate. A molecular sieve removes the remaining water."),
     Rule("nonvolatile-extract", "lle",
-         "a small molecule that boils after water stays in the liquid when water boils off, so it is captured by "
-         "extraction into a solvent (crystallisation is the other step the rule names; no property read here, a "
-         "solubility least of all, says which, so the rule's first is proposed)"),
+         "The product boils at a higher temperature than water, so it stays in the liquid when water is "
+         "boiled off. Solvent extraction captures it. Crystallization is an alternative, but the proposal "
+         "has no solubility data to compare the two."),
     Rule("secreted-clarify", "centrifugation",
-         "a secreted product is in the liquid once the cells are spun out: a solids centrifuge, the liquid on (a "
-         "clarifier is the settling alternative)"),
+         "The product is secreted, so it stays in the liquid when a solids centrifuge removes the cells. A"
+         " clarifier is an alternative."),
     Rule("intracellular-harvest", "centrifugation",
-         "an intracellular product stays in the cells, so the cells are harvested by a solids centrifuge: the cake on, "
-         "the spent liquid to waste"),
+         "The product stays inside the cells. A solids centrifuge collects the cells, and the spent liquid"
+         " goes to waste."),
     Rule("intracellular-disrupt", "cell-disruption",
-         "the harvested cells are broken, by homogeniser or bead mill, so the product they hold moves into the liquid"),
+         "A homogenizer or bead mill breaks the cells and releases the product into the liquid."),
     Rule("disrupted-clarify", "centrifugation",
-         "the broken cells' debris is spun out of the liquid that now carries the product: the liquid on"),
+         "A centrifuge removes the cell debris from the liquid that contains the product."),
     Rule("protein-concentrate", "uf-df",
-         "a protein is held back by a membrane that passes water and small solutes: ultrafiltration concentrates it "
-         "and diafiltration washes it; the molecular weight ProtParam gives is read beside it, and the membrane's "
-         "sieving coefficients wait for a record or a person (a cut-off chosen from the weight would need a typed "
-         "ratio, so none is chosen)"),
+         "Ultrafiltration retains the protein while water and small solutes pass through the membrane, and"
+         " diafiltration washes it. The sieving coefficients need values from a record or a person. The "
+         "proposal does not choose a membrane cut-off from the molecular weight."),
     Rule("protein-capture", "chromatography",
-         "a protein is captured on a column by its charge, and which exchanger binds it is its isoelectric point "
-         "(ProtParam) against the inlet's pH: above the inlet's pH the protein carries a net positive charge and a "
-         "cation exchanger binds it, below it a net negative charge and an anion exchanger"),
+         "An ion-exchange column captures the protein by its charge. If the isoelectric point (ProtParam) "
+         "is above the inlet pH, the protein is positively charged and binds a cation exchanger. If it is "
+         "below the inlet pH, the protein is negatively charged and binds an anion exchanger."),
     Rule("protein-polish", "chromatography",
-         "a second column polishes what capture left; the molecular weight ProtParam gives is read for a separation "
-         "by size, and the mode waits for a person (a size threshold would be typed, so none is chosen)"),
+         "A second column removes the remaining impurities. The molecular weight (ProtParam) is shown for "
+         "separation by size. Select the column mode in the Builder."),
     Rule("protein-formulate", "spray-dry",
-         "a protein leaves as a dry powder: a spray dryer turns the polished liquid into one"),
+         "A spray dryer turns the purified liquid into a dry powder."),
     Rule("polymer-harvest", "centrifugation",
-         "a polymer the cells store stays in them, so the cells are harvested by a solids centrifuge: the cake on, the "
-         "spent liquid to waste"),
+         "The polymer is stored inside the cells. A solids centrifuge collects the cells, and the spent "
+         "liquid goes to waste."),
     Rule("polymer-digest", "cell-disruption",
-         "the harvested cells are broken open to free the polymer's granules (digest; extraction into a solvent, lle, "
-         "is the other step the rule names)"),
+         "The cells are broken open to release the polymer granules. Solvent extraction is an alternative."),
     Rule("polymer-wash", "centrifugation",
-         "the freed granules are spun out of what the cells left and washed: the solids on, the liquid to waste"),
+         "A centrifuge separates the granules from the cell residue and washes them. The liquid goes to "
+         "waste."),
     Rule("polymer-dry", "drying-drum",
-         "the washed granules are a wet solid, which a drum dryer dries (a spray dryer dries a liquid)"),
+         "A drum dryer dries the washed granules. A spray dryer is for liquids."),
 )}
 
 
@@ -223,8 +217,8 @@ def _program(product: str, entry: dict[str, Any] | None, host: dict[str, Any]) -
         raise ProposeRefused(str(e)) from None
     if named == program:
         return program, None
-    return program, (f"Neither product {product} nor host {host['id']} names a chemical set pureOS holds, so the "
-                     f"train is built on the one it holds, {program}.")
+    return program, (f"Neither product {product} nor host {host['id']} specifies a chemical set. The train uses "
+                     f"{program}, the only set available in pureOS.")
 
 
 def _inlet(product: str, inlet_ref: str | None) -> tuple[TrainInlet, str]:
@@ -238,35 +232,34 @@ def _inlet(product: str, inlet_ref: str | None) -> tuple[TrainInlet, str]:
 
     ref = (inlet_ref or "").strip()
     if not ref:
-        return TrainInlet(kind="typed"), ("No inlet is named: the train's inlet is typed, and its broth flow and "
-                                          "composition wait for a person in the Builder.")
+        return TrainInlet(kind="typed"), ("No inlet is selected. Enter its broth flow and composition in the Builder.")
     aid, sep, stream = ref.partition(STREAM_SEP)
     if not AID.fullmatch(aid):
-        raise ProposeRefused(f"an inlet is a saved artifact's id (sixteen hex letters and digits), or a saved run's id "
-                             f"and one of its streams as <artifact id>{STREAM_SEP}<stream id>; {ref!r} is neither")
+        raise ProposeRefused(f"the inlet must be the id of a saved artifact, or a saved run and one of its streams as "
+                             f"<artifact id>{STREAM_SEP}<stream id>. {ref!r} is neither")
     try:
         art = artifacts.get(aid)
     except artifacts.ArtifactNotFound:
-        raise ProposeRefused(f"there is no saved artifact {aid} here to take as the train's inlet") from None
+        raise ProposeRefused(f"there is no saved artifact {aid} to use as the train's inlet") from None
     try:
         if art.tool == SIMULATION:
             if sep:
-                raise ProposeRefused(f"simulation {aid}'s harvest is the inlet whole: name it by its id alone")
+                raise ProposeRefused(f"the inlet is the whole harvest of simulation {aid}. Enter its id without a stream")
             made = (art.output or {}).get("product") if isinstance(art.output, dict) else None
             if made and made != product:
-                raise ProposeRefused(f"simulation {aid} makes {made}; the proposal is for {product}")
-            return TrainInlet(kind="simulation", ref=aid), (f"The inlet is simulation {aid}'s broth at harvest; its broth "
-                                                            "flow waits for a vessel design of it or a person.")
+                raise ProposeRefused(f"simulation {aid} makes {made}, but the proposal is for {product}")
+            return TrainInlet(kind="simulation", ref=aid), (f"The inlet is the broth at harvest from simulation {aid}. Its "
+                                                            "flow needs a vessel design for that simulation or a value entered in the Builder.")
         if art.tool in train_spec.STREAM_TOOLS:
             if not stream:
-                raise ProposeRefused(f"run {aid} has a stream table: name the stream as {aid}{STREAM_SEP}<stream id>")
+                raise ProposeRefused(f"select a stream of run {aid}. Enter it as {aid}{STREAM_SEP}<stream id>")
             if not any(s.id == stream for s in proforma.tables_of(art).streams):
-                raise ProposeRefused(f"run {aid}'s stream table has no stream {stream}")
+                raise ProposeRefused(f"run {aid} has no stream {stream}")
             return TrainInlet(kind="run-stream", ref=aid, streamId=stream), (
-                f"The inlet is stream {stream} of run {aid}, as its stream table holds it.")
+                f"The inlet is stream {stream} of run {aid}.")
     except train_spec.TrainRefused as e:
         raise ProposeRefused(str(e)) from None
-    raise ProposeRefused(f"artifact {aid} is a {art.tool} artifact: an inlet is a saved fermOS simulation's harvest "
+    raise ProposeRefused(f"artifact {aid} is a {art.tool} artifact. The inlet must be the harvest of a saved fermOS simulation "
                          f"({SIMULATION}) or a stream of a saved run ({', '.join(train_spec.STREAM_TOOLS)})")
 
 
@@ -301,16 +294,15 @@ def capture_mode(isoelectric_point: float, ph: float | None) -> tuple[str | None
     mode word it would choose and its words, or (None, why it waits). Two read
     numbers compared; no threshold of the proposer's own."""
     if ph is None:
-        return None, ("the inlet carries no pH (a simulation's states are cells, sugar and product, a run's stream "
-                      "table keeps no pH, a typed inlet takes none), so which exchanger binds the protein is not "
-                      "decided and the mode waits for a person")
+        return None, ("The inlet has no pH value, so the exchanger type could not be determined. Select the mode in "
+                      "the Builder")
     if isoelectric_point > ph:
-        return "iex", ("its isoelectric point is above the inlet's pH, so it carries a net positive charge there: a "
-                       "cation exchanger (iex) binds it")
+        return "iex", ("The isoelectric point is above the inlet pH, so the protein has a net positive charge and "
+                       "binds a cation exchanger (iex)")
     if isoelectric_point < ph:
-        return "iex", ("its isoelectric point is below the inlet's pH, so it carries a net negative charge there: an "
-                       "anion exchanger (iex) binds it")
-    return None, "its isoelectric point is the inlet's pH, where it carries no net charge: no exchanger binds it by charge"
+        return "iex", ("The isoelectric point is below the inlet pH, so the protein has a net negative charge and "
+                       "binds an anion exchanger (iex)")
+    return None, "The isoelectric point equals the inlet pH, so the protein has no net charge and does not bind an ion exchanger"
 
 
 # ── the proposal ───────────────────────────────────────────────────────
@@ -334,7 +326,7 @@ class _Train:
         uid = f"{prefix}{len(same)}"
         self.units.append(TrainUnitSpec(id=uid, type=rule.unit, outlets=dict(outlets or {})))
         self.reasons.append(ProposalReason(unitId=uid, rule=rule.id, property=prop, artifactId=artifact_id,
-                                           words=f"{rule.words}. Read: {words}"))
+                                           words=f"{rule.words} Basis: {words}."))
 
 
 def _small(t: _Train, vol: Any, missing: list[ProposalMissing], notes: list[str]) -> bool:
@@ -345,26 +337,25 @@ def _small(t: _Train, vol: Any, missing: list[ProposalMissing], notes: list[str]
     o = thermo.volatility_of(vol)
     if o.lighter is None:
         missing.append(ProposalMissing(property="boilingPoint", why=(
-            f"thermosteam's answer ({vol.id}) does not say which of {o.chemical} and {o.partner} boils first: the "
-            "library holds no normal boiling point for one of them")))
+            f"it is unknown whether {o.chemical} or {o.partner} boils first, because thermosteam has no normal "
+            f"boiling point for one of them ({vol.id})")))
         return False
     if o.lighter == o.chemical:
         t.add("volatile-separate", "boilingPoint", vol.id,
-              f"thermosteam's normal boiling point of {o.chemical} is below {o.partner}'s, so {o.chemical} is the "
-              "lighter of the two")
+              f"thermosteam gives {o.chemical} a lower normal boiling point than {o.partner}")
         if o.azeotrope is True:
             t.add("azeotrope-dehydrate", "azeotrope", vol.id,
-                  f"thermosteam finds a minimum-boiling azeotrope of {o.chemical} and {o.partner}")
+                  f"thermosteam found a minimum-boiling azeotrope of {o.chemical} and {o.partner}")
         elif o.azeotrope is False:
-            notes.append(f"thermosteam finds no minimum-boiling azeotrope of {o.chemical} and {o.partner} on the grid it "
-                         "searched, so no dehydration step follows the column.")
+            notes.append(f"thermosteam found no minimum-boiling azeotrope of {o.chemical} and {o.partner} at the "
+                         "compositions it checked, so the train has no dehydration step after the column.")
         else:
             missing.append(ProposalMissing(property="azeotrope", why=(
-                f"thermosteam's answer ({vol.id}) does not say whether {o.chemical} and {o.partner} form an azeotrope, "
-                "so whether a dehydration step follows the column is not decided")))
+                f"thermosteam ({vol.id}) did not determine whether {o.chemical} and {o.partner} form an azeotrope, so it "
+                "is unknown whether the train needs a dehydration step after the column")))
         return True
     t.add("nonvolatile-extract", "boilingPoint", vol.id,
-          f"thermosteam's normal boiling point of {o.chemical} is above {o.partner}'s, so water is the lighter of the two")
+          f"thermosteam gives {o.chemical} a higher normal boiling point than {o.partner}")
     return True
 
 
@@ -373,26 +364,26 @@ def _protein(t: _Train, location: str, pp: Any) -> None:
 
     o = protparam.output_of(pp)
     if location == INTRACELLULAR:
-        t.add("intracellular-harvest", "location", None, "the products catalogue's entry says the product stays in the cells",
+        t.add("intracellular-harvest", "location", None, "the products catalogue says the product stays in the cells",
               outlets={"cake": ONWARD, "liquid": WASTE})
-        t.add("intracellular-disrupt", "location", None, "the products catalogue's entry says the product stays in the cells")
-        t.add("disrupted-clarify", "location", None, "the product is in the liquid once the cells are broken")
+        t.add("intracellular-disrupt", "location", None, "the products catalogue says the product stays in the cells")
+        t.add("disrupted-clarify", "location", None, "the product is in the liquid after the cells are broken")
     else:
-        t.add("secreted-clarify", "location", None, "the products catalogue's entry says the cells secrete the product")
-    t.add("protein-concentrate", "molecularWeight", pp.id, "ProtParam's molecular weight of the product's chain")
+        t.add("secreted-clarify", "location", None, "the products catalogue says the product is secreted")
+    t.add("protein-concentrate", "molecularWeight", pp.id, "molecular weight of the product chain, from ProtParam")
     _, why = capture_mode(o.isoelectricPoint, None)
-    t.add("protein-capture", "isoelectricPoint", pp.id, f"ProtParam's isoelectric point of the product's chain; {why}")
-    t.add("protein-polish", "molecularWeight", pp.id, "ProtParam's molecular weight of the product's chain")
-    t.add("protein-formulate", "class", None, "the products catalogue's category says the product is a protein")
+    t.add("protein-capture", "isoelectricPoint", pp.id, f"isoelectric point of the product chain, from ProtParam. {why}")
+    t.add("protein-polish", "molecularWeight", pp.id, "molecular weight of the product chain, from ProtParam")
+    t.add("protein-formulate", "class", None, "the products catalogue classes the product as a protein")
 
 
 def _polymer(t: _Train) -> None:
-    said = "the products catalogue's entry says the polymer stays in the cells"
+    said = "the products catalogue says the polymer stays in the cells"
     t.add("polymer-harvest", "location", None, said, outlets={"cake": ONWARD, "liquid": WASTE})
     t.add("polymer-digest", "location", None, said)
-    t.add("polymer-wash", "class", None, "the products catalogue's category says the product is a polymer, a solid",
+    t.add("polymer-wash", "class", None, "the products catalogue classes the product as a polymer",
           outlets={"cake": ONWARD, "liquid": WASTE})
-    t.add("polymer-dry", "class", None, "the products catalogue's category says the product is a polymer, a solid")
+    t.add("polymer-dry", "class", None, "the products catalogue classes the product as a polymer")
 
 
 def propose(product: str, host: str, inlet_ref: str | None = None) -> TrainProposal:
@@ -408,20 +399,20 @@ def propose(product: str, host: str, inlet_ref: str | None = None) -> TrainPropo
 
     pid, hid = (product or "").strip(), (host or "").strip()
     if not pid:
-        raise ProposeRefused("a proposal names its product by its id")
+        raise ProposeRefused("enter the id of the product")
     if not hid:
-        raise ProposeRefused("a proposal names its host by its id: the cells the product is made in")
+        raise ProposeRefused("enter the id of the host, the strain that makes the product")
     entry = _molecules().get(pid)
     chemical = thermo.CHEMICALS.get(pid)
     if entry is None and chemical is None:
         named = ", ".join(sorted(thermo.CHEMICALS))
-        raise ProposeUnknown(f"there is no product {pid!r} in the products catalogue or among the "
-                             f"chemicals thermosteam's library is asked about here ({named})")
+        raise ProposeUnknown(f"there is no product {pid!r} in the products catalogue, and it is not one of the chemicals "
+                             f"thermosteam looks up here ({named})")
     hosts = _hosts()
     h = hosts.get(hid)
     if h is None:
-        raise ProposeRefused(f"there is no host {hid!r} among the strains on file: name the strain the product is made in by "
-                             "its id")
+        raise ProposeRefused(f"there is no host {hid!r} among the available strains. Enter the id of the strain that makes "
+                             "the product")
     program, program_words = _program(pid, entry, h)
     inlet, inlet_words = _inlet(pid, inlet_ref)
     missing: list[ProposalMissing] = []
@@ -434,13 +425,14 @@ def propose(product: str, host: str, inlet_ref: str | None = None) -> TrainPropo
         product_class = CLASS_OF_CATEGORY.get(str(entry.get("category") or ""))
         if product_class is None and not entry.get("category"):
             missing.append(ProposalMissing(property="class", why=(
-                f"product {pid}'s products catalogue entry states no category, and the rules read a product's class "
-                f"from it ({CLASS_WHY})")))
+                f"{pid} has no category in the products catalogue. The category determines whether it is treated as a "
+                "protein, a small molecule or a polymer")))
         elif product_class is None:
             missing.append(ProposalMissing(property="class", why=(
-                f"product {pid}'s category, {entry.get('category')!r}, names no class the rules read ({CLASS_WHY})")))
+                f"the category of {pid}, {entry.get('category')!r}, does not identify it as a protein, a small molecule "
+                "or a polymer")))
         else:
-            notes.append(f"{pid} is a {product_class}: {CLASS_WHY}.")
+            notes.append(f"{pid} is treated as a {product_class}, based on its category in the products catalogue.")
     else:
         vol, why = _volatility(pid)
         if vol is None:  # unreachable while CHEMICALS names it, said all the same
@@ -449,11 +441,12 @@ def propose(product: str, host: str, inlet_ref: str | None = None) -> TrainPropo
             read.append(vol.id)
             if thermo.volatility_of(vol).boilingPoint is None:
                 missing.append(ProposalMissing(property="class", why=(
-                    f"product {pid} has no products catalogue entry, and thermosteam's answer ({vol.id}) holds no normal "
-                    "boiling point for it, so nothing states its class")))
+                    f"{pid} is not in the products catalogue, and thermosteam ({vol.id}) has no normal boiling point for "
+                    "it, so its class is unknown")))
             else:
                 product_class = SMALL
-                notes.append(f"{pid} is a {SMALL}: {LIBRARY_CLASS_WHY}.")
+                notes.append(f"{pid} is treated as a {SMALL} because thermosteam has a normal boiling point for it. It is "
+                             "not in the products catalogue.")
     location = str(entry.get("location") or "") if entry else ""
     if product_class == SMALL:
         if vol is None:
@@ -467,9 +460,8 @@ def propose(product: str, host: str, inlet_ref: str | None = None) -> TrainPropo
     elif product_class in (PROTEIN, POLYMER):
         if location not in LOCATIONS:
             missing.append(ProposalMissing(property="location", why=(
-                f"product {pid}'s products catalogue entry does not say whether the product is secreted or stays in the "
-                "cells (its `location`), and the rules split on it: it enters the entry from a named source, never "
-                "guessed")))
+                f"the products catalogue does not say whether {pid} is secreted or stays in the cells (`location`). Add "
+                "it with its source in Catalogues")))
         if product_class == PROTEIN:
             pp, why = _protparam(pid)
             if pp is None:
@@ -480,8 +472,7 @@ def propose(product: str, host: str, inlet_ref: str | None = None) -> TrainPropo
                     _protein(t, location, pp)
         elif location == SECRETED:
             missing.append(ProposalMissing(property="location", why=(
-                f"product {pid} is a polymer the cells secrete, and the rules hold one for a polymer the cells store "
-                "alone")))
+                f"{pid} is a secreted polymer. The proposal rules only cover polymers stored inside cells")))
         elif location == INTRACELLULAR:
             _polymer(t)
     train = None
@@ -491,12 +482,12 @@ def propose(product: str, host: str, inlet_ref: str | None = None) -> TrainPropo
                           inlet=inlet, units=t.units)
         said = train_spec.validate(train)
         if said:  # a defect in a rule, never a person's: said whole
-            raise ProposeRefused("the proposed train does not validate: " + "; ".join(said))
+            raise ProposeRefused("the proposed train is not valid: " + "; ".join(said))
         notes += [inlet_words,
-                  "Every unit is at its library defaults: the proposal types no value, and each parameter with no "
-                  "default waits for a record or a person in the Builder, where the train runs once nothing waits."]
+                  "Every unit uses its library defaults. A parameter with no default needs a value from a record or "
+                  "a person in the Builder before the train can run."]
     else:
-        notes.append("Nothing is proposed: the rules need the properties named as missing.")
+        notes.append("No train is proposed because the properties listed as missing are needed.")
     return TrainProposal(product=pid, host=hid, program=program, productClass=product_class, train=train,
                     reasons=t.reasons if train is not None else [], missing=missing, artifacts=read, notes=notes)
 

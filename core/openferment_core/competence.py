@@ -35,9 +35,9 @@ def unrated(skill: dict[str, Any]) -> str | None:
     """Why Guild rates nobody on `skill`, in words: a skill whose catalogue entry has no policy. None when it has one."""
     if all(skill.get(k) is not None for k in POLICY):
         return None
-    return (f"{skill.get('name') or skill.get('id')} has no policy in the project's skills catalogue (its criticality, "
-            "how many days a qualification stands and how many supervised runs come before a witnessed check), so "
-            "Guild rates nobody on it")
+    return (f"{skill.get('name') or skill.get('id')} has no policy in the project's skills catalogue, so Guild can't "
+            "rate anyone on it. Add its criticality, how many days a qualification lasts and how many supervised runs "
+            "are needed before a witnessed check")
 
 
 @dataclass(frozen=True)

@@ -73,7 +73,7 @@ interface Held {
 const where = (plant: string, configuration: string | null) => plant + (configuration ? ` (${configuration})` : '');
 
 /** A configuration as a person reads it: the plant's own when it names none. */
-const configurationWords = (c: string | null) => c ?? 'its own';
+const configurationWords = (c: string | null) => c ?? 'default';
 
 /**
  * What a run answered, a link to its page and to its SFF file, or the engine's words; its configuration read by the
@@ -99,9 +99,9 @@ function Ran({ ran, titles }: { ran: RunReport; titles?: Record<string, string> 
           {' '}
           ·{' '}
           <a className="underline underline-offset-2 hover:text-accent" href={href(`/sheet/${ran.run.sff.recordId}`)} data-testid="ran-sheet">
-            Open it on the sheet
+            Open flowsheet
           </a>{' '}
-          · its SFF file{' '}
+          · SFF file{' '}
           <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${ran.run.sff.recordId}`)}>
             {ran.run.sff.recordId}
           </a>
@@ -158,11 +158,10 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
   return (
     <>
       <p className="text-caption text-ink-soft mb-2">
-        Any plant the installed package holds, or openFerment&rsquo;s composed flowsheet, run whole by BioSTEAM on the package&rsquo;s own values in a
-        configuration it built in here, and kept with its basis, its artifact and its SFF file.
+        Select a plant and configuration to run with default values.
       </p>
-      {plants === null && !problem && <p className="text-body text-ink-soft">Reading the installed package…</p>}
-      {plants && plants.length === 0 && <p className="text-body text-ink-soft">No plant of the installed package built here.</p>}
+      {plants === null && !problem && <p className="text-body text-ink-soft">Loading plants…</p>}
+      {plants && plants.length === 0 && <p className="text-body text-ink-soft">No plants are available.</p>}
       {plants && plants.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-caption text-ink-soft">
@@ -194,13 +193,13 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
             </select>
           </label>
           <Button variant="primary" disabled={busy || !plant} onClick={run} data-testid="run-plant-go">
-            <Play size={14} /> {busy ? 'Running…' : 'Run it'}
+            <Play size={14} /> {busy ? 'Running…' : 'Run'}
           </Button>
         </div>
       )}
       {plant && failed.length > 0 && (
         <p className="text-caption text-ink-soft mt-2" data-testid="run-plant-failed">
-          Did not build here, so not offered:{' '}
+          Not available because they failed to build:{' '}
           {failed.map((f, i) => (
             <span key={f.configuration ?? ''} title={f.error}>
               {i > 0 && '; '}
@@ -243,12 +242,12 @@ const SETS_VALUES: Record<string, Record<string, { to: (thing: string) => string
     made: {
       to: (id) => builderPath(id),
       words: 'pureOS → Builder',
-      says: 'runs with the train’s values, its records, its inlet and BioSTEAM’s own defaults: set its values on',
+      says: 'uses the train’s saved values, records, inlet and BioSTEAM defaults. Change its values in',
     },
     kept: {
       to: (id) => builderCopyPath(id),
       words: 'a copy of it in pureOS → Builder',
-      says: 'runs with its records, its inlet and BioSTEAM’s own defaults: set its values on',
+      says: 'uses its records, inlet and BioSTEAM defaults. Change its values in',
     },
   },
 };
@@ -258,7 +257,7 @@ const SETS_VALUES: Record<string, Record<string, { to: (thing: string) => string
  * a project that has none yet: a train is saved in pureOS → Builder.
  */
 const MAKES_THINGS: Record<string, { to: string; words: string }> = {
-  train: { to: builderPath(NEW_TRAIN), words: 'pureOS → Builder saves one' },
+  train: { to: builderPath(NEW_TRAIN), words: 'create one in pureOS → Builder' },
 };
 
 /**
@@ -300,13 +299,13 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
   return (
     <>
       <p className="text-caption text-ink-soft mb-2">
-        What the {engine.name} engine runs ({Object.entries(engine.version ?? {}).map(([d, v]) => `${d} ${v}`).join(', ') || 'no distribution named'}),
-        each on the engine&rsquo;s own defaults, kept with its basis, its artifact and its SFF file or the engine&rsquo;s words for why it has none.
+        Models available in the {engine.name} engine ({Object.entries(engine.version ?? {}).map(([d, v]) => `${d} ${v}`).join(', ') || 'version not reported'}),
+        run with default values.
       </p>
       {things.length === 0 ? (
         engine.thingsAre ? (
           <p className="text-body text-ink-soft" data-testid="run-engine-none-yet">
-            The {engine.name} engine&rsquo;s things are {engine.thingsAre}, and this project holds none yet
+            This project has no {engine.thingsAre} for the {engine.name} engine
             {MAKES_THINGS[engine.name] && (
               <>
                 :{' '}
@@ -318,13 +317,13 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
             .
           </p>
         ) : (
-          <p className="text-body text-ink-soft">The {engine.name} engine names nothing it runs.</p>
+          <p className="text-body text-ink-soft">The {engine.name} engine has no models available.</p>
         )
       ) : (
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-caption text-ink-soft">
             Thing
-            <select className="input text-body block mt-0.5" aria-label="Thing" value={thingId} onChange={(e) => choose(e.target.value)} data-testid="run-engine-thing">
+            <select className="input text-body block mt-0.5" aria-label="Model" value={thingId} onChange={(e) => choose(e.target.value)} data-testid="run-engine-thing">
               {things.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.id}
@@ -352,7 +351,7 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
           </label>
           {!setsValues?.waits && (
             <Button variant="primary" disabled={busy || !thing} onClick={run} data-testid="run-engine-go">
-              <Play size={14} /> {busy ? 'Running…' : 'Run it'}
+              <Play size={14} /> {busy ? 'Running…' : 'Run'}
             </Button>
           )}
         </div>
@@ -361,12 +360,12 @@ function EngineThings({ engine, onRan }: { engine: EngineInfo; onRan: () => void
         <p className="text-caption text-ink-soft mt-2" data-testid="run-engine-sets-values" data-waits={setsValues.waits ? 'true' : 'false'}>
           {engine.name === 'train' && thing.title ? `${thing.title} (${thing.id})` : thing.id}{' '}
           {setsValues.waits
-            ? 'has parameters with no default, which a run sets: set them on'
-            : (setsValues.says ?? 'runs with values its parameters have no default for: set them on')}{' '}
+            ? 'has parameters with no default. Set them in'
+            : (setsValues.says ?? 'uses values for parameters that have no default. Set them in')}{' '}
           <a className="text-accent hover:underline" href={href(setsValues.to(thing.id))}>
             {setsValues.words}
           </a>
-          , each your assumption; that run is one of the {engine.name} engine&rsquo;s, listed with the project&rsquo;s runs.
+          . They are recorded as your assumptions, and the run appears in the list below.
         </p>
       )}
       {ran && <Ran ran={ran} titles={thing?.configurationTitles} />}
@@ -406,12 +405,11 @@ function ScenarioThings({ engine }: { engine: EngineInfo | null }) {
   if (things.length === 0) return null;
   return (
     <p className="text-caption text-ink-soft mt-2" data-testid="run-plant-scenario-things">
-      BioSTEAM also runs the shelf&rsquo;s scenario flowsheets ({things.map((t) => t.title || t.id).join(', ')}): a run of one is a
-      Proforma scenario&rsquo;s, with the values a person sets on it. Make one with{' '}
+      To run {things.map((t) => t.title || t.id).join(', ')}, create a scenario in{' '}
       <a className="text-accent hover:underline" href={href('/proforma')}>
         Proforma → New scenario
       </a>
-      ; its runs are listed with the project&rsquo;s runs below.
+      . Its runs appear in the list below.
     </p>
   );
 }
@@ -435,7 +433,7 @@ function RunAPlant({ engines, onRan }: { engines: EngineInfo[] | null; onRan: ()
             {usable.map((e) => (
               <option key={e.name} value={e.name}>
                 {e.name}
-                {e.conformance ? (e.conformance.ok ? ' (every conformance check holds)' : ' (a conformance check fails)') : ''}
+                {e.conformance ? (e.conformance.ok ? ' (conformance checks passed)' : ' (a conformance check failed)') : ''}
               </option>
             ))}
           </select>
@@ -445,7 +443,7 @@ function RunAPlant({ engines, onRan }: { engines: EngineInfo[] | null; onRan: ()
       {!other && <ScenarioThings engine={usable.find((e) => e.name === 'biosteam') ?? null} />}
       {unusable.length > 0 && (
         <p className="text-caption text-ink-soft mt-2" data-testid="run-plant-unusable">
-          Registered and not usable here:{' '}
+          Not available:{' '}
           {unusable.map((e, i) => (
             <span key={e.name}>
               {i > 0 && '; '}
@@ -496,31 +494,29 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
       <h2 className="font-serif text-section-title font-semibold mb-1">Engine runs</h2>
       {runs.length === 0 ? (
         <EmptyState
-          title="No engine run yet"
+          title="No runs yet"
           body={
             <>
-              A run is one computation of a registered engine, kept with its basis, its artifact and, where the engine has a plant, its SFF file.
-              BioSTEAM runs a library plant or openFerment&rsquo;s flowsheet whole, and a Proforma scenario: run a plant above, or a scenario below,
-              and Postdoc runs the scenarios it proposes. The kinetics engine keeps each simulation, forecast and vessel design made on{' '}
+              Run a plant above or a scenario below. Simulations, forecasts and vessel designs from{' '}
               <a className="text-accent hover:underline" href={href('/fermos/simulate')}>
                 fermOS
               </a>
-              , and the train engine each train run made in{' '}
+              {' '}and train runs from{' '}
               <a className="text-accent hover:underline" href={href(builderPath(NEW_TRAIN))}>
                 pureOS → Builder
               </a>
-              ; each one is listed here.
+              also appear here.
             </>
           }
         />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 mb-2">
-            <p className="text-caption text-ink-soft">Newest first. Choose two or more in the order a comparison should read them: each change is reckoned from the first chosen.</p>
+            <p className="text-caption text-ink-soft">Newest first. Select two or more runs to compare. The first run you select is the baseline.</p>
             <label className="text-caption text-ink-soft flex items-center gap-1">
               Engine
               <select className="input text-caption" value={engine} onChange={(e) => setEngine(e.target.value)} data-testid="studies-runs-engine">
-                <option value="">every engine</option>
+                <option value="">all engines</option>
                 {named.map((name) => (
                   <option key={name} value={name}>
                     {name}
@@ -533,7 +529,7 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
             <table className="w-full text-caption">
               <thead>
                 <tr className="border-b border-line text-ink-soft">
-                  {['', 'Run', 'Engine', 'What it ran', 'Status', 'Provenance', 'Scenario', 'By', 'At'].map((h) => (
+                  {['', 'Run', 'Engine', 'Model', 'Status', 'Provenance', 'Scenario', 'By', 'At'].map((h) => (
                     <th key={h} className="text-left py-1 pr-2 font-medium">
                       {h}
                     </th>
@@ -562,7 +558,7 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
                     <td className="py-1 pr-2 font-num">{r.engine}</td>
                     <td className="py-1 pr-2">{ranWhat(r, titlesOf(r))}</td>
                     <td className="py-1 pr-2" data-testid="studies-run-status">
-                      {r.status !== 'done' ? `refused: ${r.refused ?? ''}` : holdsNoPrice(r) ? 'done, but it has no price: see its page for the reason' : 'done'}
+                      {r.status !== 'done' ? `refused: ${r.refused ?? ''}` : holdsNoPrice(r) ? 'Complete, price unavailable. Open the run for details' : 'done'}
                     </td>
                     <td className="py-1 pr-2">{r.provenance ? <ProvenanceBadge p={r.provenance} compact /> : '—'}</td>
                     <td className="py-1 pr-2">{r.scenarioId ? (titles.get(r.scenarioId) ?? r.scenarioId) : '—'}</td>
@@ -575,9 +571,9 @@ function Runs({ runs, scenarios, engines }: { runs: EngineRun[]; scenarios: Stud
           </div>
           {done.length >= 2 && (
             <div className="flex flex-wrap items-center gap-2 mt-2">
-              <input className="input text-body" aria-label="The comparison's title" placeholder="What the comparison asks" value={title} onChange={(e) => setTitle(e.target.value)} />
+              <input className="input text-body" aria-label="Comparison title" placeholder="Comparison title" value={title} onChange={(e) => setTitle(e.target.value)} />
               <Button variant="primary" disabled={busy || chosen.length < 2 || !title.trim()} onClick={compare} data-testid="studies-compare">
-                <GitCompare size={14} /> Compare the {chosen.length >= 2 ? chosen.length : ''} chosen runs
+                <GitCompare size={14} /> Compare the {chosen.length >= 2 ? chosen.length : ''} selected runs
               </Button>
             </div>
           )}
@@ -606,12 +602,11 @@ function Scenarios({ scenarios }: { scenarios: StudyScenario[] }) {
       <h2 className="font-serif text-section-title font-semibold mb-1">Scenarios</h2>
       {scenarios.length === 0 ? (
         <EmptyState
-          title="No study scenario yet"
+          title="No study scenarios yet"
           body={
             <>
-              A scenario names a plant, its configuration and the values it sets, each a named person&rsquo;s assumption, a model&rsquo;s estimate or a
-              reading deposited at the bench, checked against the plant&rsquo;s parameters. A run&rsquo;s page makes one from the values that run read
-              back, each set as your assumption or to a reading, and Postdoc proposes them with each estimate labelled.
+              A scenario is a plant and configuration with changed inputs. Create one from a run&rsquo;s page, or ask
+              Postdoc to propose one.
             </>
           }
         />
@@ -623,7 +618,7 @@ function Scenarios({ scenarios }: { scenarios: StudyScenario[] }) {
                 <div>
                   <div className="font-medium">{s.title}</div>
                   <div className="text-caption text-ink-soft">
-                    <span className="font-num">{s.id}</span> · on {where(s.plant, s.configuration)} · made by {s.by}, {stamp(s.at)}
+                    <span className="font-num">{s.id}</span> · on {where(s.plant, s.configuration)} · created by {s.by}, {stamp(s.at)}
                     {s.note && <> · {s.note}</>}
                   </div>
                 </div>
@@ -651,7 +646,7 @@ function Scenarios({ scenarios }: { scenarios: StudyScenario[] }) {
                 </tbody>
               </table>
               <p className="text-caption text-ink-soft mt-1">
-                Its runs:{' '}
+                Runs:{' '}
                 {s.runIds.length === 0
                   ? 'none yet'
                   : s.runIds.map((id, i) => (
@@ -719,7 +714,7 @@ export default function ProformaStudies() {
         actions={
           <>
             <Button onClick={exportPackage} disabled={exporting} data-testid="studies-export">
-              <Download size={14} /> {exporting ? 'Packing…' : 'The export package'}
+              <Download size={14} /> {exporting ? 'Exporting…' : 'Export package'}
             </Button>
             <LinkButton to="/flowsheets">
               <Network size={14} /> SFF flowsheets
@@ -752,7 +747,7 @@ export default function ProformaStudies() {
           <Card className="p-4" data-testid="studies-comparisons">
             <h2 className="font-serif text-section-title font-semibold mb-1">Comparisons</h2>
             {held.comparisons.length === 0 ? (
-              <p className="text-body text-ink-soft">No comparison yet: choose two or more runs above and compare them.</p>
+              <p className="text-body text-ink-soft">No comparisons yet. Select two or more runs above to compare them.</p>
             ) : (
               <ul className="space-y-1 text-body">
                 {held.comparisons.map((c) => (
@@ -762,7 +757,7 @@ export default function ProformaStudies() {
                     </a>
                     <ProvenanceBadge p={c.provenance} compact />
                     <span className="text-caption text-ink-soft">
-                      {c.runIds.length} runs · {c.by || 'nobody named'}, {stamp(c.at)}
+                      {c.runIds.length} runs · {c.by || 'name not recorded'}, {stamp(c.at)}
                     </span>
                   </li>
                 ))}
@@ -772,7 +767,7 @@ export default function ProformaStudies() {
           <Card className="p-4" data-testid="studies-runbooks">
             <h2 className="font-serif text-section-title font-semibold mb-1">Runbooks</h2>
             {held.runbooks.length === 0 ? (
-              <p className="text-body text-ink-soft">No study has made a runbook: a run&rsquo;s page makes one from its numbers.</p>
+              <p className="text-body text-ink-soft">No runbooks yet. Create one from a run&rsquo;s page.</p>
             ) : (
               <ul className="space-y-1 text-body">
                 {held.runbooks.map((b) => (
@@ -784,10 +779,10 @@ export default function ProformaStudies() {
                       {b.predictions?.length ?? 0} prediction{b.predictions?.length === 1 ? '' : 's'} ·{' '}
                       {b.lockedAt ? (
                         <>
-                          locked {stamp(b.lockedAt)} under <span className="font-num">{b.lockHash}</span>
+                          locked {stamp(b.lockedAt)}, hash <span className="font-num">{b.lockHash}</span>
                         </>
                       ) : (
-                        'a draft, not locked'
+                        'draft'
                       )}
                     </span>
                   </li>

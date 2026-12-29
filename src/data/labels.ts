@@ -26,13 +26,13 @@ export const PRODUCT_CATEGORY_LABEL: Record<ProductCategory, string> = {
 /** Where the cells leave a product, as the proposer's rules split on it. */
 export const PRODUCT_LOCATION_LABEL: Record<ProductLocation, string> = {
   secreted: 'Secreted by the cells',
-  intracellular: 'Kept inside the cells',
+  intracellular: 'Retained inside the cells',
 };
 
 /** A skill's criticality, as Guild's checks weigh it. */
 export const SKILL_CRITICALITY_LABEL: Record<SkillCriticality, string> = {
   routine: 'Routine',
-  critical: 'Critical: a mistake hurts a person or loses a batch',
+  critical: 'Critical: an error can injure someone or lose a batch',
 };
 
 export const RUNBOOK_STATUS_ORDER: RunbookStatus[] = [
@@ -48,7 +48,7 @@ export const RUNBOOK_STATUS_ORDER: RunbookStatus[] = [
 export const RUNBOOK_STATUS_LABEL: Record<RunbookStatus, string> = {
   running: 'Running',
   blocked_unverified: 'Blocked · unverified input',
-  needs_review: 'Held for review',
+  needs_review: 'Needs review',
   awaiting_budget: 'Awaiting budget',
   complete: 'Complete',
   cache_hit: 'Resolved from cache',
@@ -57,12 +57,12 @@ export const RUNBOOK_STATUS_LABEL: Record<RunbookStatus, string> = {
 
 /** One line saying what the state means, shown under each board column. */
 export const RUNBOOK_STATUS_NOTE: Record<RunbookStatus, string> = {
-  running: 'Compute is in flight. Stages fill in as they resolve.',
+  running: 'The calculation is running. Stages update as they finish.',
   blocked_unverified:
-    'A stage tried to consume a value with no source. Attach one, or mark the value an explicit assumption, and the cascade continues.',
-  needs_review: 'A person, not a model, should rule on what this found.',
-  awaiting_budget: 'Priced but not authorised. Nothing runs until someone says yes.',
-  complete: 'Every stage resolved. The outputs are the deliverable.',
-  cache_hit: 'Resolved from prior artifacts in BioRepo at near-zero cost.',
-  draft: 'Scoped but not started.',
+    'A stage needs a value that has no source. Attach a source or mark the value as an assumption to continue.',
+  needs_review: 'A person must review this result.',
+  awaiting_budget: 'The cost is estimated. Nothing runs until someone approves it.',
+  complete: 'All stages are complete.',
+  cache_hit: 'Results were reused from saved artifacts in BioRepo.',
+  draft: 'Not started.',
 };

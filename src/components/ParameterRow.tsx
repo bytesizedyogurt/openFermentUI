@@ -36,8 +36,8 @@ import { Button, cx } from './ui';
 function measuredWords(note: string): string {
   const m = /^measured on (\S+?)(?:: (.*))?$/s.exec(note);
   if (m) return `measured ${minute(m[1])}${m[2] ? `: ${m[2]}` : ''}`;
-  const r = /^(reading \S+, deposited by .+?) and taken at (\S+?)(?:: (.*))?$/s.exec(note);
-  return r ? `${r[1]}, taken ${minute(r[2])}${r[3] ? `: ${r[3]}` : ''}` : note;
+  const r = /^reading (\S+), deposited by (.+?) and taken at (\S+?)(?:: (.*))?$/s.exec(note);
+  return r ? `Measurement ${r[1]}, recorded by ${r[2]}, taken ${minute(r[3])}${r[4] ? `: ${r[4].replace(' as deposited, ', ' as recorded, ')}` : ''}` : note;
 }
 
 /** What a person typed for a row: the panel keeps it as an Override under the reviewer name, at now. */
@@ -89,20 +89,20 @@ const unitWords = (spec: ParameterSpec): string => spec.unit || (spec.dimension 
 
 /** One entry of a source rule, with the reason. */
 export function ruleWords(entry: string, spec: ParameterSpec): string {
-  if (entry.startsWith('record:')) return `records of ${entry.slice('record:'.length)} through the aggregate gate`;
+  if (entry.startsWith('record:')) return `records of ${entry.slice('record:'.length)} that pass the averaging rules`;
   switch (entry) {
     case 'fit':
-      return 'a fermOS fit a person chose';
+      return 'a fermOS fit selected by a person';
     case 'artifact':
-      return 'a kept artifact';
+      return 'a saved artifact';
     case 'simulation':
-      return 'a kept simulation';
+      return 'a saved simulation';
     case 'assumption':
-      return 'a named person’s assumption, a model’s estimate, or a reading deposited at the bench';
+      return 'a person’s assumption, a model’s estimate or a bench measurement';
     case 'convention':
-      return spec.convention != null ? `a stated convention: ${shown(spec.convention)}` : 'a stated convention';
+      return spec.convention != null ? `a convention: ${shown(spec.convention)}` : 'a convention';
     case 'library-default':
-      return 'the library’s own default, read from its code';
+      return 'the library default';
     default:
       return entry;
   }
@@ -134,7 +134,7 @@ const intervalOf = (v: ParameterValue | null): [number, number] | null =>
 
 /** The source chip: where the value came from, with its link. */
 export function SourceChip({ value, records }: { value: ParameterValue | null; records?: ReactNode }) {
-  if (!value) return <span className="chip text-ink-soft" data-testid="param-chip" data-origin="unknown">asking the service</span>;
+  if (!value) return <span className="chip text-ink-soft" data-testid="param-chip" data-origin="unknown">loading</span>;
   const id = value.source?.id ?? null;
   const linkClass = 'chip font-num hover:text-accent underline-offset-2 inline-flex items-center min-h-[44px]';
   switch (value.origin) {
@@ -187,27 +187,27 @@ export function SourceChip({ value, records }: { value: ParameterValue | null; r
     case 'assumption':
       return (
         <span className="chip" data-testid="param-chip" data-origin="assumption">
-          assumption by {value.overriddenBy ?? value.source?.by ?? 'nobody named'}
+          assumption by {value.overriddenBy ?? value.source?.by ?? 'name not recorded'}
         </span>
       );
     case 'model-estimate':
       return (
         <span className="chip" data-testid="param-chip" data-origin="model-estimate">
-          estimate by {value.overriddenBy ?? value.source?.by ?? 'no model named'}
+          estimate by {value.overriddenBy ?? value.source?.by ?? 'model not recorded'}
         </span>
       );
     case 'measurement': {
       // A deposition's reading: its source names it, `<deposition id>/<entry id>`, and links to the deposition's
       // record.
-      const who = value.overriddenBy ?? value.source?.by ?? 'nobody named';
+      const who = value.overriddenBy ?? value.source?.by ?? 'name not recorded';
       const reading = readingOf(id);
       return reading ? (
         <a className={linkClass} href={href(depositionPath(reading.deposition, reading.entry))} data-testid="param-chip" data-origin="measurement" data-ref={id ?? ''}>
-          measured · deposited by {who} · reading {id}
+          measured · recorded by {who} · reading {id}
         </a>
       ) : (
         <span className="chip" data-testid="param-chip" data-origin="measurement">
-          measured · deposited by {who}
+          measured · recorded by {who}
         </span>
       );
     }
@@ -227,13 +227,13 @@ export function SourceChip({ value, records }: { value: ParameterValue | null; r
       // The other values leave it unread (a fed-batch's μset under a constant feed): it waits for nothing.
       return (
         <span className="chip text-ink-soft" data-testid="param-chip" data-origin="not-read">
-          not read here
+          not used
         </span>
       );
     default:
       return (
         <span className="chip text-signal-warn" data-testid="param-chip" data-origin="waiting">
-          waiting
+          value needed
         </span>
       );
   }
@@ -243,17 +243,17 @@ export function SourceChip({ value, records }: { value: ParameterValue | null; r
 function Why({ spec, value }: { spec: ParameterSpec; value: ParameterValue | null }) {
   return (
     <details className="mt-1" data-testid="param-why">
-      <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">Why</summary>
+      <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">Details</summary>
       <dl className="text-caption space-y-1.5 mt-1 max-w-3xl">
         <div>
-          <dt className="font-medium">What it means</dt>
+          <dt className="font-medium">Definition</dt>
           <dd className="text-ink-soft">
             {spec.gloss || spec.label}
             {spec.symbol && <span className="font-num"> ({spec.symbol})</span>}
           </dd>
         </div>
         <div>
-          <dt className="font-medium">Where its value comes from, the first that has one</dt>
+          <dt className="font-medium">Value sources, in order of priority</dt>
           <dd>
             <ol className="list-decimal pl-5 text-ink-soft">
               {spec.sourceRule.map((e) => {
@@ -261,42 +261,41 @@ function Why({ spec, value }: { spec: ParameterSpec; value: ParameterValue | nul
                 return (
                   <li key={e} data-testid="param-why-source" data-answered={hit ? 'true' : 'false'} className={cx(hit && 'text-ink font-medium')}>
                     {ruleWords(e, spec)}
-                    {hit && ' — this one answered'}
+                    {hit && ' (used here)'}
                   </li>
                 );
               })}
             </ol>
             {value?.overriddenBy && value.origin === 'measurement' && (
               <p className="text-ink-soft mt-0.5">
-                A value set for the run wins over every source: this one is a reading {value.overriddenBy} deposited at the bench, and a run&rsquo;s
-                basis names the reading.
+                This value was set for the run and overrides these sources. It is a bench measurement recorded by
+                {value.overriddenBy}.
               </p>
             )}
             {value?.overriddenBy && value.origin === 'model-estimate' && (
               <p className="text-ink-soft mt-0.5">
-                A value set for the run wins over every source: this one is an estimate by {value.overriddenBy}, a model&rsquo;s, and a
-                run&rsquo;s basis names it as one.
+                This value was set for the run and overrides these sources. It is an estimate by {value.overriddenBy}, a
+                model.
               </p>
             )}
             {value?.overriddenBy && value.origin !== 'measurement' && value.origin !== 'model-estimate' && (
               <p className="text-ink-soft mt-0.5">
-                A person&rsquo;s change wins over every source: this value is {value.overriddenBy}&rsquo;s assumption, and a run&rsquo;s basis
-                names it.
+                This value was set for the run and overrides these sources. It is an assumption by {value.overriddenBy}.
               </p>
             )}
-            {value?.origin === 'waiting' && <p className="text-signal-warn mt-0.5">None has a value yet.</p>}
+            {value?.origin === 'waiting' && <p className="text-signal-warn mt-0.5">None of these has a value yet.</p>}
           </dd>
         </div>
         <div>
           <dt className="font-medium">Bounds</dt>
           <dd className="text-ink-soft">
-            <span className="font-num">{boundsWords(spec)}</span>: {plainNote(spec.boundsReason)}. A value outside them is kept as typed, and the
-            panel says so.
+            <span className="font-num">{boundsWords(spec)}</span>: {plainNote(spec.boundsReason)}. Values outside these
+            bounds are allowed and shown with a warning.
           </dd>
         </div>
         {value?.libraryDefault != null && (
           <div>
-            <dt className="font-medium">The library&rsquo;s own default</dt>
+            <dt className="font-medium">Library default</dt>
             <dd className="font-num text-ink-soft">
               {shown(value.libraryDefault)} {unitWords(spec)}
             </dd>
@@ -310,7 +309,7 @@ function Why({ spec, value }: { spec: ParameterSpec; value: ParameterValue | nul
         )}
         {value?.detail && (
           <div>
-            <dt className="font-medium">What the service says of this value</dt>
+            <dt className="font-medium">Service note</dt>
             <dd className="text-ink-soft" title={value.detail}>{plainNote(value.detail)}</dd>
           </div>
         )}
@@ -512,19 +511,19 @@ function Readings({
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
       <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">
-        A reading deposited at the bench
+        Use a bench measurement
       </summary>
       <div className="mt-1 space-y-1 text-caption" data-unit={spec.unit}>
         {!listed || listed.readings === null ? (
-          <p className="text-ink-soft">Asking the service for the project&rsquo;s readings in {unit}…</p>
+          <p className="text-ink-soft">Loading the project&rsquo;s measurements in {unit}…</p>
         ) : listed.problem ? (
           <p className="text-signal-warn" data-testid="param-readings-problem">
             {listed.problem}
           </p>
         ) : listed.readings.length === 0 ? (
           <p className="text-ink-soft" data-testid="param-no-reading">
-            No confirmed reading of this project is in {unit} or in a unit that converts into it. A reading is deposited at the bench on a
-            locked runbook, from its page, and read back there.
+            This project has no confirmed measurements in {unit} or a compatible unit. Record and confirm measurements on
+            the page of a locked runbook.
           </p>
         ) : (
           listed.readings.map((r) => (
@@ -543,23 +542,23 @@ function Readings({
         )}
         {reading?.chosenBy && (
           <p className="text-ink-soft" data-testid="param-reading-chosen">
-            {reading.chosenBy} chose reading <span className="font-num">{reading.ref}</span> for {spec.label}, deposited by {reading.by}.
+            {reading.chosenBy} chose reading <span className="font-num">{reading.ref}</span> for {spec.label}, recorded by {reading.by}.
           </p>
         )}
         {reading && gone && (
           <p className="text-signal-warn" data-testid="param-reading-gone" data-ref={reading.ref ?? ''}>
-            This value is set to reading <span className="font-num">{reading.ref}</span>, which has left the readings the service lists in{' '}
-            {unit}; the service&rsquo;s words above say why. Choose another reading here, type your own value, or reset it to its source.
+            This value is set to reading <span className="font-num">{reading.ref}</span>, which is no longer available in
+            {unit}. Choose another measurement, enter your own value, or reset to source.
           </p>
         )}
         <p className="text-ink-soft">
-          The service sets a reading in this parameter&rsquo;s unit each time it is sent, and holds its unit to this parameter&rsquo;s. Which
-          measure stands for {spec.label} is your choice, kept in your name with the scenario.
+          The service converts the measurement to this parameter&rsquo;s unit. Check that the measurement represents
+          {spec.label}. Your name is saved with this choice.
         </p>
         <input
           className="input w-full min-h-[44px]"
-          aria-label={`Why the reading fits ${spec.label}`}
-          placeholder="Why this reading fits (optional)"
+          aria-label={`Reason for using this measurement for ${spec.label}`}
+          placeholder="Reason for using this measurement (optional)"
           data-testid="param-reading-note"
           value={note}
           disabled={disabled}
@@ -694,9 +693,9 @@ export function ParameterRow({
       {editable && !words && !read && (
         <details className="mt-1" data-testid="param-more">
           <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">
-            Its low, its high, and what it rests on
+            Range and source
           </summary>
-          {!override && <p className="text-caption text-ink-soft">Type a value first; its low, its high and what it rests on are kept with it.</p>}
+          {!override && <p className="text-caption text-ink-soft">Enter a value before you add a range or source.</p>}
           <div className="flex flex-wrap items-end gap-3 mt-1">
             <label className="text-caption text-ink-soft">
               <span className="block">Low</span>

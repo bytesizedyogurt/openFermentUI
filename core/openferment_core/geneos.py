@@ -57,7 +57,7 @@ def model_args(model_id: str, *, allow_toy: bool = False) -> dict[str, Any]:
         return {"modelId": TOY}
     entry = shelf.SHELF.get(model_id)
     if entry is None:
-        raise GeneosUnavailable(f"there is no model {model_id} on the shelf; it has {', '.join(shelf.SHELF)}")
+        raise GeneosUnavailable(f"there is no model {model_id}. Available models are {', '.join(shelf.SHELF)}")
     why = shelf.available(entry)
     if why:
         raise GeneosUnavailable(why)
@@ -187,10 +187,10 @@ def _check(model_id: str, product: str, substrates: list[str], allow_toy: bool =
     """A finding with a message when the model cannot make this product from these sugars;
     None when it can. Raises GeneosUnavailable for a bad request."""
     if product not in shelf.PRODUCTS:
-        raise GeneosUnavailable(f"there is no product {product}; the shelf knows {', '.join(shelf.PRODUCTS)}")
+        raise GeneosUnavailable(f"there is no product {product}. Available products are {', '.join(shelf.PRODUCTS)}")
     for sub in substrates:
         if sub not in shelf.SUBSTRATES:
-            raise GeneosUnavailable(f"there is no substrate {sub}; the shelf knows {', '.join(shelf.SUBSTRATES)}")
+            raise GeneosUnavailable(f"there is no substrate {sub}. Available substrates are {', '.join(shelf.SUBSTRATES)}")
     d = describe(model_id, allow_toy=allow_toy)
     if not d["products"].get(product):
         return f"this reconstruction has no route to {shelf.PRODUCTS[product]['name']}"
@@ -217,7 +217,7 @@ def ceiling(model_id: str, product: str, substrate: str, *, keep: bool = True, a
     art = artifacts.compute(CEILING, _inputs(model_id, product, [substrate]), keep=keep)
     out = art.output
     ev = Evidence(
-        id=f"ev-{art.id}", label=_label(model_id, f"most {_named(product)} from {substrate}"),
+        id=f"ev-{art.id}", label=_label(model_id, f"maximum {_named(product)} yield from {substrate}"),
         value=out["gPerG"], unit="g g-1", provenance=art.provenance, basis=artifacts.basis_of(art), figure="ceiling",
     )
     return GeneosResult(kind="ceiling", modelId=model_id, product=product, substrates=[substrate],
@@ -231,7 +231,7 @@ def frontier(model_id: str, product: str, substrate: str, *, keep: bool = True, 
     art = artifacts.compute(FRONTIER, _inputs(model_id, product, [substrate]), keep=keep)
     top = max(art.output["points"], key=lambda p: p["gPerG"])
     ev = Evidence(
-        id=f"ev-{art.id}", label=_label(model_id, f"{_named(product)} against growth on {substrate}"),
+        id=f"ev-{art.id}", label=_label(model_id, f"{_named(product)} yield versus growth on {substrate}"),
         value=top["gPerG"], unit="g g-1", provenance=art.provenance, basis=artifacts.basis_of(art), figure="frontier",
     )
     return GeneosResult(kind="frontier", modelId=model_id, product=product, substrates=[substrate],
@@ -240,7 +240,7 @@ def frontier(model_id: str, product: str, substrate: str, *, keep: bool = True, 
 
 def mix(model_id: str, product: str, a: str, b: str, *, keep: bool = True, allow_toy: bool = False) -> GeneosResult:
     if a == b:
-        raise GeneosUnavailable(f"a mix is of two different sugars; {a} was named twice")
+        raise GeneosUnavailable(f"choose two different sugars for a mixture. {a} was entered twice")
     finding = _check(model_id, product, [a, b], allow_toy)
     if finding:
         return GeneosResult(kind="mix", modelId=model_id, product=product, substrates=[a, b], finding=finding)
@@ -249,7 +249,7 @@ def mix(model_id: str, product: str, a: str, b: str, *, keep: bool = True, allow
     # with it to the figure.
     low = min(art.output["points"], key=lambda p: p["gPerG"])
     ev = Evidence(
-        id=f"ev-{art.id}", label=_label(model_id, f"lowest {_named(product)} ceiling across mixtures of {a} and {b}"),
+        id=f"ev-{art.id}", label=_label(model_id, f"lowest maximum {_named(product)} yield across mixtures of {a} and {b}"),
         value=low["gPerG"], unit="g g-1", provenance=art.provenance, basis=artifacts.basis_of(art), figure="mix",
     )
     return GeneosResult(kind="mix", modelId=model_id, product=product, substrates=[a, b],

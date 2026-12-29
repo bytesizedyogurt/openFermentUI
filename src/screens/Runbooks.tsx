@@ -44,8 +44,8 @@ function RunbookCard({ r, status }: { r: Runbook; status: RunbookStatus }) {
           )}
           title={
             r.kind === 'research'
-              ? 'Open question — outputs a prediction and the experiments that would test it'
-              : 'Established product — outputs a process you could build and defend'
+              ? 'Predictions and the experiments to test them'
+              : 'A production process plan'
           }
         >
           {r.kind}
@@ -87,7 +87,7 @@ function RunbookCard({ r, status }: { r: Runbook; status: RunbookStatus }) {
         </span>
         {r.eta && <span className="font-num">{r.eta}</span>}
         {r.estCostUsd != null && (
-          <span className="font-num" title="Modeled compute spend, not a quotation">
+          <span className="font-num" title="Estimated compute cost">
             ${r.estCostUsd < 1 ? r.estCostUsd.toFixed(2) : r.estCostUsd}
           </span>
         )}
@@ -95,7 +95,7 @@ function RunbookCard({ r, status }: { r: Runbook; status: RunbookStatus }) {
 
       {halted && (
         <div className="text-caption text-signal-warn mt-1.5 leading-snug">
-          {halted.name}: {halted.detail ?? 'waiting on a person'}
+          {halted.name}: {halted.detail ?? 'needs a decision'}
         </div>
       )}
     </a>
@@ -139,7 +139,7 @@ export default function Runbooks() {
   );
 
   const subtitle =
-    'A runbook is a synthesised, followable answer to a question about making something. Industrial runbooks output a process you could build and defend; research runbooks output a prediction and the experiments that would test it. Same toolchain, different question.';
+    'A runbook is a process plan with predictions to test at the bench. Industrial runbooks describe a production process. Research runbooks describe experiments.';
 
   return (
     <>
@@ -165,15 +165,14 @@ export default function Runbooks() {
           <span className={cx('font-num', waiting > 0 ? 'text-signal-warn' : 'text-ink')}>
             {waiting}
           </span>{' '}
-          waiting on a person
+          {waiting === 1 ? 'needs' : 'need'} review
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="font-num text-ink">${spend.toFixed(2)}</span> modeled compute spend
-          <Explain label="What the cost figure means">
-            A modeled estimate of the compute each runbook consumes, retrieval and prediction among
-            it. A person authorises a runbook&rsquo;s compute before it is spent, which is why the
-            board groups the runbooks <span className="font-medium">awaiting budget</span> in a
-            column of their own.
+          <span className="font-num text-ink">${spend.toFixed(2)}</span> estimated compute cost
+          <Explain label="About compute cost">
+            The estimated cost of running each runbook, including document search and predictions. A person must
+            approve the cost before a runbook runs. These runbooks are listed under{' '}
+            <span className="font-medium">awaiting budget</span>.
           </Explain>
         </span>
       </div>
@@ -206,11 +205,11 @@ export default function Runbooks() {
           <EmptyState
             icon={<GitBranch size={22} aria-hidden />}
             title="This project has no runbooks yet"
-            body="A runbook starts two ways: as a draft in Postdoc, which you ask to draft one from the evidence and then press Turn into a runbook; or from a run's numbers, on the run's page under A runbook from this run (Studies lists the runs). Either way it lands here."
+            body="Ask Postdoc to draft a runbook, or create one from a run's page."
             action={
               <div className="flex flex-wrap gap-2 justify-center">
                 <LinkButton to="/postdoc/new">Draft a runbook in Postdoc</LinkButton>
-                <LinkButton to="/proforma/studies">A run&rsquo;s runbook, from Studies</LinkButton>
+                <LinkButton to="/proforma/studies">Choose a run in Studies</LinkButton>
               </div>
             }
           />

@@ -216,7 +216,7 @@
   },
   {
    "key": "radius",
-   "says": "The national scheme’s model contract draws a buyer’s gathering area at 10 to 35 km round its plant.",
+   "says": "The national scheme’s model contract draws a buyer’s gathering area at 10 to 35 km around its plant.",
    "of": "the scheme",
    "quote": "Catchment area shall herein mean area within the radius of 10 to 35 kms of - -----(Name of Biomass Based Industry) ---- plant site",
    "source": "crm-2025",
@@ -796,7 +796,7 @@
    }
   },
   "december": {
-   "says": "How full it ran in December 2025",
+   "says": "Capacity utilization in December 2025",
    "statement": "began",
    "n": 0,
    "show": {
@@ -1160,7 +1160,7 @@
    }
   },
   "w-each-cap": {
-   "says": "Fresh water for a litre of ethanol, at the cap and at full size",
+   "says": "Fresh water for a litre of ethanol, at the permitted limit and full capacity",
    "work": {
     "ratio": [
      "w-cap-day",
@@ -1195,7 +1195,7 @@
   ],
   "out": [
    {
-    "says": "Fuel grade ethanol. No document read here says where it is blended or sold.",
+    "says": "Fuel grade ethanol. No document reviewed here says where it is blended or sold.",
     "rests": [
      "fact:route"
     ],
@@ -1214,7 +1214,7 @@
     "km": 190
    },
    "tour": {
-    "says": "Supply. Rice is cut in October, and the next crop goes in within weeks, so the straw must leave fast or burn. The plant buys it in bales from farmers near by.",
+    "says": "Supply. Rice is cut in October, and the next crop goes in within weeks, so the straw must leave fast or burn. The plant buys it in bales from farmers nearby.",
     "rests": [
      "window",
      "fact:farmers"
@@ -1273,7 +1273,7 @@
      "head": "This plant",
      "lines": [
       {
-       "says": "It buys rice straw from farmers near by, 89,000 of them by the company’s count.",
+       "says": "It buys rice straw from farmers nearby, 89,000 of them by the company’s count.",
        "rests": [
         "fact:farmers"
        ]
@@ -1351,7 +1351,7 @@
        "name": "Grown",
        "lines": [
         {
-         "says": "Straw is what stays on the field when the rice is taken.",
+         "says": "Straw is left in the field after the rice is harvested.",
          "rests": [
           "window"
          ]
@@ -1442,7 +1442,7 @@
     },
     {
      "as": "lines",
-     "head": "What a tonne gives",
+     "head": "Yield from a tonne of straw",
      "lines": [
       {
        "says": "So far a tonne of straw has given {a-tonne} of ethanol. The goal was {a-tonne-goal}."
@@ -1567,13 +1567,13 @@
     },
     {
      "as": "lines",
-     "head": "How full it runs",
+     "head": "Capacity utilization",
      "lines": [
       {
        "says": "In 2025 it made {made-2025}, {of-goal} of the {goal} a year it was announced with."
       },
       {
-       "says": "The ministry says it ran at {december} of its size in December 2025, after repairs.",
+       "says": "The ministry says it ran at {december} of capacity in December 2025, after repairs.",
        "rests": [
         "began"
        ]
@@ -1620,7 +1620,7 @@
     ]
    },
    "tour": {
-    "says": "Markets. Who takes this plant’s ethanol, no document says. India’s petrol held {blend} ethanol in the supply year 2025/26, and the public oil companies took in {taken-in} for it.",
+    "says": "Markets. No document says who buys this plant’s ethanol. India’s petrol held {blend} ethanol in the supply year 2025/26, and the public oil companies took in {taken-in} for it.",
     "mark": "record"
    },
    "layers": [],
@@ -1630,7 +1630,7 @@
      "head": "This plant",
      "lines": [
       {
-       "says": "It makes fuel grade ethanol. Where that is blended, and who burns it, no document read here says.",
+       "says": "It makes fuel grade ethanol. No document reviewed here says where it is blended or used.",
        "rests": [
         "fact:route"
        ],
@@ -1658,7 +1658,7 @@
     },
     {
      "as": "series",
-     "head": "Ethanol’s part of India’s petrol",
+     "head": "Ethanol’s share of India’s petrol",
      "note": "each year, USDA’s count",
      "rows": {
       "table": "in-ethanol",
@@ -1696,7 +1696,7 @@
       40,
       80
      ],
-     "key": "Drawn in {month}, % of the water the month renews"
+     "key": "Water withdrawn in {month}, % of the renewable water available that month"
     },
     {
      "as": "outline",
@@ -1780,13 +1780,13 @@
        "says": "From July to September 2025 it used {w-rain-1} of rain, {w-rain-times} the raw water it took in."
       },
       {
-       "says": "From April to December 2025 it took in {w-each} of raw water for each litre of ethanol it made, while it ran below its size.",
+       "says": "From April to December 2025 it took in {w-each} of raw water for each litre of ethanol it made, while it ran below capacity.",
        "rests": [
         "fact:operating-level"
        ]
       },
       {
-       "says": "What its clearance allows, over a day at full size, is {w-each-cap} for each litre."
+       "says": "What its clearance allows, over a day at full capacity, is {w-each-cap} for each litre."
       }
      ]
     },
@@ -1796,7 +1796,7 @@
      "note": "in a usual year",
      "table": "water-in",
      "row": "452498",
-     "says": "In {month}, farms, towns and works in the river basin round the plant draw {drawn} the water the month renews.",
+     "says": "In {month}, farms, towns and industry in the river basin around the plant withdraw {drawn} the renewable water available that month.",
      "year": [
       {
        "name": "Rice cut",
@@ -1814,7 +1814,7 @@
     },
     {
      "as": "model",
-     "head": "What a general model draws",
+     "head": "Water use in a general model",
      "says": "The model cleans its waste water and uses it again. This is what it still brings in.",
      "streams": [
       {
@@ -1823,7 +1823,7 @@
       },
       {
        "id": "recycled_process_water",
-       "says": "Water it uses again"
+       "says": "Water reused"
       },
       {
        "id": "ethanol",
@@ -1845,7 +1845,7 @@
   },
   {
    "id": "stored",
-   "asks": "How much straw is in store after the harvest, and how long does it last?",
+   "asks": "How much straw is in storage after the harvest, and how long does it last?",
    "settles": "The company’s stock of bales at each quarter.",
    "views": [
     "supply"

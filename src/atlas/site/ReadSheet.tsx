@@ -15,6 +15,7 @@ import { jobOfArea, placeAt, to, type Way } from './ladder';
 import type { Give } from './ModelStage';
 import { JOB_SHORT } from './models';
 import type { Preview } from './previews';
+import { plural } from '@/workspace/format';
 
 export const READS = [
   { id: 'process', label: 'Process' },
@@ -40,7 +41,7 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
   const view = useMemo((): LensView => {
     const own = lensView(sheet, lens, 'massFlow', 'plant', null);
     // The record numbers its areas. What most of an area's units do is under its number.
-    return lens === 'process' ? { ...own, area: (a: FlowsheetSheet['areas'][number]) => ({ text: `${a.unitIds.length} units, ${JOB_SHORT[jobOfArea(preview, a)]}`, tone: 'quiet' }) } : own;
+    return lens === 'process' ? { ...own, area: (a: FlowsheetSheet['areas'][number]) => ({ text: `${plural(a.unitIds.length, 'unit')}, ${JOB_SHORT[jobOfArea(preview, a)]}`, tone: 'quiet' }) } : own;
   }, [preview, sheet, lens]);
 
   useLayoutEffect(() => {
@@ -183,7 +184,7 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
       tabIndex={0}
       role="application"
       data-heading
-      aria-label={`${sheet.title}, a general model. The arrows go from thing to thing, Enter opens one, plus and minus zoom.`}
+      aria-label={`${sheet.title}, an example model. Arrow keys move between items, Enter opens an item, plus and minus zoom.`}
       data-testid="model-sheet"
       data-scope={area ?? 'whole'}
       {...hands}
@@ -227,7 +228,7 @@ export function ReadSheet({ site, preview, sheet, area, lens, lit, sel, onSel, g
       {flow === 'runs' && marked.length > 0 && size.w > 0 && <Flow pipes={marked} view={view} s={s} cam={cam} size={size} onSlow={slows} onRuns={setRuns} />}
       {(flow === 'runs' ? runs > 0 : marked.length > 0) && (
         <p className="of-float st-flow-key" data-testid="flow-key" data-state={flow}>
-          {flow === 'runs' ? 'Marks' : 'Arrowheads'} {lens === 'flow' ? 'go the way each stream goes' : 'follow the main route'}{flow === 'runs' && runs < marked.length && ', where there is room'}
+          {flow === 'runs' ? 'Marks' : 'Arrowheads'} {lens === 'flow' ? 'show the flow direction of each stream' : 'follow the main route'}{flow === 'runs' && runs < marked.length && ', where there is room'}
           {flow === 'runs' && ', at three speeds by mass'}
         </p>
       )}

@@ -37,7 +37,7 @@ export function Air(p: Metric) {
   const waiting = levels.filter((l) => !shown.includes(l) && y(l.metres) > clear.y && y(l.metres) < clear.y + clear.h).length;
   // Where a map is between the air and the plant, it takes the glass before the lowest levels part.
   const gives = useScale((s) => s.auto) && ladder.stops.some((s) => (s.view === 'map' || s.view === 'context') && s.span !== null && s.span.metres < top);
-  const below = `${waiting} more ${waiting === 1 ? 'level' : 'levels'} below: ${gives ? 'choose Held, then magnify' : 'magnify to part them'}`;
+  const below = `${waiting} more ${waiting === 1 ? 'level' : 'levels'} below: ${gives ? 'select Fixed, then zoom in' : 'zoom in to separate them'}`;
   const flat = ground < h && w / px(1) > 2e5;
   const x0 = at(0, 0)[0];
   const [cw, ch] = tall ? [px(tall.across ?? tall.metres / 8), px(tall.metres)] : [0, 0];
@@ -101,7 +101,7 @@ export function Air(p: Metric) {
           </Pickable>
         </>
       )}
-      {flat && <FootNote g={glassOf(p)} lines={['The ground is drawn flat. Over this width it curves away.']} />}
+      {flat && <FootNote g={glassOf(p)} lines={['The ground is drawn flat. At this width, the Earth’s curvature is not shown.']} />}
     </g>
   );
 }

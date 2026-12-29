@@ -389,7 +389,7 @@ def test_the_bind_endpoint_and_the_family_scope_bind_alike(client):
     assert body["refused"] is None, "what waits is said by waiting; refused is for a run nothing holds back (§8.R)"
     got = {x["key"]: x for x in body["values"]}
     assert got["mu_max"]["origin"] == "record" and got["mu_max"]["recordIds"] == ["mu1", "mu2", "mu3"]
-    assert any("Records bind from every paper the evidence pool holds" in n for n in body["notes"])
+    assert any("Parameters use the project's records for" in n for n in body["notes"])
     scope = client.get(f"/api/params/{SCOPE}", params={k: v for k, v in q.items() if k != "family"}).json()
     assert {x["key"]: x["value"] for x in scope["values"]} == {k: x["value"] for k, x in got.items()}
     resolved = client.post(f"/api/params/{SCOPE}/resolve", json={
@@ -398,7 +398,7 @@ def test_the_bind_endpoint_and_the_family_scope_bind_alike(client):
     for params_, status, words in (
         ({"family": "nowhere_v1"}, 404, "there is no model family"),
         ({**q, "sugar": "treacle"}, 422, "carbon-source id"),
-        ({**q, "startFrom": "fit"}, 422, "names the fit"),
+        ({**q, "startFrom": "fit"}, 422, "choose the fit to start the simulation from"),
         ({**q, "durationPreset": "fit-length"}, 422, "no fit is named"),
         ({**q, "durationPreset": "forever"}, 422, "run-length preset"),
         ({**q, "fit": "0123456789abcdef"}, 422, "there is no saved fit"),

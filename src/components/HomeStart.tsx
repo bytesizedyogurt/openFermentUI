@@ -38,11 +38,11 @@ export function FirstProject() {
         <div className="mt-1.5 flex gap-2">
           <input id="new-project-name" className="input min-h-[44px] flex-1 min-w-0" autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Project name" />
           <Button type="submit" className={cx(ready && 'of-lime')} disabled={!ready} aria-describedby="new-project-missing">
-            <Plus size={14} aria-hidden /> {busy ? 'Creating it' : 'Create project'}
+            <Plus size={14} aria-hidden /> {busy ? 'Creating…' : 'Create project'}
           </Button>
         </div>
         <p id="new-project-missing" className="text-caption text-ink-soft mt-1.5 min-h-[18px]" data-testid="new-project-missing">
-          {name.trim() ? 'It opens on its flowsheet, where you run the first plant.' : 'Type a name for the project.'}
+          {name.trim() ? 'The project opens on its flowsheet, where you can run the first plant.' : 'Enter a project name.'}
         </p>
         {problem && <p className="text-caption text-signal-warn" role="alert">{problem}</p>}
       </form>
@@ -80,13 +80,13 @@ export function HomeStart() {
           <div className="mb-3 text-[14px] leading-[21px]" role="status" data-testid="projects-unread">
             {unread ? (
               <>
-                <p>The projects could not be read: the openFerment service is out of reach. This page asks again every few seconds.</p>
+                <p>The projects could not be loaded because the openFerment service is not responding. This page retries every few seconds.</p>
                 <Button className="mt-2" onClick={() => void loadProjects()}>
                   Try again
                 </Button>
               </>
             ) : (
-              <p className="text-ink-soft">Reading the projects</p>
+              <p className="text-ink-soft">Loading projects</p>
             )}
           </div>
         )}
@@ -106,9 +106,9 @@ export function HomeStart() {
               </label>
               <div className="flex gap-2">
                 <input id="new-project-name" className="input min-h-[36px] flex-1" value={name}
-                  onChange={(e) => setName(e.target.value)} placeholder="What it studies" />
+                  onChange={(e) => setName(e.target.value)} placeholder="Project name" />
                 <Button type="submit" disabled={!name.trim()}>
-                  <Plus size={14} aria-hidden /> Make it
+                  <Plus size={14} aria-hidden /> Create project
                 </Button>
               </div>
               {problem && <p className="text-caption text-signal-warn">{problem}</p>}
@@ -119,7 +119,7 @@ export function HomeStart() {
       {projectId && (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="min-w-0 space-y-3">
-            <SectionTitle>Ask Postdoc about {projects?.find((p) => p.id === projectId)?.name ?? 'the open project'}</SectionTitle>
+            <SectionTitle>Ask Postdoc about {projects?.find((p) => p.id === projectId)?.name ?? 'the current project'}</SectionTitle>
             <form onSubmit={ask} className="flex gap-2" data-testid="home-ask">
               <input className="input min-h-[40px] flex-1" value={question} onChange={(e) => setQuestion(e.target.value)}
                 placeholder="A question about this project" aria-label="A question for Postdoc" />

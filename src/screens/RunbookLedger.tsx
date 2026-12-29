@@ -18,12 +18,12 @@ function LedgerCountsLine({ c }: { c: LedgerCounts }) {
     <div className="flex flex-wrap gap-x-5 gap-y-1 text-body" data-testid="ledger-counts">
       <span><span className="font-num">{c.locked}</span> prediction{c.locked === 1 ? '' : 's'} locked</span>
       <span><span className="font-num">{c.tested}</span> tested</span>
-      <span><span className="font-num">{c.held}</span> held</span>
-      <span><span className="font-num">{c.missed}</span> missed</span>
+      <span><span className="font-num">{c.held}</span> met</span>
+      <span><span className="font-num">{c.missed}</span> not met</span>
       <span><span className="font-num">{c.inconclusiveRuns}</span> run{c.inconclusiveRuns === 1 ? '' : 's'} recorded as inconclusive</span>
       <span data-testid="hit-rate">
         {c.hitRate === null
-          ? `Hit rate: too few tested to state (shown from ${HIT_RATE_MIN_TESTED})`
+          ? `Hit rate appears after ${HIT_RATE_MIN_TESTED} tested predictions`
           : `Hit rate ${Math.round(c.hitRate * 100)} % of ${c.tested} tested`}
       </span>
     </div>
@@ -46,7 +46,7 @@ export default function RunbookLedger() {
       <PageHeader
         eyebrow="Runbooks"
         title="Prediction ledger"
-        subtitle="Every locked prediction, and what the runs measured. An inconclusive run is counted as a run but tests no prediction."
+        subtitle="Locked predictions and their measured results. Inconclusive runs do not count as tests."
       />
       <OwnerTabs tabs={RUNBOOK_TABS} />
       <Card className="p-4 mb-4">
@@ -68,7 +68,7 @@ export default function RunbookLedger() {
                 {mine[0].runbookTitle}
               </a>
               <IntervalLedger
-                title={`What did ${mine[0].runbookTitle} predict, and what was measured?`}
+                title={`${mine[0].runbookTitle}: predicted and measured values`}
                 rows={mine.map((r) => ({
                   key: `${r.runbookId}:${r.prediction.id}`,
                   label: r.prediction.label,
@@ -87,15 +87,15 @@ export default function RunbookLedger() {
         )}
         {rows.length === 0 && (
           <p className="text-body text-ink-soft" data-testid="ledger-empty">
-            No runbook has locked predictions yet. Next step: ask{' '}
+            No locked predictions yet. Ask{' '}
             <a className="text-accent underline underline-offset-2" href={href('/postdoc/new')}>
               Postdoc
             </a>{' '}
-            to draft a runbook and turn it into one, or make one from a run&rsquo;s numbers on its page (
+            to draft a runbook, or create one from a run in{' '}
             <a className="text-accent underline underline-offset-2" href={href('/proforma/studies')}>
               Studies
-            </a>{' '}
-            lists the runs); lock its predictions, and the ledger counts it from then.
+            </a>
+            . Then lock its predictions.
           </p>
         )}
       </div>

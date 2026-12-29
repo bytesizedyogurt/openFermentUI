@@ -90,11 +90,11 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'study-notes').fill('Typed before any name');
     await t(page, 'study-name').fill('A study with no keeper');
     await t(page, 'study-make').click();
-    await t(page, 'ask-name').getByText('Your name goes beside what you keep, so others can see who did it. This browser remembers it.').waitFor();
+    await t(page, 'ask-name').getByText('Your name appears on records you save. Anyone with access to the project can see it. This browser remembers it.').waitFor();
     need((await focused(page)) === 'ask-name-field', 'the keyboard is elsewhere than in the name');
     // An empty name is said to be missing, and stays asked.
     await page.keyboard.press('Enter');
-    await t(page, 'ask-name').getByRole('alert').getByText(/Type a name/).waitFor();
+    await t(page, 'ask-name').getByRole('alert').getByText(/Enter a name/).waitFor();
     await t(page, 'ask-name-cancel').click();
     await t(page, 'ask-name').waitFor({ state: 'detached' });
     need((await t(page, 'study-name').inputValue()) === 'A study with no keeper' && (await t(page, 'study-notes').inputValue()) === 'Typed before any name', 'what was typed is gone');
@@ -157,7 +157,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     });
     await t(page, 'study-make').click();
     await sign(page);
-    await form.getByText('Making it').waitFor();
+    await form.getByText('Creating…').waitFor();
     await page.goBack();
     await at(`#/case/${one.id}`);
     need(await form.isVisible(), 'the dialog left while its study was being made');
@@ -190,14 +190,14 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     });
     await t(page, 'study-make').click();
     await sign(page);
-    await form.getByText('Making it').waitFor();
+    await form.getByText('Creating…').waitFor();
     await page.keyboard.press('Escape');
     need(await form.isVisible(), 'Escape closed the form while its study was being made');
     need(await form.getByRole('button', { name: 'Close' }).isDisabled(), 'the form can be closed while its study is being made');
     release();
     await t(page, 'study-problem').waitFor();
     const said = await t(page, 'study-problem').innerText();
-    need((await named(page, called)).length === 1 && /may have been made/.test(said) && !/Nothing was made/.test(said), `the project stands, and it says “${said}”`);
+    need((await named(page, called)).length === 1 && /may already exist/.test(said) && !/was not created/.test(said), `the project stands, and it says “${said}”`);
     need(await t(page, 'study-name').isDisabled(), 'the name can change while it may be kept');
     await t(page, 'study-make').click();
     const id = await opened(page);
@@ -249,14 +249,14 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     // The name was given in this browser a moment ago, and this window may have read it already.
     await t(other, 'ask-name').or(t(other, 'study-problem')).first().waitFor();
     if (await t(other, 'ask-name').isVisible()) await sign(other);
-    await t(other, 'study-problem').getByText(/already has a place: First place/).waitFor();
+    await t(other, 'study-problem').getByText(/already has a location: First place/).waitFor();
     const first = await siteOf(page, id);
     need(first.name === 'First place', `the second window wrote over it: ${first.name}`);
     await other.close();
     await t(page, 'own-panel').getByTestId('move-place').click();
     await choose(page, '41, -93');
     await t(page, 'study-place-name').fill('Second place');
-    await t(page, 'study-preview').getByText(/First place, gives way/).waitFor();
+    await t(page, 'study-preview').getByText(/The current location, First place, will be replaced/).waitFor();
     await t(page, 'study-make').click();
     await t(page, 'start-study-form').waitFor({ state: 'detached' });
     await t(page, 'own-panel').getByText(/Second place/).first().waitFor();
@@ -284,7 +284,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.goto(`/#/p/${id}/map`);
     const own = t(page, 'own-panel');
     await own.getByText(/one of the reference sites of 1 January 2026/).waitFor();
-    await own.getByText(/have a newer edition\. This study stays as it was/).waitFor();
+    await own.getByText(/have a newer edition\. This study still uses the earlier one/).waitFor();
     await own.getByText(`${record.latitude.toFixed(4)}° N`).waitFor();
     const now = await siteOf(page, id);
     need(now.latitude === record.latitude && now.longitude === record.longitude && now.reference?.edition === '2026-01-01', `reading it moved it: ${JSON.stringify(now)}`);
@@ -296,7 +296,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.goto(`/#/case/${SITES[0].id}`);
     await t(page, 'explore-example').click();
     const form = t(page, 'open-example');
-    await form.getByText(new RegExp(`Nothing joins it to ${SITES[0].name}`)).waitFor();
+    await form.getByText(new RegExp(`not linked to ${SITES[0].name}`)).waitFor();
     await page.keyboard.press('Escape');
     await form.waitFor({ state: 'detached' });
     need(await t(page, 'explore-example').evaluate((e) => e === document.activeElement), 'the keyboard is not back on the button');
@@ -388,7 +388,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.goto(`/#/site/${site.id}`);
     await t(page, 'start-study').click();
     const preview = t(page, 'study-preview');
-    await preview.getByText(/No facility model comes with it/).waitFor();
+    await preview.getByText(/No facility model is included/).waitFor();
     await preview.getByText(`one of the ${editionWords(EDITION)}`).first().waitFor();
     await t(page, 'study-name').fill(called);
     await preview.getByText(new RegExp(called)).waitFor();
@@ -400,7 +400,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await sign(page);
     await t(page, 'study-problem').waitFor();
     const said = (await t(page, 'study-problem').innerText()).replace(/\s+/g, ' ');
-    need(said.includes(called) && /made/.test(said), `it says ${said}`);
+    need(said.includes(`${called} was created`), `it says ${said}`);
     need((await named(page, called)).length === 1, 'the project it speaks of is missing');
     await t(page, 'study-make').click();
     const id = await opened(page);
@@ -409,7 +409,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     need(kept.reference?.site === site.id && kept.reference.edition === EDITION && kept.standing === 'assumed' && kept.by === ADA && kept.kind === 'site', `it keeps ${JSON.stringify(kept)}`);
     need(kept.latitude === site.position.latitude && !!kept.sourceUrl && kept.sourceUrl === site.sources.find((s) => s.id === site.position.source)?.url, 'the place or its document is another');
     const first = t(page, 'first-run');
-    await first.getByText(/belongs to no facility/).waitFor();
+    await first.getByText(/represents no specific facility/).waitFor();
     await page.getByText(new RegExp(`Refers to ${site.name}`)).waitFor();
     // Back to the map in one press, and found there, among the projects, and after a reload.
     await t(page, 'mark').click();
@@ -444,9 +444,9 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     });
     need(Math.hypot(mark.x - x, mark.y - y) < 12, `pressed ${x}, ${y}, and the mark stands at ${JSON.stringify(mark)}`);
     const point = await t(page, 'place-position').innerText();
-    await t(page, 'place-chosen').getByText(/You assume the study stands here/).waitFor();
+    await t(page, 'place-chosen').getByText(/This is an assumed study location/).waitFor();
     await t(page, 'place-use').click();
-    await t(page, 'study-preview').getByText(/No plant or business near the point is joined to it/).waitFor();
+    await t(page, 'study-preview').getByText(/not linked to any plant or business near this point/).waitFor();
     need((await t(page, 'study-preview').innerText()).includes(point), 'the preview gives another point');
     await t(page, 'study-name').fill(called);
     await t(page, 'study-place-name').fill('Trial field');
@@ -536,7 +536,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'scale-end').waitFor();
     const said = await t(page, 'scale-end').innerText();
     need(/no finer detail in this record/i.test(said), `it says “${said}”`);
-    const words = (await page.locator('[data-testid=stream-cut] text', { hasText: 'states no shares' }).boundingBox())!;
+    const words = (await page.locator('[data-testid=stream-cut] text', { hasText: 'No overall composition' }).boundingBox())!;
     need(words.x >= box.x && words.x + words.width <= box.x + box.width, 'what the record leaves out went off the glass');
     return `three tags and a flow: “${said}”, with its one sentence still whole on the glass`;
   },

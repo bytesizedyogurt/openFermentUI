@@ -22,7 +22,7 @@ export function Tag({ to, children, quiet, keepProbe, keepReview }: { to: string
       onMouseLeave={() => set({ pointed: [] })}
       onFocus={() => set({ pointed: [to] })}
       onBlur={() => set({ pointed: [] })}
-      title={`Show ${String(children)} on the sheet`}
+      title={`Show ${String(children)} on the flowsheet`}
     >
       {children}
     </button>
@@ -39,7 +39,7 @@ export function Reading({ v, strong, as }: { v: Named; strong?: boolean; as?: Sh
     <span className={cx(typeof v.value === 'string' ? 'break-words' : 'whitespace-nowrap', missing ? 'text-ink-soft italic' : v.impossible ? 'text-signal-error' : 'text-ink')} title={recorded(v)}>
       <span className={cx(typeof v.value === 'number' && 'font-num', strong && 'font-semibold')}>{s.text}</span>
       {s.unit && <span className="text-ink-soft ml-1">{s.unit}</span>}
-      {lacksUnit(v) && <span className="text-ink-soft italic text-[12px] font-normal ml-1.5">no unit stated</span>}
+      {lacksUnit(v) && <span className="text-ink-soft italic text-[12px] font-normal ml-1.5">unit not recorded</span>}
     </span>
   );
 }
@@ -62,7 +62,7 @@ export function ShareBar({ share, part, whole, of, said }: { share: number; part
             {a.text} {a.unit}
           </span>
           <span className="text-ink-soft">
-            {b.text} {b.unit} in all
+            {b.text} {b.unit} in total
           </span>
         </div>
       )}
@@ -93,7 +93,7 @@ export function ValueRow({ v, label, as }: { v: SheetValue; label?: string; /** 
         )}
         {v.impossible && (
           <span className="block text-[12px] leading-[16px] text-signal-error" data-testid="value-impossible" title={v.impossible}>
-            no unit can have this
+            physically impossible
           </span>
         )}
         {drafted && (

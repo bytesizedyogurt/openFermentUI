@@ -70,8 +70,8 @@ function Said({ text }: { text: string }) {
             className="font-num text-accent underline decoration-dotted underline-offset-2 hover:decoration-solid"
             onClick={() => at.onPoint(piece.ref)}
             {...resting(at, piece.ref)}
-            title={at.onRest ? undefined : `Show ${piece.ref.startsWith('unit:') ? 'unit' : 'stream'} ${piece.text} on the sheet`}
-            aria-label={`${piece.text}, show on sheet`}
+            title={at.onRest ? undefined : `Show ${piece.ref.startsWith('unit:') ? 'unit' : 'stream'} ${piece.text} on the flowsheet`}
+            aria-label={`${piece.text}, show on flowsheet`}
             data-ref={piece.ref}
           >
             {piece.text}
@@ -93,7 +93,7 @@ function OnSheet({ id, children }: { id: string | null | undefined; children: Re
     <div onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} data-testid="answer-value">
       {children}
       <button type="button" className="ml-2.5 mt-0.5 inline-flex items-center gap-1 min-h-[24px] text-caption font-medium text-accent underline decoration-dotted underline-offset-2 hover:decoration-solid" onClick={() => at.onPoint(ref)} onFocus={onFocus} onBlur={onBlur} data-ref={ref}>
-        <Crosshair size={12} aria-hidden /> Show on sheet
+        <Crosshair size={12} aria-hidden /> Show on flowsheet
       </button>
     </div>
   );
@@ -110,7 +110,7 @@ function EvidenceOnSheet({ evidence }: { evidence: Evidence }) {
 function AskedIn({ context }: { context: TurnContext }) {
   const named = context.refs.map((r) => r.label);
   if (context.trace) named.push('the open trace');
-  if (context.probe) named.push('the relation of two things');
+  if (context.probe) named.push('how two items are related');
   const ref = context.refs[0]?.ref ?? context.trace ?? context.probe?.a ?? null;
   const to = `/sheet/${encodeURIComponent(context.flowsheetId)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`;
   return (
@@ -120,7 +120,7 @@ function AskedIn({ context }: { context: TurnContext }) {
         {context.title}
       </a>
       {named.length > 0 && <>, about {named.join(', ')}</>}
-      {context.unresolved.length > 0 && <>. Not read: {context.unresolved.join('; ')}</>}
+      {context.unresolved.length > 0 && <>. Could not include: {context.unresolved.join('; ')}</>}
     </p>
   );
 }
@@ -138,7 +138,7 @@ function RecordValue({ record }: { record: ExtractionRecord }) {
         <button
           className="font-num text-caption text-ink-soft hover:text-accent inline-flex items-center gap-1"
           onClick={() => navigate(`/biorepo/paper/${record.paperId}?span=${record.id}`)}
-          title="Open the span in the source"
+          title="Open the source passage"
         >
           {record.id} <ExternalLink size={10} aria-hidden />
         </button>
@@ -178,7 +178,7 @@ function ClaimValues({ values, carded }: { values: ClaimValue[]; /** The compute
                 <ProvenanceBadge p="assumed" compact />
                 <span>
                   an estimate by {o.by}
-                  {o.note ? `, resting on ${o.note}` : ''}
+                  {o.note ? `, based on ${o.note}` : ''}
                 </span>
               </span>
             ) : (
@@ -197,8 +197,8 @@ function ClaimValues({ values, carded }: { values: ClaimValue[]; /** The compute
 
 const SUPPORT_NOTE: Record<Claim['support'], string | null> = {
   direct: null,
-  inferred: 'Inferred: it follows from the cited records together.',
-  unsupported: 'This claim says the project has none of what it names.',
+  inferred: 'Inferred from the cited records together.',
+  unsupported: 'This claim reports that the project has no matching records.',
 };
 
 /** Where a module row lives in the app, when it has a page. */
@@ -340,14 +340,14 @@ function ClaimRow({
 function DraftCard({ draft }: { draft: RunbookDraft }) {
   const adopt = useStore((s) => s.adoptRunbookDraft);
   // A measure names the prediction it tests; one that tests none holds null or leaves the field out.
-  const predictionLabel = (id?: string | null) => draft.predictions.find((p) => p.id === id)?.label ?? 'nothing predicted';
+  const predictionLabel = (id?: string | null) => draft.predictions.find((p) => p.id === id)?.label ?? 'no prediction';
   return (
     <Card className="p-4" data-testid="runbook-draft">
       <div className="text-caption uppercase tracking-wide text-ink-soft">Runbook draft</div>
       <div className="font-serif text-section-title font-semibold">{draft.title}</div>
       <p className="text-caption text-ink-soft mb-2">
-        Postdoc chose what to predict and measure; every value and interval below was written by the service from the
-        artifact or records each prediction names. Adopting it opens an unlocked research runbook for you to read and lock.
+        Postdoc chose what to predict and measure. The service calculated every value and interval from the artifact or
+        records listed with each prediction. Creating the runbook opens an unlocked draft for you to review and lock.
       </p>
       <ul className="space-y-1 text-body">
         {draft.predictions.map((p) => (
@@ -377,7 +377,7 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
           if (id) navigate(`/runbooks/${id}`);
         }}
       >
-        Turn into a runbook
+        Create runbook
       </button>
     </Card>
   );
@@ -490,8 +490,7 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
           </p>
           {hasClaims && (
             <p className="text-ink-soft mt-1.5">
-              What follows is what the corpus does support, which is less than the question
-              asked for.
+              These claims answer only part of the question. The project’s documents support nothing further.
             </p>
           )}
         </Callout>
@@ -509,7 +508,7 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
 
       {!hasClaims && !plan.declined && (
         <Callout kind="info" title="Nothing to show">
-          Postdoc returned no claims and no reason. The fault is in the answer.
+          Postdoc returned no claims and gave no reason. Ask the question again.
         </Callout>
       )}
 
@@ -521,7 +520,7 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
           <div className="flex items-center gap-2 mb-1.5">
             <SearchX size={beside ? 13 : 15} className="text-ink-soft shrink-0" aria-hidden />
             <span id="plan-gaps" className={beside ? 'of-label' : 'font-medium text-reading'}>
-              {beside ? 'What is missing' : 'Gaps in the corpus'}
+              {beside ? 'Missing evidence' : 'Missing evidence in the project’s documents'}
             </span>
           </div>
           <ul className="space-y-1">
@@ -549,8 +548,7 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
             </span>
           </div>
           <p className="text-body text-ink-soft">
-            A claim that fails validation is dropped whole. Numbers stand in the record&rsquo;s typed
-            values.
+            Claims that fail validation are removed. Numbers are shown only as values linked to a source.
           </p>
           <ul className="mt-1.5 space-y-0.5">
             {plan.rejectionReasons.map((reason) => (
@@ -566,14 +564,14 @@ function Answer({ plan, context, beside }: { plan: AnswerPlan; context: TurnCont
         <p className="text-body" data-testid="answer-changes">
           This answer proposes {inWords(plan.changes!.length)} change{plan.changes!.length === 1 ? '' : 's'} to the run.{' '}
           <a className="text-accent underline decoration-dotted underline-offset-2" href={href(`/sheet/${encodeURIComponent(plan.changes![0].recordId)}`)}>
-            Open its sheet to try {plan.changes!.length === 1 ? 'it' : 'them'}
+            Open its flowsheet to review {plan.changes!.length === 1 ? 'it' : 'them'}
           </a>
         </p>
       )}
 
       {beside ? (
         <details>
-          <summary className="cursor-pointer text-caption text-ink-soft hover:text-ink">What this answer took</summary>
+          <summary className="cursor-pointer text-caption text-ink-soft hover:text-ink">Answer details</summary>
           {foot}
         </details>
       ) : (
@@ -627,7 +625,7 @@ export function PostdocDownNotice({ message, remedy }: { message: string; remedy
       <p className="text-ink-soft mt-1.5 inline-flex items-start gap-1.5">
         <HelpCircle size={13} className="shrink-0 mt-0.5" aria-hidden />
         <span>
-          Nothing answers in the service's place, so what you read here is always the service's own.
+          openFerment does not substitute another answer when the service fails.
         </span>
       </p>
     </Callout>

@@ -112,7 +112,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
     }, [])
     .slice(0, box.w > 80 ? 3 : 6);
   const fence = { x0: box.x - w * 0.03, x1: box.x + box.w + w * 0.03, y0: Math.max(4, box.y - 30), y1: Math.min(room - 2, box.y + box.h + 22) };
-  const say = (s: FenceStream) => (s.mass === null ? 'no flow stated' : words(showValue({ value: s.mass, unit: s.unit }, units)));
+  const say = (s: FenceStream) => (s.mass === null ? 'no flow recorded' : words(showValue({ value: s.mass, unit: s.unit }, units)));
 
   const line = (r: Row) => {
     const t = Math.max(1.2 * u, r.t);
@@ -160,7 +160,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
     <g data-testid="fence">
       <path d={`M${fence.x0} ${fence.y0}H${fence.x1}V${fence.y1}H${fence.x0}z`} fill="rgb(var(--ink) / 0.025)" stroke={LINE} strokeWidth={1.4} strokeDasharray="9 5" />
       <text x={(fence.x0 + fence.x1) / 2} y={fence.y0 + 17} textAnchor="middle" fontSize={12} fill={SOFT}>
-        Plant fence
+        Plant boundary
       </text>
       <text x={2 * u} y={head * 0.6} fontSize={fs} fontWeight={600} fill={INK}>
         {HEADS.feed}
@@ -173,7 +173,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
       {[...sides.L.rows, ...sides.R.rows].map(line)}
       {[...sides.L.more, ...sides.R.more].map(rest)}
 
-      <Pickable id="here" on={false} pick={() => here && go(here.id)} label={`${plantName(title)}. Go back to the sheet`}>
+      <Pickable id="here" on={false} pick={() => here && go(here.id)} label={`${plantName(title)}. Back to the flowsheet`}>
         <rect className="sc-ring" data-seat="" {...{ x: box.x, y: box.y, width: box.w, height: box.h }} rx={6} fill="rgb(var(--surface-1))" stroke={LINE} strokeWidth={1.6} />
         {/* A box with room for a word a line holds the name only. */}
         {box.w > 80 && <Skyline x={box.x + box.w / 2} y={sides.mid + 8} w={Math.min(96, box.w * 0.8)} />}
@@ -190,7 +190,7 @@ export function Fence({ stop, ladder, size, zoom, picked, pick, go }: Schematic)
           <title>{strip.map((x) => `${x.label}: ${words(showValue({ value: x.value, unit: x.unit }, units))}`).join('\n')}</title>
         </text>
       )}
-      {strip.length > 0 && !told && <Power title={d.within.length ? 'Power, fuel, steam and the water that goes round inside' : 'Power, fuel and steam'} list={strip} y={room + 10 * u} w={w} u={u} fs={fs} picked={picked} pick={pick} say={(x) => words(showValue({ value: x.value, unit: x.unit }, units))} />}
+      {strip.length > 0 && !told && <Power title={d.within.length ? 'Power, fuel, steam and recirculated water' : 'Power, fuel and steam'} list={strip} y={room + 10 * u} w={w} u={u} fs={fs} picked={picked} pick={pick} say={(x) => words(showValue({ value: x.value, unit: x.unit }, units))} />}
       {d.closure && (
         <text x={0} y={size.h - 6 * u} fontSize={fs * 0.96} fill={SOFT}>
           {closes.length * fs * 0.5 > w ? closes.split(/(?<=\.)\s/)[0] : closes}
@@ -218,7 +218,7 @@ function Power({ title, list, y, w, u, fs, picked, pick, say }: { title: string;
         const on = picked === x.key;
         const c = on ? VIOLET : LINE;
         const m = { x: cx + 13 * u, y: cy + 18 * u, r: 11 * u };
-        const way = { in: 'comes in', out: 'goes out', within: 'stays inside' }[x.direction];
+        const way = { in: 'enters the plant', out: 'leaves the plant', within: 'internal to the plant' }[x.direction];
         return (
           <Pickable key={x.key} id={x.key} on={on} pick={pick} label={`${x.label}: ${say(x)}, ${way}. ${x.words}`}>
             <rect className="sc-ring" x={cx} y={cy} width={each - 10 * u} height={38 * u} rx={6 * u} fill="transparent" stroke="transparent" />

@@ -32,7 +32,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await still(page);
     const cam = await t(page, 'atlas-map').getAttribute('data-cam');
     say((await t(page, 'months').getAttribute('data-month')) === 'm05', 'it opens on another month than its hardest');
-    say((await t(page, 'months').getByRole('status').innerText()).includes('79 times the water'), 'May is said otherwise');
+    say((await t(page, 'months').getByRole('status').innerText()).includes('79 times the renewable water available that month'), 'May is said otherwise');
     const may = await written(page);
     await page.locator('[data-testid=month][data-key=m09]').click();
     await page.waitForFunction(() => window.location.hash === '#/site/panipat/water/m09');
@@ -42,7 +42,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(now.every((w) => /m09=[\d.,]+ %$/.test(w)), `a basin is written as ${now.join(', ')}`);
     say((await t(page, 'atlas-map').getAttribute('data-cam')) === cam, 'the map moved under a change of month');
     const key = await t(page, 'legend-chain').first().innerText();
-    say(key.includes('Drawn in September'), `the key says ${key}`);
+    say(key.includes('Water withdrawn in September'), `the key says ${key}`);
     // The number in the sentence opens to its row, and Back gives the month back.
     await t(page, 'months').getByTestId('figure').click();
     await t(page, 'cell').waitFor();
@@ -75,7 +75,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const box = t(page, 'model-draws');
     say((await box.locator('[data-testid=figure], [data-testid=bar], [data-testid=column]').count()) === 0, 'a flow of the model opens as a figure of the chain');
     const text = await box.innerText();
-    say(/105\.8 t\/h/.test(text) && text.includes('describes no facility'), `the box says ${text}`);
+    say(/105\.8 t\/h/.test(text) && text.includes('represents no specific facility'), `the box says ${text}`);
     await t(page, 'model-opens').click();
     await page.waitForFunction(() => window.location.hash.startsWith('#/site/costa-pinto/model'));
     await page.goBack();
@@ -96,7 +96,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.waitForFunction(() => window.location.hash === '#/site/sarina/water/m03');
     await t(page, 'show-on-map').click();
     await still(page);
-    say((await t(page, 'legend-chain').first().innerText()).includes('Drawn in March'), 'the key says another month');
+    say((await t(page, 'legend-chain').first().innerText()).includes('Water withdrawn in March'), 'the key says another month');
     return `a month is ${box.width.toFixed(0)} by ${box.height.toFixed(0)} px, and the map follows it`;
   },
 };

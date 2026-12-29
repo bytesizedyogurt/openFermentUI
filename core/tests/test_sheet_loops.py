@@ -66,7 +66,7 @@ def test_a_loop_names_its_supplier_its_users_by_size_and_their_shares(held):
     assert math.fsum(u.share for u in loop.users if u.counted) == pytest.approx(1.0)
     assert loop.users[1].share == pytest.approx(50.0 / TOWER)
     apart = loop.users[2]
-    assert apart.share is None and apart.flow is None and "leaves it out" in apart.words and "K2" in " ".join(loop.limits)
+    assert apart.share is None and apart.flow is None and "does not include it" in apart.words and "K2" in " ".join(loop.limits)
     assert (loop.load.value, loop.load.unit) == (TOWER, "kJ/hr") and "W1 supplies it" in loop.supplierWords
     # a heating agent one unit uses and none supplies is no loop
     assert "steam" not in loops(held)
@@ -88,7 +88,7 @@ def test_the_flow_follows_from_the_towers_own_streams_and_closes_on_the_flow_it_
 def test_a_stated_flow_the_streams_do_not_give_back_leaves_flow_and_return_unsaid(toolkit):  # noqa: F811
     loop = loops(kept(tower(flow=7.0)))["cooling_water"]
     assert loop.flow is None and loop.returned is None and all(u.flow is None for u in loop.users)
-    assert loop.closes and any("no flow and no return temperature are given" in x and "14 %" in x for x in loop.limits)
+    assert loop.closes and any("so flow and return temperature are not shown" in x and "14 %" in x for x in loop.limits)
 
 
 def test_with_no_enthalpies_the_return_is_read_and_said_to_be_unchecked(toolkit):  # noqa: F811
@@ -98,9 +98,9 @@ def test_with_no_enthalpies_the_return_is_read_and_said_to_be_unchecked(toolkit)
             s["stream_properties"].pop("enthalpy_flow")
     rid = kept(doc)
     loop = loops(rid)["cooling_water"]
-    assert loop.returned.value == 300.0 and loop.flow is None and "nothing that checks it" in loop.words
+    assert loop.returned.value == 300.0 and loop.flow is None and "no other data to check it" in loop.words
     t = sheet.trace(rid, f"{LOOP}:return", project_id=PROJECT)
-    assert t.standing == "recorded" and t.equation is None and "would check this reading" in t.ends
+    assert t.standing == "recorded" and t.equation is None and "to check this value" in t.ends
 
 
 def test_a_total_the_users_do_not_add_up_to_is_said(toolkit):  # noqa: F811
@@ -108,7 +108,7 @@ def test_a_total_the_users_do_not_add_up_to_is_said(toolkit):  # noqa: F811
     next(u for u in doc["units"] if u["id"] == "W1")["utility_consumption_results"]["cooling_water"] = 200.0
     loop = loops(kept(doc))["cooling_water"]
     assert not loop.closes and all(u.counted for u in loop.users) and loop.flow is None
-    assert "does not say where the difference goes" in loop.supplierWords
+    assert "does not explain the difference" in loop.supplierWords
 
 
 def test_an_agent_two_units_use_and_none_supplies_is_a_loop_with_no_supplier(toolkit):  # noqa: F811
@@ -117,7 +117,7 @@ def test_an_agent_two_units_use_and_none_supplies_is_a_loop_with_no_supplier(too
     doc["utilities"] = {"heat_utilities": [{"id": "steam", "heat_transfer_efficiency": 0.9, "quantity_units_for_utility_results": "kJ/hr"}]}
     loop = loops(kept(doc))["steam"]
     assert (loop.supplier, loop.kind, loop.closes, loop.supply) == (None, "heating", False, None)
-    assert [u.share for u in loop.users] == [0.75, 0.25] and "names no unit that supplies" in loop.supplierWords
+    assert [u.share for u in loop.users] == [0.75, 0.25] and "does not identify the unit that supplies" in loop.supplierWords
 
 
 def test_the_older_inline_style_reads_the_same_loop(toolkit):  # noqa: F811
@@ -176,7 +176,7 @@ def test_a_units_cost_says_its_part_of_the_plants(toolkit):  # noqa: F811
             u["installed_costs"] = {"Shell": 58.0}
     part = sheet.trace(kept(doc), "unit:X1:cost.installed", project_id=PROJECT).share
     assert part.of.value == 100.0 and part.share == pytest.approx(0.42) and part.of.ref is None
-    assert "2 units the file prices" in part.words
+    assert "2 units with costs in the file" in part.words
 
 
 def test_the_probe_names_the_loop_two_units_stand_on(held):
@@ -215,7 +215,7 @@ def test_a_loop_is_an_end_of_the_probe(held):
     assert fed.relation == "series" and fed.paths and "E2" in fed.words
     # S1 sends a stream to a unit the file does not list, so R1's part of the plant is open at that end
     apart = ask("unit:R1", LOOP)
-    assert (apart.relation, apart.noPath) == ("none", "missing-data") and "is open" in apart.words
+    assert (apart.relation, apart.noPath) == ("none", "missing-data") and "so a connection beyond it is unknown" in apart.words
 
 
 # ── heat that reaches a loop through a supplier of another ──────────────
@@ -288,7 +288,7 @@ def test_steam_mixed_into_the_process_comes_back_to_no_supplier(toolkit):  # noq
     rid = kept(mixing())
     users = {u.unitId: u for u in loops(rid)["steam"].users}
     assert {k: u.returns for k, u in users.items()} == {"E1": True, "SM1": False}
-    assert "mixes this steam into the process by live, 10 kg/hr" in users["SM1"].words and "none comes back" in users["SM1"].words
+    assert "mixes this steam into the process through live, 10 kg/hr" in users["SM1"].words and "does not return to the supplier" in users["SM1"].words
     t = sheet.trace(rid, "unit:SM1:utility.steam", project_id=PROJECT)
     assert t.standing == "derived" and abs(t.equation.residual) <= CLOSES and {c.ref for c in t.contributors if c.ref} == {"stream:live:enthalpyFlow", "stream:hot-in:enthalpyFlow"}
     # another class that takes the same streams keeps the return its loop draws
@@ -354,7 +354,7 @@ def test_a_total_that_leaves_a_unit_out_names_every_supplier(toolkit):  # noqa: 
     next(u for u in doc["units"] if u["id"] == "W1")["utility_consumption_results"]["cooling_water"] = 70.0
     doc["units"].append({"id": "W2", "unit_type": "Cooling tower", "utility_consumption_results": {"cooling_water": 50.0}})
     limits = " ".join(loops(kept(doc))["cooling_water"].limits)
-    assert "The total on W1 and W2 leaves out K2" in limits and "None" not in limits
+    assert "The total on W1 and W2 does not include K2" in limits and "None" not in limits
 
 
 def test_a_utility_a_unit_is_said_to_produce_is_given_out(toolkit):  # noqa: F811
@@ -362,7 +362,7 @@ def test_a_utility_a_unit_is_said_to_produce_is_given_out(toolkit):  # noqa: F81
     next(u for u in doc["units"] if u["id"] == "K1")["utility_production_results"] = {"steam": 1000.0}
     rid = kept(doc)
     made = next(v for u in sheet.sheet(rid, project_id=PROJECT).units if u.id == "K1" for v in u.values if v.ref == "unit:K1:utility.steam")
-    assert (made.label, made.value) == ("Steam supplied to the site", 1000.0) and "an amount the unit gives out" in made.note
+    assert (made.label, made.value) == ("Steam supplied to the site", 1000.0) and "Amount the unit gives out" in made.note
     steam = loops(rid)["steam"]
     assert (steam.supplier, [u.unitId for u in steam.users], steam.closes) == ("K1", ["E1"], True)
     assert "supplies" in sheet.trace(rid, made.ref, project_id=PROJECT).words
@@ -399,7 +399,7 @@ def test_two_units_with_one_id_both_stand_on_the_sheet_and_on_their_loop(toolkit
     assert loop.closes and loop.load.value == TOWER + 25.0
     assert {u.unitId: u.duty.value for u in loop.users if u.counted} == {"K1": -70.0, "E2": -50.0, "E2#2": -25.0}
     # the streams say the id only, so they are on the first and confirm the heat of neither
-    assert (first.connected, second.connected) == (True, False) and "E2#2" in first.note and "unknown here" in second.note
+    assert (first.connected, second.connected) == (True, False) and "E2#2" in first.note and "the flows for this one are unknown" in second.note
     assert (first.duty.value, second.duty.value) == (-50.0, -25.0)
     assert all("gives the id E2 to 2 units" in u.duty.note for u in (first, second))
 
@@ -435,7 +435,7 @@ def test_a_unit_that_runs_against_its_loop_is_taken_off_the_load(toolkit):  # no
     rid = kept(doc)
     loop = loops(rid)["fluid"]
     assert (loop.load.value, {u.unitId: u.share for u in loop.users}) == (27.0, {"T1": pytest.approx(36 / 27), "T2": None})
-    assert "1 unit takes" in loop.words and "T2 gives" in loop.words and "the other way round" in next(u.words for u in loop.users if u.unitId == "T2")
+    assert "1 unit takes" in loop.words and "T2 gives" in loop.words and "opposite to the units that use it" in next(u.words for u in loop.users if u.unitId == "T2")
     load = sheet.trace(rid, "loop:fluid:load", project_id=PROJECT).equation
     assert (load.substituted, load.result) == ("36 − 9 kJ/hr", 27.0)
     assert "T2 gives" in sheet.trace(rid, "unit:T1:utility.fluid", project_id=PROJECT).share.words

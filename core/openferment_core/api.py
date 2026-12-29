@@ -628,7 +628,7 @@ def _stream_events(request: AskRequest):
             inbox.put(("plan", plan.model_dump(mode="json")))
         except Exception as e:  # the stream must end in words, never hang
             log.exception("ask stream failed")
-            inbox.put(("error", {"message": f"Postdoc failed while answering: {type(e).__name__}. The service log names what went wrong."}))
+            inbox.put(("error", {"message": f"Postdoc failed while answering: {type(e).__name__}. See the service log for details."}))
         finally:
             inbox.put(None)
 

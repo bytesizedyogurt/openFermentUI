@@ -82,10 +82,9 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error |
     if (!this.state.error) return this.props.children;
     return (
       <div className="card p-4 border-signal-error/40 max-w-[720px]" role="alert" data-testid="screen-error">
-        <div className="font-medium text-ink">This screen could not be drawn.</div>
+        <div className="font-medium text-ink">This screen could not be displayed.</div>
         <p className="text-body text-ink-soft mt-1">
-          {this.state.error.message || this.state.error.name}. Nothing was lost: every other screen still
-          works, and reloading the page tries this one again.
+          {this.state.error.message || this.state.error.name}. Other screens still work. Reload the page to try again.
         </p>
         <button className="btn btn-sm mt-2" onClick={() => this.setState({ error: null })}>
           Try again
@@ -135,7 +134,7 @@ function Unreached() {
   if (!gone) return null;
   return (
     <p className="fixed z-[35] bottom-[104px] left-1/2 -translate-x-1/2 w-max max-w-[min(560px,calc(100vw-24px))] of-float px-3.5 py-2 text-[13px] leading-[19px]" role="status" data-testid="service-away">
-      The openFerment service is out of reach. What is on this page stays, and the page asks again every few seconds.
+      The openFerment service is not responding. This page still shows the last data loaded and keeps trying to reconnect.
     </p>
   );
 }
@@ -157,7 +156,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
     return (
       <div className="p-8 text-ink-soft text-body">
         <span className="font-num">{route.path}</span> moved to{' '}
-        <span className="font-num text-ink">{redirect}</span> — taking you there.
+        <span className="font-num text-ink">{redirect}</span>. Redirecting.
       </div>
     );
   }
@@ -171,22 +170,22 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       <div className="p-8 text-ink-soft text-body" data-testid="project-unheld">
         {projectsProblem ? (
           <>
-            Project <span className="font-num text-ink">{route.project}</span> is not opened: the service&rsquo;s list of
-            projects could not be read ({projectsProblem}).{' '}
+            Project <span className="font-num text-ink">{route.project}</span> could not be opened because the project
+            list did not load ({projectsProblem}).{' '}
           </>
         ) : (
           <>
-            The service holds no project <span className="font-num text-ink">{route.project}</span>.{' '}
+            There is no project <span className="font-num text-ink">{route.project}</span>.{' '}
           </>
         )}
         <a className="text-accent underline underline-offset-2" href={href('/projects')}>
-          The projects it holds
+          Available projects
         </a>
         {projectId && (
           <>
             {' · '}
             <a className="text-accent underline underline-offset-2" href={`#/p/${encodeURIComponent(projectId)}`}>
-              Back to the open project
+              Back to the current project
             </a>
           </>
         )}
@@ -201,7 +200,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
           <>
             {' '}
             <a className="text-accent underline underline-offset-2" href={`#/p/${encodeURIComponent(projectId)}`}>
-              Stay in the open project
+              Stay in the current project
             </a>
           </>
         )}
@@ -312,13 +311,13 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
     default:
       return (
         <div className="p-8">
-          <h1 className="font-serif text-page-title font-semibold mb-2">Route not found</h1>
+          <h1 className="font-serif text-page-title font-semibold mb-2">Page not found</h1>
           <p className="text-ink-soft mb-4">
-            <span className="font-num">{route.path}</span> doesn’t match a screen in this build.
+            <span className="font-num">{route.path}</span> is not a page in this version.
           </p>
           <div className="flex gap-2">
             <button className="btn" onClick={() => navigate('/')}>
-              {route.project ? 'Back to the sheet' : 'Go to the map'}
+              {route.project ? 'Back to the flowsheet' : 'Go to the map'}
             </button>
             <button className="btn" onClick={() => window.location.reload()}>
               Retry

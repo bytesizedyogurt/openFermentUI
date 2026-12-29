@@ -40,7 +40,7 @@ const mass = (v: number | null | undefined) => (v == null || !Number.isFinite(v)
 
 /** Why a stream draws no bar, or null when it draws one. */
 export function noBar(s: StreamPurity): string | null {
-  return s.productFraction == null || !Number.isFinite(s.productFraction) ? 'has no flow, so it has no share' : null;
+  return s.productFraction == null || !Number.isFinite(s.productFraction) ? 'no flow, so no share' : null;
 }
 
 /** A stream's route in words, from the run's table. */
@@ -72,7 +72,7 @@ export function toTable(props: PurityByStreamProps): FigureTable {
 /** What the figure says instead of drawing, or null when it draws. */
 export function emptyOf(props: PurityByStreamProps): { what: string; where: string } | null {
   if (props.streams.length === 0)
-    return { what: 'this run has no stream table.', where: 'Run the train in pureOS → Builder. Its run saves every stream and its share.' };
+    return { what: 'this run has no stream table.', where: 'Run the train in pureOS → Builder to create one.' };
   return null;
 }
 
@@ -101,7 +101,7 @@ export function PurityByStream(props: PurityByStreamProps) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="purity-by-stream">
         <line x1={x(1)} x2={x(1)} y1={T} y2={H - T - 12} stroke="currentColor" strokeOpacity={0.35} strokeDasharray="2 3" />
         <text x={x(1)} y={H - 4} fontSize={10} textAnchor="middle" fill="currentColor" opacity={0.6}>
-          all of it
+          100 %
         </text>
         <line x1={x(0)} x2={x(0)} y1={T} y2={H - T - 12} stroke="currentColor" strokeOpacity={0.4} />
         {props.streams.map((s, i) => {

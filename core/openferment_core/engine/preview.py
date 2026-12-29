@@ -86,7 +86,7 @@ def _build(key: Key) -> None:
             record = sff._record(
                 doc, data, {k: out[k] for k in ("validation", "completeness", "tags", "toolkit")},
                 record_id=f"preview-{plant}" + (f"-{configuration}" if configuration else ""), origin="library",
-                source=f"built by openFerment from {library.plant(plant).module} at the package's own values",
+                source=f"built by openFerment from {library.plant(plant).module} with the package's default values",
                 fallback_title=plant, by="openFerment", simulator_said=out.get("simulator"))
         kept = {"builtAt": datetime.now(UTC).isoformat(timespec="seconds"), "record": record.model_dump(mode="json"), "document": text}
         sff._write(root() / f"{_name(key)}.json", json.dumps(kept, ensure_ascii=False).encode("utf-8"))
@@ -151,13 +151,13 @@ def preview(plant: str, configuration: str | None = None) -> LibraryPreview:
     held = _held(key)
     if held is not None:
         read, at = held
-        return LibraryPreview(**said, status="ready", words="Built at the library's own values.", builtAt=at, sheet=read.sheet,
+        return LibraryPreview(**said, status="ready", words="Built with the library's default values.", builtAt=at, sheet=read.sheet,
                               jobs=jobs_of(read.sheet), sizes=_sizes(read))
     now = time.monotonic()
     with _LOCK:
         failed = _FAILED.get(key)
         if failed is not None and now - failed[0] < AGAIN_S:
-            return LibraryPreview(**said, status="unavailable", words=f"The simulator could not build this plant here: {failed[1]}")
+            return LibraryPreview(**said, status="unavailable", words=f"The simulator could not build this plant: {failed[1]}")
         _FAILED.pop(key, None)
         begun = _BUILDING.get(key)
         # A build keeps its file before it leaves `_BUILDING`, so a file that stands here now came after `_held` looked.
@@ -167,7 +167,7 @@ def preview(plant: str, configuration: str | None = None) -> LibraryPreview:
             threading.Thread(target=_build, args=(key,), name=f"preview-{plant}", daemon=True).start()
     if ended or begun is None:
         return preview(plant, configuration)
-    return LibraryPreview(**said, status="building", words="The simulator is building this plant. The first build on a machine takes up to a minute.",
+    return LibraryPreview(**said, status="building", words="The simulator is building this plant. The first build takes up to a minute.",
                           forSeconds=round(now - begun, 1), mayTakeSeconds=MAY_TAKE_S)
 
 

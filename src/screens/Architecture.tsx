@@ -11,7 +11,6 @@
 import { ArrowDown, CircleDashed, FileCode2, Tag } from 'lucide-react';
 import {
   COMPONENTS,
-  FULL_NAME,
   LAYERS,
   UNNAMED,
   componentsInLayer,
@@ -36,7 +35,7 @@ function ComponentRow({ c }: { c: ComponentDef }) {
           className={cx('font-num text-body', built ? 'text-ink' : 'text-ink-soft')}
           title={COMPONENT_ROLE[c.name]}
         >
-          {FULL_NAME[c.name] ?? c.name}
+          {c.name}
         </span>
         {DESCRIPTOR[c.name] && (
           <span className="text-caption text-ink-soft">{DESCRIPTOR[c.name]}</span>
@@ -50,7 +49,7 @@ function ComponentRow({ c }: { c: ComponentDef }) {
         )}
         {c.surfacedAs ? (
           <span className="text-caption text-ink-soft">
-            · read as <span className="text-ink">{c.surfacedAs}</span>
+            · shown as <span className="text-ink">{c.surfacedAs}</span>
           </span>
         ) : (
           <span className="chip text-ink-soft text-[11px] py-0 inline-flex items-center gap-1">
@@ -85,7 +84,7 @@ export default function Architecture() {
       <PageHeader
         eyebrow="Settings · Architecture"
         title="Components"
-        subtitle="The destinations on the rail, and the components each one owns. This is both the architecture the system is built from and the vocabulary it is used through: the words in the rail are these words."
+        subtitle="The tools in the navigation rail and the components in each one."
       />
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mb-4 text-caption text-ink-soft">
@@ -100,23 +99,17 @@ export default function Architecture() {
           <span className="font-num text-ink">{LAYERS.length}</span> layers
         </span>
         <span className="inline-flex items-center gap-1">
-          Why the rail says these
-          <Explain label="Why the rail uses component names">
-            Because you are going to use this daily, and a precise name learned once beats a
-            generic one re-read forever. &ldquo;Ask&rdquo; names the verb and tells you nothing
-            about what you are talking to; &ldquo;Postdoc&rdquo; tells you it plans, retrieves,
-            shows its working, and can be handed a half-formed question. Three things keep that
-            from being hostile on day one: every label carries a descriptor, the command palette
-            still answers to the old words, and every old link redirects rather than 404s. Type
-            &ldquo;library&rdquo; in the palette and BioRepo comes up.
+          Finding a tool
+          <Explain label="How to find a tool by another name">
+            Each tool has a short description in the navigation menu. You can also search the command palette by function.
+            For example, type &ldquo;library&rdquo; to find BioRepo.
           </Explain>
         </span>
       </div>
 
       {COMPONENTS.length > built && (
-        <Callout kind="info" title="Named, but not built yet">
-          A component with no code behind it stays on this page, marked, so the map shows what
-          the platform is missing as well as what it has.
+        <Callout kind="info" title="Planned components">
+          These components are planned and have no code yet.
         </Callout>
       )}
 
@@ -181,12 +174,9 @@ export default function Architecture() {
       </div>
 
       <div className="mt-6">
-        <Callout kind="warn" title="Assay is where software stops">
-          Everything above the last layer is the platform reasoning about the world from
-          literature, models and claim text. Runbook is the last thing it can produce on its own: a
-          falsifiable claim. Deposition is the world answering back, and it is the only ground truth
-          the platform ever gets about its own predictions — nothing in the literature can tell you
-          whether a yield model works.
+        <Callout kind="warn" title="Bench tests check the predictions">
+          The other groups work with literature, models and calculations. A runbook states predictions that can be tested.
+          A deposition records what was measured at the bench, so the two can be compared.
         </Callout>
       </div>
     </>

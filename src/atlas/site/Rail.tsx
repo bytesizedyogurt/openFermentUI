@@ -237,7 +237,7 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
     void go(Math.max(0, Math.min(n - 1, to)));
   };
   const says = useMemo(() => {
-    const what = ['where its products go', 'the plants round it', 'where its feedstock comes from', 'published process', 'one step', 'example model', 'one unit of the model', 'inside the unit'][stop];
+    const what = ['where its products go', 'the surrounding plants', 'where its feedstock comes from', 'published process', 'one step', 'example model', 'one unit of the model', 'inside the unit'][stop];
     return `${STOPS[stop]}: ${site.name}, ${what}`;
   }, [stop, site]);
   return (
@@ -247,7 +247,7 @@ export function Rail({ map, site, hears, onBoard, onWorld, onView, style }: Rail
       style={style}
       role="slider"
       tabIndex={0}
-      aria-label="How close"
+      aria-label="Zoom level"
       aria-valuemin={0}
       aria-valuemax={n - 1}
       aria-valuenow={Math.min(n - 1, stop)}

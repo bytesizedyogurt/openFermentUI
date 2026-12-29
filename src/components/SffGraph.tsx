@@ -60,7 +60,7 @@ export function SffGraph({ graph, title = 'The flowsheet' }: { graph: SFFGraph; 
         {graph.dangling.length > 0
           ? `; ${counted(graph.dangling.length, 'stream')} ${graph.dangling.length === 1 ? 'names' : 'name'} a unit the file does not list`
           : ''}
-        . A dashed stream closes a recycle.
+        . Dashed streams close a recycle.
       </figcaption>
       <div className="overflow-auto border border-line rounded-md bg-surface-1" style={{ maxHeight: 520 }}>
         <svg

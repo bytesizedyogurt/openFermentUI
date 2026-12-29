@@ -94,8 +94,8 @@ export function SendToProforma({ artifactId, tool }: { artifactId: string; tool:
           Send to Proforma
         </Button>
         <span className="text-caption text-ink-soft">
-          The {FIT_TOOL_WORDS[tool] ?? tool} <span className="font-num">{artifactId}</span> can give a scenario&rsquo;s titre, yield and
-          batch time; the scenario&rsquo;s page says which it can feed and why not.
+          The {FIT_TOOL_WORDS[tool] ?? tool} <span className="font-num">{artifactId}</span> can supply a
+          scenario&rsquo;s titre, yield and batch time. The scenario page shows which inputs can use it.
         </span>
       </div>
       {open && (
@@ -113,7 +113,7 @@ export function SendToProforma({ artifactId, tool }: { artifactId: string; tool:
               <span className="text-caption text-ink-soft font-num">{sc.flowsheetId ?? sc.modelId}</span>
             </li>
           ))}
-          {offered.length === 0 && <li className="text-caption text-ink-soft">No Proforma scenario is in this project yet.</li>}
+          {offered.length === 0 && <li className="text-caption text-ink-soft">No Proforma scenarios in this project yet.</li>}
           <li>
             <Button onClick={() => setMaking(true)}>New scenario…</Button>
           </li>
@@ -250,7 +250,7 @@ export default function FermOSForecast() {
     if (kept === null) {
       return (
         <p className="text-caption text-ink-soft" data-testid="forecast-reading">
-          Reading the fits this project keeps…
+          Loading saved fits…
         </p>
       );
     }
@@ -262,9 +262,9 @@ export default function FermOSForecast() {
       );
     }
     return (
-      <Callout kind="info" title="No fit to forecast from yet">
-        A forecast is drawn from a fit of a deposited run. Deposit a run with timed biomass, product and substrate readings in
-        Runbooks → Depositions, open Fits, choose it, and come back.
+      <Callout kind="info" title="No fits yet">
+        Record a bench run with biomass, product and substrate measurements in Runbooks → Depositions. Then fit it in
+        Fits.
       </Callout>
     );
   }
@@ -303,24 +303,23 @@ export default function FermOSForecast() {
       </div>
       {keptProblem && (
         <p className="text-caption text-signal-warn" data-testid="forecast-kept-problem">
-          The fits listed are this session&rsquo;s alone; the fits this project keeps could not be read: {keptProblem}
+          Only fits from this session are listed. Saved fits could not be loaded: {keptProblem}
         </p>
       )}
       {batchAsk ? (
         <p className="text-caption text-ink-soft">
-          A {model} fit is simulated from, not drawn from its covariance: the curves are its central values and what it held as
-          conventions, under the start values and run length below; its parameters&rsquo; intervals are in the fit&rsquo;s table.
-          The start values and run length are the family&rsquo;s, started from the fit and as long as its run; a value typed for
-          its other parameters on{' '}
+          This simulation uses the central values of the {model} fit, so it does not show uncertainty. See the
+          fit&rsquo;s table for parameter intervals. You can change the start values and run length below. Values
+          entered for other parameters on{' '}
           <a className="text-accent hover:underline" href={href(simulateFromFitPath(model, fitId!))}>
             fermOS → Simulate
           </a>{' '}
-          is not sent from here.
+          are not used here.
         </p>
       ) : (
         <p className="text-caption text-ink-soft">
-          The forecast starts from the fitted run&rsquo;s own values and runs its own length unless you name others below. A changed
-          starting value is an assumption in your name; the forecast it makes is marked modeled.
+          By default, the forecast uses the fitted run&rsquo;s start values and length. If you change a start value,
+          it is recorded as your assumption and the forecast is marked modeled.
         </p>
       )}
       {scope && (
@@ -338,12 +337,12 @@ export default function FermOSForecast() {
       {!fitId && <p className="text-caption text-ink-soft">This fit is not saved as an artifact, so its conditions cannot be changed here.</p>}
       {held && fitId && (
         <p className="text-caption text-signal-warn" data-testid="forecast-waiting">
-          Simulate from this fit waits for {[...waitingShown, ...elsewhere].join(', ')}:{' '}
-          {waitingShown.length > 0 && 'type what waits below'}
+          These parameters need a value: {[...waitingShown, ...elsewhere].join(', ')}.{' '}
+          {waitingShown.length > 0 && 'Enter them below'}
           {waitingShown.length > 0 && elsewhere.length > 0 && ', and '}
           {elsewhere.length > 0 && (
             <a className="text-accent hover:underline" href={href(simulateFromFitPath(model, fitId))}>
-              give the rest a source on fermOS → Simulate
+              set the others in fermOS → Simulate
             </a>
           )}
           .
@@ -355,7 +354,7 @@ export default function FermOSForecast() {
           <a className="text-accent hover:underline" href={href(simulateFromFitPath(model, fitId))}>
             Open this fit in fermOS → Simulate
           </a>{' '}
-          to give what waits a source.
+          to set the missing values.
         </p>
       )}
       {sim ? (
@@ -368,7 +367,7 @@ export default function FermOSForecast() {
       {sim && fit && (
         <>
           <TimeCourse
-            title={`What would a run like ${fit.depositionId} do, simulated from its ${model} fit?`}
+            title={`Simulation from the ${model} fit of ${fit.depositionId}`}
             {...timeCourseOf(sim)}
             readings={readings}
             csvName={`simulation-${sim.artifactId}`}
@@ -378,18 +377,18 @@ export default function FermOSForecast() {
               .filter((k) => k !== 't')
               .map((k) => STATE_WORDS[k] ?? k)
               .join(', ')}{' '}
-            are computed curves, kept as{' '}
+            are simulated curves, saved as{' '}
             <a className="font-num hover:text-accent" href={href(`/biorepo/artifacts/${sim.artifactId}`)}>
               {sim.artifactId}
             </a>{' '}
-            (<EngineRunLink artifactId={sim.artifactId} engine="kinetics" />); the run&rsquo;s readings are the filled points.
+            (<EngineRunLink artifactId={sim.artifactId} engine="kinetics" />). Filled points are measurements from the run.
           </p>
         </>
       )}
       {result && fit && (
         <>
           <TrajectoryBand
-            title={`What would a run like ${fit.depositionId} do?`}
+            title={`Forecast for a run like ${fit.depositionId}`}
             series={fitFigureSeries(seriesFor(fit.depositionId), fit.kinetic)}
             forecast={{ times: result.times, bands: result.bands, provenance: result.evidence?.provenance }}
             readingProvenance="measured"
@@ -400,7 +399,7 @@ export default function FermOSForecast() {
           <ul className="text-body space-y-0.5" data-testid="forecast-finals">
             {result.finals.map((f) => (
               <li key={f.role}>
-                Final {f.role}: <span className="font-num">{fmt(f.median, 4)}</span> {f.unit}, 90 % of readings between{' '}
+                Final {f.role}: <span className="font-num">{fmt(f.median, 4)}</span> {f.unit}, 5th to 95th percentile{' '}
                 <span className="font-num">
                   {fmt(f.low, 4)} and {fmt(f.high, 4)}
                 </span>
@@ -421,7 +420,7 @@ export default function FermOSForecast() {
           </ul>
           {result.artifactId && (
             <p className="text-caption text-ink-soft" data-testid="forecast-kept">
-              Kept as{' '}
+              Saved as{' '}
               <a className="font-num hover:text-accent" href={href(`/biorepo/artifacts/${result.artifactId}`)}>
                 {result.artifactId}
               </a>

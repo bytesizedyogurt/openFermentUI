@@ -578,11 +578,11 @@ def test_what_an_address_serves_that_is_no_sff_file_is_refused_in_a_persons_word
     with pytest.raises(sff.SFFRefused) as page:
         sff.import_url(ADDRESS, b"<!doctype html><title>A page</title>", kind="text/html", project_id=PROJECT,
                        by="A. Reader")
-    assert str(page.value) == (f"the file at {ADDRESS} is not an SFF file: the address served an HTML page (text/html), "
-                               "and an SFF file is JSON")
-    with pytest.raises(sff.SFFRefused, match="is not JSON: its text stops reading as JSON at line 1, column 2$"):
+    assert str(page.value) == (f"the file at {ADDRESS} is not an SFF file. The address returned an HTML page (text/html), "
+                               "but an SFF file must be JSON")
+    with pytest.raises(sff.SFFRefused, match="is not valid JSON. The error is at line 1, column 2$"):
         sff.import_url(ADDRESS, b"{not json", kind="application/json", project_id=PROJECT, by="A. Reader")
-    with pytest.raises(sff.SFFRefused, match=r"is not an SFF flowsheet: an SFF file is a JSON object .*streams$"):
+    with pytest.raises(sff.SFFRefused, match=r"is not an SFF flowsheet. An SFF file must have a list of units and a list of streams$"):
         sff.import_url(ADDRESS, b"[1, 2]", kind="text/plain", project_id=PROJECT, by="A. Reader")
     assert toolkit.calls == [] and sff.listed(project_id=PROJECT) == []
 
@@ -624,7 +624,7 @@ def _stalls(request: httpx.Request) -> httpx.Response:
     ([httpx.Response(200, content=b"{}", headers={**JSON, "Content-Length": str(sff.MAX_FILE + 1)})], ADDRESS, 413,
      "larger than the 16 MB an import takes"),
     ([httpx.Response(200, content=b"<!doctype html>", headers={"content-type": "text/html; charset=utf-8"})], ADDRESS,
-     422, "is not an SFF file: the address served an HTML page \\(text/html\\), and an SFF file is JSON"),
+     422, "is not an SFF file. The address returned an HTML page \\(text/html\\), but an SFF file must be JSON"),
     ([httpx.Response(200, content=b'{"units": []}', headers=JSON)], ADDRESS, 422, "is not an SFF flowsheet"),
     ([httpx.Response(404)], ADDRESS, 502, "answered 404 Not Found"),
     ([httpx.Response(500), httpx.Response(500)], ADDRESS, 502, "answered 500 Internal Server Error"),

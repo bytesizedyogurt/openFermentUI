@@ -42,7 +42,7 @@ export function VesselSketch(p: Schematic) {
       </defs>
       <Plate readings={readings} w={w} />
       {v.shape === 'exchanger' ? <Exchanger v={v} box={box} steel={`url(#${id}y)`} /> : <Tank v={v} box={box} steel={`url(#${id}x)`} />}
-      <text x={w / 2} y={foot + 14} textAnchor="middle" fontSize={13.5} fontWeight={600} fill={INK}>Dashed: the usual shape, drawn by custom.</text>
+      <text x={w / 2} y={foot + 14} textAnchor="middle" fontSize={13.5} fontWeight={600} fill={INK}>Dashed: typical shape. Not recorded.</text>
       {lines.map((l, i) => (
         <text key={i} x={w / 2} y={foot + 36 + i * 19} textAnchor="middle" fontSize={13} fill={SOFT}>{l}</text>
       ))}
@@ -137,7 +137,7 @@ function Tank({ v, box, steel }: { v: Vessel; box: Box; steel: string }) {
     : `M${l} ${t + e}A${bw / 2} ${e} 0 0 1 ${r} ${t + e}V${b - e}A${bw / 2} ${e} 0 0 1 ${l} ${b - e}z`;
   const [ins, outs] = [v.nozzles.filter((x) => x.into), v.nozzles.filter((x) => !x.into)];
   const volume = v.volume && `${num(v.volume.value)}${v.volume.unit ? ` ${prettyUnit(v.volume.unit).replace('m3', 'm³')}` : ''}`;
-  const plate = volume ? Math.max(wide(volume, 20, false, 600), wide(v.volume!.unit ? 'volume' : 'volume, no unit stated', 12.5)) + 32 : 0;
+  const plate = volume ? Math.max(wide(volume, 20, false, 600), wide(v.volume!.unit ? 'volume' : 'volume, unit not recorded', 12.5)) + 32 : 0;
   // On a low tank the streams stand closer, so each arrow meets its side.
   const gap = (n: number) => Math.min(26, Math.max(16, (bh * 0.72) / n));
   return (
@@ -148,7 +148,7 @@ function Tank({ v, box, steel }: { v: Vessel; box: Box; steel: string }) {
         <g>
           <rect x={box.x - plate / 2} y={box.y - 27} width={plate} height={54} rx={8} fill={GROUND} fillOpacity={0.92} />
           <text x={box.x} y={box.y + 1} textAnchor="middle" fontSize={20} fontWeight={600} fill={INK}>{volume}</text>
-          <text x={box.x} y={box.y + 18} textAnchor="middle" fontSize={12.5} fill={SOFT}>{v.volume!.unit ? 'volume' : 'volume, no unit stated'}</text>
+          <text x={box.x} y={box.y + 18} textAnchor="middle" fontSize={12.5} fill={SOFT}>{v.volume!.unit ? 'volume' : 'volume, unit not recorded'}</text>
         </g>
       )}
       {ins.map((x, i) => (

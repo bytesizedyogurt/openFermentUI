@@ -182,7 +182,7 @@ def _change(value: Any) -> str:
 
 
 # A comparison's cell for a run that has no value of that name (`study comparison 2`).
-NO_SUCH_VALUE = f"{NONE} (this run holds no such value)"
+NO_SUCH_VALUE = f"{NONE} (not in this run)"
 
 
 def _set_cell(x: dict[str, Any]) -> str:
@@ -200,7 +200,7 @@ def _who(origin: dict[str, Any] | None) -> str | None:
     it was read from."""
     o = origin or {}
     if o.get("kind") == "measurement":
-        return f"{o.get('by') or 'nobody named'}, reading {o.get('ref')}"
+        return f"{o.get('by') or 'name not recorded'}, reading {o.get('ref')}"
     return o.get("by") or o.get("ref")
 
 
@@ -221,41 +221,41 @@ def _run_section(run: dict[str, Any], art: dict[str, Any] | None, scenario_title
     said = f"By {_cell(run['by'])}, {run['at']}; {run['status']}"
     said += f", {run['provenance']}." if run.get("provenance") else "."
     if run.get("scenarioId"):
-        said += f" Asked for by scenario `{run['scenarioId']}` ({_cell(scenario_titles.get(run['scenarioId']))})."
+        said += f" Run for scenario `{run['scenarioId']}` ({_cell(scenario_titles.get(run['scenarioId']))})."
     out += [said, ""]
     if run["status"] == "refused":
         who = "plant" if _library_run(run) else "engine"
-        return [*out, f"The {who} refused it: {_cell(run.get('refused'))}", ""]
-    out += ["Its inputs, each with its origin:", ""]
-    out += _table(["Input", "Value", "Unit", "Origin", "By", "Rests on"], [
+        return [*out, f"Rejected by the {who}: {_cell(run.get('refused'))}", ""]
+    out += ["Inputs:", ""]
+    out += _table(["Input", "Value", "Unit", "Origin", "By", "Note"], [
         [i["name"], i["quantity"]["value"], i["quantity"]["unit"], (i["quantity"].get("origin") or {}).get("kind"),
          _who(i["quantity"].get("origin")), (i["quantity"].get("origin") or {}).get("note")] for i in run["inputs"]])
     if not _library_run(run):
         values = (run.get("outputs") or {}).get("values") or []
         if values:
-            out += ["Its outputs, each in the unit its artifact states:", "", *_table(
+            out += ["Outputs:", "", *_table(
                 ["Output", "Value", "Unit", "Origin"],
                 [[v["name"], v["quantity"].get("value"), v["quantity"].get("unit"), _origin(v["quantity"].get("origin"))]
                  for v in values])]
         else:
-            out += ["Its artifact states no output with a unit.", ""]
+            out += ["The run has no outputs with units.", ""]
     output = ((art or {}).get("output") or {}) if _library_run(run) else {}
     price = output.get("price") or {}
     units = price.get("units") or {}
     numbers = [[k, v, units.get(k)] for k, v in sorted(price.items())
                if isinstance(v, (int, float)) and not isinstance(v, bool)]
     if numbers:
-        out += ["Its price, in BioSTEAM's TEA units:", "", *_table(["Key", "Value", "Unit"], numbers)]
+        out += ["Prices, in BioSTEAM's TEA units:", "", *_table(["Key", "Value", "Unit"], numbers)]
     flows, flow_units = output.get("outputs") or {}, output.get("outputUnits") or {}
     if flows:
-        out += ["The flowsheet's outputs:", "", *_table(["Output", "Value", "Unit"],
+        out += ["Flowsheet outputs:", "", *_table(["Output", "Value", "Unit"],
                                                        [[k, v, flow_units.get(k)] for k, v in sorted(flows.items())])]
     held = run.get("outputs", {}).get("regression")
     if held:
-        out += [f"The package's own test holds {held['within']} of its {held['of']} values within its tolerance.", ""]
+        out += [f"{held['within']} of the {held['of']} values in the package's own test are within its tolerance.", ""]
     if run.get("sff"):
         s = run["sff"]
-        out += [f"Its SFF file is `{_sff_path(run['id'])}` (record `{s['recordId']}`): "
+        out += [f"SFF file: `{_sff_path(run['id'])}` (record `{s['recordId']}`): "
                 f"{'valid' if s['valid'] else 'not valid'}, scored {_cell(s.get('score'))}.", ""]
     elif run.get("sffRefused"):
         out += [f"No SFF file could be written: {_cell(run['sffRefused'])}", ""]
@@ -267,14 +267,14 @@ def markdown(held: dict[str, Any], vers: dict[str, Any]) -> str:
     titles = {**{s["id"]: s["name"] for s in held.get("proformaScenarios") or []},
               **{s["id"]: s["title"] for s in held["scenarios"]}}
     out = [f"# {_cell(held['project']['name'])}: studies", "",
-           f"Exported from openFerment {vers['openferment']}, project `{held['project']['id']}`. `study.json` holds "
-           "every number below with its unit and its origin, and the artifacts that computed them; `sff/` holds each "
-           "run's flowsheet; `versions.json` names every tool; `manifest.json` says when the package was taken and "
-           "gives each file's sha256.", ""]
+           f"Exported from openFerment {vers['openferment']}, project `{held['project']['id']}`. `study.json` contains "
+           "the numbers below with their units and sources, and the artifacts that calculated them. `sff/` contains the "
+           "flowsheet for each run. `versions.json` lists the software versions. `manifest.json` gives the export time and "
+           "the SHA-256 of each file.", ""]
 
     out += ["## Engine runs", ""]
     if not held["runs"]:
-        out += ["The project holds no engine run.", ""]
+        out += ["This project has no engine runs.", ""]
     else:
         out += _table(["Run", "Plant", "Configuration", "Status", "Provenance", "SFF file"], [
             [f"`{r['id']}`", r["plant"], r.get("configuration"), r["status"], r.get("provenance"),
@@ -284,41 +284,41 @@ def markdown(held: dict[str, Any], vers: dict[str, Any]) -> str:
 
     out += ["## Scenarios", ""]
     if not held["scenarios"]:
-        out += ["The project holds no study scenario.", ""]
+        out += ["This project has no study scenarios.", ""]
     for s in held["scenarios"]:
         where = s["plant"] + (f" ({s['configuration']})" if s.get("configuration") else "")
         out += [f"### {_cell(s['title'])} (`{s['id']}`)", "",
-                f"On {where}, made by {_cell(s['by'])}, {s['at']}." + (f" {_cell(s['note'])}" if s.get("note") else ""),
-                "", *_table(["Parameter", "Value", "Unit", "Origin", "By", "At", "Rests on"], [
+                f"Plant: {where}. Created by {_cell(s['by'])}, {s['at']}." + (f" {_cell(s['note'])}" if s.get("note") else ""),
+                "", *_table(["Parameter", "Value", "Unit", "Origin", "By", "At", "Note"], [
                     [v["key"], v["quantity"]["value"], v["quantity"]["unit"], v["quantity"]["origin"]["kind"],
                      _who(v["quantity"]["origin"]), v["quantity"]["origin"].get("at"),
                      v["quantity"]["origin"].get("note")] for v in s["values"]]),
-                "Its runs: " + (", ".join(f"`{r}`" for r in s["runIds"]) or "none yet") + ".", ""]
+                "Runs: " + (", ".join(f"`{r}`" for r in s["runIds"]) or "none yet") + ".", ""]
 
     out += ["## Comparisons", ""]
     if not held["comparisons"]:
-        out += ["The project holds no comparison.", ""]
+        out += ["This project has no comparisons.", ""]
     for c in held["comparisons"]:
         output = arts[c["artifactId"]]["output"]
         named = [f"`{r['artifactId']}`" for r in output["runs"]]
         out += [f"### {_cell(c['title'])} (`{c['id']}`)", "",
-                f"{c['provenance']}; by {_cell(c['by'])}, {c['at']}. The runs, in order: {', '.join(named)}; each "
-                "change is reckoned from the first.", ""]
+                f"{c['provenance']}; by {_cell(c['by'])}, {c['at']}. Runs, in order: {', '.join(named)}. "
+                "Changes are relative to Run 1.", ""]
         head = ["Output", "Unit", *(f"Run {n}" for n in range(1, len(named) + 1)),
                 *(f"Change {n}" for n in range(2, len(named) + 1))]
         out += _table(head, [[row["key"], row["unit"], *row["values"], *map(_change, row["change"][1:])]
                              for row in output["rows"]])
         if output["values"]:
-            out += ["The values the runs set, each with its origin:", ""]
+            out += ["Values set in the runs:", ""]
             out += _table(["Value", *(f"Run {n}" for n in range(1, len(named) + 1))], [
                 [v["key"], *(_set_cell(x) for x in v["values"])] for v in output["values"]])
 
     out += ["## Runbooks", ""]
     if not held["runbooks"]:
-        out += ["No study has made a runbook.", ""]
+        out += ["This project has no runbooks made from a study.", ""]
     for b in held["runbooks"]:
         state = (f"Locked {b['lockedAt']} under `{b['lockHash']}`." if b.get("lockedAt")
-                 else "A draft: its predictions are not locked.")
+                 else "Draft. The predictions are not locked.")
         measured = {m.get("predictionId"): m["timepoint"] for m in b["measurementSchema"]}
         out += [f"### {_cell(b['title'])} (`{b['id']}`)", "", state, "",
                 *_table(["Prediction", "Value", "Unit", "Confidence", "Measured at", "Basis"], [
@@ -327,19 +327,19 @@ def markdown(held: dict[str, Any], vers: dict[str, Any]) -> str:
 
     out += ["## Depositions", ""]
     if not held.get("depositions"):
-        out += ["No run or scenario rests on a deposition's reading.", ""]
+        out += ["No run or scenario uses a bench measurement.", ""]
     for d in held.get("depositions") or []:
         body = d["record"]
         out += [f"### Deposition `{d['id']}`", "",
                 f"Deposited by {_cell(d.get('depositedBy'))} on runbook `{_cell(body.get('runbookId'))}`, "
                 f"{_cell(body.get('state'))}; started {_cell(body.get('startedAt'))}, closed "
-                f"{_cell(body.get('closedAt'))}. Its readings, as the bench kept them:", "",
-                *_table(["Reading", "Measure", "Value", "Unit", "Taken", "Confirmed", "Said at the bench"], [
+                f"{_cell(body.get('closedAt'))}. Measurements:", "",
+                *_table(["Measurement", "Measure", "Value", "Unit", "Taken", "Confirmed", "Bench entry"], [
                     [f"`{d['id']}/{e.get('id')}`", e.get("measureId"), e.get("value"), e.get("unit"), e.get("at"),
                      e.get("confirmed") is True, e.get("raw")]
                     for e in body.get("entries") or [] if isinstance(e, dict)])]
 
-    out += ["## Versions", "", f"openFerment {vers['openferment']} on Python {vers['python']}. A runbook's lock digest: "
+    out += ["## Versions", "", f"openFerment {vers['openferment']} on Python {vers['python']}. Runbook lock digest: "
             f"{vers['lockDigest']}.", ""]
     library_runs = {rid: v for rid, v in vers["runs"].items() if v["tool"] == LIBRARY_RUN}
     other_runs = {rid: v for rid, v in vers["runs"].items() if v["tool"] != LIBRARY_RUN}
@@ -349,7 +349,7 @@ def markdown(held: dict[str, Any], vers: dict[str, Any]) -> str:
              v.get("biorefineries"), vers["sff"].get(rid, {}).get("toolkit"), vers["sff"].get(rid, {}).get("schemaVersion")]
             for rid, v in library_runs.items()])
     if other_runs:
-        out += ["The runs of every other engine, each on the distributions it names:", ""]
+        out += ["Runs of other engines:", ""]
         out += _table(["Run", "Tool", "Versions", "SFF toolkit", "SFF schema"], [
             [f"`{rid}`", f"{v['tool']} ({v['toolVersion']})",
              ", ".join(f"{k} {x}" for k, x in sorted(v.items()) if k not in ("tool", "toolVersion")) or None,
