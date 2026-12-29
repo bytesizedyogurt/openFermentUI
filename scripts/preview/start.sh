@@ -414,13 +414,13 @@ Open its official download for Apple Silicon in the browser?"; then
     fail "Docker is needed and is not installed." "install Docker, $(again)"
   fi
   docker compose version > /dev/null 2>&1 || fail "This Docker has no Compose." "update Docker Desktop, $(again)"
-  docker_answers && return 0
-  if [ "$OS" = Darwin ] && { [ -d /Applications/Docker.app ] || [ -d "$HOME/Applications/Docker.app" ]; }; then
-    note "Docker Desktop is not running; opening it."
-    open -a Docker 2>/dev/null
-    return 0
-  fi
-  fail "Docker is installed and does not answer." "start Docker, $(again)"
+  docker_answers || open_docker || fail "Docker is installed and does not answer." "start Docker, $(again)"
+}
+open_docker() {
+  [ "$OS" = Darwin ] && { [ -d /Applications/Docker.app ] || [ -d "$HOME/Applications/Docker.app" ]; } || return 1
+  note "Docker Desktop is not running; opening it."
+  open -a Docker 2>/dev/null
+  return 0
 }
 wait_for_docker() {
   docker_answers && return 0
@@ -548,12 +548,18 @@ use_named_database() {
     fail "core/.env or the environment names the always-on host's database, openferment, which this preview leaves alone." "start the preview from a freshly extracted folder"
   fi
   if ! why="$(ask_database wait 3)"; then
-    # The developer's own database, made by this folder's compose.yaml, may only be stopped.
+    # After a Mac restarts, Docker is closed and the database from this folder's compose.yaml is stopped.
+    # Its role and password in the address identify it. No other address opens Docker.
     id=""
+    case "$NAMED" in *://openferment:openferment@127.0.0.1:* | *://openferment:openferment@localhost:*)
+      if command -v docker > /dev/null && ! docker_answers && open_docker; then wait_for_docker; fi ;;
+    esac
     if command -v docker > /dev/null && docker_answers; then id="$(cd "$ROOT" && docker compose ps -aq db 2>/dev/null | head -1)"; fi
-    if [ -n "$id" ] && [ "$(docker inspect -f '{{.State.Running}}' "$id")" != true ]; then
-      step "Starting this folder's database" docker start "$id" || fail "This folder's database did not start."
-      DB_STARTED="$id"
+    if [ -n "$id" ]; then
+      if [ "$(docker inspect -f '{{.State.Running}}' "$id")" != true ]; then
+        step "Starting this folder's database" docker start "$id" || fail "This folder's database did not start." "look at Docker Desktop's window (another program may have its port), $(again)"
+        DB_STARTED="$id"
+      fi
       why="$(ask_database wait 60)" && id=started
     fi
     [ "$id" = started ] || fail "The database this folder is set to use is unavailable: $why." "start that database, or take the OPENFERMENT_DATABASE_URL line out of core/.env (or the environment) to use the preview's own"

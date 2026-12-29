@@ -38,7 +38,9 @@ A start that was interrupted can be started again; what had arrived is used.
 ## A database of your own
 
 When `core/.env` or the environment names `OPENFERMENT_DATABASE_URL`, that database is used exactly as named, Docker or
-otherwise, and when it is unavailable the start says so and ends. The always-on host's database, `openferment`, is refused.
+otherwise. If it is the database from this folder's `compose.yaml` and Docker Desktop is closed, the launcher opens Docker
+Desktop and starts the database. If any other database is unavailable, the launcher stops and tells you which one. It never
+uses the always-on host's database, `openferment`.
 
 ## Checked where
 
