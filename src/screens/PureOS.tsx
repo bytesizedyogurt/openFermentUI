@@ -105,7 +105,7 @@ function TrainsOnFile() {
           <p className="text-body text-ink-soft mt-1">
             Run a library plant or scenario in{' '}
             <a className="text-accent hover:underline" href={href('/proforma/studies')}>
-              Studies
+              All runs
             </a>{' '}
             or{' '}
             <a className="text-accent hover:underline" href={href('/proforma')}>

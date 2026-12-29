@@ -53,7 +53,7 @@ function KeptComparisons() {
     <Card className="p-4 mb-5" data-testid="kept-comparisons">
       <h2 className="font-serif text-section-title font-semibold mb-1">Saved comparisons</h2>
       <p className="text-caption text-ink-soft mb-2">
-        Run comparisons saved from Studies or Postdoc.
+        Run comparisons saved from All runs or Postdoc.
       </p>
       <ul className="space-y-1 text-body">
         {kept.map((c) => (

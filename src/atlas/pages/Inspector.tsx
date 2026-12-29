@@ -175,14 +175,6 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
       title={point.name}
       onClose={onClose}
       closes={`Close ${point.name}`}
-      foot={
-        // The bar has the way back, so the panel offers what leads elsewhere.
-        project.enter?.id === point.id && project.enter.label !== project.backLabel ? (
-          <button type="button" className="btn at-act w-full" onClick={project.enter.go}>
-            {project.enter.label}
-          </button>
-        ) : null
-      }
     >
       <div className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
         {project.note ?? (point.precision === 'assumed' ? 'Study location chosen by a person. It is an assumption. Nothing was measured here.' : 'The location saved with this study. Nothing was measured here.')}

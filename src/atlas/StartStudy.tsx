@@ -218,7 +218,7 @@ function Form({ place, project: given, moves, onClose, onMade, back, titleId, dr
       <header className="flex items-start gap-2 pl-5 pr-2 pt-4">
         <div className="flex-1 min-w-0">
           <h2 id={titleId} className="text-[22px] leading-[25px] font-semibold">
-            {moves ? 'Move this study' : given ? 'Place this study on the map' : 'Start a study'}
+            {moves ? 'Move location' : given ? 'Set a map location' : 'Start a study'}
           </h2>
           <p className="text-[13.5px] leading-[20px] text-ink-soft">{site ? `${site.name}, ${site.place}` : `At ${positionWords(where)}`}</p>
         </div>

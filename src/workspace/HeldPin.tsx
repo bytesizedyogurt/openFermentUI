@@ -6,7 +6,7 @@ import { BookmarkCheck, BookmarkPlus, CornerUpLeft, GitCompareArrows, MessageSqu
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { parseRef, targetOf, type FlowsheetSheet, type ProbeResult } from '@/lib/sheet';
-import { askHere, useAsking } from './asking';
+import { useAsking } from './asking';
 import { inSight, type Insets } from './camera';
 import { goPlace, inSentence, movedOn, named, newerRun, otherEnd, owned, relationOf, resultOn, runWords, toSheet, useHeld, type Held } from './held';
 import { Influence } from './InfluencePanel';
@@ -117,11 +117,8 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
           <span className="font-num text-ink">{runWords(held.runId)}</span>, {title}
         </p>
         <div className="flex items-center gap-0.5 mt-0.5 -ml-2">
-          <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'Already showing the source view'} says="Return to its source with the same view, lens and selection" id="held-return">
+          <Do icon={<CornerUpLeft size={13} aria-hidden />} run={() => void giveBack()} off={moved ? null : 'Already showing the source view'} says="Return to its source with the same view and selection" id="held-return">
             Return
-          </Do>
-          <Do icon={<MessageSquareText size={13} aria-hidden />} run={() => askHere(!mine)} says="Ask Postdoc about this" id="held-ask">
-            Ask
           </Do>
           {kept ? (
             <Do icon={<BookmarkCheck size={13} aria-hidden />} run={() => openPin(held.pinId!)} says="Saved to this project. Open it under Pins." id="held-kept" lit>
@@ -170,9 +167,6 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
           {runWords(held.runId)}
         </span>
         <span className="flex items-center shrink-0">
-          <Do icon={<MessageSquareText size={14} aria-hidden />} run={() => askHere(!mine)} says="Ask Postdoc about this" id="held-ask">
-            {quiet('Ask')}
-          </Do>
           {kept ? (
             <Do icon={<BookmarkCheck size={14} aria-hidden />} run={() => openPin(held.pinId!)} says="Saved to this project. Open it under Pins." id="held-kept" lit>
               {quiet('Saved')}

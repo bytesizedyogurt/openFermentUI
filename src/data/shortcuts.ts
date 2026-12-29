@@ -1,28 +1,22 @@
-// Keyboard shortcut map.
-//
-// The rail chord keys are initials of the names a user reads, so the chord is
-// learnable from the rail itself rather than from this sheet: i for Intake,
-// b for BioRepo, f for fermOS, g for Guild. Four cannot be initials and are
-// not: Postdoc takes 'o' because 'p' reads as a word nobody types; Proforma
-// takes 'c' for cost; Primer keeps 'n'; Catalogues takes 'a', since Proforma
-// holds 'c'. Every key distinct, which is the actual requirement.
+// The key list, by where the keys work.
 export const SHORTCUTS: { context: string; keys: { key: string; does: string }[] }[] = [
   {
-    context: 'Global',
+    context: 'Everywhere',
     keys: [
-      { key: '⌘K', does: 'Command palette' },
-      { key: '/', does: 'Find a unit, stream, run or command' },
-      { key: 'g then h/i/b/o/e/f/u/c/r/n/g/a', does: 'Go to the flowsheet or another tool' },
-      { key: 'g then m', does: 'Go to the map' },
-      { key: '⇧D', does: 'Toggle density' },
-      { key: '⇧T', does: 'Toggle theme' },
-      { key: '?', does: 'Show keyboard shortcuts' },
+      { key: '⌘K or /', does: 'Find' },
+      { key: 'G then M', does: 'Map' },
+      { key: 'G then D', does: 'Directory' },
+      { key: 'G then H', does: 'Flowsheet of the open project' },
+      { key: '⇧D', does: 'Dense or comfortable rows' },
+      { key: '⇧T', does: 'Light or dark appearance' },
+      { key: '?', does: 'Keyboard shortcuts' },
     ],
   },
   {
     context: 'Flowsheet',
     keys: [
-      { key: 'V H P R', does: 'Pick, pan, probe, circle several units' },
+      { key: 'V P', does: 'Pick, probe' },
+      { key: '⇧ drag', does: 'Select several units, from an empty place' },
       { key: '1 to 6', does: 'Process, temperature, flow, duty, cost, evidence' },
       { key: '← ↑ ↓ →', does: 'Select the next item in that direction. With ⇧, pan the flowsheet' },
       { key: ', .', does: 'Step along the pipes of the selected item' },
@@ -46,8 +40,7 @@ export const SHORTCUTS: { context: string; keys: { key: string; does: string }[]
       { key: '+ −', does: 'Zoom in or out. Views change with the zoom level' },
       { key: '← ↑ ↓ →', does: 'Pan by a tenth of the view' },
       { key: 'F', does: 'Fit this view' },
-      { key: 'H', does: 'Switch between the Auto and Hold views' },
-      { key: 'T', does: 'Show ruler marks at 1, 2 and 5' },
+      { key: 'H', does: 'When zooming, change view or stay here' },
       { key: 'B', does: 'Previous view' },
       { key: 'Esc', does: 'Return to the flowsheet' },
     ],
@@ -61,7 +54,7 @@ export const SHORTCUTS: { context: string; keys: { key: string; does: string }[]
     ],
   },
   {
-    context: 'Guild review queue',
+    context: 'Review queue',
     keys: [
       { key: 'a', does: 'Accept' },
       { key: 'r', does: 'Reject (opens reason picker)' },
@@ -73,27 +66,10 @@ export const SHORTCUTS: { context: string; keys: { key: string; does: string }[]
     ],
   },
   {
-    context: 'Deposition',
-    keys: [
-      { key: 'Space', does: 'Mark step complete' },
-      { key: 't', does: 'Start / stop timer' },
-      { key: 'n', does: 'Add deviation note' },
-      { key: '← →', does: 'Previous / next step' },
-    ],
-  },
-  {
     context: 'Postdoc',
     keys: [
       { key: 'Enter', does: 'Send' },
       { key: '⇧Enter', does: 'Newline' },
-    ],
-  },
-  {
-    context: 'Proforma',
-    keys: [
-      { key: 'p', does: 'Pin scenario to compare' },
-      { key: 'c', does: 'Open compare' },
-      { key: '[ ]', does: 'Adjust the active slider' },
     ],
   },
 ];

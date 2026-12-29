@@ -18,6 +18,7 @@ import { AlertTriangle, Crosshair, ExternalLink, HelpCircle, Quote, SearchX } fr
 import type { ExtractionRecord, Paper } from '@/lib/review';
 import type { AnswerPlan, Claim, ClaimValue, CoverageMap, Evidence, ModuleRow, Passage, RunbookDraft, TurnContext } from '@/lib/postdoc';
 import { taggedPieces } from '@/lib/tags';
+import { PROJECTS } from '@/data/nav';
 import { useStore, provenanceOf } from '@/store';
 import { askName } from '@/lib/askName';
 import { navigate, href } from '@/router';
@@ -218,8 +219,10 @@ function rowHref(row: ModuleRow): string {
     'intake/source': `/biorepo/paper/${row.id}`,
     'biorepo/artifact': '/biorepo/artifacts',
     'biorepo/witness-run': '/biorepo/witness',
+    'home/review': '/guild',
+    'home/check': '/guild/checks',
   };
-  return at[`${row.module}/${row.kind}`] ?? `/${row.module === 'home' ? '' : row.module}`;
+  return at[`${row.module}/${row.kind}`] ?? (row.module === 'home' ? PROJECTS : `/${row.module}`);
 }
 
 /** The module rows a claim depends on, each with the state the service computed. */

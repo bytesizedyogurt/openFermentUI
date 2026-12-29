@@ -1,6 +1,5 @@
-// App shell: left rail + top utility bar + content region, with the reviewer line, jobs tray, palette, and global
-// shortcuts. The bare address is the map (ADR-021), its own whole screen over the shell.
-import { ProjectHome } from '@/screens/ProjectHome';
+// The bar over every screen, the screen an address names, Find, the key list and the keys that work everywhere. The bare
+// address is the map (ADR-021), a whole screen over the rest.
 import { FlowsheetPage } from '@/screens/FlowsheetPage';
 import Flowsheets from '@/screens/Flowsheets';
 import Catalogues from '@/screens/Catalogues';
@@ -11,14 +10,14 @@ import { AtlasScreen } from '@/screens/AtlasScreen';
 import { AskName } from '@/components/AskName';
 import { cx, Toasts, Sheet } from '@/components/ui';
 import { CommandPalette } from '@/components/CommandPalette';
-import { GuidedTour } from '@/components/GuidedTour';
-import { ProjectNeeded } from '@/components/ProjectSwitch';
-import { WorkspaceHeader, WorkspaceRail, goMap, goSheet } from '@/components/Shell';
+import { NoProject } from '@/components/NoProject';
+import { WorkspaceHeader, goMap, goSheet } from '@/components/Shell';
 import { SheetScreen } from '@/screens/SheetScreen';
 import { SHORTCUTS } from '@/data/shortcuts';
-import { PROJECTS, RAIL, redirectFor } from '@/data/nav';
+import { DIRECTORY, PROJECTS, placeNamed, redirectFor } from '@/data/nav';
 
-import Home from '@/screens/Home';
+import Directory from '@/screens/Directory';
+import Projects from '@/screens/Projects';
 import Postdoc from '@/screens/Postdoc';
 import BioRepo from '@/screens/BioRepo';
 import PaperReader from '@/screens/PaperReader';
@@ -53,7 +52,6 @@ import PrimerLesson from '@/screens/PrimerLesson';
 import PrimerPath from '@/screens/PrimerPath';
 import PrimerPractice from '@/screens/PrimerPractice';
 import Settings from '@/screens/Settings';
-import Architecture from '@/screens/Architecture';
 import GeneOS from '@/screens/GeneOS';
 import PureOS from '@/screens/PureOS';
 import PureOSTrain from '@/screens/PureOSTrain';
@@ -65,7 +63,7 @@ import RunbookLedger from '@/screens/RunbookLedger';
 // ── Route dispatch ─────────────────────────────────────────────────────
 
 /**
- * A screen that throws while rendering says so, and the rail, the palette and every other screen keep working.
+ * A screen that throws while rendering says so, and the bar, Find and every other screen keep working.
  * Without it one bad render blanks the whole app. Keyed by the screen at the call site, so moving to another screen
  * clears it, and moving within one remounts nothing.
  */
@@ -84,7 +82,7 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error |
       <div className="card p-4 border-signal-error/40 max-w-[720px]" role="alert" data-testid="screen-error">
         <div className="font-medium text-ink">This screen could not be displayed.</div>
         <p className="text-body text-ink-soft mt-1">
-          {this.state.error.message || this.state.error.name}. Other screens still work. Reload the page to try again.
+          Other screens still work. Reload the page to try again. The browser&rsquo;s console has the details.
         </p>
         <button className="btn btn-sm mt-2" onClick={() => this.setState({ error: null })}>
           Try again
@@ -143,6 +141,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   const route = useRoute();
   const [a, b, c, d, e] = route.segments;
   const { projectId, projectsProblem, elsewhere, unheld } = opening;
+  const projects = useStore((s) => s.projects);
 
   // An old path lands on the new screen rather than the not-found page. Replace rather than push, so Back does not
   // bounce the reader between the dead path and the live one.
@@ -152,40 +151,21 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
     const query = route.hash.split('?')[1];
     navigate(query ? `${redirect}?${query}` : redirect, { replace: true });
   }, [redirect, route.hash]);
-  if (redirect) {
-    return (
-      <div className="p-8 text-ink-soft text-body">
-        <span className="font-num">{route.path}</span> moved to{' '}
-        <span className="font-num text-ink">{redirect}</span>. Redirecting.
-      </div>
-    );
-  }
+  if (redirect) return null;
 
-  // ── the destinations, and what each one owns ────────
-  // Sub-views are paths UNDER their owner, so a URL says where a thing lives:
-  // /geneos/hosts/cw15 rather than /organisms/cw15. Nothing was deleted —
-  // every screen below is the same file it was, mounted somewhere else.
+  const nameOf = (id: string | null) => projects?.find((p) => p.id === id)?.name;
   if (unheld) {
     return (
       <div className="p-8 text-ink-soft text-body" data-testid="project-unheld">
-        {projectsProblem ? (
-          <>
-            Project <span className="font-num text-ink">{route.project}</span> could not be opened because the project
-            list did not load ({projectsProblem}).{' '}
-          </>
-        ) : (
-          <>
-            There is no project <span className="font-num text-ink">{route.project}</span>.{' '}
-          </>
-        )}
-        <a className="text-accent underline underline-offset-2" href={href('/projects')}>
-          Available projects
+        {projectsProblem ? 'This project could not be opened because the project list did not load.' : 'The project this address names is not in openFerment.'}{' '}
+        <a className="text-accent underline underline-offset-2" href={href(PROJECTS)}>
+          Projects
         </a>
         {projectId && (
           <>
             {' · '}
             <a className="text-accent underline underline-offset-2" href={`#/p/${encodeURIComponent(projectId)}`}>
-              Back to the current project
+              Back to {nameOf(projectId) ?? 'the open project'}
             </a>
           </>
         )}
@@ -195,29 +175,29 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   if (elsewhere) {
     return (
       <div className="p-8 text-ink-soft text-body" data-testid="opening-project">
-        Opening project <span className="font-num text-ink">{route.project}</span>…
+        Opening {nameOf(route.project) ?? 'the project'}
         {projectId && (
           <>
-            {' '}
+            {' · '}
             <a className="text-accent underline underline-offset-2" href={`#/p/${encodeURIComponent(projectId)}`}>
-              Stay in the current project
+              Stay in {nameOf(projectId) ?? 'the open project'}
             </a>
           </>
         )}
       </div>
     );
   }
-  // ADR-019 — a project opens on its sheet; /sheet/<record>?ref= is a link to one place on one record. The
-  // conversation-first home is at /overview.
+  // ADR-019 — a project opens on its sheet; /sheet/<record>?ref= is a link to one place on one record.
   if (route.project && (!a || a === 'sheet')) return <SheetScreen project={route.project} recordId={a ? b : undefined} at={route.query.get('ref') ?? undefined} />;
-  if (a === 'overview') return route.project ? <ProjectHome project={route.project} /> : <Home />;
-  if (!a || a === 'projects') return <Home />;
+  if (a === 'directory') return <Directory />;
   if (a === 'flowsheets') return b ? <FlowsheetPage recordId={b} /> : <Flowsheets />;
   // The project's catalogues, a tab a kind: /catalogues (the strains), /catalogues/products, /catalogues/skills,
   // /catalogues/lessons.
   if (a === 'catalogues') return <Catalogues view={b} />;
   switch (a) {
     case 'intake':
+      // With no project open there is nothing to take in to, so every tab is the list of projects.
+      if (b === 'projects' || !projectId) return <Projects />;
       if (b === 'ingest') return <IntakeIngest />;
       return <Intake />;
     case 'biorepo':
@@ -304,9 +284,6 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       if (b === 'checks') return c && d === 'run' ? <BenchCheck checkId={c} /> : <GuildChecks checkId={c} />;
       return <Guild />;
     case 'settings':
-      // Architecture is its own screen rather than a Settings pane: it is a
-      // reference map, not a preference, and it needs the full width.
-      if (b === 'architecture') return <Architecture />;
       return <Settings section={b ?? 'appearance'} />;
     default:
       return (
@@ -318,9 +295,6 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
           <div className="flex gap-2">
             <button className="btn" onClick={() => navigate('/')}>
               {route.project ? 'Back to the flowsheet' : 'Go to the map'}
-            </button>
-            <button className="btn" onClick={() => window.location.reload()}>
-              Retry
             </button>
           </div>
         </div>
@@ -351,16 +325,6 @@ function HelpSheet() {
             </div>
           </div>
         ))}
-        <div className="pt-3 border-t border-line">
-          <button
-            className="btn"
-            onClick={() => {
-              setUI({ helpOpen: false, tourStop: 0 });
-            }}
-          >
-            Start guided tour
-          </button>
-        </div>
       </div>
     </Sheet>
   );
@@ -380,6 +344,7 @@ export default function App() {
   const hydrateProtocols = useStore((s) => s.hydrateProtocols);
   const address = useRoute();
   const [gPressed, setGPressed] = useState(false);
+  const chord = useRef<number>();
   const lastFrame = useRef(performance.now());
 
   // The map takes the whole screen. The sheet a person came from stays up beneath it, out of sight and out of reach, so
@@ -398,9 +363,9 @@ export default function App() {
     if (!covered) return;
     left.current = document.activeElement instanceof HTMLElement && shell.current?.contains(document.activeElement) ? document.activeElement : null;
     shell.current?.setAttribute('inert', '');
-    // What floats over the shell goes with it: a panel a press opened, Find, the shortcuts and the tour.
+    // What floats over the shell goes with it: a panel a press opened, Find and the key list.
     document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    setUI({ paletteOpen: false, helpOpen: false, tourStop: null });
+    setUI({ paletteOpen: false, helpOpen: false });
     // The sheet's own keys rest while the map has them.
     document.documentElement.dataset.chord = 'map';
     const under = shell.current;
@@ -418,6 +383,9 @@ export default function App() {
       (route.segments[1] === 'depositions' && route.segments[3] === 'bench'));
   // A witnessed check at the bench takes the screen the same way.
   const inBenchCheck = !!route && route.segments[0] === 'guild' && route.segments[1] === 'checks' && route.segments[3] === 'run';
+
+  // The review queue takes G as its own key, for the reference set.
+  const reviewing = !atlas && route?.segments[0] === 'guild' && !route.segments[1];
 
   // Restore the Durable tier before anything reads it. Asynchronous and best-effort: if IndexedDB is unavailable the
   // app runs on memory and Settings says so, rather than blocking the screen on storage.
@@ -467,11 +435,11 @@ export default function App() {
 
   // A tab, a bookmark and the history name what is open. The map names its own pages.
   const openName = useStore((s) => s.projects?.find((p) => p.id === address.project)?.name ?? null);
+  const place = placeNamed(address.path);
   useEffect(() => {
     if (atlas && !address.project) return;
-    const at = address.project ? openName : 'Projects';
-    document.title = at ? `${at} · openFerment` : 'openFerment';
-  }, [atlas, address.project, openName]);
+    document.title = [place, openName, 'openFerment'].filter(Boolean).join(' · ');
+  }, [atlas, address.project, place, openName]);
 
   // Theme / density / motion applied at the document root.
   useEffect(() => {
@@ -511,51 +479,43 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      // The map has its own keys, and these places are the shell's.
-      if (covered) return;
       const typing =
         el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.tagName === 'SELECT' || el?.isContentEditable;
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      // On the map its own field stands where Find does.
+      const find = () => {
         e.preventDefault();
-        setUI({ paletteOpen: true });
-        return;
-      }
-      if (typing) return;
+        if (covered) document.querySelector<HTMLElement>('[data-testid=atlas-find]')?.focus();
+        else setUI({ paletteOpen: true });
+      };
 
-      // The chord is resolved BEFORE 'g' re-arms it, because Organisms' own
-      // key is 'g': `g g` has to reach Organisms rather than pressing the
-      // leader twice and going nowhere.
-      if (gPressed) {
-        const item = RAIL.find((r) => r.key === e.key.toLowerCase());
-        if (item) {
-          e.preventDefault();
-          // The first is the open project's sheet.
-          if (item.to === PROJECTS) goSheet();
-          else navigate(item.to);
-        } else if (e.key.toLowerCase() === 'm') {
-          e.preventDefault();
-          goMap();
-        }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') return find();
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      // While a chord waits for its second key, and while the map is up, the sheet's own keys rest.
+      const rest = () => {
+        clearTimeout(chord.current);
         setGPressed(false);
-        delete document.documentElement.dataset.chord;
+        if (covered) document.documentElement.dataset.chord = 'map';
+        else delete document.documentElement.dataset.chord;
+      };
+      if (gPressed) {
+        rest();
+        const goes = { m: goMap, d: () => navigate(DIRECTORY), h: () => goSheet() }[e.key.toLowerCase()];
+        if (!goes) return;
+        e.preventDefault();
+        goes();
         return;
       }
 
       if (e.key === '/') {
-        e.preventDefault();
-        setUI({ paletteOpen: true });
+        find();
       } else if (e.key === '?') {
         e.preventDefault();
         setUI({ helpOpen: true });
-      } else if (e.key.toLowerCase() === 'g' && !e.shiftKey) {
+      } else if (e.key.toLowerCase() === 'g' && !e.shiftKey && !reviewing) {
         setGPressed(true);
-        // The sheet has its own keys, and leaves the second key of a chord only.
         document.documentElement.dataset.chord = 'g';
-        window.setTimeout(() => {
-          setGPressed(false);
-          delete document.documentElement.dataset.chord;
-        }, 1200);
+        chord.current = window.setTimeout(rest, 1200);
       } else if (e.key.toLowerCase() === 'd' && e.shiftKey) {
         setUI({ density: ui.density === 'dense' ? 'comfortable' : 'dense' });
       } else if (e.key.toLowerCase() === 't' && e.shiftKey) {
@@ -564,11 +524,9 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [covered, gPressed, setUI, ui.density, ui.theme]);
+  }, [covered, gPressed, reviewing, setUI, ui.density, ui.theme]);
 
-
-  // Deposition is a full-screen takeover — a tablet at the bench has no room for a rail, and nothing on it should
-  // compete with the step.
+  // The bench takes the whole screen, so nothing competes with the step.
   if (!atlas && (inDeposition || inBenchCheck)) {
     return (
       <>
@@ -588,22 +546,16 @@ export default function App() {
     <div ref={shell} className="h-full flex flex-col" style={atlas ? { visibility: 'hidden' } : undefined} aria-hidden={atlas ? true : undefined} data-testid="shell">
       <WorkspaceHeader />
       <Unreached />
-      <div className="flex-1 flex min-h-0">
-        <WorkspaceRail />
-        <main id="of-main" className={cx('relative flex-1 min-w-0', onSheet ? 'overflow-hidden' : 'overflow-y-auto')}>
-          <div className={onSheet ? 'h-full' : 'p-5 max-w-[1600px]'}>
-            {/* The first page lists the projects itself. */}
-            {!onSheet && route.segments.length > 0 && route.segments[0] !== 'projects' && <ProjectNeeded />}
-            <ScreenBoundary key={onSheet ? 'sheet' : (route.segments[0] ?? 'home')}>
-              <Screen opening={opening} />
-            </ScreenBoundary>
-          </div>
-        </main>
-      </div>
-
+      <main id="of-main" className={cx('relative flex-1 min-h-0', onSheet ? 'overflow-hidden' : 'overflow-y-auto')}>
+        <div className={onSheet ? 'h-full' : 'p-5 max-w-[1600px]'}>
+          {/* The Directory and Intake say it themselves, and Settings needs no project. */}
+          {!onSheet && !['directory', 'intake', 'settings'].includes(route.segments[0]) && <NoProject />}
+          <ScreenBoundary key={onSheet ? 'sheet' : (route.segments[0] ?? 'home')}>
+            <Screen opening={opening} />
+          </ScreenBoundary>
+        </div>
+      </main>
       <CommandPalette />
-      <HelpSheet />
-      <GuidedTour />
     </div>
     </StandingRoute.Provider>
     )}
@@ -614,6 +566,7 @@ export default function App() {
         </ScreenBoundary>
       </div>
     )}
+    <HelpSheet />
     <Toasts />
     <AskName />
     </>

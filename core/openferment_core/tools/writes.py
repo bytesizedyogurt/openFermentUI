@@ -19,7 +19,7 @@ candidate `unverified`, a fetched paper. A person or a run promotes it. The call
 answer names the row by its id (`auditIds`, `tools.run`).
 
 THE GATES. An action in `gates.GATES` writes nothing: it becomes a proposal with `state:
-proposed`, and Home shows it with one button. The spend gate is reached at run time,
+proposed`, and Intake's Projects tab shows it with one button. The spend gate is reached at run time,
 when the budget refuses an extraction. A flowsheet run is at no gate: it spends no model
 money and keeps one artifact in the open lane, as a ceiling does.
 
@@ -260,7 +260,7 @@ def _propose(ctx: ToolContext, module: str, action: str, gate: gates.Gate, inp: 
         "gate": gate.id,
         "gateCovers": gate.covers,
         "how": gate.how,
-        "meaning": "nothing was written: this action waits for a person, who sees it as a card on Home with one button. "
+        "meaning": "nothing was written: this action waits for a person, who sees it as a card in Intake, under Projects, with one button. "
                    "Say so in gaps.",
     })
 
@@ -1207,8 +1207,8 @@ def _description(module: str) -> str:
             lines.append(f"{action}: refused, every call ({NO_WRITE_ACTION[(module, action)]})")
             continue
         g = gates.gated(module, action)
-        tail = (f" [gated: {g.covers}; becomes a proposal a person carries out on Home]" if g and g.id != "spend"
-                else " [at the budget, gated: becomes a spend proposal a person carries out on Home]" if g else "")
+        tail = (f" [gated: {g.covers}; becomes a proposal a person carries out in Intake]" if g and g.id != "spend"
+                else " [at the budget, gated: becomes a spend proposal a person carries out in Intake]" if g else "")
         lines.append(f"{action}: {what}" + (f" (fields: {', '.join(fields)})" if fields else "") + tail)
     seed = (f" {NO_WRITE[module]}: every other call is refused in words." if module in NO_WRITE else
             f" {CURATED_NOTE[module]}: every other call is refused in words." if module in CURATED_NOTE else "")

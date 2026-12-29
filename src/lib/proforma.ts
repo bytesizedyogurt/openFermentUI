@@ -1133,23 +1133,6 @@ export function readBackRows(readBack: Record<string, unknown>, flowsheet: Flows
     });
 }
 
-/**
- * Home's Pinned scenarios card, from what is pinned: Cost model v0 and its modeled tick belong to the authored
- * surfaces only; a BioSTEAM scenario is compared from its newest run, which has its own provenance, so the card puts
- * no tick of its own on one.
- */
-export function pinnedCard(pinned: Scenario[]): { prov: Provenance | null; words: string } {
-  const authored = pinned.filter((s) => s.kind !== 'biosteam').length;
-  const biosteam = pinned.length - authored;
-  const head = `${pinned.length} pinned — open the comparison.`;
-  if (!biosteam) return { prov: 'assumed', words: `${head} These scenarios use Cost model v0, which is illustrative and not validated.` };
-  if (!authored) return { prov: null, words: `${head} Each scenario uses its newest run and that run’s provenance.` };
-  return {
-    prov: null,
-    words: `${head} BioSTEAM scenarios use their newest runs. The other scenarios use Cost model v0, which is illustrative and not validated.`,
-  };
-}
-
 export function questionsText(scenario: ProformaScenarioInfo, run: { sensitivity: InputSensitivity[] } | null): string {
   const qs = modellerQuestions(scenario.inputs, run, scenario.flowsheet);
   const lines = [

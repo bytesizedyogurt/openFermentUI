@@ -76,8 +76,6 @@ export interface ScaleState {
   picked: string | null;
   /** The part of a schematic the hand is over that has its own view, and the way into it. */
   facing: { name: string; enter: () => void } | null;
-  /** 1-2-5 ticks on the ruler. */
-  fine: boolean;
   loading: boolean;
   /** What the view on its way is of, in words; null for the plant itself. */
   coming: string | null;
@@ -109,7 +107,7 @@ export interface ScaleState {
   /** Leave for the sheet at one thing: a unit, a stream or a value. */
   show: (ref: string) => void;
   /** Magnify by hand round a place that stays where it is on the glass: in metres on a view with a size, in pixels from
-   *  the middle on a schematic. With Auto on, a view that has gone past its own ground hands over to the next. */
+   *  the middle on a schematic. With `auto` on, a view that has gone past its own ground hands over to the next. */
   zoom: (at: { x: number; y: number }, by: number, turn: Pick<Turn, 'id' | 'at' | 'coasting'>) => void;
   /** Move the glass by hand, by pixels of the clear glass. */
   pan: (dx: number, dy: number) => void;
@@ -117,7 +115,6 @@ export interface ScaleState {
   sized: (glass: { w: number; h: number }) => void;
   fit: () => void;
   pick: (key: string | null) => void;
-  setFine: (fine: boolean) => void;
   /** Read the ladder again, once a context record is kept or taken back. */
   refresh: (contextId?: string | null) => Promise<void>;
   /** Write a context record: a new one of a kind, or one that is saved. */
@@ -305,7 +302,6 @@ export const useScale = create<ScaleState>((set, get) => {
     ...EMPTY,
     project: null,
     auto: true,
-    fine: false,
     move: { n: 0, by: 'jump' },
     form: null,
     removed: null,
@@ -424,10 +420,7 @@ export const useScale = create<ScaleState>((set, get) => {
     back: () => {
       takeOver();
       const last = get().trail[get().trail.length - 1];
-      if (!last) {
-        get().close();
-        return;
-      }
+      if (!last) return;
       set({ ...last, trail: get().trail.slice(0, -1), picked: null, facing: null, landed: null, problem: null, move: moved('jump') });
     },
     close: (to) => {
@@ -524,7 +517,6 @@ export const useScale = create<ScaleState>((set, get) => {
       if (stop) set({ cam: homeOf(stop, get().glass), flat: WHOLE, move: moved('jump') });
     },
     pick: (key) => set((s) => ({ picked: s.picked === key ? null : key })),
-    setFine: (fine) => set({ fine }),
 
     write: (of) => {
       const kept = get().form;

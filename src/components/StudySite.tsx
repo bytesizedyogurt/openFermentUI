@@ -41,7 +41,7 @@ export function StudySite({ project }: { project: string }) {
           <PlaceWords record={record} onMove={() => setPlacing(true)} />
         ) : (
           <button type="button" className="underline underline-offset-2 min-h-[24px] text-left" onClick={() => setPlacing(true)} data-testid="place-this-study">
-            Place this study on the map
+            Set a map location
           </button>
         )}
         {asked.length > 0 && (

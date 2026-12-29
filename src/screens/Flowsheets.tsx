@@ -22,11 +22,13 @@
 //                 its hash checked, checked and saved with origin `library`.
 //
 // No importer rebuilds a plant from a file: a record is what the file says,
-// and a run is made on Studies.
+// and a run is made in Proforma or All runs.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Link2, Upload } from 'lucide-react';
 import { href, navigate } from '@/router';
 import { askName } from '@/lib/askName';
+import { OwnerTabs } from '@/components/OwnerTabs';
+import { INTAKE_TABS } from '@/data/tabs';
 import { stamp } from '@/lib/proforma';
 import {
   StudiesDown,
@@ -211,15 +213,16 @@ export default function Flowsheets() {
   return (
     <div data-testid="flowsheets">
       <PageHeader
-        eyebrow="Proforma · SFF"
-        title="Flowsheets"
-        subtitle="SFF flowsheet files from engine runs, imports and the SFF toolkit."
+        eyebrow="Intake"
+        title="Flowsheet files"
+        subtitle="SFF files from engine runs, imports and the SFF toolkit."
         actions={
           <LinkButton to="/proforma/studies">
-            <BookOpen size={14} /> Studies
+            <BookOpen size={14} /> All runs
           </LinkButton>
         }
       />
+      <OwnerTabs tabs={INTAKE_TABS} />
       {problem && (
         <div className="mb-4">
           <Callout kind="warn">

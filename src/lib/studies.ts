@@ -138,7 +138,7 @@ export type EngineInfo = components['schemas']['EngineInfo'];
 export type EngineThing = components['schemas']['EngineThing'];
 
 /**
- * A configuration as a person reads it on Studies' run card: the engine's title for it alongside its name
+ * A configuration as a person reads it on the run card of All runs: the engine's title for it alongside its name
  * (`EngineThing.configurationTitles`; the kinetics engine's names the kind of artifact the configuration names and when
  * the project kept it), or its name where the engine gives none.
  */
@@ -146,7 +146,7 @@ export const titledConfiguration = (configuration: string, titles?: Record<strin
   titles?.[configuration] ? `${titles[configuration]} · ${configuration}` : configuration;
 
 /**
- * A configuration a thing of another engine is offered in on Studies' run card: its name, null for a thing that takes
+ * A configuration a thing of another engine is offered in on the run card of All runs: its name, null for a thing that takes
  * none and runs in its own, and the words the card shows for it.
  */
 interface OfferedConfiguration {
@@ -155,7 +155,7 @@ interface OfferedConfiguration {
 }
 
 /**
- * The configurations a thing of another engine is offered in on Studies' run card: its default first, then the rest in
+ * The configurations a thing of another engine is offered in on the run card of All runs: its default first, then the rest in
  * the engine's order (the kinetics engine's, newest first), each read by the engine's title for it alongside its name
  * (`titledConfiguration`); a thing that takes no configuration is offered in its own.
  */

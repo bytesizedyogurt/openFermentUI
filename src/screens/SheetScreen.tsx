@@ -15,7 +15,7 @@ import { libraryShelf } from '@/lib/studies';
 import { parseRef, targetOf } from '@/lib/sheet';
 import { askAbout } from '@/workspace/bits';
 import { Canvas, type CanvasHandle, type Insets } from '@/workspace/Canvas';
-import { AskEntry, CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom } from '@/workspace/Chrome';
+import { CameraCluster, EdgeTabs, FootBar, LENSES, Legend, StatusBar, TitleBar, ToolStrip, titleRoom } from '@/workspace/Chrome';
 import { ComparePanel } from '@/workspace/ComparePanel';
 import { DraftLine } from '@/workspace/DraftLine';
 import { DraftReview } from '@/workspace/DraftReview';
@@ -131,7 +131,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   // A loop's own words say what its lines are, so its legend opens where there is room for both.
   // In a low window an open one would reach the side panel's tabs.
   const folded = width < (s.scope.loop ? 1240 : 940) || under > 0 || (size.h > 0 && size.h < 640);
-  const title = { room: width, inside: !!(s.scope.area || s.scope.loop), covered: over };
+  const title = { room: width, covered: over };
   const top = titleRoom(title, !sheet ? 0 : Number(!sheet.runnable || (!s.compare && !!draft?.changes.length && (!s.sideOpen || s.reviewing))) + Number(!!sheet?.runId));
   const free: Insets = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
   // In a narrow window a drawer lies over the title and the controls, and what is selected still moves out from under it.
@@ -189,9 +189,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
           else st.escape();
         },
         v: () => st.setTool('pick'),
-        h: () => st.setTool('pan'),
         p: () => st.setTool('probe'),
-        r: () => st.setTool('region'),
         f: () => canvasRef.current?.fit(),
         '+': () => canvasRef.current?.zoom(1.25),
         '=': () => canvasRef.current?.zoom(1.25),
@@ -258,10 +256,9 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
             <CameraCluster canvas={canvas} scale={scale} tight={tight} width={width} />
             {!over && (
               <>
-                <ToolStrip tight={tight} width={width} />
-                <div className={cx('justify-self-end max-w-full flex flex-col items-end gap-2', width < 660 && 'absolute right-0 bottom-[calc(100%+8px)]')}>
+                <ToolStrip tight={tight} />
+                <div className={cx('justify-self-end max-w-full', width < 660 && 'absolute right-0 bottom-[calc(100%+8px)]')}>
                   <Legend key={folded ? 't' : 'w'} view={view} plan={plan} marks={marks} scale={scale} tight={folded} unsaid={unsaid} />
-                  {!s.sideOpen && <AskEntry sheet={sheet} tight={tight} />}
                 </div>
               </>
             )}
@@ -323,7 +320,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
               <Inspector sheet={sheet} plan={plan} />
             )}
           </div>
-          {(s.side === 'postdoc' || (!s.reviewing && !writing)) && <Composer key={sheet.recordId} sheet={sheet} />}
+          {s.side === 'postdoc' && <Composer key={sheet.recordId} sheet={sheet} />}
         </aside>
       )}
     </div>
@@ -357,12 +354,19 @@ function Middle({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** openFerment's own flowsheet says in its title what it makes and what it starts from: "A to B, composed from C". */
+function ownTitle(plant: LibraryPlant): { name: string; from: string } | null {
+  const [, name, from] = (plant.kind === 'flowsheet' && /^((.+?) to [^,]+)/.exec(plant.title ?? '')) || [];
+  return name ? { name, from } : null;
+}
+
 /**
  * The model plant and the one press that draws it: the run and its wait. The sheet opens by itself when the run ends.
  */
 function FirstRun({ project }: { project: string }) {
   const { asked, report, problem, ask, clear } = usePlantRun();
-  const [plant, setPlant] = useState<LibraryPlant | null>(null);
+  const [shelf, setShelf] = useState<ReturnType<typeof offered> | null>(null);
+  const plant = shelf?.first ?? null;
   const [unread, setUnread] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
   const wait = useRef<HTMLDivElement>(null);
@@ -372,10 +376,10 @@ function FirstRun({ project }: { project: string }) {
     const ctrl = new AbortController();
     setUnread(null);
     libraryShelf(ctrl.signal)
-      .then((shelf) => {
-        const { first } = offered(shelf);
-        setPlant(first);
-        if (!first) setUnread('No example plants are available.');
+      .then((all) => {
+        const offer = offered(all);
+        setShelf(offer);
+        if (!offer.first) setUnread('No example plants are available.');
       })
       .catch((e: unknown) => !ctrl.signal.aborted && setUnread(e instanceof Error ? e.message : String(e)));
     return () => ctrl.abort();
@@ -413,31 +417,33 @@ function FirstRun({ project }: { project: string }) {
       </div>
     );
   const size = plant?.builds?.find((b) => b.ok && (b.configuration ?? null) === (runnable(plant).configurations[0] ?? null))?.units;
-  // openFerment's own flowsheet says in its title what it starts from.
-  const [, name, from] = (plant?.kind === 'flowsheet' && /^((.+?) to [^,]+)/.exec(plant.title ?? '')) || [];
-  const example = name ? { name, from: from.toLowerCase() } : null;
+  const from = plant && ownTitle(plant)?.from;
+  /** A plant by its title; the run waited for may be of another than the one offered here. */
+  const titled = (id: string) => {
+    const p = shelf?.plants.find((x) => x.id === id);
+    return (p && ownTitle(p)?.name) ?? p?.title ?? id;
+  };
   return (
     <section ref={wait} tabIndex={-1} className="mt-5 rounded-lg border border-line bg-surface-1 p-5 outline-none" aria-label="Example plant" data-testid="first-run">
       <div className="flex gap-4">
         <Factory size={22} className="shrink-0 mt-0.5" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 className="text-[16px] leading-[22px] font-semibold break-words" data-testid="first-run-title">
-            {plant ? (example?.name ?? plant.title ?? 'Example plant') : 'Loading example plants'}
+            {plant ? titled(plant.id) : 'Loading example plants'}
           </h2>
           <p className="text-[13.5px] leading-[20px] text-ink-soft min-h-[20px]">
-            {example && `This example models ${example.from}. It represents no specific facility. `}
-            {plant && `${size ? `${size} units, solved` : 'Solved'} by BioSTEAM with the package’s default values: `}
-            {(plant || asked) && <span className="font-num text-[12.5px] break-all" data-testid="first-run-plant">{plant?.id ?? asked?.plant}</span>}
+            {from && `This example models ${from.toLowerCase()}. It represents no specific facility. `}
+            {plant && `${size ? `${size} units, solved` : 'Solved'} by BioSTEAM with the package’s default values.`}
           </p>
           {asked ? (
             <div className="mt-4">
-              <RunProgress after="The flowsheet opens here when the run is complete." />
+              <RunProgress title={titled(asked.plant)} after="The flowsheet opens here when the run is complete." />
             </div>
           ) : (
             <>
               {problem && (
                 <div className="mt-4">
-                  <RunTrouble problem={problem} />
+                  <RunTrouble title={titled(problem.plant)} problem={problem} />
                 </div>
               )}
               {report && !drawn && (
@@ -490,14 +496,14 @@ function Start({ project }: { project: string }) {
     some
       ? { icon: FlaskConical, to: '/proforma/studies', title: 'Run a plant', words: 'Choose an example plant and run it to see its flowsheet.' }
       : { icon: FlaskConical, to: '/proforma/studies', title: 'Choose another plant', words: 'Choose from the installed plants and configurations.' },
-    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'Open an SFF flowsheet file.' },
+    { icon: FileUp, to: '/flowsheets', title: 'Import a flowsheet file', words: 'Open a flowsheet file (SFF).' },
     { icon: BookOpen, to: '/intake', title: 'Start from papers', words: 'Import documents and extract their values.' },
   ];
   return (
     <Middle>
       <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'Flowsheet not found' : some ? name : `${name} has no flowsheet yet`}</h1>
       <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
-        {s.astray ?? s.problem ?? (s.missing ? 'It is no longer in this project. Your drafts are still saved.' : some ? 'See Runs for all flowsheets, or open the newest one below.' : 'Run the example plant to see its flowsheet.')}
+        {s.astray ?? s.problem ?? (s.missing ? 'It is no longer in this project. Your drafts are still saved.' : some ? 'Open the newest flowsheet below, or choose a run in All runs.' : 'Run the example plant to see its flowsheet.')}
       </p>
       {notes && (
         <p className="mt-3 text-[14px] leading-[21px] max-w-[68ch] break-words" data-testid="study-notes-kept">

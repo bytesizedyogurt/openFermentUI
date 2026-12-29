@@ -2123,7 +2123,7 @@ export interface paths {
         };
         /**
          * Proposals List
-         * @description Every proposal, or those in one state; Home shows the `proposed`.
+         * @description Every proposal, or those in one state; Intake's Projects tab shows the `proposed`.
          */
         get: operations["proposals_list_api_proposals_get"];
         put?: never;
@@ -4235,7 +4235,7 @@ export interface components {
         };
         /**
          * CoverageMap
-         * @description The sweep, module by module, in the order the rail lists them.
+         * @description The sweep, module by module, in the order of `module_stores.MODULES`.
          */
         CoverageMap: {
             /** Entities */
@@ -7904,7 +7904,7 @@ export interface components {
         /**
          * Proposal
          * @description What a model asked for at a gate, until a person
-         *     carries it out or dismisses it on Home.
+         *     carries it out or dismisses it in Intake.
          */
         Proposal: {
             /** Action */

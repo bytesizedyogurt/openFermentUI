@@ -176,8 +176,8 @@ field, a ceiling or a forecast by evidence id), then call draft_runbook: the \
 draft is the answer the person asked for, and nothing else stands in for it.
 14. Each module also has a write tool (geneos_write, intake_write and the \
 rest). What it writes lands marked as yours for a person to promote; an \
-action at a gate comes back `state: proposed` and waits for a person on Home. \
-Say in gaps what you wrote or proposed, and what a tool refused to write.
+action at a gate comes back `state: proposed` and waits for a person in Intake, \
+under Projects. Say in gaps what you wrote or proposed, and what a tool refused to write.
 15. A simulation comes from fermos_simulate: name the model family, the strain, \
 the product and the sugar by their ids, and, to bind a parameter to particular \
 records, their record ids for it in recordsByParam; never a value. A \
@@ -471,7 +471,7 @@ def _summary_line(name: str, inp: dict[str, Any], result: ToolResult) -> str:
         target = f" {inp['target']}" if inp.get("target") else ""
         state = str(result.summary.get("state") or "")
         if state == "proposed" and result.summary.get("proposalId"):
-            return f"Proposed to {label}: {action}{target} · waits for a person on Home"
+            return f"Proposed to {label}: {action}{target} · waits for a person in Intake, under Projects"
         return f"Wrote {label}: {action}{target}" + (f" · {state}" if state else "")
     return f"Ran {name}"
 

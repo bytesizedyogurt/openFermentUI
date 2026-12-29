@@ -3,12 +3,13 @@
 Current status and next steps. Keep this under 1,000 words. Replace old entries instead of adding to them.
 Git history has the rest: `git log --oneline -30`.
 
-## Status, 28 December 2026
+## Status, 29 December 2026
 
 Alpha 2.2 is on `main`, with the flowsheet workspace, the map and the industry views.
 
 Working today:
 
+- **One bar and a Directory**: the map, ten tools and the open project, each in one press.
 - **Map**: five documented plants, with their supply, industry, markets and water.
 - **Projects**: Intake, BioRepo, plant runs, scenarios, comparisons, runbooks and protocols.
 - **Flowsheet workspace**: trace a value, change an input, compare two runs on one drawing.
@@ -17,18 +18,18 @@ Working today:
 
 ## Next
 
-1. Fix the open defects in `docs/KNOWN-ISSUES.md`, starting with the S2 and the S3 wrong numbers.
-2. Finish the model comparison. The Anthropic account hit its usage limit on 8 November, so it stopped
+1. Finish the interface plan, `docs/UI-REFORM-PLAN.md`. Pass 1, the frame, is built on `claude/one-frame`.
+   Pass 2 is the map and pass 3 the tools.
+2. Fix the open defects in `docs/KNOWN-ISSUES.md`, starting with the S2 and the S3 wrong numbers.
+3. Finish the model comparison. The Anthropic account hit its usage limit on 8 November, so it stopped
    partway. `docs/reports/model-routing-2026-11.md` lists the remaining commands under "To finish it".
-3. Run the literature report with a model:
+4. Run the literature report with a model:
    `pnpm lit:graph --project ethanol --by <name>`, then
    `pnpm lit:report --project ethanol --by <name> --judge --render`.
-4. Run `pnpm build && pnpm prove --live`.
+5. Run `pnpm build && pnpm prove --live`.
 
 ## Waiting on Sean
 
-- **The interface plan.** `docs/UI-REFORM-PLAN.md` proposes one bar, a Directory of ten tools, and 466 changes
-  to controls. Section 11 lists two choices and seven removals to confirm. Nothing is built.
 - **Mac mini install.** Follow `docs/runbooks/live-host-install.md`. The scripts have never run on macOS.
 - **Review the Ethanol project.** 457 extracted values need a decision in BioRepo.
 - **Two unmerged branches.** `wip/pass-draft` (6 commits, drafts and comparisons) and `wip/pass-scales`
@@ -42,7 +43,7 @@ Working today:
      Today only a person can.
   3. Should the host scripts accept a quoted or `export`ed key line in `core/.env`?
 - **Licence.** None chosen yet.
-- **Try it by hand.** No trackpad, phone, Safari or Firefox has been tested.
+- **Try it by hand.** No trackpad, Safari or Firefox has been tested.
 
 ## Ideas not started
 

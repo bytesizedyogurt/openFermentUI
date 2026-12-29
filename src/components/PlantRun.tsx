@@ -1,4 +1,4 @@
-// What a plant's run is doing and what came of it, in the same words on the empty sheet and on Runs and studies.
+// What a plant's run is doing and what came of it, in the same words on the empty sheet and on All runs.
 import { Loader2, TriangleAlert } from 'lucide-react';
 import { usePlantRun, type RunProblem } from '@/lib/plantRun';
 import { useSeconds } from '@/workspace/DraftLine';
@@ -8,8 +8,8 @@ const LONG_S = 180;
 
 const clock = (s: number) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`);
 
-/** The run being waited for: what is happening, for how long, and what a person may do meanwhile. `after` says what comes next. */
-export function RunProgress({ after }: { after: string }) {
+/** The run being waited for: what is happening, for how long, and what a person may do meanwhile. `after` says what comes next; without the plant's `title` it goes by its id. */
+export function RunProgress({ after, title }: { after: string; title?: string | null }) {
   const asked = usePlantRun((s) => s.asked);
   const silent = usePlantRun((s) => s.silent);
   const seconds = useSeconds(asked ? new Date(asked.at).toISOString() : null);
@@ -19,7 +19,7 @@ export function RunProgress({ after }: { after: string }) {
       <Loader2 size={18} className="shrink-0 mt-px motion-safe:animate-spin" aria-hidden />
       <div className="min-w-0">
         <p className="font-semibold">
-          <span role="status">{silent ? 'Waiting for the service' : <>BioSTEAM is running <span className="font-num">{asked.plant}</span></>}</span>
+          <span role="status">{silent ? 'Waiting for the service' : `BioSTEAM is running ${title ?? asked.plant}`}</span>
           <span className="font-num font-normal text-ink-soft tabular-nums" data-testid="run-seconds">
             {' '}· {clock(seconds)}
           </span>
@@ -38,7 +38,7 @@ export function RunProgress({ after }: { after: string }) {
 }
 
 /** Why no run came, in the service's words, and what to do about it. What an engine printed on the way is folded. */
-export function RunTrouble({ problem }: { problem: RunProblem }) {
+export function RunTrouble({ problem, title }: { problem: RunProblem; title?: string | null }) {
   const [said, ...rest] = problem.words.replace(/\p{Cc}?\[\d+(?:;\d+)*m/gu, '').trim().split('\n');
   return (
     <div className="flex gap-2 text-[13px] leading-[19px]" role="alert" data-testid="run-plant-problem">
@@ -46,7 +46,7 @@ export function RunTrouble({ problem }: { problem: RunProblem }) {
       <div className="min-w-0">
         <p className="font-semibold">{problem.kind === 'refused' ? 'The engine rejected this run' : 'The run did not finish'}</p>
         <p className="break-words">
-          {said.includes(problem.plant) ? said : `${problem.plant}: ${said}`}
+          {said.includes(problem.plant) ? said : `${title ?? problem.plant}: ${said}`}
         </p>
         {rest.length > 0 && (
           <details className="mt-1">

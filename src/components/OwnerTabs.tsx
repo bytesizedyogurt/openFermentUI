@@ -1,24 +1,11 @@
-// The sub-view tab strip.
-//
-// Five things stopped being destinations and became views inside their owner.
-// This is the one component that renders that relationship, so the pattern is
-// the same everywhere rather than reinvented per screen.
-//
-// THE ACTIVE TAB IS IN THE URL, ALWAYS. A tab strip that has its state in
-// React looks identical and is broken in three ways a reader will hit within a
-// minute: the tab cannot be linked, the back button leaves the page instead of
-// the tab, and a reload lands somewhere else. Every tab here is a real route,
-// so `/runbooks/depositions` is a thing you can send somebody.
-//
-// Tabs mount the EXISTING screens unmodified. Moving a screen under an owner
-// is a routing change, not a rewrite — Organisms.tsx is the same file it was.
+// The tabs of one tool. The active tab is in the address, so it can be linked, reloaded and left by Back.
 import { href, useRoute } from '@/router';
 import { cx } from './ui';
 
 export interface OwnerTab {
   /** What the tab says. */
   label: string;
-  /** The route it owns. The first tab is the owner's own path. */
+  /** The address it opens. */
   to: string;
   /** Count or state, shown quietly alongside the label when there is one. */
   badge?: string | number;

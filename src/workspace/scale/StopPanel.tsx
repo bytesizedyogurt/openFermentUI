@@ -1,13 +1,12 @@
 // The side panel while the scale stage is up: what the view on the glass is, what it states and from which source, whether
-// it mattered to the result a person holds, and what the record lacks. The composer under it takes the view as a reference.
+// it mattered to the result a person holds, and what the record lacks.
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, ExternalLink, MessageSquareText, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { kindWords, type ContextRecord } from '@/lib/contexts';
 import type { Constituent, FenceData, FenceStream, FenceUtility, ScaleFact, ScaleFeature, ScaleLadder, ScaleStop } from '@/lib/scales';
 import { parseRef, type FlowsheetSheet } from '@/lib/sheet';
-import { askHere } from '../asking';
 import { Section } from '../bits';
 import { inUnits, midway, num, prettyUnit, share as percent, showValue, unsaid, words } from '../format';
 import { TITLE } from '../Head';
@@ -33,8 +32,6 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
   // A chemical's properties are the same for every project, so they are apart from what the file states of it.
   const general = new Set(stop.view === 'constituent' ? (stop.data as { constituent: Constituent }).constituent.properties.map((p) => p.label) : []);
   const facts = told ? stop.facts.filter((f) => !told.includes(f.label)) : stop.facts;
-  // The fence is nobody's name: a question there is about what crosses it.
-  const askable = !!stop.ref || !!crossingOf(stop, s.picked)?.ref;
   const proof = shared(stop.features);
   const [span] = stop.span ? sentences(stop.span.words) : [''];
   // A view as large as one of its own sizes says its width by that one.
@@ -56,19 +53,14 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
           stop.source
         )}
       </p>
-      <div className="flex flex-wrap items-center gap-1.5 mt-3">
-        {askable && (
-          <button type="button" className="btn btn-sm" onClick={() => askHere()} data-testid="stop-ask">
-            <MessageSquareText size={13} aria-hidden /> Ask Postdoc about this
-          </button>
-        )}
-        {record && (
+      {record && (
+        <div className="flex flex-wrap items-center gap-1.5 mt-3">
           <button type="button" className="btn btn-sm" onClick={() => s.write(record)} data-testid="context-edit">
             <Pencil size={13} aria-hidden /> Edit
           </button>
-        )}
-        {record && <Remove record={record} />}
-      </div>
+          <Remove record={record} />
+        </div>
+      )}
 
       <div className="mt-4">
         <Crossing stop={stop} sheet={sheet} />

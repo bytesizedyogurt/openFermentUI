@@ -9,7 +9,6 @@ import {
   FileWarning,
   Minus,
   ScrollText,
-  Send,
   ArrowUpDown,
 } from 'lucide-react';
 import type { Candidate, ExtractionRecord, ExtractorRun, ReviewDecision, RunOutput } from '@/lib/review';
@@ -37,7 +36,7 @@ import {
 import { useCategorical } from '@/lib/viz';
 import { exportCSV } from '@/lib/csv';
 import { OwnerTabs } from '@/components/OwnerTabs';
-import { BIOREPO_TABS } from '@/data/tabs';
+import { INTAKE_TABS } from '@/data/tabs';
 
 // ── run identity ───────────────────────────────────────────────────────
 
@@ -119,12 +118,6 @@ function spanContext(text: string, quote: string, radius = 260): SpanContext | n
 // ── small display helpers ──────────────────────────────────────────────
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}`;
-
-function nowStamp(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
 
 function Delta({
   now,
@@ -232,16 +225,12 @@ export default function Witness() {
       return !mine || (mine.status === 'unverified' && !mine.gold);
     });
   }, [overlayCandidates, overlayRecords, records]);
-  const logActivity = useStore((s) => s.logActivity);
-  const toast = useStore((s) => s.toast);
   const palette = useCategorical();
 
   const [pickedRun, setPickedRun] = useState<ExtractorRun | null>(null);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'nGold', dir: -1 });
   const [tag, setTag] = useState<string>('all');
   const [open, setOpen] = useState<MismatchRow | null>(null);
-  const [noteText, setNoteText] = useState('');
-  const [filed, setFiled] = useState<Set<string>>(new Set());
 
   const upColor = palette[0];
   const downColor = palette[1];
@@ -337,29 +326,6 @@ export default function Witness() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: -1 }));
   }, []);
 
-  const fileCorrection = () => {
-    if (!open || !run) return;
-    const label = open.recordId ?? `${open.paperId} · ${fieldName(open.field)}`;
-    const body = noteText.trim();
-    logActivity({
-      at: nowStamp(),
-      icon: 'flag',
-      text: `Correction note added to ${label} (${RUN_LABEL[run.run]} · ${
-        OUTCOME_LABEL[open.outcome]
-      })${body ? ` — ${body.slice(0, 90)}` : ''}`,
-      href: '#/biorepo/witness',
-      provenance: 'user',
-    });
-    toast({
-      text: `Correction note added. It appears in this session’s activity list`,
-      kind: 'success',
-      href: '#/biorepo/witness',
-      hrefLabel: 'Stay',
-    });
-    setFiled((s) => new Set(s).add(open.key));
-    setNoteText('');
-  };
-
   const exportMetrics = () => {
     const rows: unknown[][] = [];
     const basis = 'values reviewers typed';
@@ -427,12 +393,12 @@ export default function Witness() {
   const header = (actions?: ReactNode) => (
     <>
     <PageHeader
-      eyebrow="BioRepo"
-      title="Witness"
-      subtitle="Extraction precision and recall. Compare extracted values with reviewer annotations."
+      eyebrow="Intake"
+      title="Extraction scores"
+      subtitle="Precision and recall of the extracted values, against the values reviewers typed."
       actions={actions}
     />
-    <OwnerTabs tabs={BIOREPO_TABS} />
+    <OwnerTabs tabs={INTAKE_TABS} />
     </>
   );
 
@@ -859,10 +825,7 @@ export default function Witness() {
                 <tr
                   key={m.key}
                   className="border-b border-line/70 hover:bg-ink-soft/[0.04] cursor-pointer"
-                  onClick={() => {
-                    setOpen(m);
-                    setNoteText('');
-                  }}
+                  onClick={() => setOpen(m)}
                 >
                   <td className="px-3 py-1.5">
                     <span className="block truncate max-w-[220px]" title={fieldName(m.field)}>
@@ -911,7 +874,6 @@ export default function Witness() {
                       onClick={(e) => {
                         e.stopPropagation();
                         setOpen(m);
-                        setNoteText('');
                       }}
                     >
                       Compare
@@ -959,10 +921,6 @@ export default function Witness() {
               const section = paper?.sections.find((s) => s.id === rec.sectionId);
               return section ? { heading: section.heading, text: section.text } : null;
             })()}
-            filed={filed.has(open.key)}
-            noteText={noteText}
-            onNoteText={setNoteText}
-            onFile={fileCorrection}
           />
         )}
       </Sheet>
@@ -1007,19 +965,11 @@ function ComparisonBody({
   runLabel,
   record,
   paperSectionText,
-  filed,
-  noteText,
-  onNoteText,
-  onFile,
 }: {
   row: MismatchRow;
   runLabel: string;
   record?: ExtractionRecord;
   paperSectionText: { heading: string; text: string } | null;
-  filed: boolean;
-  noteText: string;
-  onNoteText: (v: string) => void;
-  onFile: () => void;
 }) {
   const goldSI = row.gold && typeof row.gold.value === 'number' ? toSI(row.gold.value, row.gold.unit) : null;
   // A categorical value has a string, which converts to nothing and compares to nothing.
@@ -1154,30 +1104,6 @@ function ComparisonBody({
         </div>
       </div>
 
-      <div className="pt-3 border-t border-line">
-        <label
-          htmlFor="correction-note"
-          className="block text-caption uppercase tracking-wide text-ink-soft mb-1"
-        >
-          Correction note (optional)
-        </label>
-        <textarea
-          id="correction-note"
-          className="input font-sans"
-          rows={2}
-          value={noteText}
-          onChange={(e) => onNoteText(e.target.value)}
-          placeholder="Describe the correct extraction"
-        />
-        <div className="flex flex-wrap items-center gap-2 mt-2">
-          <Button variant="primary" onClick={onFile} disabled={filed}>
-            <Send size={14} /> {filed ? 'Correction note added' : 'Add correction note'}
-          </Button>
-          <span className="text-caption text-ink-soft">
-            Notes appear in this session&rsquo;s activity list and are deleted when you reload the page.
-          </span>
-        </div>
-      </div>
     </div>
   );
 }

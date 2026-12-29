@@ -685,7 +685,7 @@ export default function ProformaRun({ runId }: { runId: string }) {
             )}
             {train && <LinkButton to={`/pureos/train/${encodeURIComponent(train.id)}`}>Open train in pureOS</LinkButton>}
             <LinkButton to="/proforma/studies">
-              <BookOpen size={14} /> Studies
+              <BookOpen size={14} /> All runs
             </LinkButton>
           </>
         }
@@ -737,7 +737,7 @@ export default function ProformaRun({ runId }: { runId: string }) {
           <MakeScenario key={run.id} report={report} />
           <MakeRunbook report={report} />
           <p className="text-caption text-ink-soft">
-            <a className="font-num underline underline-offset-2" href={href('/proforma/studies')}>Studies</a> lists
+            <a className="font-num underline underline-offset-2" href={href('/proforma/studies')}>All runs</a> lists
             all runs in this project and can export them.
           </p>
         </div>

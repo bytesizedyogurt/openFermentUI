@@ -1,12 +1,12 @@
 // What the selection is, what the record says about it, and what can be done from here. Every value is a row that
 // asks where it comes from; every tag goes to its object.
 import { Fragment } from 'react';
-import { ArrowRight, ChevronsLeftRight, ChevronsRightLeft, Crosshair, LogIn, Spline, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Crosshair, LogIn, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { href } from '@/router';
 import { isImpossible, loopOf, parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
-import { Actions, Reading, Section, Tag, ValueRow, ValueRows, askAbout, type Act } from './bits';
+import { Actions, Reading, Section, Tag, ValueRow, ValueRows, type Act } from './bits';
 import { ChangeEditor } from './ChangeEditor';
 import { EquipmentMark, EQUIPMENT } from './Equipment';
 import { columnsOf, midway, num, phaseOf, phaseWords, plural, show, showValue, words } from './format';
@@ -16,7 +16,6 @@ import { inputName, settable } from './inputs';
 import { WHOLE, originsOn } from './lens';
 import { LoopLines, LoopPanel } from './LoopPanel';
 import type { Plan } from './plan';
-import { useScale } from './scale/store';
 import { draftOf, useSheet } from './state';
 import { flowColumn, unitSays } from './unitSays';
 import { TracePanel } from './TracePanel';
@@ -101,9 +100,9 @@ function WalkStrip() {
   );
 }
 
-function copyLink(ref: string | null) {
+function copyLink(ref: string) {
   const s = useSheet.getState();
-  const at = `${window.location.origin}${window.location.pathname}${href(`/sheet/${encodeURIComponent(s.sheet!.recordId)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`)}`;
+  const at = `${window.location.origin}${window.location.pathname}${href(`/sheet/${encodeURIComponent(s.sheet!.recordId)}?ref=${encodeURIComponent(ref)}`)}`;
   navigator.clipboard?.writeText(at).then(
     () => useStore.getState().toast({ kind: 'success', text: 'Link copied. It opens this item in this record.' }),
     () => useStore.getState().toast({ kind: 'info', text: `The browser blocked access to the clipboard. Copy this link: ${at}` }),
@@ -116,17 +115,12 @@ function shared(sheet: FlowsheetSheet, ref: string): { first: Act[]; more: Act[]
   const name = ref.split(':')[1];
   return {
     first: [
-      { label: 'Related to…', keys: 'P', icon: <Spline size={13} aria-hidden />, run: () => s.setTool('probe') },
-      { label: 'Open detail view', keys: 'D', icon: <ChevronsRightLeft size={13} aria-hidden />, run: () => void useScale.getState().open({ ref, way: 'in' }) },
+      ...(ref.startsWith('unit:') ? [{ label: 'Neighbours', keys: 'N', icon: <Crosshair size={13} aria-hidden />, run: () => s.set({ walk: neighbours(sheet, [name], ref) }) }] : []),
+      { label: 'Follow upstream', keys: '[', icon: <ArrowLeft size={13} aria-hidden />, run: () => s.set({ walk: follow(sheet, ref, 'upstream') }) },
+      { label: 'Follow downstream', keys: ']', icon: <ArrowRight size={13} aria-hidden />, run: () => s.set({ walk: follow(sheet, ref, 'downstream') }) },
     ],
     more: [
-      { label: 'Open site view', keys: 'W', run: () => void useScale.getState().open({ ref, way: 'out' }) },
-      ...(ref.startsWith('unit:') ? [{ label: 'Neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, [name], ref) }) }] : []),
-      { label: 'Follow upstream', keys: '[', run: () => s.set({ walk: follow(sheet, ref, 'upstream') }) },
-      { label: 'Follow downstream', keys: ']', run: () => s.set({ walk: follow(sheet, ref, 'downstream') }) },
-      { label: 'Show recycle', blocked: loop ? null : 'This item is not on a recorded recycle.', run: () => s.set({ walk: loop }) },
-      { label: 'Show in stream table', keys: 'S', run: () => s.set({ drawer: 'streams' }) },
-      { label: 'Ask Postdoc about this', run: askAbout },
+      ...(loop ? [{ label: 'Show recycle', run: () => s.set({ walk: loop }) }] : []),
       { label: 'Copy link', run: () => copyLink(ref) },
     ],
   };
@@ -287,11 +281,6 @@ function SettableList({ keys }: { keys: string[] }) {
           </button>
         );
       })}
-      {!!d?.changes.length && (
-        <button type="button" className="btn btn-sm btn-violet mt-2" onClick={() => s.set({ reviewing: true })} data-testid="review-draft-here">
-          Review draft ({d.changes.length})
-        </button>
-      )}
     </>
   );
 }
@@ -445,7 +434,8 @@ function Impossible({ sheet, unitId }: { sheet: FlowsheetSheet; unitId?: string 
   );
 }
 
-function Findings({ sheet, at }: { sheet: FlowsheetSheet; at?: number[] }) {
+/** What the format check says of the file, or with `at`, of the unit or the stream those findings are on. */
+export function Findings({ sheet, at }: { sheet: FlowsheetSheet; at?: number[] }) {
   const list = (at ? at.map((i) => sheet.findings[i]) : sheet.findings).filter((f) => f && f.status !== 'pass' && !isImpossible(f));
   if (!list.length) return null;
   return (
@@ -521,7 +511,6 @@ function AreaView({ id, sheet }: { id: string; sheet: FlowsheetSheet }) {
           first={s.scope.area === id ? [] : [{ label: 'Open area', keys: 'Enter', icon: <LogIn size={13} aria-hidden />, run: () => s.goScope({ area: id, grouped: s.scope.grouped }, { sel: null }) }]}
           more={[
             { label: 'Neighbours', keys: 'N', run: () => s.set({ walk: neighbours(sheet, a.unitIds, `area:${id}`) }) },
-            { label: 'Ask Postdoc about this', run: askAbout },
             { label: 'Copy link', run: () => copyLink(`area:${id}`) },
           ]}
         />
@@ -570,18 +559,13 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
   const write = flowColumn([...ins, ...outs], s.units);
   return (
     <div className="p-4" data-testid="region-panel">
-      <PanelHead kind="Circled units" pin={`these ${plural(units.length, 'unit')}`} />
-      <h2 className={TITLE}>{plural(units.length, 'unit')} circled</h2>
+      <PanelHead kind="Selected units" pin={`these ${plural(units.length, 'unit')}`} />
+      <h2 className={TITLE}>{plural(units.length, 'unit')} selected</h2>
       <p className="text-[13px] text-ink-soft mt-0.5">
         {plural(ins.length, 'stream')} in, {outs.length} out of this group.
       </p>
       <div className="mt-3">
-        <Actions
-          first={[
-            { label: 'Neighbours', icon: <Crosshair size={13} aria-hidden />, run: () => s.set({ walk: neighbours(sheet, ids, s.region[0]) }) },
-            { label: 'Ask Postdoc', run: askAbout },
-          ]}
-        />
+        <Actions first={[{ label: 'Neighbours', icon: <Crosshair size={13} aria-hidden />, run: () => s.set({ walk: neighbours(sheet, ids, s.region[0]) }) }]} />
       </div>
       <div className="mt-3">
         <Section title="Units" count={units.length}>
@@ -630,15 +614,11 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
           </p>
         )}
       </div>
-      <div className="mt-3">
-        <Actions
-          first={[
-            ...(route ? [{ label: 'Feedstock to product', run: () => s.set({ walk: route }) }] : []),
-            { label: 'Open site view', keys: 'W', icon: <ChevronsLeftRight size={13} aria-hidden />, run: () => void useScale.getState().open({ way: 'out' }) },
-            { label: 'Copy link', run: () => copyLink(null) },
-          ]}
-        />
-      </div>
+      {route && (
+        <div className="mt-3">
+          <Actions first={[{ label: 'Feedstock to product', run: () => s.set({ walk: route }) }]} />
+        </div>
+      )}
       <div className="mt-3">
         {rest.length > 0 && (
           <Section title="Other results" count={rest.length} open={false}>
@@ -660,7 +640,6 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
             ))}
           </Section>
         )}
-        <Findings sheet={sheet} />
         {whole && (
           <p className="text-[12px] leading-[17px] text-ink-soft border-t border-line pt-2" data-testid="plant-inputs">
             {whole.set.length > 0 && (

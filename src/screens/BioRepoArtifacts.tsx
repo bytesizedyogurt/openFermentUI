@@ -58,7 +58,7 @@ export default function BioRepoArtifacts({ artifactId }: { artifactId?: string }
   return artifactId ? <ArtifactPage id={artifactId} /> : <ArtifactList />;
 }
 
-/** The project's comparisons' titles, by id, as Studies keeps them: a comparison artifact is named by its title. */
+/** The project's comparisons' titles, by id, as All runs lists them: a comparison artifact is named by its title. */
 function useComparisonTitles(): Map<string, string> {
   const [titles, setTitles] = useState<Map<string, string>>(new Map());
   useEffect(() => {

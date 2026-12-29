@@ -568,9 +568,9 @@ export default function Guild() {
             action={
               <div className="flex gap-2">
                 <LinkButton to="/intake" variant="primary">
-                  Open Extract
+                  Extracted values
                 </LinkButton>
-                <LinkButton to="/biorepo/witness">Open Witness</LinkButton>
+                <LinkButton to="/biorepo/witness">Extraction scores</LinkButton>
               </div>
             }
           />
@@ -755,7 +755,7 @@ export default function Guild() {
                 <FileDown size={14} /> Export session log
               </Button>
               <LinkButton to="/biorepo/witness" variant="primary">
-                <Gauge size={14} /> Open Witness
+                <Gauge size={14} /> Extraction scores
               </LinkButton>
               <Button onClick={() => advanceReview(-1)} title="Return to the last record">
                 <ChevronLeft size={14} /> Back to the last record
@@ -767,8 +767,7 @@ export default function Guild() {
           <Card className="p-4">
             <SectionTitle>What changed</SectionTitle>
             <p className="text-body text-ink-soft mb-3">
-              Witness recalculates precision and recall from the current reference set, so records added here change
-              its scores.
+              Extraction scores are recalculated from the current reference set, so records added here change them.
             </p>
             <div className="space-y-1.5 max-h-[46vh] overflow-y-auto pr-1">
               {queueRecords
@@ -1128,7 +1127,7 @@ export default function Guild() {
                 )}
                 <p className="text-caption text-ink-soft mt-2">
                   The AI model extracted this value. openFerment checked that the quote appears in the section and
-                  contains the value. Witness counts a rejected value as a false positive.
+                  contains the value. A rejected value counts as a false positive in the extraction scores.
                 </p>
             </>
           </div>
@@ -1215,7 +1214,7 @@ export default function Guild() {
               <Button
                 onClick={() => decide('gold')}
                 disabled={blocks(goldBlocked)}
-                title={goldBlocked?.why ?? 'Accept this value and add it to the reference set that Witness uses for scoring (G)'}
+                title={goldBlocked?.why ?? 'Accept this value and add it to the reference set used for extraction scores (G)'}
               >
                 <Award size={14} /> Add to reference set
                 <Hint k="g" faded={usedKeyboard} />

@@ -23,7 +23,7 @@ export function headOf(sheet: FlowsheetSheet, ref: string): { tag: string | null
   return { tag: null, kind: 'Run results' };
 }
 
-/** Holds the open value, or else the selection, in sight, where a card offers to keep it; a filled mark says it is saved with the project from here already. */
+/** Holds the open value, or else the selection, in sight and saves it under Pins; a filled mark says it is saved from here already. */
 export function PinMark({ what }: { what: string }) {
   const result = useSheet(openResult);
   const kept = useStore((x) => keptAs(x.pins, result) !== null);

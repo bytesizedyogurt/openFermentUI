@@ -110,34 +110,17 @@ interface Toast {
   hrefLabel?: string;
 }
 
-/**
- * A line of this page's recent activity, as Home lists it, newest first (`logActivity`): when it happened, the icon
- * it draws with, its words, the page it links to, and the provenance its tick shows.
- */
-interface ActivityEvent {
-  at: string;
-  icon: string;
+/** Something the service would not load or save, in words. Jobs lists it until the page reloads. */
+interface Notice {
+  id: string;
+  at: number;
   text: string;
-  href?: string;
-  provenance: Provenance;
-}
-
-interface JobStage {
-  label: string;
-  ms: number;
 }
 
 export interface Job {
   id: string;
   title: string;
-  /**
-   * 'runbook' is a Job that fronts a Runbook: the tray shows the progress bar while the record it belongs to lives
-   * in its own slice. The two cooperate and stay apart.
-   */
-  kind: 'ingest' | 'extraction' | 'simulation' | 'run' | 'runbook';
-  stages: JobStage[];
-  stageIndex: number;
-  stageProgress: number; // 0-1 within current stage
+  kind: 'extraction' | 'simulation';
   status: 'running' | 'done' | 'failed';
   failReason?: string;
   href?: string;
@@ -153,7 +136,7 @@ const wordOf = (v: unknown): string | null => (typeof v === 'string' && v.trim()
 /**
  * The jobs after one event of the project's stream (lib/events.ts; core/openferment_core/engine/runs.py `_job`). The
  * service says every engine run queued and running as it starts, whichever interface asked for it (Proforma,
- * Studies, pureOS, Postdoc or the API), and the run enters the jobs as a running simulation, by its run id, named by
+ * All runs, pureOS, Postdoc or the API), and the run enters the jobs as a running simulation, by its run id, named by
  * the scenario that asked for it where the page holds that scenario; its `job.done` ends it done, with the run's
  * page to view, and its `job.failed` ends it failed in the service's words. A run asked again after it ended enters
  * again. Any other event, and the end of a run the page never saw start, leaves the jobs as they are.
@@ -174,9 +157,6 @@ export function jobsAfterEvent(jobs: Job[], e: ServiceEvent, scenarios: readonly
       title: `Engine run · ${scenario ?? (configuration ? `${thing} (${configuration})` : thing)}`,
       kind: 'simulation',
       engine: wordOf(d.engine) ?? undefined,
-      stages: [{ label: 'Simulate', ms: 0 }],
-      stageIndex: 0,
-      stageProgress: 0,
       status: 'running',
       href: `#/proforma/runs/${encodeURIComponent(runId)}`,
       subject: runId,
@@ -185,8 +165,7 @@ export function jobsAfterEvent(jobs: Job[], e: ServiceEvent, scenarios: readonly
     return [...jobs.filter((j) => j.id !== id), job];
   }
   if (held?.status !== 'running') return jobs;
-  if (e.type === 'job.done')
-    return jobs.map((j) => (j.id === id ? { ...j, stageIndex: j.stages.length, stageProgress: 1, status: 'done' } : j));
+  if (e.type === 'job.done') return jobs.map((j) => (j.id === id ? { ...j, status: 'done' } : j));
   const words = wordOf(d.words);
   const reason =
     d.status === 'refused'
@@ -490,7 +469,7 @@ interface OFState {
   lessons: Lesson[];
   /** The project's skills, as its skill catalogue stores them; none ship with the app. */
   skills: Skill[];
-  activity: ActivityEvent[];
+  notices: Notice[];
   /**
    * Postdoc's Live conversations, newest first. Durable: a question asked
    * here is still on the page after a citation is followed and after a
@@ -564,10 +543,7 @@ interface OFState {
     reducedMotion: boolean;
     unitMode: UnitMode;
     paletteOpen: boolean;
-    jobsOpen: boolean;
     sessionsOpen: boolean;
-    railCollapsed: boolean;
-    tourStop: number | null;
     helpOpen: boolean;
     /** Proforma's New scenario dialog; the palette opens it too. */
     newScenarioOpen: boolean;
@@ -596,7 +572,7 @@ interface OFState {
   advanceReview: (delta: number) => void;
 
   // jobs
-  startJob: (job: Omit<Job, 'id' | 'stageIndex' | 'stageProgress' | 'status' | 'startedAt'>) => string;
+  startJob: (job: Omit<Job, 'id' | 'status' | 'startedAt'>) => string;
   failJob: (id: string, reason: string) => void;
   clearJobs: () => void;
 
@@ -962,7 +938,7 @@ interface OFState {
   syncGuild: () => Promise<void>;
 
   // misc
-  logActivity: (e: ActivityEvent) => void;
+  notice: (text: string) => void;
   logExport: (name: string, rows: number) => void;
   /** Settings → Clear this browser's data: the Durable tier, and the copies in memory it restores. */
   clearBrowserData: () => void;
@@ -1009,7 +985,7 @@ const initialState = () => ({
   scenarios: [] as Scenario[],
   lessons: [] as Lesson[],
   // Activity starts empty: what lands in it is what a person did in this browser, never an authored history.
-  activity: [] as ActivityEvent[],
+  notices: [] as Notice[],
   liveConversations: [] as LiveConversation[],
   pins: [] as Pin[],
   contexts: [] as ContextRecord[],
@@ -1072,10 +1048,7 @@ export const useStore = create<OFState>()((set, get) => ({
     reducedMotion: keptCalm(),
     unitMode: 'published',
     paletteOpen: false,
-    jobsOpen: false,
     sessionsOpen: true,
-    railCollapsed: false,
-    tourStop: null,
     helpOpen: false,
     newScenarioOpen: false,
   },
@@ -1189,16 +1162,10 @@ export const useStore = create<OFState>()((set, get) => ({
     // with the service's words.
     const unread = held.refused;
     for (const r of unread)
-      get().logActivity({
-        at: stamp(),
-        icon: 'alert',
-        text: `${r.kind} ${r.id} could not be loaded and is not shown:  ${r.why}`,
-        href: '#/projects',
-        provenance: 'user',
-      });
+      get().notice(`${r.kind} ${r.id} could not be loaded and is not shown: ${r.why}`);
     if (unread.length)
       get().toast({
-        text: `${unread.length} saved row${unread.length === 1 ? '' : 's'} could not be loaded. The activity feed lists ${unread.length === 1 ? 'it' : 'each one'}: ${unread[0].why}`,
+        text: `${unread.length} saved row${unread.length === 1 ? '' : 's'} could not be loaded. Jobs lists ${unread.length === 1 ? 'it' : 'each one'}.`,
         kind: 'error',
       });
     // Rows this browser saved before alpha 2.0 go to the open project, once.
@@ -1209,14 +1176,6 @@ export const useStore = create<OFState>()((set, get) => ({
     set({ stateSeen: null });
     get().applyProjectState(applyEntries(held, outbox.filter((e) => e.project === project)));
     set({ stateSeen: projectStateOf(get()), stateOutbox: outbox, stateLegacy: null, stateProblem: null });
-    if (legacy)
-      get().logActivity({
-        at: stamp(),
-        icon: 'upload',
-        text: 'Sending the depositions, locks, scenarios, trains and conversations saved in this browser to the current project',
-        href: '#/projects',
-        provenance: 'user',
-      });
     void get().flushProjectState();
   },
 
@@ -1351,13 +1310,7 @@ export const useStore = create<OFState>()((set, get) => ({
         if (project && refused.some(({ entry }) => entry.kind === 'overrides' && entry.project === project))
           void rereadOverrides(project);
         for (const { entry, why } of refused)
-          get().logActivity({
-            at: stamp(),
-            icon: 'alert',
-            text: `The service rejected ${entry.kind} ${entry.id}, and it was not saved:  ${why}`,
-            href: '#/projects',
-            provenance: 'user',
-          });
+          get().notice(`The service rejected ${entry.kind} ${entry.id}, and it was not saved: ${why}`);
         if (refused.length)
           get().toast({ text: `The service rejected ${refused.length} change${refused.length === 1 ? '' : 's'}: ${refused[0].why}`, kind: 'error' });
         if (left.length) {
@@ -1626,7 +1579,7 @@ export const useStore = create<OFState>()((set, get) => ({
     set((s) => ({
       jobs: [
         ...s.jobs,
-        { ...job, id, stageIndex: 0, stageProgress: 0, status: 'running', startedAt: Date.now() },
+        { ...job, id, status: 'running', startedAt: Date.now() },
       ],
     }));
     return id;
@@ -1639,12 +1592,10 @@ export const useStore = create<OFState>()((set, get) => ({
 
   completeJob: (id) =>
     set((s) => ({
-      jobs: s.jobs.map((j) =>
-        j.id === id ? { ...j, stageIndex: j.stages.length, stageProgress: 1, status: 'done' } : j,
-      ),
+      jobs: s.jobs.map((j) => (j.id === id ? { ...j, status: 'done' } : j)),
     })),
 
-  clearJobs: () => set((s) => ({ jobs: s.jobs.filter((j) => j.status === 'running') })),
+  clearJobs: () => set((s) => ({ jobs: s.jobs.filter((j) => j.status === 'running'), notices: [] })),
 
   // ── ingest ───────────────────────────────────────────────────────────
   //
@@ -1655,17 +1606,9 @@ export const useStore = create<OFState>()((set, get) => ({
     const named = get().papers.find((p) => p.id === paperId)?.title.trim() || paperId;
     const id = get().startJob({
       title: `Extract ${named}`,
-      kind: 'ingest',
-      stages: [{ label: 'Extract', ms: 30000 }],
+      kind: 'extraction',
       href: `#/biorepo/witness`,
       subject: paperId,
-    });
-    get().logActivity({
-      at: stamp(),
-      icon: 'sparkles',
-      text: `Extracting values from ${named}`,
-      href: '#/intake/ingest',
-      provenance: 'user',
     });
     try {
       const result = await extractPaper(paperId, { force: again });
@@ -1678,7 +1621,7 @@ export const useStore = create<OFState>()((set, get) => ({
         text: `${named}: ${result.candidates.length} candidate value${result.candidates.length === 1 ? '' : 's'} extracted, ${result.rejected} rejected${dropped ? ` (${dropped})` : ''}, $${result.usage.costUsd.toFixed(4)}`,
         kind: 'success',
         href: '#/biorepo/witness',
-        hrefLabel: 'Open Witness',
+        hrefLabel: 'Extraction scores',
       });
     } catch (e) {
       const message =
@@ -1857,17 +1800,6 @@ export const useStore = create<OFState>()((set, get) => ({
         activeRunId: s.activeRunId === runId ? null : s.activeRunId,
       };
     });
-    const run = get().runs[runId];
-    const proto = get().protocols.find((p) => p.id === run?.protocolId);
-    if (proto) {
-      get().logActivity({
-        at: stamp(),
-        icon: 'check',
-        text: `Run completed — ${proto.title}`,
-        href: `#/runbooks/protocols/${proto.id}`,
-        provenance: 'user',
-      });
-    }
   },
 
   beginProtocol: async (protocol) => {
@@ -1989,13 +1921,6 @@ export const useStore = create<OFState>()((set, get) => ({
     };
 
     set((st) => ({ runbooks: [runbook, ...st.runbooks], adoptedRunbookIds: [...st.adoptedRunbookIds, id] }));
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `Promoted ${source.title} to an industrial runbook`,
-      href: `#/runbooks/${id}`,
-      provenance: 'user',
-    });
     get().toast({
       text: 'Industrial runbook created with the research findings',
       kind: 'success',
@@ -2033,17 +1958,6 @@ export const useStore = create<OFState>()((set, get) => ({
       }),
     }));
 
-    const r = get().runbooks.find((x) => x.id === runbookId);
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text:
-        mode === 'source'
-          ? `Source attached. ${r?.title ?? runbookId} resumed`
-          : `Input marked as an assumption. ${r?.title ?? runbookId} resumed`,
-      href: `#/runbooks/${runbookId}`,
-      provenance: 'user',
-    });
     get().toast({
       text:
         mode === 'source'
@@ -2072,13 +1986,6 @@ export const useStore = create<OFState>()((set, get) => ({
     const r = get().runbooks.find((x) => x.id === runbookId);
     if (!r) return;
     // No timed job: nothing runs behind a runbook's stages yet.
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `Budget authorised — ${r.title} started`,
-      href: `#/runbooks/${runbookId}`,
-      provenance: 'user',
-    });
     get().toast({
       text: `Authorised. Estimated spend ${r.estCostUsd == null ? 'unpriced' : `$${r.estCostUsd}`}.`,
       kind: 'info',
@@ -2103,14 +2010,6 @@ export const useStore = create<OFState>()((set, get) => ({
           : r,
       ),
     }));
-    const r = get().runbooks.find((x) => x.id === runbookId);
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `Review recorded on ${r?.title ?? runbookId} — ${verdict}`,
-      href: `#/runbooks/${runbookId}`,
-      provenance: 'user',
-    });
     get().toast({ text: 'Decision recorded against the runbook.', kind: 'success' });
   },
 
@@ -2136,13 +2035,6 @@ export const useStore = create<OFState>()((set, get) => ({
         s.runbooks.map((x) => (x.id === runbookId ? { ...x, lockedAt, lockHash } : x)),
       ),
     }));
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `Predictions locked on ${r.title}: ${predictions.length}`,
-      href: `#/runbooks/${runbookId}`,
-      provenance: 'user',
-    });
     get().toast({
       text: `${predictions.length} prediction${predictions.length === 1 ? '' : 's'} locked with hash ${lockHash.slice(0, 8)}.`,
       kind: 'success',
@@ -2203,7 +2095,6 @@ export const useStore = create<OFState>()((set, get) => ({
       lockHash: null,
     };
     set((st) => ({ runbooks: [runbook, ...st.runbooks], adoptedRunbookIds: [...st.adoptedRunbookIds, id] }));
-    get().logActivity({ at: stamp(), icon: 'runbook', text: `Runbook created from Postdoc’s draft:  ${draft.title}`, href: `#/runbooks/${id}`, provenance: 'user' });
     return id;
   },
 
@@ -2226,13 +2117,6 @@ export const useStore = create<OFState>()((set, get) => ({
       lockHash: null,
     };
     set((st) => ({ runbooks: [revision, ...st.runbooks], adoptedRunbookIds: [...st.adoptedRunbookIds, id] }));
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `${source.title}: revision created`,
-      href: `#/runbooks/${id}`,
-      provenance: 'user',
-    });
     get().toast({
       text: 'Revision created. The locked original is unchanged.',
       kind: 'info',
@@ -2271,14 +2155,6 @@ export const useStore = create<OFState>()((set, get) => ({
     const maker = { [depositionId]: decidedBy() };
     if (protocol === null) {
       set((st) => ({ depositions: [deposition, ...st.depositions], depositedBy: { ...st.depositedBy, ...maker } }));
-      const runbook = s.runbooks.find((r) => r.id === runbookId);
-      get().logActivity({
-        at: stamp(),
-        icon: 'run',
-        text: `Deposition started for ${runbook?.title ?? runbookId}`,
-        href: `#/runbooks/depositions/${depositionId}/bench`,
-        provenance: 'user',
-      });
       return { depositionId, runId: null };
     }
     const runId = s.startRun(protocol.id, protocol.currentVersion, scale);
@@ -2287,13 +2163,6 @@ export const useStore = create<OFState>()((set, get) => ({
       depositedBy: { ...st.depositedBy, ...maker },
       runs: { ...st.runs, [runId]: { ...st.runs[runId], depositionId } },
     }));
-    get().logActivity({
-      at: stamp(),
-      icon: 'run',
-      text: `Deposition staged — ${protocol.title}`,
-      href: `#/runbooks/protocols/${protocol.id}/run/${runId}`,
-      provenance: 'user',
-    });
     return { depositionId, runId };
   },
 
@@ -2460,14 +2329,6 @@ export const useStore = create<OFState>()((set, get) => ({
           : d,
       ),
     }));
-    const d = get().depositions.find((x) => x.id === depositionId);
-    get().logActivity({
-      at: stamp(),
-      icon: 'check',
-      text: `Deposition closed — ${d?.entries.length ?? 0} measured, ${d?.observations.length ?? 0} observed`,
-      href: `#/runbooks/depositions/${depositionId}`,
-      provenance: 'user',
-    });
   },
 
   resumeDeposition: (depositionId, scale) => {
@@ -2498,13 +2359,6 @@ export const useStore = create<OFState>()((set, get) => ({
     }));
     // The operator the deposition names performs on; one that names nobody takes whoever is signing.
     get().setRunOperator(runId, d.operatorId ?? get().runs[runId].operatorId ?? null);
-    get().logActivity({
-      at: stamp(),
-      icon: 'run',
-      text: `Deposition taken up — ${protocol.title}`,
-      href: `#/runbooks/depositions/${depositionId}`,
-      provenance: 'user',
-    });
     return runId;
   },
 
@@ -2652,7 +2506,7 @@ export const useStore = create<OFState>()((set, get) => ({
     }),
 
   // ── misc ─────────────────────────────────────────────────────────────
-  logActivity: (e) => set((s) => ({ activity: [e, ...s.activity].slice(0, 40) })),
+  notice: (text) => set((s) => ({ notices: [{ id: nextId('notice'), at: Date.now(), text }, ...s.notices].slice(0, 40) })),
 
   logExport: (name, rows) =>
     set((s) => ({ exports: [{ name, at: stamp(), rows }, ...s.exports].slice(0, 30) })),
@@ -2716,13 +2570,6 @@ export const useStore = create<OFState>()((set, get) => ({
       measuredEvidence: [...evidence, ...st.measuredEvidence],
     }));
 
-    get().logActivity({
-      at: stamp(),
-      icon: 'check',
-      text: `Reconciled — ${outcome}, ${evidence.length} measured value${evidence.length === 1 ? '' : 's'} released as evidence`,
-      href: `#/runbooks/depositions/${depositionId}`,
-      provenance: 'measured',
-    });
     get().toast({
       text:
         outcome === 'refuted'
@@ -2906,7 +2753,7 @@ export const useStore = create<OFState>()((set, get) => ({
     const n = unread.length;
     const fields = [...new Set(unread.map((c) => c.field))];
     const said = `The service sent ${n} candidate${n === 1 ? '' : 's'} on ${fields.length === 1 ? 'a field' : 'fields'} this page does not recognize (${fields.join(', ')}). ${n === 1 ? 'It is' : 'They are'} not shown`;
-    get().logActivity({ at: stamp(), icon: 'alert', text: said, href: '#/intake', provenance: 'user' });
+    get().notice(`${said}.`);
     get().toast({ text: `${said}.`, kind: 'warn' });
   },
 
@@ -3001,17 +2848,7 @@ export const useStore = create<OFState>()((set, get) => ({
       if (epoch !== stateEpoch) return;
       await get().postReviewDecision(d);
     }
-    if (pending.length || kept) {
-      get().logActivity({
-        at: stamp(),
-        icon: 'upload',
-        text:
-          `${pending.length} review decision${pending.length === 1 ? '' : 's'} made offline sent to the service` +
-          (kept ? `; ${kept} saved in this browser only (their documents are not in the project, or have no text)` : ''),
-        href: '#/guild',
-        provenance: 'user',
-      });
-    }
+    if (kept) get().notice(`${kept} review decision${kept === 1 ? ' is' : 's are'} saved in this browser only, because the documents are not in the project or have no text.`);
   },
 
   postReviewDecision: async (decision) => {
@@ -3033,13 +2870,7 @@ export const useStore = create<OFState>()((set, get) => ({
         // changes.
         set((s) => ({ refusedDecisions: { ...s.refusedDecisions, [decision.recordId]: e.rule } }));
         get().toast({ text: `${decision.recordId} — the service rejected this decision (${e.rule}): ${e.why}`, kind: 'error' });
-        get().logActivity({
-          at: stamp(),
-          icon: 'flag',
-          text: `biorepo.write rejected ${decision.recordId} on rule ‘${e.rule}’ — ${e.why}`,
-          href: '#/guild',
-          provenance: 'user',
-        });
+        get().notice(`The service rejected the decision on ${decision.recordId} (${e.rule}): ${e.why}`);
         return;
       }
       if (e instanceof IntakeDown) {
@@ -3554,16 +3385,7 @@ export const useStore = create<OFState>()((set, get) => ({
       });
       // The queue reads the ledger it was ranked from, so it is fetched with it.
       await get().loadChecks();
-      if (posted || refused.length)
-        get().logActivity({
-          at: stamp(),
-          icon: 'upload',
-          text:
-            `${posted} Guild change${posted === 1 ? '' : 's'} made offline sent to the service` +
-            (refused.length ? `; rejected and dropped: ${refused.join('; ')}` : ''),
-          href: '#/guild/people',
-          provenance: 'user',
-        });
+      for (const r of refused) get().notice(`The service rejected a Guild change made offline: ${r}`);
       if (refused.length)
         get().toast({ text: `The service rejected ${refused.length} Guild change${refused.length === 1 ? '' : 's'} made offline: ${refused[0]}`, kind: 'error' });
     } finally {
@@ -4028,13 +3850,7 @@ async function rereadOverrides(project: string): Promise<void> {
     held = await loadProjectState();
   } catch (e) {
     if (read !== overridesReads) return;
-    useStore.getState().logActivity({
-      at: stamp(),
-      icon: 'alert',
-      text: `This page could not reload the project's values after the service rejected a change, so it still shows the change. Reload the project: ${e instanceof Error ? e.message : String(e)}`,
-      href: '#/projects',
-      provenance: 'user',
-    });
+    useStore.getState().notice(`This page could not reload the project's values after the service rejected a change, so it still shows the change. Reload the page: ${e instanceof Error ? e.message : String(e)}`);
     return;
   }
   if (read !== overridesReads) return;

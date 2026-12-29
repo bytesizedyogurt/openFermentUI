@@ -89,12 +89,6 @@ function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-function nowStamp(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
 function StatusCell({ r }: { r: ExtractionRecord }) {
   if (r.status === 'rejected') {
     return (
@@ -139,7 +133,6 @@ export default function Intake() {
   const density = useStore((s) => s.ui.density);
   const setUI = useStore((s) => s.setUI);
   const startReview = useStore((s) => s.startReview);
-  const logActivity = useStore((s) => s.logActivity);
   const toast = useStore((s) => s.toast);
 
   // null until the table reports its first facet/search result, so the header
@@ -189,13 +182,6 @@ export default function Intake() {
     const ids = filteredUnverified.map((r) => r.rec.id);
     if (ids.length === 0) return;
     startReview(ids);
-    logActivity({
-      at: nowStamp(),
-      icon: 'clipboard-check',
-      text: `Review session started — ${ids.length} unverified record${ids.length === 1 ? '' : 's'}`,
-      href: '#/guild',
-      provenance: 'user',
-    });
     navigate('/guild');
   };
 
@@ -532,7 +518,7 @@ export default function Intake() {
         <Download size={14} /> Export CSV
       </Button>
       <LinkButton to="/biorepo/witness">
-        <Gauge size={14} /> Open Witness
+        <Gauge size={14} /> Extraction scores
       </LinkButton>
     </>
   );
@@ -541,9 +527,9 @@ export default function Intake() {
     return (
       <>
         <PageHeader
-          eyebrow="Extracted values"
-          title="Intake"
-          subtitle="Values extracted from the project's documents, with the source text for each."
+          eyebrow="Intake"
+          title="Extracted values"
+          subtitle="Values from the project's documents, with the source text for each."
           actions={headerActions}
         />
         <OwnerTabs tabs={INTAKE_TABS} />
@@ -585,9 +571,9 @@ export default function Intake() {
   return (
     <>
       <PageHeader
-        eyebrow="Extracted values"
-        title="Intake"
-        subtitle="Values extracted from the project's documents, with the source text for each. Review a value before you use it."
+        eyebrow="Intake"
+        title="Extracted values"
+        subtitle="Values from the project's documents, with the source text for each. Review a value before you use it."
         actions={headerActions}
       />
       <OwnerTabs tabs={INTAKE_TABS} />

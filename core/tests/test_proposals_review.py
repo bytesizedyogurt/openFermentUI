@@ -1,7 +1,7 @@
 """Proposals held to the rules (5, 8, 9, 11, 12 and 13), on a throwaway data directory with
 no key and no network.
 
-A proposal's words reach Home and the model's next ask, so they hold to Rule 1
+A proposal's words reach the screen and the model's next ask, so they hold to Rule 1
 like every other word on screen; a Guild proposal names nobody to someone the
 check rules would not show it to; one ask makes one open proposal of a kind;
 a server gate is marked done only when its server action ran; and the store's

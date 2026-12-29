@@ -409,7 +409,7 @@ function FieldRow({
 }: {
   g: FieldGroup;
   showRejected: boolean;
-  onQueue: (ids: string[], label: string) => void;
+  onQueue: (ids: string[]) => void;
 }) {
   const plotted = useMemo(() => {
     const base = g.usable;
@@ -501,7 +501,7 @@ function FieldRow({
               {unverifiedIds.length > 0 && (
                 <button
                   className="text-accent hover:underline"
-                  onClick={() => onQueue(unverifiedIds, g.def.name)}
+                  onClick={() => onQueue(unverifiedIds)}
                   title={`Add ${unverifiedIds.length === 1 ? 'this record' : `these ${unverifiedIds.length} records`} to the review queue`}
                 >
                   Review them
@@ -550,7 +550,6 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   const activeRunId = useStore((s) => s.activeRunId);
   const density = useStore((s) => s.ui.density);
   const startReview = useStore((s) => s.startReview);
-  const logActivity = useStore((s) => s.logActivity);
   const toast = useStore((s) => s.toast);
 
   const [view, setView] = useState<'plots' | 'table'>('plots');
@@ -709,19 +708,12 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   // ── actions ──────────────────────────────────────────────────────────
 
   const queueReview = useCallback(
-    (ids: string[], label: string) => {
+    (ids: string[]) => {
       if (ids.length === 0) return;
       startReview(ids);
-      logActivity({
-        at: stamp(),
-        icon: 'clipboard-check',
-        text: `Review session started — ${label} for ${strainId} (${ids.length} record${ids.length === 1 ? '' : 's'})`,
-        href: '#/guild',
-        provenance: 'user',
-      });
       navigate('/guild');
     },
-    [startReview, logActivity, strainId],
+    [startReview],
   );
 
   const exportSummary = () => {
@@ -1444,10 +1436,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             <button
               className="text-accent hover:underline"
               onClick={() =>
-                queueReview(
-                  points.filter((p) => p.rec.status === 'unverified').map((p) => p.rec.id),
-                  'all fields',
-                )
+                queueReview(points.filter((p) => p.rec.status === 'unverified').map((p) => p.rec.id))
               }
             >
               <ClipboardCheck size={12} className="inline align-[-2px]" /> Review all

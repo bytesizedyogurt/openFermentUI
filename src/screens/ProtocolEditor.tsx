@@ -65,7 +65,6 @@ export default function ProtocolEditor({ protocolId }: { protocolId: string }) {
 function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolVersion }) {
   const protocolId = protocol.id;
   const keepProtocolVersion = useStore((s) => s.keepProtocolVersion);
-  const logActivity = useStore((s) => s.logActivity);
   const toast = useStore((s) => s.toast);
   const reviewer = useStore((s) => s.reviewer.trim());
   const skills = useSkills();
@@ -165,13 +164,6 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
       return;
     }
     setRefusal(null);
-    logActivity({
-      at: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      icon: 'file',
-      text: `${protocol.title} — version ${draftVersion.version} saved by ${by}`,
-      href: `#/runbooks/protocols/${protocolId}`,
-      provenance: 'user',
-    });
     toast({
       text: `Version ${draftVersion.version} saved. It is now the protocol\u2019s current version`,
       kind: 'success',

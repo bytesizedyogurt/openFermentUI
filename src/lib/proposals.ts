@@ -14,7 +14,7 @@ import { detailWords } from './http';
 
 type S = components['schemas'];
 
-/** `GET /api/proposals`: what a model asked for at a gate, until a person carries it out or dismisses it on Home. */
+/** `GET /api/proposals`: what a model asked for at a gate, until a person carries it out or dismisses it in Intake. */
 export type Proposal = S['Proposal'];
 /** `POST /api/proposals/{id}/carry-out` and `/dismiss`: the person acting, the Guild person they act as, and why. */
 export type ProposalAction = S['ProposalAction'];
@@ -26,7 +26,7 @@ export async function listProposals(signal?: AbortSignal): Promise<Proposal[]> {
 }
 
 /**
- * The open proposals Home shows to whoever is acting. A Guild proposal is
+ * The open proposals shown to whoever is acting. A Guild proposal is
  * about a person, so the check rules in src/engine/checks.ts decide who sees
  * it: the queue is for the lead and assessors (`mayQueue`), and a check never
  * shows to the person it names until it is run (`shownTo`, held here on the

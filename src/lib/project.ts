@@ -29,17 +29,20 @@ export function addressedProject(): string | null {
   }
 }
 
+/** Whether an app path belongs to no project, whatever is open: the map's pages, the Directory and the list of projects. */
+export const outside = (path: string): boolean => /^\/(site|case|compare|good|country|directory|intake\/projects)(\/|\?|$)/.test(path);
+
 /**
  * The address that opens project `id` at the screen the address shows now: the
  * screen is kept, and a record or a query the address names is left, since
- * those are the open project's. An address of the map or of the list of
- * projects opens the project on its sheet.
+ * those are the open project's. An address outside every project opens it on
+ * its flowsheet.
  */
 export function projectAddress(id: string): string {
-  const path = (typeof window === 'undefined' ? '' : window.location.hash.replace(/^#/, '')).split('?')[0];
-  const [first] = path.replace(PREFIX, '').split('/').filter(Boolean);
-  const segments = first && !['map', 'site', 'case', 'compare', 'projects'].includes(first) ? [first] : [];
-  return `#/p/${encodeURIComponent(id)}${segments[0] ? `/${segments[0]}` : ''}`;
+  const path = (typeof window === 'undefined' ? '' : window.location.hash.replace(/^#/, '')).split('?')[0].replace(PREFIX, '');
+  const [first] = path.split('/').filter(Boolean);
+  const screen = first && first !== 'map' && !outside(path) ? `/${first}` : '';
+  return `#/p/${encodeURIComponent(id)}${screen}`;
 }
 
 // The page opens the project its address names, so a link, a reload and a

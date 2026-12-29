@@ -52,7 +52,7 @@ export default function Depositions() {
             action={
               <div className="flex flex-wrap gap-2 justify-center">
                 <LinkButton to="/postdoc/new">Draft a runbook in Postdoc</LinkButton>
-                <LinkButton to="/proforma/studies">Choose a run in Studies</LinkButton>
+                <LinkButton to="/proforma/studies">Choose a run in All runs</LinkButton>
                 <LinkButton to="/runbooks">Open the runbook board</LinkButton>
               </div>
             }

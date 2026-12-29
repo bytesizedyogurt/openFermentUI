@@ -58,7 +58,7 @@ export function ProposalsCard() {
     try {
       const acting = p.module === 'guild' ? guild.actingId : null;
       const done =
-        verb === 'carry-out' ? await carryOut(p.id, by, acting) : await dismiss(p.id, by, 'dismissed on Home');
+        verb === 'carry-out' ? await carryOut(p.id, by, acting) : await dismiss(p.id, by, 'dismissed in Intake');
       setItems((xs) => xs.filter((x) => x.id !== p.id));
       if (verb === 'carry-out' && !p.server && p.route) navigate(p.route);
       if (verb === 'carry-out' && done.result) setProblem(null);
@@ -70,7 +70,7 @@ export function ProposalsCard() {
   };
 
   return (
-    <Card className="p-4" data-testid="home-proposals">
+    <Card className="p-4" data-testid="proposals">
       <div className="flex items-baseline justify-between gap-2">
         <div className="text-caption uppercase tracking-wide text-ink-soft inline-flex items-center gap-1.5">
           <Inbox size={13} aria-hidden /> Waiting for your approval
@@ -87,7 +87,7 @@ export function ProposalsCard() {
       )}
       <ul className="mt-2 divide-y divide-line/60">
         {shown.map((p) => (
-          <li key={p.id} className="py-2" data-testid="home-proposal">
+          <li key={p.id} className="py-2" data-testid="proposal">
             <div className="text-body font-medium leading-snug">{p.title}</div>
             <div className="text-caption text-ink-soft mt-0.5">
               <span className="font-num">{MODULE_LABEL[p.module] ?? p.module}</span> · gate: {p.gate} · asked by{' '}

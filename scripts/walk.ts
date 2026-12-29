@@ -1,9 +1,9 @@
 /**
  * The UI walk (execution prompt §9.1 step 9): a person's path through the built app, in Chromium, against a real service that serves dist/ on loopback and has a
- * project the proof has filled (scripts/prove.py step 9 starts it): the map, asking for no name (ADR-021) → the projects → the project on its sheet, the map and
- * back, its overview → the run's record on the sheet, a value traced, two units probed, a change drafted (ADR-019) → a duty pinned and looked at from outside
+ * project the proof has filled (scripts/prove.py step 9 starts it): the map, asking for no name (ADR-021) → the Directory → the projects → the project on its
+ * sheet, the map and back → Postdoc's live trace → the run's record on the sheet, a value traced, two units probed, a change drafted (ADR-019) → a duty pinned and looked at from outside
  * and from within, its cooling loop drawn, and an alternative run and compared on the drawing (scripts/walk-view.ts, ADR-020) → a document pasted in and
- * searched → a run's report and its SFF graph → a scenario begun from the run → the plants Studies offers to run → the project's SFF flowsheets → the catalogues
+ * searched → a run's report and its SFF graph → a scenario begun from the run → the plants All runs offers to run → the project's SFF flowsheets → the catalogues
  * screen, where the person stores a placeholder strain, edits it, takes in a file naming it again and reads it back as their own → a lesson taken in from a file
  * with its body and renamed on the form, its body read back whole; a skill saved with no policy, which its Guild page says; and a protocol saved after the page
  * opened, found at its address, its editor opened by its address on a fresh load showing the steps kept (alpha 2.2 E.gate) → geneOS's Hosts, where that strain
@@ -13,7 +13,7 @@
  * the reading's origin in words with a link that opens its deposition, the parameter's chip measured → a Proforma scenario made on WALK_PANEL_FLOWSHEET through
  * New scenario, and on its parameter panel WALK_PANEL_PARAMETER set to that same reading, chosen among the readings the row offers, its chip measured and its
  * words naming the reading as deposited, the project's row saved in the reading's own value and unit → for each engine WALK_ENGINES names (the proof's: those a
- * package under examples/engines/ registers), its first thing run on its own defaults from the Runs screen, the engine chosen on Studies' run card, and the
+ * package under examples/engines/ registers), its first thing run on its own defaults from All runs, the engine chosen on the run card there, and the
  * run's page opened: its provenance, its outputs and its diagnostics as the service stores them. The walk names no engine of its own.
  *
  *   WALK_ORIGIN=http://127.0.0.1:PORT WALK_PROJECT=<id> WALK_RUN=<run id> \
@@ -76,7 +76,7 @@ const LESSON = 'walk-placeholder-lesson';
 const LESSON_FILE = 'walk-lessons.json';
 const UNRATED_SKILL = 'walk-placeholder-skill';
 const PROTOCOL = 'walk-placeholder-protocol';
-// The engines whose first thing the walk runs from the Runs screen, comma-separated; none when unset.
+// The engines whose first thing the walk runs from All runs, comma-separated; none when unset.
 const ENGINES = (process.env.WALK_ENGINES ?? '')
   .split(',')
   .map((name) => name.trim())
@@ -175,23 +175,27 @@ async function main(): Promise<void> {
     return 'the first screen, asking for no name and no project';
   });
 
-  await step('Home', async () => {
-    await page.getByTestId('my-projects').click();
-    await page.getByTestId('home-start').waitFor();
-    const card = page.getByTestId('home-project').first();
-    await card.waitFor();
-    const name = (await card.innerText()).split('\n')[0];
-    await card.click();
+  await step('The Directory and the projects', async () => {
+    await page.getByTestId('go-directory').click();
+    const tools = page.getByTestId('tool-card');
+    await tools.first().waitFor();
+    const n = await tools.count();
+    await tools.filter({ hasText: 'Intake' }).click();
+    await page.getByRole('tab', { name: 'Projects' }).or(page.getByTestId('projects')).first().waitFor();
+    await page.goto(`${ORIGIN}/#/intake/projects`);
+    const row = page.getByTestId('project-row').first();
+    await row.waitFor();
+    const name = (await row.innerText()).split('\n')[0];
+    await row.getByTestId('open-project').click();
     await page.getByTestId('sheet-canvas').waitFor();
-    await page.getByTestId('rail-map').click();
+    await page.getByTestId('go-map').click();
     await page.getByTestId('atlas-map').waitFor();
-    await page.getByTestId('back-to-project').click();
+    await page.getByTestId('atlas').getByTestId('go-project').click();
     await page.getByTestId('atlas').waitFor({ state: 'detached' });
     await page.getByTestId('sheet-canvas').waitFor();
-    await at(page, '/overview');
-    await page.getByTestId('project-home').waitFor();
+    await at(page, '/postdoc');
     await page.locator('[data-testid="trace-cards"][data-open="true"]').waitFor();
-    return `the projects listed; ${name} opened at its own address on its sheet, the map and back in two presses, its overview's live trace open`;
+    return `${n} tools on the Directory; the projects listed; ${name} opened at its own address on its sheet, the map and back in two presses, Postdoc's live trace open`;
   });
 
   await step('Your name', async () => {
@@ -296,7 +300,7 @@ async function main(): Promise<void> {
     const plants = page.getByTestId('run-plant-plant').locator('option');
     await plants.first().waitFor({ state: 'attached' });
     const n = await plants.count();
-    return `Studies offers ${n} plant${n === 1 ? '' : 's'} the installed package built here, each in the configurations it built in`;
+    return `All runs offers ${n} plant${n === 1 ? '' : 's'} the installed package built here, each in the configurations it built in`;
   });
 
   await step('Flowsheets', async () => {
@@ -590,9 +594,9 @@ async function main(): Promise<void> {
     return `scenario ${made} made on ${PANEL_FLOWSHEET}; on its panel ${PANEL_PARAMETER} set to reading ${ref} (${offered}), the service saying "${detail}", and the project's row kept as ${kept.value} ${kept.unit}, the reading's own, deposited by ${kept.by} and chosen by ${kept.chosenBy}`;
   });
 
-  // Each engine the walk is given, its first thing run on its own defaults from the Runs screen.
+  // Each engine the walk is given, its first thing run on its own defaults from All runs.
   for (const name of ENGINES) {
-    await step(`The ${name} engine from the Runs screen`, async () => {
+    await step(`The ${name} engine from All runs`, async () => {
       await at(page, '/proforma/studies');
       const pick = page.getByTestId('run-plant-engine');
       await pick.waitFor();
@@ -629,7 +633,7 @@ async function main(): Promise<void> {
       const reported = (held.diagnostics ?? []).length;
       const listed = await page.getByTestId('run-diagnostic').count();
       if (listed !== reported) throw new Error(`the page shows ${listed} diagnostics of the ${reported} the run keeps`);
-      return `${first} run on the ${name} engine's own defaults from Studies' run card as run ${id}; its page reads it ${provenance}, with its ${outputs} output${outputs === 1 ? '' : 's'} and ${reported} diagnostic${reported === 1 ? '' : 's'} as the service keeps them`;
+      return `${first} run on the ${name} engine's own defaults from the run card of All runs as run ${id}; its page reads it ${provenance}, with its ${outputs} output${outputs === 1 ? '' : 's'} and ${reported} diagnostic${reported === 1 ? '' : 's'} as the service keeps them`;
     });
   }
 

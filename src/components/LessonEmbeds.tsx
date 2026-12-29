@@ -241,7 +241,7 @@ function MetricsTiles() {
         Calculated against the project's reviewer annotations. TP {metrics.micro.tp} · FP {metrics.micro.fp} · FN{' '}
         {metrics.micro.fn}.{' '}
         <button className="text-accent hover:underline" onClick={() => navigate('/biorepo/witness')}>
-          Open Witness
+          Open Extraction scores
         </button>
       </p>
     </Frame>

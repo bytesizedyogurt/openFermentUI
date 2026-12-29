@@ -143,8 +143,8 @@ run.
 ## ADR-021: The map is the first screen
 
 `src/atlas/` opens without a project or a name. It shows five documented plants. Each statement links to its
-source. The app asks for a name the first time something is signed. A study is a private project with one site
-record. Plants: Jewell, Costa Pinto, Panipat, Sarina and Limeira. Limeira has no library model.
+source. The app asks for a name the first time something is signed. A project may have one site record, which
+puts it on the map. Plants: Jewell, Costa Pinto, Panipat, Sarina and Limeira. Limeira has no library model.
 
 ## ADR-022: Model previews on the map
 
@@ -163,3 +163,12 @@ Supply, Industry, Markets and Water views use public tables and quoted statement
 figure is marked as one of five: the owner's statement, public record, worked out here, an "if", or unknown.
 Every figure opens to its source or its arithmetic. Only public domain, CC BY and Etalab 2.0 data is used.
 No run reads it.
+
+## ADR-025: One bar over every screen
+
+One bar holds the map, the Directory and the open project, then Find and Jobs. The Directory (`src/data/nav.ts`)
+lists every tool as a card, and a new tool adds one. It is always reached in one press. The left rail, its More
+menu, the Home page, the project overview and the guided tour are gone, because each repeated what the bar and
+the Directory do. The project list is a tab of Intake. A project's name in the bar opens its flowsheet.
+A control stays on a screen when it does something today, the screen needs it, and nothing else there does the
+same. The application is for a desktop window. Look again when the Directory passes twenty tools.

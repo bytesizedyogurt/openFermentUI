@@ -110,7 +110,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.testid === 'start-study');
     need(!sent.length, `a cancelled name sent ${sent.join(', ')}`);
     // Going on without one: search, read and look at the projects.
-    await t(page, 'my-projects').click();
+    await page.goto('/#/intake/projects');
     await page.locator('#new-project-name').fill('Carried on');
     need((await page.getByRole('dialog').count()) === 0, 'something asks again by itself');
     return 'the notes, the name of the study and the keyboard stayed, nothing was sent, and the person went on';
@@ -309,13 +309,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     need((await named(page, called)).length === 1, 'the example made more than one project');
     const kept = ((await (await page.request.get('/api/places')).json()) as { projectId: string }[]).some((p) => p.projectId === id);
     need(!kept, 'the example was given a place');
-    // Its name finds it from the map.
-    await page.goto('/#/');
-    await t(page, 'atlas-find').fill(called);
-    await t(page, 'find-project').getByText(called).waitFor();
-    await page.keyboard.press('Enter');
-    need((await opened(page)) === id, 'the search opened another project');
-    return 'two presses from a plant’s page to the example, ready to run and tied to no place, and found by its name from the map';
+    await page.goto('/#/intake/projects');
+    await t(page, 'project-row').filter({ hasText: called }).getByTestId('open-project').click();
+    need((await opened(page)) === id, 'the list opened another project');
+    return 'two presses from a plant’s page to the example, ready to run and tied to no place, and listed among the projects';
   },
 
   /** A double press counts once where the first one brought something new under the finger. */
@@ -340,7 +337,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await twice(t(page, 'place-use'));
       await page.waitForTimeout(500);
       need(await t(page, 'start-study-form').isVisible(), `at ${size.width} the second press closed the form`);
-      await page.goto('/#/projects');
+      await page.goto('/#/intake/projects');
     }
     return 'a double press on Compare sites and on Use this point does what one does, on a phone and at 1024 by 640';
   },
@@ -360,7 +357,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   async 'name-saved'(page) {
     const sent = writes(page);
     const called = `Kept at once ${short()}`;
-    await page.goto('/#/projects');
+    await page.goto('/#/intake/projects');
     await page.locator('#new-project-name').fill(called);
     await page.keyboard.press('Enter');
     await t(page, 'ask-name').waitFor();
@@ -373,7 +370,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     need(sent.filter((s) => s === 'POST /api/projects').length === 1, `sent ${sent.join(', ')}`);
     await t(page, 'first-run').waitFor();
     // The browser remembers it: the next thing kept asks nothing.
-    await page.goto('/#/projects');
+    await page.goto('/#/intake/projects');
     const again = `And again ${short()}`;
     await page.locator('#new-project-name').fill(again);
     await page.keyboard.press('Enter');
@@ -412,15 +409,15 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await first.getByText(/represents no specific facility/).waitFor();
     await page.getByText(new RegExp(`Refers to ${site.name}`)).waitFor();
     // Back to the map in one press, and found there, among the projects, and after a reload.
-    await t(page, 'mark').click();
+    await t(page, 'go-map').click();
     await t(page, 'atlas-map').waitFor();
     await page.reload();
-    await t(page, 'resume').getByText(called).waitFor();
+    await t(page, 'go-project').getByText(called).waitFor();
     await page.goto(`/#/site/${site.id}`);
     await t(page, 'site-panel').getByRole('link', { name: called }).click();
     need((await opened(page)) === id, 'the site leads to another study');
-    await page.goto('/#/projects');
-    await t(page, 'home-project').filter({ hasText: called }).waitFor();
+    await page.goto('/#/intake/projects');
+    await t(page, 'project-row').filter({ hasText: called }).waitFor();
     return 'one private project and one assumed place, made over a failure in two presses, found on the map, by its site and among the projects after a reload';
   },
 
@@ -458,7 +455,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     need(Math.abs(kept.latitude! - lat) < 1e-4 && Math.abs(kept.longitude! - lon) < 1e-4, `said ${point}, kept ${kept.latitude}, ${kept.longitude}`);
     need(kept.standing === 'assumed' && !kept.reference && kept.name === 'Trial field' && kept.source === `Chosen on the map by ${ADA}`, `it keeps ${JSON.stringify(kept)}`);
     // On the map of every place it is its own point, which opens it.
-    await t(page, 'mark').click();
+    await t(page, 'go-map').click();
     await t(page, 'show-all').click();
     await t(page, 'atlas-map').getByRole('button', { name: new RegExp(`^${called}`) }).click();
     need((await opened(page)) === id, 'its point opens another project');
@@ -467,6 +464,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
 
   async 'sheet-and-map'(page) {
     const id = await drawn(page);
+    // The flowsheet stays loaded under the map, with a bar of its own.
+    const home = t(page, 'atlas').getByTestId('go-project');
     await page.goto(`/#/p/${id}`);
     const canvas = t(page, 'sheet-canvas');
     await canvas.waitFor();
@@ -482,9 +481,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const far = (now: Awaited<ReturnType<typeof stands>>) => Math.max(...Object.entries(before.at).map(([u, a]) => (now.at[u] ? Math.max(...a.map((v, i) => Math.abs(v - now.at[u][i]))) : Infinity)));
     const moved: number[] = [];
     const ways: [string, () => Promise<void>, () => Promise<void>][] = [
-      ['the way back', () => t(page, 'rail-map').click(), () => t(page, 'back-to-project').click()],
-      ['Back', () => t(page, 'rail-map').click(), async () => void (await page.goBack())],
-      ['Resume', () => t(page, 'mark').click(), () => t(page, 'resume').click()],
+      ['the way back', () => t(page, 'go-map').click(), () => home.click()],
+      ['Back', () => t(page, 'go-map').click(), async () => void (await page.goBack())],
     ];
     for (const [what, there, back] of ways) {
       await there();
@@ -507,13 +505,15 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       }
     }
     // Loaded again on the map, it is the same map and leads to the same sheet.
-    await t(page, 'rail-map').click();
+    await t(page, 'go-map').click();
+    await t(page, 'atlas-map').waitFor();
+    const left = page.url();
     await page.reload();
-    await t(page, 'back-to-project').waitFor();
-    need(new URL(page.url()).hash === `#/p/${id}/map`, 'a reload changed the address');
-    await t(page, 'back-to-project').click();
+    await home.waitFor();
+    need(page.url() === left, `a reload changed the address from ${left} to ${page.url()}`);
+    await home.click();
     await canvas.waitFor();
-    return `three ways back, the drawing within ${Math.max(...moved).toFixed(2)} px each time, with its unit still chosen`;
+    return `two ways back, the drawing within ${Math.max(...moved).toFixed(2)} px each time, with its unit still chosen`;
   },
 
   /** A record that states three tags and a flow has little to look into, and says so before the glass goes blank. */
@@ -559,8 +559,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const kept = await siteOf(page, id);
     need(kept.latitude === -12.5 && kept.longitude === 130.25 && kept.standing === 'assumed', `it keeps ${JSON.stringify(kept)}`);
     need((await projects(page)).length === before, 'placing a project made another');
-    await page.goto(`/#/p/${id}/overview`);
+    await page.goto(`/#/p/${id}`);
     await page.getByText(/Northern site/).first().waitFor();
-    return 'an open project given a place by its latitude and longitude, on its map at once and on its overview';
+    return 'an open project given a place by its latitude and longitude, on its map at once and on its flowsheet';
   },
 };

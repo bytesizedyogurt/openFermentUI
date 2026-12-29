@@ -93,7 +93,7 @@ export default function PureOSTrain({ scenarioId }: { scenarioId: string }) {
           <p className="mt-1">
             Run a scenario in{' '}
             <a className="text-accent hover:underline" href={href('/proforma/studies')}>
-              Studies
+              All runs
             </a>
             {' '}or{' '}
             <a className="text-accent hover:underline" href={href(`/proforma/scenario/${encodeURIComponent(scenarioId)}`)}>
@@ -169,7 +169,7 @@ function TrainView({ train, unit, choose }: { train: Train; unit: TrainUnit | nu
               className="chip"
               href={href(train.tool === 'library.run' ? '/proforma/studies' : `/proforma/scenario/${encodeURIComponent(train.scenarioId)}`)}
             >
-              {train.tool === 'library.run' ? 'Open the scenario in Studies' : 'Open the scenario in Proforma'}
+              {train.tool === 'library.run' ? 'Open the scenario in All runs' : 'Open the scenario in Proforma'}
             </a>
           )}
           <BuilderLink train={train} />

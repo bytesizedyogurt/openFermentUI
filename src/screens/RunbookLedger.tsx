@@ -1,7 +1,6 @@
 // Runbooks → Ledger. Every locked prediction across runbooks, grouped by
 // runbook, drawn against what the runs reconciled against it measured. The
-// counts come from `ledgerCounts` (engine/ledger.ts), which Home's Predictions
-// card reads too. A hit rate is shown only once HIT_RATE_MIN_TESTED
+// counts come from `ledgerCounts` (engine/ledger.ts). A hit rate is shown only once HIT_RATE_MIN_TESTED
 // predictions have been tested; below that the screen says there are too few,
 // because a rate over two tests is a coin toss.
 import { useMemo, useState } from 'react';
@@ -93,7 +92,7 @@ export default function RunbookLedger() {
             </a>{' '}
             to draft a runbook, or create one from a run in{' '}
             <a className="text-accent underline underline-offset-2" href={href('/proforma/studies')}>
-              Studies
+              All runs
             </a>
             . Then lock its predictions.
           </p>

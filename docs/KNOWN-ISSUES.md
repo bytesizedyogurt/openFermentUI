@@ -41,7 +41,7 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 | H7-02 | S3 | If a page loads while the service is down, its data stays missing until a second reload. | `src/store.ts` |
 | H7-06 | S3 | With the service down, some pages say an item does not exist. | `RunbookDetail`, `DepositionDetail`, `PaperReader`, `GuildSkills`, `Postdoc` |
 | H7-07 | S3 | Two bench buttons are smaller than 44 px. | `Deposition.tsx` |
-| H14-04 | S3 | Witness shows 0.0% precision when there is no gold set. | `Witness.tsx` |
+| H14-04 | S3 | Extraction scores shows 0.0% precision when there is no gold set. | `Witness.tsx` |
 | H7-09 | S4 | Settings says a reload can't lose a bench run. A reload does end it. | `Settings.tsx` |
 
 ## Postdoc, tools and spending
@@ -49,7 +49,7 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 | Id | Level | Problem | Where |
 |---|---|---|---|
 | P-01 | S3 | A route with only a local model fails when no Anthropic key is set. | `llm.py`, `_call` |
-| H9-02 | S3 | An extraction stopped by the budget leaves no proposal on Home. | `extract.py`, `call_model` |
+| H9-02 | S3 | An extraction stopped by the budget leaves no proposal in Intake. | `extract.py`, `call_model` |
 | H9-05 | S3 | One question can overspend its budget by one answer. | `postdoc_agent.py` |
 | H9-06 | S3 | An invalid `OPENFERMENT_ROUTES` returns a 500 with no explanation. | `postdoc_agent.py`, `extract.py` |
 | H9-08 | S3 | The budget settings accept `nan` and `inf`. | `spend.py`, `_setting` |

@@ -195,7 +195,7 @@ export function trainOfRun(run: { engine: string; inputs: { name: string; quanti
 /**
  * What a run ran, as a person reads it, from its runs row: a train run names its train's name alongside its id
  * (`trainOfRun`), any other its thing and the configuration it ran in, read by the engine's title for it alongside
- * its name where the reader holds the thing's titles (`titles`, `titledConfiguration`: Studies' run card has them
+ * its name where the reader holds the thing's titles (`titles`, `titledConfiguration`: the run card of All runs has them
  * from GET /api/engines).
  */
 export function ranWhat(

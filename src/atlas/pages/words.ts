@@ -19,8 +19,6 @@ export const at = {
   site: (id: string) => `#/site/${id}`,
   case: (id: string) => `#/case/${id}`,
   compare: (a: string, b?: string) => `#/compare/${a}${b ? `/${b}` : ''}`,
-  projects: '#/projects',
-  project: (id: string) => `#/p/${encodeURIComponent(id)}`,
 };
 let site: string | null = null;
 /** The plant that was open as the map was last left. */

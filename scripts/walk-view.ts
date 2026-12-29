@@ -135,7 +135,7 @@ export async function walkView({ page, origin, project, record, step, runTimeout
     const shown = await row.innerText();
     // The alternative's own record, by the run its name on the sheet states, and the difference worked out from it.
     const state = await page.request.get(`${origin}/api/runs`, { headers: { 'X-OpenFerment-Project': project } });
-    const alternative = (await by('compare-other').innerText()).match(/run\s+([0-9a-f]{6})/)?.[1];
+    const alternative = (await by('compare-names').innerText()).match(/Alternative, run\s+([0-9a-f]{6})/)?.[1];
     if (!alternative) throw new Error('the alternative stands on the screen with no run id');
     const rows = (await state.json()) as { id: string }[] | { runs: { id: string }[] };
     const id = (Array.isArray(rows) ? rows : rows.runs).map((r) => r.id).find((r) => r.replace(/^run-/, '').startsWith(alternative));

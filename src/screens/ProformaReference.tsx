@@ -361,7 +361,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
                 </a>{' '}
                 or all plants in{' '}
                 <a className="text-accent hover:underline" href={href('/proforma/studies')}>
-                  Studies
+                  All runs
                 </a>
                 .
               </span>

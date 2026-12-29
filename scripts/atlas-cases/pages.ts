@@ -60,7 +60,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     }
     need((await page.getByRole('dialog').count()) === 0, 'something opened over the map');
     need((await page.getByText(/your name|reviewer/i).count()) === 0, 'the page speaks of a name');
-    for (const id of ['atlas-find', 'my-projects', 'open-list', 'zoom-in', 'zoom-out', 'show-all', 'map-hint']) await t(page, id).waitFor();
+    for (const id of ['atlas-find', 'go-directory', 'open-list', 'zoom-in', 'zoom-out', 'show-all', 'map-hint']) await t(page, id).waitFor();
     // The hint goes with the first gesture and stays gone.
     await page.mouse.move(640, 420);
     await page.mouse.wheel(0, -120);
@@ -423,7 +423,6 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     const made = await page.request.post('/api/projects', { data: { name: `Kept open ${Date.now().toString(36)}`, by: 'Ada Placeholder' } });
     const { id } = (await made.json()) as { id: string };
     await onMap(page);
-    await t(page, 'my-projects').waitFor();
     await page.waitForLoadState('networkidle');
     await page.context().setOffline(true);
     await t(page, 'offline-note').waitFor();
@@ -459,10 +458,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await t(page, 'choose-second').getByRole('button', { name: 'Stop comparing' }).click();
     await at(page, '#/site/jewell');
     const named = await page.title();
-    await t(page, 'my-projects').click();
-    await page.waitForFunction(() => document.title === 'Projects · openFerment');
-    need(/^\S.* · openFerment$/.test(named) && named !== 'Projects · openFerment', `the tab reads “${named}” on a plant`);
-    await t(page, 'rail-map').click();
+    await t(page, 'go-directory').click();
+    await page.waitForFunction(() => document.title === 'Directory · openFerment');
+    need(/^\S.* · openFerment$/.test(named) && named !== 'Directory · openFerment', `the tab reads “${named}” on a plant`);
+    await t(page, 'go-map').click();
     await panel(page).waitFor();
     await at(page, '#/site/jewell');
     // Wheeled into empty country, the map names the nearest plant and goes there.

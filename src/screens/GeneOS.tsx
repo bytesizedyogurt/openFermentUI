@@ -15,7 +15,7 @@
 // design decision, not a reactor one. And strain design — deciding which genes
 // to knock out — came back from fermOS, where it had no business being.
 //
-// THE SEAM TO FERMOS IS ON THIS SCREEN, not implied by the rail order. A
+// THE SEAM TO FERMOS IS ON THIS SCREEN. A
 // genome-scale model gives a yield ceiling with no time axis; kinetics gives
 // the curve in a specific vessel. Titre is fermOS's output, not geneOS's, and
 // the gap between ceiling and achieved titre is exactly what reconciliation

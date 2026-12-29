@@ -1,18 +1,16 @@
 // The answer to one question: how are these two related? Read from the record's connections and values; the process
 // is as it was before and after.
 import { useState } from 'react';
-import { ArrowLeftRight, ArrowRight, Loader2, Maximize, Pin as PinIcon, X } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Loader2, Maximize, X } from 'lucide-react';
 import { cx } from '@/components/ui';
 import { loopOf, streamName, streamRef, targetOf, unitRef, type FlowsheetSheet, type ProbeResult } from '@/lib/sheet';
-import { askHere } from './asking';
 import { Actions, Reading, Section, Tag } from './bits';
 import { inUnits, plural, unsaid } from './format';
 import { outside, streamByKey, wholeFor } from './graph';
-import { TITLE } from './Head';
+import { PinMark, TITLE } from './Head';
 import { named, owned, resultOn } from './held';
 import { Influence, OwnInputs } from './InfluencePanel';
 import { openLoop } from './LoopPanel';
-import { keepNow } from './keepPin';
 import { useSheet } from './state';
 
 export function ProbePanel({ sheet }: { sheet: FlowsheetSheet }) {
@@ -54,7 +52,10 @@ export function ProbePanel({ sheet }: { sheet: FlowsheetSheet }) {
             </span>
           )}
         </div>
-        <PutAway />
+        <span className="flex gap-3 shrink-0">
+          {r && <PinMark what={`the relation of ${named(sheet, p.a)} and ${named(sheet, p.b!)}`} />}
+          <PutAway />
+        </span>
       </div>
       {!p.b && (
         <>
@@ -110,20 +111,6 @@ function End({ letter, at, sheet }: { letter: string; at: string; sheet: Flowshe
   );
 }
 
-/** Brings a part of the answer into sight and gives the keyboard to it. */
-const bring = (id: string) => {
-  const at = document.getElementById(id);
-  at?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  at?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
-};
-
-/** The question a follow-up asks, said of these very two things. */
-function followWords(id: ProbeResult['followUps'][number]['id'], label: string, r: ProbeResult): string {
-  if (id === 'rejoin') return 'Where do they rejoin?';
-  if (id === 'shared-assumption' || id === 'first-common-supply') return r.shared.length ? 'What do both depend on?' : label;
-  return label;
-}
-
 function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swap: () => void }) {
   const s = useSheet();
   const shown = s.pathShown;
@@ -136,16 +123,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
     s.goScope(wholeFor(sheet, ends), { frame: 'keep' });
     useSheet.setState((x) => ({ ask: { n: x.ask.n + 1, frame: 'focus', refs: ends } }));
   };
-  const follow: Record<ProbeResult['followUps'][number]['id'], () => void> = {
-    rejoin: () => r.join && s.goTo(r.join, { keepProbe: true }),
-    reverse: swap,
-    'compare-branches': () => bring('probe-branches'),
-    'shared-assumption': () => bring('probe-shared'),
-    'first-common-supply': () => bring('probe-shared'),
-    'why-no-path': () => bring('probe-limits'),
-  };
-  // The way back has its own button above.
-  const next = r.followUps.filter((f) => f.id !== 'reverse');
+  const { join } = r;
   const [a, b] = [named(sheet, r.a.ref), named(sheet, r.b.ref)];
   const loop = loopOf(sheet, r.loop?.id);
   const lead = inUnits(r.words, s.units);
@@ -161,8 +139,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
       <div className="mt-3">
         <Actions
           first={[
-            { label: 'Pin', icon: <PinIcon size={13} aria-hidden />, run: () => void keepNow('pin') },
-            { label: 'Ask Postdoc about this', run: () => askHere() },
+            ...(join ? [{ label: 'Where do they rejoin?', run: () => s.goTo(join, { keepProbe: true }) }] : []),
             { label: 'Swap', icon: <ArrowLeftRight size={13} aria-hidden />, run: swap },
           ]}
         />
@@ -206,20 +183,9 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
         </div>
       )}
       <div className="mt-3">
-        {next.length > 0 && (
-          <Section title="Ask next">
-            <div className="flex flex-wrap gap-1.5">
-              {next.map((f) => (
-                <button key={f.id} type="button" className="btn btn-sm !whitespace-normal text-left" onClick={follow[f.id]}>
-                  {followWords(f.id, f.label, r)}
-                </button>
-              ))}
-            </div>
-          </Section>
-        )}
         <Mattered key={`${r.a.ref}/${r.b.ref}`} a={a} b={b} r={r} sheet={sheet} />
         {r.branches.length > 0 && (
-          <Section title="Branch comparison" id="probe-branches">
+          <Section title="Branch comparison">
             {r.branchWords && <p className="text-[12.5px] leading-[18px] text-ink-soft mb-2">{r.branchWords}</p>}
             {r.branches.map((x) => (
               <div key={x.ref} className="mb-3">
@@ -244,7 +210,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
           </Section>
         )}
         {r.shared.length > 0 && (
-          <Section title="Shared inputs and supplies" count={r.shared.length} id="probe-shared">
+          <Section title="Shared inputs and supplies" count={r.shared.length}>
             <ul className="space-y-2">
               {r.shared.map((x, i) => (
                 <li key={i} className="text-[12.5px] leading-[18px]">
@@ -259,7 +225,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
           </Section>
         )}
         {r.limits.length > 0 && (
-          <Section title="Not established by the record" id="probe-limits" open={r.relation === 'none'}>
+          <Section title="Not established by the record" open={r.relation === 'none'}>
             <ul className="space-y-1.5 text-[12.5px] leading-[18px]">
               {r.limits.map((l) => (
                 <li key={l}>{l}</li>
@@ -281,7 +247,7 @@ function Mattered({ a, b, r, sheet }: { a: string; b: string; r: ProbeResult; sh
   ].filter((w): w is { of: string; on: string; name: string } => !!w.on && w.on !== w.of);
   if (!ways.length) return null;
   return (
-    <Section title="Did one affect the other?" id="probe-influence">
+    <Section title="Did one affect the other?">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Direction of the effect">
         {ways.map((w) => {
           const is = asked?.of === w.of && asked.on === w.on;

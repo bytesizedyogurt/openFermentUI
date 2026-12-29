@@ -2,7 +2,7 @@
 //
 // The shelf is the service's (`GET /api/proforma/shelf`): every flowsheet a scenario can name, each one
 // whose inputs bind to records or to a named person's assumption, and the toy never. The reference plants
-// are the library shelf's, run whole from their reference page or from Studies. What is made is a
+// are the library shelf's, run whole from their reference page or from All runs. What is made is a
 // `biosteam` scenario and nothing else, saved in the open project's rows under a time-based id (D6;
 // lib/projectState.ts); it has no input value of its own.
 //
@@ -64,7 +64,7 @@ export function NoFlowsheetLine() {
   return (
     <span data-testid="no-flowsheet">
       No scenario flowsheets are available on this service. To run a complete reference plant, use Reference runs in
-      Proforma, or Studies.
+      Proforma, or All runs.
     </span>
   );
 }
@@ -607,7 +607,7 @@ function ScenarioFromRun({ open, onClose, report }: { open: boolean; onClose: ()
                 {' '}
                 The scenario <span className="font-num">{made}</span> is saved. See{' '}
                 <a className="underline underline-offset-2" href={href('/proforma/studies')}>
-                  Studies
+                  All runs
                 </a>
                 .
               </>

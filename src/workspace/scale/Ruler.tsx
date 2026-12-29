@@ -13,7 +13,7 @@ const HEAD = 34;
 /** A label of two lines and the room under it. */
 const PITCH = 29;
 
-export function Ruler({ ladder, route, stop, span, least, picked, fine, height, onFine, go }: {
+export function Ruler({ ladder, route, stop, span, least, picked, height, go }: {
   ladder: ScaleLadder;
   route: ScaleStop[];
   stop: ScaleStop;
@@ -22,13 +22,12 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
   /** Metres in one pixel. */
   least: number | null;
   picked: string | null;
-  fine: boolean;
   height: number;
-  onFine: (on: boolean) => void;
   go: (id: string) => void;
 }) {
   const feature = stop.features.find((f) => f.key === picked) ?? null;
-  const flat = route.filter((s) => metresOf(s) === null);
+  // The flowsheet has no length either, and the stage's own button goes back to it.
+  const flat = route.filter((s) => metresOf(s) === null && s.direction !== 'here');
   // The key under the line takes the height its words need, and the line has the rest.
   const key = useRef<HTMLDivElement>(null);
   const [foot, setFoot] = useState(200);
@@ -39,7 +38,7 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
   const { low, high } = rulerRange(ladder, span);
   const [y0, y1] = [HEAD + 8, height - foot - 12];
   const y = (metres: number) => y1 - ((Math.log10(metres) - low) / (high - low)) * (y1 - y0);
-  const marks = useMemo(() => ticks(low, high, fine), [low, high, fine]);
+  const marks = useMemo(() => ticks(low, high), [low, high]);
   const sized = route.filter((s) => metresOf(s) !== null);
   const at = sized.map((s) => y(metresOf(s)!));
   const set = spread(at, PITCH, y0, y1);
@@ -48,12 +47,7 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
   const bottom = on && least ? Math.min(y1 + 4, y(least)) : 0;
   return (
     <div className="sc-ruler absolute inset-y-0 left-0 z-[6]" style={{ width: RULER }} role="group" aria-label="Ruler, in metres" data-testid="scale-ruler" data-span={span ?? ''}>
-      <div className="absolute inset-x-0 top-0 h-[34px] flex items-center justify-between pl-2.5 pr-1">
-        <span className="text-[12px] font-semibold">Metres</span>
-        <button type="button" className={cx('h-6 min-w-[24px] rounded px-1.5 text-[11.5px] hover:bg-ink/[0.07]', fine && 'bg-ink/[0.09] font-medium')} aria-pressed={fine} onClick={() => onFine(!fine)} title="Marks at 1, 2 and 5 in every power of ten (T)">
-          1-2-5
-        </button>
-      </div>
+      <div className="absolute inset-x-0 top-0 h-[34px] flex items-center pl-2.5 text-[12px] font-semibold">Metres</div>
       <svg className="absolute inset-0 pointer-events-none" width={RULER} height={height} aria-hidden>
         {on && bottom > top && (
           <>
@@ -64,8 +58,8 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
         {/* On a view with no length the axis steps back, and its words stay as dark as ever. */}
         <line x1={AXIS} x2={AXIS} y1={y0 - 4} y2={y1 + 4} stroke={`rgb(var(--ink) / ${on ? 0.55 : 0.25})`} />
         {marks.map((t) => {
-          const long = t.kind === 'named' ? 8 : t.kind === 'decade' ? 5 : 3;
-          return <line key={`${t.kind}${t.at}`} x1={AXIS} x2={AXIS + long} y1={y(t.at)} y2={y(t.at)} stroke={`rgb(var(--ink) / ${(t.kind === 'part' ? 0.35 : 0.6) * (on ? 1 : 0.45)})`} />;
+          const long = t.words ? 8 : 5;
+          return <line key={t.at} x1={AXIS} x2={AXIS + long} y1={y(t.at)} y2={y(t.at)} stroke={`rgb(var(--ink) / ${on ? 0.6 : 0.27})`} />;
         })}
         {marks.map((t) => t.words && (
           <text key={t.at} x={AXIS - 12} y={y(t.at) + 4} textAnchor="end" fontSize={11} fill="rgb(var(--ink-soft))" fontFamily="'IBM Plex Sans', sans-serif">
@@ -121,7 +115,7 @@ export function Ruler({ ladder, route, stop, span, least, picked, fine, height, 
             <div className="text-ink-soft">Views with no length scale</div>
             {flat.map((s) => (
               <button key={s.id} type="button" className={cx('sc-stop !static w-full !px-1 -mx-1', s.id === stop.id && 'font-semibold')} aria-current={s.id === stop.id ? 'step' : undefined} onClick={() => go(s.id)} data-testid="ruler-stop" data-stop={s.id}>
-                <span>{s.direction === 'here' ? 'Flowsheet' : s.label}</span>
+                <span>{s.label}</span>
               </button>
             ))}
           </div>

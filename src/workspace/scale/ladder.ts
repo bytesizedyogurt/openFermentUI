@@ -198,17 +198,12 @@ const NAMED = new Map([
 export interface Tick {
   /** Metres. */
   at: number;
-  /** A named size, a decade, or a 2 or 5 between. */
-  kind: 'named' | 'decade' | 'part';
   words: string | null;
 }
 
-export function ticks(low: number, high: number, parts: boolean): Tick[] {
+export function ticks(low: number, high: number): Tick[] {
   const out: Tick[] = [];
-  for (let e = Math.floor(low); e <= Math.ceil(high); e++) {
-    if (e >= low && e <= high) out.push({ at: 10 ** e, kind: NAMED.has(e) ? 'named' : 'decade', words: NAMED.get(e) ?? null });
-    if (parts) for (const m of [2, 5]) if (e + Math.log10(m) >= low && e + Math.log10(m) <= high) out.push({ at: m * 10 ** e, kind: 'part', words: null });
-  }
+  for (let e = Math.ceil(low); e <= high; e++) out.push({ at: 10 ** e, words: NAMED.get(e) ?? null });
   return out;
 }
 

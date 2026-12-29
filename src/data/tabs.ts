@@ -1,31 +1,20 @@
-// Tab sets per owner.
-//
-// Derived from the same paths `nav.ts` declares, and defined once rather than
-// per screen, because a tab strip that disagrees with itself between two views
-// of the same owner is the specific bug this file exists to prevent: you click
-// Protocols, land on Protocols, and the strip above you shows a different set.
-//
-// Owners with ONE view get no strip. A single tab is a label pretending to be a
-// choice.
+// The tabs of each tool, defined once so every view of a tool shows the same set.
 import type { OwnerTab } from '@/components/OwnerTabs';
+import { PROJECTS } from './nav';
 
 export const BIOREPO_TABS: OwnerTab[] = [
-  // Papers is BioRepo's own screen and its default view. §6 also names a
-  // "Records" tab; extraction records live in Intake and are reached there, so
-  // a second tab pointing at the same table would be a duplicate rather than a
-  // view — and duplicating a screen is the kind of feature §10 forbids.
   { label: 'Papers', to: '/biorepo' },
-  // The papers' own words, searched.
   { label: 'Search', to: '/biorepo/search' },
   { label: 'Compare', to: '/biorepo/compare' },
-  { label: 'Witness', to: '/biorepo/witness' },
-  // What the service computed, with its basis.
   { label: 'Artifacts', to: '/biorepo/artifacts' },
 ];
 
 export const INTAKE_TABS: OwnerTab[] = [
-  { label: 'Extract', to: '/intake' },
-  { label: 'Ingest', to: '/intake/ingest' },
+  { label: 'Documents', to: '/intake/ingest' },
+  { label: 'Extracted values', to: '/intake' },
+  { label: 'Extraction scores', to: '/biorepo/witness' },
+  { label: 'Flowsheet files', to: '/flowsheets' },
+  { label: 'Projects', to: PROJECTS },
 ];
 
 export const RUNBOOK_TABS: OwnerTab[] = [

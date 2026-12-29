@@ -744,7 +744,7 @@ async function main() {
   await s().loadChecks();
   check('an answer with no list of checks is no answer about checks', s().checks === null);
 
-  // ── 11. a check proposed on Home follows the check rules ──
+  // ── 11. a proposed check follows the check rules ──
   // A model's proposal to check a person shows where the check would: to the
   // lead and assessors, never to the person it names. Every other proposal
   // shows to everyone. (The sample team it once also hid from left the

@@ -26,7 +26,7 @@ browser. If Terminal asks to use your Downloads folder, allow it. Later starts t
 
 | To | Do this |
 |---|---|
-| Run your first plant | Press **Projects** on the map, create a project, and run `cellulosic_ethanol_v0`. It takes a minute or two. The app asks for your name the first time you save something. |
+| Run your first plant | Press **Directory**, then **Intake**, create a project under **Projects**, and run `cellulosic_ethanol_v0`. It takes a minute or two. The app asks for your name the first time you save something. |
 | Stop | Press Control-C in Terminal, or run the same line with ` --stop` at the end. |
 | Open it again | Run the same line. Add ` --shortcut` once to put an icon on your Desktop. |
 | Find your projects | Docker stores them in the volume `openferment-preview-db`. They survive restarts and new versions. |

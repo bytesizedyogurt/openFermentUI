@@ -138,8 +138,6 @@ export function Section({ title, count, open: first = true, children, id, folded
 export interface Act {
   label: string;
   run: () => void;
-  /** Why it cannot run now, with how to make it so. */
-  blocked?: string | null;
   keys?: string;
   icon?: ReactNode;
 }
@@ -149,7 +147,7 @@ export function Actions({ first, more }: { first: Act[]; more?: Act[] }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {first.slice(0, 3).map((a) => (
-        <button key={a.label} type="button" className="btn btn-sm" disabled={!!a.blocked} title={a.blocked ?? (a.keys ? `${a.label} (${a.keys})` : undefined)} onClick={a.run}>
+        <button key={a.label} type="button" className="btn btn-sm" title={a.keys ? `${a.label} (${a.keys})` : undefined} onClick={a.run}>
           {a.icon}
           {a.label}
         </button>
@@ -170,8 +168,7 @@ export function Actions({ first, more }: { first: Act[]; more?: Act[] }) {
               <li key={a.label}>
                 <button
                   type="button"
-                  className="w-full text-left rounded px-2 py-1.5 text-[13px] hover:bg-ink/5 disabled:opacity-60 disabled:hover:bg-transparent"
-                  disabled={!!a.blocked}
+                  className="w-full text-left rounded px-2 py-1.5 text-[13px] hover:bg-ink/5"
                   onClick={(e) => {
                     a.run();
                     // The menu has done its work; the page's own dismissal closes it.
@@ -182,7 +179,6 @@ export function Actions({ first, more }: { first: Act[]; more?: Act[] }) {
                     {a.label}
                     {a.keys && <span className="kbd">{a.keys}</span>}
                   </span>
-                  {a.blocked && <span className="block text-caption text-ink-soft">{a.blocked}</span>}
                 </button>
               </li>
             ))}

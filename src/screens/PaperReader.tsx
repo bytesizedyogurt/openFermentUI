@@ -11,31 +11,26 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  Loader2,
   MessageSquare,
   Sheet as SheetIcon,
 } from 'lucide-react';
 import { fieldName, type FieldId } from '@/data/ontology';
-import { useStore, provenanceOf, tickClass, type Job } from '@/store';
+import { useStore, provenanceOf, tickClass } from '@/store';
 import { href, navigate } from '@/router';
 import { Quantity } from '@/components/QuantityField';
 import { ProvenanceLegend, provMeta, type ProvKind } from '@/components/Provenance';
 import {
   Button,
-  Callout,
   Card,
   EmptyState,
   LinkButton,
   SectionTitle,
   cx,
 } from '@/components/ui';
-import { locateQuote, type ExtractionRecord, type Paper } from '@/lib/review';
+import { locateQuote, type ExtractionRecord } from '@/lib/review';
 import { fetchSourceName, licenceWords } from '@/lib/intake';
 import { idTail, shortCite } from '@/lib/cite';
 import { useSheet } from '@/workspace/state';
-
-const STAGE_KEYS = ['fetch', 'parse', 'chunk', 'embed', 'extract'] as const;
-const STAGE_LABELS = ['Fetch', 'Parse', 'Chunk', 'Embed', 'Extract'];
 
 interface Span {
   record: ExtractionRecord;
@@ -92,24 +87,6 @@ function markClass(r: ExtractionRecord): string {
   return 'span-unverified';
 }
 
-function ingestJobFor(jobs: Job[], paperId: string): Job | undefined {
-  for (let i = jobs.length - 1; i >= 0; i--) {
-    const j = jobs[i];
-    if (j.kind !== 'ingest') continue;
-    if (j.href?.endsWith(`/${paperId}`) || j.subject === paperId) return j;
-  }
-  return undefined;
-}
-
-function stageLabelOf(paper: Paper, job: Job | undefined): string {
-  if (job && job.status === 'running') {
-    return STAGE_LABELS[Math.min(job.stageIndex, STAGE_LABELS.length - 1)];
-  }
-  const key = paper.ingest.startsWith('stage:') ? paper.ingest.slice(6) : 'fetch';
-  const idx = Math.max(0, STAGE_KEYS.indexOf(key as (typeof STAGE_KEYS)[number]));
-  return STAGE_LABELS[idx];
-}
-
 export default function PaperReader({
   paperId,
   spanId,
@@ -129,7 +106,6 @@ export default function PaperReader({
 }) {
   const paper = useStore((s) => s.papers.find((p) => p.id === paperId));
   const records = useStore((s) => s.records);
-  const jobs = useStore((s) => s.jobs);
   const unitMode = useStore((s) => s.ui.unitMode);
   const reducedMotion = useStore((s) => s.ui.reducedMotion);
   const setUI = useStore((s) => s.setUI);
@@ -177,11 +153,10 @@ export default function PaperReader({
       const hit = spans.find((s) => s.record.id === r.id);
       return hit ? hit.start : Number.MAX_SAFE_INTEGER;
     };
-    const anchorable = paper.ingest !== 'failed:parse';
     return [...recs]
       .map((record) => ({
         record,
-        located: anchorable && offsetOf(record) !== Number.MAX_SAFE_INTEGER,
+        located: offsetOf(record) !== Number.MAX_SAFE_INTEGER,
       }))
       .sort((a, b) => {
         const sa = order.get(a.record.sectionId) ?? 999;
@@ -309,9 +284,6 @@ export default function PaperReader({
     ? `What does ${paper.id} report for ${fieldName(topField)}, and under what culture conditions?`
     : `Summarise the quantitative claims in ${paper.id} and identify any that are still unverified.`;
 
-  const parseFailed = paper.ingest === 'failed:parse';
-  const ingesting = paper.ingest.startsWith('stage:');
-  const onShelf = paper.ingest === 'shelf';
   const fullText = paper.textSource === 'full-text';
   /** On a fetched paper: the records whose quote the text does not contain. */
   const pending = fullText ? railRecords.filter((x) => !x.located) : [];
@@ -471,49 +443,6 @@ export default function PaperReader({
         </div>
       )}
 
-      {onShelf && (
-        <div className="mt-4">
-          <Callout kind="info" title="Not imported yet">
-            <p className="mb-2">
-              <span className="font-num">{paper.id}</span> is in the import queue. You can&rsquo;t search it or
-              extract values from it yet.
-            </p>
-            <div className="flex gap-2">
-              <LinkButton to="/intake/ingest" size="sm">
-                Open import page
-              </LinkButton>
-            </div>
-          </Callout>
-        </div>
-      )}
-
-      {ingesting && (
-        <div className="mt-4">
-          <Callout kind="info" title="Import in progress">
-            <span className="inline-flex items-center gap-1.5">
-              <Loader2 size={13} className="animate-spin" />
-              Currently at <strong>{stageLabelOf(paper, ingestJobFor(jobs, paper.id))}</strong>. Extracted values
-              appear after the Extract stage.
-            </span>
-          </Callout>
-        </div>
-      )}
-
-      {parseFailed && (
-        <div className="mt-4">
-          <Callout kind="error" title="Section boundaries not found">
-            <p className="mb-2">
-              Extracted values can&rsquo;t be linked to their source text in this paper.
-            </p>
-            <div className="flex gap-2">
-              <LinkButton to="/intake/ingest" size="sm">
-                Open import page
-              </LinkButton>
-            </div>
-          </Callout>
-        </div>
-      )}
-
       <>
           {quote && sectionId && !paper.sections.some((s) => s.id === sectionId) && (
             <p className="mt-4 text-caption text-signal-warn" data-testid="quote-missing">
@@ -521,52 +450,38 @@ export default function PaperReader({
               read it.
             </p>
           )}
-          {parseFailed ? (
-            <section className="mt-4">
-              <h2 className="font-serif text-section-title font-semibold mb-1">
-                Raw text
-              </h2>
-              <p className="text-caption text-ink-soft mb-2">
-                The importer did not identify headings in this text.
-              </p>
-              <div className="card p-3 bg-surface-0 font-num text-caption leading-relaxed whitespace-pre-line max-h-[420px] overflow-y-auto">
-                {paper.sections.map((s) => `${s.heading}\n${s.text}`).join('\n\n')}
+          {paper.sections.map((s) => (
+            <section
+              key={s.id}
+              ref={(el) => {
+                sectionRefs.current[s.id] = el;
+              }}
+              className={cx('mt-6 scroll-mt-4', !quote && !spanId && s.id === sectionId && 'border-l-[3px] border-accent bg-accent-wash/40 pl-3 -ml-3 py-1')}
+            >
+              {!quote && !spanId && s.id === sectionId && (
+                <p className="text-caption text-ink-soft mb-1" data-testid="section-asked">
+                  Selected passage
+                </p>
+              )}
+              {/* A passage with no heading of its own has the document's title as one
+                  (literature/kit.py); the page's title says it already. */}
+              {s.heading !== paper.title && (
+                <h2 className="font-serif text-section-title font-semibold mb-1">{s.heading}</h2>
+              )}
+              {quote && s.id === sectionId && !quoted && (
+                <p className="text-caption text-signal-warn mb-1" data-testid="quote-missing">
+                  The sentence was not found in this section.
+                </p>
+              )}
+              <div className="prose-reading">
+                <p style={{ whiteSpace: 'pre-line' }}>
+                  {quoted && s.id === sectionId
+                    ? renderWithQuote(s.text, sectionSpans.get(s.id) ?? [], quoted)
+                    : renderWithSpans(s.text, sectionSpans.get(s.id) ?? [])}
+                </p>
               </div>
             </section>
-          ) : (
-            paper.sections.map((s) => (
-              <section
-                key={s.id}
-                ref={(el) => {
-                  sectionRefs.current[s.id] = el;
-                }}
-                className={cx('mt-6 scroll-mt-4', !quote && !spanId && s.id === sectionId && 'border-l-[3px] border-accent bg-accent-wash/40 pl-3 -ml-3 py-1')}
-              >
-                {!quote && !spanId && s.id === sectionId && (
-                  <p className="text-caption text-ink-soft mb-1" data-testid="section-asked">
-                    Selected passage
-                  </p>
-                )}
-                {/* A passage with no heading of its own has the document's title as one
-                    (literature/kit.py); the page's title says it already. */}
-                {s.heading !== paper.title && (
-                  <h2 className="font-serif text-section-title font-semibold mb-1">{s.heading}</h2>
-                )}
-                {quote && s.id === sectionId && !quoted && (
-                  <p className="text-caption text-signal-warn mb-1" data-testid="quote-missing">
-                    The sentence was not found in this section.
-                  </p>
-                )}
-                <div className="prose-reading">
-                  <p style={{ whiteSpace: 'pre-line' }}>
-                    {quoted && s.id === sectionId
-                      ? renderWithQuote(s.text, sectionSpans.get(s.id) ?? [], quoted)
-                      : renderWithSpans(s.text, sectionSpans.get(s.id) ?? [])}
-                  </p>
-                </div>
-              </section>
-            ))
-          )}
+          ))}
       </>
     </article>
   );
@@ -606,14 +521,10 @@ export default function PaperReader({
         {railRecords.length === 0 ? (
           <EmptyState
             title="No extractions yet"
-            body={
-              parseFailed
-                ? 'Values can’t be extracted until the paper has sections. Retry the import, or continue with the abstract only, on the import page.'
-                : 'Select Extract on the import page.'
-            }
+            body="Select Extract beside this paper in Documents."
             action={
               <LinkButton to="/intake/ingest" size="sm">
-                Open import page
+                Documents
               </LinkButton>
             }
           />
@@ -637,9 +548,7 @@ export default function PaperReader({
                   title={
                     located
                       ? `Go to the quoted text for ${r.id}`
-                      : parseFailed
-                        ? `${r.id}: no link to the source text because the paper has no sections`
-                        : `${r.id}: the quoted text was not found in this paper's sections`
+                      : `${r.id}: the quoted text was not found in this paper's sections`
                   }
                   className={cx(
                     'w-full text-left rounded-input pr-1.5 py-1.5 mb-0.5 border transition-colors',
@@ -673,7 +582,7 @@ export default function PaperReader({
                   {!located && (
                     <span className="mt-1 text-caption text-signal-warn flex items-center gap-1">
                       <AlertTriangle size={11} />
-                      {parseFailed ? 'No source link: paper has no sections' : 'Quote not found in the text'}
+                      Quote not found in the text
                     </span>
                   )}
                 </button>

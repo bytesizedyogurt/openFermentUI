@@ -1,38 +1,22 @@
-// Library — the faceted corpus table. Every row is a paper that arrived
-// through Intake; the ingest queue lives on the Ingest screen.
+// The project's papers, with filters. Every row is a document added in Intake.
 import { useMemo } from 'react';
-import {
-  AlertTriangle,
-  Download,
-  Loader2,
-} from 'lucide-react';
+import { Download } from 'lucide-react';
 import type { Paper } from '@/lib/review';
-import { useStore, type Job } from '@/store';
+import { useStore } from '@/store';
 import { href, navigate } from '@/router';
 import { DataTable, type Column, type FacetDef } from '@/components/DataTable';
 import { ProvenanceLegend, Tick, type ProvKind } from '@/components/Provenance';
 import {
   Button,
-  Callout,
   Card,
   EmptyState,
   LinkButton,
   PageHeader,
-  cx,
 } from '@/components/ui';
 import { exportCSV } from '@/lib/csv';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { BIOREPO_TABS } from '@/data/tabs';
 import { SubsystemShelf } from '@/components/ReferenceView';
-
-const STAGE_KEYS = ['fetch', 'parse', 'chunk', 'embed', 'extract'] as const;
-const STAGE_LABELS = ['Fetch', 'Parse', 'Chunk', 'Embed', 'Extract'];
-
-const INGEST_FACET_LABEL: Record<string, string> = {
-  complete: 'In corpus',
-  ingesting: 'Ingesting',
-  failed: 'Parse failed',
-};
 
 const GOLD_FACET_LABEL: Record<string, string> = {
   yes: 'Has gold records',
@@ -45,39 +29,6 @@ interface LibRow {
   goldCount: number;
   verifiedCount: number;
   prov: ProvKind;
-  ingestKey: 'complete' | 'ingesting' | 'failed';
-}
-
-/** Latest ingest job on this paper: one that names it by id (`Job.subject`), or whose href ends at its page. */
-function ingestJobFor(jobs: Job[], paperId: string): Job | undefined {
-  for (let i = jobs.length - 1; i >= 0; i--) {
-    const j = jobs[i];
-    if (j.kind !== 'ingest') continue;
-    if (j.href?.endsWith(`/${paperId}`) || j.subject === paperId) return j;
-  }
-  return undefined;
-}
-
-/**
- * Stage read live from the running job. A paper with no job behind it here (one
- * collected from another session) has a genuinely unknown progress — `pct` is
- * null rather than a plausible-looking number.
- */
-function stageOf(
-  paper: Paper,
-  job: Job | undefined,
-): { index: number; label: string; pct: number | null } {
-  if (job && job.status === 'running') {
-    const index = Math.min(job.stageIndex, STAGE_LABELS.length - 1);
-    return {
-      index,
-      label: STAGE_LABELS[index],
-      pct: (job.stageIndex + job.stageProgress) / job.stages.length,
-    };
-  }
-  const key = paper.ingest.startsWith('stage:') ? paper.ingest.slice(6) : 'fetch';
-  const index = Math.max(0, STAGE_KEYS.indexOf(key as (typeof STAGE_KEYS)[number]));
-  return { index, label: STAGE_LABELS[index], pct: null };
 }
 
 function authorLabel(authors: string[]): string {
@@ -90,9 +41,7 @@ function authorLabel(authors: string[]): string {
 export default function BioRepo() {
   const papers = useStore((s) => s.papers);
   const records = useStore((s) => s.records);
-  const jobs = useStore((s) => s.jobs);
   const density = useStore((s) => s.ui.density);
-
 
   const allRows = useMemo<LibRow[]>(() => {
     const byPaper = new Map<string, { total: number; gold: number; verified: number }>();
@@ -103,43 +52,17 @@ export default function BioRepo() {
       if (r.status === 'verified') agg.verified += 1;
       byPaper.set(r.paperId, agg);
     }
-    return papers
-      .filter((p) => p.ingest !== 'shelf')
-      .map((paper) => {
+    return papers.map((paper) => {
         const agg = byPaper.get(paper.id) ?? { total: 0, gold: 0, verified: 0 };
-        const ingestKey: LibRow['ingestKey'] = paper.ingest.startsWith('failed:')
-          ? 'failed'
-          : paper.ingest.startsWith('stage:')
-            ? 'ingesting'
-            : 'complete';
-        const prov: ProvKind =
-          ingestKey === 'failed'
-            ? 'rejected'
-            : ingestKey === 'ingesting'
-              ? 'assumed'
-              : agg.gold > 0
-                ? 'gold'
-                : agg.verified > 0
-                  ? 'verified'
-                  : 'unverified';
         return {
           paper,
           extractions: agg.total,
           goldCount: agg.gold,
           verifiedCount: agg.verified,
-          prov,
-          ingestKey,
+          prov: agg.gold > 0 ? 'gold' : agg.verified > 0 ? 'verified' : 'unverified',
         };
       });
   }, [papers, records]);
-
-  const rows = allRows;
-
-  const pinned = allRows.filter((r) => r.ingestKey === 'ingesting');
-  const brokenRows = allRows.filter((r) => r.ingestKey === 'failed');
-
-  // ── actions ──────────────────────────────────────────────────────────
-
 
   const exportSelected = (selected: LibRow[]) => {
     exportCSV(
@@ -152,7 +75,6 @@ export default function BioRepo() {
         'Journal',
         'Extractions',
         'Gold records',
-        'Ingest status',
       ],
       selected.map((r) => [
         r.paper.id,
@@ -162,7 +84,6 @@ export default function BioRepo() {
         r.paper.journal ?? '',
         r.extractions,
         r.goldCount,
-        r.paper.ingest,
       ]),
     );
   };
@@ -243,7 +164,7 @@ export default function BioRepo() {
           <a
             href={href(`/intake?paper=${r.paper.id}`)}
             className="font-num text-accent hover:underline"
-            title={`Open Extract filtered to ${r.paper.title}`}
+            title={`Extracted values from ${r.paper.title}`}
             onClick={(e) => e.stopPropagation()}
           >
             {r.extractions}
@@ -252,53 +173,10 @@ export default function BioRepo() {
         ),
       value: (r) => r.extractions,
     },
-    {
-      key: 'status',
-      header: 'Status',
-      width: '140px',
-      priority: 1,
-      render: (r) => {
-        if (r.ingestKey === 'failed') {
-          return (
-            <a
-              href={href('/intake/ingest')}
-              className="chip text-signal-error border-signal-error/40 hover:bg-signal-error/10"
-              title="Import failed. Open the import page to see why and retry"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <AlertTriangle size={11} /> Ingest halted
-            </a>
-          );
-        }
-        if (r.ingestKey === 'ingesting') {
-          const st = stageOf(r.paper, ingestJobFor(jobs, r.paper.id));
-          return (
-            <span className="chip text-signal-info border-signal-info/40">
-              <Loader2 size={11} className={cx(st.pct !== null && 'animate-spin')} />
-              {st.label}
-              {st.pct !== null && <span className="font-num">{Math.round(st.pct * 100)}%</span>}
-            </span>
-          );
-        }
-        return (
-          <span className="chip text-ink-soft">
-            Full text
-            {r.goldCount > 0 && <span className="text-gold">· gold</span>}
-          </span>
-        );
-      },
-      value: (r) => r.paper.ingest,
-    },
   ];
 
   const facets: FacetDef<LibRow>[] = [
     { key: 'year', label: 'Year', order: 'value-desc', valuesOf: (r) => (r.paper.year === null ? [] : [String(r.paper.year)]) },
-    {
-      key: 'ingest',
-      label: 'Ingest status',
-      valuesOf: (r) => [r.ingestKey],
-      labelOf: (v) => INGEST_FACET_LABEL[v] ?? v,
-    },
     {
       key: 'gold',
       label: 'Reference set',
@@ -311,7 +189,7 @@ export default function BioRepo() {
   const headerActions = (
     <>
       <LinkButton to="/intake/ingest" variant="primary" size="sm">
-        Ingest papers
+        Add documents
       </LinkButton>
     </>
   );
@@ -342,7 +220,7 @@ export default function BioRepo() {
           <EmptyState
             title="No papers in the corpus yet"
             body="Import papers in Intake. They appear here with the values extracted from them."
-            action={<LinkButton to="/intake/ingest">Open import page</LinkButton>}
+            action={<LinkButton to="/intake/ingest">Add documents</LinkButton>}
           />
         </Card>
       </>
@@ -353,79 +231,12 @@ export default function BioRepo() {
     <>
       {header}
 
-      {brokenRows.length > 0 && (
-        <div className="mb-3">
-          <Callout kind="error" title={`${brokenRows.length} paper${brokenRows.length === 1 ? '' : 's'} failed to parse`}>
-            {brokenRows.map((r) => r.paper.id).join(', ')} could not be segmented into sections. Retry the import, or
-            continue with the abstract only, on the{' '}
-            <a href={href('/intake/ingest')} className="text-accent hover:underline">
-              ingest board
-            </a>
-            .
-          </Callout>
-        </div>
-      )}
-
-      {pinned.length > 0 && (
-        <Card className="p-3 mb-3">
-          <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">
-            Importing now
-          </div>
-          <div className="space-y-2" aria-live="polite">
-            {pinned.map((r) => {
-              const job = ingestJobFor(jobs, r.paper.id);
-              const st = stageOf(r.paper, job);
-              return (
-                <div key={r.paper.id} className="flex items-center gap-3">
-                  <span className="font-num text-caption text-ink-soft w-[62px] shrink-0">
-                    {r.paper.id}
-                  </span>
-                  <a
-                    href={href(`/biorepo/paper/${r.paper.id}`)}
-                    className="font-serif truncate flex-1 min-w-0 hover:text-accent hover:underline"
-                    title={r.paper.title}
-                  >
-                    {r.paper.title}
-                  </a>
-                  <span className="chip text-signal-info border-signal-info/40 shrink-0">
-                    <Loader2 size={11} className={cx(st.pct !== null && 'animate-spin')} />
-                    {st.label}
-                    {st.pct !== null ? (
-                      <span className="font-num">{Math.round(st.pct * 100)}%</span>
-                    ) : (
-                      <span className="text-ink-soft">· waiting</span>
-                    )}
-                  </span>
-                  <div className="w-[120px] shrink-0 h-1.5 rounded-full bg-ink-soft/15 overflow-hidden">
-                    {st.pct !== null ? (
-                      <div
-                        className="h-full rounded-full bg-signal-info transition-[width] duration-200"
-                        style={{ width: `${Math.round(st.pct * 100)}%` }}
-                      />
-                    ) : (
-                      <div
-                        className="h-full rounded-full bg-signal-info/40 animate-pulse"
-                        style={{ width: `${((st.index + 0.5) / STAGE_LABELS.length) * 100}%` }}
-                        title="Progress for this stage is not available"
-                      />
-                    )}
-                  </div>
-                  <LinkButton to="/intake/ingest" size="sm">
-                    Board
-                  </LinkButton>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      )}
-
       <div className="mb-2">
         <ProvenanceLegend />
       </div>
 
       <DataTable<LibRow>
-        rows={rows}
+        rows={allRows}
         columns={columns}
         rowKey={(r) => r.paper.id}
         tickOf={(r) => r.prov}

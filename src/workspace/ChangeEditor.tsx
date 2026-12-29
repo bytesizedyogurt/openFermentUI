@@ -1,14 +1,12 @@
-// One input of the run on the sheet: the value the run has alongside the one proposed, typed exactly, stepped with
-// the arrow keys or dragged. A proposal joins the draft and nothing runs; the run it starts from keeps every value.
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { MoveHorizontal, RotateCcw, X } from 'lucide-react';
+// One input of the run on the sheet: the value the run has alongside the one proposed, typed exactly or stepped with
+// the arrow keys. A proposal joins the draft and nothing runs; the run it starts from keeps every value.
+import { useId, useState, type KeyboardEvent } from 'react';
+import { RotateCcw, X } from 'lucide-react';
 import { readNumber } from '@/lib/numbers';
 import { num, type Units } from './format';
 import { boundsOf, entryOf, givenBy, impossible, inputName, inputWords, isCount, outsideBounds, settable, stepOf, stepped, unitWords, writtenIn } from './inputs';
 import { draftOf, runName, useSheet } from './state';
 
-/** How far the pointer goes for one step. */
-const STEP_PX = 5;
 /** Arrow keys pressed closer together than this are one edit. */
 const PAUSE_MS = 2000;
 let last = { key: '', id: 0, at: 0 };
@@ -46,9 +44,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const store = `${sheet.runId}/${paramKey}`;
   const typed = useSheet((s) => s.typed[store]);
   const id = useId();
-  const [dragged, setDragged] = useState<string | null>(null);
   const [chosen, setChosen] = useState(chosenIn.get(store));
-  const drag = useRef<{ x: number; from: number; step: number; to: number } | null>(null);
 
   if (!report) return <Inputless />;
   if (!held) return <p className="text-caption text-ink-soft">Scenarios can change numeric inputs only. This run has no numeric value for this input.</p>;
@@ -59,7 +55,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
   const units = typed?.in ?? chosen ?? plantUnits;
   const entry = entryOf(spec, base, units, written);
   const other = entryOf(spec, base, units === 'plant' ? 'recorded' : 'plant', written);
-  const text = dragged ?? typed?.value ?? String(entry.to(now?.value ?? base));
+  const text = typed?.value ?? String(entry.to(now?.value ?? base));
   const note = typed?.note ?? now?.note ?? '';
   const read = readNumber(text);
   // A field showing a held value stands for that value to its last figure.
@@ -104,23 +100,6 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
     e.preventDefault();
     put(entry.from(stepped(read, way * step * (e.shiftKey ? 10 : 1))), burst(paramKey));
   };
-  const grab = (e: PointerEvent<HTMLButtonElement>) => {
-    if (wrong || running || e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, from: read, step, to: read };
-  };
-  const pull = (e: PointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d) return;
-    d.to = stepped(d.from, Math.round((e.clientX - d.x) / STEP_PX) * d.step * (e.shiftKey ? 10 : 1));
-    setDragged(String(d.to));
-  };
-  const release = (keep: boolean) => {
-    const d = drag.current;
-    drag.current = null;
-    setDragged(null);
-    if (keep && d && d.to !== d.from) put(entry.from(d.to));
-  };
 
   return (
     <form
@@ -137,8 +116,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return;
         e.stopPropagation();
-        if (drag.current) release(false);
-        else leave();
+        leave();
       }}
     >
       <div className="flex items-start justify-between gap-2">
@@ -182,20 +160,6 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
             ) : (
               after && <span className="self-center px-1.5 text-[13px] text-ink-soft whitespace-nowrap">{after}</span>
             )}
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-hidden
-              className="w-[26px] shrink-0 grid place-items-center border-l border-violet/30 text-violet cursor-ew-resize touch-none hover:bg-violet-wash"
-              title={`Drag to change the value in steps of ${num(step)} ${entry.unit}`}
-              onPointerDown={grab}
-              onPointerMove={pull}
-              onPointerUp={() => release(true)}
-              onPointerCancel={() => release(false)}
-              data-testid="change-drag"
-            >
-              <MoveHorizontal size={14} />
-            </button>
           </div>
         </div>
       </div>

@@ -466,7 +466,7 @@ export default function Proforma() {
         actions={
           <>
             <LinkButton to="/proforma/studies">
-              <BookOpen size={14} /> Studies
+              <BookOpen size={14} /> All runs
             </LinkButton>
             <LinkButton to="/biorepo/compare">
               <GitCompare size={14} /> Compare
@@ -492,7 +492,7 @@ export default function Proforma() {
         <p className="text-body text-ink-soft mb-3">
           Published plant models from the BioSTEAM <span className="font-num">biorefineries</span>{' '}
           package, run with default settings. Each card shows how many results match the package&rsquo;s test values.
-          Run other plants from Studies.
+          Run other plants from All runs.
         </p>
         {library && references.length === 0 && (
           <p className="text-body text-ink-soft">No reference plants available.</p>
@@ -542,7 +542,7 @@ export default function Proforma() {
             title={studyScenarios ? 'No Proforma scenarios yet' : 'No scenarios yet'}
             body={
               studyScenarios
-                ? `${studyScenarios} scenario${studyScenarios === 1 ? ' is' : 's are'} listed in Studies. To create a Proforma scenario, select New scenario and choose a flowsheet.`
+                ? `${studyScenarios} scenario${studyScenarios === 1 ? ' is' : 's are'} listed in All runs. To create a Proforma scenario, select New scenario and choose a flowsheet.`
                 : 'Select New scenario and choose a flowsheet.'
             }
             icon={<LineChart size={28} />}
@@ -553,7 +553,7 @@ export default function Proforma() {
                 </Button>
                 {studyScenarios ? (
                   <LinkButton to="/proforma/studies">
-                    <BookOpen size={14} /> Studies
+                    <BookOpen size={14} /> All runs
                   </LinkButton>
                 ) : null}
               </span>

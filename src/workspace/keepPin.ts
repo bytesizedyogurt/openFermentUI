@@ -1,6 +1,6 @@
-// Pinning: a result is held in sight at once (held.ts), and keeping it with the project is the step after, in a person's
-// name, asked for at the press where this browser has none (lib/askName.ts). A saved pin names refs of one recorded run
-// and copies no value: opening it reads the record again, on the loop, in the area or over the plant it was read in.
+// Pinning: one press holds a result in sight (held.ts) and keeps it with the project, in a person's name, asked for at
+// the press where this browser has none (lib/askName.ts). A saved pin names refs of one recorded run and copies no
+// value: opening it reads the record again, on the loop, in the area or over the plant it was read in.
 import { flushSync } from 'react-dom';
 import { timeId, useStore } from '@/store';
 import { askName } from '@/lib/askName';
@@ -129,11 +129,14 @@ async function sign(pin: Pin): Promise<boolean> {
 
 /**
  * Keep what the caller names with the project: a view, an answer, a passage. `keepNow('pin')` with nothing named is a
- * person pinning what they look at, which holds it in sight and leaves keeping it to the card. False when nothing was
- * saved.
+ * person pinning what they look at, which holds it in sight and keeps it; one kept already only comes back in sight.
+ * False when nothing is saved, as when the person gives no name: the card stands then, with its own Save.
  */
 export async function keepNow(kind: 'pin' | 'view', over?: Partial<Pin>): Promise<boolean> {
-  if (kind === 'pin' && !over && useHeld.getState().hold(null, keptAs(useStore.getState().pins, openResult(useSheet.getState())))) return true;
+  if (kind === 'pin' && !over) {
+    const saved = keptAs(useStore.getState().pins, openResult(useSheet.getState()));
+    if (useHeld.getState().hold(null, saved)) return saved !== null || keepHeld();
+  }
   const pin = draftPin(kind, over);
   if (!pin || !(await sign(pin))) return false;
   useStore.getState().toast({ kind: 'success', text: `${kind === 'view' ? 'View saved' : 'Saved'}: ${pin.title}. Find it under Pins.` });

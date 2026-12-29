@@ -1,10 +1,9 @@
 // The first screen: the map, the places on it, and what each one's documents say. It paints from what ships with the
 // application, so it waits for no service, no name and no project. A study saved from a place, the projects and a new
 // study come from the service, and each says so where it stands when the service is out of reach.
-import { ArrowLeft, Clock, FolderOpen, List, MapPin, Minus, Package, Play, Plus, X } from 'lucide-react';
+import { ArrowLeft, Clock, List, MapPin, Minus, Package, Play, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { cx } from '@/components/ui';
-import { lastProject } from '@/lib/durable';
+import { FrameBar } from '@/components/FrameBar';
 import { useSettled } from '@/lib/settled';
 import { useStore } from '@/store';
 import { AtlasMap } from './AtlasMap';
@@ -63,7 +62,6 @@ let before: MapCam | null = null;
 /** Where the choice put it, or that it is on its way there. It outlives the map, which leaves while a page is read. */
 const framed: { current: MapCam | 'coming' | null } = { current: null };
 
-const NONE: { id: string; name: string }[] = [];
 const EDGE = 12;
 /** One press of a zoom button. */
 const STEP = 2;
@@ -110,16 +108,8 @@ function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: D
   return px > room.left && px < box.width - room.right && py > room.top && py < box.height - room.bottom;
 }
 
-export function Atlas({ route, project = null, resume, studies = [], mine, onPlace }: AtlasProps) {
-  const projects = useStore((s) => s.projects);
+export function Atlas({ route, project = null, studies = [], mine, onPlace }: AtlasProps) {
   const projectsProblem = useStore((s) => s.projectsProblem);
-  const last = useMemo(() => {
-    if (resume !== undefined) return resume;
-    const id = lastProject();
-    const held = projects?.find((p) => p.id === id);
-    return held ? { id: held.id, name: held.name } : null;
-  }, [resume, projects]);
-
   const [query, setQuery] = useState('');
   const [family, setFamily] = useState<ReferenceSite['family'] | null>(null);
   /** What the search found is on show, or that it found nothing. */
@@ -159,21 +149,11 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
     document.title = [names.join(' and '), 'openFerment'].filter(Boolean).join(' · ');
   }, [inProject, route.view, route.a, route.b]);
 
-  // The next thing to do is lime, one at a time: on the map with nothing chosen, going on with one's own work.
-  const goOn = route.view === 'map' && !project;
   return (
     <div className="at-root h-full flex flex-col" data-testid="atlas" data-view={route.view} onClickCapture={settled}>
-      <header className="of-frame-bar at-bar">
-        <a href={at.map} className="at-brand" aria-label="openFerment: the map" data-testid="atlas-home">
-          <svg width={26} height={26} viewBox="0 0 26 26" aria-hidden>
-            <path d="M9 3h8M10.5 3v6.2L5 19.4A2.6 2.6 0 0 0 7.3 23h11.4a2.6 2.6 0 0 0 2.3-3.6L15.5 9.2V3" fill="none" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M8 17.5h10" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" />
-          </svg>
-          <span className="text-[17px] font-semibold tracking-[-0.01em]">openFerment</span>
-        </a>
+      <FrameBar on="map" onProject={project?.open}>
         <Find
           query={query}
-          projects={projects ?? NONE}
           onQuery={(q) => {
             // A search looks through every plant.
             if (q) setFamily(null);
@@ -188,22 +168,7 @@ export function Atlas({ route, project = null, resume, studies = [], mine, onPla
             else go(at.site(id));
           }}
         />
-        <div className="at-bar-end">
-          {project && (
-            <button type="button" className={cx('of-frame-btn at-act at-return-to', project.points.length > 0 && 'of-lime')} onClick={project.back} data-testid="back-to-project">
-              {project.backLabel.startsWith('Back') && <ArrowLeft size={15} aria-hidden />} <span className="truncate">{project.backLabel}</span>
-            </button>
-          )}
-          {!project && last && (
-            <a className={cx('of-frame-btn at-act at-resume', goOn && 'of-lime')} href={at.project(last.id)} title={`Resume ${last.name}`} data-testid="resume">
-              <span className="truncate">Resume {last.name}</span>
-            </a>
-          )}
-          <a className="of-frame-btn at-act" href={at.projects} data-testid="my-projects">
-            <FolderOpen size={15} aria-hidden /> Projects
-          </a>
-        </div>
-      </header>
+      </FrameBar>
       {lost ? (
         <NoSite id={lost} />
       ) : mapped ? (

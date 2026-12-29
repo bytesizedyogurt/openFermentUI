@@ -23,6 +23,7 @@ import {
 } from '@/lib/postdoc';
 import { contextAgain, isAsking, startAsk, stopAsk } from '@/lib/askPostdoc';
 import { PlanTrace } from '@/components/PlanTrace';
+import { TraceCards } from '@/components/TraceCards';
 import { stamp } from '@/lib/proforma';
 
 /**
@@ -189,6 +190,7 @@ const NEW_CONVERSATION = 'new';
 export default function Postdoc({ sessionId, initialQuery }: { sessionId?: string; initialQuery?: string }) {
   const liveConversations = useStore((s) => s.liveConversations);
   const sessionsOpen = useStore((s) => s.ui.sessionsOpen);
+  const projectId = useStore((s) => s.projectId);
   const setUI = useStore((s) => s.setUI);
   const route = useRoute();
 
@@ -455,6 +457,12 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
           </div>
         </div>
       </div>
+
+      {projectId && (
+        <aside className="w-[320px] shrink-0 hidden xl:block h-full overflow-y-auto" aria-label="Tool calls and runs">
+          <TraceCards project={projectId} />
+        </aside>
+      )}
     </div>
   );
 }

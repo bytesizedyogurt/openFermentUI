@@ -9,7 +9,6 @@ import {
   Database,
   Download,
   Info,
-  Layers,
   Moon,
   Palette,
   RotateCcw,
@@ -71,12 +70,6 @@ const SECTIONS: SectionDef[] = [
     label: 'Units & display',
     blurb:
       `Choose units and view the ${ONTOLOGY.length} record fields.`,
-  },
-  {
-    id: 'architecture',
-    label: 'Architecture',
-    blurb:
-      'openFerment components, grouped by function.',
   },
   {
     id: 'corpus',
@@ -728,8 +721,8 @@ function CorpusSection() {
         <Card className="p-3">
           {gold.length === 0 ? (
             <div className="text-body text-ink-soft">
-              No records in the reference set. To add one, press <span className="kbd">G</span> in the review queue. Witness
-              uses the reference set to score extraction.
+              No records in the reference set. To add one, press <span className="kbd">G</span> in the review queue.
+              Extraction scores compare extracted values with this set.
             </div>
           ) : (
             <>
@@ -774,7 +767,7 @@ function CorpusSection() {
               </ul>
               <div className="mt-3">
                 <LinkButton to="/biorepo/witness" size="sm">
-                  <Beaker size={13} /> Open Witness
+                  <Beaker size={13} /> Extraction scores
                 </LinkButton>
               </div>
             </>
@@ -956,7 +949,7 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
     feature: 'Validation metrics',
     fidelity: 'Full, through the service when it is running',
     notes:
-      'Witness compares extracted values with reviewer annotations. It needs an extraction run and at least one annotation.',
+      'Extraction scores compare extracted values with reviewer annotations. They need an extraction run and at least one annotation.',
   },
   {
     feature: 'Leave-one-out evaluation',
@@ -1020,17 +1013,6 @@ const FIDELITY_ROWS: { feature: string; fidelity: string; notes: string }[] = [
       'This version comes with no lessons. Navigation, live embeds, quiz grading and progress tracking work for any lesson in the project’s catalogue. Passing a lesson is recorded in the ledger.',
   },
   {
-    feature: 'Guided tour',
-    fidelity: 'Full',
-    notes: 'Six stops on the live screens.',
-  },
-  {
-    feature: 'Jobs tray',
-    fidelity: 'Full for fetches and extractions',
-    notes:
-      'Progress for imports and extractions comes from the service. Progress for other jobs is simulated in the browser.',
-  },
-  {
     feature: 'Authentication, API keys, sharing',
     fidelity: 'Visual',
     notes: 'There are no accounts, API tokens or sharing. Your name identifies your work but does not sign you in.',
@@ -1092,7 +1074,7 @@ function AboutSection() {
             </li>
             <li>
               <span className="font-medium">Extracted values need review.</span> They are unverified
-              until a reviewer accepts or edits them. Witness compares them with reviewer annotations.
+              until a reviewer accepts or edits them. Extraction scores compare them with reviewer annotations.
             </li>
             <li>
               <span className="font-medium">Projects are stored on the service.</span> Documents, records, decisions,
@@ -1270,7 +1252,6 @@ export default function Settings({ section }: { section: string }) {
                     {s.id === 'figures' && <ChartScatter size={14} aria-hidden />}
                     {s.id === 'export' && <Download size={14} aria-hidden />}
                     {s.id === 'about' && <Moon size={14} aria-hidden />}
-                    {s.id === 'architecture' && <Layers size={14} aria-hidden />}
                     <span className="truncate">{s.label}</span>
                     {s.owner && (
                       <span className="text-[10px] uppercase tracking-wide text-ink-soft border border-line rounded-input px-1">

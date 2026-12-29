@@ -37,13 +37,13 @@ export default function IntakeIngest() {
     return counts;
   }, [candidates]);
   const running = (paperId: string) =>
-    jobs.some((j) => j.status === 'running' && j.kind === 'ingest' && j.subject === paperId);
+    jobs.some((j) => j.status === 'running' && j.kind === 'extraction' && j.subject === paperId);
 
   return (
     <>
       <PageHeader
         eyebrow="Intake"
-        title="Ingest papers"
+        title="Documents"
         subtitle={
           <>
             Import a paper from Europe PMC, a report from OSTI, a strain entry from the Saccharomyces Genome Database,

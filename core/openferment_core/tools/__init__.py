@@ -80,7 +80,7 @@ WHITELIST = (
     "growth_forecast",
     "selling_price",
     "draft_runbook",
-    # One read tool per module, in the rail's order.
+    # One read tool per module, in the order of `module_stores.MODULES`.
     "runbooks_read",
     "geneos_read",
     "fermos_read",

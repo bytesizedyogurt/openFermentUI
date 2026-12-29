@@ -117,7 +117,7 @@ const pct = (c: number | null) => (c == null ? '—' : `${c >= 0 ? '+' : ''}${(c
 export default function ProformaComparison({ comparisonId }: { comparisonId: string }) {
   const [report, setReport] = useState<ComparisonReport | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  // The project's runs rows, by id: each compared run is named from its own (`ranWhat`), as Studies names it.
+  // The project's runs rows, by id: each compared run is named from its own (`ranWhat`), as All runs names it.
   const [rows, setRows] = useState<Map<string, EngineRun>>(new Map());
   const [scenarios, setScenarios] = useState<StudyScenario[] | null>(null);
   const project = useStore((s) => s.projectId);
@@ -215,7 +215,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
             )}
             {c && <LinkButton to={`/biorepo/artifacts/${c.artifactId}`}>Open artifact</LinkButton>}
             <LinkButton to="/proforma/studies">
-              <BookOpen size={14} /> Studies
+              <BookOpen size={14} /> All runs
             </LinkButton>
           </>
         }

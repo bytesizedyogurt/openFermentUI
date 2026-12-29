@@ -1,12 +1,9 @@
 // Component attribution. When a named component does work, this says which
 // one.
 //
-// openFerment's architecture has named components (Settings → Architecture),
-// and was reversed those names are also what the rail says. This tag still has
-// a separate job from the label above it: the label names the surface you are
-// based on, and the tag names the component that produced a particular piece
-// of work. It answers "who did this", not "where am I" — so it survives the
-// rename unchanged, and it must not be mistaken for a heading.
+// The names are the ones the Directory gives its tools (src/data/nav.ts). A page's
+// title says where the reader is; this tag says which tool produced a particular
+// piece of work.
 //
 // A VISUAL FAMILY OF ITS OWN. The screen already has a labelled vocabulary and
 // this must not read as it:
@@ -36,7 +33,6 @@ export type ComponentName =
   | 'Proforma'
   | 'Primer'
   | 'Audit'
-  | 'Witness'
   | 'Common Seal'
   | 'Guild'
   | 'Runbook'
@@ -55,10 +51,9 @@ export const COMPONENT_ROLE: Record<ComponentName, string> = {
   geneOS: 'Organism engineering: host, parts, pathway, model and strain design',
   fermOS: 'Reactor: kinetics, transport, operating mode and scale. Control is not built.',
   pureOS: 'Downstream processing: harvest, capture, polish, recovery, formulation and storage',
-  Proforma: 'BioSTEAM plants and flowsheets, scenario economics and studies',
+  Proforma: 'BioSTEAM plants and flowsheets, scenario economics and runs',
   Primer: 'Lessons on how to use openFerment',
   Audit: 'Provenance and exclusions from averages',
-  Witness: 'Extraction precision and recall against reviewer annotations',
   'Common Seal': 'Timestamping and attestation (not built)',
   Guild: 'Extraction review, roles and training records',
   Runbook: 'Predictions to test at the bench',

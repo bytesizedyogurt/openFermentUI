@@ -364,7 +364,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       setLoop(null);
       setLoose(null);
     }
-    const mode = pinch ? 'maybe' : e.button === 1 || space || tool === 'pan' ? 'pan' : tool === 'region' || (e.shiftKey && !pick) ? 'region' : tool === 'probe' && probable(pick) ? 'probe' : 'maybe';
+    const mode = pinch ? 'maybe' : e.button === 1 || space ? 'pan' : e.shiftKey && !pick ? 'region' : tool === 'probe' && probable(pick) ? 'probe' : 'maybe';
     drag.current = { from: p, cam: cam.current, aim, mode, moved: false, began: !st.probing, path: [inWorld(p)] };
     if (mode === 'probe' && !st.probing) st.probeFrom(pick!);
   };
@@ -442,7 +442,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
           useStore.getState().toast({ kind: 'info', text: 'There are no units inside that shape. Draw around the units you want to select.' });
           return;
         }
-        // The circle is what the panel reads now; what was open there is a step back away.
+        // The selection is what the panel reads now; what was open there is a step back away.
         if (st.value || st.probing?.b) st.remember();
         st.clearProbe();
         st.set({ region: refs, sel: null, value: null, trace: null, walk: null, tool: 'pick', side: 'inspector', sideOpen: true });
@@ -461,7 +461,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       else if (!d.began) relate(target);
       return;
     }
-    if (d.moved || (d.mode === 'pan' && st.tool === 'pan')) return;
+    if (d.moved) return;
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const mark = under?.closest('[data-mark]')?.getAttribute('data-mark');
     if (st.tool === 'probe') {
@@ -601,7 +601,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     }
     const d = drag.current;
     if (e.key === 'Escape' && d && d.mode !== 'probe') {
-      // The one act called off is the one the pointer is in the middle of: a circle goes, a pan goes back to where it set out.
+      // The one act called off is the one the pointer is in the middle of: the shape goes, a pan goes back to where it set out.
       e.preventDefault();
       drag.current = null;
       setLoop(null);
@@ -716,7 +716,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
     return st.sel ? say(st.sel) : '';
   }, [sheet, plan, view, stepped, st.basis, st.units, st.sel, st.hover, st.tool, st.probing]);
 
-  const cursor = st.tool === 'pan' || space ? 'grab' : st.tool === 'probe' || st.tool === 'region' ? 'crosshair' : tip ? 'pointer' : 'default';
+  const cursor = space ? 'grab' : st.tool === 'probe' ? 'crosshair' : tip ? 'pointer' : 'default';
   // A unit whose name is alongside it needs no card.
   const plainUnit = !!tip && !tip.pipe && tip.ref.startsWith('unit:') && (!!plan.loop || (detail === 'full' && s < 1.35));
 

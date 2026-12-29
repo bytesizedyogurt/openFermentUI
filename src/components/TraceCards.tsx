@@ -4,7 +4,7 @@
 // each tool it called and how many hits came back; an artifact kept shows its
 // tool and its provenance. Each card links to the record the tables keep.
 // Nothing here computes a number: the counts and the marks are the service's.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Box, Cpu, MessageSquare } from 'lucide-react';
 import { watchEvents, type ServiceEvent } from '@/lib/events';
 import type { Provenance } from '@/lib/studies';
@@ -210,18 +210,15 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
   );
 }
 
-/**
- * The project's live cards, newest first. `only` keeps one kind (Home shows
- * the running jobs); `limit` caps how many are drawn.
- */
-export function TraceCards({ project, only, limit = 30 }: { project: string; only?: TraceCard['kind']; limit?: number }) {
+/** The project's live cards, newest first, thirty at most. */
+export function TraceCards({ project }: { project: string }) {
   const [cards, setCards] = useState<TraceCard[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     setCards([]);
     return watchEvents(project, (e) => setCards((cs) => withEvent(cs, e)), setOpen);
   }, [project]);
-  const shown = useMemo(() => cards.filter((c) => !only || c.kind === only).slice(0, limit), [cards, only, limit]);
+  const shown = cards.slice(0, 30);
   const live = shown.some((c) => (c.kind === 'job' && (c.state === 'queued' || c.state === 'running')) ||
     (c.kind === 'turn' && c.state === 'running'));
   const now = useNow(live);

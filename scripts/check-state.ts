@@ -4,7 +4,7 @@
  * everything from the first write the service did not answer; and the overlay a project's pages load
  * (src/lib/intake.ts), where a service that answers and refuses is running and says why, and a candidate it brings
  * enters the store as a record when the ontology names its field (src/lib/review.ts, `recordOf`); the configurations a
- * plant is offered in (src/lib/library.ts), and those a thing of another engine is offered in on Studies' run card,
+ * plant is offered in (src/lib/library.ts), and those a thing of another engine is offered in on the run card of All runs,
  * each by the engine's title for it alongside its name (src/lib/studies.ts, `offeredConfigurations`), as the card's
  * line for the run it made names it (src/lib/pureos.ts, `ranWhat`); the refusals an SFF import answers in the
  * service's words (src/lib/http.ts), a refusal of a request's own fields among them, and an answer lost on the way,
@@ -86,12 +86,11 @@ import {
   runSpecs,
   stampsIn,
 } from '../src/lib/proforma';
-import { PROJECTS, RAIL } from '../src/data/nav';
+import { TOOLS } from '../src/data/nav';
 import { atlasOf } from '../src/router';
 import { askName, useAsking } from '../src/lib/askName';
 import { projectId, siteRecord } from '../src/lib/startStudy';
 import { positionIn, positionWords, editionWords, siteWords } from '../src/lib/studyPlaces';
-import { COMPONENTS } from '../src/data/components';
 import { stubsFor, type SubsystemOwner } from '../src/data/subsystems';
 import { idTail, shortCite } from '../src/lib/cite';
 import { fmt } from '../src/engine/units';
@@ -609,7 +608,7 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
   };
   // The page's view of the project's overrides, and a person's change as the store's subscription queues it.
   const page = (overrides: Record<string, Override[]>) => {
-    useStore.setState({ projectId: 'p', parameterOverrides: overrides, stateOutbox: [], activity: [] });
+    useStore.setState({ projectId: 'p', parameterOverrides: overrides, stateOutbox: [], notices: [] });
     useStore.setState({ stateSeen: projectStateOf(useStore.getState()) });
   };
   const change = (id: string, rows: Override[]) =>
@@ -699,8 +698,8 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
     change(scope, [anOverride(scope, 'titre', 7)]);
     await useStore.getState().flushProjectState();
     check('a value changed after a write whose answer was lost stands, and the page’s own write is never refused as another page’s',
-      kept() === JSON.stringify([anOverride(scope, 'titre', 7)]) && useStore.getState().activity.length === 0,
-      JSON.stringify({ kept: kept(), activity: useStore.getState().activity.map((x) => x.text) }));
+      kept() === JSON.stringify([anOverride(scope, 'titre', 7)]) && useStore.getState().notices.length === 0,
+      JSON.stringify({ kept: kept(), notices: useStore.getState().notices.map((x) => x.text) }));
 
     // The service is away: the first write's request goes out and gets no answer, and the person types on. Each later
     // write replaces the last one the flush never reached, so the page owes the scope twice at most.
@@ -744,7 +743,7 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
     await settle();
     check('a refused write’s value stays refused when a change made while it was out follows it',
       kept() === JSON.stringify([titreAda, price]) && view() === JSON.stringify([titreAda, price]) &&
-        useStore.getState().activity.some((x) => x.text.includes('changed since this page read them')),
+        useStore.getState().notices.some((x) => x.text.includes('changed since this page read them')),
       JSON.stringify({ kept: kept(), view: view(), bases: bodies.map((x) => x.base) }));
 
     // The service refuses a write in words: the page says so and reads the project's overrides again.
@@ -756,9 +755,9 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
     await useStore.getState().flushProjectState();
     await settle();
     check('a refused write of a scope is said in the service’s words, and the page shows the scope as the service keeps it',
-      useStore.getState().activity.some((x) => x.text.includes('changed since this page read them')) &&
+      useStore.getState().notices.some((x) => x.text.includes('changed since this page read them')) &&
         view() === JSON.stringify([{ ...a, value: 8 }]) && useStore.getState().stateSeen?.overrides === useStore.getState().parameterOverrides,
-      JSON.stringify({ view: view(), activity: useStore.getState().activity.map((x) => x.text) }));
+      JSON.stringify({ view: view(), notices: useStore.getState().notices.map((x) => x.text) }));
 
     // The read after a refusal is out while another scope's write is kept: the read predates that write, and the page
     // stores the scope as the service answered it.
@@ -806,7 +805,7 @@ const three = [e('sc-1', { id: 'sc-1' }), e('sc-2', null, 'q'), e('sc-3', { id: 
     check('and a change made after it is sent once', bodies.length === 1 && kept() === JSON.stringify([a, { ...b, value: 4 }]), JSON.stringify(bodies));
   } finally {
     globalThis.fetch = real;
-    useStore.setState({ projectId: null, parameterOverrides: {}, proformaAssumptions: {}, stateSeen: null, stateOutbox: [], activity: [] });
+    useStore.setState({ projectId: null, parameterOverrides: {}, proformaAssumptions: {}, stateSeen: null, stateOutbox: [], notices: [] });
   }
 }
 
@@ -1651,7 +1650,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 // a time, a document or a number stood raw.
 {
   // Every link inside a project stores the project in its address (router.tsx `href`): a link written as a bare hash
-  // drops it. Home's own `#/`, and a link naming a project's address (`#/p/<id>`), are the plain ones.
+  // drops it. The map's own `#/`, and a link naming a project's address (`#/p/<id>`), are the plain ones.
   const SRC = join(import.meta.dirname, '..', 'src');
   const sourcesUnder = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -1682,7 +1681,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a power of ten is written in superscript, never with a caret', fmt(88467389.96) === '8.85×10⁷' && fmt(6.88e-6) === '6.88×10⁻⁶', `${fmt(88467389.96)} · ${fmt(6.88e-6)}`);
 }
 
-// H.0's second sweep: the names a screen reads, held to the rail, the service and the build's own words.
+// The names a screen reads, held to the Directory, the service and the build's own words.
 {
   // A note the service keeps whole in a basis (its id hashes the words) reads on a screen with the build's decision
   // tags dropped: a decision, a build document, a rule's constant. A parenthesis of plain words stays.
@@ -1707,11 +1706,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     said.join(' | '),
   );
 
-  // Every destination on the rail is named on Settings → Architecture, read at its rail address.
-  const unmapped = RAIL.filter((r) => r.to !== PROJECTS && !COMPONENTS.some((c) => c.owner === r.label && (c.surfacedAs ?? '').includes(r.to)));
-  check('every destination on the rail is a named component, read at its rail address', unmapped.length === 0, unmapped.map((r) => r.label).join(', '));
-
-  // A link back to a rail destination names it by its rail label (the reader's crumb said "Library" for BioRepo).
+  // A link back to a tool names it by the tool's own label (the reader's crumb said "Library" for BioRepo).
   const SRC = join(import.meta.dirname, '..', 'src');
   const filesUnder = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -1719,7 +1714,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       if (d.isDirectory()) return filesUnder(path);
       return /\.tsx$/.test(d.name) ? [path] : [];
     });
-  const labelOf = new Map(RAIL.map((r) => [r.to, r.label]));
+  const labelOf = new Map(TOOLS.map((r) => [r.to, r.label]));
   const misnamed: string[] = [];
   const backFromTab: string[] = [];
   for (const path of filesUnder(SRC)) {
@@ -1731,7 +1726,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     // A tab of a destination sits alongside its siblings; its header sends nobody back elsewhere.
     if (text.includes('<OwnerTabs') && /actions=\{<LinkButton[^>]*>Back to /.test(text)) backFromTab.push(relative(SRC, path));
   }
-  check('a link back to a rail destination names it as the rail does', misnamed.length === 0, misnamed.join('; '));
+  check('a link back to a tool names it as the Directory does', misnamed.length === 0, misnamed.join('; '));
   check("a destination's tab carries no link back to another destination in its header", backFromTab.length === 0, backFromTab.join(', '));
 
   // A subsystem the shelf lists as not built has no route of its own on the service (the shelf once called Audit unbuilt
@@ -1821,7 +1816,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     const overlay: Overlay = { papers: { 'P-held': held }, records: { [id]: corrected }, candidates: [candidate], runs: [] };
     const fresh = {
       projectId: 'p', records: [], overlay: null, decisionAt: {}, durableReview: null, refusedDecisions: {},
-      reviewQueue: [], reviewIndex: 0, undoStack: [], toasts: [], activity: [],
+      reviewQueue: [], reviewIndex: 0, undoStack: [], toasts: [], notices: [],
     };
     useStore.setState(fresh);
     useStore.getState().applyOverlay(overlay);
@@ -2052,7 +2047,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 // ── the jobs tray (src/store.ts `loadProjects`, `jobsAfterEvent`; src/components/JobsTray.tsx) ──
 // The service says each engine run on the project's event stream as it starts and as it ends (`job.*`,
 // core/openferment_core/engine/runs.py), whichever screen asked for it: a Proforma scenario, a library plant or a
-// reference rerun on Studies, a pureOS train. The page opens the stream once its project settles, and the tray
+// reference rerun on All runs, a pureOS train. The page opens the stream once its project settles, and the tray
 // lists each run while it runs and ends it as the stream says it ended. The stream here is a stand-in for
 // EventSource, and the project list a stand-in for `fetch`.
 {
@@ -2109,13 +2104,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       JSON.stringify(jobs()),
     );
     check(
-      'the tray counts the three as running, each under the component whose engine runs it, an extraction under Intake',
+      'the tray counts the three as running, each under the tool whose engine runs it, an extraction under Intake',
       running.filter((j) => j.status === 'running').length === 3 &&
         JSON.stringify(running.map(componentOf)) === '["Proforma","pureOS","Proforma"]' &&
         componentOf({ kind: 'simulation', engine: 'kinetics' }) === 'fermOS' &&
         componentOf({ kind: 'simulation', engine: 'mirror' }) === 'Proforma' &&
         componentOf({ kind: 'simulation', engine: 'constructor' }) === 'Proforma' &&
-        componentOf({ kind: 'ingest' }) === 'Intake',
+        componentOf({ kind: 'extraction' }) === 'Intake',
       JSON.stringify(running.map(componentOf)),
     );
     say('job.done', { ...scenarioJob, status: 'done', provenance: 'assumed', artifactId: 'r-scenario', sffRecordId: 'run-r-scenario' });
@@ -2151,7 +2146,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
 // ── one stream a page (src/lib/events.ts `watchEvents`) ──
 // The service is plain HTTP/1.1, and a browser keeps six connections to one address across all its tabs; an open
-// stream has one for as long as it is open. A tab had a stream per reader (the store's jobs and Home's trace cards)
+// stream has one for as long as it is open. A tab had a stream per reader (the store's jobs and Postdoc's trace cards)
 // and kept them while hidden, so a few tabs filled the pool and every request of every tab waited with no word (round
 // 2's check of the jobs fix). A page now has one stream a project, shared by its readers, and none while hidden;
 // shown again, it opens from the last event it read.
@@ -2501,8 +2496,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   /** The sheet as a person has it: a value open under a lens, on a loop or in an area, the paper where they left it. */
   const at = (run: string, scope: { area: string | null; loop?: string }, open: string, cam = { x: 24, y: 150, k: 0.5 }) =>
     useSheet.setState({ sheet: sheets.get(`rec-${run}`), recordId: `rec-${run}`, compare: null, probing: null, region: [], scope: { grouped: true, ...scope }, lens: 'duty', sel: open.split(':').slice(0, 2).join(':'), value: open, cams: { [scope.loop ? `loop:${scope.loop}` : `area:${scope.area}`]: { ...cam, of: '900x400', whole: false } } });
-  /** Pin, then Keep, as the two buttons do. */
-  const keep = async () => (await keepNow('pin'), await keepHeld(), S().pins[S().pins.length - 1]);
+  /** A press on the pin, which holds what is open and saves it. */
+  const keep = async () => (await keepNow('pin'), S().pins[S().pins.length - 1]);
   const mark = () => keptAs(S().pins, openResult(W()));
   const stood = () => JSON.stringify([W().recordId, W().scope.loop ?? W().scope.area, W().lens, W().sel, W().value]);
   /** A pin as the service gives back one saved before pins had the field. */
@@ -2517,6 +2512,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     check('a value kept on a loop keeps the loop, by its field and last among its refs', onLoop.loop === 'water' && onLoop.refs.join() === `${duty},unit:E1,loop:water` && onLoop.lens === 'duty', JSON.stringify(onLoop));
     check('and with its camera the part of the drawing that was in sight', JSON.stringify(onLoop.camera?.box) === JSON.stringify({ x: -48, y: -60, w: 1960, h: 1240 }), JSON.stringify(onLoop.camera));
     const again = mark();
+    useHeld.getState().drop();
+    check('a saved result pinned again shows its card and stays one pin', (await keepNow('pin')) && S().pins.length === 1 && H()?.pinId === onLoop.id, `${S().pins.length} ${H()?.pinId}`);
     at('k1', { area: 'A' }, duty, { x: -30, y: 10, k: 1.1 });
     const [open, inArea] = [mark(), await keep()];
     check('the same value in its area is another pin, and each place finds its own', again === onLoop.id && open === null && S().pins.length === 2 && inArea.loop === null && inArea.area === 'A' && mark() === inArea.id && H()?.pinId === inArea.id, JSON.stringify([again, open, mark()]));
@@ -2640,8 +2637,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     const elsewhere = () => useSheet.setState({ scope: { area: 'A', grouped: true }, lens: 'flow', sel: 'unit:E2', value: null, cams: { 'area:A': { x: 1, y: 2, k: 3, of: '900x400' } } });
     at('k1', { area: null, loop: 'water' }, duty);
     useHeld.getState().drop();
-    const holding = await keepNow('pin');
-    check('holding a result in sight asks for no name', holding && H()?.ref === duty && useAsking.getState().answer === null && !S().pins.length);
+    const holding = await answer(() => keepNow('pin'), null);
+    check('a pin given no name shows its card and saves nothing', holding === 'true false' && H()?.ref === duty && H()?.pinId === null && !S().pins.length, holding);
     const [heldAs, stoodAs] = [JSON.stringify(H()), JSON.stringify(W())];
     const refused = [await answer(keepHeld, null), await answer(() => keepNow('view'), null), await answer(() => keepNow('pin', { title: 'A placeholder passage', excerpt: 'Words' }), null)];
     check('Cancel keeps nothing, says nothing, and leaves the held result and the view as they were', refused.join() === 'true false,true false,true false' && !S().pins.length && !S().toasts.length && JSON.stringify(H()) === heldAs && JSON.stringify(W()) === stoodAs, refused.join());
@@ -2652,6 +2649,12 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     const keptThen = await answer(keepHeld, 'Ada', elsewhere);
     const [own] = S().pins;
     check('a held result is kept with the place it was read in, and its card says so', keptThen === 'true true' && own?.by === 'Ada' && own.loop === 'water' && own.lens === 'duty' && own.trace === duty && own.camera?.k === 0.5 && H()?.pinId === own.id, JSON.stringify(own));
+    useStore.setState({ pins: [], reviewer: '' });
+    useHeld.getState().drop();
+    at('k1', { area: null, loop: 'water' }, duty);
+    const pressed = await answer(() => keepNow('pin'), 'Ada', elsewhere);
+    const [once] = S().pins;
+    check('one press on the pin holds the result and saves it', pressed === 'true true' && S().pins.length === 1 && once.by === 'Ada' && once.loop === 'water' && once.trace === duty && H()?.ref === duty && H()?.pinId === once.id, JSON.stringify(once));
     useStore.setState({ pins: [], reviewer: '' });
     const gone = await answer(() => keepNow('view'), 'Ada', () => useSheet.setState({ project: 'another' }));
     check('and what was pressed in one project is never kept in another', gone === 'true false' && !S().pins.length && (await askName()) === 'Ada', gone);
@@ -2877,8 +2880,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const readings = ['Mass flow', 'Molar flow', 'Volumetric flow', 'Temperature', 'Pressure', 'Enthalpy flow'].map((label) => ({ label, text: '1,234 kmol/h', note: '', title: label }));
   const plates = [900, 420, 300].map((w) => rowsOf(readings, w).map((r) => r.length));
   check('a plate holds every reading, on as many lines as its width asks for', plates.every((r) => r.reduce((n, x) => n + x, 0) === 6) && plates.map((r) => r.length).join() === '1,2,3', JSON.stringify(plates));
-  const tenths = scale.ticks(-3, 3, true);
-  check('the ruler marks each power of ten, and 2 and 5 in each where they are asked for', scale.ticks(-3, 3, false).length === 7 && tenths.length === 19 && tenths.filter((t) => t.kind === 'part').every((t) => /^[25]/.test(t.at.toExponential())));
+  const tens = scale.ticks(-3.5, 3).map((t) => Math.log10(t.at));
+  check('the ruler marks each power of ten in its range', tens.length === 7 && tens.every((e, i) => Math.abs(e - (i - 3)) < 1e-9), tens.join());
 
   // The store, over a stand-in service.
   const { useScale } = await import('../src/workspace/scale/store');
@@ -3182,16 +3185,16 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     const walk = { kind: 'upstream', from: 'unit:U1', title: '', words: '', unitIds: ['U1'], streamKeys: [], open: [] } as unknown as typeof was.walk;
     const asked = { a: 'unit:U1', b: null, result: null, problem: null };
     // What stands open, in the order Escape puts it away, one press each.
-    const open = { reviewing: false, editing: null, tool: 'region' as const, probing: null, drawer: 'streams' as const, choosing: false, walk, value: 'unit:U1:duty', sel: 'unit:U1', sideOpen: true, sheet: null };
+    const open = { reviewing: false, editing: null, tool: 'probe' as const, probing: null, drawer: 'streams' as const, choosing: false, walk, value: 'unit:U1:duty', sel: 'unit:U1', sideOpen: true, sheet: null };
     const stands = () => [S().tool === 'pick' ? '' : 'tool', S().drawer, S().walk && 'walk', S().value && 'value', S().sel && 'sel', S().sideOpen && 'panel'].filter(Boolean).join(' ');
     useSheet.setState(open);
     const steps = [stands()];
     while (steps.length < 9 && S().escape()) steps.push(stands());
     check('Escape puts away one thing at a time, and a drawer before the value under it',
       steps.join(' / ') === 'tool streams walk value sel panel / streams walk value sel panel / walk value sel panel / value sel panel / sel panel / panel / ', steps.join(' / '));
-    useSheet.setState({ ...open, walk: null, tool: 'pan', drawer: 'runs', choosing: true });
+    useSheet.setState({ ...open, walk: null, drawer: 'runs', choosing: true });
     S().escape();
-    check('choosing what to compare with is the first thing Escape calls off', S().drawer === null && !S().choosing && S().tool === 'pan');
+    check('choosing what to compare with is the first thing Escape calls off', S().drawer === null && !S().choosing && S().tool === 'probe');
     useSheet.setState({ ...open, walk: null, tool: 'probe', probing: asked, hover: 'unit:U2' });
     S().escape();
     const lit = S().hover;
@@ -3230,10 +3233,6 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     put(303, 'keys/1');
     put(5, undefined, 'unit.V2.T');
     check('arrow keys pressed together are one step of the draft’s history', draftOf(W())!.past.length === 2 && values() === '303,5', `${draftOf(W())!.past.length} ${values()}`);
-    W().resetAll();
-    const cleared = values();
-    W().undo();
-    check('putting every input back is one step, and Undo brings them all back', cleared === '' && values() === '303,5');
     W().undo();
     W().undo();
     const none = values();
@@ -4337,9 +4336,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const where = (says: RegExp) => files.filter((x) => says.test(x.text)).map((x) => x.f).sort().join(', ');
   const sends = where(/(set|enter|give) your (reviewer )?name\b.{0,8}\b(first|then|in Settings)|reviewer name in Settings/i);
   check('no screen sends a person to Settings for a name', !sends && files.some((x) => x.f.startsWith('workspace')), sends);
-  // The rail's own entry and the palette lead to that page, and it holds the one field alongside the dialog's.
+  // Find leads to that page, and it holds the one field alongside the dialog's.
   const [links, fields] = [where(/['"`]\/settings\/corpus/), where(/autoComplete="name"|(aria-label|placeholder)="Your name/)];
-  check('one dialog asks for a name, and nothing a person keeps is linked to Settings for one', links === 'components/CommandPalette.tsx, components/Shell.tsx' && fields === 'components/AskName.tsx, screens/Settings.tsx', `${links} | ${fields}`);
+  check('one dialog asks for a name, and nothing a person keeps is linked to Settings for one', links === 'components/CommandPalette.tsx' && fields === 'components/AskName.tsx, screens/Settings.tsx', `${links} | ${fields}`);
 }
 
 // ── the map ──────────────────────────────────────────────────────────

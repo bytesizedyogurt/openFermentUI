@@ -142,6 +142,7 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
   }, []);
 
   const plant = plants?.find((p) => p.id === plantId) ?? null;
+  const titleOf = (id?: string) => plants?.find((p) => p.id === id)?.title;
   const { configurations, failed } = plant ? runnable(plant) : { configurations: [], failed: [] };
   const choose = (id: string) => {
     setPlantId(id);
@@ -211,13 +212,13 @@ function BiosteamPlants({ onRan }: { onRan: () => void }) {
       )}
       {busy && (
         <div className="mt-3">
-          <RunProgress after="Its link comes here." />
+          <RunProgress after="Its link comes here." title={titleOf(asked?.plant)} />
         </div>
       )}
       {ran && <Ran ran={ran} />}
       {trouble && (
         <div className="mt-3">
-          <RunTrouble problem={trouble} />
+          <RunTrouble problem={trouble} title={titleOf(trouble.plant)} />
         </div>
       )}
       {problem && <p className="text-caption text-signal-warn mt-2" data-testid="run-plant-problem">{problem}</p>}
@@ -708,8 +709,8 @@ export default function ProformaStudies() {
   return (
     <div data-testid="proforma-studies">
       <PageHeader
-        eyebrow="Proforma · studies"
-        title="Studies"
+        eyebrow="Proforma"
+        title="All runs"
         subtitle="This project’s engine runs, scenarios, comparisons and runbooks."
         actions={
           <>
@@ -717,7 +718,7 @@ export default function ProformaStudies() {
               <Download size={14} /> {exporting ? 'Exporting…' : 'Export package'}
             </Button>
             <LinkButton to="/flowsheets">
-              <Network size={14} /> SFF flowsheets
+              <Network size={14} /> Flowsheet files
             </LinkButton>
             <LinkButton to="/proforma">
               <BookOpen size={14} /> Proforma
