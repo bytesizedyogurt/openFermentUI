@@ -60,7 +60,7 @@ export const SHORTCUTS: { context: string; keys: { key: string; does: string }[]
       { key: 'r', does: 'Reject (opens reason picker)' },
       { key: 'e', does: 'Edit value' },
       { key: 's', does: 'Skip' },
-      { key: 'g', does: 'Accept and add to the reference set' },
+      { key: '⇧a', does: 'Accept and add to the reference set' },
       { key: 'u', does: 'Undo last decision' },
       { key: 'j / k', does: 'Next / previous record' },
     ],

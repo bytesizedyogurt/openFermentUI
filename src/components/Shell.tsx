@@ -151,9 +151,12 @@ function Path({ steps }: { steps: Step[] }) {
 export function WorkspaceHeader() {
   const setUI = useStore((s) => s.setUI);
   const onSheet = useOnSheet();
+  // An address that names another project shows a notice in place of a flowsheet, and the bar then marks nothing.
+  const { project } = useRoute();
+  const open = useStore((x) => x.projectId === project);
   const s = useSheet();
   return (
-    <FrameBar on={onSheet ? 'project' : 'directory'}>
+    <FrameBar on={onSheet ? (open ? 'project' : null) : 'directory'}>
       {onSheet ? <Path steps={stepsOf(s)} /> : <span className="flex-1" />}
       <button type="button" className="of-frame-btn shrink-0" onClick={() => setUI({ paletteOpen: true })} title="Find a tool, a run, a paper or a part of the plant (⌘K or /)" data-testid="find">
         <Search size={15} aria-hidden /> Find <span className="text-[12px] text-[rgb(var(--frame-soft))]">⌘K</span>

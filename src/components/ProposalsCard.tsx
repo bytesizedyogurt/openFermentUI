@@ -23,7 +23,7 @@ import { Button, Card } from './ui';
 
 const MODULE_LABEL: Record<string, string> = {
   runbooks: 'Runbooks', geneos: 'geneOS', fermos: 'fermOS', pureos: 'pureOS',
-  proforma: 'Proforma', biorepo: 'BioRepo', guild: 'Guild', primer: 'Primer', intake: 'Intake', home: 'Home',
+  proforma: 'Proforma', biorepo: 'BioRepo', guild: 'Guild', primer: 'Primer', intake: 'Intake', home: 'Open items',
 };
 
 export function ProposalsCard() {

@@ -540,7 +540,7 @@ export default function Intake() {
             body={
               paperParam
                 ? scopedPaper
-                  ? `${scopedPaper.title} has no extracted values yet. Extract values from the Ingest papers page.`
+                  ? `${scopedPaper.title} has no extracted values yet. Extract them in Documents.`
                   : `${paperParam} is not a document in this project.`
                 : 'Import a paper and extract its values. They appear here for review.'
             }

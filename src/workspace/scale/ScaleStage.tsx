@@ -37,8 +37,8 @@ const HELD = 44;
 /** Under this width the paths take their own line under the title, and the ways to the next views are over the
  *  glass's own buttons. */
 const SLIM = 620;
-/** Under this width the choice of what zooming does takes a line under the paths. */
-const STACK = 530;
+/** Under this width the choice of what zooming does is one button. */
+const BRIEF = 530;
 /** Under this width an open side panel has to go before a drawing fits. */
 const THIN = 340;
 /** From this width a short line fits to the right of the pinned value. */
@@ -236,14 +236,13 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   const h = Math.max(1, size.h);
   const tight = w < 800;
   const slim = w < SLIM;
-  const stack = w < STACK;
   const thin = w < THIN;
   const sideOpen = useSheet((x) => x.sideOpen);
   const crowded = sideOpen && w < THIN;
   // The buttons at the foot are in one row, in two, and on the narrowest glass in three.
   const foot = w < 412 ? FOOT + 104 : slim ? FOOT + 52 : FOOT;
   // On a narrow glass the title takes a line more for the paths, and on any but a wide one when it names its source itself.
-  const top = TOP + (thin ? 96 : stack ? 70 : slim ? 30 : 0) + (held ? HELD + (tight && !slim && !sideOpen ? 18 : 0) : 0);
+  const top = TOP + (thin ? 96 : slim ? 30 : 0) + (held ? HELD + (tight && !slim && !sideOpen ? 18 : 0) : 0);
   // The line on how a drawing to scale is drawn is under the drawing, alongside the scale bar.
   const under = foot + (isMetric(stop) ? STRIP : 0);
   const clear = useMemo(() => ({ x: SIDE, y: top, w: Math.max(120, w - SIDE - Math.max(SIDE, covered ? 0 : right)), h: Math.max(120, h - top - under) }), [w, h, top, under, right, covered]);
@@ -486,7 +485,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
   const ways = (
     <>
       <Paths ladder={ladder} path={s.path} tight={tight} choose={s.setPath} />
-      <Zooming auto={s.auto} set={s.setAuto} named={!tight} />
+      <Zooming auto={s.auto} set={s.setAuto} named={!tight} brief={w < BRIEF} />
     </>
   );
 
@@ -563,7 +562,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
 
           {metric && s.auto && near && <Out f={nearOf(stop, { x: shown.cam.cx, y: shown.cam.cy }) ?? focusOf(stop)} at={place} clear={clear} next={near} small={s.cam.span < homeOf(stop, s.glass).span * 0.7} ends={end?.why === 'away'} go={s.closer} />}
           <Title stop={stop} span={metric && shown.span ? broad(shown.span) : null} zoom={shown.flat.zoom} of={of} slim={slim} width={w - (slim ? 30 : tight ? 344 : 424)} foot={w - (slim ? 30 : tight ? 196 : 286)}>
-            {slim && <div className={cx('mt-1.5 -mx-1 flex gap-1.5', stack ? 'flex-col items-start' : 'items-center')}>{ways}</div>}
+            {slim && <div className={cx('mt-1.5 -mx-1 flex gap-1.5', thin ? 'flex-col items-start' : 'items-center')}>{ways}</div>}
           </Title>
           {!slim && <div className="absolute top-3.5 right-4 z-[3] flex flex-col items-end gap-1.5">{ways}</div>}
           {s.loading && <OnItsWay className="absolute z-[4] top-[58px] left-1/2 -translate-x-1/2" />}
@@ -610,7 +609,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
               <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Fit this view" title="Fit this view (F)" onClick={s.fit}>
                 <Maximize size={15} aria-hidden />
               </button>
-              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Previous view" title="Previous view (B)" disabled={!s.trail.length} onClick={s.back} data-testid="scale-back">
+              <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Previous view" title={s.trail.length ? 'Previous view (B)' : 'There is no previous view'} aria-disabled={!s.trail.length} onClick={() => (s.trail.length ? s.back() : tell('There is no previous view.'))} data-testid="scale-back">
                 <Undo2 size={15} aria-hidden />
               </button>
             </div>
@@ -820,8 +819,18 @@ function Source({ stop }: { stop: ScaleStop }) {
   );
 }
 
+const ZOOMS = 'of-tool !h-7 !min-w-0 !px-2.5 !text-[12.5px] whitespace-nowrap';
 /** Whether the views hand over by themselves as the glass grows and shrinks, or this one is held. */
-function Zooming({ auto, set, named }: { auto: boolean; set: (auto: boolean) => void; /** Whether there is room for its name beside its two choices. */ named: boolean }) {
+function Zooming({ auto, set, named, brief }: { auto: boolean; set: (auto: boolean) => void; /** Whether there is room for its name beside its two choices. */ named: boolean; brief: boolean }) {
+  const stays = 'Stay on this view as you zoom (H)';
+  if (brief)
+    return (
+      <div className="of-float p-[2px]">
+        <button type="button" className={ZOOMS} aria-pressed={!auto} title={stays} onClick={() => set(!auto)} data-testid="detail-held">
+          Stay here
+        </button>
+      </div>
+    );
   return (
     <div className="of-float p-[2px] inline-flex items-center" role="radiogroup" aria-label="When zooming" onKeyDown={(e) => {
       if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
@@ -842,8 +851,8 @@ function Zooming({ auto, set, named }: { auto: boolean; set: (auto: boolean) => 
           role="radio"
           aria-checked={auto === a}
           tabIndex={auto === a ? 0 : -1}
-          className="of-tool !h-7 !min-w-0 !px-2.5 !text-[12.5px] whitespace-nowrap"
-          title={a ? 'Switch to the next view as you zoom (H)' : 'Stay on this view as you zoom (H)'}
+          className={ZOOMS}
+          title={a ? 'Switch to the next view as you zoom (H)' : stays}
           onClick={() => set(a)}
           data-testid={a ? 'detail-auto' : 'detail-held'}
         >

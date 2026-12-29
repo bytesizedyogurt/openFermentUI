@@ -276,7 +276,7 @@ def test_a_train_opens_by_scenario_or_by_run_and_refuses_anything_else_in_words(
     assert pureos.train(old.id, arts=arts, scenarios=SCENARIOS).artifactId == old.id
     with pytest.raises(pureos.TrainNotFound, match="kinetic_fit artifact. Select a Proforma run, a library"):
         pureos.train(fit.id, arts=arts, scenarios=SCENARIOS)
-    with pytest.raises(pureos.TrainNotFound, match="no run of sc-none was found. Run the scenario in Studies or "
+    with pytest.raises(pureos.TrainNotFound, match="no run of sc-none was found. Run the scenario in All runs or "
                                                    "Proforma"):
         pureos.train("sc-none", arts=arts, scenarios=SCENARIOS)
 
@@ -338,7 +338,7 @@ def test_get_train_reads_by_scenario_or_run_and_404s_in_words(stored):
     assert by_scenario["artifactId"] == stored.id and [u["id"] for u in by_scenario["units"]] == ["R", "C", "D", "W"]
     assert c.get(f"/api/pureos/train/{LINE}").json()["overallRecovery"] == pytest.approx(0.9)
     missing = c.get("/api/pureos/train/sc-nothing")
-    assert missing.status_code == 404 and "Run the scenario in Studies or Proforma" in missing.json()["detail"]
+    assert missing.status_code == 404 and "Run the scenario in All runs or Proforma" in missing.json()["detail"]
 
 
 def test_the_page_and_pureos_read_give_one_train_one_provenance(tmp_path, monkeypatch, pool):  # noqa: F811

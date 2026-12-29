@@ -761,7 +761,7 @@ interface OFState {
    */
   loadProjects: () => Promise<void>;
   /** Open another project. The page reloads, so nothing of the last one is left showing. */
-  openProject: (id: string, opts?: { remember?: boolean }) => void;
+  openProject: (id: string, opts?: { remember?: boolean; onSheet?: boolean }) => void;
   /** Make a project, signed with the reviewer name, and open it. */
   createProject: (asked: { name: string; description?: string }, before?: (project: string) => void) => Promise<Project>;
   /**
@@ -1116,7 +1116,7 @@ export const useStore = create<OFState>()((set, get) => ({
     // project a page loads in (lib/project.ts), so the choice is written there, and remembered for an address that
     // names none; a project no list has confirmed (the service not answering) is opened by its address only.
     if (opts?.remember !== false) rememberProject(id);
-    const there = addressedProject() === id ? null : projectAddress(id);
+    const there = addressedProject() === id ? null : opts?.onSheet ? `#/p/${encodeURIComponent(id)}` : projectAddress(id);
     if (id === get().projectId) {
       if (there) window.location.replace(there);
       return;
@@ -1141,7 +1141,7 @@ export const useStore = create<OFState>()((set, get) => ({
     before?.(made.id);
     // The page loads again in the project, and the name just typed has to be there when it does.
     await settleDurable();
-    get().openProject(made.id);
+    get().openProject(made.id, { onSheet: true });
     // A page that stays (a run is going, and the person stayed at the prompt) lists the project made, once its
     // address is its own again (openProject), so nothing drawn in between names the new project.
     setTimeout(() => set((s) => ({ projects: [...(s.projects ?? []), made] })), 0);
@@ -2506,7 +2506,7 @@ export const useStore = create<OFState>()((set, get) => ({
     }),
 
   // ── misc ─────────────────────────────────────────────────────────────
-  notice: (text) => set((s) => ({ notices: [{ id: nextId('notice'), at: Date.now(), text }, ...s.notices].slice(0, 40) })),
+  notice: (text) => set((s) => (s.notices.some((n) => n.text === text) ? {} : { notices: [{ id: nextId('notice'), at: Date.now(), text }, ...s.notices].slice(0, 40) })),
 
   logExport: (name, rows) =>
     set((s) => ({ exports: [{ name, at: stamp(), rows }, ...s.exports].slice(0, 30) })),

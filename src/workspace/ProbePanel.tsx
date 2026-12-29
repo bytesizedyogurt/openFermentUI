@@ -139,7 +139,7 @@ function Answer({ r, sheet, swap }: { r: ProbeResult; sheet: FlowsheetSheet; swa
       <div className="mt-3">
         <Actions
           first={[
-            ...(join ? [{ label: 'Where do they rejoin?', run: () => s.goTo(join, { keepProbe: true }) }] : []),
+            ...(join ? [{ label: r.split ? 'Where do they rejoin?' : 'Where do they meet?', run: () => s.goTo(join, { keepProbe: true }) }] : []),
             { label: 'Swap', icon: <ArrowLeftRight size={13} aria-hidden />, run: swap },
           ]}
         />

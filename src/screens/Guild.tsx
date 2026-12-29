@@ -458,15 +458,13 @@ export default function Guild() {
 
       switch (e.key.toLowerCase()) {
         case 'a':
-          return own(() => void decide('accept'));
+          return own(() => void decide(e.shiftKey ? 'gold' : 'accept'));
         case 'r':
           return own(() => setRejecting(true));
         case 'e':
           return own(openEdit);
         case 's':
           return own(() => void decide('skip'));
-        case 'g':
-          return own(() => void decide('gold'));
         case 'u':
           return own(doUndo);
         case 'j':
@@ -1214,10 +1212,10 @@ export default function Guild() {
               <Button
                 onClick={() => decide('gold')}
                 disabled={blocks(goldBlocked)}
-                title={goldBlocked?.why ?? 'Accept this value and add it to the reference set used for extraction scores (G)'}
+                title={goldBlocked?.why ?? 'Accept this value and add it to the reference set used for extraction scores (⇧A)'}
               >
                 <Award size={14} /> Add to reference set
-                <Hint k="g" faded={usedKeyboard} />
+                <Hint k="⇧A" faded={usedKeyboard} />
               </Button>
 
               <div className="flex-1" />

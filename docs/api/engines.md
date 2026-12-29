@@ -3,8 +3,8 @@
 An engine is a package that computes runs for openFerment: it says what it can run, what each
 thing it runs takes, and it runs one with typed values. The service stores every run of every
 engine as one row of one shape (`docs/api/runs.md`), replays it within the precision the engine
-states, writes its SFF file where the engine has a plant (`docs/api/sff.md`), and shows it on the
-Runs screen. ADR-015 records why the contract has this shape.
+states, writes its SFF file where the engine has a plant (`docs/api/sff.md`), and shows it in
+All runs. ADR-015 records why the contract has this shape.
 
 This page and the three it names are enough to build an engine with no plant that takes typed
 values: `docs/api/workers.md` (the JSON-lines protocol an engine's worker speaks),
@@ -534,7 +534,7 @@ from that artifact and asks `sff_export` for the file again.
   When the version string moved since the run was kept, the first of its `differences` is `toolVersion`, the
   version it was saved at alongside the one it ran at; the nightly checks (`nightly_checks.py`) report such
   a run as stale and replay it no further.
-- **`GET /api/runs?engine=<name>`** lists one engine's runs; the Runs screen shows the engine of
+- **`GET /api/runs?engine=<name>`** lists one engine's runs; All runs shows the engine of
   every run and filters by it, and a run's page shows each output with its origin.
 - **Tools.** `engine_plants`, `engine_parameters`, `engine_run` and `engine_report` take `engine` (default
   `biosteam`), so Postdoc and any MCP client list, read and report every engine's things and runs the same

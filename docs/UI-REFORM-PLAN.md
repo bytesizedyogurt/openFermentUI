@@ -276,7 +276,8 @@ For pass 1, in the client:
 - The tab's title reads the tool and the project (`src/App.tsx:472`).
 - A card links to `#/p/<open id>/<tool>`.
 - G then H opens Projects when no project is open.
-- In the review queue the G key adds a value to the reference set, so the three chords rest there, as today.
+- In the review queue ⇧A accepts a value and adds it to the reference set. G was that key, and pressing G then M there
+  added the value on the way to the map.
 
 Checks that move with the frame. A test id moves with its control (`new-scenario-draft`, `compare`, `crumbs`).
 

@@ -47,12 +47,12 @@ from typing import Any, Callable, Iterable
 
 from .models import CoverageHit, CoverageMap, ModuleCoverage, ModuleRow
 
-# Home is last because it gathers the rest.
+# home is last because it gathers the rest.
 MODULES = ("runbooks", "geneos", "fermos", "pureos", "proforma", "biorepo", "guild", "primer", "intake", "home")
 LABEL = {
     "runbooks": "Runbooks", "geneos": "geneOS", "fermos": "fermOS", "pureos": "pureOS",
     "proforma": "Proforma", "biorepo": "BioRepo", "guild": "Guild", "primer": "Primer", "intake": "Intake",
-    "home": "Home",
+    "home": "Open items",
 }
 STATES = ("open", "fenced", "approved", "locked", "proposed", "retired")
 

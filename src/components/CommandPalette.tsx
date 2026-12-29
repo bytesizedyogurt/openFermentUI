@@ -185,7 +185,9 @@ export function CommandPalette() {
         icon: r.icon,
         run: () => navigate(r.to),
       })),
-      { id: 'n-set', group: 'Navigate', label: 'Settings', aliases: ['your name', 'preferences', 'units', 'theme'], icon: SettingsIcon, run: () => navigate('/settings/appearance') },
+      { id: 'n-set', group: 'Navigate', label: 'Settings', aliases: ['preferences', 'theme', 'density'], icon: SettingsIcon, run: () => navigate('/settings/appearance') },
+      { id: 'n-name', group: 'Navigate', label: 'Your name', aliases: ['reviewer', 'signature'], icon: SettingsIcon, run: () => navigate('/settings/corpus') },
+      { id: 'n-units', group: 'Navigate', label: 'Units', aliases: ['unit system'], icon: SettingsIcon, run: () => navigate('/settings/units') },
       { id: 'n-abt', group: 'Navigate', label: 'About', aliases: ['version'], icon: SettingsIcon, run: () => navigate('/settings/about') },
     ];
     for (const p of papers) {

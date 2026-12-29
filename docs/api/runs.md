@@ -126,8 +126,8 @@ A Proforma scenario's run (`proforma.py`) is a run of the `biosteam` engine, sav
 A request with many cases, a grid over the flowsheet's grid inputs and a Monte Carlo sample of the
 inputs' ranges, is one run: one row, whose artifact carries every case; the row has the price block. A
 run whose samples have no price is kept done, its `values` empty where nothing priced: `POST
-/api/proforma/run` answers 422 with a message naming it, the engine's route 200 with the row, and the
-Runs screen says the run has no price. A request Proforma refuses before anything runs (an input that
+/api/proforma/run` answers 422 with a message naming it, the engine's route 200 with the row, and
+All runs says the run has no price. A request Proforma refuses before anything runs (an input that
 waits for a source, a value its input cannot take, a part of a composite that cannot stand) saves
 nothing.
 

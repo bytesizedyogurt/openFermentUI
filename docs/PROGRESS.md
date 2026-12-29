@@ -9,7 +9,7 @@ Alpha 2.2 is on `main`, with the flowsheet workspace, the map and the industry v
 
 Working today:
 
-- **One bar and a Directory**: the map, ten tools and the open project, each in one press.
+- **One bar and a Directory**: the map, the Directory and the open project in one press, and each of the ten tools in two.
 - **Map**: five documented plants, with their supply, industry, markets and water.
 - **Projects**: Intake, BioRepo, plant runs, scenarios, comparisons, runbooks and protocols.
 - **Flowsheet workspace**: trace a value, change an input, compare two runs on one drawing.

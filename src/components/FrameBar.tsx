@@ -9,11 +9,11 @@ import { useStore } from '@/store';
 import { JobsPanel } from './JobsTray';
 import { Popover, cx } from './ui';
 
-export function FrameBar({ on, onProject, children }: { on: 'map' | 'directory' | 'project'; onProject?: () => void; children?: ReactNode }) {
+export function FrameBar({ on, onProject, children }: { on: 'map' | 'directory' | 'project' | null; onProject?: () => void; children?: ReactNode }) {
   const projectId = useStore((s) => s.projectId);
   // A list that cannot be read leaves the project its id.
   const name = useStore((s) => (s.projects ? s.projects.find((p) => p.id === s.projectId)?.name : s.projectsProblem ? s.projectId : null));
-  const here = (place: typeof on) => ({ className: 'of-home', 'data-on': on === place, 'aria-current': on === place ? ('page' as const) : undefined });
+  const here = (place: 'map' | 'directory' | 'project') => ({ className: 'of-home', 'data-on': on === place, 'aria-current': on === place ? ('page' as const) : undefined });
   return (
     <header className="of-frame-bar h-14 shrink-0 flex items-center gap-2.5 px-3 relative z-[40]">
       <span className="flex items-center gap-2 shrink-0" data-testid="mark">
@@ -56,9 +56,11 @@ export function FrameBar({ on, onProject, children }: { on: 'map' | 'directory' 
 /** Shown while a job is running, and once one has failed or the service has refused something since the page loaded. */
 function Jobs() {
   const running = useStore((s) => s.jobs.filter((j) => j.status === 'running').length);
-  const failed = useStore((s) => s.jobs.filter((j) => j.status === 'failed').length + s.notices.length);
-  if (!running && !failed) return null;
-  const says = [running && `${running} running`, failed && `${failed} failed`].filter(Boolean).join(', ');
+  const failed = useStore((s) => s.jobs.filter((j) => j.status === 'failed').length);
+  const notices = useStore((s) => s.notices.length);
+  const count = running || failed || notices;
+  if (!count) return null;
+  const says = [running && `${running} running`, failed && `${failed} failed`, notices && `${notices} ${notices === 1 ? 'notice' : 'notices'}`].filter(Boolean).join(', ');
   return (
     <Popover
       openOnHover={false}
@@ -67,8 +69,8 @@ function Jobs() {
       trigger={(p) => (
         <button {...p} type="button" className="of-frame-btn shrink-0" aria-label={`Jobs, ${says}`} data-testid="jobs">
           <Activity size={15} aria-hidden /> Jobs
-          <span className={cx('min-w-[18px] h-[18px] px-1 rounded-full text-[11.5px] font-semibold grid place-items-center', running ? 'bg-lime text-[rgb(var(--lime-ink))]' : 'bg-signal-error text-white')} aria-hidden>
-            {running || failed}
+          <span className={cx('min-w-[18px] h-[18px] px-1 rounded-full text-[11.5px] font-semibold grid place-items-center', running ? 'bg-lime text-[rgb(var(--lime-ink))]' : failed ? 'bg-signal-error text-white' : 'bg-white text-black')} aria-hidden>
+            {count}
           </span>
         </button>
       )}

@@ -56,6 +56,8 @@ const unsent = {
     }
   },
 };
+/** The box on the screen for each record. The Inspector tab takes it down, and a question can fail while it is down. */
+const boxes = new Map<string, (put: (text: string) => string) => void>();
 
 /** What will go with a question asked now, read again as the person moves. */
 export function useAttached(): ReturnType<typeof attachedNow> {
@@ -87,6 +89,10 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
   useEffect(() => {
     unsent.set(home, text);
   }, [home, text]);
+  useEffect(() => {
+    boxes.set(home, setText);
+    return () => void boxes.delete(home);
+  }, [home]);
   // Words typed in Find land here for a person to add to, and Send still asks them.
   const given = useAsking((a) => a.words);
   useEffect(() => {
@@ -113,8 +119,10 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
     void ended.then((end) => {
       if (useSheet.getState().project !== project) return;
       if (end.status === 'unreachable') {
-        unsent.set(home, words);
-        setText((t) => t || words);
+        const back = (t: string) => (t.trim() ? `${words}\n${t}` : words);
+        const box = boxes.get(home);
+        if (box) box(back);
+        else unsent.set(home, back(unsent.get(home)));
         useStore.getState().toast({ kind: 'warn', text: 'The service is not responding. Your question was not sent and is back in the box.' });
       } else if (end.status !== 'stopped' && !reading(conversationId))
         useAsking.setState((a) => ({ arrived: [...a.arrived, { conversationId, turnId, about: `${names[0] ?? 'the plant'} on ${runWords(sheet.runId)}` }] }));

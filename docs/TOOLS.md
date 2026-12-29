@@ -691,7 +691,7 @@ Read Intake: the documents the project holds in its literature: title, year, whe
 
 *read · scope: project · loose*
 
-Read Home: what waits for a person: candidates awaiting review and open checks. Kinds: review, check, proposal. Pass ids or refs, words, a kind and a state to narrow; pass an empty list and empty strings to list the module. Returns at most 20 rows (a larger limit is read as 20), in the summary's rows and the result's rows, each with its ref (cite it in moduleRefs), label, state (open, fenced, approved, locked, proposed, retired; computed by the service), the module's own status word and its provenance. The summary holds module, rows, count (every match), returned (the rows shown) and states (the count of every match by state), a note when rows were left out so that the result stays readable, and partial, a sentence naming what the read leaves out, when the module is read in part; narrow by ids, state or words to read the rest.
+Read Open items: what waits for a person: candidates awaiting review and open checks. Kinds: review, check, proposal. Pass ids or refs, words, a kind and a state to narrow; pass an empty list and empty strings to list the module. Returns at most 20 rows (a larger limit is read as 20), in the summary's rows and the result's rows, each with its ref (cite it in moduleRefs), label, state (open, fenced, approved, locked, proposed, retired; computed by the service), the module's own status word and its provenance. The summary holds module, rows, count (every match), returned (the rows shown) and states (the count of every match by state), a note when rows were left out so that the result stays readable, and partial, a sentence naming what the read leaves out, when the module is read in part; narrow by ids, state or words to read the rest.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|
@@ -874,7 +874,7 @@ Write to Intake, through the module's own write function. Actions — fetch: col
 
 *writes · scope: project · loose*
 
-Write to Home, through the module's own write function. Actions — note: propose a notebook note a person accepts under their name (gated) [gated: write a note under a person's name; becomes a proposal a person carries out in Intake]. Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
+Write to Open items, through the module's own write function. Actions — note: propose a notebook note a person accepts under their name (gated) [gated: write a note under a person's name; becomes a proposal a person carries out in Intake]. Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|

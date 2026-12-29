@@ -384,9 +384,6 @@ export default function App() {
   // A witnessed check at the bench takes the screen the same way.
   const inBenchCheck = !!route && route.segments[0] === 'guild' && route.segments[1] === 'checks' && route.segments[3] === 'run';
 
-  // The review queue takes G as its own key, for the reference set.
-  const reviewing = !atlas && route?.segments[0] === 'guild' && !route.segments[1];
-
   // Restore the Durable tier before anything reads it. Asynchronous and best-effort: if IndexedDB is unavailable the
   // app runs on memory and Settings says so, rather than blocking the screen on storage.
   useEffect(() => {
@@ -512,7 +509,7 @@ export default function App() {
       } else if (e.key === '?') {
         e.preventDefault();
         setUI({ helpOpen: true });
-      } else if (e.key.toLowerCase() === 'g' && !e.shiftKey && !reviewing) {
+      } else if (e.key.toLowerCase() === 'g' && !e.shiftKey) {
         setGPressed(true);
         document.documentElement.dataset.chord = 'g';
         chord.current = window.setTimeout(rest, 1200);
@@ -524,7 +521,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [covered, gPressed, reviewing, setUI, ui.density, ui.theme]);
+  }, [covered, gPressed, setUI, ui.density, ui.theme]);
 
   // The bench takes the whole screen, so nothing competes with the step.
   if (!atlas && (inDeposition || inBenchCheck)) {

@@ -171,7 +171,7 @@ export async function keepHeld(): Promise<boolean> {
   if (!(await sign(pin))) return false;
   // The card may have moved the drawing aside meanwhile, and that place is the one it returns to.
   const { held: now, set } = useHeld.getState();
-  if (now?.recordId === held.recordId && now.ref === held.ref && now.probe === held.probe) set({ held: { ...now, pinId: pin.id } });
+  if (now?.recordId === held.recordId && now.ref === held.ref && now.probe?.a === held.probe?.a && now.probe?.b === held.probe?.b) set({ held: { ...now, pinId: pin.id } });
   return true;
 }
 
