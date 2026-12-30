@@ -182,6 +182,28 @@ async function plannedView(page: Page, origin: string): Promise<void> {
   }
 }
 
+/** A tool whose rows were read stays readable under the notice once the service has gone. */
+async function lostService(page: Page, origin: string): Promise<void> {
+  let gone = false;
+  await page.route('**/api/**', (r) => (gone ? r.abort() : r.continue()));
+  await page.goto(`${origin}/#/settings`, { waitUntil: 'networkidle' });
+  gone = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.getByTestId('service-away').waitFor();
+  await page.evaluate(() => (location.hash = '/runbooks'));
+  await page.waitForTimeout(1000);
+  if (!(await page.getByRole('heading', { level: 1, name: 'Runbooks' }).isVisible())) throw new Error('Runbooks is blank');
+}
+
+/** The strains come once the service answers, with no reload. */
+async function lostReply(page: Page, origin: string): Promise<void> {
+  let lost = 0;
+  await page.route('**/api/catalogues**', (r) => (lost++ < 8 ? r.abort() : r.continue()));
+  await page.goto(`${origin}/#/geneos/hosts`);
+  await page.getByText(/did not load/).first().waitFor();
+  await page.getByRole('heading', { level: 1, name: 'geneOS' }).waitFor();
+}
+
 async function main(): Promise<number> {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.error('✗ no build in dist/. Run `pnpm build` first.');
@@ -307,14 +329,19 @@ async function main(): Promise<number> {
         }
         await page.close();
       }
-      const label = `Planned surfaces, by the switch in Settings (${HELD.length})`;
-      try {
-        await plannedView(await browser.newPage({ viewport: { width: 1440, height: 900 } }), origin);
-        console.log(`✓ ${label}`);
-      } catch (e) {
-        failures.push(label);
-        console.log(`✗ ${label}\n    ${String(e).slice(0, 400)}`);
-      }
+      const cases: [string, (page: Page, origin: string) => Promise<void>][] = [
+        [`Planned surfaces, by the switch in Settings (${HELD.length})`, plannedView],
+        ['A lost service leaves what was read on screen', lostService],
+        ['A lost reply is asked for again', lostReply],
+      ];
+      for (const [label, run] of cases)
+        try {
+          await run(await browser.newPage({ viewport: { width: 1440, height: 900 } }), origin);
+          console.log(`✓ ${label}`);
+        } catch (e) {
+          failures.push(label);
+          console.log(`✗ ${label}\n    ${String(e).slice(0, 400)}`);
+        }
     } finally {
       await browser.close();
     }

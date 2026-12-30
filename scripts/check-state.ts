@@ -93,7 +93,7 @@ import { askName, useAsking } from '../src/lib/askName';
 import { siteRecord } from '../src/lib/location';
 import { positionIn, positionWords, editionWords, siteWords } from '../src/lib/studyPlaces';
 import { idTail, shortCite } from '../src/lib/cite';
-import { hasUnreadNumber, matchToSchema } from '../src/engine/capture';
+import { hasDecimalComma, matchToSchema } from '../src/engine/capture';
 import { fmt } from '../src/engine/units';
 import { interpolate } from '../src/engine/interp';
 import { awaitingReadBack, correctedBy, correctionOf } from '../src/engine/readings';
@@ -1079,13 +1079,15 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const planned = [measure('titre', 'Ethanol titre', 'g/L'), measure('stir', 'Stir rate', 'rpm'), measure('diol', '2,3-Butanediol titre', 'g/L')];
   const read = (line: string) => {
     const m = matchToSchema(line, planned);
-    return m ? `${m.measureId} ${m.value}` : hasUnreadNumber(line) ? 'unread' : 'observation';
+    return m ? `${m.measureId} ${m.value}` : hasDecimalComma(line, planned) ? 'unread' : 'observation';
   };
   const lines: [string, string][] = [
     ['titre came in at 7.4 g/L', 'titre 7.4'],
     ['titre came in at 7,4 g/L', 'unread'],
     ['titre came in at 0,74 g/L', 'unread'],
     ['titre came in at 0,740 g/L', 'unread'],
+    ['wells 1,2,3 cloudy', 'observation'],
+    ['sampled 30.12.2026', 'observation'],
     ['stir rate 1,200 rpm', 'stir 1200'],
     ['stir rate 1,234.5 rpm', 'stir 1234.5'],
     ['2,3-butanediol titre 5 g/L', 'diol 5'],

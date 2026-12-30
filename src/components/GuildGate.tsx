@@ -183,7 +183,7 @@ export function GuildGate({ runId, step }: { runId: string; step: Step | undefin
               ))}
             </div>
           ) : (
-            <Button variant="primary" style={{ minHeight: 44 }} onClick={() => setPickingCosigner(true)}>
+            <Button style={{ minHeight: 44 }} onClick={() => setPickingCosigner(true)}>
               <UserCheck size={16} /> Record cosigner
             </Button>
           )}

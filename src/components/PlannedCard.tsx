@@ -4,7 +4,7 @@ import { HELD, plannedWords, type HeldPlace } from '@/data/nav';
 import { useStore } from '@/store';
 
 /** The card of a planned or set-aside surface, the size of a tool card. */
-export function PlannedCard({ place, href }: { place: HeldPlace; href: string }) {
+export function PlannedCard({ place, href }: { place: HeldPlace; href?: string }) {
   return (
     <a className="h-full min-h-[116px] p-4 flex gap-3 rounded-card border border-dashed border-line text-ink-soft hover:border-ink-soft" href={href} data-testid="planned-card">
       <span className="w-9 h-9 shrink-0 rounded-btn grid place-items-center border border-dashed border-line">

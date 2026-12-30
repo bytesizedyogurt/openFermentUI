@@ -154,7 +154,7 @@ export default function PureOS() {
       <PageHeader title="pureOS" subtitle="Build and run downstream processing trains with BioSTEAM units, from harvest to product recovery." />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" onClick={() => navigate(builderPath(NEW_TRAIN))} data-testid="pureos-new-train">
+        <Button variant={proposing ? 'default' : 'primary'} onClick={() => navigate(builderPath(NEW_TRAIN))} data-testid="pureos-new-train">
           New train
         </Button>
         <Button onClick={() => setProposing((on) => !on)} aria-expanded={proposing} data-testid="pureos-propose-open">

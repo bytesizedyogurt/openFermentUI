@@ -403,7 +403,7 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
         </div>
       )}
       <button
-        className="btn btn-primary mt-3"
+        className="btn mt-3"
         onClick={async () => {
           const id = (await askName()) && adopt(draft);
           if (id) navigate(`/runbooks/${id}`);

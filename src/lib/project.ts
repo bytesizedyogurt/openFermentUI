@@ -93,7 +93,7 @@ function withProject(init: RequestInit = {}): RequestInit {
   return { ...init, headers };
 }
 
-/** The event a call that got no answer sends, so the page looks whether the service is there. */
+/** The event a call that got no answer sends, so the page looks whether the service is there. The look itself, the project list, sends none. */
 export const UNANSWERED = 'openferment-unanswered';
 
 /** `fetch`, naming the open project once the page has settled on one. */
@@ -102,7 +102,7 @@ export async function apiFetch(input: string, init?: RequestInit): Promise<Respo
   try {
     return await fetch(input, withProject(init));
   } catch (e) {
-    if (!init?.signal?.aborted && typeof window !== 'undefined') window.dispatchEvent(new Event(UNANSWERED));
+    if (input !== '/api/projects' && !init?.signal?.aborted && typeof window !== 'undefined') window.dispatchEvent(new Event(UNANSWERED));
     throw e;
   }
 }

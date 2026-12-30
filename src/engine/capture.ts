@@ -96,9 +96,9 @@ function readNumber(typed: string): number | null {
   return /^-?\d+(\.\d+)?$/.test(typed) ? Number(typed) : null;
 }
 
-/** Whether a line has a number left unread. The digits of a name such as 2,3-butanediol are no number. */
-export const hasUnreadNumber = (raw: string): boolean =>
-  (raw.replace(/\d+(,\d+)*-(?=[a-z])/gi, '').match(NUMBER) ?? []).some((n) => readNumber(n) === null);
+/** Whether a line matches a measure once its decimal comma is typed as a point. The digits of 2,3-butanediol are no decimal. */
+export const hasDecimalComma = (raw: string, schema: Measure[]): boolean =>
+  matchToSchema(raw.replace(/(?<![\d.,])(\d+),(\d+)(?!\d|[.,]\d|-[a-z])/gi, '$1.$2'), schema) !== null;
 
 /**
  * Try to place a spoken or typed line into the schema.

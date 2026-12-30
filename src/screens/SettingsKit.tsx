@@ -1,6 +1,7 @@
 // The interface kit, at /settings/kit: every named size, radius, shadow and colour, and the shared controls, drawn from
 // the classes and components the screens use. Sizes are read off the drawn sample.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useStore } from '@/store';
 import { Inbox } from 'lucide-react';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { PlannedCard } from '@/components/PlannedCard';
@@ -63,6 +64,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export function KitSection() {
   const [segment, setSegment] = useState('First');
+  const shown = useStore((s) => s.ui.planned);
   return (
     <div className="space-y-8 max-w-[900px]" data-testid="kit">
       <section>
@@ -171,7 +173,7 @@ export function KitSection() {
           <Row label="Unavailable"><StateBlock state="unavailable" title="Postdoc has no API key." /></Row>
           <Row label="Failed"><StateBlock state="failed" title="The run failed." body="The reason the service gives." action={<Button>Run it again</Button>} /></Row>
           <Row label="Read only"><p className="text-body text-ink-soft">Read only. You can trace and pin values.</p></Row>
-          <Row label="Planned"><div className="w-[280px]"><PlannedCard place={PLANNED} href={href(PLANNED.to)} /></div></Row>
+          <Row label="Planned"><div className="w-[280px]"><PlannedCard place={PLANNED} href={shown ? href(PLANNED.to) : undefined} /></div></Row>
         </div>
       </section>
     </div>

@@ -131,7 +131,7 @@ function useAddressedProject(route: Route) {
 function partsOf([a, b]: string[]): ProjectPart[] {
   if (a === 'intake' && b !== 'projects') return ['records'];
   if (a === 'biorepo' && b !== 'search' && b !== 'artifacts') return ['records'];
-  if (a === 'guild') return ['records', 'catalogues'];
+  if (a === 'guild') return b ? ['records', 'catalogues'] : ['records'];
   if (a === 'primer') return ['catalogues', 'records'];
   if (a === 'geneos') return ['catalogues', 'records'];
   if (a === 'fermos') return b === 'broth' ? ['records'] : ['rows'];
@@ -487,6 +487,15 @@ export default function App() {
     const every = setInterval(() => document.visibilityState === 'visible' && void hydrateOverlay(), 6000);
     return () => clearInterval(every);
   }, [away, hydrateOverlay]);
+
+  // One lost reply leaves a part of the project unread while the service is up. It is asked for again until it comes.
+  const unreadParts = useStore((s) => (s.projectsProblem !== null ? '' : [!s.cataloguesRead && s.cataloguesProblem && 'catalogues', !s.protocolsRead && s.protocolsProblem && 'protocols', !s.stateSeen && s.stateProblem && 'rows'].filter(Boolean).join()));
+  useEffect(() => {
+    if (!unreadParts) return;
+    const read = { catalogues: hydrateCatalogues, protocols: hydrateProtocols, rows: hydrateProjectState };
+    const every = setInterval(() => document.visibilityState === 'visible' && unreadParts.split(',').forEach((part) => void read[part as keyof typeof read]()), 6000);
+    return () => clearInterval(every);
+  }, [unreadParts, hydrateCatalogues, hydrateProtocols, hydrateProjectState]);
 
   // A tab, a bookmark and the history name what is open. The map names its own pages.
   const openName = useStore((s) => s.projects?.find((p) => p.id === address.project)?.name ?? null);

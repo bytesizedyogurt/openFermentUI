@@ -385,7 +385,7 @@ function EntryForm({
 }
 
 /** A file of entries of `kind` taken in, in a person's name: every row kept or refused in the service's words. */
-function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => void }) {
+function TakeInFile({ kind, onTaken, leads }: { kind: CatalogueKind; onTaken: () => void; leads: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -426,7 +426,7 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           data-testid="catalogue-intake-file"
         />
-        <Button variant="primary" disabled={busy || !file} onClick={go} data-testid="catalogue-intake-go">
+        <Button variant={leads ? 'primary' : 'default'} disabled={busy || !file} onClick={go} data-testid="catalogue-intake-go">
           <Upload size={14} /> {busy ? 'Importing…' : 'Import file'}
         </Button>
       </div>
@@ -663,6 +663,7 @@ export default function Catalogues({ view }: { view?: string }) {
           />
         )}
         <TakeInFile
+          leads={editing?.kind !== kind}
           key={kind}
           kind={kind}
           onTaken={() => {
