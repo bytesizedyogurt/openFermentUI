@@ -34,7 +34,7 @@ Working today:
 - **Mac mini install.** Follow `docs/runbooks/live-host-install.md`. The scripts have never run on macOS.
 - **Review the Ethanol project.** 457 extracted values need a decision in BioRepo.
 - **Two unmerged branches.** `wip/pass-draft` (6 commits, drafts and comparisons) and `wip/pass-scales`
-  (3 commits, the scale views). Both stop mid-task and now conflict with the renamed sizes. Merge or delete them.
+  (3 commits, the scale views). Both stop mid-task and conflict with `main` in 14 and 17 files. Merge or delete them.
 - **Two tags.** `alpha-1.0` (`d19224f`) and `alpha-2.1` (`fa1b744`) were never pushed.
 - **Two fixes that change how keys are read** (H9-01 and H11-08 in the known issues).
 - **Three open questions:**
