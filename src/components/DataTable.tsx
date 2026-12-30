@@ -1,8 +1,8 @@
-// One table component powers Library, Extract, and assumption lists: sticky
-// header, facets, sort, column show/hide, bulk actions, keyboard row
-// navigation, CSV export, virtualization > 200 rows.
+// The application's table: sticky header, facets, sort, column show/hide, keyboard row
+// navigation, CSV export, virtualization > 200 rows. A facet shows while the rows
+// differ in its values, or while one of its values is chosen.
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, Columns3, Download, Search, X, ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, Columns3, Download, Search, X } from 'lucide-react';
 import { exportCSV } from '@/lib/csv';
 import { cx, EmptyState, Popover } from './ui';
 import type { ProvKind } from './Provenance';
@@ -16,6 +16,8 @@ export interface Column<T> {
   numeric?: boolean;
   sortable?: boolean;
   defaultHidden?: boolean;
+  /** In the CSV even while the column is hidden on the page. */
+  alwaysExported?: boolean;
   /** Priority 1 = keep at narrow widths; higher sheds first. */
   priority?: number;
   render: (row: T) => ReactNode;
@@ -58,7 +60,6 @@ export function DataTable<T>({
   exportName,
   exportNote,
   searchOf,
-  bulkActions,
   toolbar,
   onFilteredChange,
   emptyTitle = 'Nothing here yet',
@@ -75,7 +76,6 @@ export function DataTable<T>({
   exportName?: string;
   exportNote?: string;
   searchOf?: (row: T) => string;
-  bulkActions?: (selected: T[], clear: () => void) => ReactNode;
   toolbar?: ReactNode;
   /**
    * Fired whenever the facet/search/sort result changes, so a host screen can
@@ -94,7 +94,6 @@ export function DataTable<T>({
   );
   const [active, setActive] = useState<Record<string, Set<string>>>({});
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [focusIdx, setFocusIdx] = useState(0);
   const [scrollTop, setScrollTop] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -104,7 +103,8 @@ export function DataTable<T>({
   // Facet counts are computed against rows filtered by *other* facets, so the
   // numbers describe what clicking would actually yield.
   const facetData = useMemo(() => {
-    return facets.map((f) => {
+    const narrows = (f: FacetDef<T>) => !!active[f.key]?.size || new Set(rows.map((row) => JSON.stringify(f.valuesOf(row)))).size > 1;
+    return facets.filter(narrows).map((f) => {
       const others = rows.filter((row) =>
         facets.every((g) => {
           if (g.key === f.key) return true;
@@ -194,8 +194,9 @@ export function DataTable<T>({
 
   const doExport = () => {
     if (!exportName) return;
-    const headers = visibleCols.map((c) => (c.headerUnit ? `${c.header} (${c.headerUnit})` : c.header));
-    const body = filtered.map((r) => visibleCols.map((c) => c.value(r)));
+    const cols = columns.filter((c) => c.alwaysExported || !hidden.has(c.key));
+    const headers = cols.map((c) => (c.headerUnit ? `${c.header} (${c.headerUnit})` : c.header));
+    const body = filtered.map((r) => cols.map((c) => c.value(r)));
     exportCSV(`${exportName}.csv`, headers, body);
   };
 
@@ -218,16 +219,12 @@ export function DataTable<T>({
       e.preventDefault();
       const row = filtered[focusIdx];
       if (row && onOpen) onOpen(row);
-    } else if (e.key === 'e' && !e.metaKey && !e.ctrlKey) {
-      doExport();
     }
   };
 
-  const selectedRows = filtered.filter((r) => selected.has(rowKey(r)));
-
   return (
     <div className="flex gap-4 items-start">
-      {facets.length > 0 && (
+      {facetData.length > 0 && (
         <aside className="w-[196px] shrink-0 hidden lg:block">
           <div className="flex items-center justify-between mb-2">
             <div className="text-caption uppercase tracking-wide text-ink-soft">Filters</div>
@@ -261,7 +258,7 @@ export function DataTable<T>({
                       </button>
                     );
                   })}
-                  {f.options.length === 0 && <div className="text-caption text-ink-soft">—</div>}
+                  {f.options.length === 0 && <div className="text-caption text-ink-soft">No values</div>}
                 </div>
                 {f.options.length > FACET_SHOWN && (
                   <div className="text-[11px] text-ink-soft mt-0.5">{f.options.length} values. Scroll for more.</div>
@@ -299,7 +296,7 @@ export function DataTable<T>({
           <div className="flex-1" />
           <span className="text-caption text-ink-soft font-num">
             {filtered.length === rows.length
-              ? `${rows.length} rows`
+              ? `${rows.length} row${rows.length === 1 ? '' : 's'}`
               : `${filtered.length} of ${rows.length}`}
           </span>
           <Popover
@@ -332,23 +329,13 @@ export function DataTable<T>({
             </div>
           </Popover>
           {exportName && (
-            <button className="btn btn-sm" onClick={doExport} title="Export current filtered view (e)">
-              <Download size={13} /> CSV
+            <button className="btn btn-sm" onClick={doExport} title="Export the rows shown">
+              <Download size={13} /> Export CSV
             </button>
           )}
         </div>
 
         {exportNote && <div className="text-caption text-ink-soft mb-2">{exportNote}</div>}
-
-        {selectedRows.length > 0 && bulkActions && (
-          <div className="mb-2 flex items-center gap-2 rounded-card border border-accent/40 bg-accent-wash px-3 py-1.5 anim-in">
-            <span className="text-body font-medium font-num">{selectedRows.length} selected</span>
-            {bulkActions(selectedRows, () => setSelected(new Set()))}
-            <button className="btn btn-sm ml-auto" onClick={() => setSelected(new Set())}>
-              Clear
-            </button>
-          </div>
-        )}
 
         <div
           ref={scrollRef}
@@ -363,18 +350,6 @@ export function DataTable<T>({
           <table className="w-full border-collapse" style={{ fontSize: 'var(--table-fs)' }}>
             <thead className="sticky top-0 z-10">
               <tr className="bg-surface-1 border-b border-line">
-                {bulkActions && (
-                  <th className="w-8 px-2">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all filtered rows"
-                      checked={selected.size > 0 && selectedRows.length === filtered.length}
-                      onChange={(e) =>
-                        setSelected(e.target.checked ? new Set(filtered.map(rowKey)) : new Set())
-                      }
-                    />
-                  </th>
-                )}
                 {visibleCols.map((c) => (
                   <th
                     key={c.key}
@@ -417,7 +392,6 @@ export function DataTable<T>({
                 const key = rowKey(row);
                 const idx = start + i;
                 const isFocus = idx === focusIdx;
-                const isSel = selected.has(key);
                 return (
                   <tr
                     key={key}
@@ -425,28 +399,11 @@ export function DataTable<T>({
                     onDoubleClick={() => onOpen?.(row)}
                     className={cx(
                       'border-b border-line/70 transition-colors',
-                      isSel ? 'bg-accent-wash' : isFocus ? 'bg-ink-soft/[0.06]' : 'hover:bg-ink-soft/[0.04]',
+                      isFocus ? 'bg-ink-soft/[0.06]' : 'hover:bg-ink-soft/[0.04]',
                       onOpen && 'cursor-pointer',
                     )}
                     style={{ height: rowH }}
                   >
-                    {bulkActions && (
-                      <td className="px-2 tick-cell">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${key}`}
-                          checked={isSel}
-                          onChange={() =>
-                            setSelected((s) => {
-                              const n = new Set(s);
-                              n.has(key) ? n.delete(key) : n.add(key);
-                              return n;
-                            })
-                          }
-                          onClick={(e) => e.stopPropagation()}
-                        />
-                      </td>
-                    )}
                     {visibleCols.map((c, ci) => (
                       <td
                         key={c.key}
@@ -454,10 +411,10 @@ export function DataTable<T>({
                           'px-2 py-1 align-middle',
                           c.numeric && 'text-right font-num',
                           !!c.priority && c.priority > 2 && 'hidden xl:table-cell',
-                          ci === 0 && !bulkActions && tickOf && 'tick-cell pl-3',
+                          ci === 0 && tickOf && 'tick-cell pl-3',
                         )}
                       >
-                        {ci === 0 && !bulkActions && tickOf && (
+                        {ci === 0 && tickOf && (
                           <span
                             aria-hidden
                             className="absolute left-0 top-[3px] bottom-[3px] w-[3px] rounded-[1px]"
@@ -500,24 +457,11 @@ export function DataTable<T>({
                     className="btn"
                     onClick={() => setActive((a) => ({ ...a, [narrowingFacet.facet.key]: new Set() }))}
                   >
-                    Remove it <ChevronRight size={13} />
+                    Clear this filter
                   </button>
                 ) : undefined
               }
             />
-          )}
-        </div>
-        <div className="text-caption text-ink-soft mt-1.5 flex items-center gap-3">
-          <span>
-            <span className="kbd">↑</span> <span className="kbd">↓</span> navigate
-          </span>
-          <span>
-            <span className="kbd">Enter</span> open
-          </span>
-          {exportName && (
-            <span>
-              <span className="kbd">e</span> export
-            </span>
           )}
         </div>
       </div>

@@ -1,15 +1,7 @@
-// The strain catalogue — geneOS's Hosts view, because choosing a chassis is a
-// genetic design decision rather than a reactor one. An honest account of how
-// much of the corpus actually is behind each strain: each card counts its
-// papers, verified records, protocols and scenarios, and says plainly when a
-// class is empty.
-//
-// The catalogue is the project's strain catalogue, which the store reads
-// through lib/catalogues.ts: each card names a strain as its entry does, its
-// species, its name, the other names papers give it and its note, and a strain
-// is saved on the Catalogues screen.
+// geneOS's Strains view: a card for each strain in the project's strain catalogue (lib/catalogues.ts), named as its
+// entry names it, with how many papers, verified records and scenarios the project holds for it.
 import { useMemo, useState } from 'react';
-import { ArrowRight, ClipboardList, FlaskConical, LineChart, BookOpen, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, FlaskConical, ShieldCheck } from 'lucide-react';
 import type { Strain } from '@/lib/catalogues';
 import { namesStrain, strainNames } from '@/lib/geneos';
 import type { ExtractionRecord } from '@/lib/review';
@@ -20,25 +12,19 @@ import {
   Callout,
   Card,
   EmptyState,
-  Explain,
   LinkButton,
-  PageHeader,
   cx,
 } from '@/components/ui';
 
-// ── coverage model ─────────────────────────────────────────────────────
-
-interface Coverage {
+/** What the project holds for one strain. */
+interface Held {
   strain: Strain;
   papers: number;
   records: number;
   verified: number;
   gold: number;
   unverified: number;
-  protocols: number;
   scenarios: number;
-  /** How many of the four asset classes have anything at all in them. */
-  classes: number;
   prov: ProvKind;
 }
 
@@ -53,11 +39,10 @@ function recordsFor(records: ExtractionRecord[], strainId: string): ExtractionRe
 const COUNT_LABEL = {
   papers: 'Papers',
   verified: 'Verified records',
-  protocols: 'Protocols',
   scenarios: 'Scenarios',
 } as const;
 
-function CoverageCount({
+function HeldCount({
   label,
   n,
   max,
@@ -85,39 +70,21 @@ function CoverageCount({
   );
 }
 
-function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }) {
+function StrainCard({ c, maxes }: { c: Held; maxes: Record<string, number> }) {
   const s = c.strain;
-  const complete = c.classes === 4 && c.verified > 0;
   const aliases = s.aliases ?? [];
 
   return (
     <Card className="p-4 flex flex-col gap-3" data-testid="strain-card" data-strain={s.id}>
       <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            {s.species ? (
-              <>
-                <h2 className="font-serif text-section-title font-semibold italic leading-snug">{s.species}</h2>
-                <div className="font-num text-body mt-0.5">{s.name}</div>
-              </>
-            ) : (
-              <h2 className="font-serif text-section-title font-semibold leading-snug">{s.name}</h2>
-            )}
-          </div>
-          <span
-            className={cx(
-              'chip shrink-0',
-              complete ? 'text-accent border-accent/40' : 'text-signal-warn border-signal-warn/40',
-            )}
-            title={
-              complete
-                ? 'This strain has papers, verified records, protocols and scenarios'
-                : 'At least one of these is missing for this strain: papers, verified records, protocols, scenarios'
-            }
-          >
-            {complete ? 'full coverage' : 'partial coverage'}
-          </span>
-        </div>
+        {s.species ? (
+          <>
+            <h2 className="font-serif text-section-title font-semibold italic leading-snug">{s.species}</h2>
+            <div className="font-num text-body mt-0.5">{s.name}</div>
+          </>
+        ) : (
+          <h2 className="font-serif text-section-title font-semibold leading-snug">{s.name}</h2>
+        )}
 
         {aliases.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Other names">
@@ -144,28 +111,22 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
         }
       >
         <div className="text-caption uppercase tracking-wide text-ink-soft mb-1.5">
-          Project coverage
+          In this project
         </div>
-        <div className="grid grid-cols-4 gap-3">
-          <CoverageCount
+        <div className="grid grid-cols-3 gap-3">
+          <HeldCount
             label={COUNT_LABEL.papers}
             n={c.papers}
             max={maxes.papers}
             title="Papers with a record for this strain"
           />
-          <CoverageCount
+          <HeldCount
             label={COUNT_LABEL.verified}
             n={c.verified}
             max={maxes.verified}
             title="Extraction records for this strain that a reviewer has verified"
           />
-          <CoverageCount
-            label={COUNT_LABEL.protocols}
-            n={c.protocols}
-            max={maxes.protocols}
-            title="Protocols listing this strain among their organisms"
-          />
-          <CoverageCount
+          <HeldCount
             label={COUNT_LABEL.scenarios}
             n={c.scenarios}
             max={maxes.scenarios}
@@ -180,57 +141,28 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
           {c.gold > 0 && (
             <span className="inline-flex items-center gap-1">
               <ProvDot p="gold" />
-              <span className="font-num text-ink">{c.gold}</span> gold
+              <span className="font-num text-ink">{c.gold}</span> in the reference set
             </span>
           )}
           <span className="inline-flex items-center gap-1">
             <ProvDot p="unverified" />
             <span className="font-num text-ink">{c.unverified}</span> unverified
           </span>
-          <span className="font-num">
-            {c.classes} of 4 categories
-          </span>
         </div>
 
-        <div className="mt-1.5 text-caption">
-          {c.records === 0 ? (
-            <span className="text-signal-warn">
-              No records in this project name this strain.
-            </span>
-          ) : c.verified === 0 ? (
-            <span className="text-signal-warn">
-              No verified records. All values for this strain are unreviewed.
-            </span>
-          ) : c.classes < 4 ? (
-            <span className="text-ink-soft">
-              Missing:{' '}
-              {[
-                c.papers === 0 && 'no papers',
-                c.protocols === 0 && 'no protocols',
-                c.scenarios === 0 && 'no scenarios',
-              ]
-                .filter(Boolean)
-                .join(', ')}
-              .
-            </span>
-          ) : (
-            <span className="text-ink-soft">
-              Has papers, verified records, protocols and scenarios.
-            </span>
-          )}
-        </div>
+        {c.verified === 0 && (
+          <div className="mt-1.5 text-caption text-signal-warn">
+            {c.records === 0
+              ? 'No records in this project name this strain.'
+              : 'No verified records. All values for this strain are unreviewed.'}
+          </div>
+        )}
       </Tick>
 
-      <div className="flex items-center gap-2 pt-1 border-t border-line">
+      <div className="pt-1 border-t border-line">
         <LinkButton to={`/geneos/hosts/${s.id}`} variant="primary">
           Open <ArrowRight size={14} />
         </LinkButton>
-        <span className="font-num text-caption text-ink-soft">{s.id}</span>
-        {s.program && (
-          <span className="text-caption text-ink-soft ml-auto" title="The pureOS chemical set used for this strain’s trains">
-            chemical set <span className="font-num">{s.program}</span>
-          </span>
-        )}
       </div>
     </Card>
   );
@@ -238,20 +170,19 @@ function StrainCard({ c, maxes }: { c: Coverage; maxes: Record<string, number> }
 
 // ── screen ─────────────────────────────────────────────────────────────
 
-type SortKey = 'coverage' | 'name';
+type SortKey = 'records' | 'name';
 
-export default function Organisms({ embedded = false }: { embedded?: boolean } = {}) {
+export default function Organisms() {
   const strains = useStore((s) => s.strains);
   const read = useStore((s) => s.cataloguesRead);
   const problem = useStore((s) => s.cataloguesProblem);
   const papers = useStore((s) => s.papers);
   const records = useStore((s) => s.records);
-  const protocols = useStore((s) => s.protocols);
   const scenarios = useStore((s) => s.scenarios);
 
-  const [sort, setSort] = useState<SortKey>('coverage');
+  const [sort, setSort] = useState<SortKey>('records');
 
-  const coverage = useMemo<Coverage[]>(() => {
+  const held = useMemo<Held[]>(() => {
     return strains.map((strain) => {
       const recs = recordsFor(records, strain.id);
       const live = recs.filter((r) => r.status !== 'rejected');
@@ -260,7 +191,6 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
       const unverified = live.filter((r) => r.status === 'unverified').length;
       // The papers the strain's records were read from.
       const paperCount = new Set(recs.map((r) => r.paperId)).size;
-      const protocolCount = protocols.filter((p) => (p.organisms ?? []).includes(strain.id)).length;
       const scenarioCount = scenarios.filter((sc) => namesStrain(sc, strainNames(strain))).length;
       const prov: ProvKind = gold > 0 ? 'gold' : verified > 0 ? 'verified' : 'unverified';
       return {
@@ -270,26 +200,23 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
         verified,
         gold,
         unverified,
-        protocols: protocolCount,
         scenarios: scenarioCount,
-        classes: [paperCount, verified, protocolCount, scenarioCount].filter((n) => n > 0).length,
         prov,
       };
     });
-  }, [strains, records, protocols, scenarios]);
+  }, [strains, records, scenarios]);
 
   const maxes = useMemo(
     () => ({
-      papers: Math.max(1, ...coverage.map((c) => c.papers)),
-      verified: Math.max(1, ...coverage.map((c) => c.verified)),
-      protocols: Math.max(1, ...coverage.map((c) => c.protocols)),
-      scenarios: Math.max(1, ...coverage.map((c) => c.scenarios)),
+      papers: Math.max(1, ...held.map((c) => c.papers)),
+      verified: Math.max(1, ...held.map((c) => c.verified)),
+      scenarios: Math.max(1, ...held.map((c) => c.scenarios)),
     }),
-    [coverage],
+    [held],
   );
 
   const ordered = useMemo(() => {
-    const list = [...coverage];
+    const list = [...held];
     if (sort === 'name') {
       list.sort(
         (a, b) =>
@@ -299,31 +226,26 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
     } else {
       list.sort(
         (a, b) =>
-          b.classes - a.classes ||
           b.verified - a.verified ||
           b.records - a.records ||
           a.strain.name.localeCompare(b.strain.name),
       );
     }
     return list;
-  }, [coverage, sort]);
+  }, [held, sort]);
 
   const totals = useMemo(
     () => ({
-      records: coverage.reduce((n, c) => n + c.records, 0),
-      verified: coverage.reduce((n, c) => n + c.verified, 0),
-      gold: coverage.reduce((n, c) => n + c.gold, 0),
+      records: held.reduce((n, c) => n + c.records, 0),
+      verified: held.reduce((n, c) => n + c.verified, 0),
+      gold: held.reduce((n, c) => n + c.gold, 0),
     }),
-    [coverage],
+    [held],
   );
-
-  const subtitle =
-    'Strains in this project and the records available for each.';
 
   if (strains.length === 0) {
     return (
       <>
-        {!embedded && <PageHeader eyebrow="geneOS · Hosts" title="Organisms" subtitle={subtitle} />}
         {problem && (
           <div className="mb-4">
             <Callout kind="warn" title="Strains could not be loaded">
@@ -340,7 +262,7 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
             <EmptyState
               icon={<FlaskConical size={22} />}
               title="No strains yet"
-              body="Add a strain in Catalogues to see its papers, records, protocols and scenarios."
+              body="A strain's card counts its papers, records and scenarios in this project."
               action={<LinkButton to="/catalogues">Add a strain in Catalogues</LinkButton>}
             />
           </Card>
@@ -351,52 +273,7 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
 
   return (
     <>
-      {/* Suppressed when geneOS mounts this as its Hosts view — the owner's
-          header is already on screen and two would read as two pages.
-          OF-BLD-011 §7.3 moved the mount from fermOS to geneOS; this file is
-          unchanged apart from where it is mounted and where its links point. */}
-      <PageHeader
-        eyebrow={embedded ? undefined : 'geneOS · Hosts'}
-        title={embedded ? null : 'Organisms'}
-        subtitle={embedded ? undefined : subtitle}
-        actions={
-          <div
-            className="flex rounded-input border border-line overflow-hidden"
-            role="group"
-            aria-label="Card order"
-          >
-            {(
-              [
-                ['coverage', 'By coverage'],
-                ['name', 'By name'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setSort(key)}
-                aria-pressed={sort === key}
-                title={
-                  key === 'coverage'
-                    ? 'Sort by categories covered, then by verified records'
-                    : 'Alphabetical by species, then by name'
-                }
-                className={cx(
-                  'px-2.5 py-[5px] text-[12px]',
-                  sort === key ? 'bg-accent-wash text-ink font-medium' : 'text-ink-soft hover:text-ink',
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        }
-      />
-
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mb-4 text-caption text-ink-soft">
-        <span className="inline-flex items-center gap-1.5">
-          <FlaskConical size={13} />
-          <span className="font-num text-ink">{strains.length}</span> strain{strains.length === 1 ? '' : 's'}
-        </span>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-4 text-caption text-ink-soft">
         <span className="inline-flex items-center gap-1.5">
           <BookOpen size={13} />
           <span className="font-num text-ink">{papers.length}</span> papers in the project
@@ -409,16 +286,34 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
         </span>
         <span className="inline-flex items-center gap-1.5">
           <ProvDot p="gold" />
-          <span className="font-num text-gold">{totals.gold}</span> gold
+          <span className="font-num text-gold">{totals.gold}</span> in the reference set
         </span>
-        <span className="inline-flex items-center gap-1">
-          What counts as coverage?
-          <Explain label="How coverage is counted">
-            Coverage counts papers with a record for the strain, verified records, protocols that list the strain, and
-            scenarios that name it. The service matches papers to strains using the names in the strain&rsquo;s
-            catalogue entry. Bars are relative to the strain with the highest count in this project.
-          </Explain>
-        </span>
+        <div className="ml-auto flex items-center gap-2">
+        {strains.length > 1 && (
+        <div className="flex rounded-input border border-line overflow-hidden" role="group" aria-label="Card order">
+          {(
+            [
+              ['records', 'By records', 'Sort by verified records, then by all records'],
+              ['name', 'By name', 'Alphabetical by species, then by name'],
+            ] as const
+          ).map(([key, label, title]) => (
+            <button
+              key={key}
+              onClick={() => setSort(key)}
+              aria-pressed={sort === key}
+              title={title}
+              className={cx(
+                'px-2.5 py-[5px] text-[12px]',
+                sort === key ? 'bg-accent-wash text-ink font-medium' : 'text-ink-soft hover:text-ink',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        )}
+        <LinkButton to="/catalogues">Edit strains in Catalogues</LinkButton>
+        </div>
       </div>
 
       {problem && (
@@ -429,9 +324,11 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
         </div>
       )}
 
-      <div className="mb-4">
-        <ProvenanceLegend />
-      </div>
+      {totals.records > 0 && (
+        <div className="mb-4">
+          <ProvenanceLegend />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {ordered.map((c) => (
@@ -439,20 +336,10 @@ export default function Organisms({ embedded = false }: { embedded?: boolean } =
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4 text-caption text-ink-soft">
-        <div className="flex items-start gap-2">
-          <ClipboardList size={13} className="mt-[2px] shrink-0" />
-          <span>
-            Protocol counts use the organisms listed in each protocol.
-          </span>
-        </div>
-        <div className="flex items-start gap-2">
-          <LineChart size={13} className="mt-[2px] shrink-0" />
-          <span>
-            A scenario counts when its name, description or product contains one of the strain&rsquo;s names.
-          </span>
-        </div>
-      </div>
+      <p className="mt-4 text-caption text-ink-soft">
+        A scenario counts when its name, description or product contains one of the strain&rsquo;s names. Bars are
+        relative to the strain with the highest count.
+      </p>
     </>
   );
 }

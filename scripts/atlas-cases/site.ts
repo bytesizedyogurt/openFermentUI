@@ -411,7 +411,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await page.locator('[data-testid=site-lens][data-lens=process]').click();
       await page.getByTestId('model-sheet').waitFor();
       say((await page.getByTestId('model-stage').getAttribute('data-plant')) === PLANT[s.id], `${s.name}: another plant`);
-      say(await page.getByTestId('model-fit').isVisible(), `${s.name}: no fit badge`);
+      say(await page.getByTestId('model-fit').isVisible(), `${s.name}: the page leaves out how closely the model fits`);
       say((await page.getByTestId('model-band').innerText()).includes(BAND), `${s.name}: no band`);
       for (const gone of ['ask', 'pin', 'scenario', 'trace', 'probe']) say(!(await page.locator('.st-root').getByRole('button', { name: new RegExp(`^${gone}`, 'i') }).count()), `${s.name}: the page offers ${gone} outside a project`);
       for (const r of ['temperature', 'flow', 'duty', 'cost', 'process']) await page.locator(`[data-testid=model-reads][data-reads=${r}]`).click();
@@ -471,7 +471,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         await page.waitForFunction((is) => window.location.hash === is, `#/site/${s.id}/board`);
         say(!(await page.getByTestId('model-stage').count()), `${s.name}: /${at} opens a model`);
       }
-      for (const [w, h] of [[390, 844], [1024, 640]]) {
+      for (const [w, h] of [[1280, 800], [1024, 640]]) {
         await page.setViewportSize({ width: w, height: h });
         await open(page, `/site/${s.id}/board`);
         await page.getByTestId('no-model').first().waitFor();
@@ -598,7 +598,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.locator(marker('jewell')).click();
     await page.getByTestId('open-process').click();
     await page.locator('[data-testid=board-step][data-step=ferment]').click();
-    await page.getByTestId('step-model-open').click();
+    await page.getByTestId('site-closer').click();
     await page.getByTestId('model-sheet').waitFor();
     const trail: string[] = [];
     for (const ends of ['/site/jewell/step/ferment', '/site/jewell/board', '/site/jewell', '/']) {
@@ -609,55 +609,6 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.goto('/#/site/jewell/step/no-such-step');
     await page.getByTestId('lane-published').waitFor();
     return `five addresses reload to their own view, Back leaves by ${trail.join(', ')}, and a step nobody published opens the board`;
-  },
-
-  'site-phone': async (page) => {
-    await page.goto('/');
-    const phone = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const p = await phone.newPage();
-    p.setDefaultTimeout(8000);
-    try {
-      await open(p, '/site/jewell/board');
-      await built(p, 'corn');
-      await p.getByTestId('model-cell').first().waitFor();
-      const lanes = await p.getByTestId('board-step').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, w: r.width })));
-      say(lanes.every((r, i) => !i || r.y > lanes[i - 1].y) && lanes.every((r) => r.w > 300), 'the steps do not go down the page');
-      let targets = 0;
-      for (const at of ['board', 'step/ferment', 'model', 'model?lens=layout', 'model/unit/T501']) {
-        await open(p, `/site/jewell/${at}`);
-        if (at.startsWith('model')) await p.locator('[data-testid=model-sheet], [data-testid=layout], [data-testid=unit-glass]').first().waitFor();
-        await settle(p);
-        const small = await p.locator('.st-root button, .st-root .btn').evaluateAll((l) => l.filter((e) => e.getClientRects().length).map((e) => ({ r: e.getBoundingClientRect(), n: (e as HTMLElement).innerText || e.getAttribute('aria-label') })).filter(({ r }) => r.height < 43.5 || r.width < 43.5).map(({ r, n }) => `${n} ${r.width.toFixed(0)}×${r.height.toFixed(0)}`));
-        say(!small.length, `${at}: under 44 px: ${small.join(', ')}`);
-        targets += await p.locator('.st-root button').count();
-        const wide = await p.evaluate(() => document.documentElement.scrollWidth);
-        say(wide <= 390, `${at}: the page is ${wide} px wide`);
-      }
-      // Two fingers apart on a step goes one level in, and together one level out.
-      const cdp = await phone.newCDPSession(p);
-      const pinch = async (from: number, to: number) => {
-        const [x, y] = [195, 560];
-        const points = (d: number) => [{ x: x - d, y }, { x: x + d, y }];
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(from) });
-        for (let i = 1; i <= 14; i++) {
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(from + ((to - from) * i) / 14) });
-          await p.waitForTimeout(16);
-        }
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await p.waitForTimeout(400);
-      };
-      await open(p, '/site/jewell/step/ferment');
-      await pinch(30, 160);
-      const inn = await hash(p);
-      say(/\/model\?job=ferment$/.test(inn), `two fingers apart on a step went to ${inn}`);
-      await p.getByTestId('model-sheet').waitFor();
-      await pinch(170, 20);
-      if (!/\/step\/ferment$/.test(await hash(p))) await pinch(170, 20);
-      say(/\/step\/ferment$/.test(await hash(p)), `two fingers together on the model went to ${await hash(p)}`);
-      return `the lanes stack, ${targets} targets are 44 px or more, and two fingers go one level in and one out`;
-    } finally {
-      await phone.close();
-    }
   },
 
   'site-own': async (page) => {

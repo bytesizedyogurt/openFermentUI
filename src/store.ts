@@ -27,12 +27,11 @@ import type { KeptTrain, TrainFromRun, TrainProposal, TrainRun, TrainSpec } from
 import type { ExtractionRecord, Overlay, OverlayPaper, Paper, RecordStatus, ReviewDecision, RunOutput } from '@/lib/review';
 import {
   measuresOf,
-  outputsOf,
   predictionsOf,
-  stagesOf,
   type Deposition,
   type MeasuredEvidence,
   type Provenance,
+  type Prediction,
   type Runbook,
   type SeriesRole,
 } from '@/lib/studies';
@@ -62,8 +61,9 @@ import {
   type TrainMade,
 } from '@/lib/durable';
 import { DecisionRefused, IntakeDown, extractPaper, loadOverlay, postDecision } from '@/lib/intake';
-import { blocks, recordOf, unsignedRefusal, writeRefusal, type ReviewAction } from '@/lib/review';
-import { isFieldId } from '@/data/ontology';
+import { blocks, plainWhy, recordOf, unsignedRefusal, writeRefusal, type ReviewAction } from '@/lib/review';
+import { configurationNamed, plantNamed } from '@/lib/library';
+import { fieldName, isFieldId } from '@/data/ontology';
 import { call } from '@/lib/http';
 import { watchEvents, type ServiceEvent } from '@/lib/events';
 import { addressedProject, openProjectId, projectAddress, projectSettled, setOpenProjectId, type Project } from '@/lib/project';
@@ -100,7 +100,7 @@ import { competenceOf, localToday, mayCosign, statusOf } from '@/engine/competen
 
 export type Theme = 'bench' | 'night';
 export type Density = 'comfortable' | 'dense';
-export type UnitMode = 'published' | 'si';
+type UnitMode = 'published' | 'si';
 
 interface Toast {
   id: string;
@@ -110,34 +110,17 @@ interface Toast {
   hrefLabel?: string;
 }
 
-/**
- * A line of this page's recent activity, as Home lists it, newest first (`logActivity`): when it happened, the icon
- * it draws with, its words, the page it links to, and the provenance its tick shows.
- */
-interface ActivityEvent {
-  at: string;
-  icon: string;
+/** Something the service would not load or save, in words. Jobs lists it until the page reloads. */
+interface Notice {
+  id: string;
+  at: number;
   text: string;
-  href?: string;
-  provenance: Provenance;
-}
-
-interface JobStage {
-  label: string;
-  ms: number;
 }
 
 export interface Job {
   id: string;
   title: string;
-  /**
-   * 'runbook' is a Job that fronts a Runbook: the tray shows the progress bar while the record it belongs to lives
-   * in its own slice. The two cooperate and stay apart.
-   */
-  kind: 'ingest' | 'extraction' | 'simulation' | 'run' | 'runbook';
-  stages: JobStage[];
-  stageIndex: number;
-  stageProgress: number; // 0-1 within current stage
+  kind: 'extraction' | 'simulation';
   status: 'running' | 'done' | 'failed';
   failReason?: string;
   href?: string;
@@ -153,7 +136,7 @@ const wordOf = (v: unknown): string | null => (typeof v === 'string' && v.trim()
 /**
  * The jobs after one event of the project's stream (lib/events.ts; core/openferment_core/engine/runs.py `_job`). The
  * service says every engine run queued and running as it starts, whichever interface asked for it (Proforma,
- * Studies, pureOS, Postdoc or the API), and the run enters the jobs as a running simulation, by its run id, named by
+ * All runs, pureOS, Postdoc or the API), and the run enters the jobs as a running simulation, by its run id, named by
  * the scenario that asked for it where the page holds that scenario; its `job.done` ends it done, with the run's
  * page to view, and its `job.failed` ends it failed in the service's words. A run asked again after it ended enters
  * again. Any other event, and the end of a run the page never saw start, leaves the jobs as they are.
@@ -166,17 +149,15 @@ export function jobsAfterEvent(jobs: Job[], e: ServiceEvent, scenarios: readonly
   const held = jobs.find((j) => j.id === id);
   if (e.type === 'job.queued' || e.type === 'job.running') {
     if (held?.status === 'running') return jobs;
-    const thing = wordOf(d.plant) ?? runId;
-    const configuration = wordOf(d.configuration);
+    const plant = wordOf(d.plant);
+    const thing = plant ? plantNamed(plant) : runId;
+    const configuration = plant && wordOf(d.configuration);
     const scenario = wordOf(scenarios.find((sc) => sc.id === d.scenarioId)?.name);
     const job: Job = {
       id,
-      title: `Engine run · ${scenario ?? (configuration ? `${thing} (${configuration})` : thing)}`,
+      title: `Engine run · ${scenario ?? (configuration ? `${thing} (${configurationNamed(plant, configuration)})` : thing)}`,
       kind: 'simulation',
       engine: wordOf(d.engine) ?? undefined,
-      stages: [{ label: 'Simulate', ms: 0 }],
-      stageIndex: 0,
-      stageProgress: 0,
       status: 'running',
       href: `#/proforma/runs/${encodeURIComponent(runId)}`,
       subject: runId,
@@ -185,8 +166,7 @@ export function jobsAfterEvent(jobs: Job[], e: ServiceEvent, scenarios: readonly
     return [...jobs.filter((j) => j.id !== id), job];
   }
   if (held?.status !== 'running') return jobs;
-  if (e.type === 'job.done')
-    return jobs.map((j) => (j.id === id ? { ...j, stageIndex: j.stages.length, stageProgress: 1, status: 'done' } : j));
+  if (e.type === 'job.done') return jobs.map((j) => (j.id === id ? { ...j, status: 'done' } : j));
   const words = wordOf(d.words);
   const reason =
     d.status === 'refused'
@@ -254,7 +234,8 @@ interface UndoFrame {
   records: ExtractionRecord[];
   /** The records this action changed. Undo restores these and only these. */
   recordIds: string[];
-  queueIndex: number;
+  /** The record the queue was at, which undo returns to wherever the queue holds it by then. */
+  under: string | undefined;
   label: string;
 }
 
@@ -426,13 +407,52 @@ function auditOf(r: ExtractionRecord, d: DurableReviewDecision | ReviewDecision)
       d.status === 'rejected'
         ? `rejected — ${d.rejectReason ?? 'unspecified'}`
         : d.gold
-          ? 'flagged for gold set'
+          ? 'added to the reference set'
           : d.status === 'verified'
             ? 'verified'
             : 'returned to undecided';
     lines.push({ at, who, action });
   }
   return lines;
+}
+
+/** A record as the service has it: as it was extracted, with the decision the service holds on it when there is one. */
+function asServed(r: ExtractionRecord, d: ReviewDecision | undefined): ExtractionRecord {
+  const extracted: ExtractionRecord = {
+    ...r,
+    ...r.original,
+    status: 'unverified',
+    provenance: 'unverified',
+    gold: undefined,
+    corrected: undefined,
+    reviewer: undefined,
+    rejectReason: null,
+    audit: [],
+  };
+  return d ? applyDecision(extracted, d) : extracted;
+}
+
+/**
+ * The review after the service refused a decision: the record as the service has it, the decision and its undo dropped
+ * from this browser, and the record last in the queue when the reviewer has passed it, so it is decided again.
+ */
+function refusedReview(s: OFState, id: string): Partial<OFState> {
+  const served = s.overlay?.records[id];
+  const { [id]: _at, ...decisionAt } = s.decisionAt;
+  if (served) decisionAt[id] = served.at;
+  const loaded = s.durableReview?.decisions[id];
+  if (loaded) holdDecision(id, loaded, s.durableReview!.savedAt);
+  const { [id]: _refused, ...decisions } = s.durableReview?.decisions ?? {};
+  const passed = s.reviewQueue.indexOf(id);
+  const again = passed >= 0 && passed < s.reviewIndex;
+  return {
+    records: s.records.map((r) => (r.id === id ? asServed(r, served) : r)),
+    decisionAt,
+    durableReview: s.durableReview && { ...s.durableReview, decisions },
+    reviewQueue: again ? [...s.reviewQueue.filter((q) => q !== id), id] : s.reviewQueue,
+    reviewIndex: again ? s.reviewIndex - 1 : s.reviewIndex,
+    undoStack: s.undoStack.filter((f) => !f.recordIds.includes(id)),
+  };
 }
 
 function sameDecision(a: ExtractionRecord, b: ExtractionRecord): boolean {
@@ -490,7 +510,7 @@ interface OFState {
   lessons: Lesson[];
   /** The project's skills, as its skill catalogue stores them; none ship with the app. */
   skills: Skill[];
-  activity: ActivityEvent[];
+  notices: Notice[];
   /**
    * Postdoc's Live conversations, newest first. Durable: a question asked
    * here is still on the page after a citation is followed and after a
@@ -509,7 +529,8 @@ interface OFState {
   toasts: Toast[];
   reviewQueue: string[];
   reviewIndex: number;
-  reviewStats: { accepted: number; rejected: number; edited: number; skipped: number; gold: number; startedAt: number };
+  /** When the queue on screen was opened, in epoch ms. */
+  reviewStartedAt: number;
   undoStack: UndoFrame[];
   /**
    * The runbooks the project keeps and those this page made, by id: each is one of the project's rows, sent when it
@@ -556,7 +577,6 @@ interface OFState {
   trainsMade: Record<string, TrainMade>;
   /** Save a train built in the Builder under a reviewer name, replacing the one saved by its id. */
   saveTrain: (train: TrainSpec, by: string) => void;
-  exports: { name: string; at: string; rows: number }[];
 
   ui: {
     theme: Theme;
@@ -564,10 +584,6 @@ interface OFState {
     reducedMotion: boolean;
     unitMode: UnitMode;
     paletteOpen: boolean;
-    jobsOpen: boolean;
-    sessionsOpen: boolean;
-    railCollapsed: boolean;
-    tourStop: number | null;
     helpOpen: boolean;
     /** Proforma's New scenario dialog; the palette opens it too. */
     newScenarioOpen: boolean;
@@ -582,7 +598,7 @@ interface OFState {
   startReview: (ids: string[]) => void;
   reviewDecide: (
     id: string,
-    action: 'accept' | 'reject' | 'skip' | 'gold',
+    action: 'accept' | 'reject' | 'gold',
     payload?: { reason?: string },
   ) => void;
   /**
@@ -593,10 +609,11 @@ interface OFState {
   editRecord: (id: string, value: number, unit: string) => boolean;
   setRecordStatus: (id: string, status: RecordStatus, reason?: string) => void;
   undoReview: () => void;
+  /** Move along the queue without deciding. A move forward is an action `undoReview` takes back. */
   advanceReview: (delta: number) => void;
 
   // jobs
-  startJob: (job: Omit<Job, 'id' | 'stageIndex' | 'stageProgress' | 'status' | 'startedAt'>) => string;
+  startJob: (job: Omit<Job, 'id' | 'status' | 'startedAt'>) => string;
   failJob: (id: string, reason: string) => void;
   clearJobs: () => void;
 
@@ -628,18 +645,6 @@ interface OFState {
   beginProtocol: (protocol: Protocol) => Promise<string | null>;
 
   // runbooks — its own slice, never folded into jobs
-  /** Research → industrial in one action, carrying the finding across. */
-  promoteRunbook: (runbookId: string) => string | null;
-  /**
-   * Unblock a runbook halted on an unsourced value. Two honest ways forward:
-   * attach a source, or mark the number an explicit assumption and continue
-   * with it labelled as one.
-   */
-  resolveRunbookInput: (runbookId: string, mode: 'source' | 'assumption') => void;
-  /** Authorise the priced compute for a runbook waiting on a budget decision. */
-  authoriseRunbookBudget: (runbookId: string) => void;
-  /** Record that a person has ruled on a runbook held for review. */
-  resolveRunbookReview: (runbookId: string, verdict: string) => void;
   /**
    * Freeze a runbook's predictions and schema. After this the content is immutable at the object level, not merely
    * by agreement.
@@ -658,15 +663,10 @@ interface OFState {
   supersedeRunbook: (runbookId: string) => string | null;
 
   // scenarios
-  togglePin: (id: string) => void;
-  duplicateScenario: (id: string) => string;
   /**
    * A `biosteam` scenario on a shelf flowsheet: its name, no inputs of its own, not run. Durable, under a time-based
-   * id; returns the id.
-   */
-  /**
-   * `parts` names the vessel design and the train run a scenario on `custom_train_v1` is built from; saved with it
-   * (Durable).
+   * id; returns the id. `parts` names the vessel design and the train run a scenario on `custom_train_v1` is built
+   * from; saved with it (Durable).
    */
   createScenario: (
     flowsheetId: string,
@@ -726,8 +726,6 @@ interface OFState {
   confirmEntry: (depositionId: string, entryId: string) => void;
   /** Correct a mis-parse by appending, never by overwriting `raw`. */
   amendEntry: (depositionId: string, entryId: string, value: number) => void;
-  /** Attach a later structured reading to an observation, leaving raw only. */
-  structureObservation: (depositionId: string, observationId: string, structured: string) => void;
   /** An entry's hours into the run, or null to take it out of its series. */
   setSampleTime: (depositionId: string, entryId: string, hours: number | null) => void;
   /** What a measure's series is (biomass, product, substrate), or null. */
@@ -741,15 +739,6 @@ interface OFState {
   /** Running → closed. Append-only throughout; closing stops new entries. */
   closeDeposition: (depositionId: string) => void;
   /**
-   * Take up a protocol deposition the project keeps, staged or running, at its protocol's run, and answer the run's
-   * id: the run in this page's memory that writes into it, or, when a reload or a closed tab ended that run, a
-   * fresh one on the protocol's current version at `scale` (the run that ended held its scale, and the deposition
-   * has none). The fresh run stores the deposition's start and operator and opens at the step its latest reading or
-   * observation was recorded at, with no step marked: the marks went with the page that made them. Null for a
-   * closed deposition, one of the readings only, or one whose protocol the project does not hold.
-   */
-  resumeDeposition: (depositionId: string, scale: number) => string | null;
-  /**
    * Record the verdict and release the measured values into BioRepo as evidence. Never writes a parameter override.
    */
   reconcileDeposition: (
@@ -762,8 +751,6 @@ interface OFState {
   /** Re-apply a persisted snapshot over the state in memory. Idempotent. */
   hydrateDurable: () => Promise<void>;
   applyDurable: (snap: DurableSnapshot) => void;
-  /** Whether this browser can persist at all — surfaced honestly in Settings. */
-  durableReady: boolean;
   /**
    * The person deciding, as they gave it. Read through `reviewerName()` rather than directly, so every decision and
    * every audit line is signed the same way. Empty until set.
@@ -785,7 +772,7 @@ interface OFState {
    */
   loadProjects: () => Promise<void>;
   /** Open another project. The page reloads, so nothing of the last one is left showing. */
-  openProject: (id: string, opts?: { remember?: boolean }) => void;
+  openProject: (id: string, opts?: { remember?: boolean; onSheet?: boolean }) => void;
   /** Make a project, signed with the reviewer name, and open it. */
   createProject: (asked: { name: string; description?: string }, before?: (project: string) => void) => Promise<Project>;
   /**
@@ -838,8 +825,6 @@ interface OFState {
   durableReview: { savedAt: string; decisions: Record<string, DurableReviewDecision> } | null;
   /** ISO time of the decision currently applied to each record, whoever made it; persisted as the Durable decision's `at`. */
   decisionAt: Record<string, string>;
-  /** Decisions the service refused this session, by record id, with the rule — not posted again until the record changes. */
-  refusedDecisions: Record<string, string>;
 
   // service overlay
   /** Whether openferment-core answered /api/health this session. null = not asked yet. */
@@ -962,8 +947,7 @@ interface OFState {
   syncGuild: () => Promise<void>;
 
   // misc
-  logActivity: (e: ActivityEvent) => void;
-  logExport: (name: string, rows: number) => void;
+  notice: (text: string) => void;
   /** Settings → Clear this browser's data: the Durable tier, and the copies in memory it restores. */
   clearBrowserData: () => void;
 }
@@ -1009,7 +993,7 @@ const initialState = () => ({
   scenarios: [] as Scenario[],
   lessons: [] as Lesson[],
   // Activity starts empty: what lands in it is what a person did in this browser, never an authored history.
-  activity: [] as ActivityEvent[],
+  notices: [] as Notice[],
   liveConversations: [] as LiveConversation[],
   pins: [] as Pin[],
   contexts: [] as ContextRecord[],
@@ -1021,20 +1005,17 @@ const initialState = () => ({
   overlay: null as Overlay | null,
   reviewQueue: [] as string[],
   reviewIndex: 0,
-  reviewStats: { accepted: 0, rejected: 0, edited: 0, skipped: 0, gold: 0, startedAt: Date.now() },
+  reviewStartedAt: Date.now(),
   undoStack: [] as UndoFrame[],
   proformaAssumptions: {} as Record<string, ScenarioAssumption[]>,
   parameterOverrides: {} as Record<string, Override[]>,
   proformaFits: {} as Record<string, Record<string, string>>,
   trainsMade: {} as Record<string, TrainMade>,
   adoptedRunbookIds: [] as string[],
-  exports: [] as { name: string; at: string; rows: number }[],
 });
 
 /**
- * Open in the viewer's theme rather than always in Bench. Night Shift exists for late lab sessions and
- * projector-hostile rooms; starting in the wrong one and making the user find the toggle is a small rudeness. The
- * top bar toggle still wins once touched.
+ * Open in the appearance the browser asks for. A choice in Settings, or ⇧T, takes over from it.
  */
 function initialTheme(): Theme {
   if (typeof window === 'undefined' || !window.matchMedia) return 'bench';
@@ -1062,20 +1043,14 @@ const unreadCandidates = new Set<string>();
 export const useStore = create<OFState>()((set, get) => ({
   ...initialState(),
   toasts: [],
-  durableReady: false,
   durableReview: null as { savedAt: string; decisions: Record<string, DurableReviewDecision> } | null,
   decisionAt: {} as Record<string, string>,
-  refusedDecisions: {} as Record<string, string>,
   ui: {
     theme: initialTheme(),
     density: 'comfortable',
     reducedMotion: keptCalm(),
     unitMode: 'published',
     paletteOpen: false,
-    jobsOpen: false,
-    sessionsOpen: true,
-    railCollapsed: false,
-    tourStop: null,
     helpOpen: false,
     newScenarioOpen: false,
   },
@@ -1143,7 +1118,7 @@ export const useStore = create<OFState>()((set, get) => ({
     // project a page loads in (lib/project.ts), so the choice is written there, and remembered for an address that
     // names none; a project no list has confirmed (the service not answering) is opened by its address only.
     if (opts?.remember !== false) rememberProject(id);
-    const there = addressedProject() === id ? null : projectAddress(id);
+    const there = addressedProject() === id ? null : opts?.onSheet ? `#/p/${encodeURIComponent(id)}` : projectAddress(id);
     if (id === get().projectId) {
       if (there) window.location.replace(there);
       return;
@@ -1168,7 +1143,7 @@ export const useStore = create<OFState>()((set, get) => ({
     before?.(made.id);
     // The page loads again in the project, and the name just typed has to be there when it does.
     await settleDurable();
-    get().openProject(made.id);
+    get().openProject(made.id, { onSheet: true });
     // A page that stays (a run is going, and the person stayed at the prompt) lists the project made, once its
     // address is its own again (openProject), so nothing drawn in between names the new project.
     setTimeout(() => set((s) => ({ projects: [...(s.projects ?? []), made] })), 0);
@@ -1189,16 +1164,10 @@ export const useStore = create<OFState>()((set, get) => ({
     // with the service's words.
     const unread = held.refused;
     for (const r of unread)
-      get().logActivity({
-        at: stamp(),
-        icon: 'alert',
-        text: `${r.kind} ${r.id} could not be loaded and is not shown:  ${r.why}`,
-        href: '#/projects',
-        provenance: 'user',
-      });
+      get().notice(`${r.kind} ${r.id} could not be loaded and is not shown: ${r.why}`);
     if (unread.length)
       get().toast({
-        text: `${unread.length} saved row${unread.length === 1 ? '' : 's'} could not be loaded. The activity feed lists ${unread.length === 1 ? 'it' : 'each one'}: ${unread[0].why}`,
+        text: `${unread.length} saved row${unread.length === 1 ? '' : 's'} could not be loaded. Jobs lists ${unread.length === 1 ? 'it' : 'each one'}.`,
         kind: 'error',
       });
     // Rows this browser saved before alpha 2.0 go to the open project, once.
@@ -1209,14 +1178,6 @@ export const useStore = create<OFState>()((set, get) => ({
     set({ stateSeen: null });
     get().applyProjectState(applyEntries(held, outbox.filter((e) => e.project === project)));
     set({ stateSeen: projectStateOf(get()), stateOutbox: outbox, stateLegacy: null, stateProblem: null });
-    if (legacy)
-      get().logActivity({
-        at: stamp(),
-        icon: 'upload',
-        text: 'Sending the depositions, locks, scenarios, trains and conversations saved in this browser to the current project',
-        href: '#/projects',
-        provenance: 'user',
-      });
     void get().flushProjectState();
   },
 
@@ -1351,13 +1312,7 @@ export const useStore = create<OFState>()((set, get) => ({
         if (project && refused.some(({ entry }) => entry.kind === 'overrides' && entry.project === project))
           void rereadOverrides(project);
         for (const { entry, why } of refused)
-          get().logActivity({
-            at: stamp(),
-            icon: 'alert',
-            text: `The service rejected ${entry.kind} ${entry.id}, and it was not saved:  ${why}`,
-            href: '#/projects',
-            provenance: 'user',
-          });
+          get().notice(`The service rejected ${entry.kind} ${entry.id}, and it was not saved: ${why}`);
         if (refused.length)
           get().toast({ text: `The service rejected ${refused.length} change${refused.length === 1 ? '' : 's'}: ${refused[0].why}`, kind: 'error' });
         if (left.length) {
@@ -1422,7 +1377,7 @@ export const useStore = create<OFState>()((set, get) => ({
       reviewQueue: ids,
       reviewIndex: 0,
       undoStack: [],
-      reviewStats: { accepted: 0, rejected: 0, edited: 0, skipped: 0, gold: 0, startedAt: Date.now() },
+      reviewStartedAt: Date.now(),
     }),
 
   reviewDecide: (id, action, payload) => {
@@ -1434,7 +1389,7 @@ export const useStore = create<OFState>()((set, get) => ({
     // A refusal that blocks (no name, no text) stops here. The one that does
     // not — the project does not hold the paper — lets the review go on in
     // this browser and keeps the decision from the service.
-    const refusal = action === 'skip' ? null : writeRefusal(action, before, paper, s.serviceUp, reviewerName());
+    const refusal = writeRefusal(action, before, paper, s.serviceUp, reviewerName());
     if (blocks(refusal)) {
       get().toast({ text: refusal!.why, kind: 'error' });
       return;
@@ -1442,21 +1397,18 @@ export const useStore = create<OFState>()((set, get) => ({
     const frame: UndoFrame = {
       records: structuredClone(s.records),
       recordIds: [id],
-      queueIndex: s.reviewIndex,
+      under: s.reviewQueue[s.reviewIndex],
       label: action,
     };
-    const stats = { ...s.reviewStats };
     const records = s.records.map((r) => {
       if (r.id !== id) return r;
       const audit = [...r.audit];
       if (action === 'accept') {
         audit.push({ at: stamp(), who: decidedBy(), action: 'verified' });
-        stats.accepted++;
         return { ...r, status: 'verified' as RecordStatus, reviewer: decidedBy(), audit };
       }
       if (action === 'reject') {
         audit.push({ at: stamp(), who: decidedBy(), action: `rejected — ${payload?.reason ?? 'unspecified'}` });
-        stats.rejected++;
         // A rejected record is not in the gold set, whatever it was before.
         const { gold: _gold, ...rest } = r;
         return {
@@ -1467,35 +1419,27 @@ export const useStore = create<OFState>()((set, get) => ({
           audit,
         };
       }
-      if (action === 'gold') {
-        audit.push({ at: stamp(), who: decidedBy(), action: 'flagged for gold set' });
-        stats.gold++;
-        // The gold value is the number the record carries: a correction's
-        // when there is one, else the extractor's, inside its quote.
-        return {
-          ...r,
-          status: 'verified' as RecordStatus,
-          reviewer: decidedBy(),
-          gold: r.gold ?? { value: r.corrected?.value ?? r.value, unit: r.corrected?.unit ?? r.unit },
-          audit,
-        };
-      }
-      stats.skipped++;
-      return r;
+      audit.push({ at: stamp(), who: decidedBy(), action: 'added to the reference set' });
+      // The gold value is the number the record carries: a correction's
+      // when there is one, else the extractor's, inside its quote.
+      return {
+        ...r,
+        status: 'verified' as RecordStatus,
+        reviewer: decidedBy(),
+        gold: r.gold ?? { value: r.corrected?.value ?? r.value, unit: r.corrected?.unit ?? r.unit },
+        audit,
+      };
     });
     const now = new Date().toISOString();
-    const { [id]: _refused, ...refusedDecisions } = s.refusedDecisions;
     set({
       records,
       undoStack: [...s.undoStack.slice(-25), frame],
-      reviewStats: stats,
       reviewIndex: Math.min(s.reviewIndex + 1, s.reviewQueue.length),
-      decisionAt: action === 'skip' ? s.decisionAt : { ...s.decisionAt, [id]: now },
-      refusedDecisions: action === 'skip' ? s.refusedDecisions : refusedDecisions,
+      decisionAt: { ...s.decisionAt, [id]: now },
     });
     // The Durable tier keeps the decision offline; when the service is up it is posted too, and `biorepo.write` is
     // what stores it there.
-    if (action !== 'skip' && s.serviceUp && !refusal) {
+    if (s.serviceUp && !refusal) {
       const after = get().records.find((r) => r.id === id);
       if (after) void get().postReviewDecision(decisionOf(after, reanchoredSpan(after), now));
     }
@@ -1515,7 +1459,7 @@ export const useStore = create<OFState>()((set, get) => ({
     const frame: UndoFrame = {
       records: structuredClone(s.records),
       recordIds: [id],
-      queueIndex: s.reviewIndex,
+      under: s.reviewQueue[s.reviewIndex],
       label: 'edit',
     };
     const records = s.records.map((r) => {
@@ -1541,14 +1485,10 @@ export const useStore = create<OFState>()((set, get) => ({
       };
     });
     const now = new Date().toISOString();
-    // A refusal was about the record as it was; an edit is a new decision.
-    const { [id]: _refused, ...refusedDecisions } = s.refusedDecisions;
     set({
       records,
       undoStack: [...s.undoStack.slice(-25), frame],
-      reviewStats: { ...s.reviewStats, edited: s.reviewStats.edited + 1 },
       decisionAt: { ...s.decisionAt, [id]: now },
-      refusedDecisions,
     });
     // A correction is part of the decision about a record, and the service holds it to §2.4 rule 5 (the range) like
     // anything typed.
@@ -1592,17 +1532,13 @@ export const useStore = create<OFState>()((set, get) => ({
       return current && !sameDecision(current, r);
     });
     const decisionAt = { ...s.decisionAt };
-    const refusedDecisions = { ...s.refusedDecisions };
-    for (const r of changed) {
-      decisionAt[r.id] = now;
-      delete refusedDecisions[r.id];
-    }
+    for (const r of changed) decisionAt[r.id] = now;
+    const at = frame.under === undefined ? -1 : s.reviewQueue.indexOf(frame.under);
     set({
       records: s.records.map((r) => restored.get(r.id) ?? r),
-      reviewIndex: frame.queueIndex,
+      reviewIndex: at < 0 ? s.reviewIndex : at,
       undoStack: s.undoStack.slice(0, -1),
       decisionAt,
-      refusedDecisions,
     });
     // An undo is a decision as well: the service must not keep a status this browser has taken back. What the
     // service would refuse — an accept on an unfetched paper being restored — stays here.
@@ -1618,6 +1554,9 @@ export const useStore = create<OFState>()((set, get) => ({
   advanceReview: (delta) =>
     set((s) => ({
       reviewIndex: Math.max(0, Math.min(s.reviewIndex + delta, s.reviewQueue.length)),
+      ...(delta > 0
+        ? { undoStack: [...s.undoStack.slice(-25), { records: s.records, recordIds: [], under: s.reviewQueue[s.reviewIndex], label: 'next' }] }
+        : {}),
     })),
 
   // ── jobs ─────────────────────────────────────────────────────────────
@@ -1626,7 +1565,7 @@ export const useStore = create<OFState>()((set, get) => ({
     set((s) => ({
       jobs: [
         ...s.jobs,
-        { ...job, id, stageIndex: 0, stageProgress: 0, status: 'running', startedAt: Date.now() },
+        { ...job, id, status: 'running', startedAt: Date.now() },
       ],
     }));
     return id;
@@ -1639,46 +1578,37 @@ export const useStore = create<OFState>()((set, get) => ({
 
   completeJob: (id) =>
     set((s) => ({
-      jobs: s.jobs.map((j) =>
-        j.id === id ? { ...j, stageIndex: j.stages.length, stageProgress: 1, status: 'done' } : j,
-      ),
+      jobs: s.jobs.map((j) => (j.id === id ? { ...j, status: 'done' } : j)),
     })),
 
-  clearJobs: () => set((s) => ({ jobs: s.jobs.filter((j) => j.status === 'running') })),
+  clearJobs: () => set((s) => ({ jobs: s.jobs.filter((j) => j.status === 'running'), notices: [] })),
 
   // ── ingest ───────────────────────────────────────────────────────────
   //
   // When openferment-core answers /api/health the paper is fetched for real. When it does not, nothing is fetched,
-  // and the toast names the missing service and the command that starts it.
+  // and the toast names the missing service and says what to do.
   extractPaperLive: async (paperId, again = false) => {
     // The document by its title where the project has one, and by the kit's id where it has none.
     const named = get().papers.find((p) => p.id === paperId)?.title.trim() || paperId;
     const id = get().startJob({
       title: `Extract ${named}`,
-      kind: 'ingest',
-      stages: [{ label: 'Extract', ms: 30000 }],
-      href: `#/biorepo/witness`,
+      kind: 'extraction',
+      href: `#/biorepo/paper/${paperId}`,
       subject: paperId,
-    });
-    get().logActivity({
-      at: stamp(),
-      icon: 'sparkles',
-      text: `Extracting values from ${named}`,
-      href: '#/intake/ingest',
-      provenance: 'user',
     });
     try {
       const result = await extractPaper(paperId, { force: again });
       get().completeJob(id);
       const dropped = Object.entries(result.rejectionReasons)
         .filter(([, n]) => n > 0)
-        .map(([rule, n]) => `${rule} ${n}`)
+        .map(([rule, n]) => `${rule}: ${n}`)
         .join(', ');
+      const kept = result.candidates.length;
       get().toast({
-        text: `${named}: ${result.candidates.length} candidate value${result.candidates.length === 1 ? '' : 's'} extracted, ${result.rejected} rejected${dropped ? ` (${dropped})` : ''}, $${result.usage.costUsd.toFixed(4)}`,
+        text: `${named}: ${kept} value${kept === 1 ? '' : 's'} saved, ${result.rejected} refused${dropped ? ` (${dropped})` : ''}, cost $${result.usage.costUsd.toFixed(4)}`,
         kind: 'success',
-        href: '#/biorepo/witness',
-        hrefLabel: 'Open Witness',
+        href: kept > 0 ? `#/intake?paper=${paperId}` : `#/biorepo/paper/${paperId}`,
+        hrefLabel: kept > 0 ? 'Extracted values' : 'Open the paper',
       });
     } catch (e) {
       const message =
@@ -1857,17 +1787,6 @@ export const useStore = create<OFState>()((set, get) => ({
         activeRunId: s.activeRunId === runId ? null : s.activeRunId,
       };
     });
-    const run = get().runs[runId];
-    const proto = get().protocols.find((p) => p.id === run?.protocolId);
-    if (proto) {
-      get().logActivity({
-        at: stamp(),
-        icon: 'check',
-        text: `Run completed — ${proto.title}`,
-        href: `#/runbooks/protocols/${proto.id}`,
-        provenance: 'user',
-      });
-    }
   },
 
   beginProtocol: async (protocol) => {
@@ -1901,219 +1820,6 @@ export const useStore = create<OFState>()((set, get) => ({
 
   // ── runbooks ─────────────────────────────────────
 
-  promoteRunbook: (runbookId) => {
-    const s = get();
-    const source = s.runbooks.find((r) => r.id === runbookId);
-    if (!source || source.kind !== 'research') return null;
-
-    const product = source.productId
-      ? s.products.find((p) => p.id === source.productId)
-      : undefined;
-    // The promoted runbook is one of the project's rows, so its id holds across reloads.
-    const id = timeId('rb');
-
-    // The research runbook's own findings become the industrial one's first stage. Promotion has the answer across;
-    // it does not restart the work.
-    const carried = stagesOf(source)
-      .filter((st) => st.status === 'done' && (st.value || st.detail))
-      .map((st) => st.value ?? st.detail)
-      .filter(Boolean)
-      .join('; ');
-
-    const runbook: Runbook = {
-      id,
-      kind: 'industrial',
-      title: `${product?.name ?? source.title} — process definition`,
-      // Nothing runs behind the process stages yet: a draft.
-      status: 'draft',
-      stages: [
-        {
-          name: 'Research findings',
-          status: 'done',
-          detail: carried || `Carried from ${source.id}`,
-          value: null,
-        },
-        {
-          name: 'Host & construct selection',
-          status: 'pending',
-          // The host the research runbook names; a product's entry names none.
-          detail: source.strainId ? `Starting from ${source.strainId}` : null,
-          value: null,
-        },
-        { name: 'Process train', status: 'queued', detail: null, value: null },
-        { name: 'Titre & yield model', status: 'pending', detail: null, value: null },
-        { name: 'Equipment & CAPEX', status: 'pending', detail: null, value: null },
-        { name: 'Quality spec', status: 'pending', detail: null, value: null },
-        {
-          name: 'Storage & export',
-          status: 'pending',
-          detail: 'Storage temperature: ambient if the product is stable',
-          value: null,
-        },
-      ],
-      note: `Created from research runbook ${source.id}. Its findings are included.`,
-      eta: null,
-      outputs: [],
-      productId: source.productId ?? null,
-      progressPct: 0,
-      estCostUsd: null,
-      strainId: source.strainId ?? null,
-      // Promotion has the research finding across verbatim. It does NOT invent process predictions: the titre and
-      // recovery models have not run, so those are measured with `predictionId: null` rather than predicted against
-      // a number somebody made up at promotion time. When the process stages do produce predictions, that is a new
-      // version — this one is locked, and locked means superseded, not edited.
-      predictions: predictionsOf(source).map((p) => ({ ...p, id: `${id}-${p.id}` })),
-      measurementSchema: [
-        ...measuresOf(source).map((m) => ({
-          ...m,
-          id: `${id}-${m.id}`,
-          predictionId: m.predictionId ? `${id}-${m.predictionId}` : null,
-        })),
-        {
-          id: `${id}-ms-titre`,
-          label: 'Titre at harvest',
-          unit: 'g/L',
-          timepoint: 'harvest',
-          predictionId: null,
-        },
-        {
-          id: `${id}-ms-recovery`,
-          label: 'Overall recovery',
-          unit: '%',
-          timepoint: 'post-purification',
-          predictionId: null,
-        },
-      ],
-      lockedAt: null,
-      lockHash: null,
-    };
-
-    set((st) => ({ runbooks: [runbook, ...st.runbooks], adoptedRunbookIds: [...st.adoptedRunbookIds, id] }));
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `Promoted ${source.title} to an industrial runbook`,
-      href: `#/runbooks/${id}`,
-      provenance: 'user',
-    });
-    get().toast({
-      text: 'Industrial runbook created with the research findings',
-      kind: 'success',
-      href: `#/runbooks/${id}`,
-      hrefLabel: 'Open',
-    });
-    return id;
-  },
-
-  resolveRunbookInput: (runbookId, mode) => {
-    set((s) => ({
-      runbooks: s.runbooks.map((r) => {
-        if (r.id !== runbookId || r.status !== 'blocked_unverified') return r;
-        let unblocked = false;
-        const stages = stagesOf(r).map((st) => {
-          if (st.status === 'blocked') {
-            unblocked = true;
-            return {
-              ...st,
-              status: 'running' as const,
-              detail:
-                mode === 'source'
-                  ? 'Source attached. Later stages can use this value'
-                  : 'Marked as an assumption. Results that use this value are also marked as assumed',
-            };
-          }
-          // The stage that was waiting behind the block moves to the queue.
-          if (unblocked && st.status === 'pending') {
-            unblocked = false;
-            return { ...st, status: 'queued' as const };
-          }
-          return st;
-        });
-        return { ...r, status: 'running' as const, stages, eta: null };
-      }),
-    }));
-
-    const r = get().runbooks.find((x) => x.id === runbookId);
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text:
-        mode === 'source'
-          ? `Source attached. ${r?.title ?? runbookId} resumed`
-          : `Input marked as an assumption. ${r?.title ?? runbookId} resumed`,
-      href: `#/runbooks/${runbookId}`,
-      provenance: 'user',
-    });
-    get().toast({
-      text:
-        mode === 'source'
-          ? 'Source attached. Later stages can use this value.'
-          : 'Marked as an assumption. Results that use this value are also marked as assumed.',
-      kind: mode === 'source' ? 'success' : 'warn',
-    });
-  },
-
-  authoriseRunbookBudget: (runbookId) => {
-    set((s) => ({
-      runbooks: s.runbooks.map((r) =>
-        r.id === runbookId && r.status === 'awaiting_budget'
-          ? {
-              ...r,
-              status: 'running' as const,
-              stages: stagesOf(r).map((st, i, stages) =>
-                st.status === 'queued' && i === stages.findIndex((x) => x.status === 'queued')
-                  ? { ...st, status: 'running' as const }
-                  : st,
-              ),
-            }
-          : r,
-      ),
-    }));
-    const r = get().runbooks.find((x) => x.id === runbookId);
-    if (!r) return;
-    // No timed job: nothing runs behind a runbook's stages yet.
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `Budget authorised — ${r.title} started`,
-      href: `#/runbooks/${runbookId}`,
-      provenance: 'user',
-    });
-    get().toast({
-      text: `Authorised. Estimated spend ${r.estCostUsd == null ? 'unpriced' : `$${r.estCostUsd}`}.`,
-      kind: 'info',
-    });
-  },
-
-  resolveRunbookReview: (runbookId, verdict) => {
-    set((s) => ({
-      runbooks: s.runbooks.map((r) =>
-        r.id === runbookId && r.status === 'needs_review'
-          ? {
-              ...r,
-              status: 'complete' as const,
-              progressPct: 100,
-              stages: stagesOf(r).map((st) =>
-                st.status === 'review'
-                  ? { ...st, status: 'done' as const, detail: `Reviewed by a person: ${verdict}` }
-                  : st,
-              ),
-              outputs: [...outputsOf(r), 'Boundary map', 'Reviewer decision'],
-            }
-          : r,
-      ),
-    }));
-    const r = get().runbooks.find((x) => x.id === runbookId);
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `Review recorded on ${r?.title ?? runbookId} — ${verdict}`,
-      href: `#/runbooks/${runbookId}`,
-      provenance: 'user',
-    });
-    get().toast({ text: 'Decision recorded against the runbook.', kind: 'success' });
-  },
-
   lockRunbook: (runbookId) => {
     const r = get().runbooks.find((x) => x.id === runbookId);
     if (!r) return;
@@ -2136,15 +1842,8 @@ export const useStore = create<OFState>()((set, get) => ({
         s.runbooks.map((x) => (x.id === runbookId ? { ...x, lockedAt, lockHash } : x)),
       ),
     }));
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `Predictions locked on ${r.title}: ${predictions.length}`,
-      href: `#/runbooks/${runbookId}`,
-      provenance: 'user',
-    });
     get().toast({
-      text: `${predictions.length} prediction${predictions.length === 1 ? '' : 's'} locked with hash ${lockHash.slice(0, 8)}.`,
+      text: `${predictions.length} prediction${predictions.length === 1 ? '' : 's'} locked.`,
       kind: 'success',
     });
   },
@@ -2161,14 +1860,20 @@ export const useStore = create<OFState>()((set, get) => ({
       });
       return false;
     }
-    if (!isFinite(value)) return false;
+    const who = reviewerName();
+    if (!isFinite(value) || !who) return false;
+    // A typed value has the person who typed it last as its origin, so it leaves the run or the records it replaced, and
+    // their interval with them.
+    const typed = ({ artifactId: _run, recordIds: _records, interval: _interval, ...p }: Prediction): Prediction => ({
+      ...p,
+      ...(p.kind === 'interval' && { kind: 'point' }),
+      value,
+      basis: `Entered by ${who}, in place of the value from ${p.basis.replace(/^Entered by .*?, in place of the value from /, '')}`,
+    });
     set((s) => ({
       runbooks: s.runbooks.map((x) =>
         x.id === runbookId
-          ? {
-              ...x,
-              predictions: predictionsOf(x).map((p) => (p.id === predictionId ? { ...p, value } : p)),
-            }
+          ? { ...x, predictions: predictionsOf(x).map((p) => (p.id === predictionId && p.value !== value ? typed(p) : p)) }
           : x,
       ),
     }));
@@ -2203,7 +1908,6 @@ export const useStore = create<OFState>()((set, get) => ({
       lockHash: null,
     };
     set((st) => ({ runbooks: [runbook, ...st.runbooks], adoptedRunbookIds: [...st.adoptedRunbookIds, id] }));
-    get().logActivity({ at: stamp(), icon: 'runbook', text: `Runbook created from Postdoc’s draft:  ${draft.title}`, href: `#/runbooks/${id}`, provenance: 'user' });
     return id;
   },
 
@@ -2211,12 +1915,15 @@ export const useStore = create<OFState>()((set, get) => ({
     const s = get();
     const source = s.runbooks.find((x) => x.id === runbookId);
     if (!source) return null;
+    // The second revision of a runbook is "revised 2".
+    const revised = / — revised(?: (\d+))?$/.exec(source.title);
+    const again = revised && Number(revised[1] ?? 1) + 1;
     // The revision is one of the project's rows, so its id holds across reloads.
     const id = timeId('rb');
     const revision: Runbook = {
       ...structuredClone({ ...source, predictions: source.predictions, measurementSchema: source.measurementSchema }),
       id,
-      title: `${source.title} — revised`,
+      title: `${source.title.replace(/ — revised(?: \d+)?$/, '')} — revised${again ? ` ${again}` : ''}`,
       status: 'draft',
       progressPct: 0,
       eta: null,
@@ -2226,18 +1933,9 @@ export const useStore = create<OFState>()((set, get) => ({
       lockHash: null,
     };
     set((st) => ({ runbooks: [revision, ...st.runbooks], adoptedRunbookIds: [...st.adoptedRunbookIds, id] }));
-    get().logActivity({
-      at: stamp(),
-      icon: 'runbook',
-      text: `${source.title}: revision created`,
-      href: `#/runbooks/${id}`,
-      provenance: 'user',
-    });
     get().toast({
       text: 'Revision created. The locked original is unchanged.',
       kind: 'info',
-      href: `#/runbooks/${id}`,
-      hrefLabel: 'Open',
     });
     return id;
   },
@@ -2271,14 +1969,6 @@ export const useStore = create<OFState>()((set, get) => ({
     const maker = { [depositionId]: decidedBy() };
     if (protocol === null) {
       set((st) => ({ depositions: [deposition, ...st.depositions], depositedBy: { ...st.depositedBy, ...maker } }));
-      const runbook = s.runbooks.find((r) => r.id === runbookId);
-      get().logActivity({
-        at: stamp(),
-        icon: 'run',
-        text: `Deposition started for ${runbook?.title ?? runbookId}`,
-        href: `#/runbooks/depositions/${depositionId}/bench`,
-        provenance: 'user',
-      });
       return { depositionId, runId: null };
     }
     const runId = s.startRun(protocol.id, protocol.currentVersion, scale);
@@ -2287,13 +1977,6 @@ export const useStore = create<OFState>()((set, get) => ({
       depositedBy: { ...st.depositedBy, ...maker },
       runs: { ...st.runs, [runId]: { ...st.runs[runId], depositionId } },
     }));
-    get().logActivity({
-      at: stamp(),
-      icon: 'run',
-      text: `Deposition staged — ${protocol.title}`,
-      href: `#/runbooks/protocols/${protocol.id}/run/${runId}`,
-      provenance: 'user',
-    });
     return { depositionId, runId };
   },
 
@@ -2436,22 +2119,6 @@ export const useStore = create<OFState>()((set, get) => ({
     return { attached, kept };
   },
 
-  structureObservation: (depositionId, observationId, structured) =>
-    set((s) => ({
-      depositions: s.depositions.map((d) =>
-        d.id === depositionId
-          ? {
-              ...d,
-              // `raw` is untouched. `structured` is derived and can be
-              // re-derived; raw is its provenance.
-              observations: d.observations.map((o) =>
-                o.id === observationId ? { ...o, structured } : o,
-              ),
-            }
-          : d,
-      ),
-    })),
-
   closeDeposition: (depositionId) => {
     set((s) => ({
       depositions: s.depositions.map((d) =>
@@ -2460,73 +2127,9 @@ export const useStore = create<OFState>()((set, get) => ({
           : d,
       ),
     }));
-    const d = get().depositions.find((x) => x.id === depositionId);
-    get().logActivity({
-      at: stamp(),
-      icon: 'check',
-      text: `Deposition closed — ${d?.entries.length ?? 0} measured, ${d?.observations.length ?? 0} observed`,
-      href: `#/runbooks/depositions/${depositionId}`,
-      provenance: 'user',
-    });
-  },
-
-  resumeDeposition: (depositionId, scale) => {
-    const s = get();
-    const d = s.depositions.find((x) => x.id === depositionId);
-    if (!d || d.protocolId === null || d.state === 'closed') return null;
-    const live = liveRunOf(s.runs, depositionId);
-    if (live) {
-      set({ activeRunId: live.id });
-      return live.id;
-    }
-    const protocol = s.protocols.find((p) => p.id === d.protocolId);
-    if (!protocol) return null;
-    const steps = protocol.versions.find((v) => v.version === protocol.currentVersion)?.steps ?? [];
-    const runId = s.startRun(protocol.id, protocol.currentVersion, Number.isFinite(scale) && scale > 0 ? scale : 1);
-    const began = Date.parse(d.startedAt);
-    const at = latestStepOf(d);
-    set((st) => ({
-      runs: {
-        ...st.runs,
-        [runId]: {
-          ...st.runs[runId],
-          depositionId,
-          startedAt: Number.isFinite(began) ? began : st.runs[runId].startedAt,
-          currentStep: Math.max(0, at === null ? 0 : steps.findIndex((x) => x.id === at)),
-        },
-      },
-    }));
-    // The operator the deposition names performs on; one that names nobody takes whoever is signing.
-    get().setRunOperator(runId, d.operatorId ?? get().runs[runId].operatorId ?? null);
-    get().logActivity({
-      at: stamp(),
-      icon: 'run',
-      text: `Deposition taken up — ${protocol.title}`,
-      href: `#/runbooks/depositions/${depositionId}`,
-      provenance: 'user',
-    });
-    return runId;
   },
 
   // ── scenarios ────────────────────────────────────────────────────────
-  togglePin: (id) =>
-    set((s) => ({
-      scenarios: s.scenarios.map((sc) => (sc.id === id ? { ...sc, pinned: !sc.pinned } : sc)),
-    })),
-
-  duplicateScenario: (id) => {
-    const s = get();
-    const src = s.scenarios.find((x) => x.id === id);
-    if (!src) return id;
-    // A copy of a scenario is a scenario of the project: a time-based id, its flowsheet and parts the source's, and
-    // no run of its own yet.
-    return get().createScenario(
-      src.flowsheetId ?? src.modelId,
-      `${src.name} (copy)`,
-      src.vessel && src.trainRun ? { vessel: src.vessel, trainRun: src.trainRun } : null,
-    );
-  },
-
   // New scenario makes a `biosteam` scenario and nothing else. Its id is time-based, because nextId restarts on a
   // reload and this outlives one (as adopted runbooks and Live conversations do). It has no input value: the
   // service binds records, and a named person types an assumption on its page, saved as an override of its scope
@@ -2652,10 +2255,7 @@ export const useStore = create<OFState>()((set, get) => ({
     }),
 
   // ── misc ─────────────────────────────────────────────────────────────
-  logActivity: (e) => set((s) => ({ activity: [e, ...s.activity].slice(0, 40) })),
-
-  logExport: (name, rows) =>
-    set((s) => ({ exports: [{ name, at: stamp(), rows }, ...s.exports].slice(0, 30) })),
+  notice: (text) => set((s) => (s.notices.some((n) => n.text === text) ? {} : { notices: [{ id: nextId('notice'), at: Date.now(), text }, ...s.notices].slice(0, 40) })),
 
   reconcileDeposition: (depositionId, outcome, note) => {
     const s = get();
@@ -2716,13 +2316,6 @@ export const useStore = create<OFState>()((set, get) => ({
       measuredEvidence: [...evidence, ...st.measuredEvidence],
     }));
 
-    get().logActivity({
-      at: stamp(),
-      icon: 'check',
-      text: `Reconciled — ${outcome}, ${evidence.length} measured value${evidence.length === 1 ? '' : 's'} released as evidence`,
-      href: `#/runbooks/depositions/${depositionId}`,
-      provenance: 'measured',
-    });
     get().toast({
       text:
         outcome === 'refuted'
@@ -2737,7 +2330,7 @@ export const useStore = create<OFState>()((set, get) => ({
   hydrateDurable: async () => {
     const snap = await loadDurable(get().projectId);
     if (!snap) {
-      set({ durableReady: durableAvailable(), guildHydrated: true });
+      set({ guildHydrated: true });
       if (get().serviceUp) void get().syncGuild();
       return;
     }
@@ -2771,7 +2364,6 @@ export const useStore = create<OFState>()((set, get) => ({
         // when its rows load (hydrateProjectState).
         stateOutbox: enqueue(snap.outbox ?? [], s.stateOutbox, mayHaveLanded),
         stateLegacy: legacyStateOf(snap),
-        durableReady: durableAvailable(),
         // Only this project's decisions (a decision saved before decisions named their project is this page's).
         durableReview: { savedAt: snap.savedAt, decisions: ours },
         decisionAt,
@@ -2906,7 +2498,7 @@ export const useStore = create<OFState>()((set, get) => ({
     const n = unread.length;
     const fields = [...new Set(unread.map((c) => c.field))];
     const said = `The service sent ${n} candidate${n === 1 ? '' : 's'} on ${fields.length === 1 ? 'a field' : 'fields'} this page does not recognize (${fields.join(', ')}). ${n === 1 ? 'It is' : 'They are'} not shown`;
-    get().logActivity({ at: stamp(), icon: 'alert', text: said, href: '#/intake', provenance: 'user' });
+    get().notice(`${said}.`);
     get().toast({ text: `${said}.`, kind: 'warn' });
   },
 
@@ -2965,7 +2557,6 @@ export const useStore = create<OFState>()((set, get) => ({
         holdDecision(id, mine, local.savedAt);
         continue;
       }
-      if (s.refusedDecisions[id]) continue; // refused this session; the record has not changed since
       const record = s.records.find((r) => r.id === id);
       if (!record) continue; // a candidate not in this overlay; nothing to post it about
       // A held decision is signed by the reviewer who made it. One held with
@@ -3001,51 +2592,35 @@ export const useStore = create<OFState>()((set, get) => ({
       if (epoch !== stateEpoch) return;
       await get().postReviewDecision(d);
     }
-    if (pending.length || kept) {
-      get().logActivity({
-        at: stamp(),
-        icon: 'upload',
-        text:
-          `${pending.length} review decision${pending.length === 1 ? '' : 's'} made offline sent to the service` +
-          (kept ? `; ${kept} saved in this browser only (their documents are not in the project, or have no text)` : ''),
-        href: '#/guild',
-        provenance: 'user',
-      });
-    }
+    if (kept) get().notice(`${kept} review decision${kept === 1 ? ' is' : 's are'} saved in this browser only, because the documents are not in the project or have no text.`);
   },
 
   postReviewDecision: async (decision) => {
+    const named = (id: string) => {
+      const record = get().records.find((r) => r.id === id);
+      return record ? fieldName(record.field) : id;
+    };
     try {
       const stored = await postDecision(decision);
-      set((s) => {
-        const { [stored.recordId]: _refused, ...refusedDecisions } = s.refusedDecisions;
-        return {
-          overlay: s.overlay
-            ? { ...s.overlay, records: { ...s.overlay.records, [stored.recordId]: stored } }
-            : s.overlay,
-          refusedDecisions,
-        };
-      });
+      set((s) => ({
+        overlay: s.overlay ? { ...s.overlay, records: { ...s.overlay.records, [stored.recordId]: stored } } : s.overlay,
+      }));
     } catch (e) {
       if (e instanceof DecisionRefused) {
-        // The service said no and said why. The browser's decision is in the Durable tier; the reviewer hears the
-        // rule, and nothing is repaired on either side. Remembered, so it is not posted again until the record
-        // changes.
-        set((s) => ({ refusedDecisions: { ...s.refusedDecisions, [decision.recordId]: e.rule } }));
-        get().toast({ text: `${decision.recordId} — the service rejected this decision (${e.rule}): ${e.why}`, kind: 'error' });
-        get().logActivity({
-          at: stamp(),
-          icon: 'flag',
-          text: `biorepo.write rejected ${decision.recordId} on rule ‘${e.rule}’ — ${e.why}`,
-          href: '#/guild',
-          provenance: 'user',
-        });
+        // A later decision on the record has its own answer, and a refusal already heard is said once.
+        if (get().decisionAt[decision.recordId] !== decision.at) return;
+        set((s) => refusedReview(s, decision.recordId));
+        // The reviewer knows the value by its field; the service's words name it by its id.
+        const field = named(decision.recordId);
+        const refused = `The service rejected the decision on ${field}: ${plainWhy(e.why).split(decision.recordId).join(field)}`;
+        get().toast({ text: refused, kind: 'error' });
+        get().notice(refused);
         return;
       }
       if (e instanceof IntakeDown) {
         set({ serviceUp: false });
         get().toast({
-          text: `${e.message} Your decision on ${decision.recordId} is saved in this browser until the service responds, then it will be sent.`,
+          text: `${e.message} Your decision on ${named(decision.recordId)} is saved in this browser until the service responds, then it will be sent.`,
           kind: 'error',
         });
         return;
@@ -3554,16 +3129,7 @@ export const useStore = create<OFState>()((set, get) => ({
       });
       // The queue reads the ledger it was ranked from, so it is fetched with it.
       await get().loadChecks();
-      if (posted || refused.length)
-        get().logActivity({
-          at: stamp(),
-          icon: 'upload',
-          text:
-            `${posted} Guild change${posted === 1 ? '' : 's'} made offline sent to the service` +
-            (refused.length ? `; rejected and dropped: ${refused.join('; ')}` : ''),
-          href: '#/guild/people',
-          provenance: 'user',
-        });
+      for (const r of refused) get().notice(`The service rejected a Guild change made offline: ${r}`);
       if (refused.length)
         get().toast({ text: `The service rejected ${refused.length} Guild change${refused.length === 1 ? '' : 's'} made offline: ${refused[0]}`, kind: 'error' });
     } finally {
@@ -3601,7 +3167,6 @@ export const useStore = create<OFState>()((set, get) => ({
       serviceUp,
       durableReview: null,
       decisionAt: {},
-      refusedDecisions: {},
       stateSeen: null,
       stateOutbox: [],
       stateLegacy: null,
@@ -3668,33 +3233,6 @@ function runOperatorDefault(s: OFState): string | null {
 /** The run in this page's memory that writes into a deposition and has not finished; a reload or a closed tab ends it. */
 export function liveRunOf(runs: Record<string, RunState>, depositionId: string): RunState | null {
   return Object.values(runs).find((r) => r.depositionId === depositionId && r.finishedAt === undefined) ?? null;
-}
-
-/** The step a deposition's latest reading or observation was recorded at; null when it has none. */
-function latestStepOf(d: Deposition): string | null {
-  const recorded = [...d.entries.map((e) => ({ at: e.correctedAt ?? e.at, stepId: e.stepId })), ...d.observations];
-  return recorded.reduce<{ at: string; stepId: string } | null>((was, x) => (was === null || x.at >= was.at ? x : was), null)?.stepId ?? null;
-}
-
-/**
- * Where a deposition's record takes it to the bench: only the readings to their own bench; a protocol's steps to
- * the run in this page's memory that writes into it, or, once a reload or a closed tab ended that run, to its
- * protocol, where `resumeDeposition` takes it up. A closed deposition goes to no bench, and nor does one whose
- * protocol the project does not hold.
- */
-export type BenchOffer =
-  | { kind: 'readings'; to: string }
-  | { kind: 'run'; to: string }
-  | { kind: 'take-up'; protocol: Protocol }
-  | { kind: 'none'; why: 'closed' | 'no-protocol' };
-
-export function benchOf(d: Deposition, runs: Record<string, RunState>, protocols: readonly Protocol[]): BenchOffer {
-  if (d.state === 'closed') return { kind: 'none', why: 'closed' };
-  if (d.protocolId === null) return { kind: 'readings', to: `/runbooks/depositions/${encodeURIComponent(d.id)}/bench` };
-  const live = liveRunOf(runs, d.id);
-  if (live) return { kind: 'run', to: `/runbooks/protocols/${live.protocolId}/run/${live.id}` };
-  const protocol = protocols.find((p) => p.id === d.protocolId);
-  return protocol ? { kind: 'take-up', protocol } : { kind: 'none', why: 'no-protocol' };
 }
 
 type StoreSet = (partial: Partial<OFState> | ((s: OFState) => Partial<OFState>)) => void;
@@ -4028,13 +3566,7 @@ async function rereadOverrides(project: string): Promise<void> {
     held = await loadProjectState();
   } catch (e) {
     if (read !== overridesReads) return;
-    useStore.getState().logActivity({
-      at: stamp(),
-      icon: 'alert',
-      text: `This page could not reload the project's values after the service rejected a change, so it still shows the change. Reload the project: ${e instanceof Error ? e.message : String(e)}`,
-      href: '#/projects',
-      provenance: 'user',
-    });
+    useStore.getState().notice(`This page could not reload the project's values after the service rejected a change, so it still shows the change. Reload the page: ${e instanceof Error ? e.message : String(e)}`);
     return;
   }
   if (read !== overridesReads) return;

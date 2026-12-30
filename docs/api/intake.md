@@ -82,8 +82,9 @@ row in the project's `catalogue` table (migration 0007; `core/openferment_core/c
 saved whole with who added it and where it came from. Names and words only: a number a paper reports
 is a record. The numbers an entry has are a person's own writing: a skill's policy, and a lesson's
 minutes and the answers its checkpoint grades against (ADR-018). Nothing here deletes an entry. The
-catalogues screen (`/catalogues`, a tab a kind) lists each catalogue, adds and edits an entry in the
-name Settings holds, and takes in a file through `POST /api/intake/catalogue`.
+catalogues screen shows the strains (`/catalogues`) and the products (`/catalogues/products`) as tabs, and
+the skills and the lessons at `/catalogues/skills` and `/catalogues/lessons`. It lists each catalogue, adds
+and edits an entry in the name Settings holds, and takes in a file through `POST /api/intake/catalogue`.
 
 Every kind takes `id`, `name`, `summary`, `note` and `source`; each kind's own fields are these, and
 a field of another kind is refused with a message:
@@ -102,7 +103,7 @@ a field of another kind is refused with a message:
 | `POST /api/catalogues/{kind}` | `{"entry": {"kind": "<kind>", "id": "...", "name": "...", ...}, "by": "<name>"}`, the entry as the catalogue answers one, saved as a person's keep and audited as `keep_catalogue` (its target `<kind>/<id>`, under the module that reads the kind: `geneos`, `pureos`, `guild` or `primer`), an entry under the same id replaced; the service writes `by`, `agent`, `via` and `at` over what the entry sends. 422 with a list of field errors for a field the kind does not take (a sequence on a strain, a species on a product, a sequence with no `sequenceSource`, a category outside the classes, a policy with a part left out), and in the service's words for an entry of another kind and for a keep that names nobody |
 | `POST /api/intake/catalogue` | A file of entries of one kind (form fields `kind`, `by`, `file`): a JSON list of objects (or one under `entries`), or a CSV with `id` and `name` columns and a list's items split by `;` (`aliases`, `mastery`, `skills`, `prerequisites`). Every row that is an entry is saved with the file as its source and audited as `keep_catalogue`, its detail naming the file; every other row is refused with its reason (`{"kind", "kept", "refused"}`) |
 
-The readers that had read an empty list read these: geneOS's hosts and the strain aliases
+The readers that had read an empty list read these: geneOS's strains and the strain aliases
 (`module_stores`), ProtParam's products, pureOS's proposer (a proposal's host is a strain kept here,
 and a product's class and location are read from its entry), Guild's skills with their policies and
 the lessons that count toward them. Postdoc reads a catalogue with `catalogue_read` and keeps an

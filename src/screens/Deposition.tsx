@@ -15,16 +15,15 @@
 // A Deposition is the inbound account of what actually happened, against a
 // Runbook's outbound claim. Extend this screen; do not rewrite it.
 //
-// Only the readings: a deposition started from a locked runbook with no protocol has no steps to
-// walk, and DepositionBench, below, records the runbook's measures under every constraint above,
-// with the capture box, the read-back beat and the corrections a protocol's steps carry. A reading
+// Only the readings: a deposition started from a locked runbook has no steps to walk, and
+// DepositionBench, below, records the runbook's measures under every constraint above, with the
+// capture box, the read-back beat and the corrections a protocol's steps carry. A reading
 // a person confirms there is one a scenario's value may name as a measurement (GET
 // /api/depositions/readings).
 //
 // A run lives in this page's memory, so a reload or a closed tab ends it. The
 // deposition it wrote into stays on the service, and the deposition's record
-// takes it up again here (store `resumeDeposition`), staged or running, or
-// closes it.
+// continues it at DepositionBench, staged or running, or closes it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -1111,11 +1110,11 @@ const BENCH_STEP = 'readings';
 
 /**
  * The bench for the readings only: a deposition opened from a locked runbook with no protocol
- * (store `openDeposition(runbookId, null, …)`), at `/runbooks/depositions/:id/bench`. Staged, it
+ * (store `openDeposition(runbookId, null, …)`), or one whose run through a protocol's steps has
+ * ended, at `/runbooks/depositions/:id/bench`. Staged, it
  * shows what will be recorded and waits for Begin; running, each measure with the reading that
  * stands for it, the capture box (DepositionPanel) and Close. The deposition is the record, saved
- * on the service as it changes, so the bench resumes after a reload; a closed one, or one a
- * protocol's steps record, opens its record.
+ * on the service as it changes, so the bench resumes after a reload; a closed one opens its record.
  */
 export function DepositionBench({ depositionId }: { depositionId: string }) {
   const deposition = useStore((s) => s.depositions.find((d) => d.id === depositionId) ?? null);
@@ -1140,14 +1139,12 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
       </div>
     );
   }
-  if (!deposition || !runbook || deposition.protocolId !== null || deposition.state === 'closed') {
+  if (!deposition || !runbook || deposition.state === 'closed') {
     const [title, body] = !deposition
       ? ['Deposition not found', `This project has no deposition ${depositionId}, or it has not loaded yet.`]
       : !runbook
         ? ['Runbook not found', `Deposition ${deposition.id} tests runbook ${deposition.runbookId}. That runbook is not in this project, so measurements can’t be recorded.`]
-        : deposition.state === 'closed'
-          ? ['This deposition is closed', `Deposition ${deposition.id} can’t accept new entries.`]
-          : ['This deposition uses a protocol', `Deposition ${deposition.id} runs protocol ${deposition.protocolId}. Open its record to continue or close it.`];
+        : ['This deposition is closed', `Deposition ${deposition.id} can’t accept new entries.`];
     return (
       <div className="h-full overflow-y-auto bg-surface-0" data-testid="deposition-bench" data-state={deposition?.state ?? 'missing'}>
         <div className="max-w-[860px] mx-auto p-6">
@@ -1181,7 +1178,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
             <a className="text-accent underline underline-offset-2 inline-flex items-center min-h-[44px]" href={href(`/runbooks/${runbook.id}`)}>
               the runbook
             </a>
-            , without a protocol
+            {deposition.protocolId === null && ', without a protocol'}
           </div>
           <div className="card p-4 mt-5">
             <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">Planned measurements</div>

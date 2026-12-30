@@ -1,14 +1,14 @@
 // Where one value comes from, the answer first: the value, what it is and its part of a whole, and an input to try. Then
 // the relation it closes, what went into it with the same numbers as on the sheet, and the checks.
 import { useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, Loader2, Maximize, Search, SlidersHorizontal, Spline } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, Loader2, Maximize, Search, SlidersHorizontal } from 'lucide-react';
 import { href } from '@/router';
 import { stampsIn } from '@/lib/proforma';
 import { useStore } from '@/store';
 import { searchLiterature, type SearchResponse } from '@/lib/literature';
 import type { FlowsheetSheet, SheetValue, ValueTrace } from '@/lib/sheet';
 import { cx } from '@/components/ui';
-import { Actions, Reading, Section, ShareBar, passageAt, refWords, valueAt } from './bits';
+import { Reading, Section, ShareBar, passageAt, refWords, valueAt } from './bits';
 import { ChangeEditor, Inputless } from './ChangeEditor';
 import { inOther } from './compare';
 import { column, columnsOf, inColumns, inUnits, midway, num, plural, prettyUnit, putIn, show, showValue, type Shown } from './format';
@@ -270,12 +270,10 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
               {numbered.length ? 'Inputs marked on the flowsheet' : 'Inputs to this value'}
               {(moved > 0 || (both.length > 0 && both.every((x) => x))) && <span className="font-normal text-ink-soft">{moved ? `, ${moved} of ${both.length} differ` : ', same in both runs'}</span>}
             </div>
-            {away ? (
+            {away && (
               <button type="button" className="inline-flex items-center gap-1 min-h-[24px] text-[12.5px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.goScope(wholeFor(sheet, numbered, s.scope.grouped), { frame: 'fit' })} data-testid="trace-whole">
                 <Maximize size={12} aria-hidden /> Show all on the whole plant
               </button>
-            ) : (
-              numbered.length > 0 && <span className="text-[12.5px] text-ink-soft">Select to locate</span>
             )}
           </div>
           {over && <p className="text-[12px] leading-[16px] text-ink-soft">{over.charAt(0).toUpperCase() + over.slice(1)}.</p>}
@@ -299,10 +297,6 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
       </div>
       {trace.standing !== 'given' && <OwnInputs key={trace.ref} at={trace.ref} sheet={sheet} />}
       {trace.gap && <Gap trace={trace} words={trace.gap.words} query={trace.gap.query} />}
-      <div className="mt-3">
-        <Actions first={[{ label: 'How is this related to…', keys: 'P', icon: <Spline size={13} aria-hidden />, run: () => s.setTool('probe') }]} />
-      </div>
-
       <div className="mt-3">
         {trace.settable.some((x) => x.relation === 'input' && settable(s.report, x.key)) && <OtherInputs trace={trace} sheet={sheet} />}
         {trace.alternates.length > 0 && (
@@ -346,12 +340,12 @@ function Body({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
 }
 
 /** The unit's inputs a value does not depend on, for a change whose reach only a run can show. */
-function OtherInputs({ trace, sheet, lone }: { trace: ValueTrace; sheet: FlowsheetSheet; lone?: boolean }) {
+function OtherInputs({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet }) {
   const report = useSheet((s) => s.report);
   const near = sheet.runnable ? trace.settable.filter((x) => x.relation !== 'input' && settable(report, x.key)) : [];
   if (!near.length) return null;
   return (
-    <Section title={lone ? 'Editable inputs' : 'Other editable inputs'} count={near.length} open={false}>
+    <Section title="Inputs you can change" count={near.length} open={false}>
       <p className="text-[12px] leading-[17px] text-ink-soft">This value has no recorded link to these inputs. Run a scenario to see whether one affects it.</p>
       <Settables list={near} sheet={sheet} />
     </Section>
@@ -384,13 +378,8 @@ function TryChange({ trace, sheet }: { trace: ValueTrace; sheet: FlowsheetSheet 
               {!itself && <Settables list={inputs} sheet={sheet} />}
             </>
           )}
-          {!inputs.length && <OtherInputs trace={trace} sheet={sheet} lone />}
+          {!inputs.length && <OtherInputs trace={trace} sheet={sheet} />}
         </>
-      )}
-      {draft && draft.changes.length > 0 && !editing && (
-        <button type="button" className="btn btn-sm mt-1" onClick={() => s.set({ reviewing: true })} data-testid="review-draft-here">
-          Review draft ({draft.changes.length})
-        </button>
       )}
     </div>
   );

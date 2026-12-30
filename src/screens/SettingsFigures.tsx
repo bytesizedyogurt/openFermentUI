@@ -1,8 +1,8 @@
-// Settings → Figure grammar: the written definition of the grammar, and the
-// encoding legend.
+// Figure grammar, at /settings/figures: the written definition of the grammar,
+// and the encoding legend.
 //
 // The page draws over real results or not at all. When the service stores a
-// computed ceiling or frontier (BioRepo → Artifacts), the latest of each is
+// computed ceiling or frontier (BioRepo → Computed results), the latest of each is
 // drawn here alongside the records it is held against; with none kept, or no
 // service, the legend is alone.
 import { useEffect, useMemo, useState } from 'react';
@@ -78,7 +78,7 @@ export function FiguresSection() {
         <p className="text-body text-ink-soft" data-testid="figures-legend-only">
           No saved results to display. Calculate a maximum yield in{' '}
           <a className="text-accent hover:underline" href={href('/geneos/model')}>
-            geneOS → Model
+            geneOS → Maximum yield
           </a>{' '}
           to see example charts here.
         </p>
@@ -86,7 +86,7 @@ export function FiguresSection() {
         <p className="text-body text-ink-soft" data-testid="figures-from-artifacts">
           Examples use the newest results in{' '}
           <a className="text-accent hover:underline" href={href('/biorepo/artifacts')}>
-            BioRepo → Artifacts
+            BioRepo → Computed results
           </a>
           .
         </p>

@@ -5,9 +5,9 @@ import { cx } from '@/components/ui';
 import { named as names } from '../chain';
 import { page, the } from '../chain/world';
 import { find, plain } from '../sites';
-import { at, go } from './words';
+import { go } from './words';
 
-/** How many projects a search lists under the plants. */
+/** How many goods, and how many countries, a search lists under the plants. */
 const MOST = 5;
 /** Goods and countries whose name or other name begins a word with what was typed, the closest first. */
 function near<T extends { name: string; terms?: string[] }>(all: T[], typed: string): T[] {
@@ -19,7 +19,7 @@ function near<T extends { name: string; terms?: string[] }>(all: T[], typed: str
   return all.map((x) => ({ x, r: rank(x) })).filter(({ r }) => r < 3).sort((a, b) => a.r - b.r).slice(0, MOST).map(({ x }) => x);
 }
 
-export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { query: string; projects: { id: string; name: string }[]; onQuery: (q: string) => void; onPick: (id: string) => void; onOpen: (open: boolean) => void; chosen: string | null }) {
+export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string; onQuery: (q: string) => void; onPick: (id: string) => void; onOpen: (open: boolean) => void; chosen: string | null }) {
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(0);
   const [lists, setLists] = useState<Awaited<ReturnType<typeof names>> | null>(null);
@@ -33,20 +33,14 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
   const typed = query.trim() !== '';
   const found = typed ? find(query) : [];
   const pages = typed && lists ? [...near(lists.goods, query).map((g) => ({ key: `good-${g.id}`, to: page.good(g.id), name: g.name, says: 'Producers, exporters and importers' })), ...near(lists.countries, query).map((c) => ({ key: `country-${c.id}`, to: page.country(c.id), name: c.name, says: `Production and trade in ${the(c.name)}` }))] : [];
-  const named = typed ? projects.filter((p) => plain(p.name).includes(plain(query))).slice(0, MOST) : [];
-  /** The plants first, then goods and countries, then the projects of that name, as the arrows go through them. */
-  const ids = [...found.map((f) => f.site.id), ...pages.map((p) => p.key), ...named.map((p) => `project ${p.id}`)];
+  /** The plants first, then goods and countries, as the arrows go through them. */
+  const ids = [...found.map((f) => f.site.id), ...pages.map((p) => p.key)];
   const showing = open && typed;
   useEffect(() => onOpen(showing), [showing, onOpen]);
   const pick = (id: string) => {
     setOpen(false);
     field.current?.blur();
     onPick(id);
-  };
-  const openProject = (id: string) => {
-    setOpen(false);
-    onQuery('');
-    go(at.project(id));
   };
   const openPage = (to: string) => {
     setOpen(false);
@@ -55,10 +49,8 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
     go(to);
   };
   const take = (i: number) => {
-    const [p, n] = [i - found.length, i - found.length - pages.length];
     if (i < found.length) pick(found[i].site.id);
-    else if (pages[p]) openPage(pages[p].to);
-    else if (named[n]) openProject(named[n].id);
+    else if (pages[i - found.length]) openPage(pages[i - found.length].to);
   };
   const clear = () => {
     onQuery('');
@@ -164,35 +156,12 @@ export function Find({ query, projects, onQuery, onPick, onOpen, chosen }: { que
                   </li>
                 );
               })}
-              {named.map((p, n) => {
-                const i = found.length + pages.length + n;
-                return (
-                  <li
-                    key={p.id}
-                    id={`${list}-project-${p.id}`}
-                    role="option"
-                    aria-selected={i === on}
-                    data-on={i === on || undefined}
-                    className={cx('at-result', n === 0 && i > 0 && 'border-t border-line')}
-                    data-testid="find-project"
-                    onPointerMove={() => setOn(i)}
-                    onPointerDown={(e) => e.preventDefault()}
-                    onClick={() => openProject(p.id)}
-                  >
-                    <span className="block font-medium truncate">{p.name}</span>
-                    <span className="block text-[12px] text-ink-soft">Project</span>
-                  </li>
-                );
-              })}
             </ul>
           ) : (
             <div className="px-3.5 py-3 text-[13.5px]" role="status">
               <p>
                 No plant, good or country here matches <b className="font-semibold break-words">{query.trim()}</b>.
               </p>
-              <button type="button" className="btn mt-2.5" onClick={clear}>
-                Clear the search
-              </button>
             </div>
           )}
         </div>

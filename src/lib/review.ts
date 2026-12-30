@@ -22,8 +22,6 @@ export type ReviewDecision = S['ReviewDecision'];
 /** POST /api/biorepo/check: whether the service would keep a decision, and the rule it would refuse it under. */
 export type DecisionCheck = S['DecisionCheck'];
 export type RecordStatus = Candidate['status'];
-/** The extractor run a candidate came from: 'claude-1', the run that runs. */
-export type ExtractorRun = Candidate['extractorRun'];
 /**
  * One line of a record's audit trail, as the page writes it: who did what and
  * when, with the value before and after when a value changed.
@@ -303,11 +301,14 @@ export function writeRefusal(
     return {
       rule: 'fulltext',
       browserOnly: false,
-      why: `${action === 'gold' ? 'Gold' : 'Accept'} needs the document's text, and the project has none for ${record.paperId}. Collect it again from Intake first.`,
+      why: `${action === 'gold' ? 'The reference set' : 'Accept'} needs the document's text, and the project has none for ${record.paperId}. Collect it again from Intake first.`,
     };
   }
   return null;
 }
+
+/** The service's reason without the words it opens with for its log: the record's id and the name of the anchoring rule. */
+export const plainWhy = (why: string): string => why.replace(/^the quote for \S+ fails anchoring on rule '\w+': /, '');
 
 /**
  * The service's answer as a refusal the card can render. The rule is the
@@ -325,7 +326,9 @@ export function refusalOf(check: DecisionCheck, fallback: Refusal | null): Refus
     why:
       fallback && fallback.rule === rule
         ? fallback.why
-        : (check.why ?? 'The service rejected this decision.'),
+        : check.why
+          ? plainWhy(check.why)
+          : 'The service rejected this decision.',
     // A paper with no identifier is still reviewable here; everything else stops the action.
     browserOnly: rule === 'paper',
   };

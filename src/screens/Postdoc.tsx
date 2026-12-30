@@ -1,14 +1,12 @@
-// Agent Workspace. The platform's front interface, and the screen that must earn
-// trust: answers with visible retrieval, auditable citations, and honest
-// uncertainty.
+// Postdoc: the project's conversations, and the open one with its questions and
+// answers.
 //
-// ONE PATH. Every answer on this screen comes from the service: Postdoc's
-// bounded loop in openferment-core, its steps drawn as they arrive. There is no
-// scripted player behind it and no mode to switch. With the service down the
-// screen says so and how to start it, the conversations stay where they were,
-// and a question typed meanwhile stays in the box.
+// Every answer on this screen comes from the service: Postdoc's bounded loop in
+// openferment-core, its steps drawn as they arrive. With the service down the
+// screen says so and what to do, the conversations stay where they were, and a
+// question typed meanwhile stays in the box.
 import { useEffect, useRef, useState } from 'react';
-import { MessageSquarePlus, PanelLeft, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
+import { MessageSquarePlus, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
 import { useStore } from '@/store';
 import { navigate, useRoute } from '@/router';
 import { Button, Card, cx, EmptyState, Callout } from '@/components/ui';
@@ -23,6 +21,7 @@ import {
 } from '@/lib/postdoc';
 import { contextAgain, isAsking, startAsk, stopAsk } from '@/lib/askPostdoc';
 import { PlanTrace } from '@/components/PlanTrace';
+import { TraceCards } from '@/components/TraceCards';
 import { stamp } from '@/lib/proforma';
 
 /**
@@ -50,12 +49,10 @@ const TURN_NOTE: Record<Exclude<LiveTurn['status'], 'running' | 'answered' | 'fa
 
 function LiveTurnView({
   turn,
-  health,
   latest,
   onAskAgain,
 }: {
   turn: LiveTurn;
-  health: Health | null;
   latest: boolean;
   onAskAgain: (turn: LiveTurn) => void;
 }) {
@@ -71,21 +68,7 @@ function LiveTurnView({
 
       {(running || steps.length > 0) && (
         <Card className="px-4 py-2">
-          <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">
-            {running ? (
-              <>
-                Working on{' '}
-                <span className="font-num normal-case">
-                  {/* After a restart the second model in the chain answers, the first fallbackModel names. */}
-                  {(steps.some((s) => s.kind === 'restart')
-                    ? health?.fallbackModel.split(',')[0].trim() || health?.model
-                    : health?.model) ?? 'the model'}
-                </span>
-              </>
-            ) : (
-              'Steps'
-            )}
-          </div>
+          <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Steps</div>
           {latest || running ? (
             <PlanTrace steps={steps} running={running} />
           ) : (
@@ -99,7 +82,13 @@ function LiveTurnView({
         </Card>
       )}
 
-      {turn.status === 'failed' && turn.error && <PostdocDownNotice message={turn.error.message} remedy={turn.error.remedy} />}
+      {turn.status === 'failed' && turn.error && (
+        <PostdocDownNotice message={turn.error.message} remedy={turn.error.remedy}>
+          <button className="btn btn-sm mt-2" onClick={() => onAskAgain(turn)}>
+            <RefreshCw size={12} /> Ask again
+          </button>
+        </PostdocDownNotice>
+      )}
       {(turn.status === 'stopped' || turn.status === 'interrupted') && (
         <Callout kind="info" title={turn.status === 'stopped' ? 'Stopped' : 'No answer received'}>
           <p className="text-ink">{TURN_NOTE[turn.status]}</p>
@@ -125,50 +114,31 @@ function LiveTurnView({
 
 function LivePanel({
   conversation,
-  health,
+  missing,
   onAsk,
 }: {
   conversation: LiveConversation | null;
-  health: Health | null;
+  missing: boolean;
   onAsk: (turn: LiveTurn) => void;
 }) {
   const turns = conversation?.turns ?? [];
   return (
     <div className="space-y-3 pt-1">
-      {/* The service is up but cannot answer. A different problem from being
-          down, and a different fix — restarting it would not help. */}
-      {health && health.ok && !health.hasKey && (
-        <div data-testid="postdoc-no-key">
-        <Callout kind="warn" title="Postdoc has no API key">
-          {/* check:secrets keeps src/ from naming the key's variable: src/ is
-              the browser bundle. The template's own line for the key names it,
-              so the instruction points at that line. On the live host core/.env
-              already holds the database line the install wrote, so the key goes
-              on its line there; a machine with no core/.env copies the template, and
-              the live host's copy leaves out the template's database line. */}
-          <p className="text-ink">
-            To enable Postdoc, the person who runs the service must add an API key to{' '}
-            <span className="font-num">core/.env</span>, on the line shown in{' '}
-            <span className="font-num">core/.env.example</span>, then restart the service. If{' '}
-            <span className="font-num">core/.env</span> does not exist, copy the example file. On the live host, leave
-            out the example&rsquo;s database line. Git ignores <span className="font-num">core/.env</span>, and the
-            key is not sent to the browser.
-          </p>
-        </Callout>
-        </div>
-      )}
-
       {turns.map((t, i) => (
         <div key={t.id} className={cx(i > 0 && 'pt-4 border-t border-line')}>
-          <LiveTurnView turn={t} health={health} latest={i === turns.length - 1} onAskAgain={onAsk} />
+          <LiveTurnView turn={t} latest={i === turns.length - 1} onAskAgain={onAsk} />
         </div>
       ))}
 
       {turns.length === 0 && (
         <div className="pt-6">
           <EmptyState
-            title="New conversation"
-            body="Ask about this project's documents or results."
+            title={missing ? 'Conversation not found' : 'New conversation'}
+            body={
+              missing
+                ? 'The conversation this address names is not in this project. A question asked here starts a new one.'
+                : "Ask about this project's documents or results."
+            }
             icon={<Sparkles size={28} />}
           />
         </div>
@@ -188,14 +158,15 @@ const NEW_CONVERSATION = 'new';
 
 export default function Postdoc({ sessionId, initialQuery }: { sessionId?: string; initialQuery?: string }) {
   const liveConversations = useStore((s) => s.liveConversations);
-  const sessionsOpen = useStore((s) => s.ui.sessionsOpen);
-  const setUI = useStore((s) => s.setUI);
+  const projectId = useStore((s) => s.projectId);
+  const rowsRead = useStore((s) => s.stateSeen !== null);
   const route = useRoute();
 
   const [activeId, setActiveId] = useState<string | null>(sessionId ?? null);
   const [input, setInput] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
   const handledQuery = useRef<string | null>(null);
+  const draft = route.query.get('draft');
 
   // The live turns are in the store (`liveConversations`), so this component has
   // only what it is showing and whether the service answers.
@@ -236,7 +207,11 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   const conversation =
     liveConversations.find((c) => c.id === activeId) ?? (activeId === null ? (liveConversations[0] ?? null) : null);
   const running = !!conversation?.turns.some((t) => t.status === 'running' && isAsking(t.id));
+  // An address that names a conversation the project does not have.
+  const missing = rowsRead && !conversation && activeId !== null && activeId !== NEW_CONVERSATION;
   const down = healthChecked && health === null && !reached;
+  // The service is there and its model cannot be asked.
+  const noKey = !!health?.ok && !health.hasKey;
 
   // A turn running with no stream in this page (asked before a reload, or in
   // another tab) is being answered on the service: follow it there, and take
@@ -277,6 +252,13 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery, healthChecked]);
 
+  // A question handed over to be finished (?draft=) goes in the box of a new conversation, for the person to send.
+  useEffect(() => {
+    if (!draft) return;
+    setInput(draft);
+    navigate(`/postdoc/${NEW_CONVERSATION}`, { replace: true });
+  }, [draft]);
+
   const steps = conversation?.turns.reduce((n, t) => n + t.steps.length + (t.plan ? 1 : 0), 0) ?? 0;
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -290,9 +272,15 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
    * When nothing answers at all, the question never reached a service:
    * `startAsk` takes its turn back, and here the page goes back to where it
    * was and the question goes back in the box to send once the service is
-   * started.
+   * started. With no API key nothing is asked, and the question waits in the
+   * box.
    */
   async function ask(text: string, fresh: boolean, context: AskContext | null = null) {
+    if (noKey) {
+      setInput((typed) => (typed.trim() ? typed : text));
+      if (fresh) navigate(`/postdoc/${NEW_CONVERSATION}`, { replace: true });
+      return;
+    }
     const before = { activeId, path: route.path };
     const current = fresh ? null : conversation;
     const { conversationId: convId, ended } = startAsk({ text, conversationId: current?.id, context, onReached: () => setReached(true) });
@@ -321,82 +309,77 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
 
   const submit = () => {
     const text = input.trim();
-    if (!text || running) return;
+    if (!text || running || noKey) return;
     setInput('');
     void ask(text, false);
   };
 
   return (
-    <div className="flex gap-4 items-start" style={{ height: 'calc(100vh - 132px)' }}>
+    <div className="flex gap-4 items-start" style={{ height: 'calc(100vh - 96px)' }}>
       {/* Conversations, newest first, saved with the project. */}
-      {sessionsOpen && (
-        <aside className="w-[240px] shrink-0 hidden lg:flex flex-col h-full">
-          <Button
-            className="w-full justify-center mb-2"
-            onClick={() => {
-              setActiveId(NEW_CONVERSATION);
-              navigate(`/postdoc/${NEW_CONVERSATION}`);
-            }}
-          >
-            <MessageSquarePlus size={14} /> New conversation
-          </Button>
-          <div className="flex-1 overflow-y-auto space-y-1" data-testid="live-conversations">
-            {liveConversations.length === 0 && (
-              <p className="text-caption text-ink-soft px-2.5 py-2" data-testid="live-conversations-none">
-                No conversations yet. Conversations are saved with the project.
-              </p>
-            )}
-            {liveConversations.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => {
-                  setActiveId(c.id);
-                  navigate(`/postdoc/${c.id}`);
-                }}
-                className={cx(
-                  'w-full text-left px-2.5 py-2 rounded-btn',
-                  c.id === conversation?.id ? 'bg-accent-wash' : 'hover:bg-ink-soft/[0.06]',
-                )}
-              >
-                <div className="text-body truncate" title={c.title}>
-                  {c.title}
-                </div>
-                <div className="text-caption text-ink-soft">
-                  <span className="font-num">{shownAt(c.startedAt)}</span> · <span className="font-num">{c.turns.length}</span>{' '}
-                  {c.turns.length === 1 ? 'question' : 'questions'}
-                </div>
-              </button>
-            ))}
-          </div>
-        </aside>
-      )}
+      <aside className="w-[240px] shrink-0 flex flex-col h-full" aria-label="Conversations">
+        <Button
+          className="w-full justify-center mb-2"
+          onClick={() => {
+            setActiveId(NEW_CONVERSATION);
+            navigate(`/postdoc/${NEW_CONVERSATION}`);
+          }}
+        >
+          <MessageSquarePlus size={14} /> New conversation
+        </Button>
+        <div className="flex-1 overflow-y-auto space-y-1" data-testid="live-conversations">
+          {rowsRead && liveConversations.length === 0 && (
+            <p className="text-caption text-ink-soft px-2.5 py-2" data-testid="live-conversations-none">
+              No conversations yet. Conversations are saved with the project.
+            </p>
+          )}
+          {liveConversations.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => {
+                setActiveId(c.id);
+                navigate(`/postdoc/${c.id}`);
+              }}
+              className={cx(
+                'w-full text-left px-2.5 py-2 rounded-btn',
+                c.id === conversation?.id ? 'bg-accent-wash' : 'hover:bg-ink-soft/[0.06]',
+              )}
+            >
+              <div className="text-body truncate" title={c.title}>
+                {c.title}
+              </div>
+              <div className="text-caption text-ink-soft">
+                <span className="font-num">{shownAt(c.startedAt)}</span> · <span className="font-num">{c.turns.length}</span>{' '}
+                {c.turns.length === 1 ? 'question' : 'questions'}
+              </div>
+            </button>
+          ))}
+        </div>
+      </aside>
 
       {/* Conversation */}
       <div className="flex-1 min-w-0 flex flex-col h-full">
-        <div className="flex items-center gap-2 mb-2">
-          <button
-            className="btn btn-sm hidden lg:flex"
-            onClick={() => setUI({ sessionsOpen: !sessionsOpen })}
-            aria-label="Toggle conversation list"
-          >
-            <PanelLeft size={13} />
-          </button>
-          <h1 className="font-serif text-page-title font-semibold truncate flex-1">{conversation?.title ?? 'Postdoc'}</h1>
-        </div>
+        <h1 className="font-serif text-page-title font-semibold truncate mb-2">{conversation?.title ?? 'Postdoc'}</h1>
 
         <div className="flex-1 overflow-y-auto pr-1 space-y-3">
-          <LivePanel conversation={conversation} health={health} onAsk={(turn) => void ask(turn.question, false, contextAgain(turn.context))} />
+          <LivePanel conversation={conversation} missing={missing} onAsk={(turn) => void ask(turn.question, false, contextAgain(turn.context))} />
           <div ref={bottomRef} />
         </div>
 
         {/* Composer */}
         <div className="pt-3 mt-2 border-t border-line">
+          {noKey && (
+            <div className="mb-2" data-testid="postdoc-no-key">
+              <Callout kind="warn" title="Postdoc has no API key">
+                Whoever runs the service adds one and restarts it.
+              </Callout>
+            </div>
+          )}
           {down && (
             <div className="mb-2" data-testid="postdoc-down">
               <Callout kind="warn" title="The service is not responding">
                 <p className="text-ink">
-                  Start it with <code className="font-num text-caption bg-surface-1 rounded px-1">pnpm prototype:up</code>{' '}
-                  from the repository root, then send your question again. Your question stays in the box.
+                  Start openFerment again, then send your question again. Your question stays in the box.
                 </p>
                 <button className="btn btn-sm mt-2" onClick={() => void probeHealth()}>
                   <RefreshCw size={12} /> Check again
@@ -408,7 +391,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
           <div className="flex items-end gap-2">
             <div className="flex-1">
               <textarea
-                className="input font-sans resize-none"
+                className="input block font-sans resize-none"
                 rows={2}
                 placeholder={
                   conversation && conversation.turns.length > 0
@@ -431,30 +414,19 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
                 <Square size={13} /> Stop
               </Button>
             ) : (
-              <Button variant="primary" onClick={submit} disabled={!input.trim()} style={{ minHeight: 40 }}>
+              <Button variant="primary" onClick={submit} disabled={!input.trim() || noKey} style={{ minHeight: 40 }}>
                 <Send size={14} /> Send
               </Button>
             )}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            <span className="text-caption text-ink-soft">
-              <span className="kbd">Enter</span> send · <span className="kbd">⇧Enter</span> newline
-            </span>
-            <div className="flex-1" />
-            {health?.ok && health.hasKey && (
-              <span className="text-caption text-ink-soft">
-                Model: <span className="font-num">{health.model}</span>
-                {health.fallbackModel && health.fallbackModel !== health.model && (
-                  <>
-                    , or if unavailable <span className="font-num">{health.fallbackModel}</span>
-                  </>
-                )}
-              </span>
-            )}
-          </div>
         </div>
       </div>
+
+      {projectId && (
+        <aside className="w-[320px] shrink-0 h-full overflow-y-auto" aria-label="Tool calls and runs">
+          <TraceCards project={projectId} />
+        </aside>
+      )}
     </div>
   );
 }

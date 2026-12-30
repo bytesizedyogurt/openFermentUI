@@ -74,7 +74,7 @@ export function Distribution(props: DistributionProps) {
             : { what: 'no samples are recorded for this run.', where: 'Run the scenario in Proforma once every input has a source.' }
       }
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="distribution">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="distribution">
         <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="currentColor" strokeOpacity={0.4} />
         {bins.map((b) => (
           <rect

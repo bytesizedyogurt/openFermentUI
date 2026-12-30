@@ -25,14 +25,14 @@ export interface AtlasRoute {
   /** The processes of two sites, lane over lane, and the job looked at closely. */
   lanes?: { job?: string };
 }
-/** The map opened from inside a project: its own places, and the way back to where the person was in it. */
+/** The map opened from inside a project: its own places, and the way to its flowsheet. */
 export interface OwnPlace {
   id: string;
   name: string;
   points: MapPoint[];
   regions: MapRegion[];
-  back: () => void;
-  backLabel: string;
+  /** Opens its flowsheet, as its name in the bar does. */
+  open: () => void;
   /** What lies closer than the map's last scale at one of its points. */
   enter?: { id: string; label: string; go: () => void } | null;
   /** What there is to say or do about the project's place. It stands in the place's panel, or at the foot of the map while the project has none. */
@@ -49,11 +49,7 @@ export interface LinkedStudy {
 export interface AtlasProps {
   route: AtlasRoute;
   project?: OwnPlace | null;
-  /** The project this browser had open last. Left out, the page reads it from the store. */
-  resume?: { id: string; name: string } | null;
   studies?: LinkedStudy[];
   /** A person's studies that stand away from every site, on the map outside a project. A press opens one. */
   mine?: (MapPoint & { href: string })[];
-  /** Choose a point on the map for a new study. */
-  onPlace?: () => void;
 }

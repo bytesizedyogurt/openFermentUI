@@ -1,6 +1,6 @@
-// geneOS → Model: the ceiling alongside what was reported.
+// geneOS's Maximum yield view: the ceiling alongside what was reported.
 //
-// Pick a product, a sugar and a model. The service computes, for every model on the shelf that names a route to
+// Pick a sugar and a model. The service computes, for every model on the shelf that names a route to
 // the product, the most of it the network can make from the sugar (flux balance analysis, saved as an artifact),
 // and the view draws each as a dotted rule alongside every reported yield of that product in the store: gold,
 // verified, and the extractor's undecided candidates as hollow marks. A point above a rule is ringed and listed
@@ -13,10 +13,12 @@
 // view opens on the first product the shelf computes for. When the shelf
 // names no product, the view says so.
 //
+// THE PRODUCT'S CHOICE is a select only while the shelf names more than one product; the figure's title names it.
+//
 // OPENING THE TAB KEEPS. Each computation the tab asks for (POST /api/geneos/ceiling per model, /frontier and
 // /mix) is saved as an artifact (lib/geneos.ts), so a first open with a new product, sugar or model writes
 // artifacts to the project; an artifact is saved once per tool, version and inputs, so a later open reads the same
-// ones back. The tab says so.
+// ones back.
 //
 // SCENARIOS ABOVE A CEILING. Under the chosen model and sugar, each Proforma scenario in view whose yield, as it
 // binds it, is above that model's newest stored ceiling is listed with a link to it. The service reads it (GET
@@ -28,6 +30,7 @@ import type { CeilingCheck, FlowsheetInfo, Scenario } from '@/lib/proforma';
 import { proformaScope, useStore } from '@/store';
 import { href, navigate, useRoute } from '@/router';
 import { Callout, EmptyState } from '@/components/ui';
+import { CitationChip } from '@/components/Chip';
 import { EvidenceCard } from '@/components/EvidenceCard';
 import { CeilingGap, Frontier, MixLine, stripPoints, type Ceiling } from '@/components/figures';
 import {
@@ -40,16 +43,18 @@ import {
   geneosFrontier,
   geneosMix,
   geneosModels,
+  unavailableWords,
   type FrontierPointOut,
   type GeneosModelInfo,
   type GeneosResult,
   type MixPointOut,
 } from '@/lib/geneos';
 import { ceilingCheck, proformaShelf } from '@/lib/proforma';
+import { CARBON_SOURCES } from '@/data/vocabulary';
 
 const UNIT = 'g g⁻¹';
 
-/** The one line the geneOS callout says, repeated where a ceiling is drawn. */
+/** What a maximum yield is, stated where one is drawn. */
 const NOT_A_VESSEL = 'The maximum yield is a steady-state limit for the cell. It does not predict what a fermenter will produce.';
 
 interface Loaded {
@@ -62,6 +67,9 @@ interface Loaded {
 
 /** A refusal's words (GeneosRefused has the service's), or the error's. */
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** A sugar's name as a choice shows it, the one fermOS's Simulate shows. */
+const sugarLabel = (id: string) => CARBON_SOURCES.find((c) => c.id === id)?.label ?? id;
 
 /** Every product the shelf names a route to, in the shelf's order. */
 const productsOf = (shelf: GeneosModelInfo[]) => [...new Set(shelf.flatMap((m) => m.products))];
@@ -105,7 +113,8 @@ export default function GeneOSModel() {
     return () => ctrl.abort();
   }, []);
 
-  const products = useMemo(() => productsOf(shelf ?? []), [shelf]);
+  // The shelf's products, and the one the address names when the shelf does not have it.
+  const products = useMemo(() => [...new Set([...productsOf(shelf ?? []), ...(product ? [product] : [])])], [shelf, product]);
   const forProduct = useMemo(() => (shelf ?? []).filter((m) => m.products.includes(product)), [shelf, product]);
   const usable = useMemo(() => forProduct.filter((m) => !m.unavailable), [forProduct]);
   const chosen = usable.find((m) => m.id === modelId) ?? usable[0] ?? null;
@@ -210,7 +219,6 @@ export default function GeneOSModel() {
   const findings = [
     ...(loaded?.ceilings ?? []).filter((c) => c.finding).map((c) => `${c.modelId}: ${c.finding}`),
     ...(loaded?.failed ?? []),
-    ...forProduct.filter((m) => m.unavailable).map((m) => `${m.id}: ${m.unavailable}`),
   ];
   const flagged = stripPoints({ title: '', records: yields, unit: UNIT, quantity: words.quantity, groupBy: 'organism', rules: ceilings.map((c) => ({ value: c.value, label: c.model })), flagAbove: true }).points.filter((p) => p.above);
 
@@ -243,47 +251,61 @@ export default function GeneOSModel() {
       <Callout kind="info" title="Maximum theoretical yield">
         {NOT_A_VESSEL}
       </Callout>
-      <p className="text-caption text-ink-soft" data-testid="model-keeps">
-        Results are calculated when you open this tab and saved for each model, product and sugar.
-      </p>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-caption text-ink-soft">
+      {products.length > 1 && (
+        <label className="block w-fit text-caption text-ink-soft">
           <span className="block mb-0.5">Product</span>
           <select className="input" aria-label="Product" value={product} onChange={(e) => set({ product: e.target.value })}>
-            {(products.includes(product) || product === '' ? products : [product, ...products]).map((p) => (
+            {products.map((p) => (
               <option key={p} value={p}>
                 {productWords(p).option}
               </option>
             ))}
           </select>
         </label>
-        <label className="text-caption text-ink-soft">
-          <span className="block mb-0.5">Sugar fed</span>
-          <select className="input" aria-label="Sugar fed" value={substrate} onChange={(e) => set({ substrate: e.target.value })}>
-            {SUBSTRATES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-caption text-ink-soft">
-          <span className="block mb-0.5">Model for the growth and sugar-mix charts</span>
-          <select className="input" aria-label="Model" value={chosen?.id ?? ''} onChange={(e) => set({ model: e.target.value })}>
-            {usable.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {busy && <span className="text-caption text-ink-soft">Calculating…</span>}
-      </div>
+      )}
+      {chosen && (
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="text-caption text-ink-soft">
+            <span className="block mb-0.5">Sugar</span>
+            <select className="input" aria-label="Sugar" value={substrate} onChange={(e) => set({ substrate: e.target.value })}>
+              {SUBSTRATES.map((s) => (
+                <option key={s} value={s}>
+                  {sugarLabel(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-caption text-ink-soft">
+            <span className="block mb-0.5">Model for the growth and sugar-mix charts</span>
+            <select
+              className="input"
+              aria-label="Model for the growth and sugar-mix charts"
+              value={chosen.id}
+              onChange={(e) => set({ model: e.target.value })}
+            >
+              {usable.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {busy && <span className="text-caption text-ink-soft">Calculating…</span>}
+        </div>
+      )}
+      {shelf && !chosen && (
+        <Callout kind="warn">
+          {forProduct.length > 0
+            ? `No model with a route to ${words.short} could be loaded. See Models below.`
+            : `No model has a route to ${words.short}.`}
+        </Callout>
+      )}
 
       {refused && <Callout kind="warn">{refused}</Callout>}
 
-      {shelf && (
+      {/* With nothing to draw yet, the frame would say "No data" over a calculation still running. */}
+      {shelf && !(busy && ceilings.length === 0 && yields.length === 0) && (
         <CeilingGap
           title={`Reported ${words.reported} and maximum yield on ${substrate}`}
           records={yields}
@@ -294,13 +316,11 @@ export default function GeneOSModel() {
         />
       )}
 
-      {shelf && (
+      {shelf && (!known || elsewhere > 0) && (
         <p className="text-caption text-ink-soft" data-testid="yields-elsewhere">
-          {known
-            ? `Maximum yields are for ${words.short}. Points show ${words.reported} values reported on ${substrate}.`
-            : `Maximum yields are for ${words.short}. There is no record field for ${words.reported}, so no reported values are shown.`}
+          {!known && `There is no record field for ${words.reported}, so no reported values are shown.`}
           {elsewhere > 0 &&
-            ` ${elsewhere} ${words.reported} record${elsewhere === 1 ? '' : 's'} on another feed, or with no feed stated, ${elsewhere === 1 ? 'is' : 'are'} not shown.`}
+            `${elsewhere} ${words.reported} record${elsewhere === 1 ? '' : 's'} on another feed, or with no feed stated, ${elsewhere === 1 ? 'is' : 'are'} not shown.`}
         </p>
       )}
 
@@ -309,7 +329,7 @@ export default function GeneOSModel() {
           <h3 className="font-medium text-reading">Reported values above the maximum yield</h3>
           {flagged.map((p) => (
             <div key={p.record.id} className="rounded-card border border-signal-warn/45 bg-signal-warn/[0.06] p-2 text-body">
-              <span className="font-num">{p.record.id}</span> ({p.group}) is {p.above}. The paper may use a different
+              <CitationChip recordId={p.record.id} /> ({p.group}) is {p.above}. The paper may use a different
               basis, such as another sugar or a different product measurement.{' '}
               <a className="text-accent hover:underline" href={href(`/guild?record=${p.record.id}`)}>
                 Ask a reviewer to check its basis
@@ -367,14 +387,14 @@ export default function GeneOSModel() {
       )}
 
       {(findings.length > 0 || chosen) && (
-        <section aria-label="Model limitations" data-testid="model-lacks">
-          <h3 className="font-medium text-reading mb-1">Model limitations</h3>
+        <section aria-label="Model notes" data-testid="model-lacks">
+          <h3 className="font-medium text-reading mb-1">Model notes</h3>
           <ul className="space-y-0.5 text-body text-ink">
             {findings.map((f) => (
               <li key={f}>{f}</li>
             ))}
             {loaded?.frontier?.finding && <li>{`${chosen?.id}: ${loaded.frontier.finding}`}</li>}
-            {loaded?.mix?.finding && <li>{`${chosen?.id}, sugar mix:  ${loaded.mix.finding}`}</li>}
+            {loaded?.mix?.finding && <li>{`${chosen?.id}, sugar mix: ${loaded.mix.finding}`}</li>}
             {chosen &&
               chosen.notes.map((n) => (
                 <li key={n} className="text-ink-soft">
@@ -385,19 +405,20 @@ export default function GeneOSModel() {
         </section>
       )}
 
-      {shelf && !chosen && forProduct.length > 0 && (
-        <Callout kind="warn">
-          No model with a route to {words.short} could be loaded. See Model limitations for the reasons.
-        </Callout>
-      )}
-
       {shelf && (
-        <section aria-label="Available models">
-          <h3 className="font-medium text-reading mb-1">Available models</h3>
+        <section aria-label="Models">
+          <h3 className="font-medium text-reading mb-1">Models</h3>
           <ul className="space-y-1 text-body">
             {shelf.map((m) => (
               <li key={m.id}>
-                <span className="font-num">{m.id}</span> — {m.name}, {m.scope}. {m.route}. Source: {m.source}; {m.licence}.
+                {m.name}, {m.scope}
+                {m.unavailable && <p>{unavailableWords(m)}</p>}
+                <details className="text-caption text-ink-soft">
+                  <summary className="cursor-pointer hover:text-accent">Source and licence</summary>
+                  <p>Source: {m.source}.</p>
+                  <p>Licence: {m.licence}.</p>
+                  <p>Route: {m.route}.</p>
+                </details>
               </li>
             ))}
           </ul>
@@ -409,7 +430,7 @@ export default function GeneOSModel() {
 
 /**
  * On a strain page: for each model of this host on geneOS's shelf, its ceiling for the model's own product on the
- * sugar it takes up, and a link to the Model view. A model the service cannot compute says so alongside the
+ * sugar it takes up, and a link to the Maximum yield view. A model the service cannot compute says so alongside the
  * others. With the service down, or no model of this host, it draws nothing.
  */
 export function HostCeilingCard({ strainId }: { strainId: string }) {
@@ -438,18 +459,16 @@ export function HostCeilingCard({ strainId }: { strainId: string }) {
     <section className="mb-6" aria-label="Maximum yield" data-testid="host-ceiling">
       <div className="rounded-card border border-line bg-surface-0 p-3 space-y-3">
         <div className="font-medium text-reading">
-          {models.length === 1
-            ? "geneOS has a published reaction network for this host"
-            : `${models.length} published reaction networks for this host are in geneOS`}
+          Maximum yield from {models.length === 1 ? 'a published reaction network' : `${models.length} published reaction networks`}
         </div>
         {models.map((model) => {
           const result = results[model.id];
           return (
             <div key={model.id} data-testid="host-ceiling-model">
               <p className="text-body text-ink-soft">
-                {model.name}, {model.scope}. {model.route}.
+                {model.name}, {model.scope}
               </p>
-              {model.unavailable && <p className="text-body text-ink mt-1">{model.unavailable}.</p>}
+              {model.unavailable && <p className="text-body text-ink mt-1">{unavailableWords(model)}</p>}
               {typeof result === 'string' && <p className="text-body text-ink mt-1">{result}.</p>}
               {typeof result === 'object' && result.finding && <p className="text-body text-ink mt-1">{result.finding}.</p>}
               {typeof result === 'object' && result.evidence && (
@@ -457,12 +476,14 @@ export function HostCeilingCard({ strainId }: { strainId: string }) {
                   <EvidenceCard evidence={result.evidence} />
                 </div>
               )}
-              <a
-                className="mt-2 inline-block text-accent hover:underline text-body"
-                href={href(`/geneos/model?model=${model.id}&substrate=${model.feed}&product=${model.product}`)}
-              >
-                Compare with reported yields in geneOS → Model
-              </a>
+              {!model.unavailable && (
+                <a
+                  className="mt-2 inline-block text-accent hover:underline text-body"
+                  href={href(`/geneos/model?model=${model.id}&substrate=${model.feed}&product=${model.product}`)}
+                >
+                  Compare with reported yields
+                </a>
+              )}
             </div>
           );
         })}

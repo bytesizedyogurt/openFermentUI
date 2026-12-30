@@ -52,7 +52,7 @@ function asStrip(props: CeilingGapProps): EvidenceStripProps {
         props.sugar && props.sugar.elsewhere > 0
           ? `no reported yield on ${props.sugar.name}; ${props.sugar.elsewhere} record${props.sugar.elsewhere === 1 ? '' : 's'} of this field report a different sugar or none.`
           : 'no reported yield for this field in the project.',
-      where: 'Extract reported yields from documents in Intake. Calculate maximum yields in geneOS → Model.',
+      where: 'Extract reported yields from documents in Intake.',
     },
   };
 }

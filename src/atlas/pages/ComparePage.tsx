@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowLeftRight, MapPin, Replace } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { OPERATOR, dateWord, dated, evidenceSpan, factOf, howExact, marks, operatorWords, quantityRows, type ReferenceSite, type SiteFact } from '../sites';
 import { Quantity, Sourced } from './Evidence';
-import { NO_MODEL, at, go } from './words';
+import { at, go } from './words';
 import { to } from '../site/ladder';
 
 const NOTHING = 'Not stated in the documents reviewed';
@@ -140,9 +140,12 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
                     <button type="button" className="btn at-act" onClick={() => onChange(sites[1 - i])} aria-label={`Change plant: ${s.name}`}>
                       <Replace size={14} aria-hidden /> Change plant
                     </button>
-                    <a className="btn at-act" href={at.site(s.id)} aria-label={`Show ${s.name} on the map`}>
-                      <MapPin size={14} aria-hidden /> Map
-                    </a>
+                    {/* The way back, at the head of the page, goes to the first plant. */}
+                    {i === 1 && (
+                      <a className="btn at-act" href={at.site(s.id)} aria-label={`Show ${s.name} on the map`}>
+                        <MapPin size={14} aria-hidden /> Map
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>
@@ -193,7 +196,6 @@ export function ComparePage({ a, b, onChange }: { a: ReferenceSite; b: Reference
                 ),
             ),
           )}
-          {row('Model', both(() => quiet(NO_MODEL)))}
           {row(
             'Open questions',
             both((s) => (

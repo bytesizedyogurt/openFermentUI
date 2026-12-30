@@ -1,12 +1,10 @@
-// ⌘K palette. Four groups: what is on the open sheet (its equipment, streams, areas, runs and commands), Navigate,
-// Actions, Ask.
-//
-// It is also the escape hatch for the renamed vocabulary. Every surface has the words it used to be called, so
-// someone who reaches for "library" or "run mode" lands on the right screen and learns the new name from the result.
+// Find: what is on the open flowsheet (its equipment, streams, areas, runs and commands), the tools and their screens,
+// the project's own papers, strains, runbooks and scenarios, a few commands, and a question for Postdoc. A tool is found
+// by its older names too (`aliases`).
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  BookOpen,
+  LayoutGrid,
   Library,
   FlaskConical,
   Boxes,
@@ -14,7 +12,6 @@ import {
   ChevronsRightLeft,
   Map as MapIcon,
   MapPin,
-  ClipboardList,
   GitBranch,
   LineChart,
   Settings as SettingsIcon,
@@ -36,8 +33,9 @@ import { useStore } from '@/store';
 import { navigate } from '@/router';
 import { RUNBOOK_STATUS_LABEL } from '@/data/labels';
 import { strainWords } from '@/lib/catalogues';
-import { RAIL, SUB_VIEWS } from '@/data/nav';
-import { streamName, streamRef, unitRef, type SheetUnit } from '@/lib/sheet';
+import { DIRECTORY, TOOLS, VIEWS } from '@/data/nav';
+import { plantName, streamName, streamRef, unitRef, type SheetUnit } from '@/lib/sheet';
+import { runbookStatusOf } from '@/lib/studies';
 import { lensesOf } from '@/workspace/lens';
 import { useAsking } from '@/workspace/asking';
 import { askAbout } from '@/workspace/bits';
@@ -46,11 +44,11 @@ import { openLoop } from '@/workspace/LoopPanel';
 import { titleOfRun } from '@/workspace/runNames';
 import { useScale } from '@/workspace/scale/store';
 import { useSheet } from '@/workspace/state';
-import { goSheet, mapAddress, useOnSheet } from './Shell';
+import { goMap, goSheet, useOnSheet } from './Shell';
 import { cx } from './ui';
 import { plural } from '@/workspace/format';
 
-const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the flowsheet', Navigate: 'Navigate', Actions: 'Actions', Ask: 'Ask' };
+const GROUP_WORDS: Record<Item['group'], string> = { Sheet: 'On the flowsheet', Navigate: 'Go to', Actions: 'Commands', Ask: 'Ask' };
 
 interface Item {
   id: string;
@@ -58,8 +56,7 @@ interface Item {
   label: string;
   hint?: string;
   /**
-   * Words that should find this item without appearing on it. The old names live here: someone who has typed
-   * "library" for months should not have to learn that it is called BioRepo before they can go there.
+   * Words that find this item without appearing on it, the older names of a tool among them.
    */
   aliases?: string[];
   icon?: LucideIcon;
@@ -69,9 +66,7 @@ interface Item {
 /**
  * Best score across a label and its aliases.
  *
- * An alias is discounted so that a real label match always outranks it: typing
- * "review" should reach Guild, but if a record were ever literally titled
- * "review" that record would come first, which is right.
+ * An alias is discounted so that a real label match always outranks it.
  */
 function scoreItem(query: string, it: Item): number {
   const own = score(query, it.label);
@@ -114,14 +109,15 @@ export function CommandPalette() {
   const papers = useStore((s) => s.papers);
   const strains = useStore((s) => s.strains);
   const runbooks = useStore((s) => s.runbooks);
-  const protocols = useStore((s) => s.protocols);
-  const lessons = useStore((s) => s.lessons);
+  const depositions = useStore((s) => s.depositions);
   const scenarios = useStore((s) => s.scenarios);
   const records = useStore((s) => s.records);
   const project = useStore((s) => s.projectId);
+  const name = useStore((s) => s.projects?.find((p) => p.id === s.projectId)?.name ?? 'This project');
   const sheet = useSheet((s) => s.sheet);
   const report = useSheet((s) => s.report);
   const runs = useSheet((s) => s.runs);
+  const files = useSheet((s) => s.records);
   const sheetScenarios = useSheet((s) => s.scenarios);
   const sheetProject = useSheet((s) => s.project);
   const beside = useOnSheet() && !!sheet;
@@ -156,57 +152,45 @@ export function CommandPalette() {
       ...sheet.streams.map((x): Item => ({ id: `st-${x.key}`, group: 'Sheet', label: `Stream ${streamName(x)}`, hint: `${x.from ?? 'outside'} → ${x.to ?? 'outside'}`, aliases: [x.id ?? '', x.name ?? ''].filter(Boolean), icon: GitBranch, run: go(streamRef(x.key)) })),
       ...sheet.areas.map((a): Item => ({ id: `ar-${a.id}`, group: 'Sheet', label: a.label, hint: `${plural(a.unitIds.length, 'unit')}: ${a.leading.join(', ')}`, icon: SheetIcon, run: () => goSheet(() => s().goScope({ area: a.id, grouped: s().scope.grouped }, { sel: null, frame: 'fit' })) })),
       ...sheet.loops.map((l): Item => ({ id: `lo-${l.id}`, group: 'Sheet', label: l.label, hint: `${l.kind} utility, ${plural(l.users.length, 'unit')}`, aliases: ['utility', 'utilities'], icon: Droplets, run: () => goSheet(() => openLoop(l)) })),
-      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: titleOfRun(r), hint: `run ${r.id.slice(0, 6)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
+      ...(runs ?? []).flatMap((r): Item[] => (r.sff ? [{ id: `run-${r.id}`, group: 'Sheet', label: titleOfRun(r), hint: `${plantName(files?.find((x) => x.id === r.sff!.recordId)?.title ?? r.plant)}, ${day(r.at)}`, aliases: [r.id], icon: LineChart, run: () => goSheet(() => void s().open(r.sff!.recordId)) }] : [])),
       command('probe', Spline, 'Probe: how are two items related?', 'P', () => s().setTool('probe'), ['related', 'relationship', 'between']),
       command('compare', GitCompareArrows, 'Compare with another run', 'C', () => s().set({ drawer: 'runs', choosing: true })),
       ...(sheet.runnable ? [command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if'])] : []),
       command('ask', Sparkles, 'Ask Postdoc about this flowsheet', 'A', askAbout, ['question', 'postdoc']),
       command('streams', Table2, 'Stream table', 'S', () => s().set({ drawer: 'streams' })),
       command('pins', Pin, 'Pins', 'saved values and views', () => s().set({ drawer: 'pins' })),
-      command('sources', BookOpenText, 'Sources of this record', 'sources', () => s().set({ drawer: 'sources' }), ['evidence', 'assumptions', 'provenance']),
+      command('sources', BookOpenText, 'Sources of this record', '', () => s().set({ drawer: 'sources' }), ['evidence', 'assumptions', 'provenance']),
       command('wider', ChevronsLeftRight, 'Wider view: plant boundary and site', 'W', () => void useScale.getState().open({ way: 'out' }), ['scale', 'outward', 'site', 'earth', 'zoom out', 'context']),
       command('closer', ChevronsRightLeft, 'Closer view of the selected item', 'D', () => void useScale.getState().open({ way: 'in' }), ['scale', 'inside', 'construction', 'contents', 'zoom in', 'molecule']),
       command('around', MapPin, 'Add site data', 'site, city, watershed or weather, with a source', () => useScale.getState().write(), ['context', 'site', 'location', 'weather', 'watershed']),
       command('whole', Maximize, 'Whole plant', 'fit the flowsheet', () => s().goScope({ area: null, grouped: s().scope.grouped }, { sel: null, frame: 'fit' }), ['overview', 'zoom out']),
-      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `view, ${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
+      ...LENSES.filter((l) => !away[l.id]).map((l) => command(`lens-${l.id}`, l.icon, `Show ${l.label.toLowerCase()}`, `${LENSES.indexOf(l) + 1}`, () => s().set({ lens: l.id }))),
     ];
-  }, [sheet, report, runs, sheetScenarios, project, sheetProject]);
+  }, [sheet, report, runs, files, scenarios, sheetScenarios, project, sheetProject]);
 
-  const { items } = useMemo<{ items: Item[] }>(() => {
-    // Built from the vocabulary module, so a name
-    // can only be changed in one place (§2.2 as revised).
+  const waiting = records.filter((r) => r.status === 'unverified').length;
+  const items = useMemo<Item[]>(() => {
     const nav: Item[] = [
       ...(project
         ? [
-            { id: 'n-sheet', group: 'Navigate' as const, label: 'Flowsheet', hint: 'the project’s plant flowsheet', aliases: ['home', 'sheet', 'drawing', 'start'], icon: SheetIcon, run: () => goSheet() },
-            { id: 'n-overview', group: 'Navigate' as const, label: 'Project overview', hint: 'conversations and the live trace', aliases: ['dashboard', 'home'], icon: FlaskConical, run: () => navigate(`/p/${encodeURIComponent(project)}/overview`) },
+            { id: 'n-sheet', group: 'Navigate' as const, label: 'Flowsheet', hint: `${name}, G then H`, aliases: ['home', 'sheet', 'drawing', 'start'], icon: SheetIcon, run: () => goSheet() },
+            { id: 'n-own-map', group: 'Navigate' as const, label: `${name} on the map`, aliases: ['location', 'place'], icon: MapPin, run: () => navigate(`/p/${encodeURIComponent(project)}/map`) },
           ]
         : []),
-      { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'reference sites and studies', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: () => { window.location.hash = '/'; } },
-      ...(project ? [{ id: 'n-own-map', group: 'Navigate' as const, label: 'This study on the map', hint: 'study location and site data', aliases: ['map', 'location', 'place'], icon: MapPin, run: () => navigate(mapAddress(project)) }] : []),
-      ...RAIL.map((r) => ({
-        id: `n-${r.label.toLowerCase()}`,
+      { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'G then M', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: goMap },
+      { id: 'n-directory', group: 'Navigate', label: 'Directory', hint: 'every tool, G then D', aliases: ['tools', 'more', 'menu'], icon: LayoutGrid, run: () => navigate(DIRECTORY) },
+      ...[...TOOLS, ...VIEWS].map((r) => ({
+        id: `n-${r.to}`,
         group: 'Navigate' as const,
         label: r.label,
-        hint: r.descriptor,
+        hint: r.to === '/guild' && waiting ? `${plural(waiting, 'value')} waiting` : r.does,
         aliases: r.aliases,
         icon: r.icon,
         run: () => navigate(r.to),
       })),
-      ...SUB_VIEWS.map((r) => ({
-        id: `n-${r.label.toLowerCase()}`,
-        group: 'Navigate' as const,
-        label: r.label,
-        hint: r.descriptor,
-        aliases: r.aliases,
-        icon: r.icon,
-        run: () => navigate(r.to),
-      })),
-      { id: 'n-ing', group: 'Navigate', label: 'Intake: ingest board', hint: 'what is queued, fetched, failed', aliases: ['ingest', 'library ingest', 'fetch'], icon: Library, run: () => navigate('/intake/ingest') },
-      { id: 'n-cmp', group: 'Navigate', label: 'Proforma: compare scenarios', aliases: ['compare', 'simulate compare'], icon: LineChart, run: () => navigate('/biorepo/compare') },
-      { id: 'n-set', group: 'Navigate', label: 'Settings', icon: SettingsIcon, run: () => navigate('/settings/appearance') },
-      { id: 'n-arch', group: 'Navigate', label: 'Architecture: components', hint: 'what each component does', aliases: ['components', 'names', 'glossary', 'vocabulary', 'map'], icon: Boxes, run: () => navigate('/settings/architecture') },
-      { id: 'n-abt', group: 'Navigate', label: 'About & colophon', icon: SettingsIcon, run: () => navigate('/settings/about') },
+      { id: 'n-set', group: 'Navigate', label: 'Settings', aliases: ['preferences', 'theme', 'density'], icon: SettingsIcon, run: () => navigate('/settings/appearance') },
+      { id: 'n-name', group: 'Navigate', label: 'Your name', aliases: ['reviewer', 'signature'], icon: SettingsIcon, run: () => navigate('/settings/corpus') },
+      { id: 'n-abt', group: 'Navigate', label: 'About', aliases: ['version'], icon: SettingsIcon, run: () => navigate('/settings/about') },
     ];
     for (const p of papers) {
       nav.push({
@@ -236,30 +220,9 @@ export function CommandPalette() {
         id: `rb-${r.id}`,
         group: 'Navigate',
         label: r.title,
-        hint: `${r.kind} runbook · ${RUNBOOK_STATUS_LABEL[r.status]}`,
+        hint: `runbook · ${RUNBOOK_STATUS_LABEL[runbookStatusOf(r, depositions)]}`,
         icon: GitBranch,
         run: () => navigate(`/runbooks/${r.id}`),
-      });
-    }
-    for (const p of protocols) {
-      nav.push({
-        id: `pr-${p.id}`,
-        group: 'Navigate',
-        label: p.title,
-        hint: `${p.id} · protocol`,
-        icon: ClipboardList,
-        run: () => navigate(`/runbooks/protocols/${p.id}`),
-      });
-    }
-    // A lesson is an entry of the project's lesson catalogue, addressed by its id only.
-    for (const l of lessons) {
-      nav.push({
-        id: `ls-${l.id}`,
-        group: 'Navigate',
-        label: l.name,
-        hint: `${l.id} · lesson`,
-        icon: BookOpen,
-        run: () => navigate(`/primer/${l.id}`),
       });
     }
     for (const s of scenarios) {
@@ -267,20 +230,13 @@ export function CommandPalette() {
         id: `sc-${s.id}`,
         group: 'Navigate',
         label: s.name,
-        hint: `${s.modelId} · scenario`,
+        hint: 'scenario',
         icon: LineChart,
         run: () => navigate(`/proforma/scenario/${s.id}`),
       });
     }
 
     const actions: Item[] = [
-      {
-        id: 'a-review',
-        group: 'Actions',
-        label: 'Open Guild and start a review session',
-        hint: `${records.filter((r) => r.status === 'unverified').length} unverified`,
-        run: () => navigate('/guild'),
-      },
       {
         // The chooser over the shelf, on Proforma's index.
         id: 'a-new-scenario',
@@ -295,15 +251,11 @@ export function CommandPalette() {
         },
       },
       {
-        id: 'a-tour',
-        group: 'Actions',
-        label: 'Start guided tour',
-        run: () => useStore.getState().setUI({ tourStop: 0 }),
-      },
-      {
         id: 'a-theme',
         group: 'Actions',
-        label: 'Toggle theme (Bench / Night Shift)',
+        label: 'Light or dark appearance',
+        hint: '⇧T',
+        aliases: ['theme', 'night'],
         run: () => {
           const t = useStore.getState().ui.theme;
           useStore.getState().setUI({ theme: t === 'bench' ? 'night' : 'bench' });
@@ -312,23 +264,25 @@ export function CommandPalette() {
       {
         id: 'a-density',
         group: 'Actions',
-        label: 'Toggle density (comfortable / dense)',
+        label: 'Dense or comfortable rows',
+        hint: '⇧D',
+        aliases: ['density'],
         run: () => {
           const d = useStore.getState().ui.density;
           useStore.getState().setUI({ density: d === 'dense' ? 'comfortable' : 'dense' });
         },
       },
-      { id: 'a-help', group: 'Actions', label: 'Keyboard shortcuts', run: () => useStore.getState().setUI({ helpOpen: true }) },
+      { id: 'a-help', group: 'Actions', label: 'Keyboard shortcuts', hint: '?', aliases: ['help'], run: () => useStore.getState().setUI({ helpOpen: true }) },
       // Clearing asks first, so the palette opens the panel that asks.
       { id: 'a-reset', group: 'Actions', label: 'Clear this browser’s data…', hint: 'opens Settings to confirm', run: () => navigate('/settings/corpus') },
     ];
 
-    return { items: [...nav, ...actions] };
-  }, [papers, strains, runbooks, protocols, lessons, scenarios, records, project]);
+    return [...nav, ...actions];
+  }, [papers, strains, runbooks, depositions, scenarios, waiting, project, name]);
 
   const results = useMemo(() => {
-    // With nothing typed the list opens on the sheet's commands and places; its many units and streams wait for a word.
-    const pool = query.trim() ? [...onSheet, ...items] : [...onSheet.filter((i) => i.id.startsWith('sh-')), ...items];
+    // With nothing typed the list opens on the sheet's commands and the tools; its units, streams and views wait for a word.
+    const pool = query.trim() ? [...onSheet, ...items] : [...onSheet.filter((i) => i.id.startsWith('sh-') && !i.id.startsWith('sh-lens-')), ...items];
     const held = pool.map((it) => ({ it, s: scoreItem(query, it) })).filter((x) => x.s > 0);
     const best = (held.length ? held : pool.filter((it) => loosely(query, it)).map((it) => ({ it, s: 1 }))).sort((a, b) => b.s - a.s).slice(0, 30);
     // Each group stands once, the one with the best match first.
@@ -415,10 +369,10 @@ export function CommandPalette() {
           <input
             ref={inputRef}
             className="flex-1 bg-transparent outline-none text-reading"
-            placeholder={sheet ? 'Find a unit, stream, run, paper or command' : 'Find a paper, protocol, screen or command'}
+            placeholder={beside ? 'Find a unit, stream, run, tool, paper or command' : 'Find a tool, run, paper or command'}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Command palette"
+            aria-label="Find"
             role="combobox"
             aria-expanded
             aria-autocomplete="list"

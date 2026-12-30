@@ -13,7 +13,6 @@ async function open(page: Page, where = '/') {
   await page.goto(`/#${where}`);
   await page.getByTestId('atlas-map').waitFor();
   await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid=atlas-map]')?.dataset.ground === 'in');
-  await page.getByTestId('rail').waitFor();
 }
 async function built(page: Page, plant: string) {
   for (const end = Date.now() + 100_000; ; await page.waitForTimeout(1000)) {
@@ -41,20 +40,22 @@ const stop = async (page: Page, i: number) => {
 export const cases: Record<string, (page: Page) => Promise<string>> = {
   'rail-reads': async (page) => {
     await open(page);
+    say((await page.getByTestId('rail').count()) === 0, 'the rail stands over the open map, with no plant to go to');
+    await open(page, '/site/jewell');
     await built(page, 'corn');
     await rests(page);
-    say((await told(page))!.startsWith('Markets'), `at the start it says ${await told(page)}`);
+    say((await told(page))!.startsWith('Map'), `beside a plant it says ${await told(page)}`);
     // At rest one name shows, the stop a person is at; the others wait for a hand.
     const shown = async () => page.getByTestId('rail-stop').evaluateAll((els) => els.filter((e) => getComputedStyle(e.querySelector('b')!).opacity !== '0').map((e) => e.querySelector('b')!.textContent));
     const rested = await shown();
     say(rested.length === 1 && (await told(page))!.startsWith(rested[0]!), `at rest it names ${rested.join(', ') || 'nothing'}`);
     const seen: string[] = [];
-    for (const [where, level] of [['/site/jewell/board', 3], ['/site/jewell/step/ferment', 4], ['/site/jewell/model', 5], ['/site/jewell/model/unit/T501', 6]] as const) {
+    for (const [where, level] of [['/site/jewell/board', 1], ['/site/jewell/step/ferment', 2], ['/site/jewell/model', 3], ['/site/jewell/model/unit/T501', 4]] as const) {
       await page.goto(`/#${where}`);
       await page.waitForFunction((l) => Math.floor(Number(document.querySelector<HTMLElement>('[data-testid=rail]')?.dataset.at)) === l, level);
       await rests(page);
       const words = (await told(page))!;
-      say(words.includes('Jewell') && words.startsWith(['Plant', 'Step', 'Model', 'Unit'][level - 3]), `${where} reads ${words}`);
+      say(words.includes('Jewell') && words.startsWith(['Plant', 'Step', 'Model', 'Unit'][level - 1]), `${where} reads ${words}`);
       seen.push(words.split(':')[0]);
     }
     // Under the hand it goes along with the passage.
@@ -68,16 +69,16 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await page.waitForTimeout(16);
       way.push(await at(page));
     }
-    say(way[13] > 3.2 && way[13] < 4 && way.every((v, i) => !i || v >= way[i - 1] - 0.001), `with a push it went ${way.map((v) => v.toFixed(2)).join(' ')}`);
-    return `Markets at rest with its names away; ${seen.join(', ')} by address; a push took it from 3 to ${way[13].toFixed(2)} without a step back`;
+    say(way[13] > 1.2 && way[13] < 2 && way.every((v, i) => !i || v >= way[i - 1] - 0.001), `with a push it went ${way.map((v) => v.toFixed(2)).join(' ')}`);
+    return `absent on the open map; Map at rest with its names away; ${seen.join(', ')} by address; a push took it from 1 to ${way[13].toFixed(2)} without a step back`;
   },
   'rail-flies': async (page) => {
     await open(page, '/site/jewell');
     await built(page, 'corn');
-    await page.getByTestId('rail-stop').nth(7).waitFor({ state: 'attached' });
+    await page.getByTestId('rail-stop').nth(5).waitFor({ state: 'attached' });
     await rests(page);
     const went: string[] = [];
-    for (const [i, wanted] of [[3, '/site/jewell/board'], [6, '/site/jewell/model/unit/'], [3, '/site/jewell/board'], [1, '/site/jewell'], [7, '/site/jewell/model/unit/']] as const) {
+    for (const [i, wanted] of [[1, '/site/jewell/board'], [4, '/site/jewell/model/unit/'], [1, '/site/jewell/board'], [0, '/site/jewell'], [5, '/site/jewell/model/unit/']] as const) {
       const p = await stop(page, i);
       await page.mouse.move(p.x, p.y);
       const from = Date.now();
@@ -88,20 +89,20 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
       await rests(page);
     }
     // A thumb in hand takes the passages with it, and lets one go where it was heading.
-    const a = await stop(page, 7);
+    const a = await stop(page, 5);
     await page.goto('/#/site/jewell/board');
     await rests(page);
-    const [from, to] = [await stop(page, 3), await stop(page, 4)];
+    const [from, to] = [await stop(page, 1), await stop(page, 2)];
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(from.x + (to.x - from.x) * 0.3, a.y, { steps: 6 });
     const held = await at(page);
     await page.waitForTimeout(700);
-    say(Math.abs((await at(page)) - held) < 0.01 && Math.abs(held - 3.3) < 0.06, `held at a third it stands at ${held}, then ${await at(page)}`);
+    say(Math.abs((await at(page)) - held) < 0.01 && Math.abs(held - 1.3) < 0.06, `held at a third it stands at ${held}, then ${await at(page)}`);
     await page.mouse.up();
     await rests(page);
     say((await hash(page)) === '/site/jewell/board', `let go at a third it went to ${await hash(page)}`);
-    const wide = await stop(page, 2);
+    const wide = await stop(page, 0);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(wide.x - 20, a.y, { steps: 14 });
@@ -109,31 +110,31 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.mouse.move(wide.x - 22, a.y, { steps: 2 });
     await page.mouse.up();
     await rests(page);
-    say(!(await hash(page)).includes('board') && (await at(page)) < 2.05, `drawn back to the map it stands at ${await at(page)}, ${await hash(page)}`);
+    say(!(await hash(page)).includes('board') && (await at(page)) < 0.05, `drawn back to the map it stands at ${await at(page)}, ${await hash(page)}`);
     return `${went.join(', ')}; a thumb held a passage at a third for as long as it liked, and drew the board back into the map`;
   },
   'rail-keys': async (page) => {
     await open(page, '/site/jewell');
     await built(page, 'corn');
-    await page.getByTestId('rail-stop').nth(7).waitFor({ state: 'attached' });
+    await page.getByTestId('rail-stop').nth(5).waitFor({ state: 'attached' });
     await rests(page);
     await page.getByTestId('rail').focus();
     const names: string[] = [];
     await page.keyboard.press('Home');
     await rests(page);
     names.push((await told(page))!.split(':')[0]);
-    for (let i = 1; i < 6; i++) {
+    for (let i = 1; i < 4; i++) {
       await page.keyboard.press('ArrowRight');
       await page.waitForFunction((l) => Math.abs(Number(document.querySelector<HTMLElement>('[data-testid=rail]')?.dataset.at) - l) < 0.02, i, { timeout: 8000 });
       await rests(page);
       names.push((await told(page))!.split(':')[0]);
     }
-    say(names.join() === 'Markets,Industry,Supply,Plant,Step,Model', `the arrows went ${names.join(', ')}`);
+    say(names.join() === 'Map,Plant,Step,Model', `the arrows went ${names.join(', ')}`);
     say(await page.evaluate(() => document.activeElement?.matches('[data-rail]') ?? false), 'the keyboard left the rail on the way');
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => window.location.hash.includes('/step/'));
     await page.keyboard.press('End');
-    await page.waitForFunction(() => Number(document.querySelector<HTMLElement>('[data-testid=rail]')?.dataset.at) > 6.98, undefined, { timeout: 10_000 });
+    await page.waitForFunction(() => Number(document.querySelector<HTMLElement>('[data-testid=rail]')?.dataset.at) > 4.98, undefined, { timeout: 10_000 });
     const end = await told(page);
     return `arrows: ${names.join(', ')}; End reads “${end}”, and the keyboard stays on the rail`;
   },

@@ -1,161 +1,74 @@
-// Jobs tray. Anything over ~2s is a Job: optimistic toast, stage-level
-// progress here, completion toast that deep-links to the result. Jobs never
-// modally block the interface.
-import { CheckCircle2, Loader2, XCircle, Trash2 } from 'lucide-react';
+// What the page has running, and what has ended since it loaded: an extraction or a simulation that takes more than a
+// moment, and anything the service refused to load or save.
+import { CheckCircle2, Loader2, TriangleAlert, Trash2, XCircle } from 'lucide-react';
 import { useStore, type Job } from '@/store';
-import { navigate } from '@/router';
 import { ComponentTag, type ComponentName } from './ComponentTag';
-import { cx, EmptyState } from './ui';
+import { closePopover } from './ui';
 
-/**
- * Which component owns each kind of job (COMPONENTS.md). Derived rather than
- * stored: a job's kind already says who ran it, and duplicating that onto the
- * record would let the two disagree.
- */
+/** The tool that owns each kind of job. */
 const JOB_COMPONENT: Record<Job['kind'], ComponentName> = {
-  ingest: 'Intake',
   extraction: 'Intake',
   simulation: 'Proforma',
-  run: 'Deposition',
-  runbook: 'Runbook',
 };
 
-/**
- * The component whose engine a simulation runs on (ADR-015), by the engine's name on the service's event stream: the
- * core's three by name, and an engine registered alongside them under Proforma, whose run pages show every engine's runs.
- */
+/** The tool a simulation's engine belongs to (ADR-015). Any other engine's runs are on Proforma's pages. */
 const ENGINE_COMPONENT = new Map<string, ComponentName>([
   ['biosteam', 'Proforma'],
   ['kinetics', 'fermOS'],
   ['train', 'pureOS'],
 ]);
-export const componentOf = (j: Pick<Job, 'kind' | 'engine'>): ComponentName =>
-  ENGINE_COMPONENT.get(j.engine ?? '') ?? JOB_COMPONENT[j.kind];
+export const componentOf = (j: Pick<Job, 'kind' | 'engine'>): ComponentName => ENGINE_COMPONENT.get(j.engine ?? '') ?? JOB_COMPONENT[j.kind];
+/** An engine by its tool's name. An engine from another package keeps its own. */
+export const toolOf = (engine: string): string => ENGINE_COMPONENT.get(engine) ?? engine;
 
-export function JobsPanel({ onClose }: { onClose: () => void }) {
+const STATE: Record<Job['status'], string> = { running: 'running', done: 'finished', failed: 'failed' };
+const clock = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+export function JobsPanel() {
   const jobs = useStore((s) => s.jobs);
+  const notices = useStore((s) => s.notices);
   const clearJobs = useStore((s) => s.clearJobs);
-  const runs = useStore((s) => s.runs);
-  const activeRunId = useStore((s) => s.activeRunId);
-  const protocols = useStore((s) => s.protocols);
-
-  const activeRun = activeRunId ? runs[activeRunId] : null;
-  const activeProto = activeRun ? protocols.find((p) => p.id === activeRun.protocolId) : null;
-
   return (
-    <div className="w-[360px]">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-line">
+    <div className="-m-1" data-testid="jobs-panel">
+      <div className="flex items-center justify-between px-2 pb-1.5 min-h-[32px] border-b border-line">
         <div className="font-medium">Jobs</div>
-        {jobs.some((j) => j.status !== 'running') && (
-          <button className="btn btn-sm" onClick={clearJobs}>
-            <Trash2 size={12} /> Clear finished
+        {(notices.length > 0 || jobs.some((j) => j.status !== 'running')) && (
+          <button type="button" className="btn btn-sm" onClick={clearJobs}>
+            <Trash2 size={12} aria-hidden /> Clear finished
           </button>
         )}
       </div>
-
-      <div className="max-h-[420px] overflow-y-auto">
-        {activeRun && activeProto && (
-          <button
-            className="w-full text-left px-3 py-2.5 border-b border-line hover:bg-accent-wash"
-            onClick={() => {
-              navigate(`/runbooks/protocols/${activeProto.id}/run/${activeRun.id}`);
-              onClose();
-            }}
-          >
+      <ul className="max-h-[420px] overflow-y-auto divide-y divide-line">
+        {notices.map((n) => (
+          <li key={n.id} className="flex items-start gap-2 px-2 py-2 text-[13px] leading-[18px]" data-testid="job-notice">
+            <TriangleAlert size={14} className="text-signal-warn shrink-0 mt-0.5" aria-hidden />
+            <span className="min-w-0 flex-1 break-words">{n.text}</span>
+            <span className="font-num text-[12px] text-ink-soft">{clock(n.at)}</span>
+          </li>
+        ))}
+        {[...jobs].reverse().map((j) => (
+          <li key={j.id} className="px-2 py-2">
             <div className="flex items-center gap-2">
-              <Loader2 size={14} className="text-accent animate-spin" />
-              <span className="font-medium text-body">Run in progress</span>
+              {j.status === 'running' && <Loader2 size={14} className="text-signal-info motion-safe:animate-spin shrink-0" aria-hidden />}
+              {j.status === 'done' && <CheckCircle2 size={14} className="text-accent shrink-0" aria-hidden />}
+              {j.status === 'failed' && <XCircle size={14} className="text-signal-error shrink-0" aria-hidden />}
+              <span className="font-medium text-body flex-1 truncate" title={j.title}>
+                {j.title}
+              </span>
+              {j.href && j.status === 'done' && (
+                <a className="btn btn-sm" href={j.href} onClick={closePopover}>
+                  View
+                </a>
+              )}
             </div>
-            <div className="pl-6 mt-0.5">
-              <ComponentTag component="Deposition" action="bench execution" />
+            <div className="pl-6 mt-0.5 flex items-center gap-2 text-[12px] text-ink-soft">
+              <ComponentTag component={componentOf(j)} action={STATE[j.status]} />
+              <span className="font-num">{clock(j.startedAt)}</span>
             </div>
-            <div className="text-caption text-ink-soft mt-0.5 pl-6">
-              {activeProto.title} · {Object.keys(activeRun.completed).length}/
-              {activeProto.versions.find((v) => v.version === activeRun.version)?.steps?.length ?? 0} steps
-              {activeRun.timers.filter((t) => t.running).length > 0 &&
-                ` · ${activeRun.timers.filter((t) => t.running).length} timer(s) running`}
-            </div>
-          </button>
-        )}
-
-        {jobs.length === 0 && !activeRun && (
-          <EmptyState
-            title="No jobs running"
-            body="Document imports, extraction runs and simulations appear here with their progress."
-          />
-        )}
-
-        {[...jobs].reverse().map((j) => {
-          const stage = j.stages[Math.min(j.stageIndex, j.stages.length - 1)];
-          const pct =
-            j.status === 'done'
-              ? 100
-              : ((j.stageIndex + j.stageProgress) / j.stages.length) * 100;
-          return (
-            <div key={j.id} className="px-3 py-2.5 border-b border-line last:border-0">
-              <div className="flex items-center gap-2">
-                {j.status === 'running' && <Loader2 size={14} className="text-signal-info animate-spin" />}
-                {j.status === 'done' && <CheckCircle2 size={14} className="text-accent" />}
-                {j.status === 'failed' && <XCircle size={14} className="text-signal-error" />}
-                <span className="font-medium text-body flex-1 truncate">{j.title}</span>
-                {j.href && j.status === 'done' && (
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => {
-                      navigate(j.href!.replace(/^#/, ''));
-                      onClose();
-                    }}
-                  >
-                    View
-                  </button>
-                )}
-              </div>
-              <div className="pl-6 mt-0.5">
-                <ComponentTag
-                  component={componentOf(j)}
-                  action={j.status === 'failed' ? 'failed' : j.status === 'done' ? 'complete' : 'working'}
-                />
-              </div>
-              <div className="pl-6 mt-1.5">
-                <div className="h-1 rounded-full bg-ink-soft/15 overflow-hidden">
-                  <div
-                    className={cx(
-                      'h-full rounded-full transition-[width] duration-200',
-                      j.status === 'failed' ? 'bg-signal-error' : 'bg-accent',
-                    )}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                  {j.stages.map((s, i) => (
-                    <span
-                      key={s.label}
-                      className={cx(
-                        'text-[10px] font-num px-1 rounded',
-                        j.status === 'failed' && i === j.stageIndex
-                          ? 'bg-signal-error/15 text-signal-error'
-                          : i < j.stageIndex || j.status === 'done'
-                            ? 'bg-accent/15 text-accent'
-                            : i === j.stageIndex
-                              ? 'bg-signal-info/15 text-signal-info'
-                              : 'text-ink-soft',
-                      )}
-                    >
-                      {s.label}
-                    </span>
-                  ))}
-                </div>
-                {j.status === 'failed' && (
-                  <div className="text-caption text-signal-error mt-1">{j.failReason}</div>
-                )}
-                {j.status === 'running' && (
-                  <div className="text-caption text-ink-soft mt-1">{stage?.label}…</div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            {j.status === 'failed' && <p className="pl-6 mt-1 text-caption text-signal-error break-words">{j.failReason}</p>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

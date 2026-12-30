@@ -1,26 +1,25 @@
 // What is alongside the map: the place chosen, a person's own place, or the choice of a second plant to compare.
-import { Play, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { hasChain, type Book } from '../chain';
 import type { ViewId } from '../chain/types';
 import type { MapPoint } from '../contract';
 import { OPERATOR, SITES, familyWord, howExact, marks, operatorWords, type ReferenceSite } from '../sites';
 import { documentsOf } from '../chain/asof';
-import { AsOf, AsOfDay, AsOfOpener } from './AsOf';
+import { AsOf, AsOfDay } from './AsOf';
 import { CardLines } from './Chain';
 import { useDay } from './day';
 import { Sourced } from './Evidence';
 import type { LinkedStudy, OwnPlace } from './props';
 import { SiteRow } from './SiteList';
-import { TakeAway } from './TakeAway';
-import { NO_MODEL, at } from './words';
+import { at } from './words';
 
-export function Panel({ box, label, over, title, under, top, onClose, closes, children, foot, testid, folded, onUnfold }: { box?: Ref<HTMLElement>; label: string; over: ReactNode; title: string; under?: ReactNode; top?: ReactNode; onClose: () => void; closes: string; children: ReactNode; foot?: ReactNode; testid: string; folded?: boolean; onUnfold?: () => void }) {
+export function Panel({ box, label, over, title, under, top, onClose, closes, children, foot, testid }: { box?: Ref<HTMLElement>; label: string; over?: ReactNode; title: string; under?: ReactNode; top?: ReactNode; onClose: () => void; closes: string; children: ReactNode; foot?: ReactNode; testid: string }) {
   return (
     <section ref={box} className="at-beside at-panel of-float" aria-label={label} data-testid={testid}>
       <header className="flex items-start gap-2 pl-4 pr-1.5 pt-2.5 pb-2">
         <div className="flex-1 min-w-0">
-          <div className="text-[12px] leading-[18px] text-ink-soft">{over}</div>
+          {over && <div className="text-[12px] leading-[18px] text-ink-soft">{over}</div>}
           <h2 tabIndex={-1} className="text-[17px] leading-[23px] font-semibold outline-none" data-heading>
             {title}
           </h2>
@@ -31,49 +30,25 @@ export function Panel({ box, label, over, title, under, top, onClose, closes, ch
         </button>
       </header>
       {top}
-      {folded ? (
-        <button type="button" className="of-tool mx-2.5 mb-2 self-start" onClick={onUnfold} data-testid="unfold">
-          Show details
-        </button>
-      ) : (
-        <div className="overflow-y-auto min-h-0 px-1.5 pb-2">{children}</div>
-      )}
-      {foot && !folded && <footer className="border-t border-line px-4 py-3">{foot}</footer>}
+      <div className="overflow-y-auto min-h-0 px-1.5 pb-2">{children}</div>
+      {foot && <footer className="border-t border-line px-4 py-3">{foot}</footer>}
     </section>
   );
 }
 
-export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, onStart, onProcess, onTour, box, narrow, folded, onUnfold }: { site: ReferenceSite; narrow?: boolean; book: Book | null | false; onView: (view: ViewId) => void; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onStart: () => void; onProcess: () => void; onTour?: () => void; box?: Ref<HTMLElement>; folded: boolean; onUnfold: () => void }) {
+export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, onProcess, box }: { site: ReferenceSite; book: Book | null | false; onView: (view: ViewId) => void; studies: LinkedStudy[]; open: string | null; onOpen: (fact: string | null) => void; onClose: () => void; onProcess: () => void; box?: Ref<HTMLElement> }) {
   const day = useDay((s) => s.day);
   const row = (fact: string, label: string, words: ReactNode) => (
     <Sourced site={site} fact={fact} label={label} open={open === fact} onToggle={() => onOpen(open === fact ? null : fact)} says>
       {words}
     </Sourced>
   );
-  const more = (
-    <>
-      <a className="btn at-act" href={at.compare(site.id)} data-testid="compare-sites">
-        Compare sites
-      </a>
-      <button type="button" className="btn at-act" onClick={onStart} data-testid="start-study">
-        Start a study here
-      </button>
-      {onTour && (
-        <button type="button" className="btn at-act" onClick={onTour} data-testid="panel-tour">
-          <Play size={15} aria-hidden /> Take the tour
-        </button>
-      )}
-      {hasChain(site.id) && <TakeAway site={site} className={onTour ? undefined : 'col-span-2'} />}
-    </>
-  );
   return (
     <Panel
       box={box}
       testid="site-panel"
-      folded={folded}
-      onUnfold={onUnfold}
       label={site.name}
-      over="Reference site"
+      over="Plant"
       title={site.name}
       under={site.place}
       onClose={onClose}
@@ -86,7 +61,9 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
           <a className="btn at-act" href={at.case(site.id)} data-testid="view-evidence">
             View evidence
           </a>
-          {!narrow && more}
+          <a className="btn at-act col-span-2" href={at.compare(site.id)} data-testid="compare-sites">
+            Compare with another plant
+          </a>
         </div>
       }
     >
@@ -136,31 +113,33 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
           {() => row(OPERATOR, 'Operator', operatorWords(site))}
         </AsOfDay>
       </div>
-      <div className="px-2.5">
-        <AsOfOpener />
-      </div>
-      {narrow && <div className="grid grid-cols-2 gap-2 px-2.5 pt-2.5">{more}</div>}
-      <div className="px-2.5 pt-2.5 text-[13.5px] leading-[19px]">
-        <p className="text-ink-soft">{NO_MODEL}</p>
-        {studies.length > 0 && (
-          <div className="pt-2.5" data-testid="site-studies">
-            <h3 className="font-semibold">Studies here</h3>
-            <ul>
-              {studies.map((s) => (
-                <li key={s.id} className="flex items-center gap-2 min-h-11">
-                  <span className="flex-1 min-w-0 truncate" title={s.name}>
-                    {s.name}
-                  </span>
-                  <a className="btn btn-sm at-act" href={s.href} aria-label={`Open study ${s.name}`}>
-                    Open study
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      {studies.length > 0 && (
+        <div className="px-2.5 pt-2.5 text-[13.5px] leading-[19px]">
+          <YourProjects of={studies} />
+        </div>
+      )}
     </Panel>
+  );
+}
+
+/** The projects that name a plant as their place. */
+export function YourProjects({ of }: { of: LinkedStudy[] }) {
+  return (
+    <div data-testid="site-studies">
+      <h3 className="font-semibold">Your projects at this plant</h3>
+      <ul>
+        {of.map((s) => (
+          <li key={s.id} className="flex items-center gap-2 min-h-11">
+            <span className="flex-1 min-w-0 truncate" title={s.name}>
+              {s.name}
+            </span>
+            <a className="btn btn-sm at-act" href={s.href} aria-label={`Open ${s.name}`}>
+              Open
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -171,21 +150,13 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
       box={box}
       testid="own-panel"
       label={point.name}
-      over="Study"
+      over="Project"
       title={point.name}
       onClose={onClose}
       closes={`Close ${point.name}`}
-      foot={
-        // The bar has the way back, so the panel offers what leads elsewhere.
-        project.enter?.id === point.id && project.enter.label !== project.backLabel ? (
-          <button type="button" className="btn at-act w-full" onClick={project.enter.go}>
-            {project.enter.label}
-          </button>
-        ) : null
-      }
     >
       <div className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
-        {project.note ?? (point.precision === 'assumed' ? 'Study location chosen by a person. It is an assumption. Nothing was measured here.' : 'The location saved with this study. Nothing was measured here.')}
+        {project.note ?? (point.precision === 'assumed' ? 'Location chosen by a person. It is an assumption. Nothing was measured here.' : 'The location saved with this project. Nothing was measured here.')}
       </div>
     </Panel>
   );

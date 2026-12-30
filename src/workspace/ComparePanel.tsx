@@ -259,40 +259,26 @@ export function ComparePanel() {
       <h2 className="text-[19px] leading-[25px] font-semibold" tabIndex={-1}>
         What changed
       </h2>
-      <div className="mt-2.5 rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Run shown on the flowsheet">
+      <dl className="mt-2.5 rounded-lg border border-line divide-y divide-line text-[13px]" data-testid="compare-names">
         {(
           [
-            ['base', 'Baseline', base],
-            ['other', 'Alternative', other],
+            ['Baseline', base],
+            ['Alternative', other],
           ] as const
-        ).map(([k, role, sh]) => (
-          <button
-            key={k}
-            type="button"
-            role="radio"
-            aria-checked={c.showing === k}
-            className={cx('w-full flex items-start gap-3 px-3 py-2 text-left text-[13px] border-b last:border-0 border-line', c.showing === k ? 'bg-surface-0' : 'hover:bg-ink/[0.03]')}
-            onClick={() => s.showSide(k)}
-            data-testid={`compare-${k}`}
-          >
-            <span className={cx('w-3.5 h-3.5 mt-[3px] rounded-full border-2 shrink-0', c.showing === k ? 'border-ink bg-ink shadow-[inset_0_0_0_2px_rgb(var(--surface-0))]' : 'border-ink-soft')} aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="flex justify-between gap-2 text-[12px] leading-[17px] text-ink-soft">
-                <span>
-                  {role}
-                  {sh.runId && (
-                    <>
-                      , run <span className="font-num">{sh.runId.slice(0, 6)}</span>
-                    </>
-                  )}
-                </span>
-                <span>{c.showing === k ? 'on the flowsheet' : 'show'}</span>
-              </span>
-              <span className="block font-medium break-words">{nameOf(sh, same)}</span>
-            </span>
-          </button>
+        ).map(([role, sh]) => (
+          <div key={role} className="px-3 py-2">
+            <dt className="text-[12px] leading-[17px] text-ink-soft">
+              {role}
+              {sh.runId && (
+                <>
+                  , run <span className="font-num">{sh.runId.slice(0, 6)}</span>
+                </>
+              )}
+            </dt>
+            <dd className="font-medium break-words">{nameOf(sh, same)}</dd>
+          </div>
         ))}
-      </div>
+      </dl>
       <div className="flex flex-wrap gap-1.5 mt-2">
         <button type="button" className="btn btn-sm" onClick={s.swapCompare} title="Swap the baseline and the alternative">
           <ArrowLeftRight size={13} aria-hidden /> Swap
@@ -358,11 +344,11 @@ export function ComparePanel() {
           <Section title={s.lens === 'evidence' ? 'Differences' : `Differences in ${lensWords.replace(' or ', ' and ')}`} count={s.lens === 'evidence' ? undefined : moved.length}>
             {moved.length === 0 ? (
               <div className="text-[13px] leading-[19px] text-ink-soft">
-                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This lens shows input sources. These lenses show differences:' : 'No values on the flowsheet differ.') : `No differences in recorded ${lensWords}. ${elsewhere.length ? 'These lenses show differences:' : 'The other lenses show none either.'}`}</p>
+                <p>{s.lens === 'evidence' ? (elsewhere.length ? 'This view shows input sources. These views show differences:' : 'No values on the flowsheet differ.') : `No differences in recorded ${lensWords}. ${elsewhere.length ? 'These views show differences:' : 'The other views show none either.'}`}</p>
                 {elsewhere.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {elsewhere.map((l) => (
-                      <button key={l.id} type="button" className="btn btn-sm min-h-7" title={`Show the ${l.label} lens`} onClick={() => s.set({ lens: l.id })}>
+                      <button key={l.id} type="button" className="btn btn-sm min-h-7" title={`Show the ${l.label} view`} onClick={() => s.set({ lens: l.id })}>
                         <l.icon size={13} aria-hidden /> {l.label} ({l.n})
                       </button>
                     ))}

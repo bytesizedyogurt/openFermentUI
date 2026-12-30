@@ -28,7 +28,7 @@ function onceFolded(go: () => void) {
   };
   return stop;
 }
-export function useChainView({ map, site, viewing, covered, folded, hears }: { map: RefObject<AtlasMapHandle>; site: ReferenceSite | null; viewing: Viewing | null; covered: boolean; folded: boolean; hears: (tell: () => void) => () => void }) {
+export function useChainView({ map, site, viewing, covered, hears }: { map: RefObject<AtlasMapHandle>; site: ReferenceSite | null; viewing: Viewing | null; covered: boolean; hears: (tell: () => void) => () => void }) {
   const book = useChain(site);
   const [height, setHeight] = useState<ViewId | null>(null);
   /** The view the map was last taken to, or came to by hand. */
@@ -71,13 +71,6 @@ export function useChainView({ map, site, viewing, covered, folded, hears }: { m
     return onceFolded(go);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, covered, !viewing]);
-  // On a phone the panel folds to its head for the map, which then has other room for the same ground.
-  useEffect(() => {
-    if (!folded || !key || covered) return;
-    const room = requestAnimationFrame(() => fly(site!.id, tab?.opens ?? view!.opens, true));
-    return () => cancelAnimationFrame(room);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folded]);
   useEffect(() => void (first.current = false), []);
 
   const live = useRef({ book, viewing, site, covered });

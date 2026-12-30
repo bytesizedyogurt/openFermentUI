@@ -1,11 +1,8 @@
-// Scenario workspace. Read it like an instrument: every assumption ticked, the waterfall always summing to
-// the headline, and simulation treated as work rather than magic.
-//
 // The BioSTEAM page is THE scenario page. Every BioSTEAM scenario of the project opens it (BiosteamScenario,
 // below): header, inputs with their sources, Run with the worker's status line, and every section of the
 // newest run read from its one artifact (ProformaBiosteam.tsx).
 import { useEffect, useMemo, useState } from 'react';
-import { Download, GitCompare, Pin, PinOff, Play, Route } from 'lucide-react';
+import { Download, Play, Route } from 'lucide-react';
 import { overridesFor, proformaScope, useStore } from '@/store';
 import { askName } from '@/lib/askName';
 import { href, navigate, useRoute } from '@/router';
@@ -17,13 +14,16 @@ import {
   ProformaDown,
   SIMULATOR_SAYS,
   ceilingCheck,
+  changedSince,
   fermosFits,
+  firstSentence,
   fitsFrom,
   isReading,
   laidOn,
   modellerQuestions,
   newestRunId,
   partsOf,
+  plainNote,
   proformaArtifact,
   proformaNewestRun,
   proformaBind,
@@ -44,7 +44,6 @@ import {
 import { trainPath } from '@/lib/pureos';
 import { paramScope } from '@/lib/params';
 import { ParameterPanel } from '@/components/ParameterPanel';
-import { TOUCH_CHIP } from '@/components/ParameterRow';
 import { inputSourceWords } from '@/components/NewScenarioDialog';
 import { ReadingOrigin, depositionPath, readingOf } from '@/components/ReadingOrigin';
 import { fmt } from '@/engine/units';
@@ -53,7 +52,7 @@ import { PageHeader, Card, Button, Callout, cx, EmptyState } from '@/components/
 import { CitationChip } from '@/components/Chip';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { CEILING_NOTES } from '@/components/figures';
-import { RunReport, inputLabels } from './ProformaBiosteam';
+import { RunReport, RunResult, inputLabels } from './ProformaBiosteam';
 
 
 // ── The BioSTEAM scenario page ───────
@@ -105,7 +104,7 @@ function RecordsChooser({ input }: { input: ScenarioInput | undefined }) {
       {input.source?.note && <span className="text-caption text-ink-soft">{input.source.note}</span>}
       {input.records.map((r) => (
         <span key={r.id} className="inline-flex flex-wrap items-center gap-1">
-          <CitationChip recordId={r.id} paperId={r.paperId} className={TOUCH_CHIP} />
+          <CitationChip recordId={r.id} paperId={r.paperId} />
           <span className="text-caption text-ink-soft">
             {r.organism ?? 'organism not stated'} · {r.carbonSource ?? 'carbon source not stated'} ·{' '}
             <span className="font-num">{fmt(r.value, 3)}</span>
@@ -113,27 +112,6 @@ function RecordsChooser({ input }: { input: ScenarioInput | undefined }) {
         </span>
       ))}
     </div>
-  );
-}
-
-/**
- * Who a run's basis names for each assumption it depends on, read from the run: the panel's chip says who
- * typed a value here, and this line says whose values the run that is shown was made with.
- */
-function BasisAssumptions({ inputs, labels }: { inputs: BasisInput[]; labels: Record<string, string> }) {
-  const named = inputs.filter((i) => i.source.kind === 'assumption' && !/ (low|high)$/.test(i.name));
-  if (named.length === 0) return null;
-  return (
-    <p className="text-caption text-ink-soft mt-2" data-testid="run-basis-assumptions">
-      This run uses{' '}
-      {named.map((i, n) => (
-        <span key={i.name}>
-          {n > 0 && (n === named.length - 1 ? ' and ' : ', ')}
-          {labels[i.name] ?? i.name} (assumed by {i.source.by ?? 'name not recorded'})
-        </span>
-      ))}
-      .
-    </p>
   );
 }
 
@@ -160,7 +138,7 @@ function BasisReadings({ inputs, labels }: { inputs: BasisInput[]; labels: Recor
 }
 
 /**
- * Use a fermOS fit. A source, not a copy: the fits fermOS keeps (GET /api/fermos/fits) are listed with their
+ * Use a fermOS fit. The fits fermOS keeps (GET /api/fermos/fits) are listed with their
  * provenance, the run each was fitted to and what each can feed this flowsheet's titre, yield and
  * productivity, each value as the service computed it from the artifact, or why not, in its words. Choosing
  * one keeps which artifact feeds which input (`proformaFits`, the project's rows), and the binding then
@@ -209,10 +187,10 @@ function FermosFitSlot({
     if (Object.keys(feeds).length > 0) onChoose(feeds);
     setArrived(
       !found
-        ? `${sent} is not a saved kinetic fit or forecast in this project.`
+        ? 'The fit sent from fermOS is not saved in this project.'
         : Object.keys(feeds).length > 0
-          ? `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent}now supplies ${Object.keys(feeds).join(', ')}.`
-          : `${FIT_TOOL_WORDS[found.tool] ?? found.tool} ${sent} can’t be used in this scenario: ${found.refused ?? found.feeds.map((f) => `${f.key}: ${f.refused}`).join('; ')}`,
+          ? `The ${FIT_TOOL_WORDS[found.tool] ?? found.tool} from fermOS now supplies ${Object.keys(feeds).join(', ')}.`
+          : `The ${FIT_TOOL_WORDS[found.tool] ?? found.tool} from fermOS can’t be used in this scenario: ${found.refused ?? found.feeds.map((f) => `${f.key}: ${f.refused}`).join('; ')}`,
     );
     navigate(route.path, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,7 +218,7 @@ function FermosFitSlot({
         <p className="text-caption" data-testid="fermos-fit-none">
           No fermOS fits yet. Record a bench run in{' '}
           <a className="text-accent hover:underline" href={href('/runbooks/depositions')}>
-            Runbooks → Depositions
+            Depositions
           </a>{' '}
           with biomass at four or more times and product and sugar at the same times. Then fit it in{' '}
           <a className="text-accent hover:underline" href={href('/fermos')}>
@@ -248,16 +226,16 @@ function FermosFitSlot({
           </a>
           . To get a batch time, run a forecast in{' '}
           <a className="text-accent hover:underline" href={href('/fermos/forecast')}>
-            fermOS → Forecast
+            fermOS, Forecast
           </a>{' '}
           until the sugar runs out.
         </p>
       )}
       {missing.length > 0 && (
         <p className="text-caption text-signal-warn">
-          The fit this scenario uses, {missing.join(', ')}, was not found.{' '}
+          {missing.length === 1 ? 'A fit this scenario uses was' : `${missing.length} fits this scenario uses were`} not found.{' '}
           <button className="underline hover:text-accent" onClick={() => onStop(missing)}>
-            Stop using it
+            Stop using {missing.length === 1 ? 'it' : 'them'}
           </button>
         </p>
       )}
@@ -265,6 +243,7 @@ function FermosFitSlot({
         <ul className="space-y-2">
           {fits.map((f) => {
             const feeds = fitsFrom(f);
+            const source = f.tool === 'kinetic_fit' ? 'fit' : (FIT_TOOL_WORDS[f.tool] ?? 'fit');
             const inUse = using.has(f.artifactId);
             const mine = Object.entries(chosen)
               .filter(([, id]) => id === f.artifactId)
@@ -274,13 +253,20 @@ function FermosFitSlot({
             return (
               <li key={f.artifactId} className="card p-3" data-testid="fermos-fit-option" data-artifact={f.artifactId} data-feeds={Object.keys(feeds).length}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{FIT_TOOL_WORDS[f.tool] ?? f.tool}</span>
-                  <a className="font-num text-caption hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${f.artifactId}`)}>
-                    {f.artifactId}
+                  <a className="inline-block first-letter:uppercase font-medium hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${f.artifactId}`)}>
+                    {FIT_TOOL_WORDS[f.tool] ?? f.tool}, {stamp(f.createdAt)}
                   </a>
                   <ProvenanceBadge p={f.provenance} />
                   <span className="text-caption text-ink-soft">
-                    {f.tool === 'fermos.simulation' ? 'simulated' : `run ${f.depositionId ?? 'not named'}`}
+                    {f.tool === 'fermos.simulation' ? (
+                      'simulated'
+                    ) : f.depositionId ? (
+                      <a className="hover:text-accent underline underline-offset-2" href={href(depositionPath(f.depositionId))}>
+                        fitted to a bench run
+                      </a>
+                    ) : (
+                      'bench run not named'
+                    )}
                     {f.productSeries && <> · product: {f.productSeries}</>}
                     {f.substrateSeries && <> · sugar: {f.substrateSeries}</>}
                   </span>
@@ -293,11 +279,13 @@ function FermosFitSlot({
                         <span className="text-ink-soft">{x.refused}</span>
                       ) : (
                         <>
-                          <span className="font-num">{fmt(x.value, 4)}</span> {x.unit} (
-                          <span className="font-num">
-                            {fmt(x.low ?? Number.NaN, 4)}–{fmt(x.high ?? Number.NaN, 4)}
-                          </span>
-                          )
+                          <span className="font-num">{fmt(x.value, 4)}</span> {x.unit}
+                          {x.low != null && x.high != null && x.low !== x.high && (
+                            <span className="font-num">
+                              {' '}
+                              ({fmt(x.low, 4)}–{fmt(x.high, 4)})
+                            </span>
+                          )}
                         </>
                       )}
                     </li>
@@ -324,13 +312,15 @@ function FermosFitSlot({
                         </span>
                       )}
                       <button className="underline hover:text-accent" onClick={() => onStop([f.artifactId])} data-testid="fermos-fit-stop">
-                        Stop using this fit
+                        Stop using this {source}
                       </button>
                     </span>
-                  ) : (
-                    <Button onClick={() => onChoose(feeds)} disabled={Object.keys(feeds).length === 0} data-testid="fermos-fit-use">
-                      Use this fit for {Object.keys(feeds).join(', ') || 'no available inputs'}
+                  ) : Object.keys(feeds).length > 0 ? (
+                    <Button onClick={() => onChoose(feeds)} data-testid="fermos-fit-use">
+                      Use this {source} for {Object.keys(feeds).join(', ')}
                     </Button>
+                  ) : (
+                    f.feeds.length === 0 && <span className="text-caption text-ink-soft">{f.refused}</span>
                   )}
                 </div>
               </li>
@@ -372,7 +362,7 @@ function CeilingYieldSource({ check }: { check: CeilingCheck }) {
         data-binding="measurement"
         data-ref={src?.id ?? ''}
       >
-        measured · recorded by {src?.by ?? 'name not recorded'} · measurement {src?.id}
+        bench measurement by {src?.by ?? 'name not recorded'}
       </a>
     );
   if (check.yieldBinding === 'assumption')
@@ -384,7 +374,7 @@ function CeilingYieldSource({ check }: { check: CeilingCheck }) {
   if (check.yieldBinding === 'artifact' && src?.id)
     return (
       <a className="chip hover:text-accent" href={href(`/biorepo/artifacts/${src.id}`)} data-testid="ceiling-yield-source" data-binding="artifact">
-        fermOS {(check.yieldTool && FIT_TOOL_WORDS[check.yieldTool]) || 'fit'} {src.id}
+        fermOS {(check.yieldTool && FIT_TOOL_WORDS[check.yieldTool]) || 'fit'}
       </a>
     );
   return (
@@ -404,7 +394,7 @@ function CeilingYieldSource({ check }: { check: CeilingCheck }) {
 function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; problem: string | null }) {
   if (!check && !problem) return null;
   return (
-    <Card className={cx('p-4', check?.flagged && 'border-signal-warn/50')} data-testid="ceiling-check" data-flagged={check?.flagged ? 'true' : 'false'}>
+    <Card className={cx('p-4', check?.flagged && '!border-signal-warn/50')} data-testid="ceiling-check" data-flagged={check?.flagged ? 'true' : 'false'}>
       <h2 className="font-serif text-section-title font-semibold mb-1">Maximum yield check</h2>
       <p className="text-caption text-ink-soft mb-2">
         Compares the fermenter yield with the maximum from geneOS for the same organism and sugar. A yield above the
@@ -432,17 +422,26 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
                 )}{' '}
                 <span className="font-num">{check.yieldUnit}</span>
               </>
-            )}{' '}
-            <CeilingYieldSource check={check} /> <span className="text-caption text-ink-soft">{check.yieldWords}.</span>
+            )}
+            {check.yieldValue != null && (
+              <>
+                {' '}
+                <CeilingYieldSource check={check} />
+                {/* The chip already says who set a person's value. */}
+                {check.yieldBinding !== 'assumption' && <span className="text-caption text-ink-soft"> {plainNote(check.yieldWords)}.</span>}
+              </>
+            )}
           </div>
-          <p className="text-caption text-ink-soft" data-testid="ceiling-organism">
-            Organism: {check.organismWords}. Sugar: {check.sugarWords}.
-          </p>
-          {check.rows.length === 0 && check.empty && (
+          {(check.yieldValue != null || check.rows.length > 0) && (
+            <p className="text-caption text-ink-soft" data-testid="ceiling-organism">
+              Organism: {plainNote(check.organismWords)}. Sugar: {check.sugarWords}.
+            </p>
+          )}
+          {check.yieldValue != null && check.rows.length === 0 && check.empty && (
             <p className="text-body" data-testid="ceiling-empty">
-              {check.empty}{' '}
+              {plainNote(check.empty)}{' '}
               <a className="text-accent hover:underline" href={href(check.computeAt)} data-testid="ceiling-compute">
-                Open geneOS → Model
+                Open Maximum yield in geneOS
               </a>
             </p>
           )}
@@ -471,14 +470,14 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
                 </thead>
                 <tbody>
                   <tr className="border-t border-line/60 align-top" data-testid="ceiling-ceiling">
-                    <td className="py-1.5 pr-2">Maximum yield, {r.modelId} on {r.substrate}</td>
+                    <td className="py-1.5 pr-2">Maximum yield on {r.substrate}</td>
                     <td className="py-1.5 pr-2 font-num" data-testid="ceiling-value">
                       {fmt(r.ceilingGPerG, 4)}
                     </td>
                     <td className="py-1.5 pr-2 font-num">{ceilingNum(r.ceilingMolPerMol)}</td>
                     <td className="py-1.5 text-caption">
-                      <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/biorepo/artifacts/${r.artifactId}`)} data-testid="ceiling-artifact">
-                        {r.artifactId}
+                      <a className="underline underline-offset-2 hover:text-accent" href={href(`/biorepo/artifacts/${r.artifactId}`)} data-testid="ceiling-artifact">
+                        Computed result
                       </a>{' '}
                       <ProvenanceBadge p={r.provenance} /> {r.modelBasis}, saved {stamp(r.createdAt)}
                       {r.older > 0 && `; newest of ${r.older + 1} saved results`}
@@ -507,7 +506,7 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
                 <ul className="text-caption mt-1 space-y-0.5">
                   {r.recordsAbove.map((id) => (
                     <li key={id} data-testid="ceiling-record-above">
-                      <span className="font-num">{id}</span> is above this maximum.{' '}
+                      A record behind this yield is above this maximum.{' '}
                       <a className="text-accent hover:underline" href={href(`/guild?record=${id}`)}>
                         Request a review of its basis
                       </a>
@@ -537,9 +536,7 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
           )}
           <ul className="text-caption text-ink-soft space-y-0.5">
             {check.rows.length > 0 && CEILING_NOTES.map((n) => <li key={n}>{n}</li>)}
-            {check.notes.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
+            {check.rows.length > 0 && check.notes.map((n) => <li key={n}>{plainNote(n)}</li>)}
           </ul>
         </div>
       )}
@@ -547,11 +544,13 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
   );
 }
 
-/** The worker's status in words, with the seconds a run in hand has taken. */
+/** What a person waits for: the simulator while it is not ready, and the seconds a run in hand has taken. */
 function StatusLine({ status, problem, running, elapsed }: { status: SimulatorStatus | null; problem: string | null; running: boolean; elapsed: number }) {
+  const says = status ? SIMULATOR_SAYS[status.status] : problem && `Simulator status could not be loaded: ${problem}`;
+  if (!says && !running) return null;
   return (
     <span className="text-caption text-ink-soft" data-testid="run-status" data-status={status?.status ?? 'unknown'}>
-      {status ? SIMULATOR_SAYS[status.status] : problem ? `Simulator status could not be loaded: ${problem}` : "Checking simulator status…"}
+      {says}
       {status?.error && ` ${status.error}`}
       {running && (
         <>
@@ -571,7 +570,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   const chosenFits = useStore((s) => s.proformaFits[scenario.id]) ?? EMPTY_FITS;
   const setFits = useStore((s) => s.setProformaFits);
   const clearFit = useStore((s) => s.clearProformaFit);
-  const togglePin = useStore((s) => s.togglePin);
   const recordScenarioRun = useStore((s) => s.recordScenarioRun);
   // The person asking for a run: its row is created by them.
   const flowsheetId = scenario.flowsheetId ?? scenario.modelId;
@@ -595,9 +593,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   const [ceiling, setCeiling] = useState<CeilingCheck | null>(null);
   const [ceilingProblem, setCeilingProblem] = useState<string | null>(null);
   const [panel, setPanel] = useState<ParamScope | null>(null);
-  // A fermOS source is named as what the service bound it as (the scope is read with no override, so an
-  // overridden key keeps its source's origin): a saved simulation is a simulation, never a fit.
-  const fitWord = (key: string) => (panel?.values.find((v) => v.key === key)?.origin === 'simulation' ? 'simulation' : 'fit');
   const [panelProblem, setPanelProblem] = useState<string | null>(null);
   // The service's refusal of the scope's overrides as they are: the panel binds them as a run binds them, so
   // a run of them would be refused in the same words, and Run waits until they stand.
@@ -703,7 +698,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     if (served && served.id === runId) {
       const v = runViewOfArtifact(served);
       if (v) setView(v);
-      else setLoadProblem(`${runId} is not a scenario run. It was made by ${served.tool}.`);
+      else setLoadProblem(`It was made by ${served.tool}, so it has no scenario results.`);
       return;
     }
     const ctrl = new AbortController();
@@ -711,7 +706,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
       .then((art) => {
         const v = runViewOfArtifact(art);
         if (v) setView(v);
-        else setLoadProblem(`${runId} is not a scenario run. It was made by ${art.tool}.`);
+        else setLoadProblem(`It was made by ${art.tool}, so it has no scenario results.`);
       })
       .catch((e: unknown) => !ctrl.signal.aborted && setLoadProblem(problemOf(e)));
     return () => ctrl.abort();
@@ -819,44 +814,34 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
   return (
     <div data-testid="proforma-biosteam">
       <PageHeader
-        eyebrow={<><span className="normal-case font-num">{flowsheetId}</span> · BioSTEAM scenario</>}
+        eyebrow="Scenario"
         title={scenario.name}
-        subtitle={scenario.description || (flowsheet ? `${flowsheet.title}, from ${flowsheet.source}` : `Flowsheet ${flowsheetId}`)}
+        subtitle={scenario.description}
         actions={
-          <>
-            <Button onClick={() => togglePin(scenario.id)} title="Pin to compare" data-testid="scenario-pin" aria-pressed={scenario.pinned}>
-              {scenario.pinned ? <Pin size={14} /> : <PinOff size={14} />}
-              {scenario.pinned ? 'Pinned' : 'Pin'}
-            </Button>
-            <a className="btn" href={href('/biorepo/compare')} data-testid="compare-link">
-              <GitCompare size={14} /> Compare
+          view && (
+            <a className="btn" href={href(trainPath({ scenarioId: null, artifactId: view.artifactId }))} data-testid="train-link">
+              <Route size={14} /> Open downstream train in pureOS
             </a>
-            {view && (
-              <a className="btn" href={href(trainPath({ scenarioId: null, artifactId: view.artifactId }))} data-testid="train-link">
-                <Route size={14} /> pureOS train
-              </a>
-            )}
-          </>
+          )
         }
       />
 
       <div className="flex flex-wrap items-center gap-2 mb-4 text-caption text-ink-soft" data-testid="scenario-meta">
         <span>
           Flowsheet: <span className="text-ink">{flowsheet ? flowsheet.title : flowsheetId}</span>
-          {flowsheet && <>, from {flowsheet.source}</>}
+          {scenario.createdAt && ` · created ${stamp(scenario.createdAt)}`}
         </span>
-        <span>{scenario.createdAt ? ` · created ${stamp(scenario.createdAt)}` : ''}</span>
-        {view ? <ProvenanceBadge p={view.provenance} /> : <span className="chip">no runs</span>}
+        {view && <ProvenanceBadge p={view.provenance} />}
       </div>
       {parts && (
         <p className="mb-4 text-caption text-ink-soft" data-testid="scenario-parts" data-vessel={parts.vessel} data-train-run={parts.trainRun}>
-          The fermenter uses vessel design{' '}
-          <a className="font-num text-accent hover:underline" href={href(vesselDesignPath(parts.vessel))} data-testid="scenario-vessel-link">
-            {parts.vessel}
+          The fermenter uses{' '}
+          <a className="text-accent hover:underline" href={href(vesselDesignPath(parts.vessel))} data-testid="scenario-vessel-link">
+            a saved vessel design
           </a>
-          . Downstream units come from train run{' '}
-          <a className="font-num text-accent hover:underline" href={href(trainRunPath(parts.trainRun))} data-testid="scenario-train-link">
-            {parts.trainRun}
+          . Downstream units come from{' '}
+          <a className="text-accent hover:underline" href={href(trainRunPath(parts.trainRun))} data-testid="scenario-train-link">
+            a saved train run
           </a>
           . The fermenter output replaces the train&rsquo;s original inlet.
         </p>
@@ -876,7 +861,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
           <Card className="p-4" data-testid="scenario-not-run">
             <h2 className="font-serif text-section-title font-semibold mb-1">No runs yet</h2>
             <p className="text-body text-ink-soft">
-              {`Created${scenario.createdAt ? ` on ${stamp(scenario.createdAt)}` : ' in this project'}. `}
               Set all inputs that have no value, then select Run the scenario.
             </p>
           </Card>
@@ -899,7 +883,15 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
               </label>
             )}
           </div>
-          {flowsheet && <p className="text-caption text-ink-soft mb-2">{flowsheet.description}</p>}
+          {flowsheet && (
+            <div className="text-caption text-ink-soft mb-2">
+              <p>{firstSentence(flowsheet.description)}</p>
+              <details>
+                <summary className="cursor-pointer hover:text-ink">Full description</summary>
+                <p className="mt-1">{flowsheet.description}</p>
+              </details>
+            </div>
+          )}
           <p className="text-caption text-ink-soft mb-3">
             Inputs from records: with three or more records, values are sampled from a triangular distribution using
             the median and range. With two, values are sampled uniformly between them. A single record is a fixed
@@ -926,27 +918,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
                 readings
                 recordsOf={(key) => <RecordsChooser input={info?.inputs.find((i) => i.key === key)} />}
               />
-              {Object.keys(chosenFits).length > 0 && (
-                <p className="text-caption text-ink-soft">
-                  {Object.entries(chosenFits).map(([key, id]) =>
-                    key in overridden ? (
-                      <span key={key} className="mr-3" data-testid="fit-line" data-key={key} data-overridden="true">
-                        {labels[key] ?? key}: {overridden[key]} replaces the fermOS {fitWord(key)} <span className="font-num">{id}</span>.{' '}
-                        <button className="underline hover:text-accent min-h-[44px]" onClick={() => clearFit(scenario.id, key)} data-testid="fit-stop-input" data-key={key}>
-                          Remove {fitWord(key)}
-                        </button>
-                      </span>
-                    ) : (
-                      <span key={key} className="mr-3" data-testid="fit-line" data-key={key} data-overridden="false">
-                        {labels[key] ?? key} from the fermOS {fitWord(key)} <span className="font-num">{id}</span>:{' '}
-                        <button className="underline hover:text-accent min-h-[44px]" onClick={() => clearFit(scenario.id, key)} data-testid="fit-stop-input" data-key={key}>
-                          Remove {fitWord(key)}
-                        </button>
-                      </span>
-                    ),
-                  )}
-                </p>
-              )}
             </div>
           ) : (
             flowsheet &&
@@ -1014,7 +985,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
           )}
           {refused !== null && (
             <p className="text-caption text-signal-warn mt-2" data-testid="run-held">
-              Run is unavailable because the service will not accept these values: {refused}
+              Run is unavailable: {refused.replace(/\.$/, '')}.
             </p>
           )}
           {bound && bound.waiting.length > 0 && (
@@ -1029,7 +1000,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
               </Callout>
             </div>
           )}
-          {view && <BasisAssumptions inputs={view.basis.inputs} labels={labels} />}
           {view && <BasisReadings inputs={view.basis.inputs} labels={labels} />}
         </Card>
 
@@ -1037,22 +1007,13 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
 
         {runId && loadProblem && !view && (
           <Callout kind="warn">
-            The newest run, {runId}, could not be loaded: {loadProblem}
+            The newest run could not be loaded. {loadProblem}
           </Callout>
         )}
 
+        {view && <RunResult view={view} priceBasis={priceBasis} scenarioId={scenario.id} changed={bound && !running ? changedSince(bound.inputs, overrides, view.basis.inputs) : []} />}
         {view && (
           <RunReport view={view} priceBasis={priceBasis} labels={labels} unitLabels={unitLabels} scenarioId={scenario.id} csvName={scenario.id} flowsheet={flowsheet} />
-        )}
-
-        {view && (
-          <p className="text-caption text-ink-soft">
-            To see this run&rsquo;s downstream units, open{' '}
-            <a className="text-accent hover:underline" href={href(trainPath({ scenarioId: null, artifactId: view.artifactId }))}>
-              pureOS → Train
-            </a>
-            .
-          </p>
         )}
 
         {bound && (
@@ -1064,7 +1025,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
               </Button>
             </div>
             <p className="text-caption text-ink-soft mb-2">
-              Assumptions to review, with the largest effect on price first, and items not included in the flowsheet.
+              Assumptions to review{!!view?.sensitivity.length && ', with the largest effect on price first'}.
             </p>
             <ol className="list-decimal pl-5 space-y-1 text-body">
               {questions.map((q) => (
@@ -1074,11 +1035,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
                 </li>
               ))}
             </ol>
-            <ul className="list-disc pl-5 mt-2 text-caption text-ink-soft">
-              {bound.leavesOut.map((l) => (
-                <li key={l}>not included: {l}</li>
-              ))}
-            </ul>
           </Card>
         )}
       </div>
@@ -1098,13 +1054,13 @@ export default function ProformaScenario({ scenarioId }: { scenarioId: string })
   const scenario = useStore((s) => s.scenarios.find((x) => x.id === scenarioId));
   const stateLoaded = useStore((s) => s.stateSeen !== null || s.stateProblem !== null);
   // The project's scenarios arrive with its rows, just after the page loads:
-  // a deep link waits for them rather than say the scenario does not exist.
+  // a deep link waits for them before it says the scenario does not exist.
   if (!scenario && !stateLoaded) return <p className="text-body text-ink-soft">Loading scenarios…</p>;
   if (scenario?.kind !== 'biosteam')
     return (
       <EmptyState
         title="Scenario not found"
-        body={`This project has no BioSTEAM scenario ${scenarioId}. The link may be from another project.`}
+        body="This project has no scenario at this address. The link may be from another project."
         action={<Button onClick={() => navigate('/proforma')}>Back to Proforma</Button>}
       />
     );

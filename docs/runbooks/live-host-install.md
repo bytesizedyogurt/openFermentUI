@@ -299,7 +299,7 @@ git checkout -- core/data/biorepo.json
 scripts/host/install.sh
 ```
 
-Then go to step 4, open the project from Home and check that it reads right; step 6 says which
+Then go to step 4, open the project under Intake, Projects, and check that it reads right; step 6 says which
 project `OPENFERMENT_PROJECT` names. The copy in your home folder keeps the decisions as alpha 1.0
 left them, and the other files the import read stay under `core/data/`, where git ignores them.
 
@@ -309,13 +309,13 @@ through, its migration done; have the records from step 0's copy with `pnpm db:i
 
 ## 6. The first real project
 
-Press **Projects** on the map and make a project, or start a study at a place on the map; its address ends in `#/p/<its id>`. Set `OPENFERMENT_PROJECT=<its id>` in
+Press **Directory**, then **Intake**, and make a project under **Projects**, or start one at a place on the map; its address ends in `#/p/<its id>`. Set `OPENFERMENT_PROJECT=<its id>` in
 `core/.env` for the project whose documents the nightly job extracts: the extraction waits while none is named, and once one is named the extraction, the nightly
 checks, Guild's check proposals and their briefs act in that project only; while none is named, the checks and proposals act in every project. The night's dump
-holds the whole database. On the project's Intake page collect the documents by identifier (the ethanol sources are `docs/corpus/ethanol-sources.txt`), extract
-each from the documents list, and review the candidates in BioRepo. Studies runs the things of every engine registered here (the library's plants and the composed
-flowsheet on `biosteam`, and each other engine's) and lists every engine run; a run's page makes a scenario of your own values and a runbook; Flowsheets imports
-SFF files; the catalogues screen (`#/p/<its id>/catalogues`) keeps the project's strains, products, Guild's skills and Primer's lessons.
+holds the whole database. On Intake's Documents page add the documents by identifier (the ethanol sources are `docs/corpus/ethanol-sources.txt`), extract
+each from the documents list, and review the candidates in the Review queue. Proforma's Run a plant card runs the library's plants and the composed flowsheet on `biosteam`, and each
+other engine's models that run on their own defaults; All runs lists every run; a run's page makes a scenario of your own values and a runbook; Intake's Flowsheet files imports
+SFF files; the catalogues screen (`#/p/<its id>/catalogues`) keeps the project's strains and products.
 
 ## 7. Afterwards
 

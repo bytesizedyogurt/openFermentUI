@@ -8,10 +8,12 @@
 // navigation to a plain path from inside a project stays inside it.
 //
 // THE MAP (ADR-021). The bare address, a site, its case and a comparison of two
-// are the map's, and belong to no project; so is the list of projects.
+// are the map's, and belong to no project; nor do the Directory and the list of
+// projects (ADR-025).
 // `/p/:project/map` is the map with that project's own place on it.
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { AtlasRoute, Deep } from '@/atlas/pages/props';
+import { outside } from '@/lib/project';
 
 export interface Route {
   path: string; // "/biorepo/paper/SP-004", the project's prefix read off
@@ -32,9 +34,6 @@ const idIn = (written: string): string => {
 };
 
 const PREFIX = /^\/p\/([^/?]+)(\/[^?]*)?$/;
-
-/** Paths that belong to no project, whatever is open. */
-const OUTSIDE = new Set(['site', 'case', 'compare', 'good', 'country', 'projects']);
 
 export function parseHash(): Route {
   const raw = window.location.hash.replace(/^#/, '') || '/';
@@ -59,7 +58,7 @@ function addressedProject(): string | null {
 
 /** `to` inside the project the address names, when it is a plain app path. */
 function inProject(to: string, project: string | null = addressedProject()): string {
-  if (!project || !to.startsWith('/') || to.startsWith('/p/') || OUTSIDE.has(to.split(/[/?]/)[1])) return to;
+  if (!project || !to.startsWith('/') || to.startsWith('/p/') || outside(to)) return to;
   return `/p/${encodeURIComponent(project)}${to === '/' ? '' : to}`;
 }
 

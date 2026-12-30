@@ -570,9 +570,6 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--map-halo) 82%, transparent);
 }
-.of-atlas[data-tight] :is(.of-atlas-foot, .of-atlas-closer) {
-  visibility: hidden;
-}
 .of-atlas-bar {
   display: flex;
   align-items: flex-end;
@@ -596,7 +593,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding-bottom: 72px;
+  /* Above the key, which is as tall as what the map shows asks for. */
+  padding-bottom: calc(var(--foot, 58px) + 10px);
   pointer-events: none;
 }
 .of-atlas-end {
@@ -633,11 +631,5 @@
 @media (pointer: coarse) {
   .of-atlas-closer {
     min-height: 44px;
-  }
-}
-/* On a phone the key of a chain says what the map shows; how finely its roads are drawn can wait for a wider one. */
-@media (max-width: 640px) {
-  .of-atlas-foot:has([data-testid='legend-chain']) > [data-testid='map-cover'] {
-    display: none;
   }
 }

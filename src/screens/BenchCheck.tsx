@@ -142,7 +142,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
         {announce}
       </div>
       {leaving && (
-        <div role="alertdialog" aria-label="Leave without signing" className="card p-4 mb-5 border-signal-warn/50">
+        <div role="alertdialog" aria-label="Leave without signing" className="card p-4 mb-5 !border-signal-warn/50">
           <p className="text-ink text-reading">Leave without signing? Your marks will not be saved. The check stays in the queue.</p>
           <div className="flex flex-wrap gap-2 mt-3">
             <Button style={TAP} onClick={() => navigate('/guild/checks')}>

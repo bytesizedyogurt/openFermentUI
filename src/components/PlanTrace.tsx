@@ -4,8 +4,8 @@
 // input and what it returned; the model writes none of it. A line opens to the
 // exact input the tool was given, so what was searched is checkable, and a
 // refused call reads as refused. The first line is the coverage pass: code
-// sweeping every module for what the question names, opening to one line a
-// module.
+// searching every tool for what the question names, opening to one line a
+// tool.
 import { AlertTriangle, CheckCircle2, Database, FileSearch, LayoutGrid, RefreshCw, Repeat, Wrench } from 'lucide-react';
 import type { StopReason, TraceStep } from '@/lib/postdoc';
 import { href } from '@/router';
@@ -28,15 +28,30 @@ function duration(ms: number): string {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
-/** Where a step's kept thing opens: a run's page, a comparison's page, or Studies for a scenario; null for a step that has none. */
+/** Where a step's kept thing opens: a run's page, a comparison's page, or All runs for a scenario; null for a step that has none. */
 export function keptLink(step: TraceStep): { to: string; words: string } | null {
   if (!step.ok || step.kind !== 'tool') return null;
   const run = /kept run ([0-9a-f]{16})\b/.exec(step.summary);
   if (run && step.tool === 'engine_run') return { to: `/proforma/runs/${run[1]}`, words: 'Open the run' };
   const comparison = /kept comparison ([0-9a-f]{16})\b/.exec(step.summary);
   if (comparison) return { to: `/proforma/comparisons/${comparison[1]}`, words: 'Open the comparison' };
-  if (step.tool === 'study_scenario') return { to: '/proforma/studies', words: 'Open Studies' };
+  if (step.tool === 'study_scenario') return { to: '/proforma/studies', words: 'Open All runs' };
   return null;
+}
+
+/**
+ * A step's line as the page shows it: the application's word for its tools, a scenario without its id, a run by the
+ * first six characters of its id, and no id where the link after the line opens the kept thing.
+ */
+function stepWords(step: TraceStep, linked: boolean): string {
+  const line = step.summary
+    .replace(/^Swept the modules for what the (\w+) names · searched (\w+), /, 'Searched $2 tools for what the $1 names: ')
+    .replace(/^Could not sweep the modules/, 'Could not search the tools')
+    .replace(/^Kept /, 'Saved ')
+    .replace(/ (values?) of yours$/, ' $1 set')
+    .replace(/^(Answered: \d+ claims?) kept(?:, 0 dropped|, (\d+) dropped)$/, (_, answered, dropped) => (dropped ? `${answered}, ${dropped} removed` : answered))
+    .replace(/\bssc-[0-9a-f]+\b/g, 'the scenario');
+  return (linked ? line.replace(/ · kept (?:run|comparison) [0-9a-f]{16}(?:, )?/, ' · ').replace(/ · $/, '') : line).replace(/\b[0-9a-f]{16}\b/g, (id) => id.slice(0, 6));
 }
 
 function StepLine({ step }: { step: TraceStep }) {
@@ -60,7 +75,7 @@ function StepLine({ step }: { step: TraceStep }) {
     <span className="flex items-baseline gap-2 min-w-0">
       <Icon size={13} className={`${tone} shrink-0 translate-y-0.5`} aria-hidden />
       <span className="text-body text-ink min-w-0 break-words">
-        {step.summary}
+        {stepWords(step, kept !== null)}
         {kept && (
           <>
             {' '}

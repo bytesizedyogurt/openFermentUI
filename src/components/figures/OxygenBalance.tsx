@@ -45,7 +45,7 @@ export function emptyOf(props: OxygenBalanceProps): { what: string; where: strin
   if (props.t.length < 2 || props.our.length !== props.t.length)
     return {
       what: 'the simulation has no oxygen uptake over time.',
-      where: 'Run an aerobic simulation (with Yx/o set) in fermOS → Simulate to show it here.',
+      where: 'Simulate an aerobic culture, with Yx/o set, to show it here.',
     };
   return null;
 }
@@ -79,7 +79,7 @@ export function OxygenBalance(props: OxygenBalanceProps) {
       empty={empty}
       notes={props.notes}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="oxygen-balance">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="oxygen-balance">
         {props.short.map(([a, b]) => (
           <rect
             key={`${a}-${b}`}

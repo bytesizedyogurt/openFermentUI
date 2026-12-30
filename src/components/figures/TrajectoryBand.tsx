@@ -59,7 +59,7 @@ function Panel({ s, band, times, tmax, readingProvenance, bandProvenance }: { s:
   const y = (v: number) => H - B - ((v - lo) / (hi - lo || 1)) * (H - T - B);
   const color = markColor(bandProvenance);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`${s.label} over time`} data-testid="trajectory-panel">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={`${s.label} over time`} data-testid="trajectory-panel">
       <text x={L} y={12} fontSize={11} fill="currentColor">
         {s.label} ({s.unit})
       </text>
@@ -90,7 +90,7 @@ function Panel({ s, band, times, tmax, readingProvenance, bandProvenance }: { s:
           <text x={x(f * tmax)} y={H - B + 13} textAnchor="middle" fontSize={10} fill="currentColor" opacity={0.7}>
             {fmt(f * tmax, 1)} h
           </text>
-          <text x={L - 5} y={y(lo + f * (hi - lo)) + 3} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.7}>
+          <text x={L - 9} y={y(lo + f * (hi - lo)) + 3} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.7}>
             {fmt(Math.abs(lo + f * (hi - lo)) < 0.005 ? 0 : lo + f * (hi - lo), 2)}
           </text>
         </g>
@@ -106,7 +106,7 @@ export function TrajectoryBand(props: TrajectoryBandProps) {
   return (
     <FigureFrame
       title={props.title}
-      drawn={`${readings} readings as points${props.series.some((s) => s.fitted) ? ', the fit as a dotted line' : ''}${props.forecast ? ', the forecast as a band for readings (5th to 95th percentile) with its median' : ''}.`}
+      drawn={`${readings} readings as points${props.series.some((s) => s.fitted?.length) ? ', the fit as a dotted line' : ''}${props.forecast ? ', the forecast as a band for readings (5th to 95th percentile) with its median' : ''}.`}
       axes={['hours into the run', ...props.series.map((s) => `${s.label} (${s.unit})`)]}
       table={toTable(props)}
       csvName={props.csvName ?? 'trajectory'}

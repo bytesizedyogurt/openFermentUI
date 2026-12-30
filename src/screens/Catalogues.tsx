@@ -1,8 +1,8 @@
 // The project's catalogues: /catalogues.
 //
-// The strains and the other names papers give them, the products, Guild's skills and Primer's lessons the project
-// keeps, one tab a catalogue (/catalogues, /catalogues/products, /catalogues/skills, /catalogues/lessons). Each tab
-// lists its entries, each with who kept it, in which lane, when and from where (GET /api/catalogues/{kind}); adds
+// The strains and the other names papers give them, and the products, one tab a catalogue (/catalogues,
+// /catalogues/products). Guild's skills and Primer's lessons open at their addresses (/catalogues/skills,
+// /catalogues/lessons), where the tabs name all four. Each catalogue lists its entries, each with who kept it, in which lane, when and from where (GET /api/catalogues/{kind}); adds
 // an entry and edits one (POST /api/catalogues/{kind}), each keep in the name Settings holds, so a keep waits for a
 // name and the service refuses one with none in words too; and takes in a file of entries (POST
 // /api/intake/catalogue, JSON or CSV), every row kept or refused in the service's words. Editing an entry keeps it
@@ -10,11 +10,11 @@
 // out of a live instance is the owner's call.
 //
 // Who reads what is kept, on the service: pureOS proposes a train for a product made in a strain kept here, by the
-// product's class and where the cells leave it; Postdoc reads the strains among geneOS's hosts and finds a strain a
+// product's class and where the cells leave it; Postdoc reads the strains on geneOS and finds a strain a
 // question names by any of its names; ProtParam computes from a product's sequence; Guild rates people on each skill
 // by its policy, and nobody on a skill saved with none; a lesson passed counts toward the skills it names. The store
 // reads all four catalogues as the page opens and again after each keep and each file taken in here, so geneOS's
-// hosts, the strain choosers, the runbooks, Guild, the protocols and Primer name what this screen keeps. A lesson's
+// strains, the strain choosers, the runbooks, Guild, the protocols and Primer name what this screen keeps. A lesson's
 // body (its minutes, its blocks and its checkpoint, ADR-018) arrives in a file of lessons; the form edits the rest of
 // a lesson and sends its body back as the lesson has it (`edited`). Every shape is the service's own
 // (src/lib/catalogues.ts).
@@ -42,27 +42,21 @@ import {
 } from '@/lib/catalogues';
 import { PRODUCT_CATEGORY_LABEL, PRODUCT_LOCATION_LABEL, SKILL_CRITICALITY_LABEL } from '@/data/labels';
 import { FAMILIES } from '@/data/skillFamilies';
-import { CATALOGUE_TABS } from '@/data/tabs';
+import { ALL_CATALOGUE_TABS, CATALOGUE_TABS } from '@/data/tabs';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { Button, Callout, Card, EmptyState, PageHeader } from '@/components/ui';
 
-const problemOf = (e: unknown) => (e instanceof CataloguesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
+/** A refusal in words. The service names a field of the entry by its path, and the form has its last word alone. */
+const problemOf = (e: unknown) =>
+  (e instanceof CataloguesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e)).replace(/\bentry\.(?=\w+: )/g, '');
 
 /** Each tab's path segment and the catalogue it shows; the strains are at /catalogues. */
 const KIND_OF_VIEW: Record<string, CatalogueKind> = { '': 'strain', strains: 'strain', products: 'product', skills: 'skill', lessons: 'lesson' };
 
-/** What each catalogue is called, one entry and many, and who reads it. */
-const KIND_WORDS: Record<CatalogueKind, { one: string; many: string; read: string }> = {
-  strain: {
-    one: 'strain',
-    many: 'strains',
-    read: 'Strains available to pureOS, geneOS and Postdoc. Add the other names papers use for each strain.',
-  },
-  product: {
-    one: 'product',
-    many: 'products',
-    read: 'Products available to pureOS. It uses the product class and location (secreted or intracellular) to propose a train. ProtParam uses the sequence.',
-  },
+/** What each catalogue is called, one entry and many, and what a skill or a lesson is kept for. */
+const KIND_WORDS: Record<CatalogueKind, { one: string; many: string; read?: string }> = {
+  strain: { one: 'strain', many: 'strains' },
+  product: { one: 'product', many: 'products' },
   skill: {
     one: 'skill',
     many: 'skills',
@@ -241,6 +235,8 @@ function EntryForm({
         value={d[key]}
         onChange={(e) => set(key, e.target.value)}
         readOnly={key === 'id' && editing}
+        // The form opens under the table, so the first field a person can fill takes the focus and comes into view.
+        autoFocus={key === (editing ? 'name' : 'id')}
         aria-label={label}
         data-testid={`catalogue-field-${key}`}
       />
@@ -279,7 +275,7 @@ function EntryForm({
             : `Enter names and descriptions. Values from papers belong in BioRepo.`}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        {box('id', 'Id', editing ? 'The ID can’t be changed.' : 'A letter or a digit first, then letters, digits, ".", "_", ":" or "-".')}
+        {box('id', 'ID', editing ? 'The ID can’t be changed.' : 'A letter or a digit first, then letters, digits, ".", "_", ":" or "-".')}
         {box('name', 'Name')}
         {kind === 'strain' && (
           <>
@@ -376,7 +372,7 @@ function EntryForm({
           {busy ? 'Saving…' : editing ? 'Save changes' : `Save ${kw.one}`}
         </Button>
         <Button onClick={onDone} disabled={busy} data-testid="catalogue-cancel">
-          Close
+          Cancel
         </Button>
       </div>
       {problem && (
@@ -531,6 +527,7 @@ export default function Catalogues({ view }: { view?: string }) {
   const [kept, setKept] = useState<CatalogueEntry | null>(null);
   const [version, setVersion] = useState(0);
   const hydrateCatalogues = useStore((s) => s.hydrateCatalogues);
+  const project = useStore((s) => s.projectId);
   // After a keep or a file, this tab reads its catalogue again, and the store reads all four catalogues again.
   const reread = () => {
     setVersion((v) => v + 1);
@@ -541,7 +538,7 @@ export default function Catalogues({ view }: { view?: string }) {
     setKept(null);
   }, [kind]);
   useEffect(() => {
-    if (!kind) return;
+    if (!kind || !project) return;
     const ctrl = new AbortController();
     setEntries(null);
     setProblem(null);
@@ -554,32 +551,38 @@ export default function Catalogues({ view }: { view?: string }) {
         .then(setSkills)
         .catch(() => setSkills([]));
     return () => ctrl.abort();
-  }, [kind, version]);
+  }, [kind, version, project]);
   const choices = useMemo(() => (kind === 'skill' ? (entries ?? []) : skills), [kind, entries, skills]);
+  const all = kind === 'skill' || kind === 'lesson';
   const header = (
-    <PageHeader
-      eyebrow="The project's catalogues"
-      title="Catalogues"
-      subtitle="Strains, products, skills and lessons for this project. Entries can be replaced but not deleted."
-    />
+    <>
+      <PageHeader
+        title="Catalogues"
+        subtitle={
+          all
+            ? 'Strains, products, skills and lessons for this project. Entries can be replaced but not deleted.'
+            : 'Strains and products. An entry can be replaced, and none can be deleted.'
+        }
+      />
+      <OwnerTabs tabs={all ? ALL_CATALOGUE_TABS : CATALOGUE_TABS} />
+    </>
   );
   if (!kind) {
     return (
       <div data-testid="catalogues">
         {header}
-        <OwnerTabs tabs={CATALOGUE_TABS} />
         <Callout kind="warn">
-          No catalogue at <span className="font-num">/catalogues/{view}</span>. Choose strains, products, skills or
-          lessons.
+          No catalogue at <span className="font-num">/catalogues/{view}</span>. Choose strains or products.
         </Callout>
       </div>
     );
   }
+  // The line above the page says that no project is open.
+  if (!project) return <div data-testid="catalogues">{header}</div>;
   const kw = KIND_WORDS[kind];
   return (
     <div data-testid="catalogues" data-kind={kind}>
       {header}
-      <OwnerTabs tabs={CATALOGUE_TABS} />
       {problem && (
         <div className="mb-4">
           <Callout kind="warn">
@@ -595,7 +598,7 @@ export default function Catalogues({ view }: { view?: string }) {
               <Plus size={14} /> Add a {kw.one}
             </Button>
           </div>
-          <p className="text-caption text-ink-soft mb-2">{kw.read}</p>
+          {kw.read && <p className="text-caption text-ink-soft mb-2">{kw.read}</p>}
           {kept?.kind === kind && (
             <p className="text-caption mb-2" data-testid="catalogue-kept" data-entry={kept.id}>
               Saved <span className="font-num">{kept.id}</span> by {kept.by}.

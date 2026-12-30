@@ -1,4 +1,4 @@
-// The Circle tool's hand: the loop a pointer drew, and what is inside it. A drag that never turned, corner to
+// The hand that selects several units: the loop a pointer drew, and what is inside it. A drag that never turned, corner to
 // corner, reads as the box between its ends.
 import type { Box, Pt } from './layout';
 

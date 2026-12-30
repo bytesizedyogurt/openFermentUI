@@ -26,11 +26,11 @@ export function PassageQuote({ cite, passage }: { cite: PassageRef; passage: Pas
         {passage ? (
           <>
             {title ? (
-              <span className="truncate max-w-[56ch]" title={`${title} (${passage.paperId})`}>
+              <span className="truncate max-w-[56ch]" title={title}>
                 {title}
               </span>
             ) : (
-              <span className="font-num">{passage.paperId}</span>
+              <span title={passage.paperId}>A document that is not in this project</span>
             )}
             <span>· {passage.heading}</span>
             <a
@@ -42,7 +42,7 @@ export function PassageQuote({ cite, passage }: { cite: PassageRef; passage: Pas
             </a>
           </>
         ) : (
-          <span className="font-num">{cite.passageId}</span>
+          <span title={cite.passageId}>The source passage was not saved with this answer.</span>
         )}
       </figcaption>
     </figure>

@@ -5,28 +5,23 @@
 // Statistics are derived from the live store, so a record verified in the
 // review queue changes the median and turns its dot green without a reload.
 //
-// Everything the page lists about the strain (papers, records, media, protocols, scenarios) is
-// what the store holds for it. The strain is its entry in the project's strain catalogue
-// (lib/catalogues.ts): its name, species, chemical set, the other names papers give it, its note
-// and who kept it, edited on the Catalogues screen.
+// Everything the page lists about the strain (papers, records, media, scenarios) is what the
+// store holds for it. The strain is its entry in the project's strain catalogue
+// (lib/catalogues.ts): its name, species, the other names papers give it, its note and who kept
+// it, edited on the Catalogues screen.
 import { HostCeilingCard } from './GeneOSModel';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  BookOpen,
   ClipboardCheck,
-  ClipboardList,
   Download,
   FlaskConical,
-  LineChart,
   Microscope,
-  Play,
   ScatterChart,
   Table2,
   X,
 } from 'lucide-react';
-import type { Protocol } from '@/lib/protocols';
 import { keptIn } from '@/lib/catalogues';
 import { namesStrain, strainNames } from '@/lib/geneos';
 import type { ExtractionRecord } from '@/lib/review';
@@ -128,12 +123,6 @@ function aggregateProv(points: SPoint[]): ProvKind {
   if (points.some((p) => p.prov === 'gold')) return 'gold';
   if (points.some((p) => p.prov === 'verified')) return 'verified';
   return 'unverified';
-}
-
-function stamp(ms?: number): string {
-  const d = ms === undefined ? new Date() : new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 function unitLabel(u: string): string {
@@ -409,7 +398,7 @@ function FieldRow({
 }: {
   g: FieldGroup;
   showRejected: boolean;
-  onQueue: (ids: string[], label: string) => void;
+  onQueue: (ids: string[]) => void;
 }) {
   const plotted = useMemo(() => {
     const base = g.usable;
@@ -501,7 +490,7 @@ function FieldRow({
               {unverifiedIds.length > 0 && (
                 <button
                   className="text-accent hover:underline"
-                  onClick={() => onQueue(unverifiedIds, g.def.name)}
+                  onClick={() => onQueue(unverifiedIds)}
                   title={`Add ${unverifiedIds.length === 1 ? 'this record' : `these ${unverifiedIds.length} records`} to the review queue`}
                 >
                   Review them
@@ -542,15 +531,11 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   const strains = useStore((s) => s.strains);
   const papers = useStore((s) => s.papers);
   const records = useStore((s) => s.records);
-  const protocols = useStore((s) => s.protocols);
   const scenarios = useStore((s) => s.scenarios);
   const cataloguesRead = useStore((s) => s.cataloguesRead);
   const cataloguesProblem = useStore((s) => s.cataloguesProblem);
-  const runs = useStore((s) => s.runs);
-  const activeRunId = useStore((s) => s.activeRunId);
   const density = useStore((s) => s.ui.density);
   const startReview = useStore((s) => s.startReview);
-  const logActivity = useStore((s) => s.logActivity);
   const toast = useStore((s) => s.toast);
 
   const [view, setView] = useState<'plots' | 'table'>('plots');
@@ -579,8 +564,6 @@ export default function StrainPage({ strainId }: { strainId: string }) {
     const ids = new Set(points.map((pt) => pt.rec.paperId));
     return papers.filter((paper) => ids.has(paper.id));
   }, [papers, points]);
-
-  const recordIds = useMemo(() => new Set(points.map((p) => p.rec.id)), [points]);
 
   const groups = useMemo<FieldGroup[]>(() => {
     const by = new Map<FieldId, SPoint[]>();
@@ -639,25 +622,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   const verifiedTotal = points.filter((p) => p.rec.status === 'verified').length;
   const goldTotal = points.filter((p) => !!p.rec.gold && p.rec.status !== 'rejected').length;
 
-  // ── linked assets ────────────────────────────────────────────────────
-
-  const linkedProtocols = useMemo(
-    () => protocols.filter((p) => (p.organisms ?? []).includes(strainId)),
-    [protocols, strainId],
-  );
-
-  const runList = useMemo(() => Object.values(runs), [runs]);
-
-  const lastRunFor = useCallback(
-    (protocolId: string) =>
-      runList
-        .filter((r) => r.protocolId === protocolId)
-        .sort((a, b) => b.startedAt - a.startedAt)[0],
-    [runList],
-  );
-
-  const currentVersionOf = (p: Protocol) =>
-    p.versions.find((v) => v.version === p.currentVersion) ?? p.versions[p.versions.length - 1];
+  // ── scenarios ────────────────────────────────────────────────────────
 
   const linkedScenarios = useMemo<Scenario[]>(() => {
     const names = strain ? strainNames(strain) : [strainId];
@@ -665,17 +630,6 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   }, [scenarios, strain, strainId]);
 
   // ── media ────────────────────────────────────────────────────────────
-
-  const mediaProtocols = useMemo(() => {
-    const scored = linkedProtocols
-      .filter((p) => p.category === 'media')
-      .map((p) => {
-        const v = currentVersionOf(p);
-        const cited = v ? (v.materials ?? []).filter((m) => m.sourceRecordId && recordIds.has(m.sourceRecordId)).length : 0;
-        return { protocol: p, version: v, cited, materials: v ? (v.materials ?? []).length : 0 };
-      });
-    return scored.sort((a, b) => b.cited - a.cited || b.materials - a.materials);
-  }, [linkedProtocols, recordIds]);
 
   const components = useMemo(() => {
     const by = new Map<string, SPoint[]>();
@@ -709,19 +663,12 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   // ── actions ──────────────────────────────────────────────────────────
 
   const queueReview = useCallback(
-    (ids: string[], label: string) => {
+    (ids: string[]) => {
       if (ids.length === 0) return;
       startReview(ids);
-      logActivity({
-        at: stamp(),
-        icon: 'clipboard-check',
-        text: `Review session started — ${label} for ${strainId} (${ids.length} record${ids.length === 1 ? '' : 's'})`,
-        href: '#/guild',
-        provenance: 'user',
-      });
       navigate('/guild');
     },
-    [startReview, logActivity, strainId],
+    [startReview],
   );
 
   const exportSummary = () => {
@@ -845,7 +792,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         <span className="inline-flex items-center gap-1.5">
           <ProvDot p={prov} />
           <span className={cx(rec.status === 'rejected' && 'text-signal-error')}>
-            {rec.gold ? 'Gold' : rec.status === 'verified' ? 'Verified' : rec.status === 'rejected' ? 'Rejected' : 'Unverified'}
+            {rec.gold ? 'In reference set' : rec.status === 'verified' ? 'Verified' : rec.status === 'rejected' ? 'Rejected' : 'Unverified'}
           </span>
         </span>
       ),
@@ -898,7 +845,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   if (!strain && !cataloguesRead && !cataloguesProblem) {
     return (
       <>
-        <PageHeader eyebrow="geneOS · Hosts" title={strainId} subtitle="Loading strains…" />
+        <PageHeader eyebrow="geneOS · Strains" title={strainId} subtitle="Loading strains…" />
       </>
     );
   }
@@ -907,22 +854,22 @@ export default function StrainPage({ strainId }: { strainId: string }) {
     return (
       <>
         <PageHeader
-          eyebrow="geneOS · Hosts"
+          eyebrow="geneOS · Strains"
           title="Strain not found"
           subtitle={
             cataloguesProblem
               ? `Strains could not be loaded: ${cataloguesProblem}`
-              : "This project has no strain with this ID."
+              : undefined
           }
         />
         <Card>
           <EmptyState
             icon={<Microscope size={22} />}
-            title={`No strain with the id “${strainId}”`}
-            body="See Hosts for all strains in this project, or add one in Catalogues."
+            title={`No strain with the ID “${strainId}”`}
+            body="Choose one from the project's strains, or add it in Catalogues."
             action={
               <div className="flex gap-2">
-                <LinkButton to="/geneos/hosts">Back to hosts</LinkButton>
+                <LinkButton to="/geneos/hosts">All strains</LinkButton>
                 <LinkButton to="/catalogues">Open Catalogues</LinkButton>
               </div>
             }
@@ -946,12 +893,6 @@ export default function StrainPage({ strainId }: { strainId: string }) {
       <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-caption">
         <dt className="text-ink-soft">Other names</dt>
         <dd data-testid="strain-aliases">{aliases.length > 0 ? aliases.join(', ') : 'none'}</dd>
-        {strain.program && (
-          <>
-            <dt className="text-ink-soft">Chemical set</dt>
-            <dd className="font-num">{strain.program}</dd>
-          </>
-        )}
         <dt className="text-ink-soft">Added</dt>
         <dd>
           {strain.by || '—'}, {keptIn(strain)}
@@ -996,11 +937,11 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           <span className="font-num">({rejectedTotal})</span>
         </button>
       )}
-      <div className="flex rounded-input border border-line overflow-hidden" role="group" aria-label="Band view">
+      <div className="flex rounded-input border border-line overflow-hidden" role="group" aria-label="Show the parameters as">
         {(
           [
-            ['plots', 'Strip plots', ScatterChart],
-            ['table', 'View as table', Table2],
+            ['plots', 'Plots', ScatterChart],
+            ['table', 'Table', Table2],
           ] as const
         ).map(([mode, label, Icon]) => (
           <button
@@ -1022,7 +963,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   return (
     <div data-testid="strain-page" data-strain={strainId}>
       <PageHeader
-        eyebrow="geneOS · Hosts"
+        eyebrow="geneOS · Strains"
         title={
           <span>
             {strain.species && (
@@ -1035,19 +976,17 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         }
         actions={
           <>
-            <Button onClick={exportSummary} title="Export the parameter summary as CSV">
-              <Download size={14} /> Export summary
-            </Button>
+            {groups.length > 0 && (
+              <Button onClick={exportSummary} title="Export the parameter summary as CSV">
+                <Download size={14} /> Export summary
+              </Button>
+            )}
             <LinkButton to="/geneos/hosts">
-              <ArrowRight size={14} className="rotate-180" /> All hosts
+              <ArrowRight size={14} className="rotate-180" /> All strains
             </LinkButton>
           </>
         }
       />
-
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <span className="chip text-ink-soft font-num">{strainId}</span>
-      </div>
 
       <Card className="p-4 mb-5" data-testid="strain-entry">
         {byHand ? (
@@ -1059,6 +998,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         )}
       </Card>
 
+      {points.length > 0 && (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mb-4 text-caption text-ink-soft">
         <span>
           <span className="font-num text-ink">{strainPapers.length}</span> papers
@@ -1074,12 +1014,14 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         </span>
         <ProvenanceLegend />
       </div>
+      )}
 
       {/* ── BAND 1 — parameter summary ─────────────────────────────────── */}
       <section className="mb-6" aria-labelledby="band-parameters">
-        <SectionTitle right={bandControls}>
+        <SectionTitle right={groups.length > 0 ? bandControls : undefined}>
           <span id="band-parameters">Parameter summary</span>
         </SectionTitle>
+        {groups.length > 0 && (
         <p className="text-caption text-ink-soft mb-2 max-w-3xl">
           Values are converted to standard units.{' '}
           <Explain label="How these statistics are computed">
@@ -1087,8 +1029,9 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             estimates, and values quoted from another paper. Industry estimates and quoted values are still shown on
             the plots. Results update when records are reviewed.
           </Explain>{' '}
-          Each dot is one record. Select a dot to open its source text.
+          {view === 'plots' && 'Each dot is one record. Select a dot to open its source text.'}
         </p>
+        )}
 
         {groups.length === 0 ? (
           <Card>
@@ -1148,7 +1091,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
         )}
       </section>
 
-      {/* The ceiling a published model of this host allows. */}
+      {/* The ceiling a published model of this strain allows. */}
       <HostCeilingCard strainId={strainId} />
 
       {/* ── BAND 2 — media ─────────────────────────────────────────────── */}
@@ -1157,285 +1100,121 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           <span id="band-media">Media</span>
         </SectionTitle>
         <p className="text-caption text-ink-soft mb-2 max-w-3xl">
-          Medium composition from extracted records, and media protocols that list {strain.species && <span className="italic">{strain.species} </span>}
-          {strain.name}.
+          Medium composition from extracted records.
         </p>
 
-        <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4">
-          <Card className="p-4">
-            <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">
-              Components from papers
+        <Card className="p-4">
+          {components.length === 0 ? (
+            <div className="text-body text-ink-soft">
+              No {fieldName('medium_component_conc').toLowerCase()} records for this strain.
             </div>
-            {components.length === 0 ? (
-              <div className="text-body text-ink-soft">
-                No <span className="font-num">medium_component_conc</span> records for this strain.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-body">
-                  <caption className="sr-only">
-                    Medium components recorded for {strain.name}, median concentration in
-                    grams per litre
-                  </caption>
-                  <thead>
-                    <tr className="border-b border-line text-caption text-ink-soft">
-                      <th className="text-left font-medium py-1.5 pl-3">Component</th>
-                      <th className="text-right font-medium py-1.5">
-                        Median <span className="font-num">(g L⁻¹)</span>
-                      </th>
-                      <th className="text-right font-medium py-1.5">Range</th>
-                      <th className="text-right font-medium py-1.5">n</th>
-                      <th className="text-left font-medium py-1.5 pl-3">Evidence</th>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-body">
+                <caption className="sr-only">
+                  Medium components recorded for {strain.name}, median concentration in
+                  grams per litre
+                </caption>
+                <thead>
+                  <tr className="border-b border-line text-caption text-ink-soft">
+                    <th className="text-left font-medium py-1.5 pl-3">Component</th>
+                    <th className="text-right font-medium py-1.5">
+                      Median <span className="font-num">(g L⁻¹)</span>
+                    </th>
+                    <th className="text-right font-medium py-1.5">Range</th>
+                    <th className="text-right font-medium py-1.5">n</th>
+                    <th className="text-left font-medium py-1.5 pl-3">Evidence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {components.map((c) => (
+                    <tr key={c.tag} className="border-b border-line/70 last:border-b-0 align-middle">
+                      <td className="py-1.5">
+                        <Tick p={c.prov} title={`Best provenance among ${c.points.length} record${c.points.length === 1 ? '' : 's'}`}>
+                          {c.tag}
+                        </Tick>
+                      </td>
+                      <td className="text-right font-num py-1.5">
+                        {c.stats ? fmt(c.stats.median) : '—'}
+                      </td>
+                      <td className="text-right font-num py-1.5 text-ink-soft">
+                        {c.stats
+                          ? c.stats.min === c.stats.max
+                            ? fmt(c.stats.min)
+                            : `${fmt(c.stats.min)} – ${fmt(c.stats.max)}`
+                          : '—'}
+                      </td>
+                      <td className="text-right font-num py-1.5">{c.points.length}</td>
+                      <td className="py-1.5 pl-3">
+                        <span className="inline-flex flex-wrap gap-1">
+                          {c.points.slice(0, 3).map((p) => (
+                            <CitationChip key={p.rec.id} recordId={p.rec.id} />
+                          ))}
+                          {c.points.length > 3 && (
+                            <span className="text-caption text-ink-soft font-num self-center">
+                              +{c.points.length - 3}
+                            </span>
+                          )}
+                        </span>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {components.map((c) => (
-                      <tr key={c.tag} className="border-b border-line/70 last:border-b-0 align-middle">
-                        <td className="py-1.5">
-                          <Tick p={c.prov} title={`Best provenance among ${c.points.length} record${c.points.length === 1 ? '' : 's'}`}>
-                            {c.tag}
-                          </Tick>
-                        </td>
-                        <td className="text-right font-num py-1.5">
-                          {c.stats ? fmt(c.stats.median) : '—'}
-                        </td>
-                        <td className="text-right font-num py-1.5 text-ink-soft">
-                          {c.stats
-                            ? c.stats.min === c.stats.max
-                              ? fmt(c.stats.min)
-                              : `${fmt(c.stats.min)} – ${fmt(c.stats.max)}`
-                            : '—'}
-                        </td>
-                        <td className="text-right font-num py-1.5">{c.points.length}</td>
-                        <td className="py-1.5 pl-3">
-                          <span className="inline-flex flex-wrap gap-1">
-                            {c.points.slice(0, 3).map((p) => (
-                              <CitationChip key={p.rec.id} recordId={p.rec.id} />
-                            ))}
-                            {c.points.length > 3 && (
-                              <span className="text-caption text-ink-soft font-num self-center">
-                                +{c.points.length - 3}
-                              </span>
-                            )}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {components.some((c) => c.unconvertible > 0) && (
-                  <div className="text-caption text-signal-warn mt-2 flex items-start gap-1">
-                    <AlertTriangle size={12} className="mt-[2px] shrink-0" />
-                    <span>
-                      Some records have units that can&rsquo;t be converted to{' '}
-                      <span className="font-num">g L⁻¹</span> , such as molar concentrations without a molar mass.
-                      They are counted but not included in the median.
-                    </span>
-                  </div>
-                )}
-                {components.some((c) => c.held > 0) && (
-                  <div className="text-caption text-ink-soft mt-2">
-                    Industry estimates and values quoted from other papers are counted in n but excluded from the
-                    median and range.
-                  </div>
-                )}
-              </div>
-            )}
-          </Card>
-
-          <Card className="p-4">
-            <div className="text-caption uppercase tracking-wide text-ink-soft mb-2">
-              Media protocols
+                  ))}
+                </tbody>
+              </table>
+              {components.some((c) => c.unconvertible > 0) && (
+                <div className="text-caption text-signal-warn mt-2 flex items-start gap-1">
+                  <AlertTriangle size={12} className="mt-[2px] shrink-0" />
+                  <span>
+                    Some records have units that can&rsquo;t be converted to{' '}
+                    <span className="font-num">g L⁻¹</span>, such as molar concentrations without a molar mass.
+                    They are counted but not included in the median.
+                  </span>
+                </div>
+              )}
+              {components.some((c) => c.held > 0) && (
+                <div className="text-caption text-ink-soft mt-2">
+                  Industry estimates and values quoted from other papers are counted in n but excluded from the
+                  median and range.
+                </div>
+              )}
             </div>
-            {mediaProtocols.length === 0 ? (
-              <div className="text-body text-ink-soft">
-                No protocol in the <span className="font-num">media</span> category lists this
-                organism.{' '}
-                <a className="text-accent hover:underline" href={href('/runbooks/protocols')}>
-                  Browse all protocols
-                </a>
-                .
-              </div>
-            ) : (
-              <ul className="space-y-2">
-                {mediaProtocols.map(({ protocol, version, cited, materials }, i) => (
-                  <li key={protocol.id}>
-                    <a
-                      href={href(`/runbooks/protocols/${protocol.id}`)}
-                      className="block rounded-card border border-line p-2.5 hover:border-accent hover:bg-accent-wash transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="font-serif font-semibold leading-snug">{protocol.title}</div>
-                        {i === 0 && cited > 0 && (
-                          <span
-                            className="chip chip-active shrink-0 text-caption"
-                            title="The medium with the most cited materials for this strain in this project"
-                          >
-                            most cited
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-caption text-ink-soft mt-0.5 font-num">
-                        {protocol.id} · v{protocol.currentVersion} · {materials} materials
-                      </div>
-                      <div className="text-caption text-ink-soft mt-1">
-                        {cited > 0 ? (
-                          <>
-                            <span className="font-num text-ink">{cited}</span> material
-                            {cited === 1 ? '' : 's'} cite a record for this strain
-                          </>
-                        ) : (
-                          'No material in this version cites a record for this strain'
-                        )}
-                      </div>
-                      {version?.baseBatch && (
-                        <div className="text-caption text-ink-soft font-num mt-0.5">
-                          base batch {fmt(version.baseBatch.value)} {version.baseBatch.unit}
-                        </div>
-                      )}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </div>
+          )}
+        </Card>
       </section>
 
-      {/* ── BAND 3 — linked assets ─────────────────────────────────────── */}
-      <section className="mb-6" aria-labelledby="band-assets">
+      {/* ── BAND 3 — scenarios ─────────────────────────────────────────── */}
+      <section className="mb-6" aria-labelledby="band-scenarios">
         <SectionTitle>
-          <span id="band-assets">Linked assets</span>
+          <span id="band-scenarios">Scenarios</span>
         </SectionTitle>
         <p className="text-caption text-ink-soft mb-2 max-w-3xl">
-          Protocols, scenarios and papers linked to this strain.
+          Proforma scenarios whose name, description or product contains one of this strain&rsquo;s names.
         </p>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <Card className="p-4">
-            <div className="flex items-center gap-2 text-caption uppercase tracking-wide text-ink-soft mb-2">
-              <ClipboardList size={13} /> Protocols
-              <span className="font-num">({linkedProtocols.length})</span>
-            </div>
-            {linkedProtocols.length === 0 ? (
-              <div className="text-body text-ink-soft">
-                No protocol lists this organism yet.{' '}
-                <a className="text-accent hover:underline" href={href('/runbooks/protocols')}>
-                  Open Protocols
-                </a>
-                .
-              </div>
-            ) : (
-              <ul className="space-y-2">
-                {linkedProtocols.map((p) => {
-                  const run = lastRunFor(p.id);
-                  const live = run && !run.finishedAt && activeRunId === run.id;
-                  return (
-                    <li key={p.id} className="border-b border-line/70 last:border-b-0 pb-2 last:pb-0">
-                      <a
-                        href={href(`/runbooks/protocols/${p.id}`)}
-                        className="font-serif font-semibold hover:text-accent hover:underline"
-                      >
-                        {p.title}
-                      </a>
-                      <div className="text-caption text-ink-soft font-num">
-                        {p.id} · v{p.currentVersion} · {p.category} · BSL-{p.bsl}
-                      </div>
-                      {run ? (
-                        <div className="text-caption mt-0.5 flex flex-wrap items-center gap-2">
-                          <span className="text-ink-soft">
-                            last run{' '}
-                            <span className="font-num text-ink">{stamp(run.startedAt)}</span>
-                            {run.finishedAt ? ' · finished' : ' · in progress'}
-                          </span>
-                          {live && (
-                            <a
-                              className="btn btn-sm"
-                              href={href(`/runbooks/protocols/${p.id}/run/${run.id}`)}
-                              title="Return to the active run"
-                            >
-                              <Play size={12} /> Resume
-                            </a>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="text-caption text-ink-soft mt-0.5">
-                          no run in this session
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-
-          <Card className="p-4">
-            <div className="flex items-center gap-2 text-caption uppercase tracking-wide text-ink-soft mb-2">
-              <LineChart size={13} /> Scenarios
-              <span className="font-num">({linkedScenarios.length})</span>
-            </div>
-            {linkedScenarios.length === 0 ? (
-              <div className="text-body text-ink-soft">
-                No scenario mentions this strain.{' '}
-                <a className="text-accent hover:underline" href={href('/proforma')}>
-                  Open Proforma
-                </a>
-                .
-              </div>
-            ) : (
-              <ul className="space-y-2">
-                {linkedScenarios.map((sc) => (
-                  <li key={sc.id} className="border-b border-line/70 last:border-b-0 pb-2 last:pb-0">
-                    <a
-                      href={href(`/proforma/scenario/${sc.id}`)}
-                      className="font-serif font-semibold hover:text-accent hover:underline"
-                    >
-                      {sc.name}
-                    </a>
-                    <div className="text-caption text-ink-soft font-num">
-                      {sc.modelId} · {sc.product}
-                    </div>
-                    <div className="text-caption text-ink-soft mt-0.5">mentioned in the scenario&rsquo;s name, description or product</div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="text-caption text-ink-soft mt-2">
-              Cost results have not been validated.
-            </div>
-          </Card>
-
-          <Card className="p-4">
-            <div className="flex items-center gap-2 text-caption uppercase tracking-wide text-ink-soft mb-2">
-              <BookOpen size={13} /> Library
-            </div>
-            <div className="text-body text-ink-soft flex flex-wrap items-center gap-2">
-              <span>
-                <span className="font-num text-ink">{strainPapers.length}</span> paper
-                {strainPapers.length === 1 ? ' holds' : 's hold'} its records
-              </span>
-              <a className="text-accent hover:underline" href={href('/biorepo')}>
-                Open BioRepo
+        <Card className="p-4">
+          {linkedScenarios.length === 0 ? (
+            <div className="text-body text-ink-soft">
+              No scenario names this strain.{' '}
+              <a className="text-accent hover:underline" href={href('/proforma')}>
+                Open Proforma
               </a>
             </div>
-          </Card>
-        </div>
+          ) : (
+            <ul className="space-y-2">
+              {linkedScenarios.map((sc) => (
+                <li key={sc.id} className="border-b border-line/70 last:border-b-0 pb-2 last:pb-0">
+                  <a
+                    href={href(`/proforma/scenario/${sc.id}`)}
+                    className="font-serif font-semibold hover:text-accent hover:underline"
+                  >
+                    {sc.name}
+                  </a>
+                  <div className="text-caption text-ink-soft">{sc.product}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </section>
-
-      {points.length > 0 && (
-        <Callout kind="info" title="About these statistics">
-          Every number above is a summary of{' '}
-          <span className="font-num">{points.length}</span> extraction record
-          {points.length === 1 ? '' : 's'} drawn from{' '}
-          <span className="font-num">{strainPapers.length}</span> paper
-          {strainPapers.length === 1 ? '' : 's'} in this project. The medians describe these records only.{' '}
-          <a className="text-accent hover:underline" href={href('/intake')}>
-            Open the full extraction table
-          </a>{' '}
-          to see the records.
-        </Callout>
-      )}
 
       {points.length > 0 && verifiedTotal === 0 && (
         <div className="mt-3">
@@ -1444,10 +1223,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             <button
               className="text-accent hover:underline"
               onClick={() =>
-                queueReview(
-                  points.filter((p) => p.rec.status === 'unverified').map((p) => p.rec.id),
-                  'all fields',
-                )
+                queueReview(points.filter((p) => p.rec.status === 'unverified').map((p) => p.rec.id))
               }
             >
               <ClipboardCheck size={12} className="inline align-[-2px]" /> Review all

@@ -285,7 +285,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   },
 
   'foot-reads': async (page) => {
-    // The map's own words at its foot stay readable under what floats over it, on a phone and on low glass.
+    // The map's own words at its foot stay readable under what floats over it, on low glass too.
     const clear = (over: string) =>
       page.evaluate((sel) => {
         const o = document.querySelector(sel)?.getBoundingClientRect();
@@ -293,12 +293,10 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
         return o ? Math.round(f.top - o.bottom) : null;
       }, over);
     const got: string[] = [];
-    await page.setViewportSize({ width: 390, height: 844 });
-    // The panel folds for the ground the straw comes from, and a hand goes a little closer.
+    await page.setViewportSize({ width: 1024, height: 640 });
     await open(page, '/site/panipat/supply');
-    await page.getByTestId('show-on-map').click();
     await page.waitForTimeout(900);
-    await page.mouse.move(195, 450);
+    await page.mouse.move(300, 320);
     for (let i = 0; i < 12 && !(await page.getByTestId('map-closer').isVisible()); i += 1) {
       await page.mouse.wheel(0, -24);
       await page.waitForTimeout(200);
@@ -309,7 +307,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(near !== null && near >= 0, `the way in stands ${near} px above the key`);
     got.push(`the way in ${near} px`);
     await page.route('**/api/**', (r) => r.abort());
-    for (const [width, height] of [[390, 844], [1024, 640]]) {
+    for (const [width, height] of [[1280, 800], [1024, 640]]) {
       await page.setViewportSize({ width, height });
       await page.goto('about:blank');
       await open(page, '/');
@@ -382,7 +380,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.locator(FERMENT).click();
     await page.waitForFunction(() => window.location.hash.includes('/step/'));
     await settle(page);
-    await page.getByTestId('step-model-open').first().click();
+    await page.getByTestId('site-closer').click();
     await page.waitForFunction(() => window.location.hash.includes('/model'));
     await settle(page);
     await page.getByTestId('sheet-unit').first().waitFor();

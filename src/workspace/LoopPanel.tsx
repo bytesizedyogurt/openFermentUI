@@ -3,7 +3,7 @@
 import { ArrowRight, Check, RefreshCw, TriangleAlert } from 'lucide-react';
 import { unitRef, type FlowsheetSheet, type LoopUser, type SheetUnit, type UtilityLoop } from '@/lib/sheet';
 import { cx } from '@/components/ui';
-import { Actions, Section, ShareBar, Tag, ValueRow, askAbout } from './bits';
+import { Actions, Section, ShareBar, Tag, ValueRow } from './bits';
 import { inUnits, plural, recorded, sentences, share as percent } from './format';
 import { PanelHead, TITLE } from './Head';
 import { heat } from './loopLens';
@@ -34,9 +34,11 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
       <PanelHead kind={loop.kind === 'cooling' ? 'Cooling utility' : 'Heating utility'} pin={s.sel?.startsWith('loop:') ? loop.label.toLowerCase() : undefined} />
       <h2 className={TITLE}>{loop.label}</h2>
       <p className="mt-2 text-[13.5px] leading-[20px]">{said.slice(0, 2).join(' ')}</p>
-      <div className="mt-3">
-        <Actions first={[...(open ? [] : [{ label: 'Open loop', icon: <RefreshCw size={13} aria-hidden />, run: () => openLoop(loop) }]), { label: 'Ask Postdoc', run: askAbout }]} />
-      </div>
+      {!open && (
+        <div className="mt-3">
+          <Actions first={[{ label: 'Open loop', icon: <RefreshCw size={13} aria-hidden />, run: () => openLoop(loop) }]} />
+        </div>
+      )}
       <div className="mt-3">
         {facts.map((v) => (
           <ValueRow key={v.ref} v={v} />

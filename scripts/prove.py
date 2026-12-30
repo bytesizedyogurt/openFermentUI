@@ -23,7 +23,7 @@ registers, and every package core/uv.lock pins held at its locked version (the l
 constraints, so a package that would move one is refused in uv's words). A package that leads outside
 examples/engines/, one whose pyproject.toml cannot be read and one that fails to install each fail the proof in
 words; with none there one line says so. Step 9 runs the first thing of each of their engines on its own defaults
-from the Runs screen and step 10 checks each, as it checks every engine the service lists, with no value set: the
+from Proforma and step 10 checks each, as it checks every engine the service lists, with no value set: the
 proof names no example engine, so a builder's package is picked up with no change under scripts/. At its end, however
 it ends (a failure, Ctrl-C, SIGTERM), the proof leaves core's environment as it found it: each package it installed
 whose distribution was installed nowhere before is uninstalled, one installed before from the same directory stays,
@@ -59,17 +59,17 @@ packages stay installed while the saved service runs, each said with the command
     7  one of the toolkit's reference SFF files imported as a flowsheet record; it draws
     8  the service stopped and started again: everything from 2 to 7 reloads from PostgreSQL,
        and the flowsheet's artifact replays within its tolerance
-    9  the UI walk (scripts/walk.ts, Chromium): the map with no name asked (ADR-021), the projects, the
-       project at its own address, the map and back from its sheet, its live trace, on its sheet a unit's duty pinned and looked
-       at from outside (whether that view mattered, in the service's words) and from within, its cooling loop drawn, and an
+    9  the UI walk (scripts/walk.ts, Chromium): the map with no name asked (ADR-021), the Directory, the
+       projects, the project at its own address, the map and back from its sheet, Postdoc's live trace, on the sheet a unit's
+       duty pinned and looked at from outside (whether that view mattered, in the service's words) and from within, its cooling loop drawn, and an
        alternative run once, compared on the drawing against the two records and left again with the first record unchanged
        (scripts/walk-view.ts, ADR-020), a document pasted in and searched, the flowsheet run's report and its SFF graph, a
-       scenario begun from that run, the plants Studies offers to run, the project's SFF flowsheets, the catalogues screen keeping
+       scenario begun from that run, the plants Proforma offers to run, the project's flowsheet files, the catalogues screen keeping
        a placeholder strain in the proof's person's name (added, edited, taken in again from a file through the screen, and read
        back as the person's; the service then holds it as the strain catalogue's one entry, the person's keep from that file), a
        placeholder lesson taken in from a file with its body and renamed on the form, its body read back whole, a skill saved with
        no policy that its Guild page says so of in words, a protocol saved after the page opened found at its address and its
-       editor opened by its address on a fresh load with the steps kept, geneOS's Hosts showing that strain's card and its page
+       editor opened by its address on a fresh load with the steps kept, geneOS's Strains showing that strain's card and its page
        with the other names its entry keeps, the conversation of step 6 with its estimate marked, the runbook of step 5; then a
        reading deposited at the bench on that locked runbook, the readings only, by the proof's person, in the unit of the
        scenario parameter step 5 sets, the placeholder the person types; a scenario made from step 5's flowsheet run through
@@ -81,7 +81,7 @@ packages stay installed while the saved service runs, each said with the command
        words naming the reading as deposited; the service then keeps the scenario's override in the reading's own value and unit,
        by its depositor at the time it was taken, and a tool reading the saved scenario binds the reading from that row with
        nothing left waiting for it and no refusal of the lookup; then, for each engine a package under examples/engines/
-       registers, its first thing run on its own defaults from the Runs screen (Studies' run card, the engine chosen), the run's
+       registers, its first thing run on its own defaults from Proforma (the run card there, the engine chosen), the run's
        page opened, and its provenance, its outputs and its diagnostics read there as the service stores them; with no such
        package, one line says so and the walk checks nothing more
    10  every engine of the entry-point group `openferment.engines` listed by the service with its
@@ -182,7 +182,7 @@ TITLES = {
        "its history",
     7: "a reference SFF file imported; it draws",
     8: "the service restarted: everything reloads; an artifact replays within its tolerance",
-    9: "the UI walk: the map with no name asked, the projects, the project on its sheet, the map and back, its overview, a value traced, two units probed and a change drafted on the sheet, a duty pinned and seen from outside and within, its cooling loop, an alternative run and compared there, ingest, search, a run report and its SFF graph, a scenario begun from it, the plants Studies offers, the SFF flowsheets, a placeholder strain kept on the catalogues screen and shown among geneOS's hosts, a lesson renamed on the form with its body kept, a skill with no policy said in words on Guild, a protocol and its editor opened by their address, a conversation, a runbook; a reading at the bench, a scenario on it, its run measured; that reading chosen on a Proforma scenario's parameter panel, kept in its own value and unit; each example engine's first thing run from the Runs screen",
+    9: "the UI walk: the map with no name asked, the Directory, the projects, the project on its sheet, the map and back, Postdoc's live trace, a value traced, two units probed and a change drafted on the sheet, a duty pinned and seen from outside and within, its cooling loop, an alternative run and compared there, ingest, search, a run report and its SFF graph, a scenario begun from it, the plants Proforma offers, the flowsheet files, a placeholder strain kept on the catalogues screen and shown among geneOS's hosts, a lesson renamed on the form with its body kept, a skill with no policy said in words on Guild, a protocol and its editor opened by their address, a conversation, a runbook; a reading at the bench, a scenario on it, its run measured; that reading chosen on a Proforma scenario's parameter panel, kept in its own value and unit; each example engine's first thing run from Proforma",
     10: "the engines: each registered one listed, the core's three among them, the eight conformance checks made on "
         "it, its verdict kept, the proof's project as it was; a train made on step 4's run for the train engine's",
 }

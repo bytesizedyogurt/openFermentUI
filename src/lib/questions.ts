@@ -71,5 +71,3 @@ export const messageOf = (q: FigureQuestion, page: string, evidence: string[]): 
   title: `${page}: ${q.words.split('\n')[0].slice(0, 90)}`,
   body: [q.words, '', `About: ${q.about}`, `Page: ${page}`, `Address in openFerment: ${q.address}`, ...(evidence.length ? ['', 'Sources:', ...evidence.map((e) => `- ${e}`)] : []), '', `Asked on ${q.at.slice(0, 10)}.`].join('\n'),
 });
-const ISSUES = 'https://github.com/bytesizedyogurt/openFermentUI/issues/new';
-export const issueLink = (m: { title: string; body: string }) => `${ISSUES}?title=${encodeURIComponent(m.title)}&body=${encodeURIComponent(m.body.slice(0, 5000))}`;

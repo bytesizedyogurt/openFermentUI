@@ -209,7 +209,7 @@ class ModuleRead(BaseModel):
     """What a module's read tool (`<module>_read`) answers as its summary, alongside the
     rows themselves on the result's `rows`."""
 
-    module: str = Field(description="The module, by the name the rail gives it (BioRepo, fermOS).")
+    module: str = Field(description="The module, by the name the Directory gives it (BioRepo, fermOS).")
     count: int = Field(description="How many of the module's rows the read matches, every one.")
     returned: int = Field(description="How many of those `rows` holds, the read's limit at most, in the order the "
                                       "read ranks them.")
@@ -273,7 +273,7 @@ ProposalState = Literal["proposed", "done", "dismissed"]
 
 class Proposal(BaseModel):
     """What a model asked for at a gate, until a person
-    carries it out or dismisses it on Home."""
+    carries it out or dismisses it in Intake."""
 
     id: str
     at: str
@@ -318,7 +318,7 @@ class ProposalAction(BaseModel):
 
 
 class CoverageMap(BaseModel):
-    """The sweep, module by module, in the order the rail lists them."""
+    """The sweep, module by module, in the order of `module_stores.MODULES`."""
 
     # Names the question was found to hold, in its own words.
     entities: list[str] = Field(default_factory=list)

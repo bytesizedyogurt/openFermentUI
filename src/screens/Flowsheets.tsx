@@ -1,7 +1,7 @@
-// The project's SFF flowsheets (ADR-003): /flowsheets.
+// The project's flowsheet files (SFF, ADR-003): /flowsheets.
 //
 // Every SFF record the project keeps, newest first (GET /api/flowsheets): the
-// file each engine run wrote, toolkit reference file kept here, or a
+// file an engine run wrote, a toolkit example kept here, or a
 // file a person imported, each a link to its page and its graph. Three ways
 // in, each in the person's name:
 //
@@ -17,19 +17,22 @@
 //                 address before each request, then saved as a file is, the
 //                 address its source; a refusal is shown in the service's
 //                 words;
-//   a reference   one of the toolkit's reference files at the pinned commit
+//   an example    one of the toolkit's reference files at the pinned commit
 //                 (GET /api/flowsheets/library, POST …/library/{id}): fetched,
 //                 its hash checked, checked and saved with origin `library`.
 //
 // No importer rebuilds a plant from a file: a record is what the file says,
-// and a run is made on Studies.
+// and a run is made in Proforma.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Link2, Upload } from 'lucide-react';
 import { href, navigate } from '@/router';
 import { askName } from '@/lib/askName';
+import { OwnerTabs } from '@/components/OwnerTabs';
+import { INTAKE_TABS } from '@/data/tabs';
 import { stamp } from '@/lib/proforma';
 import {
   StudiesDown,
+  fileTitle,
   flowsheetLibrary,
   importFlowsheet,
   importFlowsheetUrl,
@@ -44,8 +47,8 @@ const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.
 
 /** Where a record came from, with the reason. */
 const ORIGIN_SAYS: Record<SFFFlowsheet['origin'], string> = {
-  run: 'engine run',
-  library: 'toolkit reference file',
+  run: 'run',
+  library: 'toolkit example file',
   imported: 'imported file',
 };
 
@@ -79,17 +82,17 @@ function ImportFile() {
   };
   return (
     <Card className="p-4" data-testid="flowsheets-import">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Import an SFF file</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Import a flowsheet file</h2>
       <p className="text-caption text-ink-soft mb-2">
-        Choose a file or enter an https address. The SFF toolkit validates the file. A file that fails validation is
-        still saved with its results.
+        Choose an SFF file or enter its https address. The SFF toolkit validates the file. A file that fails
+        validation is still saved with its results.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <input
           ref={input}
           type="file"
           accept=".json,application/json"
-          aria-label="An SFF file"
+          aria-label="Flowsheet file"
           className="text-caption"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           data-testid="flowsheets-import-file"
@@ -103,20 +106,20 @@ function ImportFile() {
           {problem.words}
         </p>
       )}
-      <form className="flex flex-wrap items-center gap-2 mt-2" onSubmit={(e) => void fetchIt(e)} noValidate aria-label="Import an SFF file from its address">
+      <form className="flex flex-wrap items-center gap-2 mt-2" onSubmit={(e) => void fetchIt(e)} noValidate aria-label="Import from address">
         <input
           type="url"
           inputMode="url"
           className="input flex-1 min-w-[240px]"
           value={address}
           onChange={(e) => setAddress(e.target.value)}
-          placeholder="https:// address of an SFF file"
-          aria-label="Address of the SFF file"
+          placeholder="https:// address of a flowsheet file"
+          aria-label="Address of the flowsheet file"
           maxLength={2048}
           data-testid="flowsheets-import-url"
         />
         <Button type="submit" disabled={!!busy || !asked} data-testid="flowsheets-import-url-go">
-          <Link2 size={14} /> {busy === 'address' ? 'Fetching…' : 'Fetch and import'}
+          <Link2 size={14} /> {busy === 'address' ? 'Importing…' : 'Import from address'}
         </Button>
       </form>
       {problem?.way === 'address' && (
@@ -140,7 +143,7 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
       .catch((e: unknown) => !ctrl.signal.aborted && setListProblem(problemOf(e)));
     return () => ctrl.abort();
   }, []);
-  const kept = new Map(held.flatMap((r) => (r.libraryId ? [[r.libraryId, r.id] as const] : [])));
+  const kept = new Set(held.map((r) => r.libraryId));
   const keep = async (f: SFFLibraryEntry) => {
     const by = await askName();
     if (!by) return;
@@ -152,18 +155,17 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
       .finally(() => setBusy(null));
   };
   return (
-    <Card className="p-4" data-testid="flowsheets-library">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Reference flowsheets</h2>
-      <p className="text-caption text-ink-soft mb-2">
-        Example files supplied with the SFF toolkit.
-      </p>
+    <details className="card p-4" data-testid="flowsheets-library">
+      <summary className="cursor-pointer">
+        <h2 className="inline font-serif text-section-title font-semibold">Toolkit example files</h2>
+      </summary>
       {listProblem && <p className="text-caption text-signal-warn">{listProblem}</p>}
       {files === null && !listProblem && <p className="text-body text-ink-soft">Loading the list…</p>}
       {files && (
-        <table className="w-full text-caption">
+        <table className="w-full text-caption mt-2">
           <thead>
             <tr className="border-b border-line text-ink-soft">
-              {['File', 'Title', 'SFF', 'From', ''].map((h) => (
+              {['File', 'Title', 'SFF version', ''].map((h) => (
                 <th key={h} className="text-left py-1 pr-2 font-medium">
                   {h}
                 </th>
@@ -176,15 +178,12 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
                 <td className="py-1 pr-2 font-num">{f.id}</td>
                 <td className="py-1 pr-2">{f.title}</td>
                 <td className="py-1 pr-2 font-num">{f.sffVersion ?? '—'}</td>
-                <td className="py-1 pr-2">{f.model ?? '—'}</td>
                 <td className="py-1 pr-2">
                   {kept.has(f.id) ? (
-                    <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${kept.get(f.id)}`)}>
-                      saved as {kept.get(f.id)}
-                    </a>
+                    'In this project'
                   ) : (
                     <Button size="sm" disabled={!!busy} onClick={() => void keep(f)} data-testid="flowsheets-library-keep">
-                      {busy === f.id ? 'Fetching…' : f.fetched ? 'Save' : 'Fetch and save'}
+                      {busy === f.id ? 'Saving…' : 'Save'}
                     </Button>
                   )}
                   {problem?.id === f.id && <span className="block text-signal-warn mt-0.5">{problem.words}</span>}
@@ -194,7 +193,7 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
           </tbody>
         </table>
       )}
-    </Card>
+    </details>
   );
 }
 
@@ -211,15 +210,16 @@ export default function Flowsheets() {
   return (
     <div data-testid="flowsheets">
       <PageHeader
-        eyebrow="Proforma · SFF"
-        title="Flowsheets"
-        subtitle="SFF flowsheet files from engine runs, imports and the SFF toolkit."
+        eyebrow="Intake"
+        title="Flowsheet files"
+        subtitle="Plant flowsheets in the SFF format, from runs, imports and the SFF toolkit."
         actions={
           <LinkButton to="/proforma/studies">
-            <BookOpen size={14} /> Studies
+            <BookOpen size={14} /> All runs
           </LinkButton>
         }
       />
+      <OwnerTabs tabs={INTAKE_TABS} />
       {problem && (
         <div className="mb-4">
           <Callout kind="warn">
@@ -232,12 +232,12 @@ export default function Flowsheets() {
           <Card className="p-4" data-testid="flowsheets-held">
             <h2 className="font-serif text-section-title font-semibold mb-1">In this project</h2>
             {held.length === 0 ? (
-              <EmptyState title="No SFF flowsheet yet" body="Run a plant, import a file or save a reference file." />
+              <EmptyState title="No flowsheet files yet" body="Run a plant in Proforma, import a file or save a toolkit example file." />
             ) : (
               <table className="w-full text-caption">
                 <thead>
                   <tr className="border-b border-line text-ink-soft">
-                    {['Record', 'Title', 'From', 'Valid', 'Units', 'Streams', 'By', 'At'].map((h) => (
+                    {['Title', 'From', 'Valid', 'Units', 'Streams', 'By', 'Saved'].map((h) => (
                       <th key={h} className="text-left py-1 pr-2 font-medium">
                         {h}
                       </th>
@@ -248,12 +248,19 @@ export default function Flowsheets() {
                   {held.map((r) => (
                     <tr key={r.id} className="border-b border-line/50 align-top" data-testid="flowsheets-record" data-record={r.id} data-origin={r.origin}>
                       <td className="py-1 pr-2">
-                        <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${r.id}`)}>
-                          {r.id}
+                        <a className="underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${r.id}`)}>
+                          {fileTitle(r.title)}
                         </a>
                       </td>
-                      <td className="py-1 pr-2">{r.title}</td>
-                      <td className="py-1 pr-2">{ORIGIN_SAYS[r.origin] ?? r.origin}</td>
+                      <td className="py-1 pr-2">
+                        {r.runArtifactId ? (
+                          <a className="underline underline-offset-2 hover:text-accent" href={href(`/proforma/runs/${r.runArtifactId}`)}>
+                            run
+                          </a>
+                        ) : (
+                          (ORIGIN_SAYS[r.origin] ?? r.origin)
+                        )}
+                      </td>
                       <td className="py-1 pr-2">
                         {r.validation.valid ? 'yes' : 'no'}, SFF <span className="font-num">{r.validation.schemaVersion}</span>
                       </td>

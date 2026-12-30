@@ -190,10 +190,6 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   font-weight: 600;
   border-color: rgb(var(--violet));
 }
-.ch-show-map {
-  align-self: flex-start;
-  margin: 0 10px 4px;
-}
 .ch-part {
   padding: 12px 0 14px;
   border-top: 1px solid rgb(var(--line));
@@ -764,14 +760,12 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 }
 
 /* ── fingers ────────────────────────────────────────────────────────── */
-@media (pointer: coarse), (max-width: 640px) {
+@media (pointer: coarse) {
   .ch-back,
-  .ch-show-map,
   .ch-views button,
   .ch-tabs button,
   .ch-more,
   .ch-asof-steps button,
-  .ch-asof-steps input,
   .ch-leads a {
     min-height: 44px;
   }
@@ -883,18 +877,6 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   gap: 4px;
   margin: 0 -4px 4px;
 }
-.ch-asof-steps input {
-  min-height: 34px;
-  padding: 0 7px;
-  border: 1px solid rgb(var(--line));
-  border-radius: 6px;
-  background: rgb(var(--surface-1));
-  font: inherit;
-  color: inherit;
-}
-[data-theme='night'] .ch-asof-steps input {
-  color-scheme: dark;
-}
 .ch-asof-steps button:disabled {
   opacity: 0.35;
 }
@@ -970,7 +952,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   display: flex;
   gap: 8px;
 }
-@media (pointer: coarse), (max-width: 640px) {
+@media (pointer: coarse) {
   .ch-question-ways > * {
     min-height: 44px;
   }

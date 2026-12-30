@@ -2826,7 +2826,7 @@ def tools_list() -> list[ToolInfo]:
 
 @app.get("/api/proposals", response_model=list[Proposal])
 def proposals_list(state: str | None = None) -> list[Proposal]:
-    """Every proposal, or those in one state; Home shows the `proposed`."""
+    """Every proposal, or those in one state; Intake's Projects tab shows the `proposed`."""
     from . import proposals
 
     # As a reader sees them: a Guild proposal without its words, since who a

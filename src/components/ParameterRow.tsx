@@ -13,17 +13,15 @@
 // in the reading's own value and unit (`onRead`), and the service sets it in the parameter's unit each time it is
 // sent. A typed value or the slider then replaces the reading with the person's own.
 //
-// The bench may use it (pureOS's Builder, fermOS at the fermenter), so the constraints Deposition.tsx's header lists
-// have here too: every control is labelled, every touch target is at least 44 px (the citation chips a record-bound
-// row opens included, through TOUCH_CHIP), nothing appears only on hover (Why, the records and the readings are
-// disclosures a key or a tap opens), and the keyboard reaches every control, here and in the records Proforma renders
-// into a row.
+// Every control is labelled, nothing appears only on hover (Details, the records and the readings are disclosures a
+// key opens), and the keyboard reaches every control, here and in the records Proforma renders into a row.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { readingLeftTheList, type Override, type ParameterSpec, type ParameterValue } from '@/lib/params';
 import { StudiesDown, depositionReadings, type DepositionReading } from '@/lib/studies';
 import { href } from '@/router';
 import { fmt } from '@/engine/units';
-import { plainNote } from '@/lib/proforma';
+import { fieldWords, plainNote } from '@/lib/proforma';
 import { CitationChip } from './Chip';
 import { ReadingChoice, depositionPath, minute, readingOf } from './ReadingOrigin';
 import { Button, cx } from './ui';
@@ -37,7 +35,7 @@ function measuredWords(note: string): string {
   const m = /^measured on (\S+?)(?:: (.*))?$/s.exec(note);
   if (m) return `measured ${minute(m[1])}${m[2] ? `: ${m[2]}` : ''}`;
   const r = /^reading (\S+), deposited by (.+?) and taken at (\S+?)(?:: (.*))?$/s.exec(note);
-  return r ? `Measurement ${r[1]}, recorded by ${r[2]}, taken ${minute(r[3])}${r[4] ? `: ${r[4].replace(' as deposited, ', ' as recorded, ')}` : ''}` : note;
+  return r ? `Recorded by ${r[2]}, taken ${minute(r[3])}${r[4] ? `: ${r[4].replace(' as deposited, ', ' as recorded, ')}` : ''}` : note;
 }
 
 /** What a person typed for a row: the panel keeps it as an Override under the reviewer name, at now. */
@@ -75,26 +73,26 @@ interface ParameterRowProps {
   onRead?: (reading: ChosenReading, note: string | null) => void;
 }
 
-/**
- * A citation chip inside the panel as a bench-sized touch target: CitationChip's own trigger is a 12 px line, so the
- * panel, and the records a caller renders into it, give it this.
- */
-export const TOUCH_CHIP = 'min-h-[44px] inline-flex items-center';
-
-/** A value in the row's own words: a number formatted, words as they are, nothing as a dash. */
-export const shown = (v: number | string | null | undefined, digits = 4): string => (v == null ? '—' : typeof v === 'number' ? fmt(v, digits) : v);
+/** A value in the row's own words: a number grouped from ten thousand up, so a year has no comma, else to `digits` significant digits; words as they are, nothing as a dash. */
+export function shown(v: number | string | null | undefined, digits = 5): string {
+  if (v == null) return '—';
+  if (typeof v === 'string') return v;
+  const size = Math.abs(v);
+  if (size >= 10000 && size < 1e9) return Math.round(v).toLocaleString('en-US');
+  return size >= 0.001 && size < 10000 ? String(Number(v.toPrecision(digits))) : fmt(v);
+}
 
 /** A unit as the row prints it: a share has none of its own. */
 const unitWords = (spec: ParameterSpec): string => spec.unit || (spec.dimension === 'fraction' ? 'share' : '');
 
 /** One entry of a source rule, with the reason. */
 export function ruleWords(entry: string, spec: ParameterSpec): string {
-  if (entry.startsWith('record:')) return `records of ${entry.slice('record:'.length)} that pass the averaging rules`;
+  if (entry.startsWith('record:')) return `records of ${fieldWords(entry.slice('record:'.length))} that pass the averaging rules`;
   switch (entry) {
     case 'fit':
       return 'a fermOS fit selected by a person';
     case 'artifact':
-      return 'a saved artifact';
+      return 'a computed result';
     case 'simulation':
       return 'a saved simulation';
     case 'assumption':
@@ -132,40 +130,35 @@ function boundsWords(spec: ParameterSpec): string {
 const intervalOf = (v: ParameterValue | null): [number, number] | null =>
   v && v.low != null && v.high != null && v.low !== v.high ? [v.low, v.high] : null;
 
+/** A source chip that opens its source, the chip inside a target 44 px tall; the chip alone when there is nothing to open. */
+function LinkChip({ to, words, origin, reading }: { to: string | null; words: string; origin: string; reading?: string | null }) {
+  const chip = (linked: boolean) => <span className={cx('chip', linked && 'hover:text-accent')}>{words}</span>;
+  const data = { 'data-testid': 'param-chip', 'data-origin': origin, 'data-ref': reading ?? undefined };
+  return to ? (
+    <a className="inline-flex items-center" href={href(to)} {...data}>
+      {chip(true)}
+    </a>
+  ) : (
+    <span {...data}>{chip(false)}</span>
+  );
+}
+
 /** The source chip: where the value came from, with its link. */
 export function SourceChip({ value, records }: { value: ParameterValue | null; records?: ReactNode }) {
   if (!value) return <span className="chip text-ink-soft" data-testid="param-chip" data-origin="unknown">loading</span>;
   const id = value.source?.id ?? null;
-  const linkClass = 'chip font-num hover:text-accent underline-offset-2 inline-flex items-center min-h-[44px]';
+  const words = value.origin === 'fit' ? `fermOS fit${value.identified === false ? ', not identified' : ''}` : value.origin === 'artifact' ? 'computed result' : 'saved simulation';
   switch (value.origin) {
     case 'fit':
-      return id ? (
-        <a className={linkClass} href={href(`/biorepo/artifacts/${id}`)} data-testid="param-chip" data-origin="fit">
-          fitted · artifact {id}
-          {value.identified === false ? ' · not identified' : ''}
-        </a>
-      ) : (
-        <span className="chip" data-testid="param-chip" data-origin="fit">
-          fitted
-        </span>
-      );
     case 'artifact':
     case 'simulation':
-      return id ? (
-        <a className={linkClass} href={href(`/biorepo/artifacts/${id}`)} data-testid="param-chip" data-origin={value.origin}>
-          {value.origin} {id}
-        </a>
-      ) : (
-        <span className="chip" data-testid="param-chip" data-origin={value.origin}>
-          {value.origin}
-        </span>
-      );
+      return <LinkChip to={id && `/biorepo/artifacts/${id}`} words={words} origin={value.origin} />;
     case 'record': {
       const n = value.recordIds.length;
       const span = intervalOf(value);
       return (
         <details className="inline-block align-top open:basis-full" data-testid="param-records">
-          <summary className="list-none cursor-pointer inline-flex items-center min-h-[44px]">
+          <summary className="list-none cursor-pointer inline-flex items-center">
             <span className="chip hover:text-accent" data-testid="param-chip" data-origin="record">
               record ×{n}
               {span ? (
@@ -179,7 +172,7 @@ export function SourceChip({ value, records }: { value: ParameterValue | null; r
           </summary>
           <div className="flex flex-col gap-1 mt-1">
             {records ??
-              value.recordIds.map((rid) => <CitationChip key={rid} recordId={rid} className={TOUCH_CHIP} />)}
+              value.recordIds.map((rid) => <CitationChip key={rid} recordId={rid} />)}
           </div>
         </details>
       );
@@ -201,15 +194,7 @@ export function SourceChip({ value, records }: { value: ParameterValue | null; r
       // record.
       const who = value.overriddenBy ?? value.source?.by ?? 'name not recorded';
       const reading = readingOf(id);
-      return reading ? (
-        <a className={linkClass} href={href(depositionPath(reading.deposition, reading.entry))} data-testid="param-chip" data-origin="measurement" data-ref={id ?? ''}>
-          measured · recorded by {who} · reading {id}
-        </a>
-      ) : (
-        <span className="chip" data-testid="param-chip" data-origin="measurement">
-          measured · recorded by {who}
-        </span>
-      );
+      return <LinkChip to={reading && depositionPath(reading.deposition, reading.entry)} words={`bench measurement by ${who}`} origin="measurement" reading={id} />;
     }
     case 'convention':
       return (
@@ -239,12 +224,13 @@ export function SourceChip({ value, records }: { value: ParameterValue | null; r
   }
 }
 
-/** Why: the gloss, the source chain in its order with the one that answered, the bounds and their reason, the library's default. */
-function Why({ spec, value }: { spec: ParameterSpec; value: ParameterValue | null }) {
+/** Whether the row itself prints the service's words on the value; an assumption's and a library default's are under Details. */
+const detailShown = (value: ParameterValue) => !['assumption', 'model-estimate', 'library-default', 'not-read'].includes(value.origin);
+
+/** What Details opens: the gloss, the source chain in its order with the one that answered, the bounds and their reason, the library's default. */
+function Why({ id, spec, value }: { id: string; spec: ParameterSpec; value: ParameterValue | null }) {
   return (
-    <details className="mt-1" data-testid="param-why">
-      <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">Details</summary>
-      <dl className="text-caption space-y-1.5 mt-1 max-w-3xl">
+      <dl id={id} className="text-caption space-y-1.5 mt-1 max-w-3xl" data-testid="param-why">
         <div>
           <dt className="font-medium">Definition</dt>
           <dd className="text-ink-soft">
@@ -266,23 +252,6 @@ function Why({ spec, value }: { spec: ParameterSpec; value: ParameterValue | nul
                 );
               })}
             </ol>
-            {value?.overriddenBy && value.origin === 'measurement' && (
-              <p className="text-ink-soft mt-0.5">
-                This value was set for the run and overrides these sources. It is a bench measurement recorded by
-                {value.overriddenBy}.
-              </p>
-            )}
-            {value?.overriddenBy && value.origin === 'model-estimate' && (
-              <p className="text-ink-soft mt-0.5">
-                This value was set for the run and overrides these sources. It is an estimate by {value.overriddenBy}, a
-                model.
-              </p>
-            )}
-            {value?.overriddenBy && value.origin !== 'measurement' && value.origin !== 'model-estimate' && (
-              <p className="text-ink-soft mt-0.5">
-                This value was set for the run and overrides these sources. It is an assumption by {value.overriddenBy}.
-              </p>
-            )}
             {value?.origin === 'waiting' && <p className="text-signal-warn mt-0.5">None of these has a value yet.</p>}
           </dd>
         </div>
@@ -301,20 +270,19 @@ function Why({ spec, value }: { spec: ParameterSpec; value: ParameterValue | nul
             </dd>
           </div>
         )}
-        {spec.note && (
+        {spec.note && spec.note !== spec.gloss && (
           <div>
             <dt className="font-medium">Note</dt>
             <dd className="text-ink-soft" title={spec.note}>{plainNote(spec.note)}</dd>
           </div>
         )}
-        {value?.detail && (
+        {value?.detail && !detailShown(value) && value.detail !== spec.gloss && (
           <div>
-            <dt className="font-medium">Service note</dt>
+            <dt className="font-medium">About this value</dt>
             <dd className="text-ink-soft" title={value.detail}>{plainNote(value.detail)}</dd>
           </div>
         )}
       </dl>
-    </details>
   );
 }
 
@@ -322,7 +290,6 @@ function Why({ spec, value }: { spec: ParameterSpec; value: ParameterValue | nul
 function NumberBox({
   label,
   value,
-  disabled,
   onNumber,
   onEmpty,
   testId,
@@ -330,7 +297,6 @@ function NumberBox({
 }: {
   label: string;
   value: number | null;
-  disabled: boolean;
   /** Give the number once the person is done with the field; what they typed stays in it until it is saved. */
   waits: boolean;
   onNumber: (n: number) => void;
@@ -354,11 +320,10 @@ function NumberBox({
       type="number"
       step="any"
       inputMode="decimal"
-      className="input w-[120px] min-h-[44px] font-num"
+      className="input w-[120px] font-num"
       aria-label={label}
       data-testid={testId}
       value={draft}
-      disabled={disabled}
       onFocus={() => setEditing(true)}
       onBlur={() => {
         setEditing(false);
@@ -393,7 +358,6 @@ function Slider({
   min,
   max,
   value: set,
-  disabled,
   waits,
   onNumber,
 }: {
@@ -401,7 +365,6 @@ function Slider({
   min: number;
   max: number;
   value: number | null;
-  disabled: boolean;
   /** Give the number once the person lets go. */
   waits: boolean;
   onNumber: (n: number) => void;
@@ -423,7 +386,7 @@ function Slider({
     return (
       <input
         type="range"
-        className="touch-range w-full min-h-[44px]"
+        className="my-3"
         aria-label={label}
         aria-valuetext={value == null ? 'no value yet' : `${shown(value)} ${unitWords(spec)}`}
         data-testid="param-slider"
@@ -432,16 +395,15 @@ function Slider({
         max={LOG_STEPS}
         step={1}
         value={Math.max(0, Math.min(LOG_STEPS, pos))}
-        disabled={disabled}
         {...ends}
-      onChange={(e) => move(Number((min * Math.exp((Number(e.target.value) / LOG_STEPS) * span)).toPrecision(4)))}
+        onChange={(e) => move(Number((min * Math.exp((Number(e.target.value) / LOG_STEPS) * span)).toPrecision(4)))}
       />
     );
   }
   return (
     <input
       type="range"
-      className="touch-range w-full min-h-[44px]"
+      className="my-3"
       aria-label={label}
       aria-valuetext={value == null ? 'no value yet' : `${shown(value)} ${unitWords(spec)}`}
       data-testid="param-slider"
@@ -450,7 +412,6 @@ function Slider({
       max={max}
       step={spec.step ?? (max - min) / 200}
       value={value == null ? min : Math.max(min, Math.min(max, value))}
-      disabled={disabled}
       {...ends}
       onChange={(e) => move(Number(Number(e.target.value).toPrecision(6)))}
     />
@@ -473,13 +434,11 @@ function Readings({
   spec,
   override,
   scope,
-  disabled,
   onRead,
 }: {
   spec: ParameterSpec;
   override: Override | null;
   scope: string;
-  disabled: boolean;
   onRead: (reading: ChosenReading, note: string | null) => void;
 }) {
   const reading = override?.origin === 'measurement' ? override : null;
@@ -505,12 +464,12 @@ function Readings({
   const chosen = (r: ChosenReading): ChosenReading => ({ ref: r.ref, value: r.value, unit: r.unit, by: r.by, at: r.at });
   return (
     <details
-      className="mt-1"
+      className="open:basis-full open:mb-2"
       data-testid="param-readings"
       open={open}
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">
+      <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent py-1.5">
         Use a bench measurement
       </summary>
       <div className="mt-1 space-y-1 text-caption" data-unit={spec.unit}>
@@ -534,7 +493,6 @@ function Readings({
               unit={spec.unit}
               name={`param-reading-${scope}-${spec.key}`}
               chosen={reading?.ref === r.ref}
-              disabled={disabled}
               onChoose={() => onRead(chosen(r), note || null)}
               testid="param-reading"
             />
@@ -542,33 +500,36 @@ function Readings({
         )}
         {reading?.chosenBy && (
           <p className="text-ink-soft" data-testid="param-reading-chosen">
-            {reading.chosenBy} chose reading <span className="font-num">{reading.ref}</span> for {spec.label}, recorded by {reading.by}.
+            Chosen by {reading.chosenBy}.
           </p>
         )}
         {reading && gone && (
           <p className="text-signal-warn" data-testid="param-reading-gone" data-ref={reading.ref ?? ''}>
-            This value is set to reading <span className="font-num">{reading.ref}</span>, which is no longer available in
-            {unit}. Choose another measurement, enter your own value, or reset to source.
+            The measurement this value is set to is no longer available in {unit}. Choose another measurement, enter your
+            own value, or reset to source.
           </p>
         )}
-        <p className="text-ink-soft">
-          The service converts the measurement to this parameter&rsquo;s unit. Check that the measurement represents
-          {spec.label}. Your name is saved with this choice.
-        </p>
-        <input
-          className="input w-full min-h-[44px]"
-          aria-label={`Reason for using this measurement for ${spec.label}`}
-          placeholder="Reason for using this measurement (optional)"
-          data-testid="param-reading-note"
-          value={note}
-          disabled={disabled}
-          onChange={(e) => {
-            const text = e.target.value;
-            if (reading?.ref && typeof reading.value === 'number')
-              onRead({ ref: reading.ref, value: reading.value, unit: reading.unit ?? spec.unit, by: reading.by, at: reading.at }, text || null);
-            else setDraft(text);
-          }}
-        />
+        {(!!reading || !!listed?.readings?.length) && (
+          <>
+            <p className="text-ink-soft">
+              Check that the measurement represents {spec.label}. It is converted to this parameter&rsquo;s unit. Your name
+              is saved with this choice.
+            </p>
+            <input
+              className="input"
+              aria-label={`Reason for using this measurement for ${spec.label}`}
+              placeholder="Reason for using this measurement (optional)"
+              data-testid="param-reading-note"
+              value={note}
+              onChange={(e) => {
+                const text = e.target.value;
+                if (reading?.ref && typeof reading.value === 'number')
+                  onRead({ ref: reading.ref, value: reading.value, unit: reading.unit ?? spec.unit, by: reading.by, at: reading.at }, text || null);
+                else setDraft(text);
+              }}
+            />
+          </>
+        )}
       </div>
     </details>
   );
@@ -589,6 +550,8 @@ export function ParameterRow({
   onRead,
 }: ParameterRowProps) {
   const labelId = useId();
+  const whyId = useId();
+  const [why, setWhy] = useState(false);
   // A person may change a parameter whose rule takes a person's value; a convention stated in words, or a library's
   // default only, is shown.
   const editable = !readOnly && spec.sourceRule.includes('assumption');
@@ -632,13 +595,24 @@ export function ParameterRow({
         )}
         <SourceChip value={value} records={records} />
         {override && (
-          <Button onClick={onReset} className="min-h-[44px]" data-testid="param-reset">
+          <Button size="sm" onClick={onReset} data-testid="param-reset">
             Reset to source
           </Button>
         )}
+        <button
+          type="button"
+          className="ml-auto px-1 py-0.5 inline-flex items-center gap-1 text-caption text-ink-soft hover:text-accent"
+          aria-expanded={why}
+          aria-controls={whyId}
+          aria-label={`Details of ${spec.label}`}
+          onClick={() => setWhy((on) => !on)}
+        >
+          Details <ChevronDown size={13} aria-hidden className={cx(why && 'rotate-180')} />
+        </button>
       </div>
-      {value?.detail && value.origin !== 'assumption' && value.origin !== 'model-estimate' && (
-        <p className="text-caption text-ink-soft mt-0.5" data-testid="param-detail">
+      {why && <Why id={whyId} spec={spec} value={value} />}
+      {value?.detail && detailShown(value) && (
+        <p className="text-caption text-ink-soft" data-testid="param-detail" title={value.detail}>
           {value.origin === 'measurement' ? measuredWords(value.detail) : plainNote(value.detail)}
         </p>
       )}
@@ -653,7 +627,7 @@ export function ParameterRow({
             <label className="text-caption text-ink-soft">
               <span className="block">Your choice</span>
               <select
-                className="input min-h-[44px]"
+                className="input"
                 aria-label={`${spec.label} choice`}
                 data-testid="param-choice"
                 value={typeof override?.value === 'string' ? override.value : typeof value?.value === 'string' ? value.value : ''}
@@ -673,69 +647,43 @@ export function ParameterRow({
             <>
               <label className="text-caption text-ink-soft">
                 <span className="block">Your value{unitWords(spec) ? ` (${unitWords(spec)})` : ''}</span>
-                <NumberBox label={`${spec.label} value`} testId="param-value-input" value={typed} disabled={false} waits={!named} onNumber={(n) => keep({ value: n })} />
+                <NumberBox label={`${spec.label} value`} testId="param-value-input" value={typed} waits={!named} onNumber={(n) => keep({ value: n })} />
               </label>
               {spec.min != null && spec.max != null && spec.max > spec.min && (
                 <label className="text-caption text-ink-soft flex-1 min-w-[160px]">
                   <span className="block">
                     Within <span className="font-num">{boundsWords(spec)}</span>
                   </span>
-                  <Slider spec={spec} min={spec.min} max={spec.max} value={typed ?? current} disabled={false} waits={!named} onNumber={(n) => keep({ value: n })} />
+                  <Slider spec={spec} min={spec.min} max={spec.max} value={typed ?? current} waits={!named} onNumber={(n) => keep({ value: n })} />
                 </label>
               )}
+              {offersReadings && onRead && <Readings spec={spec} override={override} scope={scope} onRead={onRead} />}
             </>
           )}
         </div>
       )}
-      {editable && !words && offersReadings && onRead && (
-        <Readings spec={spec} override={override} scope={scope} disabled={false} onRead={onRead} />
+      {editable && !words && own && (
+        <div className="flex flex-wrap items-end gap-3 mt-2" data-testid="param-more">
+          <label className="text-caption text-ink-soft">
+            <span className="block">Low</span>
+            <NumberBox label={`${spec.label} low`} testId="param-low-input" value={own.low ?? null} waits={!named} onNumber={(n) => keep({ low: n })} onEmpty={() => keep({ low: null })} />
+          </label>
+          <label className="text-caption text-ink-soft">
+            <span className="block">High</span>
+            <NumberBox label={`${spec.label} high`} testId="param-high-input" value={own.high ?? null} waits={!named} onNumber={(n) => keep({ high: n })} onEmpty={() => keep({ high: null })} />
+          </label>
+          <label className="text-caption text-ink-soft flex-1 min-w-[200px]">
+            <span className="block">Source</span>
+            <input
+              className="input"
+              aria-label={`${spec.label} source`}
+              data-testid="param-note-input"
+              value={own.note ?? ''}
+              onChange={(e) => keep({ note: e.target.value || null })}
+            />
+          </label>
+        </div>
       )}
-      {editable && !words && !read && (
-        <details className="mt-1" data-testid="param-more">
-          <summary className="cursor-pointer text-caption text-ink-soft hover:text-accent inline-flex items-center min-h-[44px]">
-            Range and source
-          </summary>
-          {!override && <p className="text-caption text-ink-soft">Enter a value before you add a range or source.</p>}
-          <div className="flex flex-wrap items-end gap-3 mt-1">
-            <label className="text-caption text-ink-soft">
-              <span className="block">Low</span>
-              <NumberBox
-                label={`${spec.label} low`}
-                testId="param-low-input"
-                value={override?.low ?? null}
-                disabled={!override}
-                waits={!named}
-                onNumber={(n) => keep({ low: n })}
-                onEmpty={() => override && keep({ low: null })}
-              />
-            </label>
-            <label className="text-caption text-ink-soft">
-              <span className="block">High</span>
-              <NumberBox
-                label={`${spec.label} high`}
-                testId="param-high-input"
-                value={override?.high ?? null}
-                disabled={!override}
-                waits={!named}
-                onNumber={(n) => keep({ high: n })}
-                onEmpty={() => override && keep({ high: null })}
-              />
-            </label>
-            <label className="text-caption text-ink-soft flex-1 min-w-[200px]">
-              <span className="block">Source</span>
-              <input
-                className="input w-full min-h-[44px]"
-                aria-label={`${spec.label} basis`}
-                data-testid="param-note-input"
-                value={override?.note ?? ''}
-                disabled={!override}
-                onChange={(e) => keep({ note: e.target.value || null })}
-              />
-            </label>
-          </div>
-        </details>
-      )}
-      <Why spec={spec} value={value} />
     </div>
   );
 }

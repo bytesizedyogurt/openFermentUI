@@ -2,16 +2,16 @@
 //
 // A question finds passages of the open project's documents through Sci RAG
 // Kit (vector and keyword, no model asked), best first, each cited to its
-// document and section and opening the reader at that passage. Answer asks
-// the model once for a cited answer over the same passages: one call through
-// the service, under the day's cap; each [n] in it is a source listed below
-// it, and a source the answer did not cite is shown as uncited.
-import { useState, type FormEvent } from 'react';
-import { Loader2, MessageSquareQuote, Search as SearchIcon } from 'lucide-react';
+// document and section and opening the reader at that passage. The question is
+// in the address (`?q=`), so Back from a passage and a reload show its results
+// again. Ask Postdoc hands the same question to Postdoc, which answers it in a
+// conversation.
+import { useEffect, useState, type FormEvent } from 'react';
+import { Loader2, MessageSquare, Search as SearchIcon } from 'lucide-react';
 import { useStore } from '@/store';
-import { href } from '@/router';
+import { href, navigate, useRoute } from '@/router';
 import { IntakeDown, licenceWords } from '@/lib/intake';
-import { answerFromLiterature, searchLiterature, type AnswerSource, type SearchResponse } from '@/lib/literature';
+import { searchLiterature, type SearchResponse } from '@/lib/literature';
 import { Button, Callout, Card, EmptyState, PageHeader, SectionTitle, cx } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { BIOREPO_TABS } from '@/data/tabs';
@@ -20,46 +20,46 @@ function said(e: unknown): string {
   return e instanceof IntakeDown ? `${e.message} ${e.remedy}` : String(e instanceof Error ? e.message : e);
 }
 
-const readerLink = (documentId: string, passageId: string | null) =>
-  href(`/biorepo/paper/${documentId}${passageId ? `?section=${encodeURIComponent(passageId)}` : ''}`);
+const readerLink = (documentId: string, passageId: string) => href(`/biorepo/paper/${documentId}?section=${encodeURIComponent(passageId)}`);
 
 export default function BioRepoSearch() {
-  const serviceUp = useStore((s) => s.serviceUp);
-  const [query, setQuery] = useState('');
+  const down = useStore((s) => s.serviceUp === false);
+  const asked = useRoute().query.get('q') ?? '';
+  const [query, setQuery] = useState(asked);
+  // Counts the times the same question was asked again, which leaves the address as it is.
+  const [again, setAgain] = useState(0);
   const [found, setFound] = useState<SearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
-  const [answer, setAnswer] = useState('');
-  const [sources, setSources] = useState<AnswerSource[] | null>(null);
-  const [answering, setAnswering] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const search = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!query.trim() || searching) return;
+  useEffect(() => {
+    setQuery(asked);
+    setProblem(null);
+    if (!asked || down) return setFound(null);
+    const ctrl = new AbortController();
     setSearching(true);
-    setProblem(null);
-    try {
-      setFound(await searchLiterature(query.trim()));
-    } catch (e) {
-      setProblem(said(e));
-    } finally {
-      setSearching(false);
-    }
-  };
+    searchLiterature(asked, { signal: ctrl.signal }).then(
+      (answer) => {
+        if (ctrl.signal.aborted) return;
+        setFound(answer);
+        setSearching(false);
+      },
+      (e: unknown) => {
+        if (ctrl.signal.aborted) return;
+        setFound(null);
+        setProblem(said(e));
+        setSearching(false);
+      },
+    );
+    return () => ctrl.abort();
+  }, [asked, again, down]);
 
-  const ask = async () => {
-    if (!query.trim() || answering) return;
-    setAnswering(true);
-    setProblem(null);
-    setAnswer('');
-    setSources(null);
-    try {
-      setSources(await answerFromLiterature(query.trim(), (text) => setAnswer((a) => a + text)));
-    } catch (e) {
-      setProblem(said(e));
-    } finally {
-      setAnswering(false);
-    }
+  const search = (event: FormEvent) => {
+    event.preventDefault();
+    const q = query.trim();
+    if (!q) return;
+    if (q === asked) setAgain((n) => n + 1);
+    else navigate(`/biorepo/search?q=${encodeURIComponent(q)}`);
   };
 
   return (
@@ -71,10 +71,10 @@ export default function BioRepoSearch() {
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
 
-      {serviceUp === false && (
+      {down && (
         <div className="mb-4">
-          <Callout kind="warn" title="The service is not running">
-            Start the service, then reload this page to search.
+          <Callout kind="warn" title="The service is not responding">
+            Search is unavailable. This page retries every few seconds.
           </Callout>
         </div>
       )}
@@ -93,45 +93,21 @@ export default function BioRepoSearch() {
             {searching ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <SearchIcon size={14} aria-hidden />}
             Search
           </Button>
-          <Button type="button" size="sm" disabled={!query.trim() || answering} onClick={() => void ask()}>
-            {answering ? (
-              <Loader2 size={14} className="animate-spin" aria-hidden />
-            ) : (
-              <MessageSquareQuote size={14} aria-hidden />
-            )}
-            Answer with citations
+          <Button
+            type="button"
+            size="sm"
+            disabled={!query.trim()}
+            onClick={() => navigate(`/postdoc?q=${encodeURIComponent(query.trim())}`)}
+          >
+            <MessageSquare size={14} aria-hidden /> Ask Postdoc
           </Button>
         </form>
-        <p className="text-caption text-ink-soft mt-2">
-          Search does not use the AI model. An answer uses one model call from the daily budget.
-        </p>
-        {problem && (
+        {problem && !down && (
           <p className="text-caption text-signal-error mt-2" role="alert">
             {problem}
           </p>
         )}
       </Card>
-
-      {(answer || sources) && (
-        <Card className="p-3 mb-4">
-          <SectionTitle>Answer</SectionTitle>
-          <p className="text-body whitespace-pre-wrap" aria-live="polite">
-            {answer}
-          </p>
-          {sources && sources.length > 0 && (
-            <ol className="mt-3 space-y-1 text-caption" aria-label="Sources">
-              {sources.map((s) => (
-                <li key={s.index} className={cx(!s.cited && 'text-ink-soft')}>
-                  [{s.index}]{' '}
-                  {s.document_id ? <a href={readerLink(s.document_id, s.passage_id)}>{s.title}</a> : s.title}
-                  {s.section_path ? ` · ${s.section_path}` : ''}
-                  {s.cited ? '' : ' · not cited'}
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
-      )}
 
       {found && found.hits.length === 0 && (
         <Card>
@@ -145,7 +121,7 @@ export default function BioRepoSearch() {
       {found && found.hits.length > 0 && (
         <Card className="p-3">
           <SectionTitle
-            right={<span className="text-caption text-ink-soft font-num">{found.hits.length} passage{found.hits.length === 1 ? '' : 's'}</span>}
+            right={<span className="text-caption text-ink-soft font-num">{found.hits.length}</span>}
           >
             Passages
           </SectionTitle>
@@ -171,15 +147,6 @@ export default function BioRepoSearch() {
               </li>
             ))}
           </ol>
-        </Card>
-      )}
-      {!found && !answer && !sources && (
-        <Card>
-          <EmptyState
-            icon={<SearchIcon size={20} />}
-            title="Search the project's documents"
-            body="Enter a question or keywords above."
-          />
         </Card>
       )}
     </div>

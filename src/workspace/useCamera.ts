@@ -390,13 +390,11 @@ export function useCamera({ plan, view, marks, areas, free, wrap, world, paper, 
       return;
     }
     if (isWhole(c)) {
+      // A whole drawing stays whole and in the middle: it follows the window, makes room for a panel and takes back what a panel gives.
       const to = fitCam();
-      // A whole drawing stays whole: it follows the window, makes room for a panel and takes back what a panel gives.
-      if (was.win !== win || w < was.w || to.k > c.k * 1.0001) {
-        fitted.current = to;
-        if (!near(to, c)) glide(to);
-        return;
-      }
+      fitted.current = to;
+      if (!near(to, c)) glide(to);
+      return;
     }
     if (!sel) return;
     const to = into(c, extents([sel]), NARROWED);

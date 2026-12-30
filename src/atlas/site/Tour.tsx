@@ -21,7 +21,7 @@ import { at } from '../pages/words';
 import { dateWord, howExact, siteOf, type ReferenceSite } from '../sites';
 import { drawingOf } from './draw/alone';
 import { into, opensFrom, out, placeAt, to } from './ladder';
-import { chiefStep, chiefUnit, KM, useInside } from './level';
+import { chiefStep, chiefUnit, REGION, useInside } from './level';
 import { modelOf } from './models';
 import { passage, usePair } from './passage';
 import { ask, usePreview, type Preview } from './previews';
@@ -73,8 +73,8 @@ export function scriptOf(site: ReferenceSite, preview: Preview | null, green = t
       ? chain
       : ([
           { id: 'markets', opens: { km: 16_000 }, says: `${site.name}. ${sideSaid(site, 'out') ?? 'The documents do not give a destination.'}` },
-          { id: 'industry', opens: { km: KM[1] }, says: `${regionOf(site)}. ${crop ? `Green shows ${crop.toLowerCase()} cropland in ${LAND_SAYS.year}. Source: ${LAND_SAYS.name}.` : `${howExact(site)}.`}` },
-          { id: 'supply', opens: { km: KM[2] }, says: sideSaid(site, 'in') ?? `${cap(site.feedstockShort)}. The documents do not give a supply area.` },
+          { id: 'industry', opens: { km: 2400 }, says: `${regionOf(site)}. ${crop ? `Green shows ${crop.toLowerCase()} cropland in ${LAND_SAYS.year}. Source: ${LAND_SAYS.name}.` : `${howExact(site)}.`}` },
+          { id: 'supply', opens: { km: REGION }, says: sideSaid(site, 'in') ?? `${cap(site.feedstockShort)}. The documents do not give a supply area.` },
         ] satisfies Stop[])),
     board,
     { id: 'step', hash: to.step(site.id, step.id), says: `${step.label}. ${figure ? `${figure.label}: ${figure.words}.` : step.words}` },

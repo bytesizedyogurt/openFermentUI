@@ -40,6 +40,15 @@ export const geneosFrontier = (modelId: string, substrate: string, product = 'et
 export const geneosMix = (modelId: string, a: string, b: string, product = 'ethanol', signal?: AbortSignal) =>
   post<GeneosResult>('/api/geneos/mix', { modelId, product, a, b }, signal);
 
+/**
+ * Why a model cannot be computed here, in a reader's words. The service answers two reasons (geneos_models.available):
+ * the model's file is absent, or it differs from the pinned one. README.md's setup steps name the command that fetches it.
+ */
+export const unavailableWords = (m: Pick<GeneosModelInfo, 'id' | 'unavailable'>): string =>
+  m.unavailable?.includes('does not match')
+    ? `The ${m.id} file on this computer differs from the published one. The setup guide says how to fetch it again.`
+    : `${m.id} is not installed on this computer. The setup guide says how to install it.`;
+
 /** The sugars geneOS's shelf knows, in the order a view offers them. */
 export const SUBSTRATES = ['glucose', 'xylose', 'fructose'] as const;
 
@@ -68,9 +77,9 @@ export const PRODUCT_WORDS: Record<string, ProductWords> = {
   ethanol: { option: 'Ethanol', short: 'ethanol', quantity: 'Ethanol yield on substrate', reported: 'ethanol yield' },
 };
 
-/** A product's words, or its id in each place when the map has none. */
+/** A product's words, by its id or by the chemical a BioSTEAM run names (`Ethanol`); its id in each place when the map has none. */
 export const productWords = (product: string): ProductWords =>
-  PRODUCT_WORDS[product] ?? { option: product, short: product, quantity: `${product} yield on substrate`, reported: `${product} yield` };
+  PRODUCT_WORDS[product.toLowerCase()] ?? { option: product, short: product, quantity: `${product} yield on substrate`, reported: `${product} yield` };
 
 /** Whether the ontology holds the field a product's reported yields carry. */
 export function yieldFieldKnown(product: string): boolean {

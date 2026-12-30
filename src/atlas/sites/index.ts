@@ -28,7 +28,7 @@ export const FAMILIES: { id: ReferenceSite['family']; label: string; makes: stri
 const familyOf = (f: Family) => FAMILIES.find((x) => x.id === f);
 /** What a plant of the family makes, in one word. */
 export const madeWord = (f: Family) => familyOf(f)?.makes ?? 'ethanol';
-export const familyWord = (f: Family) => `${familyOf(f)?.label ?? 'Your study'} ${madeWord(f)}`;
+export const familyWord = (f: Family) => `${familyOf(f)?.label ?? 'Your project'} ${madeWord(f)}`;
 
 const EXACT: Record<Precision, string> = {
   entrance: 'Plant entrance',

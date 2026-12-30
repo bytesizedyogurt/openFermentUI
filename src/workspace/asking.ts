@@ -192,13 +192,6 @@ export function suggest(s: SheetState, on: Attached[]): string[] {
   return [sheet.runId ? `Did ${inWords(one)} affect this run?` : `Did ${inWords(one)} affect any result in this file?`];
 }
 
-/** Turn to Postdoc with the box ready to type in, its question about only the held result when another run is on the sheet. */
-export function askHere(heldAlone = false) {
-  useAsking.setState({ off: [], heldAlone });
-  useSheet.getState().set({ side: 'postdoc', sideOpen: true, reviewing: false });
-  requestAnimationFrame(() => document.getElementById('sheet-ask')?.focus());
-}
-
 /** Where a thing stands when the open view leaves it out, in words; null when it is on the drawing. */
 export function elsewhere(s: SheetState, sheet: FlowsheetSheet, ref: string): string | null {
   const target = targetOf(ref);

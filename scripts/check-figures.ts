@@ -25,8 +25,8 @@
  *    point, each ceiling rule, each yield point); a simulation's curves keep its
  *    provenance, a reading is measured, a ceiling's rule keeps its own, and a yield is
  *    flagged above a ceiling only where the service said so, never by a comparison the
- *    figure makes. It is on the grammar, and fermOS → Simulate and Forecast draw
- *    with it.
+ *    figure makes. It is on the grammar, and fermOS → Simulate draws with it, the
+ *    readings of the run a fit was made on over the curves it started.
  * 9. OxygenBalance draws one row per hour of the simulated uptake, the vessel's transfer
  *    the one value the design gives on every row, the short hours exactly the service's
  *    intervals, every row the design's provenance; it finds no short hour of its own
@@ -45,7 +45,7 @@
  *    an SFF flowsheet record (`sff-<hash>`, `run-<artifact id>`) on its
  *    flowsheet's page, any other id on BioRepo's artifact page; rendered,
  *    an evidence card and a figure's basis link each so, and BioRepo's
- *    source chip and the comparison's artifact input build theirs the same way.
+ *    source chip builds its own the same way.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -203,7 +203,7 @@ const lRows = ledgerTable({ title: 't', rows: [
   { key: 'b', label: 'b', prediction: lp('b', { kind: 'interval', interval: { low: 4, high: 6 } }), lockedAt: '2026-10-15', observed: { value: 7, unit: 'g L-1' }, held: false },
   { key: 'c', label: 'c', prediction: lp('c', { kind: 'bound' }), lockedAt: null, observed: null, held: null },
 ] }).rows;
-if (lRows.length !== 3 || lRows.map((r) => `${r[1]}:${r[6]}`).join() !== 'point:held,interval:missed,bound:untested')
+if (lRows.length !== 3 || lRows.map((r) => `${r[1]}:${r[6]}`).join() !== 'point:met,interval:not met,bound:untested')
   problems.push(`IntervalLedger's table is not one row per prediction with its kind and verdict: ${JSON.stringify(lRows)}`);
 ok.push(`tables: distribution ${distRows.length}, tornado ${tRows.length}, one row per mark, strongest input first`);
 ok.push(`tables: strip ${stripRows}, ceiling ${ceilingRows}, frontier ${frontierRows}, one row per mark; the sample draws all ${provs.size} classes`);
@@ -371,8 +371,8 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   if (!/from '\.\/encoding'/.test(src) || !/\bENCODING\[/.test(src)) problems.push('TimeCourse does not take its marks from ENCODING');
   if (/['"]recharts/.test(src)) problems.push('TimeCourse draws with recharts');
   if (!/export \{ TimeCourse,/.test(readFileSync('src/components/figures/index.ts', 'utf8'))) problems.push('the figures index does not export TimeCourse');
-  for (const screen of ['src/screens/FermOSSimulate.tsx', 'src/screens/FermOSForecast.tsx'])
-    if (!/<TimeCourse\b/.test(readFileSync(screen, 'utf8'))) problems.push(`${screen} does not draw its simulation through TimeCourse`);
+  if (!/<TimeCourse\b[^>]*\breadings=/.test(readFileSync('src/screens/FermOSSimulate.tsx', 'utf8')))
+    problems.push('fermOS → Simulate does not draw its simulation, with the fitted run’s readings, through TimeCourse');
   ok.push(`tables: time course ${rows.length}, one row per mark; curves keep the simulation's provenance, a ceiling's rule its own, and only the service's flag rings a yield`);
 }
 
@@ -488,13 +488,12 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   }
   const built = [
     ['src/screens/BioRepoArtifacts.tsx', /href=\{href\(artifactPath\(source\.id\)\)\}/, "BioRepo's source chip"],
-    ['src/screens/Compare.tsx', /href=\{href\(artifactPath\(i\.by\)\)\}/, "the comparison's artifact input"],
     ['src/screens/RunbookDetail.tsx', /: artifactPath\(p\.artifactId\)\)\}/, "a drafted runbook prediction's artifact"],
   ] as const;
   for (const [file, pattern, what] of built) {
     if (!pattern.test(readFileSync(file, 'utf8'))) problems.push(`${what} (${file}) builds its link without artifactPath`);
   }
-  ok.push(`links: ${paths.length} ids, an SFF record on its flowsheet's page and a kept artifact on BioRepo's, from the evidence card, the figure's basis, the source chip, the comparison and a drafted runbook's prediction`);
+  ok.push(`links: ${paths.length} ids, an SFF record on its flowsheet's page and a kept artifact on BioRepo's, from the evidence card, the figure's basis, the source chip and a drafted runbook's prediction`);
 }
 
 if (problems.length) {

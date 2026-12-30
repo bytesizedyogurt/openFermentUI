@@ -26,7 +26,7 @@ export interface StudyPlace {
   longitude: number;
   name: string;
   standing: Served['standing'];
-  /** What was asked alongside figures of the map and saved in this study. */
+  /** What was asked alongside figures of the map and saved in this project. */
   questions: Served['questions'];
 }
 
@@ -44,7 +44,7 @@ const read = (p: Served): StudyPlace => ({
 /** `places` null until the service has answered once. */
 export const useStudies = create<{ places: StudyPlace[] | null }>(() => ({ places: null }));
 let asked: Promise<void> | null = null;
-/** Read the list again: a study was just made, or the map just opened. */
+/** Read the list again: a location was just saved, or the map just opened. */
 export function readStudyPlaces(): Promise<void> {
   asked ??= call<Served[]>('/api/places')
     .then((list) => useStudies.setState({ places: list.map(read) }))
@@ -79,7 +79,7 @@ export function siteWords(r: Pick<ContextRecord, 'name' | 'reference' | 'standin
   const site = siteOf(ref.site);
   return {
     says: `Refers to ${site?.name ?? r.name}, one of the ${editionWords(ref.edition)}. The location is assumed.`,
-    newer: !site || ref.edition >= EDITION ? null : 'The reference sites have a newer edition. This study still uses the earlier one.',
+    newer: !site || ref.edition >= EDITION ? null : 'The reference sites have a newer edition. This project still uses the earlier one.',
   };
 }
 

@@ -1,4 +1,4 @@
-// A saved computation's run on the project's Runs: every saved simulation,
+// A saved computation's run: every saved simulation,
 // forecast and vessel design is one run of the engine `kinetics`, as a train
 // run is one of `train`'s, its id the artifact's, read at /proforma/runs/<id>
 // alongside every other engine's run.
@@ -12,7 +12,7 @@ export function EngineRunLink({ artifactId, engine }: { artifactId: string; engi
       data-testid="engine-run-link"
       data-engine={engine}
     >
-      view the {engine} engine run
+      view run
     </a>
   );
 }

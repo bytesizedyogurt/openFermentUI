@@ -398,22 +398,6 @@ input[type='range']::-moz-range-thumb {
   border-color: rgb(var(--surface-1));
 }
 
-/* The parameter panel's slider (OF-BLD-020 §2.2): a 44 px touch target for
-   a gloved hand at the bench (Deposition.tsx's constraints), the 4 px track
-   drawn inside it, and a thumb large enough to take with a finger. */
-input[type='range'].touch-range {
-  height: 44px;
-  background: linear-gradient(rgb(var(--line)), rgb(var(--line))) center / 100% 4px no-repeat;
-}
-input[type='range'].touch-range::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
-}
-input[type='range'].touch-range::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
-}
-
 /* ── Utility compositions ────────────────────────────────────────────── */
 .card {
   background: rgb(var(--surface-1));
@@ -582,8 +566,7 @@ textarea::placeholder {
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));
 }
-.of-frame-bar :focus-visible,
-.of-rail :focus-visible {
+.of-frame-bar :focus-visible {
   outline-color: rgb(var(--lime));
 }
 .of-frame-btn {
@@ -618,38 +601,35 @@ textarea::placeholder {
   background: rgb(var(--lime) / 0.86);
   border-color: rgb(var(--lime));
 }
-.of-rail {
-  background: rgb(var(--frame));
-  color: rgb(var(--frame-soft));
-}
-.of-rail-item {
+/* The three places in the bar. The one on screen is lit. */
+.of-home {
   position: relative;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 9px 2px 8px;
-  border-radius: 8px;
-  font-size: 11.5px;
-  line-height: 14px;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 7px;
+  color: rgb(var(--frame-soft));
+  font-size: 13.5px;
   font-weight: 500;
+  white-space: nowrap;
 }
-.of-rail-item:hover {
+.of-home:hover {
   background: rgb(var(--frame-2));
   color: rgb(var(--frame-ink));
 }
-.of-rail-item[data-on='true'] {
+.of-home[data-on='true'] {
   color: rgb(var(--lime));
 }
-.of-rail-item[data-on='true']::before {
+.of-home[data-on='true']::after {
   content: '';
   position: absolute;
-  left: -6px;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 2px;
+  left: 11px;
+  right: 11px;
+  bottom: -11px;
+  height: 3px;
+  border-radius: 2px 2px 0 0;
   background: rgb(var(--lime));
 }
 
@@ -1160,20 +1140,6 @@ textarea::placeholder {
 .of-tool.of-asking[aria-pressed='true'] {
   background: rgb(var(--violet));
   color: rgb(var(--surface-1));
-}
-/* The probe's own key, on its button: the one tool a question starts from. */
-.of-key {
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: rgb(var(--violet-wash));
-  color: rgb(var(--violet));
-  font-size: 11px;
-  line-height: 1;
-  font-weight: 600;
 }
 @media (pointer: coarse) {
   .of-tool {

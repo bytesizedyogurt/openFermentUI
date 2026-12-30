@@ -107,7 +107,7 @@ def test_the_latest_run_is_the_run_asked_for_last_when_a_kept_run_answers_again(
     """A tester on the owner's data: a scenario run on valid values (A), then with a yield above the
     theoretical (B, refused and kept), then on A's values again, which the route responds with A as
     kept; the page showed A, and after a reload it read B, the run kept latest. The scenario's latest
-    run is the run asked for last, at the route Proforma's pages and BioRepo Compare read and in
+    run is the run asked for last, at the route Proforma's pages read and in
     `latest_run`, which pureOS and selling_price read."""
     from datetime import datetime, timedelta, timezone
 

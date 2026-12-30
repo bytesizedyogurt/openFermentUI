@@ -811,10 +811,12 @@ async function holdAnswer(v: View, wanted: (url: URL, request: Request) => boole
   };
 }
 
-/** Another project, from the top bar. */
+/** Another project, from the list in Intake. */
 async function openProject(v: View, name: string, id: string): Promise<void> {
-  await v.t('project-switch').click();
-  await v.t('project-chooser').getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`) }).first().click();
+  await v.t('go-directory').click();
+  await v.t('tool-card').filter({ hasText: 'Intake' }).click();
+  await v.page.getByRole('tab', { name: 'Projects' }).click();
+  await v.page.getByRole('link', { name: `Open ${name}`, exact: true }).click();
   await v.page.waitForURL((u) => u.hash.startsWith(`#/p/${id}`));
   await v.t('sheet-canvas').waitFor();
   await still(v);
@@ -1171,8 +1173,9 @@ async function spacing(c: Case, g: Ground): Promise<void> {
       await v.t('change-value').fill(String(SPACING));
       const free = await until(async () => !(await v.t('change-wrong').count()) && (await v.t('change-keep').isEnabled()), 2000);
       if (free) await v.t('change-keep').click();
-      const joined = free && (await until(async () => (await v.t('review-draft-here').count()) > 0, 3000));
-      c.hold(joined, `${col.id}, ${SPACING} in the field`, joined ? `it joins the draft: “${await says(v.t('review-draft-here'))}”` : 'it cannot join the draft');
+      const proposed = v.t('try-change').getByTestId('settable').filter({ hasText: '→' });
+      const joined = free && (await until(async () => (await proposed.count()) > 0, 3000));
+      c.hold(joined, `${col.id}, ${SPACING} in the field`, joined ? `it joins the draft: “${await says(proposed)}”` : 'it cannot join the draft');
     }
   });
 
@@ -1638,17 +1641,15 @@ const dropPins = async (project: string) => {
 };
 const isPinSave = (url: URL, r: Request) => r.method() === 'PUT' && url.pathname.startsWith('/api/state/pins/');
 
-/** Hold what is open in sight and keep it with the project; null when the card says it is kept already. */
-async function keepPin(v: View, hold: Locator = v.t('pin-this').first()): Promise<Pin | null> {
-  await hold.click();
-  await v.t('held').waitFor();
-  await still(v);
-  if (!(await v.t('held-keep').count())) return null;
-  const saved = v.page.waitForResponse((r) => isPinSave(new URL(r.url()), r.request()));
-  await v.t('held-keep').click();
-  const answer = await saved;
-  if (answer.status() !== 200) throw new Error(`keeping the pin answered ${answer.status()}`);
+/** Pin what is open, which holds it in sight and saves it, in a browser with a name; null when it is saved already. */
+async function keepPin(v: View): Promise<Pin | null> {
+  const press = v.t('pin-this').first();
+  const already = /is saved under Pins/.test((await press.getAttribute('aria-label')) ?? '');
+  const [answer] = await Promise.all([already ? null : v.page.waitForResponse((r) => isPinSave(new URL(r.url()), r.request())), press.click()]);
   await v.t('held-kept').waitFor();
+  await still(v);
+  if (!answer) return null;
+  if (answer.status() !== 200) throw new Error(`keeping the pin answered ${answer.status()}`);
   return ((await answer.json()) as { value: Pin }).value;
 }
 
@@ -1817,7 +1818,7 @@ async function reopen(c: Case, g: Ground): Promise<void> {
     const v = await look(WIDE, g.signed);
     await openRun(v, g.project, run);
     const { words } = await askBetween(v, ...ends);
-    const own = await keepPin(v, v.t('probe-panel').getByRole('button', { name: /\bpin\b/i }).first());
+    const own = await keepPin(v);
     if (!own) throw new Error('the card said it was kept before it was');
     const there = await place(v);
     const w = await look(WIDE);
@@ -1866,11 +1867,10 @@ async function reopen(c: Case, g: Ground): Promise<void> {
     await find(v, g.columns[0].id);
     await v.t('unit-panel').getByTestId('value-row').first().click();
     await v.t('trace-value').first().waitFor();
-    await v.t('pin-this').first().click();
-    await v.t('held').waitFor();
     const before = (await pinsOf(g.second)).length;
     const late = await holdAnswer(v, isPinSave);
-    await v.t('held-keep').click();
+    await v.t('pin-this').first().click();
+    await v.t('held').waitFor();
     const id = decodeURIComponent((await late.asked).split('/').pop()!.split('?')[0]);
     await openProject(v, g.secondName, g.second);
     await late.release();
@@ -1913,7 +1913,7 @@ function outOfFrame(f: Frame, parts: string[]): string[] {
 const RUN_ASK = /\/api\/studies\/scenarios\/([^/]+)\/run$/;
 const isRunAsk = (url: URL) => RUN_ASK.test(url.pathname);
 /** What a person reads when the app takes a cut connection for a service that is down. */
-const START_IT = /prototype:up|start it with|\b(re)?start the service\b|\bservice (is|was) (not running|down|stopped)|\bservice (isn[’']t|is no longer) running/i;
+const START_IT = /prototype:up|start it with|start openferment again|\b(re)?start the service\b|\bservice (is|was) (not running|down|stopped)|\bservice (isn[’']t|is no longer) running/i;
 /** A service that cannot be reached, in the words of a build that puts no data-kind on what it says. */
 const NO_SERVICE = /not running|\b(is|was) down\b|unreachable|(not|n[’']t) (answer|be reached|respond)|no answer/i;
 
@@ -1948,7 +1948,7 @@ async function draftAt(v: View, g: Ground, kelvin: number): Promise<void> {
   await find(v, g.exchanger.id);
   await trace(v, g.exchanger.inputRef);
   await propose(v, degrees(kelvin));
-  await v.t('review-draft-here').first().click();
+  await v.t('draft-line').click();
   await v.t('draft-run').waitFor();
 }
 /** The same draft in a browser that already holds it. */
@@ -2048,7 +2048,7 @@ async function lostReply(c: Case, g: Ground): Promise<void> {
     if (offered) {
       await compare.click();
       await v.t('compare-panel').waitFor();
-      const other = await says(v.t('compare-other'));
+      const other = await says(v.t('compare-names').locator('> div').filter({ hasText: 'Alternative' }));
       c.hold(other.includes(id.slice(0, 6)), 'the comparison it opens', `“${other}”`);
     }
     done = { id, scenario };
@@ -2357,13 +2357,12 @@ async function probeFramed(c: Case, g: Ground): Promise<void> {
       for (const [from, to] of [[a, b], [b, a]]) {
         const what = `${from} to ${to} at ${size.width}x${size.height}${pinned ? ' with a held pin' : ''}`;
         await c.scene(what, async (look) => {
-          const v = await look(size);
+          const v = await look(size, g.signed);
           await openRun(v, g.project, g.base.run);
           if (pinned) {
             await find(v, a);
             await trace(v, g.exchanger.dutyRef);
-            await v.t('pin-this').first().click();
-            await v.t('held').waitFor();
+            await keepPin(v);
           }
           const { path } = await askBetween(v, from, to);
           const between = path.filter((u) => u !== from && u !== to);
@@ -2823,11 +2822,10 @@ async function keys(c: Case, g: Ground): Promise<void> {
   });
   await c.scene('a question from its button', async (look) => {
     const v = await start(look);
-    await press(v, 'Enter');
-    await v.t('unit-panel').getByRole('button', { name: /^Related to/ }).focus();
+    await v.t('tool-probe').focus();
     await press(v, 'Enter');
     await v.t('probe-panel').waitFor();
-    await lands(v, 'Related to…, which waits for a second thing', DRAWING);
+    await lands(v, 'Probe, which waits for a second thing', DRAWING);
     await press(v, 'ArrowRight', 'Enter');
     const said = await until(() => v.page.evaluate(() => /comes before|comes after|No path|path/i.test(document.querySelector<HTMLElement>('[data-testid=probe-panel]')?.innerText ?? '')), 8000);
     c.hold(said, 'an arrow and Enter answer it', said ? 'the panel says how the two are related' : 'the question still waits');
@@ -2883,9 +2881,11 @@ async function keys(c: Case, g: Ground): Promise<void> {
 
     const at = await paper(v);
     await v.t('sheet-canvas').focus();
-    await press(v, 'r');
     await v.page.mouse.move(at.x, at.y);
+    // Shift as the button goes down draws a shape; without it the same drag moves the drawing.
+    await v.page.keyboard.down('Shift');
     await v.page.mouse.down();
+    await v.page.keyboard.up('Shift');
     await v.page.mouse.move(at.x + 260, at.y, { steps: 5 });
     await v.page.mouse.move(at.x + 260, at.y - 260, { steps: 5 });
     const drawn = await v.page.locator('.of-band').count();
@@ -2894,9 +2894,8 @@ async function keys(c: Case, g: Ground): Promise<void> {
     const left = await v.page.locator('.of-band').count();
     await v.page.mouse.up();
     await still(v);
-    const circled = await open(v, 'region-panel');
-    c.hold(drawn === 1 && left === 0 && !circled && (await open(v, 'trace-panel')), 'a circle half drawn goes, and the value stays', `${drawn} shape was drawn, ${left} follow the pointer after it, ${circled ? 'units were' : 'nothing was'} circled, and the panel holds ${(await v.page.evaluate(readPlace)).panel || 'nothing'}`);
-    await press(v, 'Escape');
+    const selected = await open(v, 'region-panel');
+    c.hold(drawn === 1 && left === 0 && !selected && (await open(v, 'trace-panel')), 'a shape half drawn goes, and the value stays', `${drawn} shape was drawn, ${left} follow the pointer after it, ${selected ? 'units were' : 'nothing was'} selected, and the panel holds ${(await v.page.evaluate(readPlace)).panel || 'nothing'}`);
 
     const from = await view(v);
     await v.page.mouse.move(at.x, at.y);
@@ -3012,7 +3011,7 @@ async function keys(c: Case, g: Ground): Promise<void> {
     c.hold((await lens()) === before && !(await open(v, 'sheet-side')), 'the side panel’s Close, pressed twice, closes it and presses nothing else', `the lens was ${before} and is ${await lens()}`);
 
     const wire = await v.ctx.newCDPSession(v.page);
-    for (const [what, l] of [['the lenses', v.t('lens-process')], ['the tools', v.t('tool-pan')]] as const) {
+    for (const [what, l] of [['the lenses', v.t('lens-process')], ['the tools', v.t('tool-pick')]] as const) {
       const [on, from] = [await middle(l), await view(v)];
       await wire.send('Input.synthesizePinchGesture', { ...on, scaleFactor: 1.4, gestureSourceType: 'mouse' });
       await still(v);
@@ -3066,7 +3065,7 @@ async function lists(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
   const lens = (v: View) => v.page.evaluate(() => document.querySelector('[data-testid^=lens-][aria-checked=true]')?.getAttribute('data-testid') ?? 'no lens');
   await c.scene('the name of a run', async (look) => {
-    const v = await look();
+    const v = await look(WIDE, g.signed);
     await openRun(v, g.project, g.base.run);
     const title = squeeze(await v.t('run-line').innerText()).split(' / ')[0];
     await v.t('run-line').click();
@@ -3093,7 +3092,7 @@ async function lists(c: Case, g: Ground): Promise<void> {
     await compareWith(v, cool.run);
     await openLoop(v, LOOP);
     await v.t('lens-temperature').click();
-    const title = await v.t('compare-panel').locator('[data-testid=compare-base], [data-testid=compare-other]').evaluateAll((all) => all.map((e) => e.querySelector('.font-medium')?.textContent ?? ''));
+    const title = await v.t('compare-names').locator('dd').allTextContents();
     await v.t('compare-keep').focus();
     await v.page.keyboard.press('Enter');
     await v.t('compare-page').waitFor();
@@ -3121,12 +3120,11 @@ async function lists(c: Case, g: Ground): Promise<void> {
     c.hold(await until(async () => (await w.t('compare-page').count()) === 1, 10_000) && (await w.t('compare-keep').count()) === 0, 'opened from Pins in another browser', (await w.t('compare-kept').count()) ? 'it says that it is kept, and leads to its page' : 'it offers to keep it again');
   });
   await c.scene('whether it mattered', async (look) => {
-    const v = await look(SMALL);
+    const v = await look(SMALL, g.signed);
     await openRun(v, g.project, g.base.run);
     await find(v, x.id);
     await trace(v, x.dutyRef);
-    await v.t('pin-this').first().click();
-    await v.t('held').waitFor();
+    await keepPin(v);
     await find(v, g.fermentor);
     await v.t('held-matter').waitFor();
     await still(v);
@@ -3156,7 +3154,8 @@ async function lists(c: Case, g: Ground): Promise<void> {
     await v.page.getByRole('button', { name: 'Close the answer' }).last().click();
     await v.t('influence').waitFor({ state: 'detached' });
     c.hold(await until(async () => (await focusedOn(v)) === 'held-matter', 3000), 'the answer, closed', `the keyboard is on ${await focusedOn(v)}`);
-    const faint = await v.page.locator('#sheet-panel ~ * textarea, [data-testid=sheet-side] textarea').first().evaluate((e) => {
+    await v.t('side-postdoc').click();
+    const faint = await v.t('sheet-ask').evaluate((e) => {
       let paper: Element | null = e;
       while (paper && /, 0\)$|transparent/.test(getComputedStyle(paper).backgroundColor)) paper = paper.parentElement;
       const [on, under] = [getComputedStyle(e, '::placeholder').color, getComputedStyle(paper ?? document.body).backgroundColor];
@@ -3178,13 +3177,12 @@ async function lists(c: Case, g: Ground): Promise<void> {
       if (tie.relation === 'series' && !tie.loop) { off = u.id; break; }
     }
     if (!off) throw new Error('every unit of the plant stands on the loop');
-    const v = await look();
+    const v = await look(WIDE, g.signed);
     await openRun(v, g.project, g.base.run);
     await openLoop(v, LOOP);
     await v.page.locator(`[data-testid=sheet-loop-value][data-ref="loop:${LOOP}:load"]`).first().click();
     await v.t('trace-value').first().waitFor();
-    await v.t('pin-this').first().click();
-    await v.t('held').waitFor();
+    await keepPin(v);
     await find(v, off);
     const label = drawn.loops.find((l) => l.id === LOOP)!.label.toLowerCase();
     const said = () => v.t('held-other').innerText().then(squeeze, () => '');
@@ -3431,13 +3429,12 @@ async function scales(c: Case, g: Ground): Promise<void> {
   });
 
   await c.scene('a narrow window, with a result held', async (look) => {
-    const v = await look(NARROW);
+    const v = await look(NARROW, g.signed);
     await openRun(v, g.project, g.base.run);
     await inspector(v, true);
     await find(v, column.id);
     await trace(v, `unit:${column.id}:derived.duty`);
-    await v.t('pin-this').first().click();
-    await v.t('held').waitFor();
+    await keepPin(v);
     const whole = (at: OnStage) => c.hold(!at.cut.length && !!at.run, `${at.title} at ${NARROW.width}x${NARROW.height}`, at.cut.length ? `cut or covered: ${short(at.cut.map((x) => `“${x}”`).join(', '), 160)}` : 'its title, its crumbs, the paths and the way home stand whole');
     const clear = (at: OnStage) => c.hold(!at.laid.length, `${at.title} at ${NARROW.width}x${NARROW.height}`, at.laid.length ? short(at.laid.join(', '), 160) : 'nothing lies over a word of the drawing');
     for (const key of ['d', 'd', 'Escape', 'w', 'atmosphere', 'w']) {
@@ -3545,8 +3542,8 @@ async function scales(c: Case, g: Ground): Promise<void> {
       await v.page.keyboard.press('Escape');
       await v.t('scale-stage').waitFor({ state: 'detached' });
     }
-    for (const [name, inPanel] of [['Open detail view', true], ['Wider view: plant boundary and site', false]] as const) {
-      const button = (inPanel ? v.page.locator('#sheet-panel') : v.page.locator('body')).getByRole('button', { name, exact: true }).first();
+    for (const [name, id] of [['Closer', 'look-closer'], ['Wider', 'look-wider']]) {
+      const button = v.t(id);
       await button.focus();
       await v.page.keyboard.press('Enter');
       await v.t('scale-stage').waitFor();
@@ -3776,7 +3773,7 @@ async function mapPassage(c: Case, g: Ground): Promise<void> {
     await v.t('place-search').fill('12.5, 41.25');
     await v.t('place-hits').getByRole('button').first().click();
     await v.t('place-use').click();
-    await v.t('study-place-name').fill('A place for the check');
+    await v.t('location-name').fill('A place for the check');
     await v.page.keyboard.press('Enter');
     // The first thing signed in a fresh browser asks who signs it.
     await sign(v);
@@ -3834,7 +3831,7 @@ async function mapPassage(c: Case, g: Ground): Promise<void> {
       await v.t('look-wider').click();
       await v.t('scale-glass').waitFor();
       await v.page.locator('[data-testid=scale-stage]').getByRole('button', { name: /The map/ }).last().click();
-      await v.t('back-to-project').click();
+      await v.t('atlas').getByTestId('go-project').click();
       await v.t('atlas').waitFor({ state: 'detached' });
       worst = Math.max(worst, apart(was, await camera(v)));
     }
@@ -4180,9 +4177,8 @@ interface Bare {
   map: boolean;
   asks: string;
   focus: string;
-  missing: string;
   locked: boolean;
-  /** Create project, pressed with no name kept and the question cancelled. */
+  /** Create, pressed with no name kept and the question cancelled. */
   asked: string;
   kept: string;
   back: string;
@@ -4202,12 +4198,13 @@ async function readBare(): Promise<Bare | null> {
   try {
     await v.page.goto(ORIGIN);
     await v.t('atlas-map').waitFor();
-    const asks = squeeze((await v.page.getByText(/your name|no project|create project/i).allInnerTexts()).join(' '));
+    const asks = squeeze((await v.page.getByText(/your name|no project|new project/i).allInnerTexts()).join(' '));
     const map = (await v.t('atlas').isVisible()) && (await v.page.getByRole('dialog').count()) === 0;
-    await v.t('my-projects').click();
-    const make = v.page.getByRole('button', { name: 'Create project' });
+    await v.t('go-directory').click();
+    await v.t('tool-card').filter({ hasText: 'Intake' }).click();
+    const make = v.t('new-project').getByRole('button', { name: 'Create' });
     await make.waitFor();
-    const [locked, missing] = [await make.isDisabled(), squeeze(await v.t('new-project-missing').innerText())];
+    const locked = await make.isDisabled();
     await until(async () => (await focused(v)) === 'new-project-name', 5000);
     const focus = await focused(v);
     await v.page.keyboard.type('A first project');
@@ -4217,7 +4214,7 @@ async function readBare(): Promise<Bare | null> {
     await v.page.keyboard.press('Escape');
     await v.t('ask-name').waitFor({ state: 'detached' });
     await until(async () => (await focused(v)) === 'new-project-name', 2000);
-    return { map, asks, focus, missing, locked, asked, kept: await v.page.locator('#new-project-name').inputValue(), back: await focused(v), made: (await got<unknown[]>(null, '/api/projects')).length };
+    return { map, asks, focus, locked, asked, kept: await v.page.locator('#new-project-name').inputValue(), back: await focused(v), made: (await got<unknown[]>(null, '/api/projects')).length };
   } finally {
     await v.ctx.close();
   }
@@ -4233,13 +4230,13 @@ async function readBare(): Promise<Bare | null> {
 async function firstRun(c: Case): Promise<void> {
   if (bare) {
     c.hold(bare.map && !bare.asks, 'the bare address of a service with no project', bare.asks ? `the map, with “${short(bare.asks, 120)}”` : bare.map ? 'the map, asking for nothing' : 'no map');
-    c.hold(bare.locked && /enter a project name/i.test(bare.missing) && bare.focus === 'new-project-name', 'its projects, before one is named', `${bare.locked ? 'disabled' : 'enabled'}, “${bare.missing}”, the keyboard in ${bare.focus || 'nothing'}`);
+    c.hold(bare.locked && bare.focus === 'new-project-name', 'its projects, before one is named', `${bare.locked ? 'disabled' : 'enabled'}, the keyboard in ${bare.focus || 'nothing'}`);
     c.hold(/appears on records you save/.test(bare.asked) && bare.kept === 'A first project' && bare.back === 'new-project-name' && bare.made === 0, 'and its name asked, then cancelled', `“${short(bare.asked, 90)}”; the field holds “${bare.kept}”, the keyboard is in ${bare.back || 'nothing'}, ${bare.made} projects made`);
   } else c.note('the service held projects before this check, so its first page as an empty one is not read');
 
   await c.scene('from no name to the sheet', async (look) => {
     const v = await look(SMALL);
-    await v.page.goto(`${ORIGIN}/#/projects`);
+    await v.page.goto(`${ORIGIN}/#/intake/projects`);
     const form = v.t('new-project');
     const called = `First run ${randomBytes(3).toString('hex')}`;
     await form.locator('#new-project-name').fill(called);
@@ -4258,7 +4255,9 @@ async function firstRun(c: Case): Promise<void> {
     const go = v.t('first-run-go');
     await until(() => go.isEnabled(), 10_000);
     const lime = await v.page.locator('.of-lime:visible').allInnerTexts();
-    c.hold(squeeze(await v.t('first-run-plant').innerText()) === PLANT && lime.length === 1, 'the empty project', `names ${squeeze(await v.t('first-run-plant').innerText())}; its marked actions: ${lime.map(squeeze).join(', ')}`);
+    const plant = squeeze(await v.t('first-run-title').innerText());
+    const listed = (await got<{ plants: { id: string; title: string | null }[] }>(null, '/api/library')).plants.find((p) => p.id === PLANT)?.title;
+    c.hold(!!plant && !!listed?.startsWith(plant) && lime.length === 1, 'the empty project', `names “${plant}”, listed as “${listed}”; its marked actions: ${lime.map(squeeze).join(', ')}`);
     const says = squeeze(await v.t('first-run').innerText());
     c.hold(/represents no specific facility/.test(says), 'the example says what it is', `“${short(says, 160)}”`);
     await c.picture(v, 'the plant');
@@ -4296,7 +4295,7 @@ async function firstRun(c: Case): Promise<void> {
     await v.page.keyboard.press('Enter');
     await v.t('run-progress').waitFor();
     const wait = squeeze(await v.t('run-progress').innerText());
-    c.hold(wait.includes(PLANT) && /\d+ s\b/.test(wait) && /simulator loads/.test(wait), 'while it runs', `“${short(wait, 200)}”`);
+    c.hold(wait.includes(plant) && /\d+ s\b/.test(wait) && /simulator loads/.test(wait), 'while it runs', `“${short(wait, 200)}”`);
     c.hold(await until(() => other.getByTestId('run-progress').isVisible(), 5000), 'the browser’s other window', `${await other.getByTestId('first-run-go').count()} runs to press there`);
     await other.getByRole('link', { name: 'Choose another plant' }).click();
     await other.getByTestId('run-progress').waitFor();
@@ -4323,8 +4322,8 @@ async function firstRun(c: Case): Promise<void> {
     const solves = wire.said.filter((e) => e.type === 'job.running').length;
     c.hold(cut === 1 && kept.length === 1 && solves === 1, 'with its answer cut on the way', `the sheet opened by itself; ${kept.length} run kept, ${solves} solve, ${cut} answer cut`);
     await c.picture(v, 'the sheet');
-    const railWaits = other.getByTestId('rail-waits');
-    c.hold(await until(async () => (await railWaits.count()) === 0, 5000), 'the other window, on Runs and studies when it ended', `${await railWaits.count()} notes that places wait for a run`);
+    const waits = other.getByTestId('run-progress');
+    c.hold(await until(async () => (await waits.count()) === 0, 5000), 'the other window, on Proforma when it ended', (await waits.count()) ? 'it still waits for the run' : 'it waits no longer');
     await other.close();
     wire.close();
   });
@@ -4350,8 +4349,9 @@ const standing = async (v: View) =>
  *
  * Each press asks in the one dialog, over the thing as it is, with nowhere else to go. Escape and Cancel send nothing,
  * leave the place, the card, the draft and every typed value as they were, and give the keyboard back to what was pressed.
- * Pressed again and given a name, the very thing goes on by itself: one thing kept, in that name. Holding a result in sight
- * and proposing a value ask for nobody. A form says what it lacks before it asks who fills it in.
+ * Pressed again and given a name, the very thing goes on by itself: one thing kept, in that name. A pin puts its card up
+ * under the question, and with no name the card stays with its own Save. Proposing a value asks for nobody. A form says what
+ * it lacks before it asks who fills it in.
  */
 async function names(c: Case, g: Ground): Promise<void> {
   const x = g.exchanger;
@@ -4400,11 +4400,15 @@ async function names(c: Case, g: Ground): Promise<void> {
     await openRun(v, g.project, g.base.run);
     await find(v, x.id);
     await trace(v, x.dutyRef);
-    await v.t('pin-this').first().click();
-    await v.t('held-keep').waitFor();
-    c.hold((await v.t('ask-name').count()) === 0, 'holding it in sight', 'asks for nobody');
     const before = await pinsOf(g.project);
-    const sent = await asked(v, 'Keep on the held card', v.t('held-keep'));
+    await v.t('pin-this').first().focus();
+    await v.page.keyboard.press('Enter');
+    await v.t('ask-name').waitFor();
+    await v.page.keyboard.press('Escape');
+    await v.t('ask-name').waitFor({ state: 'detached' });
+    await v.t('held-keep').waitFor();
+    c.hold((await since(before)).length === 0 && (await focusedOn(v)) === 'pin-this', 'the pin, then Escape', `the card stays with Save, ${(await since(before)).length} saved, the keyboard on ${await focusedOn(v)}`);
+    const sent = await asked(v, 'Save on the held card', v.t('held-keep'));
     await v.t('held-kept').waitFor();
     await until(async () => (await since(before)).length > 0, 5000);
     const own = await since(before);
@@ -4502,7 +4506,7 @@ async function movedBy(c: Case, g: Ground): Promise<void> {
     await openRun(v, g.project, cool.run);
     await find(v, x.id);
     await trace(v, x.dutyRef);
-    await v.page.getByRole('button', { name: /How is this related to/ }).click();
+    await v.t('tool-probe').click();
     c.hold(!(await v.t('probe-same').count()), 'a question that waits', 'nothing is refused before a second thing is chosen');
     await v.page.locator(`[data-testid="sheet-unit"][data-unit="${x.id}"] .of-tag`).first().click();
     await v.t('probe-same').waitFor();
@@ -4541,31 +4545,31 @@ async function byHand(c: Case, g: Ground): Promise<void> {
     await still(v);
     const before = await place(v);
     c.hold(!near(again, before), 'Previous view', cam(before));
-    await button('Every unit').click();
-    await button('By area').waitFor();
-    await still(v);
-    const all = await v.t('sheet-unit').count();
-    await button('By area').click();
-    await button('Every unit').waitFor();
-    await still(v);
-    c.hold(all > (await v.t('sheet-unit').count()), 'Every unit and By area', `${all} units drawn, then ${await v.t('sheet-unit').count()}`);
-    for (const [rail, shows] of [['rail-runs', 'run-row'], ['rail-streams', 'streams-drawer']] as const) {
-      await v.t(rail).click();
+    /** Choose what the plant is drawn with; the units on the drawing come back. */
+    const drawnBy = async (name: string) => {
+      await v.t('group-toggle').getByRole('radio', { name }).click();
+      await v.t('group-toggle').getByRole('radio', { name, checked: true }).waitFor();
+      await still(v);
+      return v.t('sheet-unit').count();
+    };
+    const [all, grouped] = [await drawnBy('Every unit'), await drawnBy('By area')];
+    c.hold(all > grouped, 'Every unit and By area', `${all} units drawn, then ${grouped}`);
+    for (const [opens, shows] of [['run-line', 'run-row'], ['streams', 'streams-drawer']] as const) {
+      await v.t(opens).click();
       await v.t(shows).first().waitFor();
       await v.page.keyboard.press('Escape');
       await v.t(shows).first().waitFor({ state: 'detached' });
     }
-    c.hold(true, 'Runs and Streams on the rail', 'each opens its list, and Escape closes it');
+    c.hold(true, 'the run line and Streams', 'each opens its list, and Escape closes it');
   });
   await c.scene('a held result and the scale', async (look) => {
-    const v = await look(WIDE);
+    const v = await look(WIDE, g.signed);
     await openRun(v, g.project, g.base.run);
     await find(v, x.id);
     await trace(v, x.dutyRef);
     await still(v);
     const read = await place(v);
-    await v.t('pin-this').first().click();
-    await v.t('held').waitFor();
+    await keepPin(v);
     await v.t('sheet-fit').click();
     await still(v);
     await v.page.getByRole('button', { name: 'Return', exact: true }).click();
@@ -4576,10 +4580,9 @@ async function byHand(c: Case, g: Ground): Promise<void> {
     await v.t('look-closer').click();
     await v.t('scale-stage').waitFor();
     await v.t('scale-title').waitFor();
-    const mode = v.t('scale-stage').getByRole('radio', { name: 'Hold' }).or(v.t('scale-stage').getByRole('button', { name: 'Hold', exact: true })).first();
+    const mode = v.t('scale-stage').getByRole('radiogroup', { name: 'When zooming' }).getByRole('radio', { name: 'Stay here' });
     await mode.click();
-    const pressed = await mode.evaluate((e) => e.getAttribute('aria-checked') ?? e.getAttribute('aria-pressed'));
-    c.hold(pressed === 'true', 'Hold', `marked ${pressed}`);
+    c.hold(await mode.isChecked(), 'Stay here', (await mode.isChecked()) ? 'marked as chosen' : 'left unmarked');
     await v.t('scale-return').click();
     await v.t('scale-stage').waitFor({ state: 'detached' });
     await v.t('held').getByRole('button', { name: 'Close' }).click();
@@ -4598,8 +4601,6 @@ async function byHand(c: Case, g: Ground): Promise<void> {
     c.hold((await changes()) === 1, 'the draft', `${await changes()} proposed`);
     await press('draft-undo', 0, 'Undo');
     await press('draft-redo', 1, 'Redo');
-    await press('draft-reset', 0, 'Reset all');
-    await press('draft-undo', 1, 'Undo after Reset all');
     await v.page.getByRole('button', { name: /^Discard…/ }).click();
     await v.page.getByRole('button', { name: 'Keep draft' }).click();
     c.hold((await changes()) === 1, 'Discard…, then Keep draft', `${await changes()} proposed`);

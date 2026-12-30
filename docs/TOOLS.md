@@ -691,7 +691,7 @@ Read Intake: the documents the project holds in its literature: title, year, whe
 
 *read · scope: project · loose*
 
-Read Home: what waits for a person: candidates awaiting review and open checks. Kinds: review, check, proposal. Pass ids or refs, words, a kind and a state to narrow; pass an empty list and empty strings to list the module. Returns at most 20 rows (a larger limit is read as 20), in the summary's rows and the result's rows, each with its ref (cite it in moduleRefs), label, state (open, fenced, approved, locked, proposed, retired; computed by the service), the module's own status word and its provenance. The summary holds module, rows, count (every match), returned (the rows shown) and states (the count of every match by state), a note when rows were left out so that the result stays readable, and partial, a sentence naming what the read leaves out, when the module is read in part; narrow by ids, state or words to read the rest.
+Read Open items: what waits for a person: candidates awaiting review and open checks. Kinds: review, check, proposal. Pass ids or refs, words, a kind and a state to narrow; pass an empty list and empty strings to list the module. Returns at most 20 rows (a larger limit is read as 20), in the summary's rows and the result's rows, each with its ref (cite it in moduleRefs), label, state (open, fenced, approved, locked, proposed, retired; computed by the service), the module's own status word and its provenance. The summary holds module, rows, count (every match), returned (the rows shown) and states (the count of every match by state), a note when rows were left out so that the result stays readable, and partial, a sentence naming what the read leaves out, when the module is read in part; narrow by ids, state or words to read the rest.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|
@@ -707,7 +707,7 @@ Each `<module>_read` answers its rows twice: as the result's `rows`, each a `Mod
 
 | Field | Type | Required | What it is |
 |---|---|---|---|
-| `module` | string | yes | The module, by the name the rail gives it (BioRepo, fermOS). |
+| `module` | string | yes | The module, by the name the Directory gives it (BioRepo, fermOS). |
 | `count` | integer | yes | How many of the module's rows the read matches, every one. |
 | `returned` | integer | yes | How many of those `rows` holds, the read's limit at most, in the order the read ranks them. |
 | `states` | map to integer | yes | Every match counted by its state (open, fenced, approved, locked, proposed, retired); a state no match holds is left out. |
@@ -757,7 +757,7 @@ A module row's `detail` holds the few named fields of its kind below, each text 
 
 *writes · scope: project · loose*
 
-Write to Runbooks, through the module's own write function. Actions — draft: refused, every call (use the draft_runbook tool: it takes the evidence ids and record ids this run returned and writes every number from them); lock: lock a runbook's predictions before a run (gated) [gated: lock a prediction a person will test; becomes a proposal a person carries out on Home]; deposit: start a deposition of a protocol on the bench (gated) (fields: protocolId) [gated: send a protocol to the bench; becomes a proposal a person carries out on Home]; run: send a runbook's protocol to the bench (gated) (fields: protocolId) [gated: send a protocol to the bench; becomes a proposal a person carries out on Home]; publish: publish a runbook and its ledger to the commons (gated) [gated: publish to the commons; becomes a proposal a person carries out on Home]; revise_protocol: refused, every call (a person keeps a protocol's new version in the protocol editor, in their own name, and no tool writes one (ADR-017)). Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
+Write to Runbooks, through the module's own write function. Actions — draft: refused, every call (use the draft_runbook tool: it takes the evidence ids and record ids this run returned and writes every number from them); lock: lock a runbook's predictions before a run (gated) [gated: lock a prediction a person will test; becomes a proposal a person carries out in Intake]; deposit: start a deposition of a protocol on the bench (gated) (fields: protocolId) [gated: send a protocol to the bench; becomes a proposal a person carries out in Intake]; run: send a runbook's protocol to the bench (gated) (fields: protocolId) [gated: send a protocol to the bench; becomes a proposal a person carries out in Intake]; publish: publish a runbook and its ledger to the commons (gated) [gated: publish to the commons; becomes a proposal a person carries out in Intake]; revise_protocol: refused, every call (a person keeps a protocol's new version in the protocol editor, in their own name, and no tool writes one (ADR-017)). Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|
@@ -822,7 +822,7 @@ Write to Proforma, through the module's own write function. Actions — run: run
 
 *writes · scope: project · loose*
 
-Write to BioRepo, through the module's own write function. Actions — candidate: create an extraction candidate anchored to a sentence of a fetched paper (fields: paperId, sectionId, field, value, unit, quote, organism, carbonSource, method); decide: refused, every call (a review decision is a person's (biorepo.write refuses any other reviewer); say in gaps what you would decide and why); publish: publish records to the commons (gated) [gated: publish to the commons; becomes a proposal a person carries out on Home]. Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
+Write to BioRepo, through the module's own write function. Actions — candidate: create an extraction candidate anchored to a sentence of a fetched paper (fields: paperId, sectionId, field, value, unit, quote, organism, carbonSource, method); decide: refused, every call (a review decision is a person's (biorepo.write refuses any other reviewer); say in gaps what you would decide and why); publish: publish records to the commons (gated) [gated: publish to the commons; becomes a proposal a person carries out in Intake]. Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|
@@ -835,7 +835,7 @@ Write to BioRepo, through the module's own write function. Actions — candidate
 
 *writes · scope: project · loose*
 
-Write to Guild, through the module's own write function. Actions — propose_check: propose a competence check on a person's skills (gated: a person asks for it) (fields: personId, skillIds) [gated: mark a personnel check; becomes a proposal a person carries out on Home]; record_check: refused, every call (a check is run by an assessor at the bench (/guild/checks/:id/run), one criterion at a time, and its entries are written in their name; a model may propose a check and never record one); evidence: record evidence on the ledger (gated: a person signs it) (fields: personId, skillId, kind) [gated: sign a Guild entry; becomes a proposal a person carries out on Home]; person: add or change a person on the ledger (gated) (fields: personId, name) [gated: sign a Guild entry; becomes a proposal a person carries out on Home]; policy: change the lead's Guild policy (gated) (fields: criticality, mode) [gated: sign a Guild entry; becomes a proposal a person carries out on Home]. Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
+Write to Guild, through the module's own write function. Actions — propose_check: propose a competence check on a person's skills (gated: a person asks for it) (fields: personId, skillIds) [gated: mark a personnel check; becomes a proposal a person carries out in Intake]; record_check: refused, every call (a check is run by an assessor at the bench (/guild/checks/:id/run), one criterion at a time, and its entries are written in their name; a model may propose a check and never record one); evidence: record evidence on the ledger (gated: a person signs it) (fields: personId, skillId, kind) [gated: sign a Guild entry; becomes a proposal a person carries out in Intake]; person: add or change a person on the ledger (gated) (fields: personId, name) [gated: sign a Guild entry; becomes a proposal a person carries out in Intake]; policy: change the lead's Guild policy (gated) (fields: criticality, mode) [gated: sign a Guild entry; becomes a proposal a person carries out in Intake]. Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|
@@ -861,7 +861,7 @@ Write to Primer, through the module's own write function. Actions — lesson: re
 
 *writes · scope: project · loose*
 
-Write to Intake, through the module's own write function. Actions — fetch: collect the document target names (a PMCID, a DOI, PMID:..., OSTI:..., an osti.gov or yeastgenome.org address) into the project's literature; extract: extract candidates from the project's document whose documentId is target (spends on the model) [at the budget, gated: becomes a spend proposal a person carries out on Home]; add: refused, every call (a document enters the project's literature through intake_write fetch, by its identifier; a file or pasted text is added by a person on Intake). Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
+Write to Intake, through the module's own write function. Actions — fetch: collect the document target names (a PMCID, a DOI, PMID:..., OSTI:..., an osti.gov or yeastgenome.org address) into the project's literature; extract: extract candidates from the project's document whose documentId is target (spends on the model) [at the budget, gated: becomes a spend proposal a person carries out in Intake]; add: refused, every call (a document enters the project's literature through intake_write fetch, by its identifier; a file or pasted text is added by a person on Intake). Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|
@@ -874,7 +874,7 @@ Write to Intake, through the module's own write function. Actions — fetch: col
 
 *writes · scope: project · loose*
 
-Write to Home, through the module's own write function. Actions — note: propose a notebook note a person accepts under their name (gated) [gated: write a note under a person's name; becomes a proposal a person carries out on Home]. Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
+Write to Open items, through the module's own write function. Actions — note: propose a notebook note a person accepts under their name (gated) [gated: write a note under a person's name; becomes a proposal a person carries out in Intake]. Pass action, target (an id), fields (names to words) and note (why). What is written lands in the open lane marked as its caller's, in the audit log, until a person promotes it; a refusal says why, and goes in gaps.
 
 | Field | Type | Required | What it is |
 |---|---|---|---|
@@ -885,7 +885,7 @@ Write to Home, through the module's own write function. Actions — note: propos
 
 ## The gates
 
-A write tool whose module and action a gate names writes nothing: the call becomes a proposal with `state: proposed`, and Home shows it with the one button a person presses (`core/openferment_core/tools/gates.py`).
+A write tool whose module and action a gate names writes nothing: the call becomes a proposal with `state: proposed`, and Intake's Projects tab shows it with the one button a person presses (`core/openferment_core/tools/gates.py`).
 
 | Gate | Covers | Actions | The button |
 |---|---|---|---|

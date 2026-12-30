@@ -3,7 +3,7 @@
 // What is held is a copy of what was read: the quantity in words, the value and its unit as they were on the screen, the
 // object and the run. Nothing that happens afterwards rewrites it, so another lens, another run or another way of writing
 // units leaves the words as they were. Alongside it stands the place it was read in, and one action goes back there.
-// Keeping it with the project is a separate step (keepPin.ts), since a pin is saved in a person's name.
+// Keeping it with the project is keepPin.ts's, in a person's name.
 import { create } from 'zustand';
 import type { EngineRun } from '@/lib/studies';
 import { loopOf, parseRef, probe as askProbe, streamName, targetOf, type FlowsheetSheet, type ProbeResult, type SheetValue } from '@/lib/sheet';

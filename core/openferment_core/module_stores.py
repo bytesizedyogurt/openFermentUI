@@ -2,7 +2,7 @@
 
 Postdoc once answered that a module held nothing while its screen showed
 rows: it could read records and passages and nothing else. This module reads
-every destination behind Home's rail and gives every row one shape, `Row`:
+every tool and gives every row one shape, `Row`:
 the module, the kind of row, its id, a label, the module's own word for where
 it stands, and the one `state` Postdoc reads, which is computed here from
 that word.
@@ -47,12 +47,12 @@ from typing import Any, Callable, Iterable
 
 from .models import CoverageHit, CoverageMap, ModuleCoverage, ModuleRow
 
-# The rail's order (src/data/nav.ts), Home last because it gathers the rest.
+# home is last because it gathers the rest.
 MODULES = ("runbooks", "geneos", "fermos", "pureos", "proforma", "biorepo", "guild", "primer", "intake", "home")
 LABEL = {
     "runbooks": "Runbooks", "geneos": "geneOS", "fermos": "fermOS", "pureos": "pureOS",
     "proforma": "Proforma", "biorepo": "BioRepo", "guild": "Guild", "primer": "Primer", "intake": "Intake",
-    "home": "Home",
+    "home": "Open items",
 }
 STATES = ("open", "fenced", "approved", "locked", "proposed", "retired")
 

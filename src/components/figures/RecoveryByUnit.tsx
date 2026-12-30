@@ -5,10 +5,10 @@
 // product entering it, as the service read it from the run's stream table
 // (pureos.train_of). A tick on the same row is the cumulative share still on
 // the path after that unit. A unit no product enters, or one off the path,
-// draws no bar and says why in words: a recovery is never divided out of a
-// zero here. Bars take the stroke the run's provenance gives them, so a run
+// draws no bar and no tick and says why in words: a recovery is never divided
+// out of a zero here. Bars take the stroke the run's provenance gives them, so a run
 // that depends on an assumption reads as modeled.
-import type { TrainUnit } from '@/lib/pureos';
+import { unitType, type TrainUnit } from '@/lib/pureos';
 import type { Provenance } from '@/lib/studies';
 import { fmt } from '@/engine/units';
 import { DASH_ARRAY, ENCODING, markColor } from './encoding';
@@ -72,11 +72,14 @@ export function toTable(props: RecoveryByUnitProps): FigureTable {
   };
 }
 
-const W = 640;
+const W = 652;
 const ROW = 24;
 const L = 170;
-const R = 150;
+const R = 162;
 const T = 8;
+// The longest unit label that fits left of the bars, in characters.
+const LABEL = 28;
+const unitLabel = (u: TrainUnit) => `${u.id} · ${unitType(u)}`;
 
 /**
  * What the figure says instead of drawing, or null when it draws. A run that
@@ -97,23 +100,24 @@ export function emptyOf(props: RecoveryByUnitProps): { what: string; where: stri
 
 export function RecoveryByUnit(props: RecoveryByUnitProps) {
   const units = props.units;
-  const top = Math.max(1, ...units.map((u) => (u.recovery != null && Number.isFinite(u.recovery) ? u.recovery : 0)));
+  // A unit that forms the product passes on more than enters it. Its bar stops at 100 %, so every other unit's bar can be read.
+  const forms = units.some((u) => u.recovery != null && u.recovery > 1.0005);
   const H = T * 2 + units.length * ROW + 14;
-  const x = (v: number) => L + (Math.max(0, v) / top) * (W - L - R);
+  const x = (v: number) => L + Math.min(Math.max(0, v), 1) * (W - L - R);
   const color = markColor(props.provenance);
   const dash = DASH_ARRAY[ENCODING[props.provenance].line.dash];
   const empty = emptyOf(props);
   return (
     <FigureFrame
       title={props.title}
-      drawn={`One row per unit in run order: the bar is the share of the ${props.product ?? 'product'} entering the unit that leaves it on the way to the product stream; the tick is the share still on the path after it.`}
+      drawn={`One row per unit in run order: the bar is the share of the ${props.product ?? 'product'} entering the unit that leaves it on the way to the product stream; the tick is the share still on the path after it.${forms ? ' The bar of a unit that forms more than enters it stops at 100 %.' : ''}`}
       axes={['recovery (share of the product entering the unit)']}
       table={toTable(props)}
       csvName={props.csvName ?? 'recovery-by-unit'}
       notes={props.notes}
       empty={empty}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="recovery-by-unit">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="recovery-by-unit">
         <line x1={x(1)} x2={x(1)} y1={T} y2={H - T - 12} stroke="currentColor" strokeOpacity={0.35} strokeDasharray="2 3" />
         <text x={x(1)} y={H - 4} fontSize={10} textAnchor="middle" fill="currentColor" opacity={0.6}>
           100 %
@@ -148,7 +152,8 @@ export function RecoveryByUnit(props: RecoveryByUnitProps) {
             >
               {picked && <rect x={2} y={y0 + 1} width={W - 4} height={ROW - 2} fill="currentColor" fillOpacity={0.06} rx={3} />}
               <text x={L - 6} y={y0 + ROW / 2 + 4} fontSize={11} textAnchor="end" fill="currentColor" opacity={u.onPath ? 1 : 0.6}>
-                {u.id} · {u.unitClass}
+                <title>{unitLabel(u)}</title>
+                {unitLabel(u).length > LABEL ? `${unitLabel(u).slice(0, LABEL - 1)}…` : unitLabel(u)}
               </text>
               {why != null || u.recovery == null ? (
                 <text x={L + 4} y={y0 + ROW / 2 + 4} fontSize={10} fill="currentColor" opacity={0.65}>
@@ -166,7 +171,7 @@ export function RecoveryByUnit(props: RecoveryByUnitProps) {
                   strokeDasharray={dash}
                 />
               )}
-              {u.cumulative != null && Number.isFinite(u.cumulative) && (
+              {why == null && u.cumulative != null && Number.isFinite(u.cumulative) && (
                 <line
                   data-testid="recovery-cumulative"
                   x1={x(u.cumulative)}

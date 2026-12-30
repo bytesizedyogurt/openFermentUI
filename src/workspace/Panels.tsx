@@ -5,7 +5,8 @@ import { useStore } from '@/store';
 import { href } from '@/router';
 import { cx } from '@/components/ui';
 import { projectDocuments, searchLiterature, type LiteratureDocument, type SearchResponse } from '@/lib/literature';
-import { streamName, streamRef, streamValue, type FlowsheetSheet, type SheetStream } from '@/lib/sheet';
+import { plantName, streamName, streamRef, streamValue, type FlowsheetSheet, type SheetStream } from '@/lib/sheet';
+import { usePlantNames } from '@/lib/library';
 import type { EngineRun } from '@/lib/studies';
 import { Reading, Section, Tag, passageAt, refWords } from './bits';
 import { day } from './Chrome';
@@ -14,6 +15,7 @@ import { keyOf } from './hands';
 import { runWords, useHeld } from './held';
 import { keepHeld, keepNow, whereWords } from './keepPin';
 import { inputName } from './inputs';
+import { Findings } from './Inspector';
 import { useReturnedFocus } from './keepFocus';
 import { parameterTarget, toneOf } from './lens';
 import { PinRow } from './PinRow';
@@ -50,10 +52,6 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   const twin = set ? holding(givenTo(run), s.runs, { but: run.id }) : null;
   const plant = plantOf(run, s);
   const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Inputs set: ${set}`, twin && twin.at < run.at && `Same input values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
-  // The pair this run was last set alongside, when that baseline is still here to go back to.
-  const against = id ? s.compared[id] : undefined;
-  const base = against && s.runs?.find((r) => r.sff?.recordId === against);
-  const again = !s.choosing && !s.compare && base;
   const link = 'inline-flex items-center gap-1 min-h-6 text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2';
   return (
     <li className={cx('rounded-lg border px-3 py-2', on ? 'border-ink/60 bg-surface-0' : 'border-line')} data-testid="run-row" data-run={run.id}>
@@ -79,12 +77,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
             {draft.status === 'running' ? 'Draft running' : `Draft with ${plural(draft.changes.length, 'change')}`}
           </button>
         )}
-        {again && (
-          <button type="button" className={link} onClick={() => void s.startCompare(against!, id!)} title={`Compare with ${titleOfRun(base, s)}`} data-testid="compare-again">
-            <ArrowLeftRight size={11} aria-hidden /> Compare with {base.id.slice(0, 6)} again
-          </button>
-        )}
-        {id && !on && !again && !s.choosing && s.recordId && (
+        {id && !on && !s.choosing && s.recordId && (
           <button type="button" className={link} onClick={() => void s.startCompare(s.recordId!, id)}>
             <ArrowLeftRight size={11} aria-hidden /> Compare
           </button>
@@ -101,6 +94,7 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
 
 export function RunsDrawer() {
   const s = useSheet();
+  usePlantNames();
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
   const runs = (s.runs ?? []).filter((r) => !q || `${titleOfRun(r, s)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
@@ -164,8 +158,12 @@ export function RunsDrawer() {
       )}
       <p className="text-[12.5px] text-ink-soft mt-4">
         To run another plant, open{' '}
+        <a className="inline-block py-1 -my-1 underline" href={href('/proforma')}>
+          Proforma
+        </a>
+        . To export runs, open{' '}
         <a className="inline-block py-1 -my-1 underline" href={href('/proforma/studies')}>
-          Runs and studies
+          All runs
         </a>
         . To import a flowsheet, open{' '}
         <a className="inline-block py-1 -my-1 underline" href={href('/flowsheets')}>
@@ -280,7 +278,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
         )}
         <span className="flex-1" />
         <button type="button" className="btn btn-sm" onClick={save} title="Download the rows shown, in recorded units (E)">
-          <Download size={13} aria-hidden /> CSV
+          <Download size={13} aria-hidden /> Download CSV
         </button>
         <button type="button" className="p-1.5 -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close the stream table" onClick={() => s.set({ drawer: null })}>
           <X size={16} />
@@ -397,23 +395,30 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
   return (
     <Left title="Sources" testid="sources-drawer">
       <div className="of-label">This record</div>
-      <p className="text-[13px] leading-[19px] mt-0.5 break-words">{sheet.source}</p>
+      <p className="text-[13px] leading-[19px] mt-0.5 break-words">
+        {sheet.runId ? (
+          <>
+            Run <span className="font-num">{sheet.runId.slice(0, 6)}</span> of {plantName(sheet.title)}
+          </>
+        ) : (
+          sheet.source
+        )}
+      </p>
       <p className="text-[12.5px] text-ink-soft mt-1">
-        {[sheet.simulator, sheet.sffVersion && `format ${sheet.sffVersion}`, sheet.valid ? 'passes the format check' : 'fails the format check'].filter(Boolean).join(', ')}.{' '}
-        <a className="inline-block py-1 -my-1 underline" href={href(`/flowsheets/${sheet.recordId}`)}>
-          Its file
+        {[sheet.simulator, sheet.sffVersion && `format ${sheet.sffVersion}`, sheet.valid ? 'passes the format check' : 'fails the format check'].filter(Boolean).join(', ')}.
+      </p>
+      <p className="flex gap-3 text-[12.5px] text-ink-soft mt-1">
+        <a className="py-1 -my-1 underline" href={href(`/flowsheets/${sheet.recordId}`)}>
+          Flowsheet file
         </a>
         {sheet.runId && (
-          <>
-            {' and '}
-            <a className="inline-block py-1 -my-1 underline" href={href(`/proforma/runs/${sheet.runId}`)}>
-              its run’s report
-            </a>
-          </>
+          <a className="py-1 -my-1 underline" href={href(`/proforma/runs/${sheet.runId}`)}>
+            Run report
+          </a>
         )}
-        .
       </p>
       <div className="mt-3">
+        <Findings sheet={sheet} />
         {report && (
           <Section title="Set for this run" count={set.length}>
             {set.length === 0 && <p className="text-[12.5px] text-ink-soft">Every input uses the package’s value.</p>}
@@ -450,7 +455,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
             ))}
           </Section>
         )}
-        <Section title="Project papers" count={docs?.length}>
+        <Section title="Papers" count={docs?.length}>
           <form
             className="flex gap-1.5 mb-2"
             onSubmit={(e) => {
@@ -531,7 +536,7 @@ function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
           void keepHeld().then((ok) => ok && drawer?.focus({ preventScroll: true }));
         }}
       >
-        Save to this project
+        Save
       </button>
     </div>
   );
@@ -573,7 +578,7 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
       <InSight sheet={sheet} />
       {!list.length && (
         <p className="text-[13px] leading-[19px] text-ink-soft">
-          A saved pin reopens a value or view on the same run, with your question attached. To save one, open a value, select the pin icon, then select Save.
+          A pin reopens a value or view on the same run. To make one, open a value and select the pin icon.
         </p>
       )}
       <ul className="space-y-1.5">

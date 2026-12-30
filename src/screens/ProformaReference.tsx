@@ -1,68 +1,43 @@
-// A reference plant's page: /proforma/reference/:plant.
+// A library plant's page: /proforma/reference/:plant.
 //
-// One page for each plant of the library shelf a reference run reads: the corn stover plant (the NREL 2011
-// design, the benchmark) and the dry-grind corn plant, each run whole by BioSTEAM on its package's own
-// values through the library's interface, and any other plant of the shelf by its id (called a plant of the
-// library shelf, and held to a package test only when its entry names one). It reads, and never types:
+// One plant of the library shelf, run whole by BioSTEAM on its package's own values in the configuration a run of it
+// takes when it names none. It reads, and never types:
 //
-//   GET  /api/library                     the plant's entry: its title, its module,
-//                                         its package test, its default
-//                                         configuration, the changes it needs to
-//                                         build here
-//   GET  /api/runs?engine=biosteam        the project's runs: the plant's newest
-//                                         run on its package's own values, in the
-//                                         configuration a run of it takes when it
-//                                         names none
-//   GET  /api/runs/{id}                   that run's report: its artifact, its SFF
-//                                         record, its parameters
-//   GET  /api/biorepo/artifacts?tool=     the runs a person kept from the shelf's
-//                                         retired reference entry for this plant, each listed with its
-//                                         checks and a link to BioRepo's page
+//   GET  /api/library                     the plant's entry: its title, its package test, its default configuration,
+//                                         the changes it needs to build here
+//   GET  /api/runs?engine=biosteam        the project's runs: the plant's newest run on its package's own values
+//   GET  /api/runs/{id}                   that run's report
 //   GET  /api/library/{plant}/regression  the package test's values, before a run
-//   POST /api/library/{plant}/run         Run or Rerun, in the person's name (a
-//                                         basis already run answers from its row)
+//   POST /api/library/{plant}/run         the run, in the person's name
 //
-// The header names the plant's package and version, the provenance as the run's artifact computes it, and
-// the package test the run is held to. The price is the one the run's TEA solves at the package's rate of
-// return. Below it, "Held to its package's own test" sets each value of the package's test alongside what
-// this run measured, the relative difference and whether it is within the package's tolerance, every number
-// from the artifact's `checks` (or, before a run, the service's `regression`), none typed here (the table is
-// lib/proforma's `regressionTable`, the run's page shows the same). Then the sections the run's page shows,
-// over the library run read as one case (`runViewOfRun`): the result, the cost breakdown, the streams, the
-// equipment, the utilities and what the package set, read back; the plant's drawing is its SFF file's graph,
-// on the run's page. A change this installation makes so the package builds at all (the plant's `compat`) is
-// said.
+// The price is the one the run's TEA solves at the package's rate of return. "Comparison with package test values" sets
+// each value of the package's test alongside what this run measured, from the artifact's `checks` (or, before a run,
+// the service's `regression`). Then the sections the run's page shows, over the library run read as one case
+// (`runViewOfRun`). A change this installation makes so the package builds (the plant's `compat`) is listed.
 import { useEffect, useState } from 'react';
-import { BookOpen, Play } from 'lucide-react';
+import { BookOpen, Download, Play } from 'lucide-react';
 import type { PackageRegression, RegressionCheck } from '@/lib/proforma';
-import type { Artifact, EngineRun, RunReport as EngineRunReport } from '@/lib/studies';
+import type { EngineRun, RunReport as EngineRunReport } from '@/lib/studies';
 import { href } from '@/router';
 import { askName } from '@/lib/askName';
 import { fmt } from '@/engine/units';
 import { exportCSV } from '@/lib/csv';
-import { runnable, type LibraryPlant, type LibraryShelf } from '@/lib/library';
-import { PageHeader, Card, Button, Callout, LinkButton, cx } from '@/components/ui';
+import { plantTitle, runnable, usePlantNames, type LibraryPlant, type LibraryShelf } from '@/lib/library';
+import { PageHeader, Card, Button, Callout, LinkButton } from '@/components/ui';
 import { ProvenanceBadge, Tick } from '@/components/Provenance';
 import {
   ProformaDown,
-  REFERENCE_PLANTS,
-  SIMULATOR_SAYS,
-  type SimulatorStatus,
-  keptReferenceRuns,
-  keptRunsOf,
   libraryPrice,
   libraryRegression,
   packageChecks,
-  proformaStatus,
   referenceRunOf,
   regressionRows,
   regressionTable,
-  retiredEntryOf,
   runViewOfRun,
-  stamp,
 } from '@/lib/proforma';
 import { StudiesRefused, libraryShelf, listRuns, runPlant, runReport } from '@/lib/studies';
-import { RunReport } from '@/screens/ProformaBiosteam';
+import { PackageTestTable, RunReport } from '@/screens/ProformaBiosteam';
+import { runLabel } from '@/workspace/runNames';
 
 const problemOf = (e: unknown) => (e instanceof ProformaDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
@@ -74,13 +49,11 @@ function RegressionCard({
   regression,
   checks,
   ran,
-  packageTest,
   plant,
 }: {
   regression: PackageRegression | null;
   checks: RegressionCheck[];
   ran: boolean;
-  packageTest: string | null;
   plant: string;
 }) {
   const rows = regressionRows(regression, checks, ran);
@@ -92,135 +65,22 @@ function RegressionCard({
         <h2 className="font-serif text-section-title font-semibold">Comparison with package test values</h2>
         {rows.length > 0 && (
           <button className="chip" data-testid="csv-regression" onClick={() => exportCSV(`${plant}-package-test.csv`, t.headers, t.rows)}>
-            CSV
+            <Download size={12} aria-hidden /> CSV
           </button>
         )}
       </div>
       <p className="text-caption text-ink-soft mb-2">
-        {regression ? (
-          <>
-            Expected values come from <span className="font-num">{regression.file}::{regression.test}</span> in{' '}
-            <span className="font-num">{regression.package}</span>. Each run value is compared using the test&rsquo;s relative tolerance.
-          </>
-        ) : (
-          <>
-            No package test found for this plant
-            {packageTest ? (
-              <>
-                {' '}
-                (<span className="font-num">{packageTest}</span> was not found in the installed package)
-              </>
-            ) : null}
-            .
-          </>
-        )}
+        {regression
+          ? 'Expected values come from the package’s own test. Each run value is compared using the test’s relative tolerance.'
+          : 'The installed package has no test for this plant.'}
       </p>
       {ran && rows.length > 0 && (
-        <p className="text-body mb-2 font-num" data-testid="regression-summary">
-          {within} of {rows.length} are within the package&rsquo;s tolerance.
+        <p className="text-body mb-2" data-testid="regression-summary">
+          {within} of {rows.length} values are within the package&rsquo;s tolerance.
         </p>
       )}
-      {!ran && rows.length > 0 && <p className="text-body mb-2">No runs in this project. Run the plant to compare its values with the package test.</p>}
-      {rows.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-caption">
-            <thead>
-              <tr className="border-b border-line text-ink-soft">
-                {t.headers.map((h, i) => (
-                  <th key={h} className={i < 3 ? 'text-left py-1 pr-2 font-medium' : 'text-right py-1 px-1.5 font-medium'}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={r.expression} className="border-b border-line/50 align-top" data-testid="regression-row" data-within={r.within == null ? 'not-run' : String(r.within)}>
-                  <td className="py-1 pr-2">{t.rows[i][0]}</td>
-                  <td className="py-1 pr-2 font-num text-ink-soft">{t.rows[i][1]}</td>
-                  <td className="py-1 pr-2 font-num">{t.rows[i][2]}</td>
-                  <td className="py-1 px-1.5 text-right font-num">{t.rows[i][3]}</td>
-                  <td className="py-1 px-1.5 text-right font-num" data-testid="regression-measured">
-                    {t.rows[i][4]}
-                  </td>
-                  <td className="py-1 px-1.5 text-right font-num">{t.rows[i][5]}</td>
-                  <td className="py-1 px-1.5 text-right font-num">{t.rows[i][6]}</td>
-                  <td className={cx('py-1 px-1.5 text-right', r.within === false && 'text-signal-warn', r.within === true && 'text-signal-info')}>{t.rows[i][7]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-// ── Runs saved from the retired reference entry ───────────
-
-function KeptRunsCard({ kept }: { kept: Artifact[] }) {
-  const entries = [...new Set(kept.map((a) => retiredEntryOf(a)).filter((e): e is string => !!e))];
-  return (
-    <Card className="p-4" data-testid="kept-reference-runs">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Runs from the retired reference entry</h2>
-      <p className="text-caption text-ink-soft mb-2">
-        Proforma had a separate entry for this plant (<span className="font-num">{entries.join(', ')}</span>)
-        until alpha 2.2. Its saved runs are listed here and compared with the package test. Open a run in BioRepo for
-        the full results.
-      </p>
-      <ul className="space-y-3">
-        {kept.map((a) => {
-          const checks = packageChecks(a);
-          const rows = regressionRows(null, checks, true);
-          const t = regressionTable(rows);
-          const within = rows.filter((r) => r.within === true).length;
-          return (
-            <li key={a.id} className="border-t border-line pt-2" data-testid="kept-reference-run" data-artifact={a.id}>
-              <p className="text-caption flex flex-wrap items-center gap-1.5">
-                <ProvenanceBadge p={a.provenance} compact />
-                {a.tool === 'proforma_benchmark' ? 'The benchmark' : `A reference run of ${retiredEntryOf(a)}`}, saved{' '}
-                <span className="font-num">{stamp(a.createdAt)}</span> ·{' '}
-                <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/biorepo/artifacts/${encodeURIComponent(a.id)}`)}>
-                  {a.id}
-                </a>
-              </p>
-              {rows.length > 0 ? (
-                <>
-                  <p className="text-caption font-num mt-1" data-testid="kept-reference-within">
-                    {within} of {rows.length} are within the package&rsquo;s tolerance.
-                  </p>
-                  <div className="overflow-x-auto mt-1">
-                    <table className="w-full text-caption">
-                      <thead>
-                        <tr className="border-b border-line text-ink-soft">
-                          {t.headers.map((h, i) => (
-                            <th key={h} className={i < 3 ? 'text-left py-1 pr-2 font-medium' : 'text-right py-1 px-1.5 font-medium'}>
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {t.rows.map((cells, i) => (
-                          <tr key={rows[i].expression} className="border-b border-line/50 align-top">
-                            {cells.map((c, j) => (
-                              <td key={j} className={j < 3 ? 'py-1 pr-2' : 'py-1 px-1.5 text-right font-num'}>
-                                {c}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              ) : (
-                <p className="text-caption text-ink-soft mt-1">This run was not compared with the package test.</p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {!ran && rows.length > 0 && <p className="text-body mb-2">Run the plant to compare its values with the package test.</p>}
+      {rows.length > 0 && <PackageTestTable rows={rows} />}
     </Card>
   );
 }
@@ -234,13 +94,11 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
   const [report, setReport] = useState<EngineRunReport | null>(null);
   // The project's runs: undefined until they answer, null when they could not be read.
   const [runs, setRuns] = useState<EngineRun[] | null | undefined>(undefined);
-  // The runs saved from the retired entry for this plant: undefined until they answer, null when unread.
-  const [kept, setKept] = useState<Artifact[] | null | undefined>(undefined);
   const [regression, setRegression] = useState<PackageRegression | null>(null);
-  const [status, setStatus] = useState<SimulatorStatus | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  usePlantNames();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -248,7 +106,6 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
     setShelfAsked(false);
     setReport(null);
     setRuns(undefined);
-    setKept(undefined);
     setRegression(null);
     setProblem(null);
     const said = (e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e));
@@ -261,7 +118,6 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
           libraryRegression(plantId, ctrl.signal).then(setRegression, () => !ctrl.signal.aborted && setRegression(null));
       }, said)
       .finally(() => !ctrl.signal.aborted && setShelfAsked(true));
-    proformaStatus(ctrl.signal).then(setStatus, () => !ctrl.signal.aborted && setStatus(null));
     listRuns(ctrl.signal, 'biosteam').then(
       (rs) => !ctrl.signal.aborted && setRuns(rs),
       (e: unknown) => {
@@ -269,10 +125,6 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
         setRuns(null);
         said(e);
       },
-    );
-    keptReferenceRuns(ctrl.signal).then(
-      (all) => !ctrl.signal.aborted && setKept(keptRunsOf(plantId, all)),
-      () => !ctrl.signal.aborted && setKept(null),
     );
     return () => ctrl.abort();
   }, [plantId]);
@@ -310,37 +162,37 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
       .then((r) => {
         setReport(r);
       })
-      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `${plantId} was rejected: ${e.message}` : problemOf(e)))
-      .finally(() => {
-        setBusy(false);
-        proformaStatus().then(setStatus, () => setStatus(null));
-      });
+      .catch((e: unknown) => setProblem(e instanceof StudiesRefused ? `The engine rejected this run: ${e.message}` : problemOf(e)))
+      .finally(() => setBusy(false));
   };
 
   // A plant the shelf does not hold: the page claims nothing about it and offers no run.
   const missing = shelf !== null && plant === null;
-  // A reference plant is one of the two the reference runs read; any other is a plant of the library shelf.
-  const reference = REFERENCE_PLANTS.includes(plantId);
-  const keptHere = kept ?? [];
   const art = report?.run.status === 'done' ? (report.artifact ?? null) : null;
   const view = art ? runViewOfRun(art) : null;
   const checks = packageChecks(art);
-  const price = art ? libraryPrice(art) : null;
+  const price = art ? libraryPrice(art.output) : null;
   const o = (art?.output ?? {}) as Record<string, unknown>;
   const irr = num((o.price as Record<string, unknown> | undefined)?.IRR) ?? num(view?.tables.tea?.IRR);
-  const packageTest = plant?.tests?.find((t) => t === `test_${plantId}`) ?? plant?.tests?.[0] ?? null;
-  const title = plant?.title ?? plantId;
+  // The installed packages whose version moved since the run was made: running the plant again computes it on these.
+  const moved = !art || !shelf
+    ? []
+    : [shelf.package, shelf.simulator, shelf.thermosteam].filter((p) => {
+        const [name, version] = p.split(' ');
+        const ran = report?.run.versions[name];
+        return ran !== undefined && ran !== version;
+      });
   const shownRegression = regression ?? ((o.regression as PackageRegression | undefined) || null);
 
   return (
     <div data-testid="proforma-reference" data-plant={plantId}>
       <PageHeader
-        eyebrow={<><span className="normal-case font-num">{plantId}</span>{missing ? null : reference ? ' · reference plant' : ' · library plant'}</>}
-        title={title}
+        title={plant ? plantTitle(plant) : missing ? 'Plant not found' : 'Plant'}
         subtitle={
-          missing
-            ? undefined
-            : `A published plant model from BioSTEAM’s biorefineries package, run with its default values${packageTest ? ' and compared with the package’s test' : ''}.`
+          plant &&
+          (plant.kind === 'flowsheet'
+            ? 'openFerment’s flowsheet, composed from BioSTEAM’s biorefineries package and run with its default values.'
+            : 'A published plant model from BioSTEAM’s biorefineries package, run with its default values.')
         }
         actions={
           <LinkButton to="/proforma">
@@ -352,16 +204,12 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
       {(problem || missing) && (
         <div className="mb-4">
           <Callout kind="warn">
-            <span data-testid="reference-problem">{missing ? `The library has no plant ${plantId}.` : problem}</span>
+            <span data-testid="reference-problem">{missing ? 'The library has no plant at this address.' : problem}</span>
             {missing && (
               <span className="block mt-1">
-                See the reference plants in{' '}
+                The installed plants are listed in{' '}
                 <a className="text-accent hover:underline" href={href('/proforma')}>
                   Proforma
-                </a>{' '}
-                or all plants in{' '}
-                <a className="text-accent hover:underline" href={href('/proforma/studies')}>
-                  Studies
                 </a>
                 .
               </span>
@@ -372,65 +220,48 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
       {missing ? null : (
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 text-caption text-ink-soft" data-testid="reference-meta">
-            <span>
-              Source: <span className="text-ink font-num">{shelf ? `${shelf.package}, ${plant?.module ?? plantId}` : 'not loaded'}</span>
-            </span>
-            {shelf && (
-              <span>
-                · on <span className="font-num text-ink">{shelf.simulator}</span>, <span className="font-num text-ink">{shelf.thermosteam}</span>
-              </span>
-            )}
-            {packageTest && shelf && (
-              <span data-testid="reference-package-test">
-                · Tested against <span className="font-num text-ink">{shelf.testFile}::{packageTest}</span>
-              </span>
-            )}
             {configuration && (
               <span data-testid="reference-configuration">
-                · default configuration:  <span className="font-num text-ink">{configuration}</span>
+                Default configuration: <span className="font-num text-ink">{configuration}</span>
               </span>
             )}
             {art ? (
               <span className="inline-flex items-center gap-1" data-testid="reference-provenance">
-                · Provenance: <ProvenanceBadge p={art.provenance} />
+                Provenance: <ProvenanceBadge p={art.provenance} />
               </span>
-            ) : (
-              asked && <span className="chip">not run yet</span>
-            )}
+            ) : null}
           </div>
 
           <div className="space-y-4">
-            <Card className="p-4" data-testid="reference-run-card">
-              <div className="flex flex-wrap items-center gap-3">
-                <Button variant="primary" onClick={run} disabled={busy || !shelf} data-testid="reference-run">
-                  <Play size={14} /> {busy ? 'Running…' : art ? 'Rerun' : 'Run'}
-                </Button>
-                <span className="text-caption text-ink-soft" data-testid="reference-status">
-                  {status ? SIMULATOR_SAYS[status.status] : 'The simulator is the service’s.'}
-                  {status?.error && <> {status.error}</>}
-                  {busy && (
-                    <>
-                      {' '}
-                      Running for <span className="font-num">{elapsed}</span> s. The first run takes a minute or two while the simulator starts.
-                    </>
-                  )}
-                </span>
-              </div>
+            <Card className="p-4 space-y-3" data-testid="reference-run-card">
+              {(!art || moved.length > 0) && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button variant="primary" onClick={run} disabled={busy || !shelf || (!asked && runs !== null)} data-testid="reference-run">
+                    <Play size={14} /> {busy ? 'Running…' : art ? 'Run again' : 'Run'}
+                  </Button>
+                  <span className="text-caption text-ink-soft" data-testid="reference-status">
+                    {busy ? (
+                      <>
+                        Running for <span className="font-num">{elapsed}</span> s. The first run takes a minute or two while the simulator starts.
+                      </>
+                    ) : (
+                      moved.length > 0 && `The run below used other versions. Installed now: ${moved.join(', ')}.`
+                    )}
+                  </span>
+                </div>
+              )}
               {runs === null && !art && (
-                <p className="text-body mt-3 text-signal-warn" data-testid="reference-runs-unread">
+                <p className="text-body text-signal-warn" data-testid="reference-runs-unread">
                   Runs could not be loaded.
                 </p>
               )}
               {asked && !art && !busy && (
-                <p className="text-body mt-3" data-testid="reference-not-run">
-                  {keptHere.length > 0
-                    ? 'No runs of this plant in this project. Runs from its retired entry are listed below. '
-                    : 'No runs in this project. '}
-                  Select Run to simulate the plant with its default values.
+                <p className="text-body" data-testid="reference-not-run">
+                  This plant has no runs in this project.
                 </p>
               )}
               {report && art && (
-                <div className="mt-3" data-testid="reference-result">
+                <div data-testid="reference-result">
                   {price ? (
                     <Tick p={art.provenance}>
                       <div className="text-caption uppercase tracking-wide text-ink-soft">Price</div>
@@ -451,28 +282,17 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
                     <p className="text-body text-ink-soft">Price unavailable. The plant may have no cost model (TEA), or the cost model may not have solved.</p>
                   )}
                   <p className="text-caption text-ink-soft mt-2">
-                    Run{' '}
-                    <a className="font-num hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${report.run.id}`)} data-testid="reference-run-page">
-                      {report.run.id}
+                    <a className="hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${report.run.id}`)} data-testid="reference-run-page">
+                      {runLabel(report.run)}
                     </a>
-                    , run by {report.run.by}, calculated <span className="font-num">{stamp(art.createdAt)}</span>
+                    , run by {report.run.by}
                     {art.durationMs > 0 && (
                       <>
                         {' '}
                         in <span className="font-num">{fmt(art.durationMs / 1000, 1)}</span> s
                       </>
                     )}
-                    , with <span className="font-num">{art.toolVersion}</span>
-                    {view?.tables.tablesSource && <> · tables from {view.tables.tablesSource}</>}
-                    {report.flowsheet && (
-                      <>
-                        {' '}
-                        · SFF file{' '}
-                        <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${report.flowsheet.id}`)}>
-                          {report.flowsheet.id}
-                        </a>
-                      </>
-                    )}
+                    {view?.tables.tablesSource && <>. Tables from {view.tables.tablesSource}</>}
                     . Open the run for its flowsheet and parameters.
                   </p>
                 </div>
@@ -490,32 +310,10 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
               </Card>
             ))}
 
-            <RegressionCard regression={shownRegression} checks={checks} ran={!!art} packageTest={packageTest} plant={plantId} />
-
-            {keptHere.length > 0 && <KeptRunsCard kept={keptHere} />}
-            {kept === null && (
-              <p className="text-caption text-ink-soft" data-testid="kept-reference-unread">
-                Runs from the retired entry could not be loaded. Look for them in BioRepo.
-              </p>
-            )}
+            <RegressionCard regression={shownRegression} checks={checks} ran={!!art} plant={plantId} />
 
             {view && (
-              <>
-                <p className="text-caption text-ink-soft" data-testid="reference-one-case">
-                  This run is a single case with default values, so it has no price distribution or sensitivity
-                  analysis.
-                </p>
-                <RunReport
-                  view={view}
-                  priceBasis={price ? price.basis : 'USD per kg of product'}
-                  labels={{}}
-                  unitLabels={{}}
-                  scenarioId=""
-                  csvName={plantId}
-                  oneCase
-                  sffRecord={report?.flowsheet?.id ?? null}
-                />
-              </>
+              <RunReport view={view} priceBasis={price ? price.basis : 'USD per kg of product'} labels={{}} unitLabels={{}} scenarioId="" csvName={plantId} oneCase />
             )}
           </div>
         </>

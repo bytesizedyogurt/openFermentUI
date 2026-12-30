@@ -1,8 +1,8 @@
 """The gates: one table, one row a gate.
 
 A write tool whose (module, action) a row names writes nothing: the call
-becomes a proposal (`proposals.propose`) with `state: proposed`, and Home
-shows it with the one button a person presses. Adding a gate is a row here
+becomes a proposal (`proposals.propose`) with `state: proposed`, and Intake's
+Projects tab shows it with the one button a person presses. Adding a gate is a row here
 and a row in `docs/TOOLS.md`, never a special case in a tool.
 
 `server` says whether the service can have the action out itself in the person's name
@@ -29,7 +29,7 @@ class Gate:
     covers: str
     # The (module, action) pairs that stop here.
     actions: tuple[tuple[str, str], ...]
-    # What the button on Home does, with the reason.
+    # What the proposal's button does, with the reason.
     how: str
     # Where the button takes the person when the server cannot act; None when it can.
     route: str | None

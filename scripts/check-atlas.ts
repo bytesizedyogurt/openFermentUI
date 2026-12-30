@@ -1,5 +1,5 @@
 /**
- * The first screen's regression: the map, the reference sites and a study saved from one, walked in a real Chromium
+ * The first screen's regression: the map, the plants on it and a project given its place there, walked in a real Chromium
  * on the production build. Each file of scripts/atlas-cases/ keeps the cases of one part, as
  *
  *   export const cases: Record<string, (page: Page) => Promise<string>>
@@ -10,7 +10,7 @@
  *
  *   pnpm build && pnpm check:atlas             a service, a database and a data directory of its own, removed after
  *   pnpm check:atlas --origin <url>            a service that is already up
- *   pnpm check:atlas --only search,phone       the cases named
+ *   pnpm check:atlas --only search,filters     the cases named
  *   pnpm check:atlas --list                    their names
  *   pnpm check:atlas --shots <folder>          a picture of the page each case ended on
  */

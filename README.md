@@ -26,7 +26,7 @@ browser. If Terminal asks to use your Downloads folder, allow it. Later starts t
 
 | To | Do this |
 |---|---|
-| Run your first plant | Press **Projects** on the map, create a project, and run `cellulosic_ethanol_v0`. It takes a minute or two. The app asks for your name the first time you save something. |
+| Run your first plant | Press **Directory**, then **Intake**, create a project under **Projects**, and press **Run the plant**. It takes a minute or two. The app asks for your name the first time you save something. |
 | Stop | Press Control-C in Terminal, or run the same line with ` --stop` at the end. |
 | Open it again | Run the same line. Add ` --shortcut` once to put an icon on your Desktop. |
 | Find your projects | Docker stores them in the volume `openferment-preview-db`. They survive restarts and new versions. |
@@ -53,6 +53,7 @@ map's public figures are the exception, and no simulation uses them.
 ```
 pnpm install --frozen-lockfile
 cd core && uv sync --frozen --all-extras && cd ..
+pnpm geneos:fetch                 # the metabolic models geneOS calculates maximum yields on, once
 pnpm db:up && pnpm db:migrate     # PostgreSQL 16+ with pgvector, or name a server in core/.env
 pnpm prototype:up                 # service on 127.0.0.1:8000, app on 127.0.0.1:4173
 ```

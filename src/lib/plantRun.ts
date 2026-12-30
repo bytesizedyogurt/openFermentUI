@@ -1,4 +1,4 @@
-// A plant run on its package's own values, asked for on a project's empty sheet or on Runs and studies, and followed to
+// A plant run on its package's own values, asked for on a project's empty sheet or on Proforma, and followed to
 // its end whichever screen is open.
 //
 // The service computes one run once: an ask of a run that is under way joins it, and an ask of one it keeps is answered
@@ -91,7 +91,7 @@ export const usePlantRun = create<PlantRunState>((set, get) => {
     while (mine()) {
       try {
         end({ opens: run.opens ?? null, report: await runPlant(run.plant, run.configuration, run.by, run.project) });
-        // The rail and the header open the places that wait for a first flowsheet, whichever screen is open.
+        // The header opens the places that wait for a first flowsheet, whichever screen is open.
         if (useSheet.getState().project === run.project) void useSheet.getState().refreshLists();
         return;
       } catch (e) {

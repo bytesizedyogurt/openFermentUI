@@ -4,10 +4,12 @@
 // each tool it called and how many hits came back; an artifact kept shows its
 // tool and its provenance. Each card links to the record the tables keep.
 // Nothing here computes a number: the counts and the marks are the service's.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Box, Cpu, MessageSquare } from 'lucide-react';
 import { watchEvents, type ServiceEvent } from '@/lib/events';
+import { usePlantNames } from '@/lib/library';
 import type { Provenance } from '@/lib/studies';
+import { artifactPath, toolName } from '@/lib/artifacts';
 import { href } from '@/router';
 import { ProvenanceBadge } from './Provenance';
 import { Card, cx } from './ui';
@@ -19,7 +21,6 @@ interface JobCard {
   key: string;
   id: string;
   plant: string;
-  scenarioId: string | null;
   state: JobState;
   since: number;
   ended: number | null;
@@ -74,7 +75,6 @@ function withEvent(cards: TraceCard[], e: ServiceEvent): TraceCard[] {
       key: `job:${id}`,
       id,
       plant: str(d.plant),
-      scenarioId: str(d.scenarioId) || null,
       state,
       since: old?.since ?? when(e),
       ended: state === 'done' || state === 'failed' || state === 'refused' ? when(e) : null,
@@ -140,6 +140,7 @@ function Alive({ on }: { on: boolean }) {
 }
 
 function OneCard({ card, now }: { card: TraceCard; now: number }) {
+  const plantNamed = usePlantNames();
   if (card.kind === 'job') {
     const live = card.state === 'queued' || card.state === 'running';
     return (
@@ -147,16 +148,15 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
         <div className="flex items-center gap-2 text-body">
           <Alive on={live} />
           <Cpu size={14} aria-hidden className="text-ink-soft" />
-          <span className="font-semibold truncate">Engine run · {card.plant}</span>
+          <span className="font-semibold truncate">Engine run · {plantNamed(card.plant)}</span>
           <span className="ml-auto font-num text-caption text-ink-soft">{seconds(card.since, card.ended ?? now)}</span>
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-ink-soft">
           <span>{card.state}</span>
-          {card.scenarioId && <span className="font-num">{card.scenarioId}</span>}
           {card.provenance && <ProvenanceBadge p={card.provenance} compact />}
           {card.state === 'done' && (
             <a className="text-accent hover:underline" href={href(`/proforma/runs/${card.id}`)}>
-              Run report
+              Open the run
             </a>
           )}
         </div>
@@ -169,10 +169,12 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
       <Card className="p-3" data-testid="trace-card" data-kind="artifact">
         <div className="flex items-center gap-2 text-body">
           <Box size={14} aria-hidden className="text-ink-soft" />
-          <span className="font-semibold truncate">Saved · {card.tool}</span>
+          <span className="font-semibold truncate">Saved · {toolName(card.tool)}</span>
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-caption">
           <ProvenanceBadge p={card.provenance} compact />
-          <a className="ml-auto font-num text-caption text-accent hover:underline" href={href(`/biorepo/artifacts/${card.id}`)}>
-            {card.id}
+          <a className="text-accent hover:underline" href={href(artifactPath(card.id))}>
+            Open computed result
           </a>
         </div>
       </Card>
@@ -193,8 +195,8 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
         <ul className="mt-1.5 space-y-0.5">
           {card.calls.map((c, i) => (
             <li key={`${c.tool}-${i}`} className="flex items-center gap-2 text-caption text-ink-soft">
-              <span className={cx('font-num', c.ok === false && 'text-signal-warn')}>{c.tool}</span>
-              <span>{c.ok === null ? 'running' : c.ok ? (c.hits !== null ? `${c.hits} back` : 'answered') : 'refused'}</span>
+              <span className={cx(c.ok === false && 'text-signal-warn')}>{c.tool.replace(/_/g, ' ')}</span>
+              <span>{c.ok === null ? 'running' : c.ok ? (c.hits !== null ? `${c.hits} result${c.hits === 1 ? '' : 's'}` : 'answered') : 'refused'}</span>
             </li>
           ))}
         </ul>
@@ -211,34 +213,34 @@ function OneCard({ card, now }: { card: TraceCard; now: number }) {
 }
 
 /**
- * The project's live cards, newest first. `only` keeps one kind (Home shows
- * the running jobs); `limit` caps how many are drawn.
+ * The project's live cards, newest first, thirty at most. The heading stands with the first card. The section keeps a
+ * height before one, so `data-open` says of a visible element whether the stream is open.
  */
-export function TraceCards({ project, only, limit = 30 }: { project: string; only?: TraceCard['kind']; limit?: number }) {
+export function TraceCards({ project }: { project: string }) {
   const [cards, setCards] = useState<TraceCard[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     setCards([]);
     return watchEvents(project, (e) => setCards((cs) => withEvent(cs, e)), setOpen);
   }, [project]);
-  const shown = useMemo(() => cards.filter((c) => !only || c.kind === only).slice(0, limit), [cards, only, limit]);
+  // A run's computed result has the run's id: the run's own card shows both.
+  const runs = new Set(cards.flatMap((c) => (c.kind === 'job' ? [c.id] : [])));
+  const shown = cards.filter((c) => c.kind !== 'artifact' || !runs.has(c.id)).slice(0, 30);
   const live = shown.some((c) => (c.kind === 'job' && (c.state === 'queued' || c.state === 'running')) ||
     (c.kind === 'turn' && c.state === 'running'));
   const now = useNow(live);
   return (
-    <section className="space-y-2" data-testid="trace-cards" data-open={open ? 'true' : 'false'}>
-      <div className="flex items-center gap-2 text-caption uppercase tracking-wide text-ink-soft">
-        <Alive on={open && live} />
-        <span>{live ? 'Working' : 'Live activity'}</span>
-        {!open && <span className="normal-case tracking-normal">disconnected. Reconnecting…</span>}
-      </div>
-      {shown.length === 0 ? (
-        <p className="text-caption text-ink-soft">
-          Runs, tool calls, saved artifacts and Postdoc activity appear here.
-        </p>
-      ) : (
-        shown.map((c) => <OneCard key={c.key} card={c} now={now} />)
+    <section className="space-y-2 min-h-4" data-testid="trace-cards" data-open={open ? 'true' : 'false'}>
+      {shown.length > 0 && (
+        <div className="flex items-center gap-2 text-caption uppercase tracking-wide text-ink-soft">
+          <Alive on={open && live} />
+          <span>{live ? 'Working' : 'Live activity'}</span>
+          {!open && <span className="normal-case tracking-normal">disconnected. Reconnecting…</span>}
+        </div>
       )}
+      {shown.map((c) => (
+        <OneCard key={c.key} card={c} now={now} />
+      ))}
     </section>
   );
 }

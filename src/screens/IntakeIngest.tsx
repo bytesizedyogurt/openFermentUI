@@ -1,54 +1,72 @@
-// Ingest (ADR-002). A document enters the open project's literature on the
+// Documents (ADR-002). A document enters the open project's literature on the
 // left (CollectCard): a paper, a report or a strain entry by its identifier, a
 // file, or pasted text, split into passages and embedded on this machine by
-// Sci RAG Kit. The board on the right lists every document the project has, as
-// the overlay brings it, with its extraction: one structured model response
-// over the document's passages, every candidate anchored to a verbatim quote
-// (extract.py). Extraction spends on the model and runs when a person presses
-// Extract; nothing on this screen is timed or simulated, and with the service
-// down the board says so and offers nothing.
-import { useMemo } from 'react';
-import { CheckCircle2, Loader2, Sparkles } from 'lucide-react';
+// Sci RAG Kit. The list on the right has every document of the project, newest
+// first, as the overlay brings it, with its extraction: one structured model
+// response over the document's passages, every candidate anchored to a verbatim
+// quote (extract.py).
+import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import type { Candidate } from '@/lib/review';
 import { useStore } from '@/store';
 import { href } from '@/router';
-import { START_COMMAND } from '@/lib/postdoc';
 import { fetchSourceName, licenceWords } from '@/lib/intake';
+import { stamp } from '@/lib/proforma';
+import { projectDocuments, type LiteratureDocument } from '@/lib/literature';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { CollectCard } from '@/components/CollectCard';
+import { ExtractButton } from '@/components/ExtractButton';
 import { INTAKE_TABS } from '@/data/tabs';
-import { Button, Callout, Card, EmptyState, PageHeader, SectionTitle } from '@/components/ui';
+import { useUnread } from '@/components/NoProject';
+import { Callout, Card, EmptyState, PageHeader, SectionTitle } from '@/components/ui';
 
 const NO_CANDIDATES: Candidate[] = [];
 
 export default function IntakeIngest() {
   const papers = useStore((s) => s.papers);
+  const unread = useUnread();
   const candidates = useStore((s) => s.overlay?.candidates ?? NO_CANDIDATES);
-  const jobs = useStore((s) => s.jobs);
-  const extractPaperLive = useStore((s) => s.extractPaperLive);
+  const projectId = useStore((s) => s.projectId);
   const serviceUp = useStore((s) => s.serviceUp);
   const overlayProblem = useStore((s) => s.overlayProblem);
 
+  // Who added each document and when, which the overlay's papers do not carry. Read again as the papers change.
+  const [links, setLinks] = useState<ReadonlyMap<string, LiteratureDocument>>(new Map());
+  const [linksLost, setLinksLost] = useState(false);
+  useEffect(() => {
+    if (serviceUp !== true || !projectId) return;
+    const ctrl = new AbortController();
+    projectDocuments(ctrl.signal).then(
+      (all) => {
+        setLinks(new Map(all.map((d) => [d.documentId, d])));
+        setLinksLost(false);
+      },
+      () => !ctrl.signal.aborted && setLinksLost(true),
+    );
+    return () => ctrl.abort();
+  }, [serviceUp, projectId, papers]);
+
   // Every paper the store keeps is a document the project has (ADR-002).
-  const held = papers;
+  const held = useMemo(() => {
+    const added = (id: string) => links.get(id)?.linkedAt ?? '';
+    return [...papers].sort((a, b) => added(b.id).localeCompare(added(a.id)));
+  }, [papers, links]);
   const extracted = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of candidates) counts.set(c.paperId, (counts.get(c.paperId) ?? 0) + 1);
     return counts;
   }, [candidates]);
-  const running = (paperId: string) =>
-    jobs.some((j) => j.status === 'running' && j.kind === 'ingest' && j.subject === paperId);
 
   return (
     <>
       <PageHeader
         eyebrow="Intake"
-        title="Ingest papers"
+        title="Documents"
         subtitle={
           <>
             Import a paper from Europe PMC, a report from OSTI, a strain entry from the Saccharomyces Genome Database,
             a file or pasted text. openFerment saves the document&rsquo;s stated licence and splits its text into
-            passages for search.
+            passages for search. A paper already in another project is linked to the existing copy.
           </>
         }
       />
@@ -56,9 +74,8 @@ export default function IntakeIngest() {
 
       {serviceUp === false && (
         <div className="mb-4">
-          <Callout kind="warn" title="Service unavailable: import and extraction are paused">
-            The Intake service is not running. Start it with{' '}
-            <span className="font-num">{START_COMMAND}</span> from the repository root and reload.
+          <Callout kind="warn" title="The service is not responding">
+            Documents cannot be added or extracted. This page retries every few seconds.
           </Callout>
         </div>
       )}
@@ -71,31 +88,45 @@ export default function IntakeIngest() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-5 items-start">
-        <div className="space-y-4">
-          <CollectCard />
-        </div>
+      <div className="grid grid-cols-[380px_minmax(0,1fr)] gap-5 items-start">
+        <CollectCard />
 
         <Card className="p-3">
           <SectionTitle
-            right={<span className="text-caption text-ink-soft font-num">{held.length} document{held.length === 1 ? '' : 's'}</span>}
+            right={
+              held.length > 0 && (
+                <span className="text-caption text-ink-soft font-num">
+                  {held.length} document{held.length === 1 ? '' : 's'}
+                </span>
+              )
+            }
           >
             The project&rsquo;s documents
           </SectionTitle>
-          <p className="text-caption text-ink-soft mb-3">
-            Extract uses the AI model to find reported measurements. A value is refused if its quote does not match
-            the document text. The other values wait for review in Guild.
-          </p>
+          {held.length > 0 && (
+            <p className="text-caption text-ink-soft mb-3">
+              Extract uses the AI model to find reported measurements. A value is refused if its quote does not match
+              the document text. The other values wait in the Review queue.
+            </p>
+          )}
+          {linksLost && (
+            <p className="text-caption text-signal-error mb-3" role="alert">
+              The names of who added each document did not load. Reload this page to try again.
+            </p>
+          )}
           {held.length === 0 ? (
-            <EmptyState
-              title="No documents yet"
-              body="Add a document with the form on this page."
-            />
+            unread ? (
+              <p className="text-body text-ink-soft">
+                {serviceUp === false || overlayProblem ? 'The documents did not load.' : 'Loading…'}
+              </p>
+            ) : (
+              <EmptyState title="No documents yet" body="Add a document with the form on this page." />
+            )
           ) : (
             <ul className="divide-y divide-line" aria-label="Documents in this project">
               {held.map((p) => {
                 const n = extracted.get(p.id) ?? 0;
-                const busy = running(p.id);
+                const by = links.get(p.id)?.linkedBy;
                 return (
                   <li key={p.id} className="py-2 flex items-start gap-3">
                     <div className="min-w-0 flex-1">
@@ -107,13 +138,14 @@ export default function IntakeIngest() {
                         {p.year ? ` · ${p.year}` : ''} · <span className="font-num">{p.sections.length}</span>{' '}
                         passage{p.sections.length === 1 ? '' : 's'}
                         {p.licenceClass ? ` · ${licenceWords(p.licenceClass)}` : ''}
+                        {by ? ` · added by ${by}` : ''}
                       </div>
                     </div>
                     <div className="shrink-0 flex items-center gap-2 text-caption">
                       {p.extraction ? (
                         <span
                           className="inline-flex items-center gap-1 text-ink-soft"
-                          title={`Extracted ${p.extraction.at} by ${p.extraction.models.join(' → ') || 'the extract route'}`}
+                          title={`Extracted ${stamp(p.extraction.at)} by ${p.extraction.models.join(' → ') || 'a model that was not recorded'}`}
                         >
                           <CheckCircle2 size={13} aria-hidden /> <span className="font-num">{p.extraction.kept}</span> saved,{' '}
                           <span className="font-num">{p.extraction.refused}</span> refused
@@ -126,19 +158,7 @@ export default function IntakeIngest() {
                       ) : (
                         <span className="text-ink-soft">not extracted</span>
                       )}
-                      <Button
-                        size="sm"
-                        disabled={busy || serviceUp === false}
-                        onClick={() => void extractPaperLive(p.id, Boolean(p.extraction))}
-                        title={p.extraction ? 'Extract again. New results replace this extraction. Review decisions stay' : undefined}
-                      >
-                        {busy ? (
-                          <Loader2 size={12} className="animate-spin" aria-hidden />
-                        ) : (
-                          <Sparkles size={12} aria-hidden />
-                        )}
-                        {busy ? 'Extracting…' : p.extraction ? 'Extract again' : 'Extract'}
-                      </Button>
+                      <ExtractButton paper={p} />
                     </div>
                   </li>
                 );

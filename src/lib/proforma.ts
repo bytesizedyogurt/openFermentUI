@@ -1,10 +1,11 @@
 // The browser's side of Proforma's simulator.
 //
-// The simulator's status, the shelf's scenario flowsheets and their runs, and the reference runs, which the library
-// shelf's plants give. The service runs BioSTEAM and keeps every run as an artifact; with it down this says so, and
+// The simulator's status, the shelf's scenario flowsheets and their runs, and the library plants' runs on their
+// default values. The service runs BioSTEAM and keeps every run as an artifact; with it down this says so, and
 // nothing stands in for a result. Shares lib/http.ts's call. The shapes the service returns are generated from its
 // models into src/api/types.gen.ts (ADR-007); the sliders' grid (`ResultGrid`) is saved here.
 import type { components } from '@/api/types.gen';
+import { ONTOLOGY, fieldName } from '@/data/ontology';
 import { overrideEnds, useStore } from '@/store';
 import { ServiceDown, ServiceRefused, call } from './http';
 import { fmt } from '@/engine/units';
@@ -66,11 +67,11 @@ export interface ResultGrid {
   sensitivity: SensitivityRow[];
 }
 
-/** The worker's status in words, for the status line alongside every Run. */
-export const SIMULATOR_SAYS: Record<SimulatorStatus['status'], string> = {
-  cold: 'The simulator has not started on this service yet.',
+/** What the simulator's status means for the next run; null when it is ready. */
+export const SIMULATOR_SAYS: Record<SimulatorStatus['status'], string | null> = {
+  cold: 'The simulator starts with the first run, which takes about a minute longer.',
   starting: 'The simulator is starting. This takes about a minute.',
-  ready: 'The simulator is ready.',
+  ready: null,
   failed: 'The simulator failed to start.',
 };
 
@@ -84,15 +85,7 @@ export const proformaStatus = (signal?: AbortSignal) => call<SimulatorStatus>('/
  */
 export const proformaShelf = (signal?: AbortSignal) => call<FlowsheetInfo[]>('/api/proforma/shelf', { signal });
 
-// ── Reference runs ──────────────────────
-
-/**
- * The plants of the library shelf Proforma's reference runs read: the corn stover plant (the NREL 2011 design, the
- * benchmark the shelf's retired entry ran) and the dry-grind corn plant, each run whole on its package's own values
- * through the library's interface (`GET /api/library`, `POST /api/library/{plant}/run`) and held to its package's own
- * test.
- */
-export const REFERENCE_PLANTS: readonly string[] = ['cornstover', 'corn'];
+// ── The library plants' runs ──────────────────────
 
 /** Where a reference plant's page lives ('reference' is reserved under /proforma). */
 export const referencePath = (plant: string) => `/proforma/reference/${encodeURIComponent(plant)}`;
@@ -140,10 +133,9 @@ export function referenceRunOf(plant: string, runs: EngineRun[], configuration: 
 
 /**
  * The library plant each of the shelf's retired reference entries built, by the entry's id (the service's
- * `proforma.RETIRED_PLANTS`): a run a person saved from an entry before it retired stays theirs, and the plant's page
- * lists it.
+ * `proforma.RETIRED_PLANTS`): a run a person saved from an entry before it retired stays theirs.
  */
-export const RETIRED_PLANTS: Readonly<Record<string, string>> = { cornstover_benchmark: 'cornstover', corn_drygrind: 'corn' };
+const RETIRED_PLANTS: Readonly<Record<string, string>> = { cornstover_benchmark: 'cornstover', corn_drygrind: 'corn' };
 
 /** The tools a run saved from a retired entry was saved under: a reference run, and the benchmark. */
 const KEPT_REFERENCE_TOOLS: readonly string[] = ['proforma.reference', 'proforma_benchmark'];
@@ -155,13 +147,6 @@ export function retiredEntryOf(a: Artifact): string | null {
   const named = (a.output as Record<string, unknown> | undefined)?.flowsheet ?? a.inputs.find((i) => i.name === 'flowsheet')?.value;
   return typeof named === 'string' && named in RETIRED_PLANTS ? named : null;
 }
-
-/** The runs saved from the retired entries that built `plant`, in the order given (the service's, newest first). */
-export const keptRunsOf = (plant: string, kept: Artifact[]): Artifact[] =>
-  kept.filter((a) => {
-    const entry = retiredEntryOf(a);
-    return entry != null && RETIRED_PLANTS[entry] === plant;
-  });
 
 /** The runs the project saved from the retired entries (`GET /api/biorepo/artifacts?tool=`), newest first. */
 export const keptReferenceRuns = (signal?: AbortSignal) =>
@@ -224,7 +209,20 @@ const PHRASES: [RegExp, string][] = [
   [/\ba reading deposited at the bench\b/g, 'a bench measurement'],
   [/\bNo record of (.+?) binds\b/g, 'No matching record of $1 was found'],
   [/\bbinds it when it names\b/g, 'is used when it names'],
+  [/ geneOS → Model lists the shelf\./g, ''],
+  [/\bnothing the tree can read: no host is chosen, and the yield binds no record of a catalogued strain\b/g, 'not known, because no host is chosen and the yield uses no record of a catalogued strain'],
+  [/\bNo reaction network on geneOS's shelf is of this scenario's organism\b/g, "geneOS has no reaction network for this scenario's organism"],
+  [/\bso no ceiling bounds this yield\b/g, 'so there is no maximum to compare this yield with'],
+  [/\bComputed on read and kept nowhere: the binding and the run keep the yield as bound\b/g, 'This check changes no input and no run'],
+  [/\bgeneOS → Model\b/g, 'geneOS → Maximum yield'],
+  [/\b(?:\w+_v\d+ )?(?:kinetic )?(fit|simulation|forecast|run|artifact) [0-9a-f]{12,64}\b/g, 'a saved $1'],
+  [/\b(\w+)'s default, from \1\._init's signature/g, "the default of BioSTEAM's $1"],
 ];
+/** A record field's id in a stored note, and its name as a sentence says it: lower case, its symbol dropped. */
+const FIELD_ID = new RegExp(`\\b(?:${ONTOLOGY.map((f) => f.id).join('|')})\\b`, 'g');
+export const fieldWords = (id: string) => fieldName(id).replace(/ \([^()]*\)$/, '').replace(/^(?!Luedeking)[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+/** The first sentence of a flowsheet's description, without its remarks in brackets. */
+export const firstSentence = (description: string) => description.replace(/\s*\([^()]*\)/g, '').split(/(?<=\.)\s/)[0];
 /** A value that waits, by what the service says can give it one: `waits for a source: a, b, c. …`. */
 const WAITS_FOR = /^waits for a source: ([^.]+)/;
 const needs = (list: string) => {
@@ -236,6 +234,7 @@ export const plainNote = (note: string) =>
   stampsIn(
     PHRASES.reduce((s, [said, shown]) => s.replace(said, shown), note.replace(LEADING_TAG, '').replace(TAG, ''))
       .replace(WAITS_FOR, (_m, list: string) => needs(list))
+      .replace(FIELD_ID, fieldWords)
       .replace(/\s+([.,;:])/g, '$1')
       .trim(),
   );
@@ -254,12 +253,13 @@ export interface PriceRead {
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 /**
- * A library run's price (a `library.run` artifact): the product's price its TEA solves at the package's rate of return
- * (`price.solvedPrice`, in the unit `price.units` names), else the product's price as the package sets it. Null when
- * the run has neither (a plant that has no TEA). The words say which it is; nothing is computed here.
+ * A library run's price, from its artifact's output or the outputs its row holds: the product's price its TEA solves at
+ * the package's rate of return (`price.solvedPrice`, in the unit `price.units` names), else the product's price as the
+ * package sets it. Null when the run has neither (a plant that has no TEA). The words say which it is; nothing is
+ * computed here.
  */
-export function libraryPrice(art: Artifact): PriceRead | null {
-  const price = rec<unknown>((art.output as Record<string, unknown>).price);
+export function libraryPrice(output: Record<string, unknown>): PriceRead | null {
+  const price = rec<unknown>(output.price);
   const units = rec<unknown>(price.units);
   const product = typeof price.product === 'string' ? price.product : 'the product';
   const solved = num(price.solvedPrice);
@@ -317,6 +317,15 @@ export function regressionTable(rows: RegressionRow[]) {
   return { headers, rows: body };
 }
 
+/** The price of a run's samples: their median and their 5th to 95th percentile, or the one price they all gave. */
+function sampledPrice(quantiles: Record<string, unknown>, sensitivity: unknown, basis: string): PriceRead | null {
+  const [p5, p50, p95] = [num(quantiles.p5), num(quantiles.p50), num(quantiles.p95)];
+  if (p50 == null) return null;
+  if (p5 === p95 && Array.isArray(sensitivity) && !sensitivity.length)
+    return { value: p50, basis, low: null, high: null, reads: 'the same in every sample that solved' };
+  return { value: p50, basis, low: p5, high: p95, reads: 'median of the samples that solved' };
+}
+
 /**
  * A scenario run's price (a `proforma.run` artifact, D1): the median of the
  * feasible samples with their 5th to 95th percentile, else the base case's
@@ -327,8 +336,8 @@ export function runPrice(art: Artifact, shelf: FlowsheetInfo[]): PriceRead | nul
   const flowsheet = typeof o.flowsheet === 'string' ? o.flowsheet : null;
   const basis = shelf.find((f) => f.id === flowsheet)?.priceBasis ?? 'price basis not available';
   const q = (o.quantiles ?? {}) as Record<string, unknown>;
-  const p50 = num(q.p50);
-  if (p50 != null) return { value: p50, basis, low: num(q.p5), high: num(q.p95), reads: 'median of the samples that solved' };
+  const sampled = sampledPrice(q, o.sensitivity, basis);
+  if (sampled) return sampled;
   const base = num(o.basePrice);
   return base == null ? null : { value: base, basis, low: null, high: null, reads: 'base case' };
 }
@@ -798,104 +807,10 @@ export function runViewOfRun(art: Artifact): RunView | null {
 /** A run's checks against its package's own test, as the service wrote them (`output.checks`). */
 export const packageChecks = (art: Artifact | null): RegressionCheck[] => arr<RegressionCheck>(art?.output?.checks);
 
-// ── The inputs a run was bound with, read from its basis (Compare) ──────
-
-/** One input of a run as its basis states it: the source, and its range when it has one. */
-export interface RunInput {
-  key: string;
-  label: string;
-  /** 'record', 'assumption', 'artifact', 'model', 'convention', or 'absent' when the basis names it nowhere. */
-  kind: string;
-  unit: string;
-  /** Records: how many, and the lowest and highest value the basis lists, in its unit. */
-  count: number;
-  low: number | null;
-  high: number | null;
-  /** An assumption's or an artifact's value; a record-bound input has none of its own here. */
-  value: number | string | null;
-  /** Who typed an assumption, or the artifact's id, or a source's note. */
-  by: string | null;
-  note: string | null;
-}
-
-/**
- * A fit-fed input's basis names: `<key> fit`, `<key> fit low`, `<key> fit high` (proforma._FIT_NAME); and a
- * composite's vessel-bound input's, `<key> vessel` and its ends (proforma._VESSEL_NAME).
- */
-const FIT_NAME = /^(\w+) (fit|vessel)(?: (low|high))?$/;
-/** What a composite run's basis carries of its parts (composite.PREFIXES): never its own input. */
-const PART_PREFIXES = ['fermenter.', 'train.', 'finance.'];
-
-/**
- * Each input the run's flowsheet takes, as the run's basis names it: `<key> record` once per record, `<key>`, `<key>
- * low` and `<key> high` for an assumption, `<key>` alone for an artifact, a model or a convention, and `<key> fit`,
- * `<key> fit low` and `<key> fit high` for a fermOS fit (its artifact, read as the input's source with the fit's
- * range). The range of a record-bound input is the lowest and highest record value the basis lists; every other
- * number is the basis's own.
- */
-export function runInputs(view: RunView, flowsheet: FlowsheetInfo | null, labels: Record<string, string> = {}): RunInput[] {
-  const keys = (flowsheet?.inputs ?? []).map((i) => i.key);
-  // A run whose flowsheet the shelf no longer holds still names its inputs. An input a fermOS fit fed is named `<key>
-  // fit`, `<key> fit low` and `<key> fit high` (proforma._FIT_NAME): its key is the input's own, never `<key> fit`.
-  for (const i of view.basis.inputs) {
-    if (PART_PREFIXES.some((p) => i.name.startsWith(p))) continue;
-    const fit = FIT_NAME.exec(i.name);
-    const m = fit ? null : /^(.+?) (record|low|high)$/.exec(i.name);
-    const key = fit ? fit[1] : m ? m[1] : null;
-    if (key && !keys.includes(key)) keys.push(key);
-  }
-  return keys.map((key) => {
-    const declared = flowsheet?.inputs.find((i) => i.key === key);
-    const label = labels[key] ?? declared?.name ?? key;
-    const records = view.basis.inputs.filter((i) => i.name === `${key} record` && i.source.kind === 'record');
-    const fitted = view.basis.inputs.find((i) => (i.name === `${key} fit` || i.name === `${key} vessel`) && i.source.kind === 'artifact');
-    if (fitted && !records.length) {
-      const what = fitted.name.slice(key.length + 1);
-      const part = (p: string) => num(view.basis.inputs.find((i) => i.name === `${key} ${what} ${p}` && i.source.kind === 'artifact')?.value);
-      // A productivity a fit or a simulation gave is its titre over its batch time: the basis names that hour, and so
-      // does the row. The words of each are the service's, chosen by the tool that kept the source: a simulation is
-      // never called a fit here.
-      const batch = view.basis.inputs.find((i) => i.name === 'fit batch time' && i.source.kind === 'artifact' && i.source.id === fitted.source.id);
-      const hours = num(batch?.value);
-      const notes = [
-        what === 'vessel' ? `from the vessel design${fitted.source.note ? `: ${fitted.source.note}` : ''}` : `from fermOS${fitted.source.note ? `: ${fitted.source.note}` : ''}`,
-        key === 'productivity' && batch && hours != null
-          ? `batch time ${String(Number(hours.toPrecision(4)))} ${batch.unit}${batch.source.note ? `, ${batch.source.note}` : ''}`.trim()
-          : null,
-      ];
-      return {
-        key, label, kind: 'artifact', unit: fitted.unit || declared?.unit || '', count: 0,
-        low: part('low'), high: part('high'),
-        value: typeof fitted.value === 'number' || typeof fitted.value === 'string' ? fitted.value : null,
-        by: fitted.source.id ?? null, note: notes.filter(Boolean).join('; '),
-      };
-    }
-    const own = view.basis.inputs.find((i) => i.name === key);
-    const unit = records[0]?.unit ?? own?.unit ?? declared?.unit ?? '';
-    if (records.length) {
-      const vals = records.map((r) => num(r.value)).filter((v): v is number => v != null);
-      const scale = view.basis.inputs.find((i) => i.name === `${key} scale`);
-      return {
-        key, label, kind: 'record', unit, count: records.length,
-        low: vals.length ? Math.min(...vals) : null, high: vals.length ? Math.max(...vals) : null,
-        value: null, by: null, note: scale ? `scaled by a convention:  ${String(scale.value)}${scale.source.note ? `, ${scale.source.note}` : ''}` : null,
-      };
-    }
-    if (!own) return { key, label, kind: 'absent', unit, count: 0, low: null, high: null, value: null, by: null, note: declared?.kind === 'convention' ? 'a convention listed elsewhere in the run’s basis' : null };
-    const part = (p: string) => num(view.basis.inputs.find((i) => i.name === `${key} ${p}`)?.value);
-    const value = typeof own.value === 'number' || typeof own.value === 'string' ? own.value : null;
-    return {
-      key, label, kind: own.source.kind, unit, count: 0,
-      low: own.source.kind === 'assumption' ? part('low') : null, high: own.source.kind === 'assumption' ? part('high') : null,
-      value, by: own.source.by ?? own.source.id ?? null, note: own.source.note ?? null,
-    };
-  });
-}
-
 /** A run's price: the median of the samples that ran with their 5th to 95th percentile, else the base case's. */
 export function viewPrice(view: RunView, basis: string): PriceRead | null {
-  const p50 = num(view.quantiles.p50);
-  if (p50 != null) return { value: p50, basis, low: num(view.quantiles.p5), high: num(view.quantiles.p95), reads: 'median of the samples that solved' };
+  const sampled = sampledPrice(view.quantiles, view.sensitivity, basis);
+  if (sampled) return sampled;
   return view.basePrice == null ? null : { value: view.basePrice, basis, low: null, high: null, reads: 'base case' };
 }
 
@@ -907,12 +822,6 @@ export function noPrice(view: RunView): string {
 
 /** The base case in words: why it could not run, as the service said, without the exception's class name. */
 export const baseCaseRefusal = (why: string) => why.replace(/^[A-Z][A-Za-z]*(Error|Exception|Infeasible)?: /, '');
-
-/**
- * D8's line, said when a run has no diagram and no note of its own (a run stored before the worker wrote one).
- */
-export const NO_DIAGRAM =
-  'This run has no diagram. Install Graphviz on the server to draw one (brew install graphviz on the Mini).';
 
 /**
  * The diagram as an image source: an <img> never runs a script the SVG
@@ -1027,6 +936,39 @@ export function laidOn(inputs: ScenarioInput[], overrides: Override[]): Scenario
   });
 }
 
+const near = (a: unknown, b: unknown) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+
+/**
+ * The scenario's inputs whose value or source is no longer what a run was made with, by name, read against the names
+ * the run's basis gives them (proforma.basis_inputs): `<key>`, `<key> low` and `<key> high` for a person's value,
+ * `<key> record` for each record with its value, `<key> fit` or `<key> vessel` for an artifact. A composite's Finance values, a
+ * person's by `finance.<key>`, are named as one.
+ */
+export function changedSince(inputs: ScenarioInput[], overrides: Override[], basis: BasisInput[]): string[] {
+  const named = new Map(basis.map((b) => [b.name, b]));
+  const stands = (i: ScenarioInput): boolean => {
+    if (i.binding === 'records') {
+      const used = new Map(basis.filter((b) => b.name === `${i.key} record`).map((b) => [b.source.id, b.value]));
+      return used.size === i.records.length && i.records.every((r) => near(used.get(r.id), r.value));
+    }
+    if (i.binding === 'artifact') return (named.get(`${i.key} fit`) ?? named.get(`${i.key} vessel`))?.source.id === i.source?.id;
+    const was = named.get(i.key);
+    if (i.binding !== 'assumption' || !was) return false;
+    // A reading in another unit is converted by the service, so it is known here by its reference.
+    if (i.value === null) return was.source.id === i.source?.id;
+    return near(was.value, i.value) && near(named.get(`${i.key} low`)?.value, i.low) && near(named.get(`${i.key} high`)?.value, i.high);
+  };
+  const set = overrides.filter((o) => o.key.startsWith('finance.'));
+  const financed = basis.filter((b) => b.name.startsWith('finance.') && b.source.by);
+  const financeStands =
+    set.length === financed.length &&
+    set.every((o) => {
+      const was = named.get(o.key);
+      return o.origin === 'measurement' ? was?.source.id === o.ref : was?.value === o.value || near(was?.value, o.value);
+    });
+  return [...inputs.filter((i) => !stands(i)).map((i) => i.label), ...(financeStands ? [] : ['Finance values'])];
+}
+
 /**
  * The inputs that depend on an assumption, ordered by how strongly they move the price in the latest run (|Spearman
  * ρ|), each with its flowsheet's question; the flowsheet's omissions follow. Inputs absent from a run keep input
@@ -1111,6 +1053,76 @@ const READ_BACK: Record<string, { case: string[]; setting: string[] }> = {
   },
 };
 
+/**
+ * A read-back key's name and its unit, as each flowsheet's `read_back` and `flowsheets.utility_settings` read it from
+ * BioSTEAM's objects.
+ */
+const READ_BACK_WORDS: Record<string, [name: string, unit: string]> = {
+  theoreticalYieldGPerG: ['theoretical yield on glucose', 'g/g'],
+  reactionYieldGPerG: ['yield on glucose of the vessel\u2019s reaction', 'g/g'],
+  growthShare: ['share of the glucose that growth takes', ''],
+  fermenterConversion: ['glucose conversion in the fermenter', ''],
+  batchTimeH: ['batch time', 'h'],
+  vesselTauH: ['batch time of the vessel design', 'h'],
+  beerEthanolGPerL: ['ethanol in the fermenter outlet', 'g/L'],
+  beerProductGPerL: ['product in the fermenter outlet', 'g/L'],
+  glucoseFedKgPerH: ['glucose fed', 'kg/h'],
+  waterFedKgPerH: ['water fed', 'kg/h'],
+  productEthanolMassFraction: ['ethanol mass fraction of the product', ''],
+  productMassFraction: ['mass fraction of the product stream that is product', ''],
+  denaturantFraction: ['denaturant fraction', ''],
+  reactors: ['number of fermenters', ''],
+  reactorVolumeM3: ['volume of one fermenter', 'm3'],
+  vesselLimitM3: ['largest fermenter volume', 'm3'],
+  workingVolumeFraction: ['working volume fraction', ''],
+  cleaningTimeH: ['cleaning and unloading time', 'h'],
+  temperatureK: ['fermentation temperature', 'K'],
+  operatingHours: ['operating hours', 'h/yr'],
+  operatingDays: ['operating days', 'd/yr'],
+  rateOfReturn: ['internal rate of return', ''],
+  startYear: ['first year', ''],
+  endYear: ['last year', ''],
+  incomeTax: ['income tax rate', ''],
+  langFactor: ['Lang factor', ''],
+  cepci: ['plant cost index (CEPCI)', ''],
+  electricityPrice: ['electricity price', 'USD/kWh'],
+  'finance.IRR': ['internal rate of return', ''],
+  'finance.duration.start': ['first year', ''],
+  'finance.duration.end': ['last year', ''],
+  'finance.depreciation': ['depreciation schedule', ''],
+  'finance.income_tax': ['income tax rate', ''],
+  'finance.operating_days': ['operating days', 'd/yr'],
+  'finance.lang_factor': ['Lang factor', ''],
+  'finance.construction_schedule.1': ['share of capital spent in construction year 1', ''],
+  'finance.construction_schedule.2': ['share of capital spent in construction year 2', ''],
+  'finance.WC_over_FCI': ['working capital, share of fixed capital', ''],
+  'finance.labor_cost': ['labour cost', 'USD/yr'],
+  'finance.fringe_benefits': ['fringe benefits, share of labour cost', ''],
+  'finance.property_tax': ['property tax, share of fixed capital', ''],
+  'finance.property_insurance': ['property insurance, share of fixed capital', ''],
+  'finance.supplies': ['supplies, share of labour cost', ''],
+  'finance.maintenance': ['maintenance, share of fixed capital', ''],
+  'finance.administration': ['administration, share of fixed capital', ''],
+};
+
+/** What `utility_settings` reads of a heating or cooling agent, by the end of its key. */
+const AGENT_WORDS: Record<string, [name: string, unit: string]> = {
+  RegenerationPrice: ['regeneration price', 'USD/kmol'],
+  HeatTransferPrice: ['heat transfer price', 'USD/kJ'],
+  T: ['temperature', 'K'],
+};
+const AGENT_KEY = /^([a-z][A-Za-z]*?)(RegenerationPrice|HeatTransferPrice|T)$/;
+
+function readBackWords(key: string): [name: string, unit: string] | undefined {
+  const agent = AGENT_KEY.exec(key);
+  if (!agent) return READ_BACK_WORDS[key];
+  const [name, unit] = AGENT_WORDS[agent[2]];
+  return [`${agent[1].replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`)}, ${name}`, unit];
+}
+
+/** The plant cost index, the electricity price and an agent's values: BioSTEAM's own on a flowsheet no input of which sets them. */
+const isUtilitySetting = (key: string) => key === 'cepci' || key === 'electricityPrice' || AGENT_KEY.test(key);
+
 export function readBackRows(readBack: Record<string, unknown>, flowsheet: FlowsheetInfo | null, basis: BasisInput[] = []): ReadBackRow[] {
   const declared = new Map((flowsheet?.inputs ?? []).map((i) => [i.key, i]));
   const known = flowsheet ? READ_BACK[flowsheet.id] : undefined;
@@ -1120,34 +1132,18 @@ export function readBackRows(readBack: Record<string, unknown>, flowsheet: Flows
     .filter((e): e is [string, number | string] => typeof e[1] === 'number' || typeof e[1] === 'string')
     .map(([key, value]) => {
       const d = declared.get(key);
-      const label = d?.name ?? key;
-      const unit = d?.unit ?? '';
+      const words = readBackWords(key);
+      const label = d?.name ?? words?.[0] ?? key;
+      const unit = d?.unit ?? words?.[1] ?? '';
       // A composite's finance as its TEA held it: the package's, or a person's, named in the basis.
       const finance = composite && key.startsWith('finance.');
       // A value a named person set is theirs, read from the run's own basis.
       const credit = composite ? named.get(finance ? key : COMPOSITE_CREDIT[key] ?? '') : undefined;
       const by = credit?.source.by ?? null;
       if (by) return { key, label, unit, value, origin: 'person' as const, by, ...(credit?.source.kind === 'deposition' ? { reading: true } : {}) };
-      const origin: ReadBackRow['origin'] = finance ? 'setting' : known?.case.includes(key) ? 'case' : known?.setting.includes(key) ? 'setting' : 'read';
+      const origin: ReadBackRow['origin'] = finance ? 'setting' : known?.case.includes(key) ? 'case' : known?.setting.includes(key) || (known && isUtilitySetting(key)) ? 'setting' : 'read';
       return { key, label, unit, value, origin };
     });
-}
-
-/**
- * Home's Pinned scenarios card, from what is pinned: Cost model v0 and its modeled tick belong to the authored
- * surfaces only; a BioSTEAM scenario is compared from its newest run, which has its own provenance, so the card puts
- * no tick of its own on one.
- */
-export function pinnedCard(pinned: Scenario[]): { prov: Provenance | null; words: string } {
-  const authored = pinned.filter((s) => s.kind !== 'biosteam').length;
-  const biosteam = pinned.length - authored;
-  const head = `${pinned.length} pinned — open the comparison.`;
-  if (!biosteam) return { prov: 'assumed', words: `${head} These scenarios use Cost model v0, which is illustrative and not validated.` };
-  if (!authored) return { prov: null, words: `${head} Each scenario uses its newest run and that run’s provenance.` };
-  return {
-    prov: null,
-    words: `${head} BioSTEAM scenarios use their newest runs. The other scenarios use Cost model v0, which is illustrative and not validated.`,
-  };
 }
 
 export function questionsText(scenario: ProformaScenarioInfo, run: { sensitivity: InputSensitivity[] } | null): string {
@@ -1190,13 +1186,16 @@ export const compositeVessels = (signal?: AbortSignal) => call<VesselSummary[]>(
 /** Every train run the service keeps (`GET /api/pureos/train-runs`), newest first. */
 export const compositeTrainRuns = (signal?: AbortSignal) => call<TrainSummary[]>('/api/pureos/train-runs', { signal });
 
+/** The vessel BioSTEAM sized: an aerated one by its type, or the NREL batch fermenter of an anaerobic culture. */
+export const vesselKind = (v: Pick<VesselSummary, 'vesselType'>) =>
+  v.vesselType ? `Aerated ${v.vesselType.replace('-', ' ')}` : 'NREL batch fermenter';
+
 /** A saved vessel design in one line, for a chooser. */
-export const vesselWords = (v: VesselSummary) =>
-  `BioSTEAM's ${v.unitClass}${v.vesselType ? `, ${v.vesselType.replace('-', ' ')}` : ''} · ${v.artifactId} · for ${v.sourceTool} ${v.source}`;
+export const vesselWords = (v: VesselSummary) => `${vesselKind(v)}, ${stamp(v.createdAt)}`;
 
 /** A saved train run in one line, for a chooser. */
 export const trainRunWords = (t: TrainSummary) =>
-  `${t.trainName ?? t.trainId ?? 'a train'} · ${t.unitCount} unit${t.unitCount === 1 ? '' : 's'}${t.product ? ` · ${t.product}` : ''} · ${t.artifactId}`;
+  `${t.trainName ?? t.trainId ?? 'a train'} · ${t.unitCount} unit${t.unitCount === 1 ? '' : 's'}${t.product ? ` · ${t.product}` : ''}, ${stamp(t.createdAt)}`;
 
 /** Where a composite scenario's fermenter and train are read: the vessel design's artifact, and the train run in pureOS. */
 export const vesselDesignPath = (artifactId: string) => `/biorepo/artifacts/${encodeURIComponent(artifactId)}`;

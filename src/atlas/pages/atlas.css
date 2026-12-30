@@ -2,39 +2,6 @@
 .at-root {
   position: relative;
 }
-.at-bar {
-  position: relative;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 56px;
-  flex-shrink: 0;
-  padding: 0 12px;
-}
-.at-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  height: 36px;
-  padding: 0 4px;
-  border-radius: 6px;
-}
-.at-bar-end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  min-width: 0;
-}
-.at-bar .of-frame-btn {
-  height: 36px;
-  min-width: 0;
-}
-.at-resume {
-  max-width: 260px;
-}
 .at-find {
   flex: 0 1 400px;
   min-width: 180px;
@@ -130,10 +97,6 @@
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));
 }
-.at-filters {
-  display: flex;
-  align-items: center;
-}
 .at-shows {
   position: absolute;
   top: 44px;
@@ -187,10 +150,11 @@
   color: rgb(var(--violet));
   max-width: 300px;
 }
+/* It stands above the map's key. */
 .at-hint {
   position: absolute;
   z-index: 11;
-  bottom: 12px;
+  bottom: calc(70px + var(--foot, 58px));
   left: 50%;
   transform: translateX(-50%);
   height: 38px;
@@ -202,9 +166,7 @@
   white-space: nowrap;
   pointer-events: none;
 }
-/* It stands clear of the rail at the foot. */
 .at-offline {
-  bottom: 64px;
   height: auto;
   width: max-content;
   max-width: min(520px, calc(100% - 520px));
@@ -390,9 +352,6 @@
 .at-cards {
   display: grid;
   gap: 16px;
-}
-.at-scrim {
-  display: none;
 }
 .at-duo {
   border-top: 1px solid rgb(var(--line));
@@ -633,7 +592,6 @@
   }
   .at-offline {
     left: 12px;
-    bottom: calc(70px + var(--foot, 58px));
     transform: none;
     max-width: 360px;
   }
@@ -675,230 +633,6 @@
     height: auto;
   }
 }
-@media (max-width: 760px) {
-  .at-bar {
-    height: auto;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 12px;
-  }
-  .at-bar:has(.at-resume, .at-return-to) .at-brand span {
-    display: none;
-  }
-  .at-brand {
-    height: 44px;
-    min-width: 44px;
-    justify-content: center;
-  }
-  .at-find {
-    order: 3;
-    flex: 1 0 100%;
-  }
-  .at-field {
-    height: 44px;
-    font-size: 17px;
-  }
-  .at-clear {
-    top: 0;
-    right: 0;
-    width: 44px;
-    height: 44px;
-  }
-  .at-bar .of-frame-btn {
-    height: 44px;
-  }
-  .at-resume,
-  .at-return-to {
-    max-width: calc(100vw - 206px);
-  }
-  .at-results {
-    max-height: 50dvh;
-  }
-  .at-act,
-  .at-row,
-  .at-site,
-  .at-fact {
-    min-height: 44px;
-  }
-  .at-rests {
-    padding: 12px 4px;
-    margin: -12px -4px;
-  }
-  .at-name,
-  .at-out {
-    position: relative;
-    display: inline-block;
-    padding: 13px 0;
-    margin: -13px 0;
-  }
-  .at-top {
-    right: 12px;
-    flex-wrap: wrap;
-  }
-  .at-top > * {
-    flex-shrink: 0;
-    max-width: 100%;
-  }
-  .at-top .at-filters {
-    flex-wrap: wrap;
-  }
-  .at-beside,
-  .at-list {
-    top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: auto;
-    max-height: 64%;
-    border-radius: 14px 14px 0 0;
-    border-width: 1px 0 0;
-  }
-  .at-list {
-    z-index: 15;
-    max-height: 64%;
-  }
-  /* The sheet has the foot of the window, and the map's buttons stand above it. */
-  .at-stage[data-sheet] .at-filters {
-    display: none;
-  }
-  .at-stage[data-sheet] .at-top {
-    right: auto;
-  }
-  .at-stage[data-sheet] .at-foot {
-    top: 12px;
-    right: 12px;
-    bottom: auto;
-    left: auto;
-    flex-direction: column;
-    align-items: flex-end;
-  }
-  /* The row above the sheet has room for the list, the goods, what to show and the zoom. */
-  .at-stage[data-sheet] .at-foot [data-testid='show-all'] {
-    display: none;
-  }
-  .at-nothing {
-    top: 68px;
-    right: 12px;
-    max-width: none;
-  }
-  .at-hint {
-    left: auto;
-    right: 12px;
-    transform: none;
-    height: 46px;
-    padding: 0 9px;
-    font-size: 12px;
-  }
-  /* The way in stands above the map's own words, and above a note while there is one. */
-  .at-stage .of-atlas-over {
-    padding-bottom: calc(var(--foot, 58px) + 10px);
-  }
-  .at-stage:has(> .at-offline) .of-atlas-over {
-    padding-bottom: calc(var(--foot, 58px) + 124px);
-  }
-  .at-offline {
-    left: 12px;
-    right: 12px;
-    bottom: calc(68px + var(--foot, 58px));
-    width: auto;
-    height: auto;
-    max-width: none;
-    padding: 8px 6px 8px 14px;
-  }
-  .at-case,
-  .at-compare {
-    padding: 0 16px 32px;
-  }
-  .at-question {
-    font-size: 22px;
-    line-height: 28px;
-  }
-  .at-columns {
-    display: block;
-  }
-  .at-side.is-open > .at-cards {
-    display: grid;
-  }
-  .at-side > .at-panel {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: auto;
-    max-height: 72dvh;
-    z-index: 50;
-    border-radius: 14px 14px 0 0;
-    border-width: 1px 0 0;
-  }
-  .at-scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 45;
-    background: rgb(0 0 0 / 0.32);
-  }
-  .at-cards {
-    padding-top: 28px;
-  }
-  .at-whole {
-    max-width: none;
-  }
-  .at-duo-row {
-    display: block;
-    padding: 12px 0;
-  }
-  .at-duo-head {
-    display: none;
-  }
-  .at-duo-label {
-    display: block;
-    font-weight: 600;
-    color: rgb(var(--ink));
-  }
-  .at-duo-row [data-head] {
-    display: block;
-    padding-top: 6px;
-  }
-  .at-duo-row [data-head]::before {
-    content: attr(data-head);
-    display: block;
-    font-size: 12px;
-    color: rgb(var(--ink-soft));
-  }
-  .at-fact {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .at-fact > :nth-child(2) {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .at-pair {
-    display: block;
-    padding: 12px 0;
-  }
-  .at-pair-head {
-    position: static;
-  }
-  .at-pair-label {
-    padding: 0 0 2px;
-    font-size: 15px;
-  }
-  .at-pair-head .at-pair-label {
-    display: none;
-  }
-  .at-pair-cell + .at-pair-cell {
-    margin-top: 5px;
-  }
-  .at-pair-name {
-    display: block;
-    font-size: 12px;
-    color: rgb(var(--ink-soft));
-    padding: 0 10px;
-  }
-  .at-pair-head .at-pair-name {
-    display: none;
-  }
-}
 @media (pointer: coarse) {
   .at-top .at-listed,
   .at-foot .at-return {
@@ -907,50 +641,6 @@
   .at-act,
   .at-row {
     min-height: 44px;
-  }
-}
-/* Placing a study stands with the zoom at the foot, so the hint stands under the filters. */
-@media (max-width: 760px) {
-  .at-foot:has([data-testid='place-a-study']) ~ .at-hint:not(.at-offline) {
-    top: 122px;
-    bottom: auto;
-    left: 12px;
-    right: auto;
-  }
-}
-
-/* A window as short as one at 200 per cent: the whole sheet scrolls, its buttons with it, and takes most of the window. */
-@media (max-width: 760px) and (max-height: 520px) {
-  .at-beside {
-    display: block;
-    overflow-y: auto;
-    max-height: min(76%, 300px);
-  }
-  .at-beside > div,
-  .at-beside > footer {
-    overflow: visible;
-  }
-  .at-beside > header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: rgb(var(--surface-1));
-  }
-  .at-hint:not(.at-offline),
-  .at-stage[data-sheet] .at-top,
-  .at-stage[data-sheet] .at-foot {
-    display: none;
-  }
-  .at-bar {
-    flex-wrap: nowrap;
-  }
-  .at-find {
-    order: 0;
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  .at-brand span {
-    display: none;
   }
 }
 
@@ -1061,12 +751,6 @@
     display: none;
   }
 }
-@media (min-width: 761px) {
-  .at-hint:not(.at-offline) {
-    bottom: 116px;
-  }
-}
-
 /* ── one scale of corners and type on the map and under it ─────────── */
 .at-root .of-float {
   border-radius: 10px;

@@ -56,7 +56,7 @@ export function PostdocDock({ sheet }: { sheet: FlowsheetSheet }) {
     <div className="p-4 space-y-4" data-testid="postdoc-dock">
       {!talk && (
         <div>
-          <h2 className="text-[19px] leading-[25px] font-semibold text-balance">Ask about this flowsheet</h2>
+          <h2 className="text-[19px] leading-[25px] font-semibold text-balance">Ask about this plant</h2>
           <p className="mt-1.5 text-[13.5px] leading-[20px]">
             Select a unit, stream or value to include it with your question. Postdoc uses this record and the project’s papers, and cites its sources.
           </p>

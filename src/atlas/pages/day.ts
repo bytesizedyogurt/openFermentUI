@@ -38,13 +38,6 @@ export function setDay(day: string | null) {
   if (day) rest.push(`asof=${day}`);
   window.history.replaceState(window.history.state, '', `${pathname}${search}${path}${rest.length ? `?${rest.join('&')}` : ''}`);
 }
-/** The address of this page as it is on the day. */
-export function addressOn(day: string): string {
-  const { href } = window.location;
-  const [base, hash = '/'] = href.split('#');
-  const [path, query = ''] = hash.split('?');
-  return `${base}#${path}?${[...query.split('&').filter((q) => q && !q.startsWith('asof=')), `asof=${day}`].join('&')}`;
-}
 if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
     const day = named();

@@ -10,26 +10,15 @@
 // from the service (lib/fermos.ts `keptFits`, `forecastFits`): after a reload
 // every fit the service keeps stays one to forecast from.
 //
-// THE CONDITIONS ARE THE PANEL'S (E.1‴). A logistic_v0 fit's start values and length are the scope
+// THE CONDITIONS ARE THE PANEL'S. A logistic_v0 fit's start values and length are the scope
 // `fermos:forecast:<fit id>`, served by the service bound to the fitted run's own, in the run's own
 // units; a person's value there is an override under their reviewer name, sent as the forecast's start
 // values and length, each a typed input in the unit the scope's specs name (lib/params.ts,
-// `inputsOf`); the run waits for the scope to load, so each goes in its unit. A batch_v1 fit is
-// simulated from its central values: its start values and run length are its family's scope
-// (`fermos:family:batch_v1`, groups Start values and Run length), started from the fit and as long as
-// its run; the panel shows those two groups and resolves with the family's every spec (`unitSpecs`),
-// so a value typed on Simulate for another parameter goes in its own unit too; and the service stores
-// the run as a `fermos.simulation`, drawn as computed curves with the run's own readings as filled
-// points. Either way this screen renders no number box of its own: every value comes from the service
-// or the person.
+// `inputsOf`); the run waits for the scope to load, so each goes in its unit.
 //
-// The service binds what the fit had (Pmax off among them), so a batch fit's simulation is the model
-// that was fitted and nothing waits for a Pmax; this screen sends only the overrides of the keys its
-// panel shows, so a value typed on Simulate for the family's other parameters never runs here unseen;
-// Simulate from this fit is held while anything waits, and the keys are named; a forecast's length a
-// person typed goes with that person's name and the day it was typed.
+// A batch_v1 fit has no forecast: Simulate runs it from its central values, and this view links there.
 //
-// Send to Proforma: the fit in hand, the forecast just made from it, or the simulation, goes to a
+// Send to Proforma: the fit in hand, the forecast just made from it, or a simulation, goes to a
 // Proforma scenario, or to a new one made in the New scenario chooser, whose page attaches it to the
 // inputs it can feed (titre, yield, productivity); the service computes each value from the artifact
 // there.
@@ -42,38 +31,34 @@ import { Button, Callout } from '@/components/ui';
 import { NewScenarioDialog } from '@/components/NewScenarioDialog';
 import { ParameterPanel } from '@/components/ParameterPanel';
 import { FIT_TOOL_WORDS, plainNote, sendFitPath } from '@/lib/proforma';
-import { paramScope, type ParameterSpec, type ParamScope } from '@/lib/params';
+import { paramScope, type ParamScope } from '@/lib/params';
 import { EvidenceCard } from '@/components/EvidenceCard';
-import { TimeCourse, TrajectoryBand } from '@/components/figures';
-import { fmt, normalizeUnit } from '@/engine/units';
+import { TrajectoryBand } from '@/components/figures';
+import { fmt } from '@/engine/units';
 import {
-  FIT_LENGTH,
+  FIT_FAMILY_WORDS,
   FermosDown,
   FermosRefused,
   LOGISTIC,
-  STATE_WORDS,
-  familyScope,
   fermosForecast,
-  fermosSimulate,
   fitFigureSeries,
   fitSeriesOf,
   forecastFits,
   forecastScope,
-  hasRole,
+  isFitFamily,
   keptFits,
-  paramAskOf,
+  runWords,
   simulateFromFitPath,
-  timeCourseOf,
+  type ForecastFit,
   type ForecastResult,
   type KeptFit,
-  type SimulateAsk,
-  type SimulationResult,
 } from '@/lib/fermos';
 
-/** The groups a batch fit's forecast shows of its family's scope. */
+/** The order the panel shows the conditions in. */
 const FORECAST_GROUPS = ['Start values', 'Run length'];
-/** The state a deposition's series of each role is read against. */
-const STATE_OF_ROLE: Record<string, string> = { biomass: 'X', substrate: 'S', product: 'P' };
+
+/** A fitted model as a choice names it, after the run it was fitted to. */
+const familyWords = (model: string) => (isFitFamily(model) ? FIT_FAMILY_WORDS[model].replace(/^\w/, (c) => c.toLowerCase()) : model);
 
 const problemOf = (e: unknown) =>
   e instanceof FermosDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof FermosRefused ? e.message : String(e);
@@ -94,8 +79,8 @@ export function SendToProforma({ artifactId, tool }: { artifactId: string; tool:
           Send to Proforma
         </Button>
         <span className="text-caption text-ink-soft">
-          The {FIT_TOOL_WORDS[tool] ?? tool} <span className="font-num">{artifactId}</span> can supply a
-          scenario&rsquo;s titre, yield and batch time. The scenario page shows which inputs can use it.
+          This {FIT_TOOL_WORDS[tool] ?? tool} can supply a scenario&rsquo;s titre, yield and batch time. The scenario
+          page shows which inputs can use it.
         </span>
       </div>
       {open && (
@@ -109,8 +94,7 @@ export function SendToProforma({ artifactId, tool }: { artifactId: string; tool:
                 data-to={sendFitPath(sc.id, artifactId)}
               >
                 {sc.name}
-              </button>{' '}
-              <span className="text-caption text-ink-soft font-num">{sc.flowsheetId ?? sc.modelId}</span>
+              </button>
             </li>
           ))}
           {offered.length === 0 && <li className="text-caption text-ink-soft">No Proforma scenarios in this project yet.</li>}
@@ -144,35 +128,25 @@ export default function FermOSForecast() {
   }, []);
   const usable = useMemo(() => forecastFits(sessionFits, kept ?? []), [sessionFits, kept]);
   const [picked, setPicked] = useState<string>('');
-  // The fit a person picked, or the first offered until they pick one.
-  const chosen = usable.some(([key]) => key === picked) ? picked : (usable[0]?.[0] ?? '');
+  // The fit a person picked. Until they pick one, the first a forecast can use, which is a logistic fit.
+  const first = usable.find(([, f]) => (f.kinetic?.model ?? LOGISTIC) === LOGISTIC) ?? usable[0];
+  const chosen = usable.some(([key]) => key === picked) ? picked : (first?.[0] ?? '');
   const [result, setResult] = useState<ForecastResult | null>(null);
-  const [sim, setSim] = useState<SimulationResult | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [scopeData, setScopeData] = useState<ParamScope | null>(null);
-  // Every spec of the scope, the ones the panel leaves out among them: what names each override's unit in a resolve.
-  const [scopeSpecs, setScopeSpecs] = useState<ParameterSpec[]>([]);
   const [scopeProblem, setScopeProblem] = useState<string | null>(null);
-  // What waits among the family's parameters this panel does not show (a batch fit's simulation).
-  const [elsewhere, setElsewhere] = useState<string[]>([]);
   const fit = usable.find(([key]) => key === chosen)?.[1];
   const model = fit?.kinetic?.model ?? LOGISTIC;
   const fitId = fit?.kineticArtifactId ?? null;
-  const batchAsk: SimulateAsk | null =
-    fitId && model !== LOGISTIC
-      ? { family: model, strain: null, product: null, sugar: null, fitArtifact: fitId, startFrom: 'fit', durationPreset: FIT_LENGTH }
-      : null;
-  const scope = !fitId ? '' : model === LOGISTIC ? forecastScope(fitId) : familyScope(model);
-  const scoped = useStore(overridesFor(scope));
-  // A batch fit's simulation sends only the overrides of the keys its panel shows.
-  const shownKeys = new Set((scopeData?.specs ?? []).map((s) => s.key));
-  const overrides = batchAsk ? scoped.filter((o) => shownKeys.has(o.key)) : scoped;
-  const waitingShown = batchAsk ? (scopeData?.waiting ?? []).filter((k) => !overrides.some((o) => o.key === k)) : [];
-  const held = batchAsk !== null && (elsewhere.length > 0 || waitingShown.length > 0);
+  const scope = fitId && model === LOGISTIC ? forecastScope(fitId) : '';
+  const overrides = useStore(overridesFor(scope));
+  // The conditions the forecast shown was run with.
+  const overridesKey = JSON.stringify(overrides);
+  const [ranWith, setRanWith] = useState('');
   // The run sends each override in the unit its scope's spec names, so it waits for the scope to load.
   const conditionsWait = !!scope && !scopeData;
-  const askKey = JSON.stringify(batchAsk);
+  const nameOf = (f: ForecastFit) => runWords(f.depositionId, depositions, runbooks);
 
   const seriesFor = (id: string) => {
     const d = depositions.find((x) => x.id === id);
@@ -180,29 +154,18 @@ export default function FermOSForecast() {
     return d && rb ? fitSeriesOf(d, rb) : [];
   };
 
-  // The conditions' scope: the forecast's own, or the batch family's from the fit.
+  // The conditions' scope.
   useEffect(() => {
     setScopeData(null);
-    setScopeSpecs([]);
     setScopeProblem(null);
-    setElsewhere([]);
     setResult(null);
-    setSim(null);
     if (!scope) return;
     const ctrl = new AbortController();
-    paramScope(scope, batchAsk ? paramAskOf(batchAsk) : {}, ctrl.signal)
-      .then((d) => {
-        setScopeSpecs(d.specs);
-        if (!batchAsk) return setScopeData(d);
-        // A batch fit's forecast shows its family's start values and run length only.
-        const keys = new Set(d.specs.filter((s) => FORECAST_GROUPS.includes(s.group)).map((s) => s.key));
-        setElsewhere(d.waiting.filter((k) => !keys.has(k)));
-        setScopeData({ ...d, specs: d.specs.filter((s) => keys.has(s.key)), values: d.values.filter((v) => keys.has(v.key)), waiting: d.waiting.filter((k) => keys.has(k)) });
-      })
+    paramScope(scope, {}, ctrl.signal)
+      .then(setScopeData)
       .catch((e: unknown) => !ctrl.signal.aborted && setScopeProblem(problemOf(e)));
     return () => ctrl.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope, askKey]);
+  }, [scope]);
 
   const run = async () => {
     if (!fit) return;
@@ -210,23 +173,10 @@ export default function FermOSForecast() {
     if (!by) return;
     setBusy(true);
     setProblem(null);
-    if (batchAsk) {
-      fermosSimulate(batchAsk, overrides, scopeData?.specs ?? [], by)
-        .then((r) => {
-          setSim(r);
-          setResult(null);
-        })
-        .catch((e: unknown) => {
-          setSim(null);
-          setProblem(problemOf(e));
-        })
-        .finally(() => setBusy(false));
-      return;
-    }
     fermosForecast({ fitArtifactId: fitId, fit: null, overrides, specs: scopeData?.specs ?? [], by, sample: false })
       .then((r) => {
         setResult(r);
-        setSim(null);
+        setRanWith(overridesKey);
       })
       .catch((e: unknown) => {
         setResult(null);
@@ -234,17 +184,6 @@ export default function FermOSForecast() {
       })
       .finally(() => setBusy(false));
   };
-
-  // A deposition's readings against a simulation: filled points, where the
-  // series' unit is the state's own.
-  const readings = useMemo(() => {
-    if (!sim || !fit) return [];
-    return seriesFor(fit.depositionId)
-      .filter(hasRole)
-      .filter((s) => STATE_OF_ROLE[s.role] && normalizeUnit(s.unit) !== null && normalizeUnit(s.unit) === normalizeUnit(sim.units[STATE_OF_ROLE[s.role]] ?? ''))
-      .map((s) => ({ key: STATE_OF_ROLE[s.role], points: (s.points ?? []).map((p) => ({ t: p.t, value: p.value })), provenance: 'measured' as const }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sim, fit, depositions, runbooks]);
 
   if (usable.length === 0) {
     if (kept === null) {
@@ -263,8 +202,11 @@ export default function FermOSForecast() {
     }
     return (
       <Callout kind="info" title="No fits yet">
-        Record a bench run with biomass, product and substrate measurements in Runbooks → Depositions. Then fit it in
-        Fits.
+        Record a run in{' '}
+        <a href={href('/runbooks/depositions')} className="text-accent hover:underline">
+          Depositions
+        </a>
+        , then fit it in Fits.
       </Callout>
     );
   }
@@ -281,20 +223,20 @@ export default function FermOSForecast() {
             onChange={(e) => {
               setPicked(e.target.value);
               setResult(null);
-              setSim(null);
             }}
           >
             {usable.map(([key, f]) => (
               <option key={key} value={key}>
-                {f.depositionId} · {f.kinetic?.model ?? LOGISTIC}
-                {f.kineticArtifactId ? ` · ${f.kineticArtifactId}` : ''}
+                {nameOf(f)}, {familyWords(f.kinetic?.model ?? LOGISTIC)}
               </option>
             ))}
           </select>
         </label>
-        <Button variant="primary" onClick={run} disabled={busy || !fit || held || conditionsWait} data-testid="forecast-run">
-          {busy ? (batchAsk ? 'Simulating…' : 'Forecasting…') : batchAsk ? 'Simulate from this fit' : 'Forecast'}
-        </Button>
+        {model === LOGISTIC && (
+          <Button variant="primary" onClick={run} disabled={busy || !fit || conditionsWait} data-testid="forecast-run">
+            {busy ? 'Forecasting…' : 'Forecast'}
+          </Button>
+        )}
         {conditionsWait && (
           <span className="text-caption text-ink-soft" data-testid="forecast-conditions-wait">
             {scopeProblem ? 'Its conditions could not be loaded: see below.' : 'Loading its conditions.'}
@@ -306,20 +248,14 @@ export default function FermOSForecast() {
           Only fits from this session are listed. Saved fits could not be loaded: {keptProblem}
         </p>
       )}
-      {batchAsk ? (
-        <p className="text-caption text-ink-soft">
-          This simulation uses the central values of the {model} fit, so it does not show uncertainty. See the
-          fit&rsquo;s table for parameter intervals. You can change the start values and run length below. Values
-          entered for other parameters on{' '}
-          <a className="text-accent hover:underline" href={href(simulateFromFitPath(model, fitId!))}>
-            fermOS → Simulate
-          </a>{' '}
-          are not used here.
-        </p>
-      ) : (
-        <p className="text-caption text-ink-soft">
-          By default, the forecast uses the fitted run&rsquo;s start values and length. If you change a start value,
-          it is recorded as your assumption and the forecast is marked modeled.
+      {model !== LOGISTIC && (
+        <p className="text-body" data-testid="forecast-batch-fit">
+          A forecast needs a logistic growth fit.{' '}
+          {fitId && (
+            <a className="text-accent hover:underline" href={href(simulateFromFitPath(model, fitId))}>
+              Simulate from this fit
+            </a>
+          )}
         </p>
       )}
       {scope && (
@@ -328,67 +264,21 @@ export default function FermOSForecast() {
           <ParameterPanel
             scope={scope}
             data={scopeData}
-            unitSpecs={scopeSpecs}
-            request={batchAsk ? paramAskOf(batchAsk) : undefined}
             groups={FORECAST_GROUPS}
           />
         </section>
       )}
-      {!fitId && <p className="text-caption text-ink-soft">This fit is not saved as an artifact, so its conditions cannot be changed here.</p>}
-      {held && fitId && (
-        <p className="text-caption text-signal-warn" data-testid="forecast-waiting">
-          These parameters need a value: {[...waitingShown, ...elsewhere].join(', ')}.{' '}
-          {waitingShown.length > 0 && 'Enter them below'}
-          {waitingShown.length > 0 && elsewhere.length > 0 && ', and '}
-          {elsewhere.length > 0 && (
-            <a className="text-accent hover:underline" href={href(simulateFromFitPath(model, fitId))}>
-              set the others in fermOS → Simulate
-            </a>
-          )}
-          .
-        </p>
-      )}
+      {!fitId && <p className="text-caption text-ink-soft">This fit is not saved, so its conditions cannot be changed here.</p>}
       {problem && <Callout kind="warn">{problem}</Callout>}
-      {problem && batchAsk && fitId && (
-        <p className="text-caption">
-          <a className="text-accent hover:underline" href={href(simulateFromFitPath(model, fitId))}>
-            Open this fit in fermOS → Simulate
-          </a>{' '}
-          to set the missing values.
-        </p>
-      )}
-      {sim ? (
-        <SendToProforma artifactId={sim.artifactId} tool="fermos.simulation" />
-      ) : result?.artifactId ? (
-        <SendToProforma artifactId={result.artifactId} tool="growth_forecast" />
-      ) : (
-        fitId && model === LOGISTIC && <SendToProforma artifactId={fitId} tool="kinetic_fit" />
-      )}
-      {sim && fit && (
-        <>
-          <TimeCourse
-            title={`Simulation from the ${model} fit of ${fit.depositionId}`}
-            {...timeCourseOf(sim)}
-            readings={readings}
-            csvName={`simulation-${sim.artifactId}`}
-          />
-          <p className="text-caption text-ink-soft">
-            {Object.keys(sim.series)
-              .filter((k) => k !== 't')
-              .map((k) => STATE_WORDS[k] ?? k)
-              .join(', ')}{' '}
-            are simulated curves, saved as{' '}
-            <a className="font-num hover:text-accent" href={href(`/biorepo/artifacts/${sim.artifactId}`)}>
-              {sim.artifactId}
-            </a>{' '}
-            (<EngineRunLink artifactId={sim.artifactId} engine="kinetics" />). Filled points are measurements from the run.
-          </p>
-        </>
-      )}
       {result && fit && (
         <>
+          {overridesKey !== ranWith && (
+            <p className="text-caption text-signal-warn" data-testid="forecast-stale">
+              A condition has changed since this forecast. Press Forecast to update these results.
+            </p>
+          )}
           <TrajectoryBand
-            title={`Forecast for a run like ${fit.depositionId}`}
+            title={`Forecast for a run like ${nameOf(fit)}`}
             series={fitFigureSeries(seriesFor(fit.depositionId), fit.kinetic)}
             forecast={{ times: result.times, bands: result.bands, provenance: result.evidence?.provenance }}
             readingProvenance="measured"
@@ -399,10 +289,11 @@ export default function FermOSForecast() {
           <ul className="text-body space-y-0.5" data-testid="forecast-finals">
             {result.finals.map((f) => (
               <li key={f.role}>
-                Final {f.role}: <span className="font-num">{fmt(f.median, 4)}</span> {f.unit}, 5th to 95th percentile{' '}
+                Final {f.role}: <span className="font-num">{fmt(f.median, 4)}</span> {f.unit} (5th to 95th percentile{' '}
                 <span className="font-num">
-                  {fmt(f.low, 4)} and {fmt(f.high, 4)}
+                  {fmt(f.low, 4)} to {fmt(f.high, 4)}
                 </span>
+                )
               </li>
             ))}
             {result.yieldInterval && (
@@ -420,15 +311,19 @@ export default function FermOSForecast() {
           </ul>
           {result.artifactId && (
             <p className="text-caption text-ink-soft" data-testid="forecast-kept">
-              Saved as{' '}
-              <a className="font-num hover:text-accent" href={href(`/biorepo/artifacts/${result.artifactId}`)}>
-                {result.artifactId}
+              <a className="text-accent hover:underline" href={href(`/biorepo/artifacts/${result.artifactId}`)}>
+                Saved
               </a>
               ; <EngineRunLink artifactId={result.artifactId} engine="kinetics" />.
             </p>
           )}
           {result.evidence && <EvidenceCard evidence={result.evidence} />}
         </>
+      )}
+      {result?.artifactId ? (
+        <SendToProforma artifactId={result.artifactId} tool="growth_forecast" />
+      ) : (
+        fitId && model === LOGISTIC && <SendToProforma artifactId={fitId} tool="kinetic_fit" />
       )}
     </div>
   );

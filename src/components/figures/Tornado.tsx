@@ -77,7 +77,7 @@ export function Tornado(props: TornadoProps) {
       notes={props.notes}
       empty={rows.length ? null : (props.empty ?? NOTHING_VARIES)}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="tornado">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="tornado">
         <line x1={mid} x2={mid} y1={T} y2={H - T} stroke="currentColor" strokeOpacity={0.4} />
         {rows.map((r, i) => {
           const y0 = T + i * ROW;

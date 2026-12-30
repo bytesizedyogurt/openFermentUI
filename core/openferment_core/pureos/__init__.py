@@ -445,7 +445,7 @@ def train(key: str, *, arts: Iterable[Artifact] | None = None, scenarios: Iterab
     if other is not None:
         raise TrainNotFound(f"artifact {key} is a {other.tool} artifact. Select a Proforma run, a library "
                             "plant run or a train run")
-    raise TrainNotFound(f"no run of {key} was found. Run the scenario in Studies or Proforma first, or run the train "
+    raise TrainNotFound(f"no run of {key} was found. Run the scenario in All runs or Proforma first, or run the train "
                         "in pureOS")
 
 

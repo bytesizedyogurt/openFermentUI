@@ -1,7 +1,6 @@
-// Runbooks → Ledger. Every locked prediction across runbooks, grouped by
+// Runbooks → Prediction ledger. Every locked prediction across runbooks, grouped by
 // runbook, drawn against what the runs reconciled against it measured. The
-// counts come from `ledgerCounts` (engine/ledger.ts), which Home's Predictions
-// card reads too. A hit rate is shown only once HIT_RATE_MIN_TESTED
+// counts come from `ledgerCounts` (engine/ledger.ts). A hit rate is shown only once HIT_RATE_MIN_TESTED
 // predictions have been tested; below that the screen says there are too few,
 // because a rate over two tests is a coin toss.
 import { useMemo, useState } from 'react';
@@ -9,7 +8,7 @@ import { useStore } from '@/store';
 import { href } from '@/router';
 import { Card, PageHeader, cx } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
-import { RUNBOOK_TABS } from '@/data/tabs';
+import { RUNBOOK_VIEW_TABS } from '@/data/tabs';
 import { IntervalLedger } from '@/components/figures';
 import { HIT_RATE_MIN_TESTED, ledgerCounts, ledgerRows, type LedgerCounts } from '@/engine/ledger';
 
@@ -48,17 +47,19 @@ export default function RunbookLedger() {
         title="Prediction ledger"
         subtitle="Locked predictions and their measured results. Inconclusive runs do not count as tests."
       />
-      <OwnerTabs tabs={RUNBOOK_TABS} />
-      <Card className="p-4 mb-4">
-        <LedgerCountsLine c={counts} />
-        <div className="flex gap-2 mt-3" role="group" aria-label="Show">
-          {(['all', 'tested', 'untested'] as Filter[]).map((f) => (
-            <button key={f} className={cx('chip', filter === f && 'chip-active')} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === 'all' ? 'All' : f === 'tested' ? 'Tested' : 'Untested'}
-            </button>
-          ))}
-        </div>
-      </Card>
+      <OwnerTabs tabs={RUNBOOK_VIEW_TABS} />
+      {rows.length > 0 && (
+        <Card className="p-4 mb-4">
+          <LedgerCountsLine c={counts} />
+          <div className="flex gap-2 mt-3" role="group" aria-label="Show">
+            {(['all', 'tested', 'untested'] as Filter[]).map((f) => (
+              <button key={f} className={cx('chip', filter === f && 'chip-active')} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {f === 'all' ? 'All' : f === 'tested' ? 'Tested' : 'Untested'}
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
       <div className="space-y-4">
         {groups.map((id) => {
           const mine = shown.filter((r) => r.runbookId === id);
@@ -68,7 +69,7 @@ export default function RunbookLedger() {
                 {mine[0].runbookTitle}
               </a>
               <IntervalLedger
-                title={`${mine[0].runbookTitle}: predicted and measured values`}
+                title="Predicted and measured values"
                 rows={mine.map((r) => ({
                   key: `${r.runbookId}:${r.prediction.id}`,
                   label: r.prediction.label,
@@ -87,15 +88,7 @@ export default function RunbookLedger() {
         )}
         {rows.length === 0 && (
           <p className="text-body text-ink-soft" data-testid="ledger-empty">
-            No locked predictions yet. Ask{' '}
-            <a className="text-accent underline underline-offset-2" href={href('/postdoc/new')}>
-              Postdoc
-            </a>{' '}
-            to draft a runbook, or create one from a run in{' '}
-            <a className="text-accent underline underline-offset-2" href={href('/proforma/studies')}>
-              Studies
-            </a>
-            . Then lock its predictions.
+            No predictions yet. Lock a runbook to record its predictions.
           </p>
         )}
       </div>

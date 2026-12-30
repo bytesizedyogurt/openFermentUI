@@ -47,7 +47,7 @@ export interface Camera {
   /** On the camera of a pin opened again, until the canvas has taken it: the part of the drawing it showed, null where the pin was saved before that was. */
   box?: Box | null;
 }
-export type Tool = 'pick' | 'pan' | 'probe' | 'region';
+export type Tool = 'pick' | 'probe';
 export type Lens = 'process' | 'temperature' | 'flow' | 'duty' | 'cost' | 'evidence';
 export type FlowBasis = 'massFlow' | 'molarFlow' | 'volumetricFlow';
 export type Drawer = 'streams' | 'runs' | 'sources' | 'pins' | null;
@@ -168,8 +168,6 @@ interface Kept {
   /** What was typed for an input and not yet put in the draft, by `<run>/<input>`. */
   typed: Record<string, Typed>;
   drafts: Record<string, Draft>;
-  /** The baseline each record was last compared with. */
-  compared: Record<string, string>;
 }
 
 /** Text in an input's field, in the units it was typed in. */
@@ -258,8 +256,6 @@ export interface SheetState extends Kept {
   /** Put a value in the draft of the run on the sheet. Edits of one `visit`, such as arrow keys pressed together, are one step of its history. */
   startChange: (change: Omit<Change, 'at' | 'note'> & { note?: string }, visit?: string) => void;
   resetChange: (key: string) => void;
-  /** Every input back to the baseline, as one step that Undo takes back. */
-  resetAll: () => void;
   undo: () => void;
   redo: () => void;
   patchDraft: (patch: Partial<Pick<Draft, 'title' | 'note'>>) => void;
@@ -292,7 +288,6 @@ const FRESH: Kept = {
   sideOpen: false,
   typed: {},
   drafts: {},
-  compared: {},
 };
 
 const NO_VALUE = { value: null, trace: null, tracing: null, traceProblem: null, trail: [] as string[], mark: null };
@@ -347,7 +342,7 @@ function readKept(project: string): Kept {
 let writing: ReturnType<typeof setTimeout> | null = null;
 function keep(s: SheetState) {
   if (!s.project) return;
-  const { project, units, sideOpen, typed, compare, compared } = s;
+  const { project, units, sideOpen, typed, compare } = s;
   // A comparison is laid over the place a person came from, and that place is what a reload returns to.
   const v = compare?.before.view;
   const place = compare
@@ -356,7 +351,7 @@ function keep(s: SheetState) {
   if (writing) clearTimeout(writing);
   writing = setTimeout(() => {
     writing = null;
-    store(keyOf(project), { ...place, units, sideOpen, typed, compared } satisfies Omit<Kept, 'drafts'>);
+    store(keyOf(project), { ...place, units, sideOpen, typed } satisfies Omit<Kept, 'drafts'>);
   }, 150);
 }
 /** Each changed draft goes over what is stored, so another tab's drafts of other runs stay. */
@@ -1012,9 +1007,6 @@ export const useSheet = create<SheetState>((set, get) => {
       }, visit);
     },
     resetChange: (key) => changeDraft((list) => list.filter((x) => x.key !== key)),
-    resetAll: () => {
-      if (draftNow()?.changes.length) changeDraft(() => []);
-    },
     undo: () => {
       const d = draftNow();
       if (!d || !d.past.length || d.status === 'running') return;
@@ -1077,7 +1069,6 @@ export const useSheet = create<SheetState>((set, get) => {
         const { sel } = get();
         set({
           ...LAID,
-          compared: { ...s.compared, [otherRecord]: baseRecord },
           compare: { base, other, baseReport: null, otherReport: null, showing, before, step: null, kept: null },
           sheet,
           recordId: sheet.recordId,

@@ -131,7 +131,8 @@ export function useSideFocus(panel: RefObject<HTMLElement>, open: boolean) {
 /**
  * The Inspector and a value's working are built anew in one place at every step, `at` naming the step. A keyboard that
  * stood there goes on: an opened value starts at its way back, a closed one returns to its row, an input that joined the
- * draft leads to the review, and anything else starts at the head of the panel. A mouse keeps the page as it was.
+ * draft leads to the draft's line above the panel, and anything else starts at the head of the panel. A mouse keeps the
+ * page as it was.
  */
 export function useStepFocus(panel: RefObject<HTMLElement>, at: string, value: string | null) {
   const last = useRef<{ el: Element; keys: boolean; editor: boolean } | null>(null);
@@ -152,7 +153,7 @@ export function useStepFocus(panel: RefObject<HTMLElement>, at: string, value: s
     if (!root || !left?.keys || left.el.isConnected || !nowhere()) return;
     last.current = null;
     const ways = left.editor
-      ? ['[data-testid=review-draft-here]', '[data-testid=try-change-go]', '[data-testid=settable]']
+      ? ['[data-testid=draft-line]', '[data-testid=try-change-go]', '[data-testid=settable]']
       : from.at === at
         ? []
         : value
@@ -160,6 +161,6 @@ export function useStepFocus(panel: RefObject<HTMLElement>, at: string, value: s
           : from.value
             ? [`[data-ref="${CSS.escape(from.value)}"]`]
             : [];
-    (pick(root, ways) ?? root).focus();
+    (pick(root.parentElement!, ways) ?? root).focus();
   });
 }

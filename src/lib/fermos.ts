@@ -25,6 +25,9 @@
 // lib/studies.ts names them.
 import type { components } from '@/api/types.gen';
 import type { Artifact, Deposition, Runbook } from './studies';
+import { FIT_TOOL_WORDS, firstSentence, plainNote, stamp, type FermosFitInfo } from './proforma';
+import { productWords } from './geneos';
+import { normalizeUnit } from '@/engine/units';
 import { seriesOf } from '@/engine/series';
 import type { TimeCourseProps, TrajectorySeries } from '@/components/figures';
 import { ServiceDown, ServiceRefused, call } from './http';
@@ -72,15 +75,61 @@ const post = <T>(path: string, body: unknown, signal?: AbortSignal) =>
 export const FIT_FAMILIES = ['logistic_v0', 'batch_v1'] as const;
 type FitFamily = (typeof FIT_FAMILIES)[number];
 export const LOGISTIC = 'logistic_v0';
-/** What each fit family is, in words, for the Fits tab's chooser. */
+/** Each fit family as a choice names it. */
 export const FIT_FAMILY_WORDS: Record<FitFamily, string> = {
-  logistic_v0: 'Logistic growth, Luedeking–Piret production and the sugar balance, in closed form',
-  batch_v1: 'The batch family: Monod growth with inhibition, integrated, fitted to product and sugar',
+  logistic_v0: 'Logistic growth',
+  batch_v1: 'Batch (Monod)',
 };
+
+/** A fitted parameter's name and symbol, by the name its fit gives it: the logistic model's own (fermos.kinetic_fit), and the batch family's as its specs label them (kinetics.py). */
+const FIT_PARAM_WORDS: Record<string, [name: string, symbol: string]> = {
+  mu: ['specific growth rate', 'μ'],
+  Xmax: ['maximum biomass', 'Xmax'],
+  X0: ['cells at the start', 'X0'],
+  S0: ['substrate at the start', 'S0'],
+  P0: ['product at the start', 'P0'],
+  alpha: ['growth-associated product coefficient', 'α'],
+  beta: ['non-growth-associated product rate', 'β'],
+  gamma: ['growth-associated substrate use', 'γ'],
+  delta: ['non-growth-associated substrate use', 'δ'],
+  mu_max: ['maximum specific growth rate', 'μmax'],
+  ks: ['half-saturation constant', 'Ks'],
+  yxs: ['biomass yield on substrate', 'Yx/s'],
+  yps: ['product yield on substrate', 'Yp/s'],
+  x0: ['cells at the start', 'X0'],
+  s0: ['substrate at the start', 'S0'],
+  p0: ['product at the start', 'P0'],
+};
+export const fitParamWords = (name: string): [name: string, symbol: string] => FIT_PARAM_WORDS[name] ?? [name, ''];
+
 export const isFitFamily = (id: string | null | undefined): id is FitFamily => (FIT_FAMILIES as readonly string[]).includes(id ?? '');
 
 export const fermosFit = (depositionId: string, series: FermosSeries[], sample = false, signal?: AbortSignal, family: FitFamily = LOGISTIC) =>
   post<FermosFitResponse>('/api/fermos/fit', { depositionId, series, sample, family }, signal);
+
+const capital = (words: string) => words.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+
+/** The service's words as a sentence on the page: a saved thing's id dropped after the word for it, and a capital first letter. */
+export const sentence = (words: string | null | undefined): string =>
+  capital(plainNote(words ?? '').replace(/\b(simulation|fit|run) [0-9a-f]{16}\b/gi, (_m, kind: string) => `the ${kind.toLowerCase()}`));
+
+/** The simulations a vessel is designed for: batches. The service refuses a fed batch or a chemostat (vessel.py, DESIGNABLE). */
+export const takesVessel = (s: { family: string }) => s.family === 'batch_v1';
+
+/** A bench run by its name and when it started: the runbook it was taken on names it. A run the project no longer holds shows its id. */
+export function runWords(depositionId: string, depositions: Deposition[], runbooks: Runbook[]): string {
+  const run = depositions.find((d) => d.id === depositionId);
+  if (!run) return `Run ${depositionId}`;
+  return `${runbooks.find((r) => r.id === run.runbookId)?.title ?? 'Bench run'}, ${stamp(run.startedAt)}`;
+}
+
+/** A saved fit or forecast as a choice names it: what it is, the model fitted where `model` names it, the run it was made on, and when it was saved. */
+export const fitWords = (f: FermosFitInfo, depositions: Deposition[], runbooks: Runbook[], model?: string | null): string =>
+  `${isFitFamily(model) ? `${FIT_FAMILY_WORDS[model]} fit` : capital(FIT_TOOL_WORDS[f.tool] ?? f.tool)}${f.depositionId ? ` of ${runWords(f.depositionId, depositions, runbooks)}` : ''}, saved ${stamp(f.createdAt)}`;
+
+/** A saved simulation as a choice names it: its model, what it makes from what, and when it was saved. */
+export const simulationWords = (s: SimulationSummary): string =>
+  `${s.title}${s.product ? `, ${productWords(s.product).short}` : ''}${s.sugar ? ` from ${s.sugar}` : ''}, ${stamp(s.createdAt)}`;
 
 // ── the fits Forecast offers ───────────────────────────────────────────
 
@@ -189,11 +238,21 @@ export const STATE_WORDS: Record<string, string> = {
 export const varies = (values: number[]) => values.some((v) => v !== values[0]);
 
 /**
+ * A note the service keys by a parameter (`t_end: Until the sugar runs out …`), under the parameter's name; its first
+ * sentence says what was assumed, and the ones after it what else could give the value.
+ */
+export function keyedNote(note: string, specs: ParameterSpec[]): string {
+  const [, key = '', text = ''] = note.match(/^(\w+): ([\s\S]*)$/) ?? [];
+  const label = specs.find((s) => s.key === key)?.label;
+  return label ? sentence(`${label}: ${firstSentence(plainNote(text))}`) : sentence(note);
+}
+
+/**
  * A saved simulation as TimeCourse draws it: every state it integrated (the volume where it varies), the oxygen
  * uptake rate when the culture takes up any, and Yp/s and the yield it achieved alongside each ceiling the service
  * read, flagged as the service flagged it. Read from the artifact; nothing is computed here.
  */
-export function timeCourseOf(r: SimulationResult): Omit<TimeCourseProps, 'title'> {
+export function timeCourseOf(r: SimulationResult, specs: ParameterSpec[]): Omit<TimeCourseProps, 'title'> {
   const t = r.series.t ?? [];
   const states = Object.keys(r.series)
     .filter((k) => k !== 't' && (k !== 'V' || varies(r.series[k])))
@@ -213,13 +272,23 @@ export function timeCourseOf(r: SimulationResult): Omit<TimeCourseProps, 'title'
             { label: 'Yp/s, the parameter', value: typeof yps === 'number' ? yps : null, above: rows.some((c) => c.above) },
             { label: 'yield achieved', value: r.yieldAchieved },
           ],
-          ceilings: rows.map((c) => ({ label: `${c.modelId} ceiling`, value: c.ceilingGPerG, provenance: c.provenance, above: c.above })),
+          ceilings: rows.map((c) => ({ label: `maximum yield, ${c.modelName}`, value: c.ceilingGPerG, provenance: c.provenance, above: c.above })),
         }
       : null,
-    basis: [r.basis],
-    notes: r.notes,
+    // The screen states the oxygen note with the results at harvest, and lists every parameter's source in a table.
+    notes: r.notes.filter((n) => !(r.our.note && n.startsWith('yxo:'))).map((n) => keyedNote(n, specs)),
   };
 }
+
+/** The state a run's series of each role is read against. */
+const STATE_OF_ROLE: Record<string, string> = { biomass: 'X', substrate: 'S', product: 'P' };
+
+/** A run's readings as TimeCourse draws them over a simulation: each series whose unit is its state's own. */
+export const readingsOn = (r: SimulationResult, series: FermosSeries[]): NonNullable<TimeCourseProps['readings']> =>
+  series
+    .filter(hasRole)
+    .filter((s) => normalizeUnit(s.unit) !== null && normalizeUnit(s.unit) === normalizeUnit(r.units[STATE_OF_ROLE[s.role]] ?? ''))
+    .map((s) => ({ key: STATE_OF_ROLE[s.role], points: (s.points ?? []).map((p) => ({ t: p.t, value: p.value })), provenance: 'measured' }));
 
 /** Where Design the vessel goes for a saved simulation (fermOS → Vessel). */
 export const vesselPath = (simulationId: string) => `/fermos/vessel?simulation=${encodeURIComponent(simulationId)}`;
@@ -302,7 +371,7 @@ export function curve(fit: KineticFit, role: string, tmax: number, n = 60): { t:
 /** A series that names the role it plays in the run. */
 type RoledSeries = FermosSeries & { role: NonNullable<FermosSeries['role']> };
 /** Whether a series names its role. */
-export const hasRole = (s: FermosSeries): s is RoledSeries => s.role != null;
+const hasRole = (s: FermosSeries): s is RoledSeries => s.role != null;
 
 /** The figure for one run: readings, residuals and the fitted curves. */
 export function fitFigureSeries(series: FermosSeries[], fit: KineticFit | null): TrajectorySeries[] {
@@ -314,7 +383,8 @@ export function fitFigureSeries(series: FermosSeries[], fit: KineticFit | null):
       label: s.label,
       unit: s.unit,
       readings: (s.points ?? []).map((p, i) => ({ t: p.t, value: p.value, residual: q?.residuals?.[i] ?? null })),
-      fitted: fit?.params?.length ? curve(fit, s.role, tmax) : undefined,
+      // The batch family has no closed form, so its fit draws no curve.
+      fitted: fit?.params?.length && (fit.model ?? LOGISTIC) === LOGISTIC ? curve(fit, s.role, tmax) : undefined,
     };
   });
 }

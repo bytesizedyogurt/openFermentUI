@@ -5,6 +5,7 @@ Open defects and accepted limits. Delete an entry when you fix it.
 The defects come from a review in November 2026. The serious ones (S1) are fixed. The rest were not
 rechecked against today's code, so confirm each one before fixing it. Each id has a reproduction script at
 commit `67035be`, in `bughunt/repro/<id>/`, and a full write-up in `docs/reports/bug-hunt-2026-11.md`.
+Ids that start with UI were found by hand in December 2026 and have no script.
 
 S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 
@@ -38,18 +39,22 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 |---|---|---|---|
 | H3-05 | S3 | Changing the hour of a corrected reading brings back the wrong value. | `measurements.py`, `TimeSeriesPanel` |
 | H3-14 | S3 | Unconfirmed readings show the "Measured" badge. | `DepositionDetail.tsx` |
-| H7-02 | S3 | If a page loads while the service is down, its data stays missing until a second reload. | `src/store.ts` |
-| H7-06 | S3 | With the service down, some pages say an item does not exist. | `RunbookDetail`, `DepositionDetail`, `PaperReader`, `GuildSkills`, `Postdoc` |
+| H7-02 | S3 | If Proforma, All runs or pureOS loads while the service is down, its runs and plants stay missing until a reload. | `Proforma.tsx`, `ProformaStudies.tsx`, `PureOS.tsx` |
+| H7-06 | S3 | With the service down, some pages say an item does not exist. | `RunbookDetail`, `DepositionDetail`, `GuildSkills` |
 | H7-07 | S3 | Two bench buttons are smaller than 44 px. | `Deposition.tsx` |
-| H14-04 | S3 | Witness shows 0.0% precision when there is no gold set. | `Witness.tsx` |
-| H7-09 | S4 | Settings says a reload can't lose a bench run. A reload does end it. | `Settings.tsx` |
+| UI-01 | S3 | Leaving or reloading the Builder loses an unsaved train without a warning. | `PureOSBuilder.tsx` |
+| UI-02 | S3 | A train started from a cellulosic plant's run cannot run, because the train's chemical set lacks some of its inlet's chemicals. | `pureos/` |
+| UI-03 | S3 | Search returns ten passages for any words, because no lower limit on relevance is set. | `literature/` |
+| UI-04 | S4 | A comparison cannot be renamed. | `studies/comparisons.py` |
+| UI-05 | S4 | Reloading Simulate returns to the model in the address, and choosing another model leaves the address as it was. | `FermOSSimulate.tsx` |
+| UI-06 | S4 | Tables inside a paper's text show as raw markdown. | `PaperReader.tsx`, `BioRepoSearch.tsx` |
 
 ## Postdoc, tools and spending
 
 | Id | Level | Problem | Where |
 |---|---|---|---|
 | P-01 | S3 | A route with only a local model fails when no Anthropic key is set. | `llm.py`, `_call` |
-| H9-02 | S3 | An extraction stopped by the budget leaves no proposal on Home. | `extract.py`, `call_model` |
+| H9-02 | S3 | An extraction stopped by the budget leaves no proposal in Intake. | `extract.py`, `call_model` |
 | H9-05 | S3 | One question can overspend its budget by one answer. | `postdoc_agent.py` |
 | H9-06 | S3 | An invalid `OPENFERMENT_ROUTES` returns a 500 with no explanation. | `postdoc_agent.py`, `extract.py` |
 | H9-08 | S3 | The budget settings accept `nan` and `inf`. | `spend.py`, `_setting` |
@@ -115,5 +120,4 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 - pureOS stores its chemical set under the key `program`. The name is hashed into run ids.
 - A reload loses a Postdoc question's second pinned item and its suggested inputs.
 - A flowsheet scale view has no link of its own.
-- With many studies on one spot, a phone can push one map marker off screen.
 - No offline test uses a published genome-scale model.

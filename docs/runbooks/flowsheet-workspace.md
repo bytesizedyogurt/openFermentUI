@@ -21,7 +21,7 @@ pnpm prove --keep          # about four minutes; no key; prints the address and 
 Open the address it prints and choose the project. The numbers below come from the pinned package versions in `core/uv.lock`.
 Run ids will differ, because the proof includes a new bench measurement each time.
 
-To use your own project, run `pnpm db:migrate`, start the service, create a project and choose **Run a plant**:
+To use your own project, run `pnpm db:migrate`, start the service, create a project and press **Run the plant**:
 
 ```bash
 cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 127.0.0.1 --port 8000
@@ -37,8 +37,9 @@ cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 
    cooling water used, which checks the result. The same numbers appear on the flowsheet. Select a number to go to its row.
    The bar shows this duty as a share of the cooling water loop's load.
 3. **Pin the duty.** Select the pin icon beside the unit name. A card shows "H301 heat duty −19.87 MW" and its run, and stays
-   open as you move. **Return** restores the view and selection. **Save** adds the pin to **Pins** in this project. **Close**
-   removes the card.
+   open as you move. The pin is
+   saved to **Pins** in this project, and the first save asks for your name. **Return** restores the view and selection.
+   **Close** removes the card.
 4. **Open the cooling water loop.** Select **Utilities**, then **Cooling water loop**. The view shows the cooling tower, supply
    and return temperatures, and the load of each unit. Press B to go back. On the plant, the **Duty** lens marks heat added
    from steam with `+`, heat removed by cooling with `−`, and heat exchanged between two process streams with `⇄`.
@@ -51,7 +52,8 @@ cd core && uv run --frozen --all-extras uvicorn openferment_core.api:app --host 
    composition, down to a molecule. **Calculation** shows the values behind the duty. The record gives H301 no dimensions, so
    **Construction** is a schematic with no length scale. For a unit drawn to scale, find `D402`, a distillation column with a
    recorded height, diameter, tray spacing and wall thickness, and press D. Dashed shapes are typical and are not in the
-   record. **Auto** switches views as you zoom. **Hold** keeps the current view.
+   record. Under **When zooming**, **Change view** moves to the next view as you zoom, and **Stay here** keeps the
+   current one.
 8. **Edit an input.** Return to the duty and select **Edit input**. H301 temperature opens with its baseline, unit and bounds.
    Type a word, and the field asks for a number. Enter `45`, select **Add to draft**, then **Review draft**. The review lists
    the baseline run, the changed input and the inputs that stay the same.
@@ -79,6 +81,6 @@ so the record cannot show whether one item affected another.
 
 ## Postdoc
 
-**Ask** adds the selected item, the pinned result and the open trace to your question. Remove any you do not want to send. An
+The **Postdoc** tab adds the selected item, the pinned result and the open trace to your question. Remove any you do not want to send. An
 answer that arrives late stays with its question. Without a model key, the panel says that Postdoc is unavailable, and the rest
 of the flowsheet still works.

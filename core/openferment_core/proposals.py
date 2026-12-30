@@ -3,7 +3,7 @@ until a person carries it out or dismisses it.
 
 A write tool whose action a gate covers (`tools/gates.py`) writes nothing:
 it calls `propose`, and the proposal is what comes back, with `state:
-proposed`. Home shows every open proposal as a card with the one button a
+proposed`. Intake's Projects tab shows every open proposal as a card with the one button a
 person presses. `carry_out` runs the action on the server where the server
 can (a check asked for in the person's name; an extraction once the budget
 allows) and otherwise records that the person took it to the place the gate
@@ -14,7 +14,7 @@ Each proposal is a row of the project's `proposals` table (ADR-001), written
 under the project's proposals lock (`db.lock`) with its audit row in the same
 transaction.
 
-THE RULES. A proposal's words reach Home and the model's next ask, so its title, why,
+THE RULES. A proposal's words reach the screen and the model's next ask, so its title, why,
 note, target and field values have no number (`validate.find_number`, Rule 1), and its
 target is an id: a proposal that breaks either is refused whole, never repaired. One ask
 makes one open proposal of a kind (module, action, target); the second is refused. A
@@ -250,7 +250,7 @@ async def _end(pid: str, proposal_id: str, name: str, result: str) -> Proposal:
 
 def dismiss(proposal_id: str, person: str, reason: str) -> Proposal:
     name = _person(person)
-    why = (reason or "").strip() or "dismissed on Home"
+    why = (reason or "").strip() or "dismissed in Intake"
     return shown(db.run(_dismiss(projects.current(), proposal_id, name, why)))
 
 

@@ -21,39 +21,30 @@ import { href } from '@/router';
 import { clampPoint, interpolate, type Grid } from '@/engine/interp';
 import { fmt } from '@/engine/units';
 import { exportCSV } from '@/lib/csv';
+import { shown } from '@/components/ParameterRow';
 import { Card, cx } from '@/components/ui';
 import { Tick } from '@/components/Provenance';
 import { CostWaterfall, Distribution, Tornado, priceNote, waterfallTotal } from '@/components/figures';
+import { SOURCE_WORDS } from '@/components/figures/FigureFrame';
 import {
   infeasibleWords,
   noPrice,
-  NO_DIAGRAM,
   asResultGrid,
   baseCaseRefusal,
   diagramSrc,
   readBackRows,
+  regressionTable,
   stamp,
   viewPrice,
   type ReadBackRow,
   type RunView,
 } from '@/lib/proforma';
 
-/** Where a sampled input came from, alongside its tornado bar. */
-const SOURCE_WORDS: Record<string, string> = {
-  record: 'records',
-  assumption: 'assumption',
-  'model-estimate': 'AI model estimate',
-  deposition: 'bench measurement',
-  model: 'reference model',
-  artifact: 'artifact',
-  convention: 'convention',
-};
-
 /** A number as a CSV cell: the run's own value, unrounded; empty where the run has none. */
-export const raw = (v: number | null | undefined): number | string => (v == null || !Number.isFinite(v) ? '' : v);
+const raw = (v: number | null | undefined): number | string => (v == null || !Number.isFinite(v) ? '' : v);
 
 /** A number as a table cell: thousands grouped from a thousand up, else a few significant places. */
-export function cell(v: number | null | undefined, digits = 3): string {
+function cell(v: number | null | undefined, digits = 3): string {
   if (v == null || !Number.isFinite(v)) return '—';
   if (Math.abs(v) >= 1000) return Math.round(v).toLocaleString('en-US');
   return fmt(v, digits);
@@ -90,13 +81,13 @@ function Section({
 }
 
 /**
- * A run's table: the first column its row's name, the rest numbers set right. `wide`, when given, names the one column
- * that takes the free width and reads left (a stream's flows by component), and the name column keeps to its words.
+ * A run's table: the first `words` columns read left, the rest are numbers set right. `wide`, when given, names the one
+ * column that takes the free width and reads left (a stream's flows by component), and the words keep to their width.
  */
-function Table({ headers, rows, rowTestid, wide }: { headers: string[]; rows: (string | number)[][]; rowTestid: string; wide?: number }) {
+function Table({ headers, rows, rowTestid, words, wide }: { headers: string[]; rows: (string | number)[][]; rowTestid: string; words: number; wide?: number }) {
   const at = (j: number, head: boolean) =>
-    j === 0
-      ? cx('text-left py-1 pr-2', head ? 'font-medium' : 'font-num', wide !== undefined && 'w-[1%] whitespace-nowrap')
+    j < words
+      ? cx('text-left py-1 pr-3', head ? 'font-medium' : 'font-num', wide !== undefined && 'w-[1%] whitespace-nowrap')
       : j === wide
         ? cx('text-left py-1 px-1.5 min-w-[18rem]', head ? 'font-medium' : 'font-num')
         : cx('text-right py-1 px-1.5', head ? 'font-medium' : 'font-num', wide !== undefined && 'whitespace-nowrap');
@@ -131,13 +122,57 @@ function Table({ headers, rows, rowTestid, wide }: { headers: string[]; rows: (s
 /** A unit's name for a column header, from the run's own `tableUnits`. */
 const u = (view: RunView, key: string, fallback = '') => view.tables.tableUnits[key] ?? fallback;
 
+/**
+ * Each value of a plant's package test alongside what the run measured. The expression a value is read by is left to the
+ * CSV, which prints every column of `regressionTable`.
+ */
+export function PackageTestTable({ rows }: { rows: Parameters<typeof regressionTable>[0] }) {
+  const t = regressionTable(rows);
+  const drawn = (cells: string[]) => cells.filter((_, j) => j !== 1);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-caption">
+        <thead>
+          <tr className="border-b border-line text-ink-soft">
+            {drawn(t.headers).map((h, j) => (
+              <th key={h} className={j < 2 ? 'text-left py-1 pr-2 font-medium' : 'text-right py-1 px-1.5 font-medium'}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.expression} className="border-b border-line/50 align-top" data-testid="regression-row" data-within={r.within == null ? 'not-run' : String(r.within)}>
+              {drawn(t.rows[i]).map((c, j, all) => (
+                <td key={j} className={cx(j < 2 ? 'py-1 pr-2' : 'py-1 px-1.5 text-right font-num', j === all.length - 1 && r.within === false && 'text-signal-warn')}>
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // ── Result ──────────────────────────────────────────────────────────────
 
-export function RunResult({ view, priceBasis, scenarioId }: { view: RunView; priceBasis: string; scenarioId: string }) {
+/**
+ * The run's price and its base case. `scenarioId` is the scenario whose page shows the run, which links the run's own
+ * page, and `changed` the scenario's inputs that are no longer what the run was made with.
+ */
+export function RunResult({ view, priceBasis, scenarioId, changed = [] }: { view: RunView; priceBasis: string; scenarioId?: string; changed?: string[] }) {
   const price = viewPrice(view, priceBasis);
   return (
     <Card className="p-4" data-testid="run-result">
       <h2 className="font-serif text-section-title font-semibold mb-2">Result</h2>
+      {changed.length > 0 && (
+        <p className="text-body text-signal-warn mb-2" role="status" data-testid="run-changed">
+          Changed since this run: {changed.join(', ')}. Run the scenario again to update these results.
+        </p>
+      )}
       {price ? (
         <Tick p={view.provenance}>
           <div className="text-caption uppercase tracking-wide text-ink-soft">Minimum selling price</div>
@@ -152,52 +187,43 @@ export function RunResult({ view, priceBasis, scenarioId }: { view: RunView; pri
                 (5th to 95th percentile)
               </>
             )}
-            . Provenance {view.provenance}
-            {view.provenance === 'assumed' ? ': at least one input is an assumption or an estimate.' : '.'}
+            .
           </div>
         </Tick>
       ) : (
         <p className="text-body">{noPrice(view)}</p>
       )}
-      <p className="text-body mt-3" data-testid="base-case">
-        {view.basePrice != null ? (
-          <>
-            Base case (inputs at their base values): <span className="font-num">{fmt(view.basePrice, 4)}</span> {priceBasis}.
-          </>
-        ) : view.baseInfeasible ? (
-          <span className="text-signal-warn">The base case could not run: {baseCaseRefusal(view.baseInfeasible)}. The tables below are empty.</span>
-        ) : (
-          <span className="text-ink-soft">Base-case price unavailable.</span>
-        )}
-      </p>
-      <p className="text-caption text-ink-soft mt-2">
-        Run{' '}
-        <a
-          className="font-num hover:text-accent underline underline-offset-2"
-          href={href(`/proforma/runs/${view.artifactId}`)}
-          data-testid="scenario-run-page"
-        >
-          {view.artifactId}
-        </a>{' '}
-        (run report and SFF file;{' '}
-        <a className="hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${view.artifactId}`)}>
-          artifact
-        </a>
-        )
-        {view.createdAt && (
-          <>
-            , calculated <span className="font-num">{stamp(view.createdAt)}</span>
-          </>
-        )}
-        {view.durationMs != null && (
-          <>
-            {' '}
-            in <span className="font-num">{fmt(view.durationMs / 1000, 1)}</span> s
-          </>
-        )}
-        {view.scenarioId && view.scenarioId !== scenarioId && <> · made for scenario {view.scenarioId}</>}
-        {view.tables.tablesSource && <> · tables from {view.tables.tablesSource}</>}.
-      </p>
+      {/* A run of one case has its base price as its result above. */}
+      {!(price && price.low == null && view.basePrice != null && fmt(price.value, 4) === fmt(view.basePrice, 4)) && (
+        <p className="text-body mt-3" data-testid="base-case">
+          {view.basePrice != null ? (
+            <>
+              Base case (inputs at their base values): <span className="font-num">{fmt(view.basePrice, 4)}</span> {priceBasis}.
+            </>
+          ) : view.baseInfeasible ? (
+            <span className="text-signal-warn">The base case could not run: {baseCaseRefusal(view.baseInfeasible)}. The tables below are empty.</span>
+          ) : (
+            <span className="text-ink-soft">Base-case price unavailable.</span>
+          )}
+        </p>
+      )}
+      {scenarioId && (
+        <p className="text-caption text-ink-soft mt-2">
+          <a className="hover:text-accent underline underline-offset-2" href={href(`/proforma/runs/${view.artifactId}`)} data-testid="scenario-run-page">
+            Run{view.createdAt && <> of <span className="font-num">{stamp(view.createdAt)}</span></>}
+          </a>
+          {view.durationMs != null && (
+            <>
+              , calculated in <span className="font-num">{fmt(view.durationMs / 1000, 1)}</span> s
+            </>
+          )}
+          {view.scenarioId && view.scenarioId !== scenarioId && ', made for another scenario'} ·{' '}
+          <a className="hover:text-accent underline underline-offset-2" href={href(`/biorepo/artifacts/${view.artifactId}`)}>
+            Open computed result
+          </a>
+        </p>
+      )}
+      {view.tables.tablesSource && <p className="text-caption text-ink-soft mt-1">Tables from {view.tables.tablesSource}.</p>}
     </Card>
   );
 }
@@ -244,7 +270,7 @@ function CostBreakdown({
 function costBreakdownNote(view: RunView): string | null {
   const tea = view.tables.tea;
   if (!tea) return null;
-  return `Base case from BioSTEAM's ${tea.teaClass}: sales ${cell(tea.sales)} ${u(view, 'annual', 'USD/yr')}; installed equipment ${cell(tea.installedEquipmentCost)}, fixed capital ${cell(tea.FCI)} and total capital ${cell(tea.TCI)} ${u(view, 'cost', 'USD')}(one time); ${cell(tea.operatingHours)} operating hours per year.`;
+  return `Base case: sales ${cell(tea.sales)} ${u(view, 'annual', 'USD/yr')}; installed equipment ${cell(tea.installedEquipmentCost)}, fixed capital ${cell(tea.FCI)} and total capital ${cell(tea.TCI)} ${u(view, 'cost', 'USD')} (one time); ${cell(tea.operatingHours)} operating hours per year.`;
 }
 
 /**
@@ -325,43 +351,42 @@ function atPoint(grid: ResultGrid, point: Record<string, number>): { msp: number
   return { msp: SLIDER_LINES.reduce((sum, l) => sum + costLines[l], 0), costLines };
 }
 
-/** Three inputs moved over the run's grid, interpolated between its cases (engine/interp). */
+/** Up to three inputs moved over the run's grid, interpolated between its cases (engine/interp). */
 function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labels: Record<string, string>; priceBasis: string; scenarioId: string }) {
   const g = view.grid;
   const grid = useMemo(() => (g ? asResultGrid(scenarioId, g) : null), [g, scenarioId]);
   const [point, setPoint] = useState<Record<string, number>>(() =>
     Object.fromEntries((g?.dims ?? []).map((d) => [d.key, d.values[Math.floor(d.values.length / 2)]])),
   );
-  if (!g || !grid) return null;
+  const moved = (g?.dims ?? []).filter((d) => d.values.length > 1);
+  if (!g || !grid || !moved.length) return null;
   const r = atPoint(grid, point);
   return (
     <Card className="p-4" data-testid="proforma-sliders">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Adjust three inputs</h2>
+      <h2 className="font-serif text-section-title font-semibold mb-1">Adjust inputs</h2>
       <p className="text-caption text-ink-soft mb-3">
         Interpolated between the {g.msp.length} simulated cases. Other inputs stay at their base values. Costs here
         are grouped by fermentation and downstream sections, so the groups differ from the breakdown above.
         {g.infeasible > 0 && ` ${g.infeasible} case${g.infeasible === 1 ? '' : 's'} could not run. No price is shown near those cases.`}
       </p>
       <div className="space-y-3">
-        {g.dims
-          .filter((d) => d.values.length > 1)
-          .map((d) => (
-            <label key={d.key} className="block">
-              <span className="flex justify-between text-body">
-                <span>{labels[d.key] ?? d.key}</span>
-                <span className="font-num">{fmt(point[d.key], 4)}</span>
-              </span>
-              <input
-                type="range"
-                min={d.values[0]}
-                max={d.values[d.values.length - 1]}
-                step={(d.values[d.values.length - 1] - d.values[0]) / 100}
-                value={point[d.key]}
-                aria-label={labels[d.key] ?? d.key}
-                onChange={(e) => setPoint({ ...point, [d.key]: Number(e.target.value) })}
-              />
-            </label>
-          ))}
+        {moved.map((d) => (
+          <label key={d.key} className="block">
+            <span className="flex justify-between text-body">
+              <span>{labels[d.key] ?? d.key}</span>
+              <span className="font-num">{fmt(point[d.key], 4)}</span>
+            </span>
+            <input
+              type="range"
+              min={d.values[0]}
+              max={d.values[d.values.length - 1]}
+              step={(d.values[d.values.length - 1] - d.values[0]) / 100}
+              value={point[d.key]}
+              aria-label={labels[d.key] ?? d.key}
+              onChange={(e) => setPoint({ ...point, [d.key]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
       </div>
       <div className="mt-3 font-num text-section-title" data-testid="slider-price">
         {Number.isFinite(r.msp) ? `${fmt(r.msp, 3)} ${priceBasis}` : 'Price unavailable: a nearby case could not run.'}
@@ -435,7 +460,7 @@ function StreamsTable({ view, csvName }: { view: RunView; csvName: string }) {
       reads="Streams in the base case. “Feed” enters the plant and “out” leaves it."
       csv={{ name: `${csvName}-streams`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="stream-row" wide={7} /> : <p className="text-body text-ink-soft">Stream table unavailable for this run.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="stream-row" words={4} wide={7} /> : <p className="text-body text-ink-soft">Stream table unavailable for this run.</p>}
     </Section>
   );
 }
@@ -469,7 +494,7 @@ function EquipmentTable({ view, csvName }: { view: RunView; csvName: string }) {
       reads="Unit operations in run order. A dash means no value is reported."
       csv={{ name: `${csvName}-equipment`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="unit-row" /> : <p className="text-body text-ink-soft">Equipment table unavailable for this run.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="unit-row" words={3} /> : <p className="text-body text-ink-soft">Equipment table unavailable for this run.</p>}
     </Section>
   );
 }
@@ -506,68 +531,26 @@ function UtilitiesCard({ view, csvName }: { view: RunView; csvName: string }) {
       reads={`Total heating, cooling and electricity for ${d ? d.group : 'the units'}, from BioSTEAM.`}
       csv={{ name: `${csvName}-utilities`, ...t }}
     >
-      {t.rows.length ? <Table {...t} rowTestid="utility-row" /> : <p className="text-body text-ink-soft">Utility totals unavailable for this run.</p>}
+      {t.rows.length ? <Table {...t} rowTestid="utility-row" words={1} /> : <p className="text-body text-ink-soft">Utility totals unavailable for this run.</p>}
     </Section>
   );
 }
 
 // ── Diagram ─────────────────────────────────────────────────────────────
 
-/**
- * The run's diagram, or the units in run order with the words why it has none. A library plant's run draws no
- * diagram on any host (workers/library_plants.py: `draw` False): its SFF file's graph is its drawing, so its note says
- * that and links the record (`sffRecord`) when the page knows it; the note a library run's artifact keeps names
- * Graphviz, and that cause holds for a scenario's run alone.
- */
-function DiagramCard({ view, csvName, sffRecord = null }: { view: RunView; csvName: string; sffRecord?: string | null }) {
+/** The base case's flowsheet as BioSTEAM drew it. A run whose host had no Graphviz has none, and a library plant's run draws none. */
+function DiagramCard({ view, csvName }: { view: RunView; csvName: string }) {
+  if (!view.tables.diagram) return null;
   const order = view.tables.unitOrder.length ? view.tables.unitOrder : [...view.tables.units].sort((a, b) => a.order - b.order).map((x) => x.id);
   const classOf = new Map(view.tables.units.map((x) => [x.id, x.unitClass]));
-  const library = view.basis.tool === 'library.run';
   return (
     <Section
       title="Diagram"
       testid="diagram"
-      reads={view.tables.diagram ? 'Flowsheet diagram from BioSTEAM.' : 'Units in simulation order.'}
+      reads="Flowsheet diagram from BioSTEAM. The CSV lists the units in simulation order."
       csv={{ name: `${csvName}-unit-order`, headers: ['Order', 'Unit', 'Class'], rows: order.map((id, i) => [i + 1, id, classOf.get(id) ?? '']) }}
     >
-      {view.tables.diagram ? (
-        <img src={diagramSrc(view.tables.diagram)} alt={`Flowsheet diagram of ${view.flowsheet ?? 'the run'}: ${order.join(', ')}`} className="max-w-full h-auto" data-testid="diagram-svg" />
-      ) : (
-        <>
-          {library ? (
-            <p className="text-caption text-ink-soft mb-2" data-testid="diagram-note">
-              BioSTEAM diagrams are not available for library plants. See the flowsheet in the SFF file
-              {sffRecord ? (
-                <>
-                  {' '}
-                  <a className="font-num underline underline-offset-2 hover:text-accent" href={href(`/flowsheets/${encodeURIComponent(sffRecord)}`)} data-testid="diagram-sff">
-                    {sffRecord}
-                  </a>
-                </>
-              ) : (
-                ', if the run saved one'
-              )}
-              . Units are listed in run order.
-            </p>
-          ) : (
-            <p className="text-caption text-signal-warn mb-2" data-testid="diagram-note">
-              {view.tables.diagramNote ?? NO_DIAGRAM}
-            </p>
-          )}
-          {order.length > 0 ? (
-            <ol className="list-decimal pl-5 text-body" data-testid="diagram-units">
-              {order.map((id) => (
-                <li key={id} className="font-num">
-                  {id}
-                  {classOf.get(id) && <span className="text-ink-soft"> · {classOf.get(id)}</span>}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-body text-ink-soft">Unit order unavailable for this run.</p>
-          )}
-        </>
-      )}
+      <img src={diagramSrc(view.tables.diagram)} alt={`Flowsheet diagram of ${view.flowsheet ?? 'the run'}: ${order.join(', ')}`} className="max-w-full h-auto" data-testid="diagram-svg" />
     </Section>
   );
 }
@@ -585,7 +568,7 @@ const READ_BACK_GROUPS: { origin: ReadBackRow['origin']; title: string; reads: s
     // A value a named person set, as the run's basis names them.
     origin: 'person',
     title: 'Values set by a person',
-    reads: 'Assumptions and bench measurements chosen for this scenario, including Finance values and vessel settings from fermOS \u2192 Vessel.',
+    reads: 'Assumptions and bench measurements chosen for this scenario, including Finance values and vessel settings from fermOS, Vessel.',
   },
   {
     origin: 'case',
@@ -615,12 +598,11 @@ function ReadBack({ view, flowsheet }: { view: RunView; flowsheet: FlowsheetInfo
               <tbody>
                 {these.map((r) => (
                   <tr key={r.key} className="border-t border-line/50" data-testid="readback-row" data-key={r.key}>
-                    <td className="py-0.5 pr-2">
+                    <td className="py-0.5 pr-2" title={r.key}>
                       {r.label}
-                      {r.label !== r.key && <span className="font-num text-ink-soft"> ({r.key})</span>}
                       {r.by && <span className="text-ink-soft"> · {r.reading ? 'a measurement recorded by' : 'by'} {r.by}</span>}
                     </td>
-                    <td className="py-0.5 px-1.5 text-right font-num">{typeof r.value === 'number' ? fmt(r.value, 4) : r.value}</td>
+                    <td className="py-0.5 px-1.5 text-right font-num">{shown(r.value)}</td>
                     <td className="py-0.5 pl-1.5 font-num text-ink-soft">{r.unit}</td>
                   </tr>
                 ))}
@@ -646,10 +628,10 @@ export function inputLabels(inputs: ScenarioInput[] | null, flowsheet: Flowsheet
 }
 
 /**
- * Every section of one run, in the order a reader takes them: the result, the cost breakdown, the sensitivity, the
- * distribution, the sliders when the run walked a grid, the streams, the equipment, the utilities, the diagram, and
- * what the run read back, each value credited to whoever set it. A run of one case (an engine run) has no samples, so
- * it has no sensitivity, distribution or sliders, and shows none.
+ * The sections of one run under its result: the cost breakdown, the sensitivity and the distribution when an input had a
+ * range, the sliders when the run walked a grid, the streams, the equipment, the utilities, the diagram, and what the run read back, each value
+ * credited to whoever set it. A run of one case (an engine run) has no samples, so it has no sensitivity, distribution
+ * or sliders.
  */
 export function RunReport({
   view,
@@ -660,7 +642,6 @@ export function RunReport({
   csvName,
   flowsheet = null,
   oneCase = false,
-  sffRecord = null,
 }: {
   view: RunView;
   priceBasis: string;
@@ -673,24 +654,21 @@ export function RunReport({
   flowsheet?: FlowsheetInfo | null;
   /** The run is one case, sampled nowhere. */
   oneCase?: boolean;
-  /** The run's SFF record, when the page knows it: a library run's drawing. */
-  sffRecord?: string | null;
 }) {
   return (
     <div className="space-y-4" data-testid="run-report">
-      <RunResult view={view} priceBasis={priceBasis} scenarioId={scenarioId} />
       <CostBreakdown view={view} priceBasis={priceBasis} csvName={csvName} />
       {!oneCase && (
         <>
-          <Sensitivity view={view} labels={labels} csvName={csvName} />
-          <PriceDistribution view={view} priceBasis={priceBasis} csvName={csvName} />
+          {view.sensitivity.length > 0 && <Sensitivity view={view} labels={labels} csvName={csvName} />}
+          {(view.sensitivity.length > 0 || Object.keys(view.infeasible).length > 0) && <PriceDistribution view={view} priceBasis={priceBasis} csvName={csvName} />}
           <Sliders key={view.artifactId} view={view} labels={unitLabels} priceBasis={priceBasis} scenarioId={scenarioId} />
         </>
       )}
       <StreamsTable view={view} csvName={csvName} />
       <EquipmentTable view={view} csvName={csvName} />
       <UtilitiesCard view={view} csvName={csvName} />
-      <DiagramCard view={view} csvName={csvName} sffRecord={sffRecord} />
+      <DiagramCard view={view} csvName={csvName} />
       <ReadBack view={view} flowsheet={flowsheet} />
     </div>
   );

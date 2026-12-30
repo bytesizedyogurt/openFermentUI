@@ -74,10 +74,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
   'tour-hands-over': async (page) => {
     await open(page);
     await built(page);
-    // Chosen from the world: closing the panel gives that view back, and a tour that starts from the panel goes its own way.
-    await page.locator('[data-testid=map-point][data-id=jewell]').click();
+    await open(page, '/site/jewell/tour');
     const cam = async () => (await page.getByTestId('atlas-map').getAttribute('data-cam'))!.split(',').map(Number);
-    await page.getByTestId('panel-tour').click();
     await stands(page, 'markets');
     await page.keyboard.press('Space');
     const world = await cam();
@@ -104,7 +102,7 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.keyboard.press('Escape');
     await page.getByTestId('play-tour').click();
     await stands(page, 'markets');
-    say((await cam()).every((v, i) => Math.abs(v / world[i] - 1) < 0.02), `the first stop stands at ${(await cam()).join()} from the map and at ${world.join()} from the panel`);
+    say((await cam()).every((v, i) => Math.abs(v / world[i] - 1) < 0.02), `the first stop stands at ${(await cam()).join()} from the map and at ${world.join()} by its address`);
     await page.getByTestId('tour-close').focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => /^(play-tour|atlas-map)$/.test((document.activeElement as HTMLElement | null)?.dataset.testid ?? ''));

@@ -1,4 +1,4 @@
-// The question box at the foot of the side panel. Above the words stand the labels of what will go with them, each with
+// The question box at the foot of the Postdoc tab. Above the words stand the labels of what will go with them, each with
 // a way to take it off; a suggested question lands in the box for a person to change, and only Send asks it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CirclePlus, Pin, Send, Square, X } from 'lucide-react';
@@ -56,6 +56,8 @@ const unsent = {
     }
   },
 };
+/** The box on the screen for each record. The Inspector tab takes it down, and a question can fail while it is down. */
+const boxes = new Map<string, (put: (text: string) => string) => void>();
 
 /** What will go with a question asked now, read again as the person moves. */
 export function useAttached(): ReturnType<typeof attachedNow> {
@@ -87,6 +89,10 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
   useEffect(() => {
     unsent.set(home, text);
   }, [home, text]);
+  useEffect(() => {
+    boxes.set(home, setText);
+    return () => void boxes.delete(home);
+  }, [home]);
   // Words typed in Find land here for a person to add to, and Send still asks them.
   const given = useAsking((a) => a.words);
   useEffect(() => {
@@ -113,8 +119,10 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
     void ended.then((end) => {
       if (useSheet.getState().project !== project) return;
       if (end.status === 'unreachable') {
-        unsent.set(home, words);
-        setText((t) => t || words);
+        const back = (t: string) => (t.trim() ? `${words}\n${t}` : words);
+        const box = boxes.get(home);
+        if (box) box(back);
+        else unsent.set(home, back(unsent.get(home)));
         useStore.getState().toast({ kind: 'warn', text: 'The service is not responding. Your question was not sent and is back in the box.' });
       } else if (end.status !== 'stopped' && !reading(conversationId))
         useAsking.setState((a) => ({ arrived: [...a.arrived, { conversationId, turnId, about: `${names[0] ?? 'the plant'} on ${runWords(sheet.runId)}` }] }));
@@ -123,7 +131,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
 
   return (
     <div className="border-t border-line p-3 bg-surface-1 shrink-0" data-testid="composer">
-      {s.side === 'postdoc' && !text && !running && (
+      {!text && !running && (
         <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Questions to start from">
           {suggest(s, on).map((q) => (
             <button
@@ -192,7 +200,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
       <div id="sheet-ask-note" className="text-[12px] leading-[17px] text-ink-soft" aria-live="polite">
         {over.length > 0 && <p className="mt-1.5">{limitWords(over)}</p>}
         <HeldElsewhere sheet={sheet} />
-        {cannot && (s.side === 'postdoc' || !!text.trim()) && (
+        {cannot && (
           <p className="mt-1.5" data-testid="postdoc-unavailable">
             {cannot} {text.trim() ? 'Your question stays in this box.' : 'The rest of the flowsheet still works.'}
           </p>
@@ -249,8 +257,7 @@ function Labels({ on, off, box }: { on: Attached[]; off: Attached[]; box: React.
 function HeldElsewhere({ sheet }: { sheet: FlowsheetSheet }) {
   const held = useHeld((h) => h.held);
   const { heldAlone, set } = useAsking();
-  const side = useSheet((s) => s.side);
-  if (!held || held.recordId === sheet.recordId || side !== 'postdoc') return null;
+  if (!held || held.recordId === sheet.recordId) return null;
   return (
     <p className="mt-1.5" data-testid="ask-held-elsewhere">
       {heldAlone ? `This question is about ${runWords(held.runId)}, the source of the pinned result.` : `${held.label} comes from ${runWords(held.runId)}, so it is not included in a question about ${runWords(sheet.runId)}.`}{' '}

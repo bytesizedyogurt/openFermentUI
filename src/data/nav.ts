@@ -1,517 +1,239 @@
-// The navigation vocabulary.
-//
-// ═══════════════════════════════════════════════════════════════════════
-// THE RAIL. The projects plus eleven destinations:
-//
-//     Projects
-//     Intake · BioRepo · Postdoc · geneOS · fermOS · pureOS · Proforma
-//     Runbooks · Primer · Guild · Catalogues
-//
-// alpha 2.0 retired the closed-map rule and Dominion with its seeded
-// catalogue (ADR-000, ADR-010). Projects become the organizing object at
-// stage 7 (ADR-005), and these destinations become views inside a project.
-// ═══════════════════════════════════════════════════════════════════════
-//
-// THE NAMES ARE THE VOCABULARY. OF-BLD-006 §2.2 originally held that these
-// were build-time names and that the rail should say "Ask" rather than
-// "Postdoc". That was reversed: researchers acquire domain vocabulary
-// constantly and use this daily, and a precise name learned once beats a
-// generic one re-read forever.
-//
-// Three things make an invented word learnable rather than hostile, and all
-// three live here rather than being left to each screen:
-//   - a descriptor, so a first-time viewer is never facing a bare coinage;
-//   - an alias, so typing the old word in the palette still finds the thing;
-//   - a redirect, so an old link lands on the new screen instead of a 404.
+// Where the tools and their screens are, by the names a person reads. The Directory draws TOOLS as its cards, and Find
+// lists TOOLS and VIEWS, each found by the older words in `aliases` too.
 import {
-  BookMarked,
+  BadgeCheck,
   Dna,
-  FlaskConical,
   Filter,
+  FlaskConical,
   GitBranch,
-  GraduationCap,
-  Boxes,
-  LineChart,
+  Inbox,
   Library as LibraryIcon,
-  MessagesSquare,
-  Table2,
-  Users,
+  LineChart,
+  Play,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
-import type { ComponentName } from '@/components/ComponentTag';
 
-interface NavSurface {
-  /** The word a user reads. Also the component name, where it is one. */
+interface Place {
   label: string;
   to: string;
-  /**
-   * One line of gloss. Ten invented words with no explanation is friction
-   * the names do not earn on first contact, and this is the cheapest possible
-   * fix: the descriptor sits under the label in the rail and in the title
-   * attribute when the rail is collapsed.
-   */
-  descriptor: string;
-  /**
-   * Old words that must still resolve in search. People will type "organisms"
-   * and "molecules" for a while — probably months — and search must not punish
-   * them for it.
-   */
+  /** What a person does there, in one line. */
+  does: string;
   aliases: string[];
   icon: LucideIcon;
-  /** The component this surface is, when it is one. */
-  component?: ComponentName;
 }
 
-/** The list of projects, which is outside every one of them. */
-export const PROJECTS = '/projects';
+export const DIRECTORY = '/directory';
+/** The list of projects: a tab of Intake, outside every project. */
+export const PROJECTS = '/intake/projects';
 
-/**
- * THE RAIL. The projects, then the eleven destinations, in order. The map (ADR-021) is a whole screen above them.
- *
- * Four things that used to be here are views inside their owner: the strain
- * catalogue is geneOS's default view (as Hosts), Protocols and Depositions are
- * Runbooks tabs, and Witness is a BioRepo tab. Hosts is where a person chooses
- * a strain as a chassis.
- *
- * OF-BLD-011 §1 settled which destination holds Hosts. It sat under fermOS until the
- * three OS components were re-cut along the three stages of making something —
- * geneOS the organism, fermOS the reactor, pureOS downstream. Choosing a
- * chassis is a genetic design decision, so Hosts moved to geneOS and
- * `/fermos/organisms` redirects.
- *
- * alpha 2.2 E.8 put the catalogues on the rail: the strains, the products,
- * Guild's skills and Primer's lessons a person keeps, one screen for four
- * kinds that several destinations read. Catalogues is where a person adds and
- * edits them; geneOS's Hosts, Guild and Primer read the store's own lists,
- * which read the catalogues from alpha 2.2 E.9 and E.12.
- */
-export const RAIL: (NavSurface & { key: string })[] = [
+/** The Directory's cards, in their order. A new tool adds one. */
+export const TOOLS: Place[] = [
   {
-    label: 'Projects',
-    to: PROJECTS,
-    descriptor: 'open or start a project, and see its status',
-    aliases: ['home', 'dashboard', 'start', 'all projects'],
-    icon: Boxes,
-    key: 'h',
+    label: 'Proforma',
+    to: '/proforma',
+    does: 'Cost a plant and run library plants',
+    aliases: ['simulate', 'simulation', 'economics', 'cost', 'scenarios', 'run a plant', 'benchmark', 'reference plant'],
+    icon: LineChart,
   },
   {
-    label: 'Intake',
-    to: '/intake',
-    descriptor: 'import documents and extract values',
-    aliases: ['extract', 'extraction', 'records', 'ingest', 'import'],
-    icon: Table2,
-    component: 'Intake',
-    key: 'i',
-  },
-  {
-    label: 'BioRepo',
-    to: '/biorepo',
-    descriptor: 'records, artifacts, provenance',
-    aliases: ['library', 'corpus', 'papers', 'witness', 'validation', 'gold set', 'compare'],
-    icon: LibraryIcon,
-    component: 'BioRepo',
-    key: 'b',
-  },
-  {
-    label: 'Postdoc',
-    to: '/postdoc',
-    descriptor: 'ask questions about the project',
-    aliases: ['ask', 'chat', 'agent'],
-    icon: MessagesSquare,
-    component: 'Postdoc',
-    key: 'o',
-  },
-  {
-    label: 'geneOS',
-    to: '/geneos',
-    descriptor: 'host, construct, pathway, design',
-    aliases: [
-      'organisms',
-      'strains',
-      'hosts',
-      'chassis',
-      'sequence',
-      'homology',
-      'structure',
-      'enzyme',
-      'genes',
-      'parts',
-      'construct',
-      'pathway',
-      'pathways',
-      'metabolic',
-      'genome-scale',
-      'gem',
-      'fba',
-      'strain design',
-      'knockout',
-    ],
-    icon: Dna,
-    component: 'geneOS',
-    key: 'e',
+    label: 'All runs',
+    to: '/proforma/studies',
+    does: 'Every run in the project, with comparisons and the export',
+    aliases: ['runs', 'studies', 'comparisons', 'export'],
+    icon: Play,
   },
   {
     label: 'fermOS',
     to: '/fermos',
-    descriptor: 'reactor, kinetics, scale',
-    aliases: [
-      'fermenter',
-      'fermentation',
-      'bioreactor',
-      'reactor',
-      'kinetics',
-      'monod',
-      'kla',
-      'oxygen transfer',
-      'transport',
-      'fed-batch',
-      'feeding',
-      'scale-up',
-      'control',
-    ],
+    does: 'Fit, forecast and simulate a fermentation; size the vessel',
+    aliases: ['fermenter', 'fermentation', 'bioreactor', 'reactor', 'kinetics', 'monod', 'kla', 'oxygen transfer', 'transport', 'fed-batch', 'feeding', 'scale-up', 'control'],
     icon: FlaskConical,
-    component: 'fermOS',
-    key: 'f',
   },
   {
     label: 'pureOS',
     to: '/pureos',
-    descriptor: 'harvest, capture, recovery',
-    aliases: [
-      'downstream',
-      'purification',
-      'harvest',
-      'lysis',
-      'capture',
-      'chromatography',
-      'polish',
-      'unit operations',
-      'process train',
-      'recovery',
-      'storage',
-    ],
+    does: 'Build a downstream train and run it',
+    aliases: ['downstream', 'purification', 'harvest', 'lysis', 'capture', 'chromatography', 'polish', 'unit operations', 'process train', 'train', 'recovery', 'step recovery', 'storage'],
     icon: Filter,
-    component: 'pureOS',
-    key: 'u',
   },
   {
-    label: 'Proforma',
-    to: '/proforma',
-    descriptor: 'cost, scale, uncertainty',
-    aliases: ['simulate', 'simulation', 'economics', 'cost', 'scenarios'],
-    icon: LineChart,
-    component: 'Proforma',
-    key: 'c',
+    label: 'geneOS',
+    to: '/geneos',
+    does: 'Maximum yield from a metabolic model; strains',
+    aliases: ['organisms', 'strains', 'hosts', 'chassis', 'sequence', 'enzyme', 'genes', 'construct', 'pathway', 'metabolic', 'genome-scale', 'gem', 'fba', 'strain design', 'knockout'],
+    icon: Dna,
+  },
+  {
+    label: 'Intake',
+    to: '/intake/ingest',
+    does: 'Add documents and flowsheet files; projects',
+    aliases: ['ingest', 'import', 'documents', 'fetch', 'queue', 'upload'],
+    icon: Inbox,
+  },
+  {
+    label: 'BioRepo',
+    to: '/biorepo',
+    does: 'Papers, search and computed results',
+    aliases: ['library', 'corpus', 'papers', 'records'],
+    icon: LibraryIcon,
+  },
+  {
+    label: 'Review queue',
+    to: '/guild',
+    does: 'Check an extracted value against its source',
+    aliases: ['guild', 'review', 'triage', 'unverified'],
+    icon: BadgeCheck,
   },
   {
     label: 'Runbooks',
     to: '/runbooks',
-    descriptor: 'predictions to test',
-    aliases: ['claims', 'predictions', 'protocols', 'run mode', 'deposition', 'depositions'],
+    does: 'Lock predictions, take readings, compare the outcome',
+    aliases: ['claims', 'predictions'],
     icon: GitBranch,
-    component: 'Runbook',
-    key: 'r',
   },
   {
-    label: 'Primer',
-    to: '/primer',
-    descriptor: 'lessons',
-    aliases: ['learn', 'lessons', 'tutorial'],
-    icon: GraduationCap,
-    component: 'Primer',
-    key: 'n',
-  },
-  {
-    label: 'Guild',
-    to: '/guild',
-    descriptor: 'review and training records',
-    aliases: [
-      'review',
-      'review queue',
-      'triage',
-      'guild of applied life',
-      // The competence ledger.
-      'training',
-      'training matrix',
-      'competence',
-      'qualification',
-      'sign-off',
-      'assessor',
-    ],
-    icon: Users,
-    component: 'Guild',
-    key: 'g',
-  },
-  {
-    // Its chord key is 'a', since Proforma holds 'c'.
-    label: 'Catalogues',
-    to: '/catalogues',
-    descriptor: 'strains, products, skills, lessons',
-    aliases: ['catalogue', 'catalogues', 'strains', 'strain catalogue', 'aliases', 'other names'],
-    icon: BookMarked,
-    key: 'a',
+    label: 'Postdoc',
+    to: '/postdoc',
+    does: 'Conversations and their cited answers',
+    aliases: ['ask', 'chat', 'agent', 'assistant'],
+    icon: Sparkles,
   },
 ];
 
-/** The eleven destinations: the rail, less the projects. */
-export const DESTINATIONS = RAIL.filter((r) => r.to !== PROJECTS);
-
-/**
- * Sub-views worth naming in search but which are not destinations.
- *
- * Each belongs to one destination and is reached from inside it. They are here so
- * the palette can take somebody who types "organisms" straight to the catalogue
- * rather than to fermOS's front interface.
- */
-export const SUB_VIEWS: (NavSurface & { owner: string })[] = [
+/** The screens inside a tool that a person looks for by name. */
+export const VIEWS: Place[] = [
   {
-    label: 'Hosts',
+    label: 'Projects',
+    to: PROJECTS,
+    does: 'Open or create a project',
+    aliases: ['home', 'start', 'all projects', 'new project'],
+    icon: Inbox,
+  },
+  {
+    label: 'Extracted values',
+    to: '/intake',
+    does: 'Values found in the documents, with their quotes',
+    aliases: ['extract', 'extraction', 'records', 'units', 'unit system', 'record fields', 'ontology'],
+    icon: Inbox,
+  },
+  {
+    label: 'Extraction scores',
+    to: '/biorepo/witness',
+    does: 'Precision and recall against the reference set',
+    aliases: ['witness', 'validation', 'gold set', 'reference set', 'metrics'],
+    icon: Inbox,
+  },
+  {
+    label: 'Flowsheet files',
+    to: '/flowsheets',
+    does: 'Import a flowsheet file, or open one saved here',
+    aliases: ['sff', 'flowsheets', 'import a flowsheet'],
+    icon: Inbox,
+  },
+  {
+    label: 'Strains',
     to: '/geneos/hosts',
-    descriptor: 'the strain catalogue — chassis and lineage',
-    aliases: ['organisms', 'strains', 'hosts', 'chassis'],
+    does: 'What is recorded of each strain',
+    aliases: ['organisms', 'hosts', 'chassis'],
     icon: Dna,
-    owner: 'geneOS',
   },
   {
-    label: 'Pathway',
-    to: '/geneos/pathway',
-    descriptor: 'biosynthetic routes and their branch points',
-    aliases: ['pathway', 'pathways', 'route', 'precursor'],
-    icon: Dna,
-    owner: 'geneOS',
-  },
-  {
-    label: 'Model',
+    label: 'Maximum yield',
     to: '/geneos/model',
-    descriptor: 'maximum predicted yields compared with reported yields',
-    aliases: ['ceiling', 'yield ceiling', 'flux balance', 'fba', 'genome-scale model', 'cobra', 'frontier', 'sugar mix'],
+    does: 'The yield a metabolic model allows, with the reported yields',
+    aliases: ['model', 'pathway', 'ceiling', 'yield ceiling', 'flux balance', 'fba', 'genome-scale model', 'cobra', 'frontier', 'sugar mix'],
     icon: Dna,
-    owner: 'geneOS',
+  },
+  {
+    label: 'Edit strains',
+    to: '/catalogues',
+    does: 'Add or change a strain and its other names',
+    aliases: ['catalogue', 'catalogues', 'add a strain', 'strain catalogue', 'aliases', 'other names'],
+    icon: Dna,
+  },
+  {
+    label: 'Edit products',
+    to: '/catalogues/products',
+    does: 'Add or change a product, its class and its sequence',
+    aliases: ['add a product', 'product catalogue', 'product class', 'secreted', 'intracellular', 'sequence'],
+    icon: Dna,
   },
   {
     label: 'Forecast',
     to: '/fermos/forecast',
-    descriptor: 'predicted range for the next run, from a fitted run',
-    aliases: ['forecast', 'kinetic fit', 'growth rate', 'mu max', 'luedeking piret', 'logistic', 'time series'],
+    does: 'Predicted range for the next run, from a fitted run',
+    aliases: ['kinetic fit', 'growth rate', 'mu max', 'luedeking piret', 'logistic', 'time series'],
     icon: FlaskConical,
-    owner: 'fermOS',
   },
   {
-    // 'simulate' and 'vessel' are reserved under /fermos: a model family integrated from its
-    // sources, and the fermenter a simulation needs.
     label: 'Simulate',
     to: '/fermos/simulate',
-    descriptor: 'simulate a run from a kinetic model',
+    does: 'Simulate a fermentation from a kinetic model',
     aliases: ['simulation', 'simulate a run', 'model family', 'monod', 'batch culture', 'fed-batch', 'fed batch', 'chemostat', 'time course'],
     icon: FlaskConical,
-    owner: 'fermOS',
   },
   {
     label: 'Vessel',
     to: '/fermos/vessel',
-    descriptor: 'size a fermenter for a simulation with BioSTEAM',
-    aliases: ['vessel', 'vessel design', 'bioreactor', 'kla', 'aeration', 'oxygen balance'],
+    does: 'Size a fermenter for a simulation with BioSTEAM',
+    aliases: ['vessel design', 'bioreactor', 'kla', 'aeration', 'oxygen balance'],
     icon: FlaskConical,
-    owner: 'fermOS',
   },
   {
-    // 'build' is reserved under /pureos: /pureos/build/:trainId, `new` for a fresh train.
-    label: 'Builder',
-    to: '/pureos/build',
-    descriptor: 'build a downstream train and run it in BioSTEAM',
-    aliases: ['builder', 'build a train', 'new train', 'train builder', 'unit catalogue', 'palette', 'purity', 'downstream train'],
+    label: 'Broth properties',
+    to: '/fermos/broth',
+    does: 'Density, heat capacity and viscosity of a broth',
+    aliases: ['thermosteam', 'thermodynamic properties', 'density', 'viscosity', 'heat capacity', 'bubble point', 'dew point'],
+    icon: FlaskConical,
+  },
+  {
+    label: 'New train',
+    to: '/pureos/build/new',
+    does: 'Build a downstream train and run it in BioSTEAM',
+    aliases: ['builder', 'build a train', 'train builder', 'unit catalogue', 'purity', 'downstream train'],
     icon: Filter,
-    owner: 'pureOS',
-  },
-  {
-    // 'train' is reserved under /pureos: /pureos/train/:id opens one train; the Trains page lists them.
-    label: 'Train',
-    to: '/pureos',
-    descriptor: 'recovery and losses at each unit of a train',
-    aliases: ['train', 'step recovery', 'recovery by unit', 'stream table', 'mass balance by unit'],
-    icon: Filter,
-    owner: 'pureOS',
-  },
-  {
-    // 'reference' is reserved under /proforma: a reference plant's page,
-    // /proforma/reference/:plant, one a plant of the library shelf.
-    label: 'Corn ethanol reference',
-    to: '/proforma/reference/corn',
-    descriptor: 'dry-grind corn plant compared with its package test',
-    aliases: ['reference', 'reference plant', 'dry grind', 'corn ethanol', 'package test', 'regression values'],
-    icon: LineChart,
-    owner: 'Proforma',
-  },
-  {
-    label: 'Corn stover benchmark',
-    to: '/proforma/reference/cornstover',
-    descriptor: 'NREL 2011 corn stover design compared with its package test',
-    aliases: ['benchmark', 'corn stover', 'nrel 2011', 'reference run'],
-    icon: LineChart,
-    owner: 'Proforma',
-  },
-  {
-    label: 'Protocols',
-    to: '/runbooks/protocols',
-    descriptor: 'methods to run',
-    aliases: ['protocols', 'methods', 'sops'],
-    icon: GitBranch,
-    owner: 'Runbooks',
   },
   {
     label: 'Depositions',
     to: '/runbooks/depositions',
-    descriptor: 'bench measurements and observations',
-    aliases: ['depositions', 'deposition', 'run mode', 'bench'],
+    does: 'Bench measurements and observations',
+    aliases: ['deposition', 'bench', 'readings'],
     icon: GitBranch,
-    owner: 'Runbooks',
-    component: 'Deposition',
   },
   {
     label: 'Prediction ledger',
     to: '/runbooks/ledger',
-    descriptor: 'predictions compared with measurements',
+    does: 'Predictions compared with measurements',
     aliases: ['ledger', 'predictions', 'hit rate', 'scorecard'],
     icon: GitBranch,
-    owner: 'Runbooks',
   },
   {
-    label: 'Witness',
-    to: '/biorepo/witness',
-    descriptor: 'extraction precision and recall',
-    aliases: ['witness', 'validation', 'gold set', 'metrics'],
-    icon: LibraryIcon,
-    owner: 'BioRepo',
-    component: 'Witness',
-  },
-  {
-    label: 'Search',
+    label: 'Search the papers',
     to: '/biorepo/search',
-    descriptor: 'full-text search of project documents',
+    does: 'Full-text search of the documents',
     aliases: ['search', 'passages', 'full text search', 'find in papers'],
     icon: LibraryIcon,
-    owner: 'BioRepo',
   },
   {
-    label: 'Artifacts',
+    label: 'Computed results',
     to: '/biorepo/artifacts',
-    descriptor: 'computed results and their inputs',
+    does: 'Results saved by the tools, with their inputs',
     aliases: ['artifacts', 'computed', 'basis', 'replay'],
     icon: LibraryIcon,
-    owner: 'BioRepo',
-  },
-  {
-    label: 'Compare',
-    to: '/biorepo/compare',
-    descriptor: 'compare runs of pinned scenarios',
-    aliases: ['compare', 'diff'],
-    icon: LibraryIcon,
-    owner: 'BioRepo',
-  },
-  // ── Primer's path and Guild's competence ledger ─────────
-  {
-    label: 'My path',
-    to: '/primer/path',
-    descriptor: 'your next training step for each skill',
-    aliases: ['my path', 'training path', 'next up', 'what to learn'],
-    icon: GraduationCap,
-    owner: 'Primer',
-  },
-  {
-    label: 'Practice',
-    to: '/primer/practice',
-    descriptor: 'practice bench scenarios with a tutor',
-    aliases: ['practice', 'scenarios', 'tutor', 'drill'],
-    icon: GraduationCap,
-    owner: 'Primer',
-  },
-  {
-    label: 'Matrix',
-    to: '/guild/matrix',
-    descriptor: 'skill levels, and who can run each protocol',
-    aliases: ['matrix', 'training matrix', 'who can run'],
-    icon: Users,
-    owner: 'Guild',
-  },
-  {
-    label: 'People',
-    to: '/guild/people',
-    descriptor: 'people on the ledger and their entries',
-    aliases: ['people', 'team', 'ledger', 'roster'],
-    icon: Users,
-    owner: 'Guild',
-  },
-  {
-    label: 'Skills',
-    to: '/guild/skills',
-    descriptor: 'skill definitions and the steps that need them',
-    aliases: ['skills', 'mastery', 'criteria'],
-    icon: Users,
-    owner: 'Guild',
-  },
-  {
-    label: 'Checks',
-    to: '/guild/checks',
-    descriptor: 'assessor queue and witnessed checks',
-    aliases: ['checks', 'assessor queue', 'surprise checks', 'bench check', 'witnessed check'],
-    icon: Users,
-    owner: 'Guild',
-  },
-  {
-    label: 'Ingest',
-    to: '/intake/ingest',
-    descriptor: 'what is queued, fetched, failed',
-    aliases: ['ingest', 'fetch', 'queue'],
-    icon: Table2,
-    owner: 'Intake',
-  },
-  // The catalogues' other three tabs; the strains are the destination's own path.
-  {
-    label: 'Products',
-    to: '/catalogues/products',
-    descriptor: 'products, with their class, location in the cell and sequence',
-    aliases: ['products', 'product catalogue', 'product class', 'secreted', 'intracellular', 'sequence'],
-    icon: BookMarked,
-    owner: 'Catalogues',
-  },
-  {
-    label: 'Skill policies',
-    to: '/catalogues/skills',
-    descriptor: 'skill criticality, qualification period and prerequisites',
-    aliases: ['skill policy', 'skills catalogue', 'criticality', 'recency', 'supervised runs', 'prerequisites'],
-    icon: BookMarked,
-    owner: 'Catalogues',
-  },
-  {
-    label: 'Lessons',
-    to: '/catalogues/lessons',
-    descriptor: 'lessons and the skills they count toward',
-    aliases: ['lessons', 'lesson catalogue'],
-    icon: BookMarked,
-    owner: 'Catalogues',
   },
 ];
 
-const ALL_SURFACES: NavSurface[] = [...RAIL, ...SUB_VIEWS];
-
-/** Descriptor by label, for screens that want to print their own gloss. */
-export const DESCRIPTOR: Record<string, string> = Object.fromEntries(
-  ALL_SURFACES.map((s) => [s.label, s.descriptor]),
-);
+/** The tool or view a path is in, by the name its card or its Find row carries: the longest address that holds it. */
+export function placeNamed(path: string): string | null {
+  const holds = [{ label: 'Directory', to: DIRECTORY }, { label: 'Settings', to: '/settings' }, ...TOOLS, ...VIEWS].filter((x) => path === x.to || path.startsWith(`${x.to}/`));
+  return holds.sort((a, b) => b.to.length - a.to.length)[0]?.label ?? null;
+}
 
 /**
- * Old path → new path.
+ * Old path → new path, for bookmarks and saved links.
  *
- * Bookmarks, old links and the guided tour point at paths that have moved —
- * some of them twice, as
- * `/library/papers/H4` became `/biorepo/papers/H4` and is now
- * `/biorepo/paper/H4`. A reorganisation that 404s them punishes the people who
- * used the thing most.
- *
- * ENTRIES POINT AT THE FINAL DESTINATION, NEVER AT ANOTHER REDIRECT. Chaining
- * would work in the browser and would be invisible when one link in the chain
- * later changed. Nothing checks this at build time (ADR-011): keep each
- * entry pointing at a screen.
+ * Each entry points at a screen, never at another entry: nothing follows a second redirect.
  */
 const REDIRECTS: Record<string, string> = {
   // ── The strain catalogue moved from fermOS to geneOS ────
@@ -522,19 +244,24 @@ const REDIRECTS: Record<string, string> = {
 
   // ── Five destinations became views ──────────────────────
   '/organisms': '/geneos/hosts',
-  // alpha 2.0 (ADR-010): Dominion left with its seeded catalogue; its paths
-  // land on the projects.
-  '/molecules': PROJECTS,
-  '/dominion': PROJECTS,
+  '/molecules': DIRECTORY,
+  '/dominion': DIRECTORY,
+  '/clearance': DIRECTORY,
+  '/projects': PROJECTS,
+  '/overview': DIRECTORY,
+  '/settings/architecture': DIRECTORY,
+  '/settings/units': '/intake',
+  '/settings/export': '/settings/appearance',
+  '/geneos/pathway': '/geneos/model',
   '/protocols': '/runbooks/protocols',
   '/depositions': '/runbooks/depositions',
   '/witness': '/biorepo/witness',
-  '/clearance': PROJECTS,
 
   // ── Paths that moved between owners ─────────────────────
   '/biorepo/papers': '/biorepo/paper',
   '/biorepo/ingest': '/intake/ingest',
-  '/proforma/compare': '/biorepo/compare',
+  '/biorepo/compare': '/proforma/studies',
+  '/proforma/compare': '/proforma/studies',
   // The benchmark's card and the old BioSTEAM page became the reference page of the corn stover
   // plant; alpha 2.2 D8 — the shelf's two hand-written reference entries retired, and their pages
   // are the library shelf's plants' own.
@@ -550,7 +277,7 @@ const REDIRECTS: Record<string, string> = {
   '/extract/validation': '/biorepo/witness',
   '/library/papers': '/biorepo/paper',
   '/library/ingest': '/intake/ingest',
-  '/simulate/compare': '/biorepo/compare',
+  '/simulate/compare': '/proforma/studies',
   '/ask': '/postdoc',
   '/library': '/biorepo',
   '/extract': '/intake',
@@ -571,8 +298,8 @@ const REDIRECTS: Record<string, string> = {
  */
 const PATTERN_REDIRECTS: [RegExp, string][] = [
   // /proforma/sc-s1 → /proforma/scenario/sc-s1 (but not /proforma/scenario/…, nor the reserved
-  // /proforma/reference, nor the studies' /proforma/studies, /proforma/runs and
-  // /proforma/comparisons, execution prompt §9.1 step 5)
+  // /proforma/reference, nor All runs' /proforma/studies, /proforma/runs and
+  // /proforma/comparisons)
   [/^\/proforma\/(?!(?:scenario|reference|studies|runs|comparisons)(?:\/|$))([^/]+)$/, '/proforma/scenario/$1'],
   // /simulate/sc-s1 → /proforma/scenario/sc-s1. The `compare` exclusion is
   // redundant now that exact entries run first, and is kept so the pattern is

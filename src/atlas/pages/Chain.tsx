@@ -1,7 +1,7 @@
 // The panel of one view of a plant's chain: where its feedstock comes from, the industry it is in, where its products go. It
 // says and lists what the map draws, so a person who never looks at the map loses nothing.
-import { ArrowLeft, ChevronDown, ChevronRight, Map as MapIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useQuestions } from '@/lib/questions';
 import { plural } from '@/workspace/format';
 import type { Book } from '../chain';
@@ -12,7 +12,7 @@ import { marksIn } from '../chain/work';
 import { page } from '../chain/world';
 import { sizeOf } from '../map/shapes';
 import { beneathThis } from '../site/ladder';
-import { AsOf, AsOfOpener, Held, useAsked } from './AsOf';
+import { AsOf, Held, useAsked } from './AsOf';
 import { FigurePage, MarkKey, PartOf, StatementPage, Swatch, Fig, type Opens } from './ChainParts';
 import { Panel } from './Inspector';
 import { AllQuestions, Asked, byFigure } from './Questions';
@@ -77,10 +77,9 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
 
 const RESTS = 'Sources';
 export interface ChainPanelProps {
-  /** What it tells of, and where its own Back goes. */
+  /** What it tells of, and where its own Back goes; the list of goods has none. */
   name: string;
-  back: { label: string; go: () => void };
-  foot?: ReactNode;
+  back?: { label: string; go: () => void };
   book: Book;
   view: ViewId;
   tab?: string;
@@ -92,12 +91,9 @@ export interface ChainPanelProps {
   /** Back from what was opened last. */
   onBack: () => void;
   onClose: () => void;
-  folded: boolean;
-  onFold: (folded: boolean) => void;
-  narrow: boolean;
   box?: Ref<HTMLElement>;
 }
-export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, onView, onTab, onOpen, onBack, onClose, folded, onFold, narrow, box }: ChainPanelProps) {
+export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView, onTab, onOpen, onBack, onClose, box }: ChainPanelProps) {
   const view = book.chain.views.find((v) => v.id === id)!;
   const on = view.tabs?.find((t) => t.id === tab) ?? view.tabs?.[0];
   const month = monthOf(view, tab);
@@ -117,7 +113,7 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
     const keep = () => read.current.set(place, el.scrollTop);
     el.addEventListener('scroll', keep, { passive: true });
     return () => el.removeEventListener('scroll', keep);
-  }, [place, folded]);
+  }, [place]);
   /** A view gone to by its name opens at its top. */
   const afresh = (of: string) => read.current.forEach((_, k) => k.startsWith(of) && read.current.delete(k));
   // The keyboard goes to what has opened, and back to the number it was opened from.
@@ -143,20 +139,17 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
       box={box}
       testid="chain-panel"
       label={name === title ? title : `${name}: ${title}`}
-      foot={opened ? null : foot}
       over={
-        <button type="button" className="ch-back" onClick={opened ? onBack : up.go} data-testid={opened ? 'figure-back' : 'back-to-card'}>
-          <ArrowLeft size={13} aria-hidden /> {opened ? backTo : up.label}
+        (opened || up) && <button type="button" className="ch-back" onClick={opened ? onBack : up!.go} data-testid={opened ? 'figure-back' : 'back-to-card'}>
+          <ArrowLeft size={13} aria-hidden /> {opened ? backTo : up!.label}
         </button>
       }
       title={opened ?? title}
       under={f ? f.says : undefined}
       onClose={onClose}
       closes={`Close ${name}`}
-      folded={folded}
-      onUnfold={() => onFold(false)}
       top={
-        opened || folded ? null : (
+        opened ? null : (
           <>
             {book.chain.views.length > 1 && <nav className="ch-views" aria-label="Supply, industry and markets">
               {VIEWS.filter((v) => book.chain.views.some((x) => x.id === v.id)).map((v) => (
@@ -192,18 +185,13 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
                 ))}
               </div>
             )}
-            {narrow && (
-              <button type="button" className="of-tool ch-show-map" onClick={() => onFold(true)} data-testid="show-on-map">
-                <MapIcon size={15} aria-hidden /> Show on the map
-              </button>
-            )}
           </>
         )
       }
     >
       <div ref={pane} className="px-2.5" data-view={id} data-tab={on?.id}>
         {f ? (
-          <FigurePage key={f.id} book={book} of={f} onOpen={onOpen} onView={(v) => (v === 'card' ? up.go() : onView(v as ViewId))} />
+          <FigurePage key={f.id} book={book} of={f} onOpen={onOpen} onView={(v) => (v === 'card' ? up?.go() : onView(v as ViewId))} />
         ) : keys ? (
           <StatementPage book={book} keys={keys} />
         ) : figure ? (
@@ -219,7 +207,6 @@ export function ChainPanel({ name, back: up, foot, book, view: id, tab, figure, 
             <Unknowns book={book} view={id} />
             <AllQuestions onOpen={onOpen} />
             <Worldwide book={book} view={id} tab={on?.id} />
-            <AsOfOpener />
           </>
         )}
       </div>

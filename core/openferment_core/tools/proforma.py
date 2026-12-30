@@ -108,7 +108,7 @@ def _library_price(plant: str, asked: str) -> ToolResult:
         return ToolResult(error=(
             f"{NAME} refused: no run of the library plant {plant} on its package's own values is kept in this "
             f"project. engine_run runs it (plant {plant}), and a person runs it in Proforma, on its reference card or "
-            f"in Studies; {NAME} reads the newest kept run and runs nothing.{held}"))
+            f"in All runs; {NAME} reads the newest kept run and runs nothing.{held}"))
     run = kept[0]  # listed newest first
     report = runs.report(run.id)
     found = {e.id.rsplit(":", 1)[-1]: e for e in engine_evidence(report)}

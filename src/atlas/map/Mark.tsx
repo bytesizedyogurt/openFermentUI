@@ -16,7 +16,7 @@ const INSIDE: Record<Family, string> = {
   citrus: 'M14 11.5V20M10.8 11.5 7.6 17M17.2 11.5 20.4 17',
   study: 'M14 9.5V18.5M9.5 14H18.5',
 };
-export const FAMILY: Record<Family, string> = { grain: 'grain ethanol', cellulosic: 'cellulosic ethanol', molasses: 'molasses ethanol', citrus: 'citrus pectin', study: 'study' };
+export const FAMILY: Record<Family, string> = { grain: 'grain ethanol', cellulosic: 'cellulosic ethanol', molasses: 'molasses ethanol', citrus: 'citrus pectin', study: 'your project' };
 
 export function Mark({ family, size = 28 }: { family: Family; size?: number }) {
   return (

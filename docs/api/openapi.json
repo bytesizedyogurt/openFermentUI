@@ -3539,7 +3539,7 @@
         "type": "object"
       },
       "CoverageMap": {
-        "description": "The sweep, module by module, in the order the rail lists them.",
+        "description": "The sweep, module by module, in the order of `module_stores.MODULES`.",
         "properties": {
           "entities": {
             "items": {
@@ -13654,7 +13654,7 @@
         "type": "object"
       },
       "Proposal": {
-        "description": "What a model asked for at a gate, until a person\ncarries it out or dismisses it on Home.",
+        "description": "What a model asked for at a gate, until a person\ncarries it out or dismisses it in Intake.",
         "properties": {
           "action": {
             "title": "Action",
@@ -31611,7 +31611,7 @@
     },
     "/api/proposals": {
       "get": {
-        "description": "Every proposal, or those in one state; Home shows the `proposed`.",
+        "description": "Every proposal, or those in one state; Intake's Projects tab shows the `proposed`.",
         "operationId": "proposals_list_api_proposals_get",
         "parameters": [
           {

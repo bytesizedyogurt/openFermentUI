@@ -1,25 +1,24 @@
 /**
- * The stage 1 smoke: the app starts and every rail entry opens (stage 1 gate), and so do the screens beyond the rail
- * that an empty project opens too (`ALSO`: the studies of stage 5, Settings, the catalogues' other tabs, the
- * flowsheets, the protocols and the depositions). The service runs with no model key whatever the shell or core/.env
- * holds, as the proof's does (an empty key is over core/.env's, which the service loads without overriding what is
- * set), so every screen opens with none, and Postdoc's says so; its empty list of conversations says the service
+ * The smoke: the app starts, and every tool and view that Find lists (src/data/nav.ts) opens on an empty project, with
+ * the screens beside them (`ALSO`: the Directory, Settings, and the pages reached by their address alone).
+ * The service runs with no model key whatever the shell or core/.env holds, as the proof's does (an empty key is over
+ * core/.env's, which the service loads without overriding what is set), so every screen opens with none, and Postdoc's says so; its empty list of conversations says the service
  * stores each one with the project.
  *
  * It runs the real service on loopback with dist/ mounted, so the page and its
  * /api calls share one origin the way the host serves them, and opens each
- * entry of RAIL (src/data/nav.ts) in Chromium. An entry fails on a console
- * error, an uncaught exception, the screen boundary's card, the not-found page,
- * a near-empty render, or a 500 from the service. The service writes into a
+ * of them in Chromium. A screen fails on a console error, an uncaught
+ * exception, the screen boundary's card, the not-found page, a near-empty
+ * render, or a 500 from the service. The service writes into a
  * fresh temporary data directory and a database of the smoke's own, made on
  * the server OPENFERMENT_TEST_DATABASE_URL names (the tests' server) and
  * dropped at the end, so a smoke run never touches core/data/ or another
  * database. A project is made through the API first, and every screen must
  * open inside it.
  *
- * The map comes before all of them (ADR-021): the bare address, a site, its case and a pair draw it with no rail, name
- * or dialog, and no way on until a project has been opened in this browser; a project's own map is at its address, and
- * Resume then opens that project.
+ * The map comes before all of them (ADR-021): the bare address, a site, its case and a pair draw it with no name asked
+ * and no dialog, and the bar names the service's one project, which opens by itself; a project's own map is at its
+ * address, and the project's name in the bar then opens its flowsheet.
  *
  *   pnpm build && pnpm smoke
  */
@@ -31,7 +30,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { SITES } from '../src/atlas/sites';
-import { PROJECTS, RAIL } from '../src/data/nav';
+import { DIRECTORY, TOOLS, VIEWS } from '../src/data/nav';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const CORE = join(ROOT, 'core');
@@ -45,24 +44,39 @@ const MIN_TEXT = 60;
 /** The server the smoke makes its database on: the tests' (core/tests/conftest.py). */
 const SERVER = process.env.OPENFERMENT_TEST_DATABASE_URL?.trim() || 'postgresql://openferment:openferment@127.0.0.1:5432/openferment_test';
 const PROJECT = { name: 'Smoke', by: 'Smoke Test' };
-/** Screens beyond the rail that open on an empty project (execution prompt §9.1 step 5), each with the test id its screen draws. */
+/** Screens Find lists elsewhere or leaves to an address. */
 const ALSO = [
-  { label: 'Studies', to: '/proforma/studies', testid: 'proforma-studies' },
+  { label: 'Directory', to: DIRECTORY },
   { label: 'Settings', to: '/settings' },
-  { label: 'Products', to: '/catalogues/products', testid: 'catalogues' },
-  { label: 'Skills', to: '/catalogues/skills', testid: 'catalogues' },
-  { label: 'Lessons', to: '/catalogues/lessons', testid: 'catalogues' },
-  { label: 'Flowsheets', to: '/flowsheets', testid: 'flowsheets-held' },
+  { label: 'Your name and data', to: '/settings/corpus' },
+  { label: 'About', to: '/settings/about' },
+  { label: 'Guild policy', to: '/settings/guild' },
+  { label: 'Figure grammar', to: '/settings/figures' },
+  { label: 'Skills', to: '/catalogues/skills' },
+  { label: 'Lessons', to: '/catalogues/lessons' },
+  { label: 'Primer', to: '/primer' },
   { label: 'Protocols', to: '/runbooks/protocols' },
-  { label: 'Depositions', to: '/runbooks/depositions' },
 ];
+/** The test id a screen draws, where it has one. */
+const DRAWS: Record<string, string> = {
+  [DIRECTORY]: 'directory',
+  '/intake/projects': 'projects',
+  '/proforma/studies': 'proforma-studies',
+  '/catalogues': 'catalogues',
+  '/catalogues/products': 'catalogues',
+  '/catalogues/skills': 'catalogues',
+  '/catalogues/lessons': 'catalogues',
+  '/flowsheets': 'flowsheets-held',
+  '/settings/about': 'about',
+  '/settings/figures': 'figure-gallery',
+};
 /** What a screen says with no model key: Postdoc's callout, which the service's health makes it draw. */
 const NO_KEY: Record<string, string> = { '/postdoc': 'postdoc-no-key' };
 /** Where a screen says its rows are kept, on the empty project the smoke opens: Postdoc's list of conversations. */
 const KEPT_WHERE: Record<string, { testid: string; words: RegExp }> = {
   '/postdoc': { testid: 'live-conversations-none', words: /\bConversations are saved with the project\b/ },
 };
-const SCREENS: { label: string; to: string; testid?: string }[] = [...RAIL.map((e) => ({ label: e.label, to: e.to, ...(e.to === PROJECTS ? { testid: 'home-start' } : {}) })), ...ALSO];
+const SCREENS = [...TOOLS, ...VIEWS, ...ALSO].map(({ label, to }) => ({ label, to, testid: DRAWS[to] }));
 /** The map's addresses, each with what it draws. `<project>` is the smoke's own. */
 const MAPS = [
   { to: '/', testid: 'atlas-map' },
@@ -191,24 +205,21 @@ async function main(): Promise<number> {
           await page.getByTestId(map.testid).waitFor({ timeout: 8000 });
           if (await page.getByRole('dialog').count()) problems.push('something opened over it');
           if (await page.getByText(/your name|no project is open/i).count()) problems.push('it speaks of a name or a missing project');
-          if (await page.getByTestId('rail-map').isVisible().catch(() => false)) {
-            if (!(await page.getByTestId('rail-map').evaluate((e) => !!e.closest('[inert]')))) problems.push('the rail stands beside it');
-          }
           if ('again' in map) {
-            await page.getByTestId('resume').click();
+            await page.getByTestId('atlas').getByTestId('go-project').click();
             await page.getByTestId('first-run').waitFor({ timeout: 8000 });
             const went = await page.evaluate(() => window.location.hash);
-            if (went !== `#/p/${project}`) problems.push(`Resume went to ${went}`);
-            await page.getByTestId('rail-map').click();
-            await page.getByTestId('back-to-project').click();
+            if (went !== `#/p/${project}`) problems.push(`the project's name went to ${went}`);
+            await page.getByTestId('go-map').click();
+            await page.getByTestId('atlas-map').waitFor({ timeout: 8000 });
+            await page.getByTestId('atlas').getByTestId('go-project').click();
             await page.getByTestId('atlas').waitFor({ state: 'detached', timeout: 8000 });
           } else if (at === `/p/${project}/map`) {
             // Opened by the address, the project is the one this browser goes on with.
             await page.waitForFunction((p) => Object.values(localStorage).some((v) => v.includes(p)), project, { timeout: 8000 });
           } else {
-            // Nobody has opened a project in this browser, so there is none to go on with.
-            await page.getByTestId('my-projects').waitFor({ timeout: 8000 });
-            if (await page.getByTestId('resume').count()) problems.push('it offers to resume a project nobody opened here');
+            // The one project the service has opens by itself.
+            await page.getByTestId('atlas').getByTestId('go-project').getByText(PROJECT.name).waitFor({ timeout: 8000 });
             const stays = await page.evaluate(() => window.location.hash || '#/');
             if (stays !== `#${at}`) problems.push(`the address became ${stays}`);
           }
@@ -231,7 +242,7 @@ async function main(): Promise<number> {
         page.on('response', (r) => {
           if (r.status() >= 500 && r.url().startsWith(`${origin}/api/`)) problems.push(`${r.status()} from ${r.url().slice(origin.length)}`);
         });
-        const label = `${entry.label.padEnd(10)} #${entry.to}`;
+        const label = `${entry.label.padEnd(17)} #${entry.to}`;
         try {
           await page.goto(`${origin}/#${entry.to}`, { waitUntil: 'networkidle' });
           await page.waitForTimeout(500);
@@ -240,10 +251,10 @@ async function main(): Promise<number> {
           }
           const text = (await page.locator('#of-main').innerText().catch(() => '')).trim();
           if (text.length < MIN_TEXT) problems.push(`the main region drew ${text.length} characters`);
-          // The one project the service has opens by itself, and the top bar names it.
-          if (await page.locator('[data-testid="project-needed"]').count()) problems.push('no project is open');
-          const open = (await page.locator('[data-testid="project-switch"]').innerText().catch(() => '')).trim();
-          if (open !== PROJECT.name) problems.push(`the top bar names the project ${JSON.stringify(open)}, not ${PROJECT.name}`);
+          // The one project the service has opens by itself, and the bar names it.
+          if (await page.locator('[data-testid="no-project"]').count()) problems.push('no project is open');
+          const open = (await page.locator('[data-testid="go-project"]').innerText({ timeout: 5000 }).catch(() => '')).trim();
+          if (open !== PROJECT.name) problems.push(`the bar names the project ${JSON.stringify(open)}, and it is ${PROJECT.name}`);
           if (/Page not found/i.test(text)) problems.push('the path opened the not-found page');
           if (entry.testid && !(await page.locator(`[data-testid="${entry.testid}"]`).count())) problems.push(`the path drew no ${entry.testid} screen`);
           const noKey = NO_KEY[entry.to];
@@ -291,7 +302,7 @@ async function main(): Promise<number> {
   console.log(
     failures.length
       ? `\n${failures.length} failed of ${SCREENS.length + MAPS.length + 1} addresses`
-      : `\nthe map's ${MAPS.length} addresses and all ${SCREENS.length} screens open with no model key: ${RAIL.length} rail entries and ${ALSO.length} more, Postdoc's saying it runs with none and that the service keeps each conversation`,
+      : `\nthe map's ${MAPS.length} addresses and all ${SCREENS.length} screens open with no model key: ${TOOLS.length} tools, ${VIEWS.length} views and ${ALSO.length} more, Postdoc's saying it runs with none and that the service keeps each conversation`,
   );
   return failures.length ? 1 : 0;
 }

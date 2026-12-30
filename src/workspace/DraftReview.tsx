@@ -436,9 +436,6 @@ function Steps({ draft }: { draft: Draft }) {
       <button type="button" className="btn btn-sm" disabled={!draft.future.length || running} onClick={s.redo} title="Redo (⇧⌘Z)" data-testid="draft-redo">
         <Redo2 size={13} aria-hidden /> Redo
       </button>
-      <button type="button" className="btn btn-sm" disabled={!draft.changes.length || running} onClick={s.resetAll} title="Restore the baseline value of every input. Undo reverses this." data-testid="draft-reset">
-        <RotateCcw size={13} aria-hidden /> Reset all
-      </button>
       <button type="button" className="btn btn-sm ml-auto" disabled={running} onClick={() => setDropping(true)}>
         <Trash2 size={13} aria-hidden /> Discard…
       </button>
@@ -446,14 +443,15 @@ function Steps({ draft }: { draft: Draft }) {
   );
 }
 
-function Head({ title }: { title: string }) {
+function Head({ title, saved }: { title: string; /** An input has been changed, so there is a draft to come back to. */ saved?: boolean }) {
   const set = useSheet((s) => s.set);
+  const close = saved ? 'Close. The draft is saved.' : 'Close';
   return (
     <div className="flex items-start justify-between gap-2">
       <h2 className="text-[19px] leading-[25px] font-semibold" tabIndex={-1}>
         {title}
       </h2>
-      <button type="button" className="w-7 h-7 grid place-items-center -mr-1.5 text-ink-soft hover:text-ink" aria-label="Close. The draft is saved." title="Close. The draft is saved." onClick={() => set({ reviewing: false, editing: null })}>
+      <button type="button" className="w-7 h-7 grid place-items-center -mr-1.5 text-ink-soft hover:text-ink" aria-label={close} title={close} onClick={() => set({ reviewing: false, editing: null })}>
         <X size={16} />
       </button>
     </div>
@@ -475,7 +473,7 @@ function NoModel({ sheet }: { sheet: FlowsheetSheet }) {
             Open one of {plural(runs.length, 'run')}
           </button>
         )}
-        <a className="btn btn-sm" href={href('/proforma/studies')}>
+        <a className="btn btn-sm" href={href('/proforma')}>
           Run a plant
         </a>
       </div>
@@ -492,7 +490,6 @@ const FOCUS = {
     'draft-run': '[data-testid=draft-compare], [data-testid=draft-correct]',
     'draft-undo': '[data-testid=draft-redo]',
     'draft-redo': '[data-testid=draft-undo]',
-    'draft-reset': '[data-testid=draft-undo]',
     'draft-issues': '[data-testid=draft-title]',
   },
   home: ['[data-testid=new-scenario-draft]'],
@@ -535,7 +532,7 @@ export function DraftReview() {
   return (
     <div className="flex flex-col min-h-full" data-testid="draft-review" ref={panel}>
       <div className="p-4 pb-5 space-y-4 flex-1">
-        <Head title={done ? 'Draft complete' : 'Review draft'} />
+        <Head title={done ? 'Draft complete' : 'Review draft'} saved />
         <Baseline sheet={sheet} report={report} />
         {draft.problem && <Diagnostic draft={draft} sheet={sheet} />}
 

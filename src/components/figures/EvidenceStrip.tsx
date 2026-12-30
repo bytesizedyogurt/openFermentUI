@@ -141,7 +141,7 @@ export function EvidenceStrip(props: EvidenceStripProps) {
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => lo + t * (hi - lo));
   const drawn =
     props.drawn ??
-    `${points.length} record${points.length === 1 ? '' : 's'} by ${props.groupBy}${rules.length ? `, ${rules.length} computed limit${rules.length === 1 ? '' : 's'}` : ''}${notDrawn ? `; ${notDrawn} not drawn: their unit does not convert to ${props.unit}` : ''}.`;
+    `${points.length ? `${points.length} record${points.length === 1 ? '' : 's'} by ${props.groupBy}` : 'No records'}${rules.length ? `, ${rules.length} computed limit${rules.length === 1 ? '' : 's'}` : ''}${notDrawn ? `; ${notDrawn} not drawn: their unit does not convert to ${props.unit}` : ''}.`;
   const sources = [...new Set(points.map((p) => p.record.paperId))];
   return (
     <FigureFrame
@@ -155,7 +155,7 @@ export function EvidenceStrip(props: EvidenceStripProps) {
       notes={props.notes}
       empty={points.length === 0 && rules.length === 0 ? props.empty ?? { what: 'no records of this field.', where: 'Add records by extracting values from documents in Intake.' } : null}
     >
-      <svg viewBox={`0 0 ${W} ${H2}`} className="w-full h-auto" role="img" aria-label={props.title} data-testid="evidence-strip">
+      <svg viewBox={`0 0 ${W} ${H2}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="evidence-strip">
         {groups.map((g, i) => (
           <g key={g}>
             <line x1={LEFT} x2={W - RIGHT} y1={TOP + i * ROW} y2={TOP + i * ROW} stroke="currentColor" strokeOpacity={0.08} />
@@ -180,7 +180,7 @@ export function EvidenceStrip(props: EvidenceStripProps) {
         {points.map((p) => (
           <g key={p.record.id}>
             <title>
-              {`${p.record.id} · ${fmt(p.value)} ${props.unit} · ${p.provenance}${p.heldOut ? ` · excluded:  ${p.heldOut}` : ''}${p.above ? ` · ${p.above}` : ''}`}
+              {`${p.record.id} · ${fmt(p.value)} ${props.unit} · ${p.provenance}${p.heldOut ? ` · excluded: ${p.heldOut}` : ''}${p.above ? ` · ${p.above}` : ''}`}
             </title>
             <Mark p={p.provenance} x={x(p.value)} y={TOP + groups.indexOf(p.group) * ROW} faint={Boolean(p.heldOut)} flagged={Boolean(p.above)} />
           </g>
