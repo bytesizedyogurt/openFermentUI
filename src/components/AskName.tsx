@@ -77,13 +77,13 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
         <h2 id="ask-name-title" className="text-[17px] leading-[24px] font-semibold">
           <label htmlFor="ask-name-field">Your name</label>
         </h2>
-        <p id="ask-name-why" className="mt-1 text-[13.5px] leading-[20px] text-ink-soft">
+        <p id="ask-name-why" className="mt-1 text-control leading-[20px] text-ink-soft">
           Your name appears on records you save. Anyone with access to the project can see it. This browser remembers it.
         </p>
         <input
           ref={field}
           id="ask-name-field"
-          className="input w-full mt-3 !min-h-[44px] !text-[15px]"
+          className="input w-full mt-3 !min-h-[44px] !text-heading"
           autoComplete="name"
           maxLength={120}
           value={name}
@@ -92,14 +92,14 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
           onChange={(e) => setName(e.target.value)}
           data-testid="ask-name-field"
         />
-        <p id="ask-name-missing" className="text-[12.5px] leading-[18px] min-h-[18px] mt-1 text-signal-error" role="alert">
+        <p id="ask-name-missing" className="text-label min-h-[18px] mt-1 text-signal-error" role="alert">
           {missing ? wrong : ''}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[14px]" data-testid="ask-name-save">
+          <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-body" data-testid="ask-name-save">
             Save and continue
           </button>
-          <button type="button" className="btn !min-h-[44px] !px-4 !text-[14px]" onClick={() => answer(null)} data-testid="ask-name-cancel">
+          <button type="button" className="btn !min-h-[44px] !px-4 !text-body" onClick={() => answer(null)} data-testid="ask-name-cancel">
             Cancel
           </button>
         </div>

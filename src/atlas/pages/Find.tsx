@@ -130,7 +130,7 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
                   onClick={() => pick(site.id)}
                 >
                   <span className={cx('block font-medium', site.id === chosen && 'text-violet')}>{site.name}</span>
-                  <span className="block text-[12px] text-ink-soft">
+                  <span className="block text-caption text-ink-soft">
                     {site.place} · {site.feedstockShort}
                     {by && <> · found by “{by}”</>}
                   </span>
@@ -152,13 +152,13 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
                     onClick={() => openPage(p.to)}
                   >
                     <span className="block font-medium">{p.name}</span>
-                    <span className="block text-[12px] text-ink-soft">{p.says}</span>
+                    <span className="block text-caption text-ink-soft">{p.says}</span>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <div className="px-3.5 py-3 text-[13.5px]" role="status">
+            <div className="px-3.5 py-3 text-control" role="status">
               <p>
                 No plant, good or country here matches <b className="font-semibold break-words">{query.trim()}</b>.
               </p>

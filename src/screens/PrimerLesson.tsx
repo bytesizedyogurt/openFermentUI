@@ -287,7 +287,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
       )}
 
       {lesson.note && (
-        <div className="font-serif mb-5" style={{ fontSize: 16, lineHeight: '25px' }}>
+        <div className="font-serif text-reading leading-[25px] mb-5">
           <Markdown md={lesson.note} />
         </div>
       )}
@@ -295,7 +295,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
       <div className="prose-reading">
         {blocks.map((block, i) =>
           block.kind === 'prose' ? (
-            <div key={i} className="font-serif" style={{ fontSize: 16, lineHeight: '25px' }}>
+            <div key={i} className="font-serif text-reading leading-[25px]">
               <Markdown md={block.md} />
             </div>
           ) : (

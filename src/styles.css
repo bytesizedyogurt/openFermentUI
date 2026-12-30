@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Design tokens (OF-DES-001 §6.2) ─────────────────────────────────── */
+/* ── Colours, with the shadow and row height that change with the theme or density ── */
 :root {
   --surface-0: 244 246 243;
   --surface-1: 255 255 255;
@@ -116,12 +116,12 @@ body {
   background: rgb(var(--surface-0));
   color: rgb(var(--ink));
   font-family: 'IBM Plex Sans', -apple-system, system-ui, sans-serif;
-  font-size: 14px;
+  font-size: theme('fontSize.body[0]');
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Engineering-grid texture behind data panes (§6.1) */
+/* Engineering-grid texture behind data panes */
 .of-grid {
   background-image:
     linear-gradient(to right, rgb(var(--grid-ink) / var(--grid-alpha)) 1px, transparent 1px),
@@ -129,7 +129,7 @@ body {
   background-size: 24px 24px;
 }
 
-/* ── Evidence tick (§6.1) — the system's signature ───────────────────── */
+/* ── Evidence tick — the system's signature ───────────────────── */
 .tick {
   position: relative;
   padding-left: 10px;
@@ -141,7 +141,7 @@ body {
   top: 2px;
   bottom: 2px;
   width: 3px;
-  border-radius: 1px;
+  border-radius: theme('borderRadius.tag');
   background: rgb(var(--ink-soft));
 }
 /* Measured: first-party experimental data, the strongest class in the system.
@@ -210,14 +210,14 @@ td.tick-cell::before {
   top: 3px;
   bottom: 3px;
   width: 3px;
-  border-radius: 1px;
+  border-radius: theme('borderRadius.tag');
 }
 
-/* ── Focus ring (§6.6) ───────────────────────────────────────────────── */
+/* ── Focus ring ───────────────────────────────────────────────── */
 :focus-visible {
   outline: 2px solid rgb(var(--accent));
   outline-offset: 1px;
-  border-radius: 3px;
+  border-radius: theme('borderRadius.tag');
 }
 
 /* ── Disclosures ─────────────────────────────────────────────────────── */
@@ -243,14 +243,14 @@ details[open] > summary.inline-flex:not(.list-none)::before {
 
 .prose-reading {
   font-family: Spectral, Georgia, serif;
-  font-size: 16px;
+  font-size: theme('fontSize.reading[0]');
   line-height: 24px;
 }
 .prose-reading p {
   margin: 0 0 16px 0;
 }
 .prose-reading h3 {
-  font-size: 18px;
+  font-size: theme('fontSize.section-title[0]');
   line-height: 26px;
   font-weight: 600;
   margin: 24px 0 8px 0;
@@ -271,10 +271,10 @@ details[open] > summary.inline-flex:not(.list-none)::before {
 }
 .prose-reading code {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 14px;
+  font-size: theme('fontSize.body[0]');
   background: rgb(var(--surface-0));
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: theme('borderRadius.tag');
 }
 
 /* ── Scrollbars: quiet ───────────────────────────────────────────────── */
@@ -287,14 +287,14 @@ details[open] > summary.inline-flex:not(.list-none)::before {
 }
 ::-webkit-scrollbar-thumb {
   background: rgb(var(--line));
-  border-radius: 5px;
+  border-radius: theme('borderRadius.btn');
   border: 2px solid rgb(var(--surface-0));
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgb(var(--ink-soft) / 0.5);
 }
 
-/* ── Motion (§6.5) ───────────────────────────────────────────────────── */
+/* ── Motion ───────────────────────────────────────────────────── */
 .anim-in {
   animation: fade-up 160ms ease-out;
 }
@@ -342,21 +342,21 @@ mark.span-verified {
   color: inherit;
   border-bottom: 2px solid rgb(var(--accent) / 0.55);
   padding: 0 1px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
 }
 mark.span-unverified {
   background: rgb(var(--ink-soft) / 0.14);
   color: inherit;
   border-bottom: 2px solid rgb(var(--ink-soft) / 0.5);
   padding: 0 1px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
 }
 mark.span-gold {
   background: rgb(var(--gold) / 0.16);
   color: inherit;
   border-bottom: 2px solid rgb(var(--gold) / 0.6);
   padding: 0 1px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
 }
 mark.span-active {
   box-shadow: 0 0 0 2px rgb(var(--accent) / 0.5);
@@ -374,7 +374,7 @@ input[type='range'] {
   appearance: none;
   width: 100%;
   height: 4px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
   background: rgb(var(--line));
   outline-offset: 4px;
 }
@@ -402,17 +402,17 @@ input[type='range']::-moz-range-thumb {
 .card {
   background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--line));
-  border-radius: 8px;
+  border-radius: theme('borderRadius.card');
 }
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
   border: 1px solid rgb(var(--line));
   background: rgb(var(--surface-1));
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: theme('fontSize.table-dense[0]');
   font-weight: 500;
   color: rgb(var(--ink));
   cursor: pointer;
@@ -460,18 +460,18 @@ input[type='range']::-moz-range-thumb {
 }
 .btn-sm {
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
 }
 /* In the components layer, so a utility on an input (`pl-7` beside an icon,
    `w-[220px]`) sets its padding and width over these. */
 @layer components {
   .input {
     border: 1px solid rgb(var(--line));
-    border-radius: 4px;
+    border-radius: theme('borderRadius.input');
     background: rgb(var(--surface-1));
     color: rgb(var(--ink));
     padding: 5px 8px;
-    font-size: 13px;
+    font-size: theme('fontSize.table-dense[0]');
     width: 100%;
   }
   .input:focus {
@@ -483,9 +483,9 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 4px;
   border: 1px solid rgb(var(--line));
-  border-radius: 4px;
+  border-radius: theme('borderRadius.input');
   padding: 1px 6px;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   background: rgb(var(--surface-1));
   white-space: nowrap;
 }
@@ -494,7 +494,7 @@ input[type='range']::-moz-range-thumb {
   border-color: rgb(var(--accent) / 0.45);
 }
 .overlay {
-  box-shadow: var(--shadow-overlay);
+  box-shadow: theme('boxShadow.overlay');
   background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--line));
 }
@@ -503,7 +503,7 @@ input[type='range']::-moz-range-thumb {
   font-size: 10px;
   border: 1px solid rgb(var(--line));
   border-bottom-width: 2px;
-  border-radius: 3px;
+  border-radius: theme('borderRadius.tag');
   padding: 0 4px;
   color: rgb(var(--ink-soft));
   background: rgb(var(--surface-0));
@@ -575,10 +575,10 @@ textarea::placeholder {
   gap: 7px;
   height: 34px;
   padding: 0 11px;
-  border-radius: 7px;
+  border-radius: theme('borderRadius.btn');
   border: 1px solid rgb(var(--frame-line));
   color: rgb(var(--frame-ink));
-  font-size: 13px;
+  font-size: theme('fontSize.table-dense[0]');
   font-weight: 500;
   white-space: nowrap;
 }
@@ -609,9 +609,9 @@ textarea::placeholder {
   gap: 7px;
   height: 34px;
   padding: 0 11px;
-  border-radius: 7px;
+  border-radius: theme('borderRadius.btn');
   color: rgb(var(--frame-soft));
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   font-weight: 500;
   white-space: nowrap;
 }
@@ -629,7 +629,7 @@ textarea::placeholder {
   right: 11px;
   bottom: -11px;
   height: 3px;
-  border-radius: 2px 2px 0 0;
+  border-radius: theme('borderRadius.tag') theme('borderRadius.tag') 0 0;
   background: rgb(var(--lime));
 }
 
@@ -1021,12 +1021,12 @@ textarea::placeholder {
   display: grid;
   gap: 4px;
   padding: 9px 12px 10px;
-  border-radius: 9px;
-  font-size: 13px;
+  border-radius: theme('borderRadius.card');
+  font-size: theme('fontSize.table-dense[0]');
   line-height: 17px;
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));
-  box-shadow: 0 6px 18px -6px rgb(20 28 32 / 0.45);
+  box-shadow: theme('boxShadow.tip');
 }
 .of-tip-name {
   display: flex;
@@ -1071,8 +1071,8 @@ textarea::placeholder {
 .of-float {
   background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--line));
-  border-radius: 9px;
-  box-shadow: 0 2px 8px -3px rgb(20 28 32 / 0.18);
+  border-radius: theme('borderRadius.card');
+  box-shadow: theme('boxShadow.float');
 }
 /* The title stands on the paper itself, with a soft edge, so what is drawn under it goes out of sight whole. */
 .of-title {
@@ -1091,7 +1091,7 @@ textarea::placeholder {
   padding: 7px;
   background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--line));
-  border-radius: 8px;
+  border-radius: theme('borderRadius.card');
   cursor: move;
   touch-action: none;
 }
@@ -1111,8 +1111,8 @@ textarea::placeholder {
   min-width: 36px;
   height: 36px;
   padding: 0 10px;
-  border-radius: 7px;
-  font-size: 13px;
+  border-radius: theme('borderRadius.btn');
+  font-size: theme('fontSize.table-dense[0]');
   font-weight: 500;
   color: rgb(var(--ink-soft));
 }
@@ -1156,9 +1156,9 @@ textarea::placeholder {
   column-gap: 12px;
   padding: 5px 8px;
   margin: 0 -8px;
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
   text-align: left;
-  font-size: 13px;
+  font-size: theme('fontSize.table-dense[0]');
   line-height: 19px;
 }
 .of-row.items-center {
@@ -1170,7 +1170,7 @@ button.of-row:hover,
   background: rgb(var(--ink) / 0.055);
 }
 .of-label {
-  font-size: 12.5px;
+  font-size: theme('fontSize.label[0]');
   font-weight: 600;
   line-height: 18px;
   color: rgb(var(--ink));

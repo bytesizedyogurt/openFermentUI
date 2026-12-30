@@ -287,7 +287,7 @@ export default function Organisms() {
               aria-pressed={sort === key}
               title={title}
               className={cx(
-                'px-2.5 py-[5px] text-[12px]',
+                'px-2.5 py-[5px] text-caption',
                 sort === key ? 'bg-accent-wash text-ink font-medium' : 'text-ink-soft hover:text-ink',
               )}
             >

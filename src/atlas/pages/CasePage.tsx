@@ -34,7 +34,7 @@ function Part({ title, note, children, id }: { title: string; note?: ReactNode; 
   return (
     <section className="pt-7" id={id}>
       <h2 className="text-[17px] leading-[23px] font-semibold">{title}</h2>
-      {note && <p className="mt-0.5 text-[13.5px] leading-[19px] text-ink-soft max-w-[68ch]">{note}</p>}
+      {note && <p className="mt-0.5 text-control text-ink-soft max-w-[68ch]">{note}</p>}
       <div className="mt-2.5">{children}</div>
     </section>
   );
@@ -96,13 +96,13 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
           <TakeAway site={site} />
         </nav>
         <header className="pt-5 max-w-[860px]">
-          <p className="text-[13.5px] leading-[20px] text-ink-soft">
+          <p className="text-control leading-[20px] text-ink-soft">
             Plant · <b className="font-semibold text-ink">{site.name}</b> · {site.place}
           </p>
           <h1 className="at-question">{site.question}</h1>
           <AsOfDay all={[site.operator]} of={(o) => ({ since: o.asOf, undated: !o.asOf })} what="operator’s name">
             {() => (
-              <p className="mt-1.5 text-[13.5px] leading-[20px] text-ink-soft" data-testid="case-operator">
+              <p className="mt-1.5 text-control leading-[20px] text-ink-soft" data-testid="case-operator">
                 Operator: {operatorWords(site)} {rests({ says: '', facts: [OPERATOR] }, OPERATOR, 'Operator')}
               </p>
             )}
@@ -120,8 +120,8 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
                 {(shown) =>
                   shown.map((d) => (
                     <div key={d.head ?? d.says} className="max-w-[70ch]">
-                      {d.head && <h2 className="text-[15px] leading-[21px] font-semibold">{d.head}</h2>}
-                      <p className="text-[15px] leading-[23px]">
+                      {d.head && <h2 className="text-heading leading-[21px] font-semibold">{d.head}</h2>}
+                      <p className="text-heading leading-[23px]">
                         {d.says} {rests(d, `answer-${site.answer.indexOf(d)}`, d.head ?? site.question)}
                       </p>
                     </div>
@@ -184,7 +184,7 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
                               <span className="at-fact-label">{f.label}</span>
                               <span className="min-w-0">
                                 <span className="block">{f.says}</span>
-                                <span className="block text-[12px] text-ink-soft">{dated(site, f)}</span>
+                                <span className="block text-caption text-ink-soft">{dated(site, f)}</span>
                               </span>
                               <span className="at-source">Source</span>
                             </button>
@@ -224,8 +224,8 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
                 ))}
               </ul>
               <div className="at-next" data-testid="next-question">
-                <h3 className="text-[13.5px] font-semibold text-violet">Next research question</h3>
-                <p className="text-[15px] leading-[22px]">{site.nextQuestion}</p>
+                <h3 className="text-control font-semibold text-violet">Next research question</h3>
+                <p className="text-heading leading-[22px]">{site.nextQuestion}</p>
               </div>
             </Part>
 
@@ -241,7 +241,7 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
                   </ul>
                 )}
               </AsOfDay>
-              <p className="pt-3 text-[12px] text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. Edition {EDITION}, with no live data.</p>
+              <p className="pt-3 text-caption text-ink-soft">These records were last changed on {dateWord(site.sources.reduce((d, s) => (s.readOn && s.readOn > d ? s.readOn : d), ''))}. Edition {EDITION}, with no live data.</p>
             </Part>
           </div>
 
@@ -251,17 +251,17 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
             ) : null}
             <div className="at-cards">
               <section className="card p-4">
-                <h2 className="text-[15px] font-semibold">Map location</h2>
-                <p className="mt-1 text-[13.5px] leading-[20px]">{p.pointIs}.</p>
-                <p className="mt-1.5 text-[13.5px]">
+                <h2 className="text-heading font-semibold">Map location</h2>
+                <p className="mt-1 text-control leading-[20px]">{p.pointIs}.</p>
+                <p className="mt-1.5 text-control">
                   <span className="font-num">
                     {p.latitude}, {p.longitude}
                   </span>
                 </p>
-                <p className={cx('text-[13.5px] font-medium', p.review !== 'read in the document' && 'text-signal-warn')}>{howExact(site)}</p>
-                <p className="mt-1 text-[13.5px] leading-[19px] text-ink-soft">{p.uncertaintyWhy}</p>
+                <p className={cx('text-control font-medium', p.review !== 'read in the document' && 'text-signal-warn')}>{howExact(site)}</p>
+                <p className="mt-1 text-control text-ink-soft">{p.uncertaintyWhy}</p>
                 {p.others.length > 0 && (
-                  <details className="mt-2 text-[13.5px]">
+                  <details className="mt-2 text-control">
                     <summary className="inline-flex items-center min-h-11 cursor-pointer font-medium">
                       {p.others.length === 1 ? 'Another published point' : `${p.others.length} other published points`}
                     </summary>
@@ -285,8 +285,8 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
                 </div>
               </section>
               <section className="card p-4">
-                <h2 className="text-[15px] font-semibold">Example model</h2>
-                <p className="mt-1 text-[13.5px] leading-[20px]" data-testid="example-model">
+                <h2 className="text-heading font-semibold">Example model</h2>
+                <p className="mt-1 text-control leading-[20px]" data-testid="example-model">
                   {site.model ? (
                     <>
                       {site.model.name[0].toUpperCase() + site.model.name.slice(1)}, from the BioSTEAM library. {site.model.why} It represents no specific facility.{' '}
@@ -300,7 +300,7 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
                 </p>
               </section>
               {studies.length > 0 && (
-                <section className="card p-4 text-[13.5px]">
+                <section className="card p-4 text-control">
                   <YourProjects of={studies} />
                 </section>
               )}
@@ -316,7 +316,7 @@ export function CasePage({ site, studies }: { site: ReferenceSite; studies: Link
 export function NoSite({ id }: { id: string }) {
   return (
     <div className="flex-1 min-h-0 grid place-items-center p-6 bg-surface-0" data-testid="no-site">
-      <div className="max-w-[46ch] text-[13.5px] leading-[21px]">
+      <div className="max-w-[46ch] text-control leading-[21px]">
         <h1 className="text-[17px] font-semibold flex items-center gap-2">
           <X size={18} aria-hidden /> No plant at this address
         </h1>

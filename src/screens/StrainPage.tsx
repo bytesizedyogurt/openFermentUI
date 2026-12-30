@@ -293,7 +293,7 @@ function StripPlot({
                 <div
                   key={i}
                   className={cx(
-                    'absolute rounded-[1px]',
+                    'absolute rounded-tag',
                     prov === 'gold' ? 'bg-gold' : prov === 'verified' ? 'bg-accent' : 'bg-ink-soft',
                   )}
                   style={{
@@ -934,7 +934,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             onClick={() => setView(mode)}
             aria-pressed={view === mode}
             className={cx(
-              'px-2 py-[3px] text-[11px] inline-flex items-center gap-1',
+              'px-2 py-[3px] text-small inline-flex items-center gap-1',
               view === mode ? 'bg-accent-wash text-ink font-medium' : 'text-ink-soft hover:text-ink',
             )}
           >

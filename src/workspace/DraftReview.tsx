@@ -52,7 +52,7 @@ function InputFinder() {
   const [q, setQ] = useState('');
   const all = useMemo(() => inputsOf(report, sheet), [report, sheet]);
   if (!report) return <Inputless />;
-  if (!all.length) return <p className="text-[13px] text-ink-soft">This run has no numeric inputs that a scenario can change.</p>;
+  if (!all.length) return <p className="text-table-dense text-ink-soft">This run has no numeric inputs that a scenario can change.</p>;
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = all.filter((p) => terms.every((t) => `${p.name} ${p.spec.label} ${p.spec.key} ${p.at ?? ''}`.toLowerCase().includes(t)));
   // An open value that a run worked out points at the inputs its trace found for it; a selected object at its own.
@@ -88,7 +88,7 @@ function InputFinder() {
       {terms.length > 0 ? (
         <ul className="mt-2">
           {found.slice(0, 40).map(row)}
-          {found.length > 40 && <li className="text-[13px] text-ink-soft py-2">{found.length - 40} more. Add a word to narrow the search.</li>}
+          {found.length > 40 && <li className="text-table-dense text-ink-soft py-2">{found.length - 40} more. Add a word to narrow the search.</li>}
         </ul>
       ) : (
         <div className="mt-3">
@@ -104,7 +104,7 @@ function InputFinder() {
           })}
         </div>
       )}
-      {found.length === 0 && <p className="text-[13px] text-ink-soft py-2">No input of this run matches.</p>}
+      {found.length === 0 && <p className="text-table-dense text-ink-soft py-2">No input of this run matches.</p>}
     </div>
   );
 }
@@ -139,21 +139,21 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
   const look = 'block w-full text-left min-w-0';
   const body = (
     <>
-      <span className="flex items-center gap-1.5 text-[13.5px] leading-[19px] font-medium">
+      <span className="flex items-center gap-1.5 text-control font-medium">
         <span className="break-words min-w-0">{c.label}</span>
         {at && <LocateFixed size={13} className="shrink-0 text-ink-soft" aria-hidden />}
       </span>
-      <span className="flex flex-wrap items-baseline gap-x-2 text-[14px] leading-[21px]">
+      <span className="flex flex-wrap items-baseline gap-x-2 text-body leading-[21px]">
         <span className="font-num text-ink-soft">{inputWords(c.base, c, s.units)}</span>
         <ArrowRight size={12} className="self-center text-ink-soft" aria-label="to" />
         <span className="font-num font-semibold text-violet">{inputWords(c.value, c, s.units)}</span>
       </span>
-      <span className="block text-[12px] leading-[17px] text-ink-soft">
+      <span className="block text-caption leading-[17px] text-ink-soft">
         From {givenBy(origin)} to {c.estimate ? 'a model’s estimate' : 'your assumption'}
         {!at && '. Applies to the whole plant'}.
       </span>
-      {c.note && <span className="block text-[12px] leading-[17px] text-ink-soft">Reason: {c.note}</span>}
-      {outside && <span className="block text-[12px] leading-[17px] text-signal-warn">{outside}</span>}
+      {c.note && <span className="block text-caption leading-[17px] text-ink-soft">Reason: {c.note}</span>}
+      {outside && <span className="block text-caption leading-[17px] text-signal-warn">{outside}</span>}
     </>
   );
   return (
@@ -161,7 +161,7 @@ function ChangeRow({ c, sheet, report, locked }: { c: Change; sheet: FlowsheetSh
       {at ? (
         <button
           type="button"
-          className={cx(look, '-ml-2 pl-2 pr-1 rounded-md hover:bg-ink/[0.04]', s.sel === at && 'bg-ink/[0.05]')}
+          className={cx(look, '-ml-2 pl-2 pr-1 rounded-btn hover:bg-ink/[0.04]', s.sel === at && 'bg-ink/[0.05]')}
           title={`Show ${c.label} on the flowsheet`}
           onClick={() => s.goTo(at, { focus: true, keepReview: true })}
           onMouseEnter={() => s.set({ pointed: [at] })}
@@ -201,7 +201,7 @@ function HeldFixed({ draft, sheet, report }: { draft: Draft; sheet: FlowsheetShe
       <h3 className="of-label flex items-center gap-1.5">
         <Lock size={12} aria-hidden /> Unchanged
       </h3>
-      <ul className="mt-1 text-[12.5px] leading-[18px] space-y-1">
+      <ul className="mt-1 text-label space-y-1">
         <li>
           The plant, {plantName(sheet.title)}
           {sheet.configuration && `, and its configuration, ${sheet.configuration}`}.
@@ -242,7 +242,7 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   const [said, ...rest] = draft.problem!.replace(/\p{Cc}?\[\d+(?:;\d+)*m/gu, '').split('\n');
   const named = sheet.units.filter((u) => new RegExp(`\\b${u.id.replace(/[^\w]/g, '\\$&')}\\b`).test(said)).slice(0, 4);
   const more = rest.length > 0 && (
-    <details className="mt-1.5 text-[12px] leading-[17px]">
+    <details className="mt-1.5 text-caption leading-[17px]">
       <summary className="cursor-pointer text-ink-soft hover:text-ink">Engine output</summary>
       <pre className="mt-1 max-h-[160px] overflow-auto whitespace-pre-wrap break-words font-num">{rest.join('\n')}</pre>
     </details>
@@ -256,14 +256,14 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
   );
   if (draft.status !== 'refused')
     return (
-      <div className="rounded-lg border border-line p-3 text-[13px] leading-[19px]" role="status" data-testid="draft-problem" data-kind={draft.kind ?? 'note'} ref={card}>
+      <div className="rounded-card border border-line p-3 text-table-dense leading-[19px]" role="status" data-testid="draft-problem" data-kind={draft.kind ?? 'note'} ref={card}>
         <p>{said}</p>
         {(draft.kind ?? 'note') !== 'note' && kept}
       </div>
     );
   const failed = draft.kind === 'failed';
   return (
-    <div className="rounded-lg border border-signal-warn/60 p-3 text-[13px] leading-[19px]" role="alert" data-testid="draft-problem" data-kind="refused" ref={card}>
+    <div className="rounded-card border border-signal-warn/60 p-3 text-table-dense leading-[19px]" role="alert" data-testid="draft-problem" data-kind="refused" ref={card}>
       <h3 className="font-semibold flex items-center gap-1.5">
         <TriangleAlert size={14} className="text-signal-warn shrink-0" aria-hidden /> {failed ? 'The run failed' : 'The service rejected this draft'}
       </h3>
@@ -273,10 +273,10 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
           ? `The message below may refer to ${about.map((c) => c.label).join(' and ')}.`
           : `${named.length ? `The message mentions ${named.map((u) => u.id).join(' and ')}. ` : ''}${draft.changes.length > 1 ? 'Check each changed input.' : `${draft.changes[0]?.label ?? 'The draft'} is the only changed input.`}`}
       </p>
-      <p className="mt-1.5 font-num text-[12.5px] leading-[18px] break-words border-l-2 border-signal-warn/60 pl-2.5">{said}</p>
+      <p className="mt-1.5 font-num text-label break-words border-l-2 border-signal-warn/60 pl-2.5">{said}</p>
       {more}
       {named.length > 0 && (
-        <p className="mt-1.5 text-[12.5px] text-ink-soft flex flex-wrap items-center gap-1">
+        <p className="mt-1.5 text-label text-ink-soft flex flex-wrap items-center gap-1">
           Show on the flowsheet:
           {named.map((u) => (
             <Tag key={u.id} to={`unit:${u.id}`} quiet keepReview>
@@ -390,16 +390,16 @@ function Baseline({ sheet, report }: { sheet: FlowsheetSheet; report: RunReport 
   const run = runs?.find((r) => r.id === sheet.runId);
   const set = setValues(report).length;
   return (
-    <div className="rounded-lg border border-line bg-surface-0 px-3 py-2.5" data-testid="draft-baseline">
-      <div className="flex items-baseline justify-between gap-2 text-[12px] leading-[16px] text-ink-soft">
+    <div className="rounded-card border border-line bg-surface-0 px-3 py-2.5" data-testid="draft-baseline">
+      <div className="flex items-baseline justify-between gap-2 text-caption text-ink-soft">
         <span>Baseline</span>
         <span>
           <span className="font-num">{sheet.runId?.slice(0, 6)}</span>
           {run && `, ${day(run.at)}`}
         </span>
       </div>
-      <div className="text-[14px] leading-[20px] font-medium break-words">{nameOf(sheet)}</div>
-      <p className="text-[12px] leading-[17px] text-ink-soft">
+      <div className="text-body font-medium break-words">{nameOf(sheet)}</div>
+      <p className="text-caption leading-[17px] text-ink-soft">
         {report && (set ? `A completed run with ${plural(set, 'custom input')}. ` : 'A completed run with the package’s own inputs. ')}
         It will not change.
       </p>
@@ -419,7 +419,7 @@ function Steps({ draft }: { draft: Draft }) {
   if (dropping)
     return (
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Discard draft">
-        <span className="text-[13px] mr-auto">Discard {draft.changes.length ? plural(draft.changes.length, 'proposed value') : 'this draft'}?</span>
+        <span className="text-table-dense mr-auto">Discard {draft.changes.length ? plural(draft.changes.length, 'proposed value') : 'this draft'}?</span>
         <button type="button" className="btn btn-sm text-signal-error" autoFocus onClick={discard} data-testid="draft-discard">
           Discard
         </button>
@@ -465,8 +465,8 @@ function NoModel({ sheet }: { sheet: FlowsheetSheet }) {
   return (
     <div className="p-4 space-y-3" data-testid="no-model">
       <Head title="This record can’t be run" />
-      <p className="text-[13.5px] leading-[20px]">{sheet.notRunnable ?? 'This flowsheet has no runnable model.'}</p>
-      <p className="text-[13px] leading-[19px] text-ink-soft">To edit inputs, open a run made by one of the simulation engines.</p>
+      <p className="text-control leading-[20px]">{sheet.notRunnable ?? 'This flowsheet has no runnable model.'}</p>
+      <p className="text-table-dense leading-[19px] text-ink-soft">To edit inputs, open a run made by one of the simulation engines.</p>
       <div className="flex flex-wrap gap-1.5">
         {runs.length > 0 && (
           <button type="button" className="btn btn-sm" onClick={() => s.set({ drawer: 'runs', choosing: false })}>
@@ -509,7 +509,7 @@ export function DraftReview() {
     return (
       <div className="p-4 space-y-3" data-testid="draft-start" ref={panel}>
         <Head title="New scenario" />
-        <p className="text-[13px] leading-[19px] text-ink-soft">
+        <p className="text-table-dense leading-[19px] text-ink-soft">
           Choose an input to change. {runName(sheet.runId).replace(/^r/, 'R')} will not change. Nothing runs until you select Run this scenario.
         </p>
         {editor || <InputFinder />}
@@ -538,12 +538,12 @@ export function DraftReview() {
 
         <section>
           <h3 className="of-label">
-            Changed inputs <span className="font-num text-[12px] text-ink-soft font-normal">{draft.changes.length}</span>
+            Changed inputs <span className="font-num text-caption text-ink-soft font-normal">{draft.changes.length}</span>
           </h3>
           {draft.changes.length > 0 ? (
             <ul className="mt-0.5">{draft.changes.map((c) => (editing === c.key ? <li key={c.key} className="py-2">{editor}</li> : <ChangeRow key={c.key} c={c} sheet={sheet} report={report} locked={running} />))}</ul>
           ) : (
-            <p className="mt-1 text-[13px] leading-[19px] text-ink-soft">Every input has its baseline value.</p>
+            <p className="mt-1 text-table-dense leading-[19px] text-ink-soft">Every input has its baseline value.</p>
           )}
           <div className="mt-2">
             <Steps key={draft.changes.length} draft={draft} />
@@ -553,7 +553,7 @@ export function DraftReview() {
         {editing && !inList ? (
           editor
         ) : !running && !done ? (
-          <details className="text-[13px] group" open={!draft.changes.length}>
+          <details className="text-table-dense group" open={!draft.changes.length}>
             <summary className="cursor-pointer text-ink-soft hover:text-ink py-1">Change another input</summary>
             <div className="mt-2">
               <InputFinder />
@@ -568,7 +568,7 @@ export function DraftReview() {
                 <h3 className="of-label">{stops ? 'Fix before running' : 'Check before running'}</h3>
                 <ul className="mt-1 space-y-2.5">
                   {issues.map((i) => (
-                    <li key={i.key} className="flex gap-2 text-[13px] leading-[19px]">
+                    <li key={i.key} className="flex gap-2 text-table-dense leading-[19px]">
                       {i.stops ? <TriangleAlert size={14} className="shrink-0 mt-[3px] text-signal-warn" aria-label="Fix this before you run" /> : <Info size={14} className="shrink-0 mt-[3px] text-ink-soft" aria-hidden />}
                       <div className="min-w-0 flex-1">
                         {i.words}
@@ -582,11 +582,11 @@ export function DraftReview() {
             <HeldFixed draft={draft} sheet={sheet} report={report} />
             <div className="space-y-2.5">
               <label className="block">
-                <span className="text-[12px] text-ink-soft">Scenario name</span>
+                <span className="text-caption text-ink-soft">Scenario name</span>
                 <input className="input w-full mt-0.5" data-testid="draft-title" maxLength={200} disabled={running} placeholder={draftTitle(draft.changes, s.units)} value={draft.title} onChange={(e) => s.patchDraft({ title: e.target.value })} />
               </label>
               <label className="block">
-                <span className="text-[12px] text-ink-soft">Purpose of this scenario (optional)</span>
+                <span className="text-caption text-ink-soft">Purpose of this scenario (optional)</span>
                 <textarea className="input w-full mt-0.5 min-h-[52px] font-sans" maxLength={1800} disabled={running} value={draft.note} onChange={(e) => s.patchDraft({ note: e.target.value })} />
               </label>
             </div>
@@ -598,7 +598,7 @@ export function DraftReview() {
         <div className="sticky bottom-0 bg-surface-1 border-t border-line px-4 py-3 space-y-2">
           {done ? (
             <div data-testid="draft-done">
-              <p className="text-[13px] leading-[19px] flex gap-1.5">
+              <p className="text-table-dense leading-[19px] flex gap-1.5">
                 <Check size={15} className="text-accent shrink-0 mt-[2px]" aria-hidden />
                 <span>
                   Run <span className="font-num">{draft.resultRunId?.slice(0, 6)}</span> complete: {draft.title.trim() || draftTitle(draft.changes, s.units)}
@@ -614,7 +614,7 @@ export function DraftReview() {
                   </button>
                 </div>
               ) : (
-                <p className="mt-1 text-[13px] text-ink-soft">
+                <p className="mt-1 text-table-dense text-ink-soft">
                   {result ? 'No flowsheet available for this run.' : 'The run is saved, but this page has not loaded it yet.'}{' '}
                   {!result && (
                     <>
@@ -630,7 +630,7 @@ export function DraftReview() {
             </div>
           ) : (
             <>
-              <button type="button" className={cx('btn w-full justify-center !py-2 !text-[14px]', !final && 'of-lime', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || final} aria-disabled={running} onClick={() => !running && void run()} data-testid="draft-run">
+              <button type="button" className={cx('btn w-full justify-center !py-2 !text-body', !final && 'of-lime', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || final} aria-disabled={running} onClick={() => !running && void run()} data-testid="draft-run">
                 {running ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Play size={15} aria-hidden />}
                 {running ? (
                   <span className="tabular-nums">
@@ -642,7 +642,7 @@ export function DraftReview() {
                   'Run this scenario'
                 )}
               </button>
-              <p className="text-[12px] leading-[17px] text-ink-soft" aria-live="polite" data-testid="draft-will">
+              <p className="text-caption leading-[17px] text-ink-soft" aria-live="polite" data-testid="draft-will">
                 {running
                   ? draft.kind
                     ? 'This page keeps checking and will show the run here. You can leave this page while you wait.'

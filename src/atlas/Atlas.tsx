@@ -656,7 +656,7 @@ function Stage({ route, project, studies, mine, query, setQuery, family, setFami
         />
       ) : asking && world.book === false ? (
         <Panel box={beside} label="Not found" over="openFerment" title="No match on this map" onClose={letGo} closes="Close" testid="world-lost">
-          <p className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
+          <p className="px-2.5 pb-2 text-control leading-[20px]">
             See the list of <a href={worldPage.goods}>goods</a> or search for a country.
           </p>
         </Panel>

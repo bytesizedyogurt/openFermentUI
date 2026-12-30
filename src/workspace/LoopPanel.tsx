@@ -33,7 +33,7 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
     <div className="p-4" data-testid="loop-panel" data-loop={loop.id}>
       <PanelHead kind={loop.kind === 'cooling' ? 'Cooling utility' : 'Heating utility'} pin={s.sel?.startsWith('loop:') ? loop.label.toLowerCase() : undefined} />
       <h2 className={TITLE}>{loop.label}</h2>
-      <p className="mt-2 text-[13.5px] leading-[20px]">{said.slice(0, 2).join(' ')}</p>
+      <p className="mt-2 text-control leading-[20px]">{said.slice(0, 2).join(' ')}</p>
       {!open && (
         <div className="mt-3">
           <Actions first={[{ label: 'Open loop', icon: <RefreshCw size={13} aria-hidden />, run: () => openLoop(loop) }]} />
@@ -46,18 +46,18 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
       </div>
       <div className="mt-3">
         <Section title="Supplied by">
-          <div className="flex flex-wrap items-baseline gap-2 text-[13px] leading-[19px]">
+          <div className="flex flex-wrap items-baseline gap-2 text-table-dense leading-[19px]">
             {loop.supplier && <Tag to={unitRef(loop.supplier)}>{loop.supplier}</Tag>}
             <span className="text-ink-soft">{sheet.units.find((u) => u.id === loop.supplier)?.type}</span>
           </div>
-          <p className={cx('flex gap-1.5 text-[12.5px] leading-[18px]', loop.supplier && 'mt-1.5')}>
+          <p className={cx('flex gap-1.5 text-label', loop.supplier && 'mt-1.5')}>
             {loop.closes ? <Check size={14} className="text-accent shrink-0 mt-[2px]" aria-label="Balances" /> : <TriangleAlert size={14} className="text-signal-warn shrink-0 mt-[2px]" aria-label="Not confirmed" />}
             {loop.supplierWords}
           </p>
         </Section>
         {said.length > 2 && (
           <Section title="Temperature, flow and duty check" open={false}>
-            <p className="text-[12.5px] leading-[18px] break-words">{said.slice(2).join(' ')}</p>
+            <p className="text-label break-words">{said.slice(2).join(' ')}</p>
           </Section>
         )}
         {counted.length > 0 && (
@@ -72,14 +72,14 @@ export function LoopPanel({ loop, sheet }: { loop: UtilityLoop; sheet: Flowsheet
             {users.map((u) => (
               <div key={u.unitId}>
                 <UserRow user={u} loop={loop} sheet={sheet} />
-                {u.words && <p className="text-[12.5px] leading-[18px] text-ink-soft">{inUnits(u.words, units)}</p>}
+                {u.words && <p className="text-label text-ink-soft">{inUnits(u.words, units)}</p>}
               </div>
             ))}
           </Section>
         ))}
         {loop.limits.length > 0 && (
           <Section title="Not recorded in this file" count={loop.limits.length}>
-            <ul className="space-y-1.5 text-[12.5px] leading-[18px]">
+            <ul className="space-y-1.5 text-label">
               {loop.limits.map((l) => (
                 <li key={l}>{l}</li>
               ))}
@@ -118,7 +118,7 @@ function UserRow({ user, loop, sheet }: { user: LoopUser; loop: UtilityLoop; she
         {heat(user.duty, loop, units)}
       </span>
       <span className="font-num text-right text-ink-soft">{user.share === null ? '' : percent(user.share)}</span>
-      {user.share !== null && <span className="absolute left-2 bottom-[2px] h-[3px] rounded-sm bg-violet/70" style={{ width: `calc((100% - 16px) * ${Math.min(1, user.share)})` }} aria-hidden />}
+      {user.share !== null && <span className="absolute left-2 bottom-[2px] h-[3px] rounded-tag bg-violet/70" style={{ width: `calc((100% - 16px) * ${Math.min(1, user.share)})` }} aria-hidden />}
     </button>
   );
 }
@@ -136,13 +136,13 @@ export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet })
     <div className="mt-3 space-y-3 border-t border-line pt-3" data-testid="loop-lines">
       {on.map(({ loop, user }) => (
         <div key={loop.id}>
-          <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[19px]">
+          <div className="flex items-baseline justify-between gap-3 text-table-dense leading-[19px]">
             <span>
               <span className="font-semibold">{loop.label}</span>
               {user?.saves ? `: saves ${heat(user.duty, loop, units)} of its load` : user?.share != null ? `: ${percent(user.share)} of its load` : user?.counted ? ': reduces its load' : user ? ': not in its total' : `: ${u.id} supplies it to ${plural(loop.users.length, 'unit')}`}
             </span>
             {here !== loop.id && (
-              <button type="button" className="shrink-0 inline-flex items-center gap-1 min-h-[24px] text-[12.5px] text-violet hover:underline underline-offset-2" onClick={() => openLoop(loop, unitRef(u.id))} aria-label={`Open the ${loop.label.toLowerCase()}`} data-testid="open-loop">
+              <button type="button" className="shrink-0 inline-flex items-center gap-1 min-h-[24px] text-label text-violet hover:underline underline-offset-2" onClick={() => openLoop(loop, unitRef(u.id))} aria-label={`Open the ${loop.label.toLowerCase()}`} data-testid="open-loop">
                 Open <ArrowRight size={13} aria-hidden />
               </button>
             )}
@@ -152,7 +152,7 @@ export function LoopLines({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet })
               <ShareBar share={user.share} part={user.duty} whole={loop.load} of={`the load of the ${loop.label.toLowerCase()}`} said={`${heat(user.duty, loop, units)} of ${heat(loop.load, loop, units)}`} />
             </div>
           )}
-          {user && (!user.counted || user.saves) && user.words && <p className="text-[12.5px] leading-[18px] text-ink-soft">{inUnits(user.words, units)}</p>}
+          {user && (!user.counted || user.saves) && user.words && <p className="text-label text-ink-soft">{inUnits(user.words, units)}</p>}
         </div>
       ))}
     </div>

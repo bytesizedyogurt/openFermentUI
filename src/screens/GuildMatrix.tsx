@@ -145,7 +145,7 @@ export default function GuildMatrix() {
                     <th key={s.id} className="w-[70px] px-1 pb-2 align-bottom font-normal">
                       <a
                         href={href(`/guild/skills/${s.id}`)}
-                        className="block text-[11px] leading-[14px] text-ink hover:text-accent"
+                        className="block text-small text-ink hover:text-accent"
                         title={s.summary ?? undefined}
                       >
                         {s.name}

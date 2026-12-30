@@ -80,7 +80,7 @@ export function PropertiesPanel({ title, question }: { title: ReactNode; questio
 
   return (
     <div
-      className="border border-line rounded-md p-3"
+      className="border border-line rounded-btn p-3"
       data-testid="thermo-panel"
       data-stream={question.streamId ?? ''}
       data-preset={question.preset ?? ''}

@@ -4355,6 +4355,23 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 3 && span.read === 6 && span.first === '2025-06' && span.last === '2026-08-27' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
 }
 
+// ── the named sizes (tailwind.config.js), drawn at /settings/kit ──
+
+{
+  const src = join(import.meta.dirname, '..', 'src');
+  const literal = /text-\[[\d.]+px\]|font-size: *[\d.]+px|fontSize: *\d/g;
+  const held = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.(tsx?|css)$/.test(f)).flatMap((f) => (readFileSync(join(src, f), 'utf8').match(literal) ?? []).map(() => f));
+  // Sizes with no named step. Lower this when one takes a name.
+  const LITERAL_SIZES = 57;
+  check(`${LITERAL_SIZES} type sizes in src are written in pixels, and no more`, held.length === LITERAL_SIZES, `${held.length}: ${[...new Set(held)].join(', ')}`);
+
+  const { theme } = (await import('../tailwind.config.js' as string)).default as { theme: { borderRadius: object; boxShadow: object; extend: { fontSize: object } } };
+  const kit = readFileSync(join(src, 'screens/SettingsKit.tsx'), 'utf8');
+  const names = [...Object.keys(theme.extend.fontSize).map((n) => `text-${n}`), ...Object.keys(theme.borderRadius).map((n) => `rounded-${n}`), ...Object.keys(theme.boxShadow).map((n) => `shadow-${n}`)];
+  const undrawn = names.filter((n) => !/-(none|full)$/.test(n) && !kit.includes(`'${n}'`));
+  check('the kit page draws every named size, radius and shadow', undrawn.length === 0, undrawn.join(', '));
+}
+
 // ── a study and its place, an address and what it shows, and a name asked as something is signed (ADR-021) ──
 {
   const addressOf = (hash: string, project: string | null, path: string) => atlasOf({ path, segments: path.split('/').filter(Boolean), query: new URLSearchParams(), hash, project });

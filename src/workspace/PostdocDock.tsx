@@ -57,14 +57,14 @@ export function PostdocDock({ sheet }: { sheet: FlowsheetSheet }) {
       {!talk && (
         <div>
           <h2 className="text-[19px] leading-[25px] font-semibold text-balance">Ask about this plant</h2>
-          <p className="mt-1.5 text-[13.5px] leading-[20px]">
+          <p className="mt-1.5 text-control leading-[20px]">
             Select a unit, stream or value to include it with your question. Postdoc uses this record and the project’s papers, and cites its sources.
           </p>
-          {!cannot && <p className="mt-1.5 text-[12.5px] leading-[18px] text-ink-soft">Each question uses part of the daily model budget.</p>}
+          {!cannot && <p className="mt-1.5 text-label text-ink-soft">Each question uses part of the daily model budget.</p>}
         </div>
       )}
       {talk && (
-        <div className="flex items-center justify-between text-[12.5px]">
+        <div className="flex items-center justify-between text-label">
           <a className="underline decoration-dotted underline-offset-2 text-ink-soft hover:text-ink inline-flex items-center gap-1 min-h-[24px]" href={href(`/postdoc/${talk.id}`)}>
             Open as a page <ArrowUpRight size={12} aria-hidden />
           </a>
@@ -88,7 +88,7 @@ export function PostdocDock({ sheet }: { sheet: FlowsheetSheet }) {
           {earlier.map((c) => (
             <button key={c.id} type="button" className="of-row" onClick={() => s.set({ talks: { ...s.talks, [sheet.recordId]: c.id } })}>
               <span className="truncate">{c.title}</span>
-              <span className="text-ink-soft font-num text-[12px]">{c.turns.length}</span>
+              <span className="text-ink-soft font-num text-caption">{c.turns.length}</span>
             </button>
           ))}
         </div>
@@ -151,10 +151,10 @@ function Turn({ t, sheet, known, talkId, cannot, busy }: { t: LiveTurn; sheet: F
           <PlanTrace steps={t.steps} running />
         </div>
       )}
-      {t.status === 'stopped' && <p className="text-[13px] text-ink-soft">Stopped before Postdoc answered.</p>}
-      {t.status === 'interrupted' && <p className="text-[13px] text-ink-soft">Interrupted before Postdoc answered.</p>}
+      {t.status === 'stopped' && <p className="text-table-dense text-ink-soft">Stopped before Postdoc answered.</p>}
+      {t.status === 'interrupted' && <p className="text-table-dense text-ink-soft">Interrupted before Postdoc answered.</p>}
       {t.status === 'failed' && t.error && (
-        <p className="text-[13px] leading-[19px]" role="alert">
+        <p className="text-table-dense leading-[19px]" role="alert">
           {t.error.message} <span className="text-ink-soft">{t.error.remedy}</span>
         </p>
       )}
@@ -186,7 +186,7 @@ function Turn({ t, sheet, known, talkId, cannot, busy }: { t: LiveTurn; sheet: F
         </button>
       )}
       {tip && (
-        <div role="tooltip" className="fixed z-[60] of-float px-2.5 py-1.5 text-[12px] leading-[16px] max-w-[260px] pointer-events-none -translate-y-full" style={{ left: tip.left, top: tip.top - 6 }} data-testid="answer-tip">
+        <div role="tooltip" className="fixed z-[60] of-float px-2.5 py-1.5 text-caption max-w-[260px] pointer-events-none -translate-y-full" style={{ left: tip.left, top: tip.top - 6 }} data-testid="answer-tip">
           {tip.words}
         </div>
       )}
@@ -216,7 +216,7 @@ function AskedAbout({ t, sheet, here }: { t: LiveTurn; sheet: FlowsheetSheet; he
     useSheet.getState().set({ side: 'postdoc' });
   };
   return (
-    <div className={cx('text-[12.5px] leading-[19px]', moved && 'rounded-md border border-line bg-surface-0 px-2.5 py-1.5')} data-testid="asked-about" data-moved={moved}>
+    <div className={cx('text-label leading-[19px]', moved && 'rounded-btn border border-line bg-surface-0 px-2.5 py-1.5')} data-testid="asked-about" data-moved={moved}>
       <span className="text-ink-soft">Asked about </span>
       {refs.map((r, i) => (
         <span key={r.ref}>

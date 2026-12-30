@@ -81,13 +81,13 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
 /** Whether the predictions are locked, and whether they still match the hash they were locked with. */
 function LockChip({ runbook }: { runbook: Runbook }) {
   if (!runbook.lockedAt) {
-    return <span className="chip text-signal-warn border-signal-warn/40 text-[11px] py-0">not locked</span>;
+    return <span className="chip text-signal-warn border-signal-warn/40 py-0">not locked</span>;
   }
   const intact = lockIntact(runbook);
   return (
     <span
       className={cx(
-        'chip text-[11px] py-0 inline-flex items-center gap-1',
+        'chip py-0 inline-flex items-center gap-1',
         intact ? 'text-accent border-accent/40' : 'text-signal-error border-signal-error/40',
       )}
       title={

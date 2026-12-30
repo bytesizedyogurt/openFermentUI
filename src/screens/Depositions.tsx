@@ -46,7 +46,7 @@ export default function Depositions() {
                       {runbooks.find((r) => r.id === d.runbookId)?.title ?? 'Bench run'} ·{' '}
                       <span className="font-num">{stamp(d.startedAt)}</span>
                     </a>
-                    <span className="chip text-[11px] py-0 inline-flex items-center gap-1">
+                    <span className="chip py-0 inline-flex items-center gap-1">
                       <RunbookStatusIcon status={status} size={11} />
                       {RUNBOOK_STATUS_LABEL[status]}
                     </span>

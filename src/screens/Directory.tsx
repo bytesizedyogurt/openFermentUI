@@ -18,19 +18,19 @@ export default function Directory() {
         {TOOLS.map((t) => (
           <li key={t.to}>
             <a className="card h-full min-h-[116px] p-4 flex gap-3 hover:!border-accent/60" href={opens(t.to)} data-testid="tool-card">
-              <span className={cx('w-9 h-9 shrink-0 rounded-md grid place-items-center', t.label === 'Postdoc' ? 'bg-violet/10 text-violet' : 'bg-accent-wash text-accent')}>
+              <span className={cx('w-9 h-9 shrink-0 rounded-btn grid place-items-center', t.label === 'Postdoc' ? 'bg-violet/10 text-violet' : 'bg-accent-wash text-accent')}>
                 <t.icon size={18} aria-hidden />
               </span>
               <span className="min-w-0">
-                <span className="block text-[15px] leading-[20px] font-semibold">{t.label}</span>
-                <span className="block mt-0.5 text-[13px] leading-[18px] text-ink-soft">{t.does}</span>
-                {t.to === '/guild' && waiting > 0 && <span className="block mt-1 text-[13px] leading-[18px]">{plural(waiting, 'value')} waiting</span>}
+                <span className="block text-heading font-semibold">{t.label}</span>
+                <span className="block mt-0.5 text-table-dense text-ink-soft">{t.does}</span>
+                {t.to === '/guild' && waiting > 0 && <span className="block mt-1 text-table-dense">{plural(waiting, 'value')} waiting</span>}
               </span>
             </a>
           </li>
         ))}
       </ul>
-      <div className="mt-6 pt-4 border-t border-line flex gap-6 text-[13.5px]">
+      <div className="mt-6 pt-4 border-t border-line flex gap-6 text-control leading-5">
         <a className="hover:text-accent" href={opens('/settings')}>
           Settings
         </a>

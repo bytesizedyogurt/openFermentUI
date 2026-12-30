@@ -45,7 +45,7 @@
 /* A title keeps its words readable over whatever the glass holds. */
 .sc-plate {
   background: rgb(var(--sheet) / 0.92);
-  border-radius: 9px;
+  border-radius: theme('borderRadius.card');
 }
 .sc-ruler {
   background: rgb(var(--surface-1));
@@ -62,7 +62,7 @@
   line-height: 13px;
   text-align: left;
   color: rgb(var(--ink));
-  border-radius: 5px;
+  border-radius: theme('borderRadius.btn');
   padding: 0 2px;
 }
 .sc-stop > span {
@@ -88,9 +88,9 @@
   height: 40px;
   min-width: 0;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: theme('borderRadius.btn');
   text-align: left;
-  font-size: 12.5px;
+  font-size: theme('fontSize.label[0]');
   line-height: 15px;
 }
 .sc-step:hover:not(:disabled) {
@@ -113,14 +113,14 @@
   gap: 9px;
   min-height: 46px;
   padding: 0 15px 0 12px;
-  border-radius: 9px;
+  border-radius: theme('borderRadius.card');
   background: rgb(var(--violet));
   color: rgb(var(--surface-1));
   text-align: left;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 16px;
   font-weight: 600;
-  box-shadow: 0 2px 8px -3px rgb(20 28 32 / 0.35);
+  box-shadow: theme('boxShadow.float');
 }
 [data-theme='night'] .sc-home {
   color: rgb(13 18 21);
@@ -132,9 +132,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: 5px;
+  border-radius: theme('borderRadius.btn');
   padding: 1px 7px;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 18px;
   font-weight: 500;
   border: 1px solid rgb(var(--ink) / 0.35);

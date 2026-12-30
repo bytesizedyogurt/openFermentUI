@@ -265,7 +265,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
             )}
           </FootBar>
           {s.loading && (
-            <div className="absolute z-[14] top-3 left-1/2 -translate-x-1/2 of-float px-3 py-1.5 text-[13px] flex items-center gap-2" aria-live="polite">
+            <div className="absolute z-[14] top-3 left-1/2 -translate-x-1/2 of-float px-3 py-1.5 text-table-dense flex items-center gap-2" aria-live="polite">
               <Loader2 size={14} className="animate-spin" aria-hidden /> Loading the flowsheet
             </div>
           )}
@@ -291,7 +291,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
                 type="button"
                 role="tab"
                 aria-selected={s.side === t}
-                className={cx('px-3 inline-flex items-center gap-2 text-[13.5px] font-medium border-b-2 -mb-px', s.side !== t ? 'border-transparent text-ink-soft hover:text-ink' : t === 'postdoc' ? 'border-violet text-violet' : 'border-ink text-ink')}
+                className={cx('px-3 inline-flex items-center gap-2 text-control font-medium border-b-2 -mb-px', s.side !== t ? 'border-transparent text-ink-soft hover:text-ink' : t === 'postdoc' ? 'border-violet text-violet' : 'border-ink text-ink')}
                 onClick={() => s.set({ side: t })}
                 data-testid={`side-${t}`}
               >
@@ -331,7 +331,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
 /** A few words over the drawing about something that did not go as asked. */
 function Notice({ children, beside, onClose }: { children: React.ReactNode; beside?: React.CSSProperties; onClose: () => void }) {
   return (
-    <div className={cx('absolute z-[14] of-float px-4 py-3 text-[13px] leading-[19px] w-max flex items-start gap-3', !beside && 'top-[132px] left-1/2 -translate-x-1/2 max-w-[min(460px,90%)]')} style={beside} role="alert" data-testid="sheet-notice">
+    <div className={cx('absolute z-[14] of-float px-4 py-3 text-table-dense leading-[19px] w-max flex items-start gap-3', !beside && 'top-[132px] left-1/2 -translate-x-1/2 max-w-[min(460px,90%)]')} style={beside} role="alert" data-testid="sheet-notice">
       <span className="break-words min-w-0">{children}</span>
       <button type="button" className="btn btn-sm shrink-0" onClick={onClose}>
         Close
@@ -410,7 +410,7 @@ function FirstRun({ project }: { project: string }) {
 
   if (unread)
     return (
-      <div className="mt-5 text-[13.5px] leading-[20px]" role="alert">
+      <div className="mt-5 text-control leading-[20px]" role="alert">
         Example plants could not be loaded. {unread}
         <button type="button" className="btn mt-2 flex" onClick={() => setAgain((n) => n + 1)}>
           Try again
@@ -425,14 +425,14 @@ function FirstRun({ project }: { project: string }) {
     return (p && ownTitle(p)?.name) ?? p?.title ?? id;
   };
   return (
-    <section ref={wait} tabIndex={-1} className="mt-5 rounded-lg border border-line bg-surface-1 p-5 outline-none" aria-label="Example plant" data-testid="first-run">
+    <section ref={wait} tabIndex={-1} className="mt-5 rounded-card border border-line bg-surface-1 p-5 outline-none" aria-label="Example plant" data-testid="first-run">
       <div className="flex gap-4">
         <Factory size={22} className="shrink-0 mt-0.5" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 className="text-[16px] leading-[22px] font-semibold break-words" data-testid="first-run-title">
+          <h2 className="text-reading leading-[22px] font-semibold break-words" data-testid="first-run-title">
             {plant ? titled(plant.id) : 'Loading example plants'}
           </h2>
-          <p className="text-[13.5px] leading-[20px] text-ink-soft min-h-[20px]">
+          <p className="text-control leading-[20px] text-ink-soft min-h-[20px]">
             {from && `This example models ${from.toLowerCase()}. It represents no specific facility. `}
             {plant && `${size ? `${size} units, solved` : 'Solved'} by BioSTEAM with the package’s default values.`}
           </p>
@@ -448,21 +448,21 @@ function FirstRun({ project }: { project: string }) {
                 </div>
               )}
               {report && !drawn && (
-                <p className="mt-4 text-[13.5px] leading-[20px]" role="alert">
+                <p className="mt-4 text-control leading-[20px]" role="alert">
                   The run is complete. No flowsheet is available{report.run.sffRefused ? `: ${report.run.sffRefused}` : '.'}{' '}
                   <a className="underline" href={href(`/proforma/runs/${report.run.id}`)}>View run report</a>
                 </p>
               )}
               {problem?.kind === 'refused' ? (
-                <a className="btn of-lime !py-2 !px-4 !text-[14px] mt-4" href={href('/proforma')} data-testid="first-run-other">
+                <a className="btn of-lime !py-2 !px-4 !text-body mt-4" href={href('/proforma')} data-testid="first-run-other">
                   <Factory size={15} aria-hidden /> Choose another plant
                 </a>
               ) : (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <button type="button" className="btn of-lime !min-h-[44px] !px-4 !text-[14px]" disabled={!plant} aria-describedby="first-run-says" onClick={() => void press()} data-testid="first-run-go">
+                  <button type="button" className="btn of-lime !min-h-[44px] !px-4 !text-body" disabled={!plant} aria-describedby="first-run-says" onClick={() => void press()} data-testid="first-run-go">
                     <Play size={15} aria-hidden /> {problem ? 'Run again' : 'Run the plant'}
                   </button>
-                  <span id="first-run-says" className="text-[13px] leading-[18px] text-ink-soft" data-testid="first-run-says">
+                  <span id="first-run-says" className="text-table-dense text-ink-soft" data-testid="first-run-says">
                     The first run takes about a minute.
                   </span>
                 </div>
@@ -507,11 +507,11 @@ function Start({ project }: { project: string }) {
   return (
     <Middle>
       <h1 className="text-[24px] leading-[30px] font-semibold">{s.missing ? 'Flowsheet not found' : some ? name : `${name} has no flowsheet yet`}</h1>
-      <p className="mt-2 text-[14px] leading-[21px] text-ink-soft">
+      <p className="mt-2 text-body leading-[21px] text-ink-soft">
         {s.astray ?? s.problem ?? (s.missing ? 'It is no longer in this project. Your drafts are still saved.' : some ? 'Open the newest flowsheet below, or choose a run in All runs.' : 'Run the example plant to see its flowsheet.')}
       </p>
       {notes && (
-        <p className="mt-3 text-[14px] leading-[21px] max-w-[68ch] break-words" data-testid="study-notes-kept">
+        <p className="mt-3 text-body leading-[21px] max-w-[68ch] break-words" data-testid="study-notes-kept">
           <Noted text={notes} />
         </p>
       )}
@@ -526,8 +526,8 @@ function Start({ project }: { project: string }) {
             <button type="button" className="w-full flex items-center gap-4 py-3.5 text-left hover:bg-ink/[0.03] px-2" onClick={() => void s.open(s.records![0].id)}>
               <SheetIcon size={20} className="shrink-0" aria-hidden />
               <span>
-                <span className="block font-semibold text-[15px]">Open {s.records![0].title}</span>
-                <span className="block text-[13px] text-ink-soft">Newest of {s.records!.length} flowsheets in this project.</span>
+                <span className="block font-semibold text-heading">Open {s.records![0].title}</span>
+                <span className="block text-table-dense text-ink-soft">Newest of {s.records!.length} flowsheets in this project.</span>
               </span>
             </button>
           </li>
@@ -537,8 +537,8 @@ function Start({ project }: { project: string }) {
             <a className="flex items-center gap-4 py-3.5 hover:bg-ink/[0.03] px-2" href={href(w.to)}>
               <w.icon size={20} className="shrink-0" aria-hidden />
               <span>
-                <span className="block font-semibold text-[15px]">{w.title}</span>
-                <span className="block text-[13px] text-ink-soft">{w.words}</span>
+                <span className="block font-semibold text-heading">{w.title}</span>
+                <span className="block text-table-dense text-ink-soft">{w.words}</span>
               </span>
             </a>
           </li>

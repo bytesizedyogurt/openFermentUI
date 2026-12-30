@@ -85,7 +85,7 @@ export function ContextForm() {
     >
       <div>
         <h2 className={TITLE}>{d.id ? `Edit ${d.name || 'the record'}` : 'Add site data'}</h2>
-        <p className="text-[13px] leading-[19px] text-ink-soft mt-1">These records are saved with the project. Simulations do not use them as inputs.</p>
+        <p className="text-table-dense leading-[19px] text-ink-soft mt-1">These records are saved with the project. Simulations do not use them as inputs.</p>
       </div>
 
       <Field id={at('kind')} label="Record type">
@@ -131,11 +131,11 @@ export function ContextForm() {
 
       <Group title="Readings" says="Values from the source, such as a mean temperature or a flow, each with its unit.">
         {d.readings.map((r, i) => (
-          <fieldset key={i} className="rounded-md border border-line p-2.5 grid grid-cols-[minmax(0,1fr)_84px_84px] gap-2 relative">
+          <fieldset key={i} className="rounded-btn border border-line p-2.5 grid grid-cols-[minmax(0,1fr)_84px_84px] gap-2 relative">
             <legend className="sr-only">Reading {i + 1}</legend>
             <div className="col-span-3 flex gap-2">
               <input id={i === 0 ? at('readings') : undefined} className="input flex-1 min-w-0" aria-label={`Reading ${i + 1}: quantity`} placeholder="Quantity" value={r.label} onChange={(e) => reading(i, { label: e.target.value })} data-testid="context-reading-label" />
-              <button type="button" className="w-8 h-8 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label={`Remove reading ${i + 1}`} onClick={() => put({ readings: d.readings.filter((_, j) => j !== i) })}>
+              <button type="button" className="w-8 h-8 grid place-items-center rounded-btn text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label={`Remove reading ${i + 1}`} onClick={() => put({ readings: d.readings.filter((_, j) => j !== i) })}>
                 <X size={14} aria-hidden />
               </button>
             </div>
@@ -155,12 +155,12 @@ export function ContextForm() {
       </Field>
 
       <fieldset className="border-t border-line pt-3">
-        <legend className="float-left w-full text-[13.5px] leading-[20px] font-semibold mb-2">
+        <legend className="float-left w-full text-control leading-[20px] font-semibold mb-2">
           {d.kind === 'site' ? 'Is this verified as the project’s site, or assumed for this study?' : 'Is this verified for the project’s site, or assumed for this study?'}
         </legend>
         <div className="clear-both space-y-1">
           {(['verified', 'assumed'] as const).map((v, i) => (
-            <label key={v} className={cx('flex items-start gap-2 rounded-md border px-2.5 py-2 text-[13px] leading-[19px] cursor-pointer', d.standing === v ? 'border-violet bg-violet-wash/60' : 'border-line hover:border-ink/40')}>
+            <label key={v} className={cx('flex items-start gap-2 rounded-btn border px-2.5 py-2 text-table-dense leading-[19px] cursor-pointer', d.standing === v ? 'border-violet bg-violet-wash/60' : 'border-line hover:border-ink/40')}>
               <input id={i === 0 ? at('standing') : undefined} type="radio" className="mt-[3px]" name={at('standing')} checked={d.standing === v} onChange={() => put({ standing: v })} data-testid={`context-${v}`} />
               <span>
                 <span className="block font-medium">{v === 'verified' ? 'Verified' : 'Assumed for this study'}</span>
@@ -180,7 +180,7 @@ export function ContextForm() {
           Cancel
         </button>
       </div>
-      {known && <p className="text-[12.5px] leading-[18px] text-ink-soft">Your name, {known}, is saved with this record.</p>}
+      {known && <p className="text-label text-ink-soft">Your name, {known}, is saved with this record.</p>}
     </form>
   );
 }
@@ -189,8 +189,8 @@ function Group({ title, says, children }: { title: string; says?: string; childr
   return (
     <section className="border-t border-line pt-3 space-y-3">
       <div>
-        <h3 className="text-[13.5px] leading-[20px] font-semibold">{title}</h3>
-        {says && <p className="text-[12.5px] leading-[18px] text-ink-soft">{says}</p>}
+        <h3 className="text-control leading-[20px] font-semibold">{title}</h3>
+        {says && <p className="text-label text-ink-soft">{says}</p>}
       </div>
       {children}
     </section>
@@ -199,7 +199,7 @@ function Group({ title, says, children }: { title: string; says?: string; childr
 
 function Problem({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={`${id}-says`} className="text-[12.5px] leading-[18px] text-signal-error mt-1" role="alert">
+    <p id={`${id}-says`} className="text-label text-signal-error mt-1" role="alert">
       {children}
     </p>
   );
@@ -208,7 +208,7 @@ function Problem({ id, children }: { id: string; children: ReactNode }) {
 function Field({ id, label, hint, problem, className, children }: { id: string; label: string; hint?: string; problem?: string; className?: string; children: ReactNode }) {
   return (
     <div className={className}>
-      <label htmlFor={id} className="block text-[12.5px] leading-[18px] font-medium mb-0.5">
+      <label htmlFor={id} className="block text-label font-medium mb-0.5">
         {label}
       </label>
       {children}
@@ -216,7 +216,7 @@ function Field({ id, label, hint, problem, className, children }: { id: string; 
         <Problem id={id}>{problem}</Problem>
       ) : (
         hint && (
-          <p id={`${id}-says`} className="text-[12px] leading-[17px] text-ink-soft mt-0.5">
+          <p id={`${id}-says`} className="text-caption leading-[17px] text-ink-soft mt-0.5">
             {hint}
           </p>
         )

@@ -619,7 +619,7 @@ export function PostdocDownNotice({ message, remedy, children }: { message: stri
       <p className="text-ink">
         {parts.map((part, i) =>
           i % 2 === 1 ? (
-            <code key={i} className="font-num text-caption bg-surface-1 rounded px-1">
+            <code key={i} className="font-num text-caption bg-surface-1 rounded-input px-1">
               {part}
             </code>
           ) : (

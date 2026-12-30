@@ -19,11 +19,11 @@ export function Panel({ box, label, over, title, under, top, onClose, closes, ch
     <section ref={box} className="at-beside at-panel of-float" aria-label={label} data-testid={testid}>
       <header className="flex items-start gap-2 pl-4 pr-1.5 pt-2.5 pb-2">
         <div className="flex-1 min-w-0">
-          {over && <div className="text-[12px] leading-[18px] text-ink-soft">{over}</div>}
+          {over && <div className="text-caption leading-[18px] text-ink-soft">{over}</div>}
           <h2 tabIndex={-1} className="text-[17px] leading-[23px] font-semibold outline-none" data-heading>
             {title}
           </h2>
-          {under && <div className="text-[13.5px] leading-[19px] text-ink-soft">{under}</div>}
+          {under && <div className="text-control text-ink-soft">{under}</div>}
         </div>
         <button type="button" className="of-tool -mt-1" onClick={onClose} aria-label={closes}>
           <X size={17} aria-hidden />
@@ -97,14 +97,14 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
         </>
       )}
       {/* The summary was written on all the documents of today. */}
-      {!day && <p className="px-2.5 py-2 text-[13.5px] leading-[20px]">{site.summary}</p>}
+      {!day && <p className="px-2.5 py-2 text-control leading-[20px]">{site.summary}</p>}
       {row(
         'position',
         'Map location',
         <>
           {howExact(site)}
-          <span className="block text-[12px] leading-[17px] text-ink-soft">{marks(site)}</span>
-          {site.position.review !== 'read in the document' && <span className="block text-[12px] leading-[17px] text-signal-warn">Its source document could not be opened</span>}
+          <span className="block text-caption leading-[17px] text-ink-soft">{marks(site)}</span>
+          {site.position.review !== 'read in the document' && <span className="block text-caption leading-[17px] text-signal-warn">Its source document could not be opened</span>}
         </>,
       )}
       {/* A name learnt from a later document waits with the rest of it. */}
@@ -114,7 +114,7 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
         </AsOfDay>
       </div>
       {studies.length > 0 && (
-        <div className="px-2.5 pt-2.5 text-[13.5px] leading-[19px]">
+        <div className="px-2.5 pt-2.5 text-control">
           <YourProjects of={studies} />
         </div>
       )}
@@ -155,7 +155,7 @@ export function OwnPanel({ point, project, onClose, box }: { point: MapPoint; pr
       onClose={onClose}
       closes={`Close ${point.name}`}
     >
-      <div className="px-2.5 pb-2 text-[13.5px] leading-[20px]">
+      <div className="px-2.5 pb-2 text-control leading-[20px]">
         {project.note ?? (point.precision === 'assumed' ? 'Location chosen by a person. It is an assumption. Nothing was measured here.' : 'The location saved with this project. Nothing was measured here.')}
       </div>
     </Panel>

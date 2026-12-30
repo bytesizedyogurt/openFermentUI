@@ -4,7 +4,7 @@
   flex: none;
   width: 11px;
   height: 11px;
-  border-radius: 3px;
+  border-radius: theme('borderRadius.tag');
   vertical-align: -1px;
   --ch-record: #1f7a82;
   --ch-if: #b8740e;
@@ -35,7 +35,7 @@
   width: 8px;
   height: 8px;
   margin: 0 3px 0 1px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
   vertical-align: 0;
 }
 .ch-swatch[data-small][data-mark='if'] {
@@ -54,9 +54,9 @@
   width: 100%;
   padding: 9px 6px 9px 10px;
   text-align: left;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
 }
 .ch-card + .ch-card,
 .ch-card-unknown {
@@ -91,7 +91,7 @@
 }
 .ch-card-unknown {
   padding: 9px 10px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
   color: rgb(var(--ink-soft));
 }
@@ -111,7 +111,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 }
 .ch-card-asks {
   padding: 0 6px 8px 28px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
 }
 .ch-card-asks button {
@@ -138,7 +138,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   min-height: 24px;
   margin-left: -2px;
   padding: 0 4px 0 2px;
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
   text-align: left;
 }
 .ch-back:hover {
@@ -152,14 +152,14 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   gap: 2px;
   margin: 0 16px 8px;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: theme('borderRadius.card');
   background: rgb(var(--ink) / 0.06);
 }
 .ch-views button {
   flex: 1;
   min-height: 32px;
-  border-radius: 6px;
-  font-size: 13.5px;
+  border-radius: theme('borderRadius.btn');
+  font-size: theme('fontSize.control[0]');
   font-weight: 500;
 }
 .ch-views button:hover {
@@ -181,7 +181,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 .ch-tabs button {
   flex: none;
   min-height: 34px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   color: rgb(var(--ink-soft));
   border-bottom: 2px solid transparent;
 }
@@ -206,19 +206,19 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   padding-bottom: 6px;
 }
 .ch-head h3 {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
   font-weight: 600;
 }
 .ch-head span {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 17px;
   color: rgb(var(--ink-soft));
 }
 .ch-lines {
   display: grid;
   gap: 7px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
 }
 .ch-lines > li {
@@ -234,7 +234,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   text-decoration-thickness: 1.5px;
   text-decoration-color: rgb(var(--ink) / 0.4);
   text-underline-offset: 3px;
-  border-radius: 3px;
+  border-radius: theme('borderRadius.tag');
 }
 .ch-fig {
   font-weight: 600;
@@ -246,11 +246,11 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 }
 .ch-doubt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   color: var(--ch-if);
 }
 .ch-rests {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   color: rgb(var(--ink-soft));
 }
 .ch-fig:hover,
@@ -270,9 +270,9 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   align-content: start;
   padding: 7px 9px 8px;
   text-align: left;
-  border-radius: 8px;
+  border-radius: theme('borderRadius.card');
   background: rgb(var(--ink) / 0.045);
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 16px;
 }
 .ch-stats button:hover {
@@ -302,9 +302,9 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   width: 100%;
   padding: 4px 4px 6px;
   text-align: left;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 18px;
-  border-radius: 5px;
+  border-radius: theme('borderRadius.btn');
 }
 .ch-bars button:hover,
 .ch-slices button:hover,
@@ -320,7 +320,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   grid-column: 1 / -1;
   height: 6px;
   width: max(2px, calc(var(--share) * 100%));
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 theme('borderRadius.tag') theme('borderRadius.tag') 0;
   background: #2f8089;
 }
 [data-theme='night'] .ch-bar,
@@ -334,12 +334,12 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 .ch-more {
   min-height: 32px;
   padding: 4px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .ch-series > p {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
 }
 .ch-series ol {
@@ -361,16 +361,16 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   justify-content: flex-end;
   width: 100%;
   height: 100%;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 15px;
   text-align: center;
   color: rgb(var(--ink-soft));
-  border-radius: 4px;
+  border-radius: theme('borderRadius.input');
 }
 .ch-series ol i {
   display: block;
   height: calc(var(--share) * (100% - 17px));
-  border-radius: 3px 3px 0 0;
+  border-radius: theme('borderRadius.tag') theme('borderRadius.tag') 0 0;
   background: #2f8089;
   opacity: 0.55;
 }
@@ -413,7 +413,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   color: rgb(var(--violet));
 }
 .ch-whole {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
 }
 .ch-split {
@@ -433,7 +433,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 .ch-split i {
   flex: 1 1 0;
   min-width: 3px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
 }
 .ch-slices button {
   display: grid;
@@ -443,14 +443,14 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   width: 100%;
   padding: 3px 4px;
   text-align: left;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
-  border-radius: 5px;
+  border-radius: theme('borderRadius.btn');
 }
 .ch-slices i {
   width: 11px;
   height: 11px;
-  border-radius: 3px;
+  border-radius: theme('borderRadius.tag');
 }
 
 /* ── how it is done, and when ───────────────────────────────────────── */
@@ -469,12 +469,12 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   font-weight: 600;
   background: rgb(var(--ink) / 0.08);
 }
 .ch-steps h4 {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 22px;
   font-weight: 600;
 }
@@ -484,7 +484,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 .ch-months {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 16px;
   text-align: center;
   color: rgb(var(--ink-soft));
@@ -496,15 +496,15 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   width: 100%;
   padding: 3px 0 5px;
   text-align: left;
-  border-radius: 4px;
+  border-radius: theme('borderRadius.input');
 }
 .ch-year-name {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 18px;
   font-weight: 500;
 }
 .ch-year-says {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 18px;
   color: rgb(var(--ink-soft));
 }
@@ -512,14 +512,14 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   position: relative;
   grid-column: 1 / -1;
   height: 9px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
   background: repeating-linear-gradient(90deg, rgb(var(--ink) / 0.14) 0 1px, transparent 1px calc(100% / 12)) rgb(var(--ink) / 0.04);
 }
 .ch-year-line i {
   position: absolute;
   top: 0;
   height: 9px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
   background: #6f9a45;
   opacity: 0.45;
 }
@@ -530,7 +530,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   margin-top: 12px;
 }
 .ch-differ {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
 }
 .ch-differ ul {
@@ -548,7 +548,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   flex-wrap: wrap;
   gap: 3px 14px;
   padding: 8px 0 7px;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 17px;
   color: rgb(var(--ink-soft));
 }
@@ -560,7 +560,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 
 /* ── what a figure rests on ─────────────────────────────────────────── */
 .ch-figure {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
 }
 .ch-figure > section {
@@ -625,10 +625,10 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   width: 100%;
   padding: 6px 4px;
   text-align: left;
-  border-radius: 5px;
+  border-radius: theme('borderRadius.btn');
 }
 .ch-used button > span:first-child {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 16px;
 }
 
@@ -640,9 +640,9 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   gap: 2px 8px;
   min-height: 32px;
   padding: 4px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 18px;
-  border-radius: 5px;
+  border-radius: theme('borderRadius.btn');
 }
 .ch-leads a:hover {
   background: rgb(var(--ink) / 0.055);
@@ -654,7 +654,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   text-underline-offset: 3px;
 }
 .ch-leads .ch-soft {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   text-align: right;
 }
 .ch-leads svg {
@@ -663,7 +663,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 }
 .ch-ledger {
   width: 100%;
-  font-size: 12.5px;
+  font-size: theme('fontSize.label[0]');
   line-height: 17px;
   border-collapse: collapse;
 }
@@ -681,14 +681,14 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   white-space: nowrap;
 }
 .ch-ledger thead th {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   color: rgb(var(--ink-soft));
 }
 .ch-ledger tbody tr {
   border-top: 1px solid rgb(var(--line));
 }
 .ch-ledger tbody th {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   font-weight: 500;
 }
 .ch-ledger a {
@@ -705,7 +705,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   grid-template-columns: 58px minmax(0, 1fr);
   gap: 8px;
   padding: 3px 0;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 18px;
 }
 .ch-codes dt {
@@ -787,7 +787,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   align-items: center;
   gap: 7px;
   min-height: 44px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   color: rgb(var(--ink-soft));
 }
 .ch-asof-open:hover {
@@ -797,8 +797,8 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   margin: 4px 0 12px;
   padding: 8px 11px 9px;
   border: 1px solid rgb(var(--line));
-  border-radius: 8px;
-  font-size: 13.5px;
+  border-radius: theme('borderRadius.card');
+  font-size: theme('fontSize.control[0]');
   line-height: 19px;
 }
 .ch-asof[data-on] {
@@ -846,12 +846,12 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
 }
 .ch-asof-line input::-webkit-slider-runnable-track {
   height: 3px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
   background: rgb(var(--ink) / 0.2);
 }
 .ch-asof-line input::-moz-range-track {
   height: 3px;
-  border-radius: 2px;
+  border-radius: theme('borderRadius.tag');
   background: rgb(var(--ink) / 0.2);
 }
 .ch-asof-line input::-webkit-slider-thumb {
@@ -887,7 +887,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   display: flex;
   gap: 7px;
   padding: 5px 0;
-  font-size: 13px;
+  font-size: theme('fontSize.table-dense[0]');
   line-height: 19px;
   color: rgb(var(--ink-soft));
 }
@@ -923,7 +923,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  font-size: 13px;
+  font-size: theme('fontSize.table-dense[0]');
 }
 .ch-question-ways > * {
   min-height: 28px;
@@ -943,7 +943,7 @@ button.ch-card-unknown[aria-expanded='true'] > svg {
   width: 100%;
   padding: 7px 9px;
   border: 1px solid rgb(var(--ink) / 0.35);
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
   background: rgb(var(--surface-1));
   font: inherit;
   resize: vertical;

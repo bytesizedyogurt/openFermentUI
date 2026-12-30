@@ -24,16 +24,16 @@ export default function Projects() {
                 {projects.map((p) => (
                   <li key={p.id} className={cx('card px-4 py-3 flex items-center gap-4', p.id === projectId && '!border-accent')} aria-current={p.id === projectId || undefined} data-testid="project-row">
                     <div className="min-w-0 flex-1">
-                      <div className="text-[15px] leading-[20px] font-semibold truncate" title={p.name}>
+                      <div className="text-heading font-semibold truncate" title={p.name}>
                         {p.name}
                       </div>
                       {p.description && (
-                        <div className="text-[13px] leading-[18px] text-ink-soft truncate" title={p.description}>
+                        <div className="text-table-dense text-ink-soft truncate" title={p.description}>
                           {p.description}
                         </div>
                       )}
                     </div>
-                    <span className="shrink-0 text-[13px] text-ink-soft">
+                    <span className="shrink-0 text-table-dense text-ink-soft">
                       created <span className="font-num">{day(p.createdAt)}</span>
                     </span>
                     <a className="btn shrink-0" href={`#/p/${encodeURIComponent(p.id)}`} aria-label={`Open ${p.name}`} data-testid="open-project">
@@ -76,12 +76,12 @@ function NewProject({ first }: { first: boolean }) {
   return (
     <Card className="p-4">
       <form className="space-y-3" onSubmit={(e) => void make(e)} data-testid="new-project">
-        <h2 className="font-semibold text-[15px]">New project</h2>
-        <label className="block text-[13px]">
+        <h2 className="font-semibold text-heading">New project</h2>
+        <label className="block text-table-dense">
           Name
           <input id="new-project-name" className="input w-full min-h-[36px] mt-1" autoFocus={first} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         </label>
-        <label className="block text-[13px]">
+        <label className="block text-table-dense">
           Description (optional)
           <textarea className="input w-full min-h-[64px] mt-1" value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} />
         </label>
@@ -89,7 +89,7 @@ function NewProject({ first }: { first: boolean }) {
           {busy ? 'Creating' : 'Create'}
         </Button>
         {problem && (
-          <p className="text-[13px] text-signal-error" role="alert">
+          <p className="text-table-dense text-signal-error" role="alert">
             {problem}
           </p>
         )}

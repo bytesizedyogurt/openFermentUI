@@ -540,7 +540,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
               {general && <Hatched w={w} h={h} />}
             </svg>
             {crowded && (
-              <div className="absolute z-[2] inset-x-4 text-[13px] leading-[19px] text-center text-ink-soft" style={{ top: middle.y - 40 }} data-testid="scale-crowded">
+              <div className="absolute z-[2] inset-x-4 text-table-dense leading-[19px] text-center text-ink-soft" style={{ top: middle.y - 40 }} data-testid="scale-crowded">
                 <p>There is not enough room to draw this view with the side panel open.</p>
                 <button type="button" className="btn btn-sm mt-2" onClick={() => useSheet.setState({ sideOpen: false })}>
                   Close the panel
@@ -549,7 +549,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
             )}
             {end && !gap && !crowded && <EndHere end={end} stop={stop} facing={s.facing} at={{ x: middle.x, y: clear.y + clear.h }} go={end.way > 0 ? s.closer : s.wider} />}
             {gap && !crowded && (
-              <div className="absolute z-[2] of-float px-3.5 py-3 text-[13px] leading-[18px] w-[256px] -translate-y-1/2" style={{ left: clear.x + Math.max(0, clear.w * 0.24 - 128), top: middle.y }} data-testid="scale-gap">
+              <div className="absolute z-[2] of-float px-3.5 py-3 text-table-dense w-[256px] -translate-y-1/2" style={{ left: clear.x + Math.max(0, clear.w * 0.24 - 128), top: middle.y }} data-testid="scale-gap">
                 <p>
                   No view has a recorded size between <span className="whitespace-nowrap">{lengthWords(gap.from, 4)}</span> and <span className="whitespace-nowrap">{lengthWords(gap.to, 4)}</span>.
                 </p>
@@ -568,7 +568,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
           {s.loading && <OnItsWay className="absolute z-[4] top-[58px] left-1/2 -translate-x-1/2" />}
           {((s.landed && !slim) || s.problem) && (
             <p
-              className="absolute z-[3] of-float px-3 py-1.5 text-[13px] leading-[18px]"
+              className="absolute z-[3] of-float px-3 py-1.5 text-table-dense"
               // Alongside the choice of what zooming does where that row has the room, else a row lower, to the right of
               // the pinned value.
               style={
@@ -590,7 +590,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
               <button type="button" className="of-tool !px-0 !min-w-[32px]" aria-label="Zoom out" title="Zoom out (−)" onClick={() => step(1 / 1.5)}>
                 <Minus size={15} aria-hidden />
               </button>
-              <span className="text-[12px] leading-[14px] text-center whitespace-nowrap" style={{ width: slim ? 70 : 104 }} data-testid="scale-span">
+              <span className="text-caption leading-[14px] text-center whitespace-nowrap" style={{ width: slim ? 70 : 104 }} data-testid="scale-span">
                 {metric && shown.span ? (
                   <>
                     <span className="block font-num font-medium">{slim ? lengthWords(broad(shown.span)).split(' ')[0] : lengthWords(broad(shown.span))}</span>
@@ -628,7 +628,7 @@ function Stage({ stop, sheet, right }: { stop: ScaleStop; sheet: FlowsheetSheet;
                   </span>
                 ) : answer ? (
                   <>
-                    <span className="block text-[12px] font-medium opacity-90">Return to</span>
+                    <span className="block text-caption font-medium opacity-90">Return to</span>
                     <span className="block truncate" title={answer}>
                       {answer}
                     </span>
@@ -660,7 +660,7 @@ function EndHere({ end, stop, facing, at, go }: { end: End; stop: ScaleStop; fac
     : stop.standing === 'record' ? 'No finer detail in this record.'
     : 'No finer detail in this view.';
   return (
-    <div className="absolute z-[2] of-float px-3.5 py-2 text-[13px] leading-[18px] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 -translate-x-1/2 -translate-y-full w-max max-w-[min(440px,86%)]" style={{ left: at.x, top: at.y - 6 }} role="status" data-testid="scale-end" data-why={why}>
+    <div className="absolute z-[2] of-float px-3.5 py-2 text-table-dense flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 -translate-x-1/2 -translate-y-full w-max max-w-[min(440px,86%)]" style={{ left: at.x, top: at.y - 6 }} role="status" data-testid="scale-end" data-why={why}>
       <span>
         {words}
         {general && !choose && <span className="text-ink-soft"> Closer views use general reference data.</span>}
@@ -702,7 +702,7 @@ function Out({ f, at, clear, next, small, ends, go }: { f: { x: number; y: numbe
   const [dx, dy] = [x - mx, y - my];
   const t = Math.min(dx ? (clear.w / 2 - 62) / Math.abs(dx) : Infinity, dy ? (clear.h / 2 - 16) / Math.abs(dy) : Infinity);
   return (
-    <button ref={chip} type="button" className="absolute z-[2] of-float !rounded-full h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium -translate-x-1/2 -translate-y-1/2" style={{ left: RULER + mx + dx * t, top: my + dy * t }} onClick={go} title={`${next.label} is off screen in this direction. Open it (D)`} data-testid="scale-out">
+    <button ref={chip} type="button" className="absolute z-[2] of-float !rounded-full h-8 px-3 inline-flex items-center gap-1.5 text-label font-medium -translate-x-1/2 -translate-y-1/2" style={{ left: RULER + mx + dx * t, top: my + dy * t }} onClick={go} title={`${next.label} is off screen in this direction. Open it (D)`} data-testid="scale-out">
       <ArrowUp size={14} style={{ transform: `rotate(${(Math.atan2(dx, -dy) * 180) / Math.PI}deg)` }} aria-hidden />
       <span className="max-w-[130px] truncate">{next.label}</span>
     </button>
@@ -721,7 +721,7 @@ function Title({ stop, of, span, zoom, slim, width, foot, children }: { stop: Sc
   const runId = useSheet((s) => s.sheet?.runId);
   const side = useSheet((s) => (s.compare && s.compare.base.recordId !== s.compare.other.recordId ? (s.sheet?.recordId === s.compare.base.recordId ? 'Baseline, ' : 'Alternative, ') : ''));
   const run = runId && (
-    <span className="font-num text-[12px] leading-[16px] font-normal tracking-normal text-ink-soft whitespace-nowrap shrink-0" data-testid="scale-run">
+    <span className="font-num text-caption font-normal tracking-normal text-ink-soft whitespace-nowrap shrink-0" data-testid="scale-run">
       {side}{side ? runWords(runId).replace(/^R/, 'r') : runWords(runId)}
     </span>
   );
@@ -748,7 +748,7 @@ function Title({ stop, of, span, zoom, slim, width, foot, children }: { stop: Sc
     <div className="absolute z-[3] top-2 pointer-events-none" style={{ left: RULER + 14, maxWidth: Math.max(200, foot) }}>
       <div className="sc-plate px-2.5 py-1.5 w-fit max-w-full pointer-events-auto">
         {first.length + chain.length > 0 && (
-          <nav className="flex items-center gap-x-1 min-h-[24px] text-[12.5px] leading-[16px]" style={{ maxWidth: Math.max(150, width - 20) }} aria-label="Location of this view">
+          <nav className="flex items-center gap-x-1 min-h-[24px] text-label leading-[16px]" style={{ maxWidth: Math.max(150, width - 20) }} aria-label="Location of this view">
             {!ours && run && (
               <>
                 {run}
@@ -785,7 +785,7 @@ function Title({ stop, of, span, zoom, slim, width, foot, children }: { stop: Sc
           </h1>
           {ours && run}
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 text-[12.5px] leading-[18px] mt-0.5 whitespace-nowrap">
+        <div className="flex flex-wrap items-center gap-x-2 text-label mt-0.5 whitespace-nowrap">
           <span className="sc-chip" data-standing={stop.standing} data-testid="scale-standing">
             {standingOf(stop)}
           </span>
@@ -793,9 +793,9 @@ function Title({ stop, of, span, zoom, slim, width, foot, children }: { stop: Sc
           {slim && landed ? (
             <span className="whitespace-normal" role="status">{landed}</span>
           ) : span === null ? (
-            <span className="font-num text-[12px] shrink-0">{`Schematic, no length scale${zoom < 0.995 || zoom > 1.005 ? `, ${zoom.toFixed(1)}× zoom` : ''}`}</span>
+            <span className="font-num text-caption shrink-0">{`Schematic, no length scale${zoom < 0.995 || zoom > 1.005 ? `, ${zoom.toFixed(1)}× zoom` : ''}`}</span>
           ) : (
-            !slim && <span className="font-num text-[12px] shrink-0">{across(span)}</span>
+            !slim && <span className="font-num text-caption shrink-0">{across(span)}</span>
           )}
           {!told && !(ours && runId) && <Source stop={stop} />}
         </div>
@@ -819,7 +819,7 @@ function Source({ stop }: { stop: ScaleStop }) {
   );
 }
 
-const ZOOMS = 'of-tool !h-7 !min-w-0 !px-2.5 !text-[12.5px] whitespace-nowrap';
+const ZOOMS = 'of-tool !h-7 !min-w-0 !px-2.5 !text-label whitespace-nowrap';
 /** Whether the views hand over by themselves as the glass grows and shrinks, or this one is held. */
 function Zooming({ auto, set, named, brief }: { auto: boolean; set: (auto: boolean) => void; /** Whether there is room for its name beside its two choices. */ named: boolean; brief: boolean }) {
   const stays = 'Stay on this view as you zoom (H)';
@@ -840,7 +840,7 @@ function Zooming({ auto, set, named, brief }: { auto: boolean; set: (auto: boole
       all[auto ? 1 : 0]?.focus();
     }}>
       {named && (
-        <span className="text-[12px] text-ink-soft pl-2 pr-1.5 whitespace-nowrap" aria-hidden>
+        <span className="text-caption text-ink-soft pl-2 pr-1.5 whitespace-nowrap" aria-hidden>
           When zooming
         </span>
       )}
@@ -872,7 +872,7 @@ function Step({ way, next, near, go, tight }: { way: -1 | 1; next: ScaleStop | n
     <button type="button" className="sc-step" style={{ flexShrink: long ? 1 : 0 }} disabled={!next} onClick={go} title={next ? `${words}: ${next.label} (${way < 0 ? 'W' : 'D'})` : `There is no ${words.toLowerCase()} view`} data-testid={way < 0 ? 'scale-wider' : 'scale-closer'}>
       {!tight && <Icon size={16} className="shrink-0 text-ink-soft" aria-hidden />}
       <span className={cx('min-w-0', tight && 'pb-[3px]')}>
-        <span className={cx('block text-ink-soft', tight ? 'text-[11px] leading-[11px]' : 'text-[11.5px] leading-[14px]')}>{words}</span>
+        <span className={cx('block text-ink-soft', tight ? 'text-small leading-[11px]' : 'text-[11.5px] leading-[14px]')}>{words}</span>
         {/* On a narrow glass a long name takes a second line, so it is read whole. */}
         <span className={cx('font-medium', tight ? 'max-w-[104px] line-clamp-2 text-[11.5px] leading-[12px]' : 'block truncate max-w-[176px]')}>{next ? (next.direction === 'here' ? 'Flowsheet' : next.label) : way < 0 ? 'Widest view' : 'Closest view'}</span>
       </span>

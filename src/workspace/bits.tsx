@@ -14,7 +14,7 @@ export function Tag({ to, children, quiet, keepProbe, keepReview }: { to: string
     <button
       type="button"
       className={cx(
-        'font-num text-[12px] leading-[18px] rounded px-1.5 -my-0.5 min-w-6 max-w-full truncate align-baseline',
+        'font-num text-caption leading-[18px] rounded-input px-1.5 -my-0.5 min-w-6 max-w-full truncate align-baseline',
         quiet ? 'py-0.5 border border-line bg-surface-1 hover:border-ink/50' : 'py-[3px] bg-ink text-surface-1 hover:bg-ink/80',
       )}
       onClick={() => goTo(to, { keepProbe, keepReview })}
@@ -39,7 +39,7 @@ export function Reading({ v, strong, as }: { v: Named; strong?: boolean; as?: Sh
     <span className={cx(typeof v.value === 'string' ? 'break-words' : 'whitespace-nowrap', missing ? 'text-ink-soft italic' : v.impossible ? 'text-signal-error' : 'text-ink')} title={recorded(v)}>
       <span className={cx(typeof v.value === 'number' && 'font-num', strong && 'font-semibold')}>{s.text}</span>
       {s.unit && <span className="text-ink-soft ml-1">{s.unit}</span>}
-      {lacksUnit(v) && <span className="text-ink-soft italic text-[12px] font-normal ml-1.5">unit not recorded</span>}
+      {lacksUnit(v) && <span className="text-ink-soft italic text-caption font-normal ml-1.5">unit not recorded</span>}
     </span>
   );
 }
@@ -51,13 +51,13 @@ export function ShareBar({ share, part, whole, of, said }: { share: number; part
   const [a, b] = [size(part), size(whole)];
   return (
     <div data-testid="share-bar">
-      <div className="h-2.5 rounded-[3px] bg-line overflow-hidden" role="img" aria-label={`${percent(share)} of ${of}`}>
+      <div className="h-2.5 rounded-tag bg-line overflow-hidden" role="img" aria-label={`${percent(share)} of ${of}`}>
         <div className="h-full bg-violet border-r-2 border-surface-1 box-content" style={{ width: `${Math.min(100, Math.max(0.8, share * 100))}%` }} />
       </div>
       {said ? (
-        <p className="mt-1 text-[13px] leading-[18px]">{said}</p>
+        <p className="mt-1 text-table-dense">{said}</p>
       ) : (
-        <div className="flex justify-between gap-3 mt-1.5 font-num text-[12.5px] leading-[17px]">
+        <div className="flex justify-between gap-3 mt-1.5 font-num text-label leading-[17px]">
           <span className="text-violet">
             {a.text} {a.unit}
           </span>
@@ -92,7 +92,7 @@ export function ValueRow({ v, label, as }: { v: SheetValue; label?: string; /** 
           <Reading v={v} as={as} />
         )}
         {v.impossible && (
-          <span className="block text-[12px] leading-[16px] text-signal-error" data-testid="value-impossible" title={v.impossible}>
+          <span className="block text-caption text-signal-error" data-testid="value-impossible" title={v.impossible}>
             physically impossible
           </span>
         )}
@@ -123,7 +123,7 @@ export function Section({ title, count, open: first = true, children, id, folded
       <button type="button" className="w-full min-h-6 -my-0.5 flex items-center gap-1.5 text-left" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>
         {open ? <ChevronDown size={14} className="text-ink-soft shrink-0" aria-hidden /> : <ChevronRight size={14} className="text-ink-soft shrink-0" aria-hidden />}
         <span className="of-label">{title}</span>
-        {count !== undefined && <span className="font-num text-[12px] text-ink-soft">{count}</span>}
+        {count !== undefined && <span className="font-num text-caption text-ink-soft">{count}</span>}
       </button>
       {open && (
         <div id={body} className="pt-1.5">
@@ -168,7 +168,7 @@ export function Actions({ first, more }: { first: Act[]; more?: Act[] }) {
               <li key={a.label}>
                 <button
                   type="button"
-                  className="w-full text-left rounded px-2 py-1.5 text-[13px] hover:bg-ink/5"
+                  className="w-full text-left rounded-input px-2 py-1.5 text-table-dense hover:bg-ink/5"
                   onClick={(e) => {
                     a.run();
                     // The menu has done its work; the page's own dismissal closes it.

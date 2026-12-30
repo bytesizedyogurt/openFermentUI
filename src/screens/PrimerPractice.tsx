@@ -507,7 +507,7 @@ function EvidenceItem({ v }: { v: PracticeValue }) {
       </div>
       {quantity !== null ? (
         <div className="mt-1">
-          <span className="font-num text-[22px] leading-tight">{fmt(quantity)}</span>{' '}
+          <span className="font-num text-page-title leading-tight">{fmt(quantity)}</span>{' '}
           <span className="text-body text-ink-soft">{v.unit}</span>
           <div className="text-caption text-ink-soft">
             {v.source.kind === 'entry' ? (

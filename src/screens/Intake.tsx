@@ -518,7 +518,7 @@ export default function Intake() {
                   : 'Convert values to SI units. Also applies in the paper reader'
               }
               className={cx(
-                'px-2 py-[3px] text-[11px]',
+                'px-2 py-[3px] text-small',
                 unitMode === mode
                   ? 'bg-accent-wash text-ink font-medium'
                   : 'text-ink-soft hover:text-ink',

@@ -87,12 +87,12 @@ export function KeepPair({ c, title }: { c: Comparison; title: string }) {
         </button>
       )}
       {saving && (
-        <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-soft" role="status">
+        <span className="inline-flex items-center gap-1.5 text-label text-ink-soft" role="status">
           <Loader2 size={13} className="animate-spin" aria-hidden /> Creating comparison page
         </span>
       )}
       {typeof doing === 'object' && doing && (
-        <p className="basis-full text-[13px] text-signal-error" role="alert">
+        <p className="basis-full text-table-dense text-signal-error" role="alert">
           Could not create the comparison page: {doing.problem}
         </p>
       )}

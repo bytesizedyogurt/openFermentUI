@@ -42,7 +42,7 @@ export function inlineMarkdown(text: string, key = ''): ReactNode[] {
         );
       else if (t.startsWith('`') && t.endsWith('`'))
         out.push(
-          <code key={`${key}-m${i++}`} className="font-num text-[0.92em] bg-surface-0 px-1 rounded">
+          <code key={`${key}-m${i++}`} className="font-num text-[0.92em] bg-surface-0 px-1 rounded-input">
             {t.slice(1, -1)}
           </code>,
         );

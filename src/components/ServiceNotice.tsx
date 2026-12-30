@@ -19,7 +19,7 @@ export function ServiceNotice({ alone = false }: { alone?: boolean }) {
   if (!away) return null;
   return (
     <p
-      className={alone ? 'mb-4 text-[14px] leading-[21px]' : 'fixed z-[35] bottom-[104px] left-1/2 -translate-x-1/2 w-max max-w-[min(560px,calc(100vw-24px))] of-float px-3.5 py-2 text-[13px] leading-[19px]'}
+      className={alone ? 'mb-4 text-body leading-[21px]' : 'fixed z-[35] bottom-[104px] left-1/2 -translate-x-1/2 w-max max-w-[min(560px,calc(100vw-24px))] of-float px-3.5 py-2 text-table-dense leading-[19px]'}
       role="status"
       data-testid="service-away"
     >
@@ -34,7 +34,7 @@ export function NoProject() {
   const none = useStore((s) => !s.projectId && s.projects !== null);
   if (!none) return null;
   return (
-    <p className="mb-4 text-[14px] leading-[21px]" data-testid="no-project">
+    <p className="mb-4 text-body leading-[21px]" data-testid="no-project">
       No project is open. Open or create one in{' '}
       <a className="text-accent underline underline-offset-2" href={href(PROJECTS)}>
         Projects

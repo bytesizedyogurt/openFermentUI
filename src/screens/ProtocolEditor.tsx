@@ -1,4 +1,4 @@
-// Structured protocol editor (OF-DES-001 §5.3 `/runbooks/protocols/:id/edit`, fidelity item 14).
+// Structured protocol editor at `/runbooks/protocols/:id/edit`.
 // Edits, reorders, and quantity binding are real; a saved draft becomes the protocol's new current
 // version, saved by the service in the reviewer's name (ADR-017), every version before it standing as
 // it was saved. A step names the skills a person needs to do it, picked from the project's skill
@@ -191,8 +191,8 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
           <>
             Saving creates <strong>version {draftVersion.version}</strong> and makes it the current version. Earlier
             versions do not change. To insert an amount that scales with batch size, use{' '}
-            <code className="font-num text-[12px] bg-surface-0 px-1 rounded">{'{{qty:Name}}'}</code> and{' '}
-            <code className="font-num text-[12px] bg-surface-0 px-1 rounded">{'{{stock:Name}}'}</code>.
+            <code className="font-num text-caption bg-surface-0 px-1 rounded-input">{'{{qty:Name}}'}</code> and{' '}
+            <code className="font-num text-caption bg-surface-0 px-1 rounded-input">{'{{stock:Name}}'}</code>.
           </>
         }
         actions={

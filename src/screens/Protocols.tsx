@@ -275,7 +275,7 @@ function FacetPanel({
                     )}
                   >
                     <span className="truncate">{o.label}</span>
-                    <span className="font-num text-[11px] shrink-0">{o.count}</span>
+                    <span className="font-num text-small shrink-0">{o.count}</span>
                   </button>
                 );
               })}

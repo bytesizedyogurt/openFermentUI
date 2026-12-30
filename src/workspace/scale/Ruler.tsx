@@ -47,7 +47,7 @@ export function Ruler({ ladder, route, stop, span, least, picked, height, go }: 
   const bottom = on && least ? Math.min(y1 + 4, y(least)) : 0;
   return (
     <div className="sc-ruler absolute inset-y-0 left-0 z-[6]" style={{ width: RULER }} role="group" aria-label="Ruler, in metres" data-testid="scale-ruler" data-span={span ?? ''}>
-      <div className="absolute inset-x-0 top-0 h-[34px] flex items-center pl-2.5 text-[12px] font-semibold">Metres</div>
+      <div className="absolute inset-x-0 top-0 h-[34px] flex items-center pl-2.5 text-caption font-semibold">Metres</div>
       <svg className="absolute inset-0 pointer-events-none" width={RULER} height={height} aria-hidden>
         {on && bottom > top && (
           <>
@@ -133,7 +133,7 @@ function Key({ words, value, title, children }: { words: string; value?: string;
       </svg>
       <span className="min-w-0">
         <span className="block text-ink-soft">{words}</span>
-        {value && <span className="block font-num text-[11px]">{value}</span>}
+        {value && <span className="block font-num text-small">{value}</span>}
       </span>
     </div>
   );

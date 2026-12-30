@@ -52,6 +52,7 @@ const ALSO = [
   { label: 'About', to: '/settings/about' },
   { label: 'Guild policy', to: '/settings/guild' },
   { label: 'Figure grammar', to: '/settings/figures' },
+  { label: 'Interface kit', to: '/settings/kit' },
   { label: 'Skills', to: '/catalogues/skills' },
   { label: 'Lessons', to: '/catalogues/lessons' },
   ...HELD.filter((p) => p.state === 'set-aside'),
@@ -68,6 +69,7 @@ const DRAWS: Record<string, string> = {
   '/flowsheets': 'flowsheets-held',
   '/settings/about': 'about',
   '/settings/figures': 'figure-gallery',
+  '/settings/kit': 'kit',
 };
 /** What a screen says with no model key: Postdoc's callout, which the service's health makes it draw. */
 const NO_KEY: Record<string, string> = { '/postdoc': 'postdoc-no-key' };

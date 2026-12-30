@@ -1,5 +1,5 @@
 // Settings: how this browser draws the application, the name a person signs with and what the browser holds, and what
-// is running. Guild policy and Figure grammar open at their addresses, and no list here names them.
+// is running. Guild policy, Figure grammar and the Interface kit open at their addresses.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Database, Info, RotateCcw, Sun, type LucideIcon } from 'lucide-react';
 import { version } from '../../package.json';
@@ -8,6 +8,7 @@ import { policyOf } from '@/engine/competence';
 import { Tick } from '@/components/Provenance';
 import { Button, Callout, Card, Modal, PageHeader, SectionTitle, cx } from '@/components/ui';
 import { FiguresSection } from './SettingsFigures';
+import { KitSection } from './SettingsKit';
 import { fieldName } from '@/data/ontology';
 import type { GateMode, GuildPolicy } from '@/lib/guild';
 import { runnable } from '@/lib/library';
@@ -25,7 +26,7 @@ const TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'about', label: 'About', icon: Info },
 ];
 
-/** The two pages reached by their address alone. */
+/** The pages reached by their address alone. */
 const UNLISTED: Record<string, { label: string; blurb: string }> = {
   guild: {
     label: 'Guild policy',
@@ -35,6 +36,10 @@ const UNLISTED: Record<string, { label: string; blurb: string }> = {
   figures: {
     label: 'Figure grammar',
     blurb: 'Chart symbols and line styles for measurements, limits, simulations and provenance.',
+  },
+  kit: {
+    label: 'Interface kit',
+    blurb: 'The type, colours, controls and states the screens share, in the theme you have chosen.',
   },
 };
 
@@ -533,6 +538,7 @@ export default function Settings({ section }: { section: string }) {
           {active === 'corpus' && <NameAndDataSection />}
           {active === 'guild' && <GuildPolicySection />}
           {active === 'figures' && <FiguresSection />}
+          {active === 'kit' && <KitSection />}
           {active === 'about' && <AboutSection />}
         </div>
       </div>

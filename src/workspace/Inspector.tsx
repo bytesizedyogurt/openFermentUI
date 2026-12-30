@@ -75,7 +75,7 @@ function WalkStrip() {
           <X size={14} />
         </button>
       </div>
-      <p className="text-[12.5px] leading-[18px] text-ink-soft mt-0.5">{w.words}</p>
+      <p className="text-label text-ink-soft mt-0.5">{w.words}</p>
       <div className="flex flex-wrap gap-1.5 mt-2">
         {through && (
           <button
@@ -165,7 +165,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
       />
       <h2 className={TITLE}>{u.type}</h2>
       {does && (
-        <p className="mt-1.5 text-[13.5px] leading-[20px] break-words" data-testid="unit-says">
+        <p className="mt-1.5 text-control leading-[20px] break-words" data-testid="unit-says">
           {does}
         </p>
       )}
@@ -183,7 +183,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
       </div>
       <LoopLines u={u} sheet={sheet} />
       {(u.note || !u.connected) && (
-        <p className="mt-3 text-[12.5px] text-ink-soft">{u.note ?? 'The record lists no streams for this unit.'}</p>
+        <p className="mt-3 text-label text-ink-soft">{u.note ?? 'The record lists no streams for this unit.'}</p>
       )}
 
       <div className="mt-3">
@@ -216,7 +216,7 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
           <Section title="Reactions" count={u.reactions.length} open={false}>
             <ul className="space-y-2">
               {u.reactions.map((r, i) => (
-                <li key={i} className="text-[12.5px] leading-[18px]">
+                <li key={i} className="text-label">
                   <div className="font-num break-words">{r.equation}</div>
                   <div className="text-ink-soft">
                     {r.conversion === null ? 'No conversion recorded' : `${num(r.conversion * 100, 4)} % of the ${r.reactant ?? 'reactant'} reaching it converts`}
@@ -243,11 +243,11 @@ function UnitView({ u, sheet }: { u: SheetUnit; sheet: FlowsheetSheet }) {
         )}
         <Findings sheet={sheet} at={u.findings} />
         {set && set.tones.length > 0 && (
-          <p className="text-[12px] text-ink-soft border-t border-line pt-2">
+          <p className="text-caption text-ink-soft border-t border-line pt-2">
             {plural(set.tones.length, 'input')} of {set.total} here {set.tones.length === 1 ? 'was' : 'were'} set for this run. The others use the package’s values.
           </p>
         )}
-        {known.length > 0 && <p className={cx('text-[12px] leading-[17px] text-ink-soft break-words', !set?.tones.length && 'border-t border-line pt-2')}>{known.join(' ')}</p>}
+        {known.length > 0 && <p className={cx('text-caption leading-[17px] text-ink-soft break-words', !set?.tones.length && 'border-t border-line pt-2')}>{known.join(' ')}</p>}
       </div>
     </div>
   );
@@ -320,7 +320,7 @@ function StreamRow({ st, way, write }: { st: SheetStream; way?: 'in' | 'out'; wr
       onBlur={() => set({ pointed: [] })}
       data-testid="stream-row"
     >
-      <span className="text-[12px] text-ink-soft">{way ?? ''}</span>
+      <span className="text-caption text-ink-soft">{way ?? ''}</span>
       <span className="min-w-0 break-words">
         <span className="font-num">{streamName(st)}</span>
         <span className="text-ink-soft">
@@ -359,23 +359,23 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
         pin={`stream ${streamName(st)}`}
       />
       <h2 className={TITLE}>Stream {streamName(st)}</h2>
-      <p className="text-[12.5px] text-ink-soft mt-0.5">
+      <p className="text-label text-ink-soft mt-0.5">
         {st.suppliedBy ? `Utility from ${st.suppliedBy}` : st.role === 'feed' ? 'Feed' : st.role === 'product' ? 'Leaves the plant' : st.role === 'unresolved' ? 'Unresolved' : 'Between units'}
         {st.phases.length > 0 && `, ${phaseOf(st)}`}
         {sheet.recycles.some((r) => r.closing.includes(st.key)) && ', closes a recycle'}
       </p>
-      {st.unresolved && <p className="text-[13px] mt-2 text-signal-warn">{st.unresolved}</p>}
+      {st.unresolved && <p className="text-table-dense mt-2 text-signal-warn">{st.unresolved}</p>}
       <div className="mt-3">
         <Actions first={acts.first} more={acts.more} />
       </div>
       <div className="mt-3">
-        {plain.length ? plain.map((v) => <ValueRow key={v.ref} v={v} />) : <p className="text-[13px] text-ink-soft">No conditions recorded for this stream.</p>}
+        {plain.length ? plain.map((v) => <ValueRow key={v.ref} v={v} />) : <p className="text-table-dense text-ink-soft">No conditions recorded for this stream.</p>}
       </div>
       <div className="mt-3">
         <Section title={`Composition, ${basis === 'molFraction' ? 'by amount' : 'by mass'}`} count={parts.length}>
-          {parts.length === 0 && <p className="text-[12.5px] text-ink-soft">No composition recorded.</p>}
+          {parts.length === 0 && <p className="text-label text-ink-soft">No composition recorded.</p>}
           {apart && parts.length > 0 && (
-            <p className="text-[12.5px] leading-[18px] text-ink-soft" data-testid="phases-apart">
+            <p className="text-label text-ink-soft" data-testid="phases-apart">
               The file gives the composition of each phase but no phase flows. Each phase adds up to 100 %, and the split between phases is unknown.
             </p>
           )}
@@ -384,7 +384,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
             const head = apart && c.phase && c.phase !== parts[i - 1]?.phase ? phaseWords([c.phase]) : null;
             return (
               <Fragment key={`${c.component}${c.phase}`}>
-                {head && <h4 className="text-[12.5px] font-semibold pt-2 pb-0.5">In the {head}</h4>}
+                {head && <h4 className="text-label font-semibold pt-2 pb-0.5">In the {head}</h4>}
                 <button
                   type="button"
                   className="of-row relative"
@@ -398,7 +398,7 @@ function StreamView({ st, sheet }: { st: SheetStream; sheet: FlowsheetSheet }) {
                     {c.phase && st.phases.length > 1 && !apart && <span className="text-ink-soft"> {phaseWords([c.phase])}</span>}
                   </span>
                   <span className="font-num">{f === null ? '—' : `${num(f * 100, 3)} %`}</span>
-                  {f !== null && <span className="absolute left-2 bottom-[1px] h-[2px] bg-ink/45 rounded" style={{ width: `calc((100% - 16px) * ${Math.min(1, f)})` }} aria-hidden />}
+                  {f !== null && <span className="absolute left-2 bottom-[1px] h-[2px] bg-ink/45 rounded-input" style={{ width: `calc((100% - 16px) * ${Math.min(1, f)})` }} aria-hidden />}
                 </button>
               </Fragment>
             );
@@ -420,7 +420,7 @@ function Impossible({ sheet, unitId }: { sheet: FlowsheetSheet; unitId?: string 
   const list = sheet.findings.filter((f) => isImpossible(f) && (!unitId || f.unitIds.includes(unitId)));
   if (!list.length) return null;
   return (
-    <div className="mt-3 rounded-lg border border-signal-error/50 p-3 text-[13px] leading-[19px]" role="note" data-testid="impossible-input">
+    <div className="mt-3 rounded-card border border-signal-error/50 p-3 text-table-dense leading-[19px]" role="note" data-testid="impossible-input">
       <h3 className="font-semibold flex items-center gap-1.5">
         <TriangleAlert size={14} className="text-signal-error shrink-0" aria-hidden /> {list.length === 1 ? 'Physically impossible input' : `${list.length} physically impossible inputs`}
       </h3>
@@ -442,7 +442,7 @@ export function Findings({ sheet, at }: { sheet: FlowsheetSheet; at?: number[] }
     <Section title="Format check results" count={list.length} open={!!at}>
       <ul className="space-y-2">
         {list.slice(0, 12).map((f, i) => (
-          <li key={i} className="text-[12.5px] leading-[18px]">
+          <li key={i} className="text-label">
             <span className="font-medium">{f.severity}: </span>
             {f.message}
             {!at && (f.unitIds.length > 0 || f.streamKeys.length > 0) && (
@@ -456,7 +456,7 @@ export function Findings({ sheet, at }: { sheet: FlowsheetSheet; at?: number[] }
             )}
           </li>
         ))}
-        {list.length > 12 && <li className="text-[12.5px] text-ink-soft">{list.length - 12} more on the record’s page.</li>}
+        {list.length > 12 && <li className="text-label text-ink-soft">{list.length - 12} more on the record’s page.</li>}
       </ul>
     </Section>
   );
@@ -484,7 +484,7 @@ function UnitRows({ units }: { units: SheetUnit[] }) {
           <span className="min-w-0 break-words">
             <span className="font-num">{u.id}</span> <span className="text-ink-soft">{u.type}</span>
           </span>
-          {u.costs.installed && installedOf(u) > 0 ? <Reading v={u.costs.installed} as={write(u.costs.installed)} /> : <span className="text-ink-soft text-[12px]">no cost</span>}
+          {u.costs.installed && installedOf(u) > 0 ? <Reading v={u.costs.installed} as={write(u.costs.installed)} /> : <span className="text-ink-soft text-caption">no cost</span>}
         </button>
       ))}
     </>
@@ -502,7 +502,7 @@ function AreaView({ id, sheet }: { id: string; sheet: FlowsheetSheet }) {
     <div className="p-4" data-testid="area-panel">
       <PanelHead kind="Area of the plant" pin={s.sel ? a.label : undefined} />
       <h2 className={TITLE}>{a.label}</h2>
-      <p className="text-[13px] text-ink-soft mt-0.5">
+      <p className="text-table-dense text-ink-soft mt-0.5">
         {plural(units.length, 'unit')}
         {a.leading.length > 0 && `, led by ${a.leading.map(midway).join(', ')}`}
       </p>
@@ -516,7 +516,7 @@ function AreaView({ id, sheet }: { id: string; sheet: FlowsheetSheet }) {
         />
       </div>
       {total > 0 && (
-        <p className="mt-3 text-[13px] leading-[19px]">
+        <p className="mt-3 text-table-dense leading-[19px]">
           Installed equipment cost: <b className="font-semibold">{words(show(total, costed[0].costs.installed!.unit, s.units))}</b>, {num((total / plant) * 100, 3)} % of the plant’s unit total.
         </p>
       )}
@@ -524,7 +524,7 @@ function AreaView({ id, sheet }: { id: string; sheet: FlowsheetSheet }) {
         <Section title="Units" count={units.length}>
           <UnitRows units={units} />
         </Section>
-        <p className="text-[12px] text-ink-soft border-t border-line pt-2">{a.basisWords}</p>
+        <p className="text-caption text-ink-soft border-t border-line pt-2">{a.basisWords}</p>
       </div>
     </div>
   );
@@ -538,7 +538,7 @@ function BundleView({ streams, sheet }: { streams: SheetStream[]; sheet: Flowshe
   return (
     <div className="p-4" data-testid="bundle-panel">
       <h2 className={TITLE}>{plural(streams.length, 'stream')} drawn as one</h2>
-      <p className="text-[13px] text-ink-soft mt-0.5">
+      <p className="text-table-dense text-ink-soft mt-0.5">
         {returns > 0 ? `${plural(returns, 'stream')} among them ${returns === 1 ? 'returns' : 'return'} material to an earlier unit. ` : ''}Select one to see its values.
       </p>
       <div className="mt-3">
@@ -561,7 +561,7 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
     <div className="p-4" data-testid="region-panel">
       <PanelHead kind="Selected units" pin={`these ${plural(units.length, 'unit')}`} />
       <h2 className={TITLE}>{plural(units.length, 'unit')} selected</h2>
-      <p className="text-[13px] text-ink-soft mt-0.5">
+      <p className="text-table-dense text-ink-soft mt-0.5">
         {plural(ins.length, 'stream')} in, {outs.length} out of this group.
       </p>
       <div className="mt-3">
@@ -609,7 +609,7 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
           <ValueRow key={v.ref} v={v} />
         ))}
         {!top.length && (
-          <p className="text-[13px] text-ink-soft">
+          <p className="text-table-dense text-ink-soft">
             {plural(sheet.units.length, 'unit')} and {plural(sheet.streams.length, 'stream')}. Select one to see its values.
           </p>
         )}
@@ -634,14 +634,14 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
           <Section title="Recycles" count={sheet.recycles.length} open={false}>
             {sheet.recycles.map((r) => (
               <button key={r.id} type="button" className="of-row" onClick={() => s.set({ walk: recycleWalk(sheet, unitRef(r.unitIds[0])) })}>
-                <span className="truncate font-num text-[12.5px]">{r.unitIds.slice(0, 4).join(' → ')}{r.unitIds.length > 4 && ' …'}</span>
+                <span className="truncate font-num text-label">{r.unitIds.slice(0, 4).join(' → ')}{r.unitIds.length > 4 && ' …'}</span>
                 <span className="text-ink-soft">{plural(r.unitIds.length, 'unit')}</span>
               </button>
             ))}
           </Section>
         )}
         {whole && (
-          <p className="text-[12px] leading-[17px] text-ink-soft border-t border-line pt-2" data-testid="plant-inputs">
+          <p className="text-caption leading-[17px] text-ink-soft border-t border-line pt-2" data-testid="plant-inputs">
             {whole.set.length > 0 && (
               <>
                 Plant-wide inputs set for this run: <span className="text-ink">{whole.set.map(setAt).filter(Boolean).join(', ')}</span>.{' '}

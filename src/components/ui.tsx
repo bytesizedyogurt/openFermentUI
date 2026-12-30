@@ -98,7 +98,7 @@ export function StateBlock({
 }) {
   if (state !== 'empty')
     return (
-      <div className={cx('text-body', state === 'failed' ? 'rounded-lg border border-signal-error/40 px-4 py-3 max-w-[760px]' : 'text-ink-soft')} role={state === 'failed' ? 'alert' : 'status'}>
+      <div className={cx('text-body', state === 'failed' ? 'rounded-card border border-signal-error/40 px-4 py-3 max-w-[760px]' : 'text-ink-soft')} role={state === 'failed' ? 'alert' : 'status'}>
         <p className={state === 'failed' ? 'font-medium' : undefined}>{title}</p>
         {body && <div className="mt-1">{body}</div>}
         {action && <div className="mt-2">{action}</div>}

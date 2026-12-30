@@ -29,7 +29,7 @@ export function PinMark({ what }: { what: string }) {
   const kept = useStore((x) => keptAs(x.pins, result) !== null);
   const says = kept ? `${what.charAt(0).toUpperCase()}${what.slice(1)} is saved under Pins. Select to show it in a card.` : `Pin ${what}`;
   return (
-    <button type="button" className={cx('shrink-0 w-8 h-8 -my-1.5 -mr-1.5 grid place-items-center rounded-md hover:bg-ink/[0.07]', kept ? 'text-violet' : 'text-ink-soft hover:text-ink')} aria-label={says} title={says} onClick={() => void keepNow('pin')} data-testid="pin-this">
+    <button type="button" className={cx('shrink-0 w-8 h-8 -my-1.5 -mr-1.5 grid place-items-center rounded-btn hover:bg-ink/[0.07]', kept ? 'text-violet' : 'text-ink-soft hover:text-ink')} aria-label={says} title={says} onClick={() => void keepNow('pin')} data-testid="pin-this">
       <Pin size={17} className={cx(kept && 'fill-current')} aria-hidden />
     </button>
   );
@@ -38,8 +38,8 @@ export function PinMark({ what }: { what: string }) {
 /** The line at a panel's head: the object's tag, what kind of thing it is, and its pin. */
 export function PanelHead({ tag, kind, pin }: { tag?: string | null; kind: ReactNode; pin?: string }) {
   return (
-    <div className="flex items-start gap-2.5 text-[13px] leading-[20px] mb-3">
-      {tag && <span className="font-num text-[12.5px] leading-[20px] bg-ink text-surface-1 rounded px-2 max-w-[60%] truncate shrink-0" title={tag}>{tag}</span>}
+    <div className="flex items-start gap-2.5 text-table-dense leading-[20px] mb-3">
+      {tag && <span className="font-num text-label leading-[20px] bg-ink text-surface-1 rounded-input px-2 max-w-[60%] truncate shrink-0" title={tag}>{tag}</span>}
       <span className="flex-1 min-w-0 text-ink-soft break-words">{kind}</span>
       {pin && <PinMark what={pin} />}
     </div>

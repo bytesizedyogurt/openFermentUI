@@ -114,7 +114,7 @@ export function Influence({ of, on, recordId, dense }: { of: string; on: string;
   const { answer, problem, retry } = useInfluence(recordId, of, on);
   if (problem)
     return (
-      <div className="text-[13px] leading-[19px]" role="alert" data-testid="influence">
+      <div className="text-table-dense leading-[19px]" role="alert" data-testid="influence">
         <p>{problem}</p>
         <button type="button" className="btn btn-sm mt-2" onClick={retry}>
           Try again
@@ -123,7 +123,7 @@ export function Influence({ of, on, recordId, dense }: { of: string; on: string;
     );
   if (!answer)
     return (
-      <p className="text-[13px] leading-[19px] text-ink-soft flex items-center gap-2 py-1" aria-live="polite" data-testid="influence" data-loading="true">
+      <p className="text-table-dense leading-[19px] text-ink-soft flex items-center gap-2 py-1" aria-live="polite" data-testid="influence" data-loading="true">
         <Loader2 size={14} className="animate-spin shrink-0" aria-hidden /> Checking the record and comparable runs
       </p>
     );
@@ -136,9 +136,9 @@ export function InfluenceTold({ of, on, recordId }: { of: string; on: string; re
   if (!answer) return null;
   const t = answer.tested;
   return (
-    <p className="pl-5 pt-0.5 text-[13px] leading-[19px]" data-testid="influence-told">
+    <p className="pl-5 pt-0.5 text-table-dense leading-[19px]" data-testid="influence-told">
       {answer.verdict.title}
-      {t && <span className="block text-[12.5px] leading-[18px] text-ink-soft">Input changed: {t.input.label}, in runs {t.runs.map((r) => r.runId.slice(0, 6)).join(' and ')}.</span>}
+      {t && <span className="block text-label text-ink-soft">Input changed: {t.input.label}, in runs {t.runs.map((r) => r.runId.slice(0, 6)).join(' and ')}.</span>}
     </p>
   );
 }
@@ -199,7 +199,7 @@ function Tested({ a, recordId }: { a: Answer; recordId: string }) {
     </p>
   );
   return (
-    <div className="mt-2 rounded-md border border-line text-[12.5px] leading-[18px]" data-testid="influence-tested" data-input={t.input.ref} data-here={t.here}>
+    <div className="mt-2 rounded-btn border border-line text-label" data-testid="influence-tested" data-input={t.input.ref} data-here={t.here}>
       {out && place}
       <table className="w-full table-fixed text-left">
         <caption className="sr-only">The two runs behind this answer</caption>
@@ -268,12 +268,12 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
   const last = a.steps.find((s) => !unsaid(sentences(a.lastVerified)[0], s.words));
   return (
     <div data-testid="influence" data-standing={a.verdict.standing} aria-live="polite">
-      <span className={cx('inline-block rounded border px-1.5 text-[11.5px] leading-[18px] font-semibold', v.look)}>{v.tag}</span>
-      <h3 className={cx('font-semibold text-balance mt-1.5', dense ? 'text-[14.5px] leading-[20px]' : 'text-[16px] leading-[22px]')}>{a.verdict.title}</h3>
-      {said && <p className="mt-1 text-[13px] leading-[19px]">{inUnits(said, units)}</p>}
+      <span className={cx('inline-block rounded-input border px-1.5 text-[11.5px] leading-[18px] font-semibold', v.look)}>{v.tag}</span>
+      <h3 className={cx('font-semibold text-balance mt-1.5', dense ? 'text-[14.5px] leading-[20px]' : 'text-reading leading-[22px]')}>{a.verdict.title}</h3>
+      {said && <p className="mt-1 text-table-dense leading-[19px]">{inUnits(said, units)}</p>}
       <Tested a={a} recordId={recordId} />
-      {untried && <p className="mt-1.5 text-[12.5px] leading-[18px]" data-testid="influence-untried">{inUnits(untried, units)}</p>}
-      <button type="button" className="mt-2 w-full min-h-[32px] flex items-center gap-1.5 text-left text-[12.5px] leading-[18px] text-ink-soft hover:text-ink" aria-expanded={open} aria-controls={steps} onClick={turn} data-testid="influence-steps">
+      {untried && <p className="mt-1.5 text-label" data-testid="influence-untried">{inUnits(untried, units)}</p>}
+      <button type="button" className="mt-2 w-full min-h-[32px] flex items-center gap-1.5 text-left text-label text-ink-soft hover:text-ink" aria-expanded={open} aria-controls={steps} onClick={turn} data-testid="influence-steps">
         {open ? <ChevronDown size={14} className="shrink-0" aria-hidden /> : <ChevronRight size={14} className="shrink-0" aria-hidden />}
         <span>
           <span className="font-semibold text-ink">Evidence</span>
@@ -287,7 +287,7 @@ function Shown({ a, recordId, dense }: { a: Answer; recordId: string; dense: boo
               <Rung key={s.kind} s={s} next={a.steps[i + 1]} recordId={recordId} on={a.on} />
             ))}
           </ol>
-          <dl className="mt-1 border-t border-line pt-2.5 text-[12.5px] leading-[18px] space-y-1.5">
+          <dl className="mt-1 border-t border-line pt-2.5 text-label space-y-1.5">
             <div>
               <dt className="inline font-semibold">Last verified step: </dt>
               <dd className="inline">{last ? (last.standing === 'yes' ? midway(RUNG[last.kind].title) : FOLLOWED[last.kind]) : inUnits(a.lastVerified, units)}</dd>
@@ -324,11 +324,11 @@ function Rung({ s, next, recordId, on }: { s: InfluenceStep; next?: InfluenceSte
         {next && <span className={cx('flex-1 w-0 min-h-[10px] my-1 border-l-[1.5px]', next.standing === 'yes' ? 'border-violet' : 'border-dashed border-ink/40')} aria-hidden />}
       </span>
       <div className="pb-3">
-        <div className="flex items-baseline justify-between gap-2 text-[13px] leading-[20px] pt-[3px]">
+        <div className="flex items-baseline justify-between gap-2 text-table-dense leading-[20px] pt-[3px]">
           <span className="font-semibold">{RUNG[s.kind].title}</span>
           <span className={cx('shrink-0', s.standing === 'yes' ? 'text-violet font-semibold' : 'text-ink-soft')}>{SAYS[s.standing]}</span>
         </div>
-        <p className="text-[12.5px] leading-[18px]">{inUnits(s.words, units)}</p>
+        <p className="text-label">{inUnits(s.words, units)}</p>
         {s.runs.length > 0 && <Runs list={s.runs} held={s.standing === 'no'} recordId={recordId} on={on} />}
       </div>
     </li>
@@ -345,7 +345,7 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
   const [all, setAll] = useState(false);
   const say = (q: InfluenceRun['setTo'], ref?: string) => words(showValue({ ...q, ref }, units));
   return (
-    <div className="mt-1.5 rounded-md border border-line divide-y divide-line">
+    <div className="mt-1.5 rounded-btn border border-line divide-y divide-line">
       <ul className="divide-y divide-line">
         {(all ? list : list.slice(0, FEW)).map((r) => {
           const from = list.find((x) => x.runId === r.against);
@@ -370,7 +370,7 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
               )}
             </>
           );
-          const look = 'w-full grid grid-cols-[minmax(0,1fr)_auto] gap-2 px-2 py-1.5 text-left text-[12px] leading-[17px]';
+          const look = 'w-full grid grid-cols-[minmax(0,1fr)_auto] gap-2 px-2 py-1.5 text-left text-caption leading-[17px]';
           return (
             <li key={r.runId}>
               {base && r.recordId ? (
@@ -385,7 +385,7 @@ function Runs({ list, held, recordId, on }: { list: InfluenceRun[]; held: boolea
         })}
       </ul>
       {list.length > FEW && (
-        <button type="button" className="w-full min-h-[26px] px-2 text-left text-[12px] text-ink-soft hover:text-ink hover:bg-ink/[0.05]" aria-expanded={all} onClick={() => setAll(!all)}>
+        <button type="button" className="w-full min-h-[26px] px-2 text-left text-caption text-ink-soft hover:text-ink hover:bg-ink/[0.05]" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? 'Show fewer' : `Show ${list.length - FEW} more runs`}
         </button>
       )}
