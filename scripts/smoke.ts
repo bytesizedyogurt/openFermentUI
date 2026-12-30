@@ -30,7 +30,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { SITES } from '../src/atlas/sites';
-import { DIRECTORY, TOOLS, VIEWS } from '../src/data/nav';
+import { DIRECTORY, HELD, TOOLS, VIEWS } from '../src/data/nav';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const CORE = join(ROOT, 'core');
@@ -54,8 +54,7 @@ const ALSO = [
   { label: 'Figure grammar', to: '/settings/figures' },
   { label: 'Skills', to: '/catalogues/skills' },
   { label: 'Lessons', to: '/catalogues/lessons' },
-  { label: 'Primer', to: '/primer' },
-  { label: 'Protocols', to: '/runbooks/protocols' },
+  ...HELD.filter((p) => p.state === 'set-aside'),
 ];
 /** The test id a screen draws, where it has one. */
 const DRAWS: Record<string, string> = {

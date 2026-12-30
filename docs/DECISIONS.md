@@ -86,7 +86,7 @@ The old programs, seed data, demo code, search stack, file stores and Dominion. 
 
 ## ADR-011: What `pnpm verify` runs
 
-Sixteen stages, secrets first. `package.json` has the list.
+Seventeen stages, secrets first. `package.json` has the list.
 
 ## ADR-012: No licence yet
 

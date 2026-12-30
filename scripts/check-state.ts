@@ -87,7 +87,7 @@ import {
   stamp,
   stampsIn,
 } from '../src/lib/proforma';
-import { TOOLS } from '../src/data/nav';
+import { HELD, TOOLS, VIEWS, redirectFor } from '../src/data/nav';
 import { atlasOf } from '../src/router';
 import { askName, useAsking } from '../src/lib/askName';
 import { siteRecord } from '../src/lib/location';
@@ -1758,6 +1758,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       if (d.isDirectory()) return filesUnder(path);
       return /\.tsx$/.test(d.name) ? [path] : [];
     });
+  const surfaces = [...TOOLS, ...VIEWS, ...HELD];
+  const twice = surfaces.filter((p, i) => surfaces.some((q, j) => j < i && (q.to === p.to || q.label === p.label)));
+  check('each surface has its own name and address', twice.length === 0, twice.map((p) => p.label).join(', '));
+  const elsewhere = HELD.filter((p) => redirectFor(p.to) || (p.state === 'planned') !== p.to.startsWith('/planned/'));
+  check('a planned surface keeps an address under /planned', elsewhere.length === 0, elsewhere.map((p) => p.to).join(', '));
+  const numbered = HELD.filter((p) => /\d/.test([p.does, p.today, ...p.needs].join(' ').replace(/ADR-\d+/g, '')));
+  check('a set-aside or planned surface states no number', numbered.length === 0, numbered.map((p) => p.label).join(', '));
   const labelOf = new Map(TOOLS.map((r) => [r.to, r.label]));
   const misnamed: string[] = [];
   const backFromTab: string[] = [];
