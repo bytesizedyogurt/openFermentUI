@@ -2,8 +2,12 @@
 // the classes and components the screens use. Sizes are read off the drawn sample.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Inbox } from 'lucide-react';
+import { OwnerTabs } from '@/components/OwnerTabs';
+import { PlannedCard } from '@/components/PlannedCard';
 import { ProvenanceLegend } from '@/components/Provenance';
 import { Button, Callout, Card, SectionTitle, StateBlock, cx } from '@/components/ui';
+import { HELD, plannedWords } from '@/data/nav';
+import { href } from '@/router';
 
 const TYPE = ['text-hero', 'text-display', 'text-page-title', 'text-section-title', 'text-reading', 'text-heading', 'text-body', 'text-control', 'text-table-dense', 'text-label', 'text-caption', 'text-small'];
 const FACES = [
@@ -28,6 +32,7 @@ const COLOURS: { use: string; cls: string[] }[] = [
   { use: 'Process flow, and a stream that closes a recycle', cls: ['bg-[rgb(var(--pipe))]', 'bg-[rgb(var(--pipe-return))]'] },
   { use: 'The bar, a selected segment, a tag on the drawing', cls: ['bg-frame', 'bg-frame-2', 'bg-frame-line', 'bg-frame-ink', 'bg-frame-soft'] },
 ];
+const PLANNED = HELD.find((p) => p.state === 'planned')!;
 const nameOf = (cls: string) => cls.replace(/^(text|rounded|shadow|bg)-/, '').replace(/\[rgb\(var\(--(.+)\)\)\]/, '$1');
 
 /** A sample with its class name and what the browser computed for it. */
@@ -130,6 +135,15 @@ export function KitSection() {
               ))}
             </div>
           </Row>
+          <Row label="Tabs: the page inside a tool">
+            <OwnerTabs
+              tabs={[
+                { label: 'Interface kit', to: '/settings/kit' },
+                { label: 'Figure grammar', to: '/settings/figures' },
+                { label: PLANNED.label, to: PLANNED.to, planned: plannedWords(PLANNED) },
+              ]}
+            />
+          </Row>
           <Row label="Field"><input className="input w-60" aria-label="Sample field" defaultValue="Text" /></Row>
           <Row label="Chip and key"><span className="flex gap-2 items-center"><span className="chip">Chip</span><kbd className="kbd">K</kbd></span></Row>
           <Row label="Containers">
@@ -157,6 +171,7 @@ export function KitSection() {
           <Row label="Unavailable"><StateBlock state="unavailable" title="Postdoc has no API key." /></Row>
           <Row label="Failed"><StateBlock state="failed" title="The run failed." body="The reason the service gives." action={<Button>Run it again</Button>} /></Row>
           <Row label="Read only"><p className="text-body text-ink-soft">Read only. You can trace and pin values.</p></Row>
+          <Row label="Planned"><div className="w-[280px]"><PlannedCard place={PLANNED} href={href(PLANNED.to)} /></div></Row>
         </div>
       </section>
     </div>

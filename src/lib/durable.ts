@@ -22,8 +22,8 @@
 //              are sent.
 //   Ephemeral  open panels, density, theme, sim speed — must NOT survive. A
 //              theme that follows you across sessions is a preference; a
-//              collapsed panel that does is a bug. Less motion is kept
-//              (keptCalm below), since a person needs it every time.
+//              collapsed panel that does is a bug. Less motion and planned
+//              surfaces are kept (keptSwitch below).
 //
 // IndexedDB rather than localStorage: it is asynchronous, so a large
 // deposition never blocks the step the operator is standing at, and it is not
@@ -765,22 +765,22 @@ export async function clearDurable(): Promise<void> {
   }
 }
 
-// ── Less motion ──────────────────────────────────────────────────────────
+// ── Two switches of the look ─────────────────────────────────────────────
 //
-// The one setting of the look that a browser keeps: a person who needs the
-// screen still needs it still on the next visit too. A failure reads as off.
-const CALM_KEY = 'openferment.calm';
-export function keptCalm(): boolean {
+// Kept by the browser: less motion, since a person who needs the screen still
+// needs it on every visit, and planned surfaces. A failure reads as off.
+type Switch = 'calm' | 'planned';
+export function keptSwitch(name: Switch): boolean {
   try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(CALM_KEY) === 'yes';
+    return typeof localStorage !== 'undefined' && localStorage.getItem(`openferment.${name}`) === 'yes';
   } catch {
     return false;
   }
 }
-export function keepCalm(on: boolean): void {
+export function keepSwitch(name: Switch, on: boolean): void {
   try {
-    if (on) localStorage.setItem(CALM_KEY, 'yes');
-    else localStorage.removeItem(CALM_KEY);
+    if (on) localStorage.setItem(`openferment.${name}`, 'yes');
+    else localStorage.removeItem(`openferment.${name}`);
   } catch {
     /* the setting then lasts as long as this page */
   }

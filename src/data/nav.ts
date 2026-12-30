@@ -541,6 +541,12 @@ export const HELD: HeldPlace[] = [
   },
 ];
 
+/** The planned surface at an address, or none. */
+export const plannedAt = (path: string): HeldPlace | undefined => HELD.find((p) => p.state === 'planned' && p.to === path);
+
+/** What the tooltip on a planned lens, view or tab says. */
+export const plannedWords = (p: HeldPlace): string => `Planned. Needs ${p.needs[0][0].toLowerCase()}${p.needs[0].slice(1)}.`;
+
 /** The tool or view a path is in, by the name its card or its Find row carries: the longest address that holds it. */
 export function placeNamed(path: string): string | null {
   const holds = [{ label: 'Directory', to: DIRECTORY }, { label: 'Settings', to: '/settings' }, ...TOOLS, ...VIEWS].filter((x) => path === x.to || path.startsWith(`${x.to}/`));

@@ -171,7 +171,8 @@ lists every tool as a card, and a new tool adds one. It is always reached in one
 menu, the Home page, the project overview and the guided tour are gone, because each repeated what the bar and
 the Directory do. The project list is a tab of Intake. A project's name in the bar opens its flowsheet.
 A control stays on a screen when it does something today, the screen needs it, and nothing else there does the
-same. The application is for a desktop window. Look again when the Directory passes twenty tools.
+same. The application is for a desktop window. A switch in Settings, off by default, also draws planned and set-aside
+surfaces as dashed cards. Look again when the Directory passes twenty tools.
 
 ## ADR-026: One look
 

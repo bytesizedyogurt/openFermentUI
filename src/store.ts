@@ -49,7 +49,7 @@ import {
   decisionKey,
   decisionsIn,
   holdDecision,
-  keptCalm,
+  keptSwitch,
   lastProject,
   loadDurable,
   owedGuild,
@@ -582,6 +582,8 @@ export interface OFState {
     theme: Theme;
     density: Density;
     reducedMotion: boolean;
+    /** Whether the Directory and the tool strips show planned surfaces (HELD in src/data/nav.ts). */
+    planned: boolean;
     unitMode: UnitMode;
     paletteOpen: boolean;
     helpOpen: boolean;
@@ -1048,7 +1050,8 @@ export const useStore = create<OFState>()((set, get) => ({
   ui: {
     theme: initialTheme(),
     density: 'comfortable',
-    reducedMotion: keptCalm(),
+    reducedMotion: keptSwitch('calm'),
+    planned: keptSwitch('planned'),
     unitMode: 'published',
     paletteOpen: false,
     helpOpen: false,

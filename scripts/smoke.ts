@@ -28,7 +28,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import { SITES } from '../src/atlas/sites';
 import { DIRECTORY, HELD, TOOLS, VIEWS } from '../src/data/nav';
 
@@ -155,6 +155,33 @@ async function waitForHealth(origin: string, child: ChildProcess, timeoutMs = 90
   throw new Error(`the service did not answer /api/health within ${timeoutMs / 1000} s`);
 }
 
+/** With the switch off no planned surface shows; with it on the Directory opens each one in a press, and its page states four facts. */
+async function plannedView(page: Page, origin: string): Promise<void> {
+  const cards = page.getByTestId('planned-card');
+  const listed = async () => {
+    await page.goto(`${origin}/#${DIRECTORY}`);
+    await page.getByTestId('tool-card').first().waitFor();
+    return [await page.getByTestId('tool-card').count(), await cards.count()].join();
+  };
+  const planned = HELD.filter((p) => p.state === 'planned');
+  const off = await listed();
+  if (off !== `${TOOLS.length},0`) throw new Error(`with the switch off the Directory draws ${off} cards`);
+  await page.goto(`${origin}/#${planned[0].to}`);
+  await page.getByRole('heading', { name: 'Page not found' }).waitFor();
+  await page.goto(`${origin}/#/settings`);
+  await page.getByLabel('Show planned tools and views').check();
+  await page.reload();
+  const on = await listed();
+  if (on !== `${TOOLS.length},${HELD.length}`) throw new Error(`with the switch on the Directory draws ${on} cards`);
+  for (const p of planned) {
+    await listed();
+    await cards.filter({ has: page.getByText(p.label, { exact: true }) }).click();
+    await page.getByRole('heading', { level: 1, name: p.label, exact: true }).waitFor();
+    const facts = (await page.getByTestId('planned').locator('dt').allInnerTexts()).join();
+    if (facts !== 'Does,Today,Needs,Attaches') throw new Error(`${p.label} states ${facts}`);
+  }
+}
+
 async function main(): Promise<number> {
   if (!existsSync(join(DIST, 'index.html'))) {
     console.error('✗ no build in dist/. Run `pnpm build` first.');
@@ -277,6 +304,14 @@ async function main(): Promise<number> {
           console.log(`✗ ${label}\n    ${String(e).slice(0, 240)}`);
         }
         await page.close();
+      }
+      const label = `Planned surfaces, by the switch in Settings (${HELD.length})`;
+      try {
+        await plannedView(await browser.newPage({ viewport: { width: 1440, height: 900 } }), origin);
+        console.log(`✓ ${label}`);
+      } catch (e) {
+        failures.push(label);
+        console.log(`✗ ${label}\n    ${String(e).slice(0, 400)}`);
       }
     } finally {
       await browser.close();
