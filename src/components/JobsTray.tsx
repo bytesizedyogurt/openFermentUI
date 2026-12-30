@@ -40,10 +40,10 @@ export function JobsPanel() {
       </div>
       <ul className="max-h-[420px] overflow-y-auto divide-y divide-line">
         {notices.map((n) => (
-          <li key={n.id} className="flex items-start gap-2 px-2 py-2 text-[13px] leading-[18px]" data-testid="job-notice">
+          <li key={n.id} className="flex items-start gap-2 px-2 py-2 text-table-dense" data-testid="job-notice">
             <TriangleAlert size={14} className="text-signal-warn shrink-0 mt-0.5" aria-hidden />
             <span className="min-w-0 flex-1 break-words">{n.text}</span>
-            <span className="font-num text-[12px] text-ink-soft">{clock(n.at)}</span>
+            <span className="font-num text-caption text-ink-soft">{clock(n.at)}</span>
           </li>
         ))}
         {[...jobs].reverse().map((j) => (
@@ -61,7 +61,7 @@ export function JobsPanel() {
                 </a>
               )}
             </div>
-            <div className="pl-6 mt-0.5 flex items-center gap-2 text-[12px] text-ink-soft">
+            <div className="pl-6 mt-0.5 flex items-center gap-2 text-caption text-ink-soft">
               <ComponentTag component={componentOf(j)} action={STATE[j.status]} />
               <span className="font-num">{clock(j.startedAt)}</span>
             </div>

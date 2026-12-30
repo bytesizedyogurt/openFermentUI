@@ -5,8 +5,7 @@ import { useStore } from '@/store';
 import { href, navigate } from '@/router';
 import { DataTable, type Column, type FacetDef } from '@/components/DataTable';
 import { ProvenanceLegend, Tick, type ProvKind } from '@/components/Provenance';
-import { Unread, useUnread } from '@/components/NoProject';
-import { Card, EmptyState, LinkButton, PageHeader } from '@/components/ui';
+import { Card, StateBlock, LinkButton, PageHeader } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { BIOREPO_TABS } from '@/data/tabs';
 
@@ -32,7 +31,6 @@ function authorLabel(authors: string[]): string {
 
 export default function BioRepo() {
   const papers = useStore((s) => s.papers);
-  const unread = useUnread();
   const records = useStore((s) => s.records);
   const density = useStore((s) => s.ui.density);
 
@@ -191,14 +189,10 @@ export default function BioRepo() {
       <>
         {header}
         <Card>
-          {unread ? (
-            <Unread />
-          ) : (
-            <EmptyState
-              title="No papers yet"
-              body="Documents added in Intake appear here with the values extracted from them."
-            />
-          )}
+          <StateBlock
+            title="No papers yet"
+            body="Documents added in Intake appear here with the values extracted from them."
+          />
         </Card>
       </>
     );

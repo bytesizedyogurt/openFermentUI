@@ -39,7 +39,7 @@ export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
   const of = pair[0] && pair[1] ? `runs ${pair[0]} and ${pair[1]}` : p.runId ? `${runWords(p.runId)}${named ? `, ${named}` : ''}` : (title ?? 'an imported record');
   const what = (
     <>
-      <span className="block text-[13.5px] leading-[18px] font-medium break-words">
+      <span className="block text-control leading-[18px] font-medium break-words">
         {p.title}
         {reading && (
           <span className="font-num ml-1.5" data-testid="pin-value">
@@ -47,34 +47,34 @@ export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
           </span>
         )}
       </span>
-      {p.excerpt && <span className="block text-[12.5px] leading-[17px] mt-1 border-l-2 border-violet pl-2 line-clamp-4">{p.excerpt}</span>}
-      <span className="block text-[12px] leading-[17px] text-ink-soft mt-1" data-testid="pin-where">
+      {p.excerpt && <span className="block text-label leading-[17px] mt-1 border-l-2 border-violet pl-2 line-clamp-4">{p.excerpt}</span>}
+      <span className="block text-caption leading-[17px] text-ink-soft mt-1" data-testid="pin-where">
         {KIND(p)} {whereWords(scopeOf(p), sheet)}, {of}
       </span>
     </>
   );
   return (
-    <li id={`pin-${p.id}`} className="rounded-lg border border-line px-3 py-2" data-testid="pin-row" data-pin={p.id}>
+    <li id={`pin-${p.id}`} className="rounded-card border border-line px-3 py-2" data-testid="pin-row" data-pin={p.id}>
       {away ? (
         <div>
           {what}
-          <p className="mt-1 text-[12.5px] leading-[17px]" data-testid="pin-gone">
+          <p className="mt-1 text-label leading-[17px]" data-testid="pin-gone">
             This pin can’t open because its record is no longer in this project. The saved text is still here.
           </p>
         </div>
       ) : (
-        <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" onClick={() => void reopen(p).then((ok) => setLost(!ok && !!useSheet.getState().missing))} title={`Open ${p.title} as it was saved`} data-testid="pin-open">
+        <button type="button" className="block w-full text-left rounded-input hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" onClick={() => void reopen(p).then((ok) => setLost(!ok && !!useSheet.getState().missing))} title={`Open ${p.title} as it was saved`} data-testid="pin-open">
           {what}
         </button>
       )}
       <Question p={p} />
       {source && (
-        <a className="block text-[12.5px] leading-[17px] mt-1 underline decoration-dotted underline-offset-2 break-words" href={source.to}>
+        <a className="block text-label leading-[17px] mt-1 underline decoration-dotted underline-offset-2 break-words" href={source.to}>
           {source.words}
         </a>
       )}
       {newer && (
-        <p className="mt-1.5 flex items-start gap-1.5 text-[12.5px] leading-[17px]" data-testid="pin-newer">
+        <p className="mt-1.5 flex items-start gap-1.5 text-label leading-[17px]" data-testid="pin-newer">
           <RefreshCw size={12} className="shrink-0 mt-[3px] text-ink-soft" aria-hidden />
           <span>
             This scenario has a newer run.{' '}
@@ -84,11 +84,11 @@ export function PinRow({ p, sheet, title, gone, day, source, onRemove }: {
           </span>
         </p>
       )}
-      <div className="flex items-center justify-between text-[12px] text-ink-soft mt-0.5">
+      <div className="flex items-center justify-between text-caption text-ink-soft mt-0.5">
         <span>
           {p.by}, {day}
         </span>
-        <button type="button" className="w-6 h-6 -mr-1 grid place-items-center rounded hover:text-ink hover:bg-ink/[0.07]" aria-label={`Remove the pin ${p.title}`} title="Remove" onClick={onRemove}>
+        <button type="button" className="w-6 h-6 -mr-1 grid place-items-center rounded-input hover:text-ink hover:bg-ink/[0.07]" aria-label={`Remove the pin ${p.title}`} title="Remove" onClick={onRemove}>
           <Trash2 size={13} />
         </button>
       </div>
@@ -126,7 +126,7 @@ function Question({ p }: { p: Pin }) {
           rows={2}
           autoFocus
           maxLength={2000}
-          className="input !text-[12.5px] !leading-[17px] resize-none"
+          className="input !text-label !leading-[17px] resize-none"
           aria-label={`Your question on ${p.title}`}
           placeholder="What do you want to find out?"
           value={text}
@@ -155,7 +155,7 @@ function Question({ p }: { p: Pin }) {
     );
   const asks = p.question && p.question !== p.title ? p.question : null;
   return (
-    <button ref={way} type="button" className={cx('mt-1 flex items-start gap-1.5 min-h-[24px] py-[3px] text-left text-[12.5px] leading-[18px] hover:underline underline-offset-2 decoration-dotted', !asks && 'text-ink-soft hover:text-ink')} onClick={() => setText(p.question ?? '')} title={asks ? 'Change the question' : undefined} data-testid="pin-question">
+    <button ref={way} type="button" className={cx('mt-1 flex items-start gap-1.5 min-h-[24px] py-[3px] text-left text-label hover:underline underline-offset-2 decoration-dotted', !asks && 'text-ink-soft hover:text-ink')} onClick={() => setText(p.question ?? '')} title={asks ? 'Change the question' : undefined} data-testid="pin-question">
       {asks ? <Pencil size={12} className="shrink-0 mt-[3px] text-ink-soft" aria-hidden /> : <MessageCircleQuestion size={13} className="shrink-0 mt-[2.5px]" aria-hidden />}
       <span className="break-words min-w-0">{asks ?? 'Add your question'}</span>
     </button>

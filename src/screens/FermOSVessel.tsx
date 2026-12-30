@@ -40,7 +40,7 @@ import { overridesFor, useStore } from '@/store';
 import { askName } from '@/lib/askName';
 import { href, navigate, useRoute } from '@/router';
 import { EngineRunLink } from '@/components/EngineRunLink';
-import { Button, Callout, EmptyState, SectionTitle } from '@/components/ui';
+import { Button, Callout, StateBlock, SectionTitle } from '@/components/ui';
 import { NewScenarioDialog } from '@/components/NewScenarioDialog';
 import { ParameterPanel } from '@/components/ParameterPanel';
 import { ProvenanceBadge } from '@/components/Provenance';
@@ -436,7 +436,7 @@ export default function FermOSVessel() {
       )}
       {simulations !== null && !chosen && !listProblem && fits.length === 0 && (
         <div data-testid="vessel-empty">
-          <EmptyState
+          <StateBlock
             icon={<Gauge size={28} />}
             title="No saved batch simulations yet"
             body="Run a batch simulation first. A fit of a bench run also sizes an anaerobic vessel."

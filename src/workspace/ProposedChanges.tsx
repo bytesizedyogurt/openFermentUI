@@ -65,7 +65,7 @@ export function ProposedChanges({ list, model }: { list: ProposedChange[]; model
       {list.map((c) => (
         <Change key={`${c.recordId}/${c.key}`} c={c} model={model} />
       ))}
-      <p className="text-[12px] leading-[17px] text-ink-soft">Nothing runs until you run the draft.</p>
+      <p className="text-caption leading-[17px] text-ink-soft">Nothing runs until you run the draft.</p>
     </section>
   );
 }
@@ -81,16 +81,16 @@ function Change({ c, model }: { c: ProposedChange; model: string }) {
   const say = (value: number | null, unit: string) => (value === null ? 'no value given' : read(c, value, unit, units));
   const name = here && s.sheet ? inputName(c.key, c.label, s.sheet) : c.label;
   return (
-    <div className="rounded-lg border border-line p-3 text-[13px] leading-[19px]" data-testid="proposed-change" data-key={c.key} onMouseEnter={() => here && c.target && s.set({ pointed: [targetOf(c.target) ?? c.target] })} onMouseLeave={() => here && s.set({ pointed: [] })}>
+    <div className="rounded-card border border-line p-3 text-table-dense leading-[19px]" data-testid="proposed-change" data-key={c.key} onMouseEnter={() => here && c.target && s.set({ pointed: [targetOf(c.target) ?? c.target] })} onMouseLeave={() => here && s.set({ pointed: [] })}>
       <div className="font-semibold">{name}</div>
-      <div className="flex flex-wrap items-baseline gap-x-2 mt-0.5 font-num text-[14px]">
+      <div className="flex flex-wrap items-baseline gap-x-2 mt-0.5 font-num text-body">
         <span className="text-ink-soft">{say(c.base.value, c.base.unit)}</span>
         <ArrowRight size={13} className="text-violet self-center" aria-label="to" />
         <span className="font-semibold text-violet">{say(c.value, c.unit)}</span>
       </div>
       <p className="mt-1.5">{c.rationale}</p>
-      {c.bounds && <p className="mt-1 text-[12px] leading-[17px] text-ink-soft">{c.bounds}</p>}
-      <p className="mt-1.5 flex items-center gap-1.5 text-[12px] leading-[17px]">
+      {c.bounds && <p className="mt-1 text-caption leading-[17px] text-ink-soft">{c.bounds}</p>}
+      <p className="mt-1.5 flex items-center gap-1.5 text-caption leading-[17px]">
         <FlaskConical size={13} className="text-ink-soft shrink-0" aria-hidden />
         Suggested by Postdoc (estimate)
       </p>
@@ -118,11 +118,11 @@ function Change({ c, model }: { c: ProposedChange; model: string }) {
             {drafted ? 'Update draft' : 'Add to draft'}
           </button>
         )}
-        {drafted && !asGiven && <span className="text-[12px] text-ink-soft">Your draft has {read(c, drafted.value, drafted.unit, units)}</span>}
-        {!here && <span className="text-[12px] text-ink-soft">For {runWords(c.recordId.replace(/^run-/, ''))}</span>}
+        {drafted && !asGiven && <span className="text-caption text-ink-soft">Your draft has {read(c, drafted.value, drafted.unit, units)}</span>}
+        {!here && <span className="text-caption text-ink-soft">For {runWords(c.recordId.replace(/^run-/, ''))}</span>}
       </div>
       {problem && (
-        <p className="mt-2 text-[12.5px] leading-[18px]" role="alert">
+        <p className="mt-2 text-label" role="alert">
           {problem}
         </p>
       )}

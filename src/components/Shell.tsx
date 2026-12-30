@@ -84,7 +84,7 @@ function Path({ steps }: { steps: Step[] }) {
     return () => ro.disconnect();
   }, [words]);
   const last = steps.length - 1;
-  const face = (x: Step) => (x.tag ? 'font-num text-[12.5px]' : '');
+  const face = (x: Step) => (x.tag ? 'font-num text-label' : '');
   return (
     <nav ref={box} className="relative flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden" aria-label="Breadcrumb" data-testid="crumbs">
       <span ref={ghost} className="absolute invisible whitespace-nowrap" aria-hidden>
@@ -102,7 +102,7 @@ function Path({ steps }: { steps: Step[] }) {
             width={240}
             label="Intermediate levels"
             trigger={(p) => (
-              <button {...p} type="button" className={cx(STEP, 'h-7 w-7 grid place-items-center rounded shrink-0')} aria-label="Show intermediate levels" title={steps.slice(0, folded).map((x) => x.label).join(' > ')}>
+              <button {...p} type="button" className={cx(STEP, 'h-7 w-7 grid place-items-center rounded-input shrink-0')} aria-label="Show intermediate levels" title={steps.slice(0, folded).map((x) => x.label).join(' > ')}>
                 <Ellipsis size={16} aria-hidden />
               </button>
             )}
@@ -112,7 +112,7 @@ function Path({ steps }: { steps: Step[] }) {
                 (x) =>
                   x.go && (
                     <li key={x.label}>
-                      <button type="button" className="w-full text-left rounded-md px-2 py-1.5 text-[13px] hover:bg-ink/5" onClick={(e) => { x.go!(); closePopover(e); }}>
+                      <button type="button" className="w-full text-left rounded-btn px-2 py-1.5 text-table-dense hover:bg-ink/5" onClick={(e) => { x.go!(); closePopover(e); }}>
                         {x.label}
                       </button>
                     </li>
@@ -159,7 +159,7 @@ export function WorkspaceHeader() {
     <FrameBar on={onSheet ? (open ? 'project' : null) : 'directory'}>
       {onSheet ? <Path steps={stepsOf(s)} /> : <span className="flex-1" />}
       <button type="button" className="of-frame-btn shrink-0" onClick={() => setUI({ paletteOpen: true })} title="Find a tool, a run, a paper or a part of the plant (⌘K or /)" data-testid="find">
-        <Search size={15} aria-hidden /> Find <span className="text-[12px] text-[rgb(var(--frame-soft))]">⌘K</span>
+        <Search size={15} aria-hidden /> Find <span className="text-caption text-[rgb(var(--frame-soft))]">⌘K</span>
       </button>
     </FrameBar>
   );

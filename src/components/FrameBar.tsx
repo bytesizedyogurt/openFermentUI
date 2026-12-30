@@ -21,7 +21,7 @@ export function FrameBar({ on, onProject, children }: { on: 'map' | 'directory' 
           <path d="M9 3h8M10.5 3v6.2L5 19.4A2.6 2.6 0 0 0 7.3 23h11.4a2.6 2.6 0 0 0 2.3-3.6L15.5 9.2V3" fill="none" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
           <path d="M8 17.5h10" stroke="rgb(var(--lime))" strokeWidth={1.9} strokeLinecap="round" />
         </svg>
-        <span className="text-[16px] font-semibold tracking-[-0.01em]">openFerment</span>
+        <span className="text-reading font-semibold tracking-[-0.01em]">openFerment</span>
       </span>
       <nav className="flex items-center gap-1 ml-2 min-w-0" aria-label="Primary">
         <a {...here('map')} href={mapLeft()} title="Map (G then M)" data-testid="go-map">
@@ -47,7 +47,7 @@ export function FrameBar({ on, onProject, children }: { on: 'map' | 'directory' 
           </a>
         )}
       </nav>
-      <div className="flex-1 min-w-0 flex items-center gap-2.5 text-[13.5px]">{children}</div>
+      <div className="flex-1 min-w-0 flex items-center gap-2.5 text-control">{children}</div>
       <Jobs />
     </header>
   );

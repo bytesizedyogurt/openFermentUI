@@ -60,14 +60,14 @@ import {
 import type { Override, ParameterSpec } from '../src/lib/params';
 import type { AnswerPlan, AskRequest, LiveConversation, RunbookDraft, TurnContext } from '../src/lib/postdoc';
 import type { FlowsheetInfo, ProformaScenarioInfo, Scenario, ScenarioInput } from '../src/lib/proforma';
-import type { Artifact, BasisSource, Deposition, EngineRun, EngineThing, Prediction, Runbook } from '../src/lib/studies';
+import type { Artifact, BasisSource, Deposition, EngineRun, EngineThing, Measure, Prediction, Runbook } from '../src/lib/studies';
 import { offeredConfigurations } from '../src/lib/studies';
 import { loadOverlay } from '../src/lib/intake';
 import { publishedOf, recordOf, type Candidate, type Overlay, type ReviewDecision } from '../src/lib/review';
 import { ONTOLOGY } from '../src/data/ontology';
 import { bodyWords, edited, type CatalogueEntry } from '../src/lib/catalogues';
-import { NOT_RUNNING, ServiceDown, ServiceRefused, call, detailWords } from '../src/lib/http';
-import { START_AGAIN } from '../src/lib/postdoc';
+import { ServiceDown, ServiceRefused, call, detailWords } from '../src/lib/http';
+import { NOT_RESPONDING, START_AGAIN } from '../src/lib/postdoc';
 import { offered, runnable, type LibraryPlant, type LibraryShelf } from '../src/lib/library';
 import { inputsOf, readingLeftTheList } from '../src/lib/params';
 import { trainInputs, unitScope, type TrainSpec } from '../src/lib/pureos';
@@ -87,12 +87,13 @@ import {
   stamp,
   stampsIn,
 } from '../src/lib/proforma';
-import { TOOLS } from '../src/data/nav';
+import { HELD, TOOLS, VIEWS, redirectFor } from '../src/data/nav';
 import { atlasOf } from '../src/router';
 import { askName, useAsking } from '../src/lib/askName';
 import { siteRecord } from '../src/lib/location';
 import { positionIn, positionWords, editionWords, siteWords } from '../src/lib/studyPlaces';
 import { idTail, shortCite } from '../src/lib/cite';
+import { hasDecimalComma, matchToSchema } from '../src/engine/capture';
 import { fmt } from '../src/engine/units';
 import { interpolate } from '../src/engine/interp';
 import { awaitingReadBack, correctedBy, correctionOf } from '../src/engine/readings';
@@ -982,7 +983,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const [lost, partway, write] = [await loseAnswer(true), await loseAnswer(true, {}, 200), await loseAnswer(true, { method: 'POST' })];
   check(
     'an answer lost before it begins or part of the way through is said as lost, with the service running and nothing about starting it',
-    [lost, partway, write].every((r) => kind(r) === 'lost' && r.asked === 1 && !says(r).includes(START_AGAIN) && !says(r).includes(NOT_RUNNING)),
+    [lost, partway, write].every((r) => kind(r) === 'lost' && r.asked === 1 && !says(r).includes(START_AGAIN) && !says(r).includes(NOT_RESPONDING)),
     [lost, partway].map(says).join(' | '),
   );
   const [unread, wordless] = [await loseAnswer(true, { method: 'POST' }, 422), await callAgainst({ status: 422 })];
@@ -990,7 +991,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     kind(unread) === 'lost' && unread.asked === 1 && wordless instanceof ServiceRefused && wordless.message === 'The service returned error 422.', `${says(unread)} | ${wordless}`);
   check('a write whose answer was lost may be done, and the words say to look first', /may have completed the request/.test(says(write)) && !/may have completed/.test(says(lost)), says(write));
   const down = await loseAnswer(false);
-  check('a service whose health goes unanswered too is said to be down, with what to do', kind(down) === 'silent' && says(down).startsWith(NOT_RUNNING) && says(down).includes(START_AGAIN), says(down));
+  check('a service whose health goes unanswered too is said to be down, with what to do', kind(down) === 'silent' && says(down).startsWith(NOT_RESPONDING) && says(down).includes(START_AGAIN), says(down));
   const left = new AbortController();
   left.abort();
   const late = AbortSignal.timeout(1);
@@ -1069,6 +1070,31 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       sentBeside?.quantity.unit === 'placeholder-unit-b',
     JSON.stringify([sentOwn, sentBeside]),
   );
+}
+
+// ── a typed line at the bench, read into a measure (src/engine/capture.ts) ──
+
+{
+  const measure = (id: string, label: string, unit: string) => ({ id, label, unit }) as Measure;
+  const planned = [measure('titre', 'Ethanol titre', 'g/L'), measure('stir', 'Stir rate', 'rpm'), measure('diol', '2,3-Butanediol titre', 'g/L')];
+  const read = (line: string) => {
+    const m = matchToSchema(line, planned);
+    return m ? `${m.measureId} ${m.value}` : hasDecimalComma(line, planned) ? 'unread' : 'observation';
+  };
+  const lines: [string, string][] = [
+    ['titre came in at 7.4 g/L', 'titre 7.4'],
+    ['titre came in at 7,4 g/L', 'unread'],
+    ['titre came in at 0,74 g/L', 'unread'],
+    ['titre came in at 0,740 g/L', 'unread'],
+    ['wells 1,2,3 cloudy', 'observation'],
+    ['sampled 30.12.2026', 'observation'],
+    ['stir rate 1,200 rpm', 'stir 1200'],
+    ['stir rate 1,234.5 rpm', 'stir 1234.5'],
+    ['2,3-butanediol titre 5 g/L', 'diol 5'],
+    ['foam, worse than usual', 'observation'],
+  ];
+  const got = lines.map(([line]) => read(line));
+  check('the bench reads 1,200 as 1200, and leaves 7,4 and 0,74 as an observation', got.join('; ') === lines.map(([, want]) => want).join('; '), got.join('; '));
 }
 
 // ── the bench's readings, read as the service's lookup reads them (src/engine/readings.ts) ──
@@ -1236,7 +1262,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a reading a listing that answered names nowhere has left it', readingLeftTheList(set, { readings: [{ ref: 'dep-1/de-2' }], problem: null }));
   check(
     'a listing the service could not give, or one still asked for, says nothing of the reading',
-    !readingLeftTheList(set, { readings: [], problem: 'The service is not running.' }) && !readingLeftTheList(set, { readings: null, problem: null }),
+    !readingLeftTheList(set, { readings: [], problem: NOT_RESPONDING }) && !readingLeftTheList(set, { readings: null, problem: null }),
   );
   // A composite's Finance value set to a reading is credited to its depositor as a reading, a person's as theirs.
   const composite = { ...aFlowsheet([]), id: 'custom_train_v1' };
@@ -1758,6 +1784,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       if (d.isDirectory()) return filesUnder(path);
       return /\.tsx$/.test(d.name) ? [path] : [];
     });
+  const surfaces = [...TOOLS, ...VIEWS, ...HELD];
+  const twice = surfaces.filter((p, i) => surfaces.some((q, j) => j < i && (q.to === p.to || q.label === p.label)));
+  check('each surface has its own name and address', twice.length === 0, twice.map((p) => p.label).join(', '));
+  const elsewhere = HELD.filter((p) => redirectFor(p.to) || (p.state === 'planned') !== p.to.startsWith('/planned/'));
+  check('a planned surface keeps an address under /planned', elsewhere.length === 0, elsewhere.map((p) => p.to).join(', '));
+  const numbered = HELD.filter((p) => /\d/.test([p.does, p.today, ...p.needs].join(' ').replace(/ADR-\d+/g, '')));
+  check('a set-aside or planned surface states no number', numbered.length === 0, numbered.map((p) => p.label).join(', '));
   const labelOf = new Map(TOOLS.map((r) => [r.to, r.label]));
   const misnamed: string[] = [];
   const backFromTab: string[] = [];
@@ -4322,6 +4355,26 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const cane = evidenceSpan(SITES.find((s) => s.id === 'costa-pinto')!);
   check('the dates of the evidence are those of documents on the unit: a register beside it widens nothing', cane.first === '2016-04-28' && cane.last === '2026-04-30' && cane.read === 12, JSON.stringify(cane));
   check('the span of the evidence counts what has no date and what stayed closed', span.closed === 1 && span.undated === 3 && span.read === 6 && span.first === '2025-06' && span.last === '2026-08-27' && dateWord(null) === 'no date stated' && dateWord('2025-06') === 'June 2025' && dateWord('2022-08-10') === '10 August 2022', JSON.stringify(span));
+}
+
+// ── the named sizes (tailwind.config.js), drawn at /settings/kit ──
+
+{
+  const src = join(import.meta.dirname, '..', 'src');
+  const literal = /text-\[[\d.]+px\]|font-size: *[\d.]+px|fontSize: *\d/g;
+  const held = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.(tsx?|css)$/.test(f)).flatMap((f) => (readFileSync(join(src, f), 'utf8').match(literal) ?? []).map(() => f));
+  // Sizes with no named step. Lower this when one takes a name.
+  const LITERAL_SIZES = 57;
+  check(`${LITERAL_SIZES} type sizes in src are written in pixels, and no more`, held.length === LITERAL_SIZES, `${held.length}: ${[...new Set(held)].join(', ')}`);
+
+  const serif = (readdirSync(join(src, 'screens')) as string[]).concat((readdirSync(join(src, 'components')) as string[]).map((f) => `../components/${f}`)).filter((f) => f.endsWith('.tsx') && /font-serif text-(page|section)-title/.test(readFileSync(join(src, 'screens', f), 'utf8')));
+  check('interface titles are Plex Sans, and a paper keeps its own headings in Spectral', serif.join() === 'PaperReader.tsx', serif.join(', '));
+
+  const { theme } = (await import('../tailwind.config.js' as string)).default as { theme: { borderRadius: object; boxShadow: object; extend: { fontSize: object } } };
+  const kit = readFileSync(join(src, 'screens/SettingsKit.tsx'), 'utf8');
+  const names = [...Object.keys(theme.extend.fontSize).map((n) => `text-${n}`), ...Object.keys(theme.borderRadius).map((n) => `rounded-${n}`), ...Object.keys(theme.boxShadow).map((n) => `shadow-${n}`)];
+  const undrawn = names.filter((n) => !/-(none|full)$/.test(n) && !kit.includes(`'${n}'`));
+  check('the kit page draws every named size, radius and shadow', undrawn.length === 0, undrawn.join(', '));
 }
 
 // ── a study and its place, an address and what it shows, and a name asked as something is signed (ADR-021) ──

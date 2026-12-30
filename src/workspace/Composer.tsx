@@ -137,7 +137,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
             <button
               key={q}
               type="button"
-              className="text-[12.5px] leading-[17px] rounded-md border border-line px-2 py-[3px] min-h-[26px] text-left hover:border-ink/50 hover:bg-ink/[0.04]"
+              className="text-label leading-[17px] rounded-btn border border-line px-2 py-[3px] min-h-[26px] text-left hover:border-ink/50 hover:bg-ink/[0.04]"
               onClick={() => {
                 setText(q);
                 box.current?.focus();
@@ -154,7 +154,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
           e.preventDefault();
           send(text);
         }}
-        className="rounded-lg border border-line bg-surface-1 has-[textarea:focus-visible]:border-accent has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-accent/40"
+        className="rounded-card border border-line bg-surface-1 has-[textarea:focus-visible]:border-accent has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-accent/40"
       >
         <Labels on={on} off={off} box={box} />
         <div className="flex items-end gap-1.5 pl-2.5 pr-1.5 py-1.5">
@@ -162,7 +162,7 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
             id="sheet-ask"
             ref={box}
             rows={1}
-            className="flex-1 min-w-0 bg-transparent resize-none !outline-none text-[13.5px] leading-[20px] py-1.5 max-h-[120px]"
+            className="flex-1 min-w-0 bg-transparent resize-none !outline-none text-control leading-[20px] py-1.5 max-h-[120px]"
             style={{ height: Math.min(120, 32 + 20 * (text.split('\n').length - 1 + Math.floor(text.length / 44))) }}
             placeholder={about.length > 32 ? `Ask about ${on.length === 1 ? 'this' : 'these'}` : `Ask about ${about}`}
             aria-label={`Ask Postdoc about ${about}`}
@@ -191,13 +191,13 @@ export function Composer({ sheet }: { sheet: FlowsheetSheet }) {
               <Square size={12} aria-hidden /> Stop
             </button>
           ) : (
-            <button type="submit" className="w-9 h-9 grid place-items-center rounded-md bg-ink text-surface-1 disabled:opacity-35 shrink-0" disabled={!text.trim() || !!cannot} title={cannot ?? 'Send (Enter)'} aria-label="Send to Postdoc">
+            <button type="submit" className="w-9 h-9 grid place-items-center rounded-btn bg-ink text-surface-1 disabled:opacity-35 shrink-0" disabled={!text.trim() || !!cannot} title={cannot ?? 'Send (Enter)'} aria-label="Send to Postdoc">
               <Send size={15} />
             </button>
           )}
         </div>
       </form>
-      <div id="sheet-ask-note" className="text-[12px] leading-[17px] text-ink-soft" aria-live="polite">
+      <div id="sheet-ask-note" className="text-caption leading-[17px] text-ink-soft" aria-live="polite">
         {over.length > 0 && <p className="mt-1.5">{limitWords(over)}</p>}
         <HeldElsewhere sheet={sheet} />
         {cannot && (
@@ -224,13 +224,13 @@ function Labels({ on, off, box }: { on: Attached[]; off: Attached[]; box: React.
   return (
     <div ref={row} className="flex flex-wrap gap-1 px-1.5 pt-1.5" role="group" aria-label="Items included with your question" data-testid="ask-labels">
       {on.map((x, i) => (
-        <span key={x.ref} className="inline-flex items-center max-w-full h-6 rounded-md bg-violet-wash text-violet text-[12.5px] font-medium pl-2" data-testid="ask-label" data-ref={x.ref} data-role={x.role}>
+        <span key={x.ref} className="inline-flex items-center max-w-full h-6 rounded-btn bg-violet-wash text-violet text-label font-medium pl-2" data-testid="ask-label" data-ref={x.ref} data-role={x.role}>
           {x.role === 'held' && <Pin size={11} className="shrink-0 mr-1" aria-label="Held:" />}
           {(x.role === 'a' || x.role === 'b') && <span className="shrink-0 mr-1 font-semibold" aria-label={x.role === 'a' ? 'First:' : 'Second:'}>{x.role.toUpperCase()}</span>}
           <span className="truncate" title={x.words}>
             {x.words}
           </span>
-          <button type="button" className="shrink-0 w-6 h-6 grid place-items-center rounded-md hover:bg-violet/15" aria-label={`Remove ${x.words} from the question`} title="Remove from the question" onClick={() => remove(x, i)} data-off>
+          <button type="button" className="shrink-0 w-6 h-6 grid place-items-center rounded-btn hover:bg-violet/15" aria-label={`Remove ${x.words} from the question`} title="Remove from the question" onClick={() => remove(x, i)} data-off>
             <X size={12} aria-hidden />
           </button>
         </span>
@@ -238,7 +238,7 @@ function Labels({ on, off, box }: { on: Attached[]; off: Attached[]; box: React.
       {off.length > 0 && (
         <button
           type="button"
-          className={cx('inline-flex items-center gap-1 h-6 rounded-md border border-dashed border-ink/40 px-1.5 text-[12.5px] text-ink-soft hover:text-ink hover:border-ink')}
+          className={cx('inline-flex items-center gap-1 h-6 rounded-btn border border-dashed border-ink/40 px-1.5 text-label text-ink-soft hover:text-ink hover:border-ink')}
           onClick={() => {
             useAsking.setState({ off: [] });
             box.current?.focus();

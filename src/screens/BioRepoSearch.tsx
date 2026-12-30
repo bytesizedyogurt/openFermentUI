@@ -12,7 +12,7 @@ import { useStore } from '@/store';
 import { href, navigate, useRoute } from '@/router';
 import { IntakeDown, licenceWords } from '@/lib/intake';
 import { searchLiterature, type SearchResponse } from '@/lib/literature';
-import { Button, Callout, Card, EmptyState, PageHeader, SectionTitle, cx } from '@/components/ui';
+import { Button, Card, StateBlock, PageHeader, SectionTitle, cx } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { BIOREPO_TABS } from '@/data/tabs';
 
@@ -71,14 +71,6 @@ export default function BioRepoSearch() {
       />
       <OwnerTabs tabs={BIOREPO_TABS} />
 
-      {down && (
-        <div className="mb-4">
-          <Callout kind="warn" title="The service is not responding">
-            Search is unavailable. This page retries every few seconds.
-          </Callout>
-        </div>
-      )}
-
       <Card className="p-3 mb-4">
         <form className="flex flex-wrap gap-2 items-center" onSubmit={search} aria-label="Search the papers">
           <input
@@ -111,7 +103,7 @@ export default function BioRepoSearch() {
 
       {found && found.hits.length === 0 && (
         <Card>
-          <EmptyState
+          <StateBlock
             icon={<SearchIcon size={20} />}
             title="Nothing found"
             body="No matching passages in this project's documents. Try other keywords, or add documents in Intake."

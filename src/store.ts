@@ -21,7 +21,7 @@ import type { Practice, PracticeScenario, PracticeSession } from '@/lib/practice
 import { ProtocolsDown, ProtocolsRefused, keepVersion, listProtocols, makeProtocol as makeProtocolOnService, protocolOf, type Protocol, type ProtocolVersion } from '@/lib/protocols';
 import type { FermosFitResponse } from '@/lib/fermos';
 import type { Override } from '@/lib/params';
-import type { LiveConversation, LiveTurn, RunbookDraft, TraceStep } from '@/lib/postdoc';
+import { NOT_RESPONDING, type LiveConversation, type LiveTurn, type RunbookDraft, type TraceStep } from '@/lib/postdoc';
 import type { Scenario } from '@/lib/proforma';
 import type { KeptTrain, TrainFromRun, TrainProposal, TrainRun, TrainSpec } from '@/lib/pureos';
 import type { ExtractionRecord, Overlay, OverlayPaper, Paper, RecordStatus, ReviewDecision, RunOutput } from '@/lib/review';
@@ -49,7 +49,7 @@ import {
   decisionKey,
   decisionsIn,
   holdDecision,
-  keptCalm,
+  keptSwitch,
   lastProject,
   loadDurable,
   owedGuild,
@@ -464,7 +464,7 @@ function sameDecision(a: ExtractionRecord, b: ExtractionRecord): boolean {
   );
 }
 
-interface OFState {
+export interface OFState {
   // ── the project's data, from the service (session-mutable) ───────────
   papers: Paper[];
   records: ExtractionRecord[];
@@ -582,6 +582,8 @@ interface OFState {
     theme: Theme;
     density: Density;
     reducedMotion: boolean;
+    /** Whether the Directory and the tool strips show planned surfaces (HELD in src/data/nav.ts). */
+    planned: boolean;
     unitMode: UnitMode;
     paletteOpen: boolean;
     helpOpen: boolean;
@@ -1048,7 +1050,8 @@ export const useStore = create<OFState>()((set, get) => ({
   ui: {
     theme: initialTheme(),
     density: 'comfortable',
-    reducedMotion: keptCalm(),
+    reducedMotion: keptSwitch('calm'),
+    planned: keptSwitch('planned'),
     unitMode: 'published',
     paletteOpen: false,
     helpOpen: false,
@@ -1614,7 +1617,7 @@ export const useStore = create<OFState>()((set, get) => ({
       const message =
         e instanceof IntakeDown ? `${e.message} ${e.remedy}` : e instanceof Error ? e.message : String(e);
       get().failJob(id, message);
-      if (e instanceof IntakeDown && /not running/.test(e.message)) set({ serviceUp: false });
+      if (e instanceof IntakeDown && e.message === NOT_RESPONDING) set({ serviceUp: false });
       get().toast({ text: `Extraction from ${named} failed: ${message}`, kind: 'error' });
       return;
     }
@@ -2731,7 +2734,7 @@ export const useStore = create<OFState>()((set, get) => ({
     }
     const policy: GuildPolicy = { ...choice, updatedBy: lead.id, updatedAt: new Date().toISOString() };
     if (!s.serviceUp) {
-      get().toast({ text: 'The service is not responding, so the gate and the check rate can’t be changed.', kind: 'error' });
+      get().toast({ text: 'The openFerment service is not responding, so the gate and the check rate can’t be changed.', kind: 'error' });
       return false;
     }
     try {

@@ -43,7 +43,7 @@ import {
   Button,
   Callout,
   Card,
-  EmptyState,
+  StateBlock,
   Explain,
   LinkButton,
   PageHeader,
@@ -293,7 +293,7 @@ function StripPlot({
                 <div
                   key={i}
                   className={cx(
-                    'absolute rounded-[1px]',
+                    'absolute rounded-tag',
                     prov === 'gold' ? 'bg-gold' : prov === 'verified' ? 'bg-accent' : 'bg-ink-soft',
                   )}
                   style={{
@@ -532,8 +532,6 @@ export default function StrainPage({ strainId }: { strainId: string }) {
   const papers = useStore((s) => s.papers);
   const records = useStore((s) => s.records);
   const scenarios = useStore((s) => s.scenarios);
-  const cataloguesRead = useStore((s) => s.cataloguesRead);
-  const cataloguesProblem = useStore((s) => s.cataloguesProblem);
   const density = useStore((s) => s.ui.density);
   const startReview = useStore((s) => s.startReview);
   const toast = useStore((s) => s.toast);
@@ -842,28 +840,15 @@ export default function StrainPage({ strainId }: { strainId: string }) {
 
   // ── states ───────────────────────────────────────────────────────────
 
-  if (!strain && !cataloguesRead && !cataloguesProblem) {
-    return (
-      <>
-        <PageHeader eyebrow="geneOS · Strains" title={strainId} subtitle="Loading strains…" />
-      </>
-    );
-  }
-
   if (!strain) {
     return (
       <>
         <PageHeader
           eyebrow="geneOS · Strains"
           title="Strain not found"
-          subtitle={
-            cataloguesProblem
-              ? `Strains could not be loaded: ${cataloguesProblem}`
-              : undefined
-          }
         />
         <Card>
-          <EmptyState
+          <StateBlock
             icon={<Microscope size={22} />}
             title={`No strain with the ID “${strainId}”`}
             body="Choose one from the project's strains, or add it in Catalogues."
@@ -949,7 +934,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
             onClick={() => setView(mode)}
             aria-pressed={view === mode}
             className={cx(
-              'px-2 py-[3px] text-[11px] inline-flex items-center gap-1',
+              'px-2 py-[3px] text-small inline-flex items-center gap-1',
               view === mode ? 'bg-accent-wash text-ink font-medium' : 'text-ink-soft hover:text-ink',
             )}
           >
@@ -1035,7 +1020,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
 
         {groups.length === 0 ? (
           <Card>
-            <EmptyState
+            <StateBlock
               icon={<FlaskConical size={22} />}
               title="No extraction records for this strain"
               body={`No records in this project name ${strain.name}. See Intake for all extracted values.`}
@@ -1049,7 +1034,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
           </Card>
         ) : visibleGroups.length === 0 ? (
           <Card>
-            <EmptyState
+            <StateBlock
               icon={<FlaskConical size={22} />}
               title="No matching fields"
               body={`No fields match “${fieldQuery}”.`}
@@ -1204,7 +1189,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
                 <li key={sc.id} className="border-b border-line/70 last:border-b-0 pb-2 last:pb-0">
                   <a
                     href={href(`/proforma/scenario/${sc.id}`)}
-                    className="font-serif font-semibold hover:text-accent hover:underline"
+                    className="font-semibold hover:text-accent hover:underline"
                   >
                     {sc.name}
                   </a>

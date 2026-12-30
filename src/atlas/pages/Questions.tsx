@@ -56,7 +56,7 @@ export function Questions({ of }: { of: About }) {
           <label htmlFor={id}>What is your question about this?</label>
           <textarea id={id} rows={3} maxLength={4000} value={words} onChange={(e) => setWords(e.target.value)} autoFocus data-testid="question-words" />
           <div>
-            <button type="submit" className="btn of-lime at-act" disabled={!words.trim()} data-testid="question-keep">
+            <button type="submit" className="btn btn-primary at-act" disabled={!words.trim()} data-testid="question-keep">
               Save question
             </button>
             <button type="button" className="btn at-act" onClick={() => setWriting(false)}>

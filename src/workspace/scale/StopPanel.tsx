@@ -41,10 +41,10 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
     <div className="p-4" data-testid="stop-panel" data-stop={stop.id}>
       <Removed />
       <h2 className={TITLE}>{stop.label}</h2>
-      {record && <p className="text-[12.5px] leading-[18px] text-ink-soft mt-0.5">{kindWords(record.kind)}, {record.standing === 'verified' ? 'verified' : 'assumed for this study'}</p>}
+      {record && <p className="text-label text-ink-soft mt-0.5">{kindWords(record.kind)}, {record.standing === 'verified' ? 'verified' : 'assumed for this study'}</p>}
       {/* Whose picture it is stands by the title on the glass. */}
-      <p className="text-[13.5px] leading-[20px] mt-2 break-words">{unsaid(read(stop.words), `${standingOf(stop)}.`)}</p>
-      <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1 break-words" data-testid="stop-source">
+      <p className="text-control leading-[20px] mt-2 break-words">{unsaid(read(stop.words), `${standingOf(stop)}.`)}</p>
+      <p className="text-label text-ink-soft mt-1 break-words" data-testid="stop-source">
         {stop.sourceUrl ? (
           <a className="underline decoration-dotted underline-offset-2 hover:decoration-solid" href={stop.sourceUrl} target="_blank" rel="noreferrer">
             {stop.source} <ExternalLink size={12} className="inline align-[-1px]" aria-label="opens in a new tab" />
@@ -91,8 +91,8 @@ export function StopPanel({ sheet }: { sheet: FlowsheetSheet }) {
             {stop.features.map((f) => (
               <Size key={f.key} f={f} proof={proof} on={s.picked === f.key} pick={() => s.pick(f.key)} />
             ))}
-            {proof && <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">{proof}</p>}
-            {stop.resolution && <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">{stop.resolution.words}</p>}
+            {proof && <p className="text-label text-ink-soft mt-1.5">{proof}</p>}
+            {stop.resolution && <p className="text-label text-ink-soft mt-1.5">{stop.resolution.words}</p>}
           </Section>
         )}
         <Section title="Date and coverage">
@@ -128,11 +128,11 @@ function Crossing({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   return (
     <>
       {at && on && first && (
-        <div className="mb-4 rounded-lg border border-violet/50 bg-violet-wash/60 p-3" aria-live="polite" data-testid="crossing">
-          <p className="text-[13.5px] leading-[19px] font-semibold break-words">{on.label}</p>
+        <div className="mb-4 rounded-card border border-violet/50 bg-violet-wash/60 p-3" aria-live="polite" data-testid="crossing">
+          <p className="text-control font-semibold break-words">{on.label}</p>
           <p className="font-num text-[17px] leading-[24px] font-semibold">{on.says}</p>
-          {'share' in first && first.share !== null && <p className="text-[12.5px] leading-[18px] text-ink-soft">{percent(first.share)} of the mass on this side of the plant boundary</p>}
-          {first.words && <p className="text-[12.5px] leading-[18px] text-ink-soft break-words">{inUnits(first.words, units)}</p>}
+          {'share' in first && first.share !== null && <p className="text-label text-ink-soft">{percent(first.share)} of the mass on this side of the plant boundary</p>}
+          {first.words && <p className="text-label text-ink-soft break-words">{inUnits(first.words, units)}</p>}
           {at.ref && (
             <div className="flex flex-wrap gap-1.5 mt-2">
               <button type="button" className="btn btn-sm" onClick={() => show(at.ref)} data-testid="crossing-show">
@@ -172,7 +172,7 @@ function Facts({ title, list, ours }: { title: string; list: ScaleFact[]; ours: 
         <Fact key={`${f.label}/${i}`} f={ours ? { ...f, value: sizeWords(inUnits(f.value, units, true)) } : f} title={f.value} show={show} />
       ))}
       {folds && (
-        <button type="button" className="min-h-[26px] text-left text-[12.5px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" aria-expanded={all} onClick={() => setAll(!all)}>
+        <button type="button" className="min-h-[26px] text-left text-label text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? 'Show fewer' : `Show ${list.length - FEW} more`}
         </button>
       )}
@@ -220,7 +220,7 @@ function Size({ f, proof, on, pick }: { f: ScaleFeature; proof: string | null; o
     <button type="button" className="of-row" data-on={on} aria-pressed={on} title={`${f.words} Highlight in the view and on the ruler`} onClick={pick} data-testid="stop-size" data-key={f.key}>
       <span className="text-ink-soft break-words">{f.label}</span>
       <span className="text-right whitespace-nowrap">{size}</span>
-      {long && <span className="col-span-2 text-[12.5px] leading-[18px] text-ink-soft">{unsaid(own.trim(), `${size}.`)}</span>}
+      {long && <span className="col-span-2 text-label text-ink-soft">{unsaid(own.trim(), `${size}.`)}</span>}
     </button>
   );
 }
@@ -250,7 +250,7 @@ function Across({ of, sheet }: { of: string; sheet: FlowsheetSheet }) {
   if (!on || on.ref === of) return null;
   return (
     <div className="mt-3 pt-3 border-t border-violet/30" data-testid="crossing-matter">
-      <h3 className="text-[13px] leading-[19px] font-semibold mb-1.5">Did it affect {on.words}?</h3>
+      <h3 className="text-table-dense leading-[19px] font-semibold mb-1.5">Did it affect {on.words}?</h3>
       <Influence of={of} on={on.ref} recordId={sheet.recordId} dense />
     </div>
   );
@@ -277,14 +277,14 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   if (stop.view === 'fence' && at && !crossingOf(stop, picked))
     return (
       <Section title={`Did a stream or utility affect ${at.words}?`}>
-        <p className="text-[13px] leading-[19px]">Select a stream or utility at the plant boundary.</p>
+        <p className="text-table-dense leading-[19px]">Select a stream or utility at the plant boundary.</p>
       </Section>
     );
   // A file with no run states no result of its own to ask about, and the panel says how to ask.
   if (!at && stop.direction === 'out')
     return (
       <Section title="Effect on a result">
-        <p className="text-[13px] leading-[19px]">This file has no overall results. On the flowsheet, open a value such as a heat duty and pin it. This section then shows whether an item affected that value.</p>
+        <p className="text-table-dense leading-[19px]">This file has no overall results. On the flowsheet, open a value such as a heat duty and pin it. This section then shows whether an item affected that value.</p>
       </Section>
     );
   if (!stop.ref || !at || stop.ref === at.ref) return null;
@@ -292,9 +292,9 @@ function Matter({ stop, sheet }: { stop: ScaleStop; sheet: FlowsheetSheet }) {
   const own = ownUnit(stop.ref, on, sheet);
   return (
     <Section title={own ? `Did an input of ${own} affect ${at.words}?` : `Did ${asked(stop, sheet)} affect ${at.words}?`} folded={owed ? null : <InfluenceTold of={stop.ref} on={on} recordId={sheet.recordId} />}>
-      {owed ? <p className="text-[13px] leading-[19px] text-ink-soft">Saving to the service…</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
-      {own && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft" data-testid="influence-scope">This covers only inputs that differ between saved runs. The material and shape shown here have not been tested.</p>}
-      {isGeneral(stop.standing) && <p className="mt-1 text-[12.5px] leading-[18px] text-ink-soft">General reference data can’t show what caused a result in this run.</p>}
+      {owed ? <p className="text-table-dense leading-[19px] text-ink-soft">Saving to the service…</p> : <Influence key={`${stop.ref}/${on}`} of={stop.ref} on={on} recordId={sheet.recordId} dense />}
+      {own && <p className="mt-1 text-label text-ink-soft" data-testid="influence-scope">This covers only inputs that differ between saved runs. The material and shape shown here have not been tested.</p>}
+      {isGeneral(stop.standing) && <p className="mt-1 text-label text-ink-soft">General reference data can’t show what caused a result in this run.</p>}
     </Section>
   );
 }
@@ -315,7 +315,7 @@ function Missing({ ladder, stop, write }: { ladder: ScaleLadder; stop: ScaleStop
     <>
       {ladder.skipped.length > 0 && (
         <Section title="Not in this record" count={ladder.skipped.length} open={mine.length > 0 && mine.length < 5}>
-          <ul className="text-[12.5px] leading-[18px]" data-testid="stop-skipped">
+          <ul className="text-label" data-testid="stop-skipped">
             {[...mine, ...rest].map(row)}
           </ul>
         </Section>
@@ -325,7 +325,7 @@ function Missing({ ladder, stop, write }: { ladder: ScaleLadder; stop: ScaleStop
           <button type="button" className="btn btn-sm" onClick={write} data-testid="context-add">
             <Plus size={13} aria-hidden /> Add site data
           </button>
-          <p className="text-[12.5px] leading-[18px] text-ink-soft mt-1.5">Add a site, city, watershed, weather record or region, with its source. These records are saved with the project. Simulations do not use them as inputs.</p>
+          <p className="text-label text-ink-soft mt-1.5">Add a site, city, watershed, weather record or region, with its source. These records are saved with the project. Simulations do not use them as inputs.</p>
         </div>
       )}
     </>
@@ -357,7 +357,7 @@ function Removed() {
   const [seen] = useState(() => removed);
   if (!removed || back) return null;
   return (
-    <div className={cx('mb-3 rounded-md border border-line bg-surface-0 px-3 py-2 text-[13px] leading-[19px] flex items-start gap-2', !seen && 'anim-in')} role="status" data-testid="context-removed">
+    <div className={cx('mb-3 rounded-btn border border-line bg-surface-0 px-3 py-2 text-table-dense leading-[19px] flex items-start gap-2', !seen && 'anim-in')} role="status" data-testid="context-removed">
       <span className="flex-1 min-w-0 break-words">{removed.name} was removed from this project.</span>
       <button
         type="button"

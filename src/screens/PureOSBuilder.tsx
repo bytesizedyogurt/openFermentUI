@@ -126,7 +126,7 @@ import {
   type UnitType,
 } from '@/lib/pureos';
 import { fmt } from '@/engine/units';
-import { Button, Callout, Card, EmptyState, PageHeader, SectionTitle, Stat, cx } from '@/components/ui';
+import { Button, Callout, Card, StateBlock, PageHeader, SectionTitle, Stat, cx } from '@/components/ui';
 import { ParameterPanel } from '@/components/ParameterPanel';
 import { SourceChip, shown } from '@/components/ParameterRow';
 import { ProvenanceBadge } from '@/components/Provenance';
@@ -292,7 +292,7 @@ export default function PureOSBuilder({ trainId }: { trainId: string }) {
 
       {!draft ? (
         <div data-testid="builder-not-found">
-          <EmptyState
+          <StateBlock
             icon={<Plus size={28} />}
             title="Train not found"
             body={
@@ -586,7 +586,7 @@ function Builder({
               </span>
             </div>
           )}
-          <Button variant="primary" onClick={() => void doSave()} data-testid="builder-save">
+          <Button onClick={() => void doSave()} data-testid="builder-save">
             Save
           </Button>
           <StartFromRun />
@@ -742,7 +742,7 @@ function PriceInProforma({ run }: { run: TrainRun }) {
               ))}
             </select>
           </label>
-          <Button variant="primary" onClick={make} disabled={!vessel} data-testid="builder-price-make">
+          <Button onClick={make} disabled={!vessel} data-testid="builder-price-make">
             Create scenario
           </Button>
         </div>

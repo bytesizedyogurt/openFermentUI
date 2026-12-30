@@ -114,7 +114,7 @@ function StepLine({ step }: { step: TraceStep }) {
     <li className="py-1" data-testid="trace-step">
       <details>
         <summary className="cursor-pointer list-none">{line}</summary>
-        <pre className="mt-1 ml-5 p-2 rounded bg-surface-1 text-caption font-num overflow-x-auto" data-testid="trace-input">
+        <pre className="mt-1 ml-5 p-2 rounded-input bg-surface-1 text-caption font-num overflow-x-auto" data-testid="trace-input">
           {step.tool}
           {' '}
           {JSON.stringify(step.input, null, 2)}

@@ -121,7 +121,7 @@
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 15px;
   font-weight: 500;
   color: var(--map-word);
@@ -133,12 +133,12 @@
   text-transform: uppercase;
 }
 .of-ground[data-kind='state'] {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   letter-spacing: 0.7px;
   opacity: 0.86;
 }
 .of-ground[data-kind='river'] {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   font-style: italic;
   color: var(--map-water-word);
 }
@@ -151,9 +151,9 @@
 .of-ground[data-sign] > span {
   padding: 0 4px;
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: theme('borderRadius.input');
   background: var(--map-halo);
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 14px;
   text-shadow: none;
 }
@@ -186,7 +186,7 @@
   height: 8px;
   margin: 0 4px 0 -4px;
   border: 2px solid var(--map-water-word);
-  border-radius: 1px;
+  border-radius: theme('borderRadius.tag');
   background: var(--map-halo);
   rotate: 45deg;
 }
@@ -207,7 +207,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: theme('borderRadius.panel');
   text-align: left;
   color: rgb(var(--ink));
   cursor: pointer;
@@ -272,10 +272,10 @@
 }
 .of-point-name {
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
   background: rgb(var(--frame));
   color: rgb(var(--frame-ink));
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 17px;
   font-weight: 600;
 }
@@ -286,9 +286,9 @@
 .of-point-tag,
 .of-point-near {
   padding: 0 7px;
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
   background: color-mix(in srgb, var(--map-halo) 88%, transparent);
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 16px;
   font-weight: 500;
 }
@@ -432,7 +432,7 @@
   bottom: 44px;
 }
 .of-far b {
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 17px;
   font-weight: 600;
 }
@@ -443,7 +443,7 @@
   color: var(--map-out);
 }
 .of-far > button span {
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 15px;
 }
 .of-far > button:hover b {
@@ -452,7 +452,7 @@
 .of-far > button:focus-visible {
   outline: 2px solid rgb(var(--violet));
   outline-offset: 1px;
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
 }
 .of-far-words {
   position: absolute;
@@ -495,7 +495,7 @@
   justify-content: center;
   gap: 5px;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 14px;
   font-weight: 500;
   color: rgb(var(--ink));
@@ -513,11 +513,11 @@
 }
 .of-shape-word[data-ring] > span {
   padding-left: 5px;
-  border-radius: 5px 0 0 5px;
+  border-radius: theme('borderRadius.btn') 0 0 theme('borderRadius.btn');
 }
 .of-shape-word[data-ring] > b {
   padding: 1px 5px;
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 theme('borderRadius.btn') theme('borderRadius.btn') 0;
 }
 .of-shape-word[data-two] {
   flex-direction: column;
@@ -541,7 +541,7 @@
   width: max-content;
   max-width: 300px;
   padding: 5px 10px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   line-height: 18px;
   color: rgb(var(--ink));
   pointer-events: none;
@@ -558,7 +558,7 @@
   gap: 3px;
   width: max-content;
   padding: 0 0 8px;
-  font-size: 12px;
+  font-size: theme('fontSize.caption[0]');
   line-height: 16px;
   color: var(--map-word);
   pointer-events: none;
@@ -567,7 +567,7 @@
   width: max-content;
   max-width: 100%;
   padding: 0 4px;
-  border-radius: 6px;
+  border-radius: theme('borderRadius.btn');
   background: color-mix(in srgb, var(--map-halo) 82%, transparent);
 }
 .of-atlas-bar {
@@ -599,7 +599,7 @@
 }
 .of-atlas-end {
   padding: 6px 12px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   color: rgb(var(--ink));
 }
 .of-atlas-closer {
@@ -608,7 +608,7 @@
   max-width: calc(100% - 24px);
   min-height: 36px;
   padding: 7px 14px;
-  font-size: 13.5px;
+  font-size: theme('fontSize.control[0]');
   font-weight: 600;
   color: rgb(var(--ink));
   pointer-events: auto;

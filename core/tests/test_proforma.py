@@ -340,13 +340,7 @@ ETHANOL_STANDIN = {"feed_glucose_conc": 100.0, "titre": 45.0, "yield": 0.45, "pr
 
 
 def replays_to_the_last_digits(artifact_id: str, rel: float = 1e-9) -> None:
-    """A run of the ethanol flowsheet replays identically, as the biosteam
-    engine's scenario flowsheets state (rtol 0, atol 0; proforma.thing_list):
-    measured 2026-11-03 over five replays, with a sampled range and other runs
-    between them. The helper names any difference it meets, each a number
-    within `rel`, as it held one ulp of the price in some cases on
-    2026-10-20, so a host whose solvers carry noise in the last digits says
-    so in the difference's words."""
+    """A run replays with every number within `rel` of the one it saved, any difference named."""
     from openferment_core import artifacts
 
     r = artifacts.replay(artifact_id)

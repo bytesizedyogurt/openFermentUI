@@ -28,9 +28,9 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import { SITES } from '../src/atlas/sites';
-import { DIRECTORY, TOOLS, VIEWS } from '../src/data/nav';
+import { DIRECTORY, HELD, TOOLS, VIEWS } from '../src/data/nav';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const CORE = join(ROOT, 'core');
@@ -52,10 +52,10 @@ const ALSO = [
   { label: 'About', to: '/settings/about' },
   { label: 'Guild policy', to: '/settings/guild' },
   { label: 'Figure grammar', to: '/settings/figures' },
+  { label: 'Interface kit', to: '/settings/kit' },
   { label: 'Skills', to: '/catalogues/skills' },
   { label: 'Lessons', to: '/catalogues/lessons' },
-  { label: 'Primer', to: '/primer' },
-  { label: 'Protocols', to: '/runbooks/protocols' },
+  ...HELD.filter((p) => p.state === 'set-aside'),
 ];
 /** The test id a screen draws, where it has one. */
 const DRAWS: Record<string, string> = {
@@ -69,6 +69,7 @@ const DRAWS: Record<string, string> = {
   '/flowsheets': 'flowsheets-held',
   '/settings/about': 'about',
   '/settings/figures': 'figure-gallery',
+  '/settings/kit': 'kit',
 };
 /** What a screen says with no model key: Postdoc's callout, which the service's health makes it draw. */
 const NO_KEY: Record<string, string> = { '/postdoc': 'postdoc-no-key' };
@@ -152,6 +153,55 @@ async function waitForHealth(origin: string, child: ChildProcess, timeoutMs = 90
     await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error(`the service did not answer /api/health within ${timeoutMs / 1000} s`);
+}
+
+/** With the switch off no planned surface shows; with it on the Directory opens each one in a press, and its page states four facts. */
+async function plannedView(page: Page, origin: string): Promise<void> {
+  const cards = page.getByTestId('planned-card');
+  const listed = async () => {
+    await page.goto(`${origin}/#${DIRECTORY}`);
+    await page.getByTestId('tool-card').first().waitFor();
+    return [await page.getByTestId('tool-card').count(), await cards.count()].join();
+  };
+  const planned = HELD.filter((p) => p.state === 'planned');
+  const off = await listed();
+  if (off !== `${TOOLS.length},0`) throw new Error(`with the switch off the Directory draws ${off} cards`);
+  await page.goto(`${origin}/#${planned[0].to}`);
+  await page.getByRole('heading', { name: 'Page not found' }).waitFor();
+  await page.goto(`${origin}/#/settings`);
+  await page.getByLabel('Show planned tools and views').check();
+  await page.reload();
+  const on = await listed();
+  if (on !== `${TOOLS.length},${HELD.length}`) throw new Error(`with the switch on the Directory draws ${on} cards`);
+  for (const p of planned) {
+    await listed();
+    await cards.filter({ has: page.getByText(p.label, { exact: true }) }).click();
+    await page.getByRole('heading', { level: 1, name: p.label, exact: true }).waitFor();
+    const facts = (await page.getByTestId('planned').locator('dt').allInnerTexts()).join();
+    if (facts !== 'Does,Today,Needs,Attaches') throw new Error(`${p.label} states ${facts}`);
+  }
+}
+
+/** A tool whose rows were read stays readable under the notice once the service has gone. */
+async function lostService(page: Page, origin: string): Promise<void> {
+  let gone = false;
+  await page.route('**/api/**', (r) => (gone ? r.abort() : r.continue()));
+  await page.goto(`${origin}/#/settings`, { waitUntil: 'networkidle' });
+  gone = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.getByTestId('service-away').waitFor();
+  await page.evaluate(() => (location.hash = '/runbooks'));
+  await page.waitForTimeout(1000);
+  if (!(await page.getByRole('heading', { level: 1, name: 'Runbooks' }).isVisible())) throw new Error('Runbooks is blank');
+}
+
+/** The strains come once the service answers, with no reload. */
+async function lostReply(page: Page, origin: string): Promise<void> {
+  let lost = 0;
+  await page.route('**/api/catalogues**', (r) => (lost++ < 8 ? r.abort() : r.continue()));
+  await page.goto(`${origin}/#/geneos/hosts`);
+  await page.getByText(/did not load/).first().waitFor();
+  await page.getByRole('heading', { level: 1, name: 'geneOS' }).waitFor();
 }
 
 async function main(): Promise<number> {
@@ -257,6 +307,8 @@ async function main(): Promise<number> {
           if (open !== PROJECT.name) problems.push(`the bar names the project ${JSON.stringify(open)}, and it is ${PROJECT.name}`);
           if (/Page not found/i.test(text)) problems.push('the path opened the not-found page');
           if (entry.testid && !(await page.locator(`[data-testid="${entry.testid}"]`).count())) problems.push(`the path drew no ${entry.testid} screen`);
+          const next = await page.locator('.btn-primary:visible').allInnerTexts();
+          if (next.length > 1 && entry.to !== '/settings/kit') problems.push(`the screen shows ${next.length} lime actions: ${next.join(', ')}`);
           const noKey = NO_KEY[entry.to];
           if (noKey && !(await page.locator(`[data-testid="${noKey}"]`).count())) problems.push('the screen does not say it runs with no model key');
           const kept = KEPT_WHERE[entry.to];
@@ -277,6 +329,19 @@ async function main(): Promise<number> {
         }
         await page.close();
       }
+      const cases: [string, (page: Page, origin: string) => Promise<void>][] = [
+        [`Planned surfaces, by the switch in Settings (${HELD.length})`, plannedView],
+        ['A lost service leaves what was read on screen', lostService],
+        ['A lost reply is asked for again', lostReply],
+      ];
+      for (const [label, run] of cases)
+        try {
+          await run(await browser.newPage({ viewport: { width: 1440, height: 900 } }), origin);
+          console.log(`✓ ${label}`);
+        } catch (e) {
+          failures.push(label);
+          console.log(`✗ ${label}\n    ${String(e).slice(0, 400)}`);
+        }
     } finally {
       await browser.close();
     }

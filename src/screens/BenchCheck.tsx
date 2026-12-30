@@ -77,7 +77,7 @@ function Shell({ title, sub, onExit, children }: { title: string; sub?: string; 
     <div className="h-full flex flex-col bg-surface-0">
       <header className="shrink-0 border-b border-line bg-surface-1 px-4 py-2.5 flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="font-serif text-section-title font-semibold truncate">{title}</div>
+          <div className="text-section-title font-semibold truncate">{title}</div>
           {sub && <div className="text-caption text-ink truncate">{sub}</div>}
         </div>
         <Button style={TAP} onClick={onExit}>
@@ -207,7 +207,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
               <Button
                 key={m.id}
                 style={TAP}
-                variant={assessor?.id === m.id ? 'primary' : 'default'}
+                className={assessor?.id === m.id ? 'btn-on' : undefined}
                 aria-pressed={assessor?.id === m.id}
                 onClick={() => setActing(m.id)}
               >
@@ -381,7 +381,7 @@ function Run({ ctx, check }: { ctx: GuildContext; check: Check }) {
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              className={cx('btn justify-center text-reading', call === true && 'btn-primary')}
+              className={cx('btn justify-center text-reading', call === true && 'btn-on')}
               style={BIG}
               aria-pressed={call === true}
               onClick={() => setCalls((c) => ({ ...c, [k]: true }))}

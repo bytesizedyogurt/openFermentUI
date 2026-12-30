@@ -17,14 +17,13 @@ import { computeRunMetrics, type FieldMetrics } from '@/engine/metrics';
 import { convert, fmt, sameFamily, toSI } from '@/engine/units';
 import { href } from '@/router';
 import { CitationChip } from '@/components/Chip';
-import { Unread, useUnread } from '@/components/NoProject';
 import { ProvenanceBadge, Tick } from '@/components/Provenance';
 import {
   Bar,
   Button,
   Callout,
   Card,
-  EmptyState,
+  StateBlock,
   Explain,
   LinkButton,
   PageHeader,
@@ -216,7 +215,6 @@ export default function Witness() {
   }, [overlayCandidates, overlayRecords, records]);
 
   // The service matches the run with the typed values: a value typed since the page loaded is scored by reading them again.
-  const unread = useUnread();
   const hydrateOverlay = useStore((s) => s.hydrateOverlay);
   useEffect(() => {
     if (useStore.getState().overlay) void hydrateOverlay();
@@ -381,30 +379,26 @@ export default function Witness() {
       <>
         {header()}
         <Card>
-          {unread ? (
-            <Unread />
-          ) : (
-            <EmptyState
-              title="No scores yet"
-              body={
-                run ? (
-                  <>
-                    {unscored.length > 0 && (
-                      <>
-                        <span className="font-num">{unscored.length}</span> extracted value
-                        {unscored.length === 1 ? ' waits' : 's wait'} for review.{' '}
-                      </>
-                    )}
-                    Scores need values reviewers typed. In the review queue, correct a value, or press{' '}
-                    <span className="kbd">⇧A</span> to add one to the reference set.
-                  </>
-                ) : (
-                  'Scores need extracted values and values reviewers typed. Add documents and extract them first.'
-                )
-              }
-              action={run ? <LinkButton to="/guild">Review queue</LinkButton> : <LinkButton to="/intake/ingest">Add documents</LinkButton>}
-            />
-          )}
+          <StateBlock
+            title="No scores yet"
+            body={
+              run ? (
+                <>
+                  {unscored.length > 0 && (
+                    <>
+                      <span className="font-num">{unscored.length}</span> extracted value
+                      {unscored.length === 1 ? ' waits' : 's wait'} for review.{' '}
+                    </>
+                  )}
+                  Scores need values reviewers typed. In the review queue, correct a value, or press{' '}
+                  <span className="kbd">⇧A</span> to add one to the reference set.
+                </>
+              ) : (
+                'Scores need extracted values and values reviewers typed. Add documents and extract them first.'
+              )
+            }
+            action={run ? <LinkButton to="/guild">Review queue</LinkButton> : <LinkButton to="/intake/ingest">Add documents</LinkButton>}
+          />
         </Card>
         {gold.length > 0 && <ReferenceSet gold={gold} />}
       </>
@@ -526,7 +520,7 @@ export default function Witness() {
 
       <Card className="overflow-x-auto mb-6">
         {sortedFields.length === 0 ? (
-          <EmptyState
+          <StateBlock
             title="No fields scored"
             body="No extracted value has a reviewer annotation."
           />
@@ -660,12 +654,12 @@ export default function Witness() {
 
       <Card className="overflow-x-auto">
         {mismatches.length === 0 ? (
-          <EmptyState
+          <StateBlock
             title="No differences"
             body="All scored annotations match, and no extracted values were rejected."
           />
         ) : visibleMismatches.length === 0 ? (
-          <EmptyState
+          <StateBlock
             title="No matching differences"
             body={`No ${(OUTCOME_LABEL[tag] ?? tag).toLowerCase()} results.`}
             action={<Button onClick={() => setTag('all')}>Show all differences</Button>}

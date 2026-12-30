@@ -44,7 +44,7 @@ import { PRODUCT_CATEGORY_LABEL, PRODUCT_LOCATION_LABEL, SKILL_CRITICALITY_LABEL
 import { FAMILIES } from '@/data/skillFamilies';
 import { ALL_CATALOGUE_TABS, CATALOGUE_TABS } from '@/data/tabs';
 import { OwnerTabs } from '@/components/OwnerTabs';
-import { Button, Callout, Card, EmptyState, PageHeader } from '@/components/ui';
+import { Button, Callout, Card, StateBlock, PageHeader } from '@/components/ui';
 
 /** A refusal in words. The service names a field of the entry by its path, and the form has its last word alone. */
 const problemOf = (e: unknown) =>
@@ -266,7 +266,7 @@ function EntryForm({
   const kw = KIND_WORDS[kind];
   return (
     <Card className="p-4" data-testid="catalogue-form" data-mode={editing ? 'edit' : 'add'} data-entry={start.id || undefined}>
-      <h2 className="font-serif text-section-title font-semibold mb-1">{editing ? `Edit ${start.id}` : `Add a ${kw.one}`}</h2>
+      <h2 className="text-section-title font-semibold mb-1">{editing ? `Edit ${start.id}` : `Add a ${kw.one}`}</h2>
       <p className="text-caption text-ink-soft mb-3">
         {editing
           ? `Saving replaces ${start.id} and records your name${start.agent === 'model' ? '. The current entry was created by the AI model' : ''}.`
@@ -385,7 +385,7 @@ function EntryForm({
 }
 
 /** A file of entries of `kind` taken in, in a person's name: every row kept or refused in the service's words. */
-function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => void }) {
+function TakeInFile({ kind, onTaken, leads }: { kind: CatalogueKind; onTaken: () => void; leads: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -409,7 +409,7 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
   const kw = KIND_WORDS[kind];
   return (
     <Card className="p-4" data-testid="catalogue-intake">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Import {kw.many} from a file</h2>
+      <h2 className="text-section-title font-semibold mb-1">Import {kw.many} from a file</h2>
       <p className="text-caption text-ink-soft mb-2">
         JSON, a list of entries or one under <span className="font-num">entries</span>, or CSV with <span className="font-num">id</span> and{' '}
         <span className="font-num">name</span> columns, list items separated by <span className="font-num">;</span>.
@@ -426,7 +426,7 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           data-testid="catalogue-intake-file"
         />
-        <Button variant="primary" disabled={busy || !file} onClick={go} data-testid="catalogue-intake-go">
+        <Button variant={leads ? 'primary' : 'default'} disabled={busy || !file} onClick={go} data-testid="catalogue-intake-go">
           <Upload size={14} /> {busy ? 'Importing…' : 'Import file'}
         </Button>
       </div>
@@ -593,7 +593,7 @@ export default function Catalogues({ view }: { view?: string }) {
       <div className="space-y-4">
         <Card className="p-4" data-testid="catalogues-held">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-            <h2 className="font-serif text-section-title font-semibold">Saved {kw.many}</h2>
+            <h2 className="text-section-title font-semibold">Saved {kw.many}</h2>
             <Button size="sm" onClick={() => setEditing(blankEntry(kind))} disabled={entries === null} data-testid="catalogue-add">
               <Plus size={14} /> Add a {kw.one}
             </Button>
@@ -606,7 +606,7 @@ export default function Catalogues({ view }: { view?: string }) {
           )}
           {entries === null && !problem && <p className="text-body text-ink-soft">Loading the catalogue…</p>}
           {entries && entries.length === 0 && (
-            <EmptyState icon={<BookMarked size={20} />} title={`No ${kw.one} yet`} body={`Add one above, or import a file below.`} />
+            <StateBlock icon={<BookMarked size={20} />} title={`No ${kw.one} yet`} body={`Add one above, or import a file below.`} />
           )}
           {entries && entries.length > 0 && (
             <table className="w-full text-caption">
@@ -663,6 +663,7 @@ export default function Catalogues({ view }: { view?: string }) {
           />
         )}
         <TakeInFile
+          leads={editing?.kind !== kind}
           key={kind}
           kind={kind}
           onTaken={() => {

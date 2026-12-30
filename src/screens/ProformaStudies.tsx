@@ -25,7 +25,7 @@ import type { FlowsheetSheet } from '@/lib/sheet';
 import { inputName, inputWords, writtenIn } from '@/workspace/inputs';
 import { ranOn, runLabel } from '@/workspace/runNames';
 import { sheetOf } from '@/workspace/state';
-import { Button, Callout, Card, EmptyState, LinkButton, PageHeader } from '@/components/ui';
+import { Button, Callout, Card, StateBlock, LinkButton, PageHeader } from '@/components/ui';
 import { toolOf } from '@/components/JobsTray';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { ReadingOrigin, readingNote } from '@/components/ReadingOrigin';
@@ -76,9 +76,9 @@ function Runs({ runs, labelOf, titleOf }: { runs: EngineRun[] } & Names) {
   };
   return (
     <Card className="p-4" data-testid="studies-runs">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Runs</h2>
+      <h2 className="text-section-title font-semibold mb-1">Runs</h2>
       {runs.length === 0 ? (
-        <EmptyState
+        <StateBlock
           title="No runs yet"
           body={
             <>
@@ -226,9 +226,9 @@ function Scenarios({ scenarios, runs, engines, labelOf }: { scenarios: StudyScen
   };
   return (
     <Card className="p-4" data-testid="studies-scenarios">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Scenarios</h2>
+      <h2 className="text-section-title font-semibold mb-1">Scenarios</h2>
       {scenarios.length === 0 ? (
-        <EmptyState
+        <StateBlock
           title="No scenarios made from a run yet"
           body={
             <>
@@ -391,7 +391,7 @@ export default function ProformaStudies() {
           <Runs runs={held.runs} labelOf={labelOf} titleOf={titleOf} />
           <Scenarios scenarios={held.scenarios} runs={held.runs} engines={engines} labelOf={labelOf} />
           <Card className="p-4" data-testid="studies-comparisons">
-            <h2 className="font-serif text-section-title font-semibold mb-1">Comparisons</h2>
+            <h2 className="text-section-title font-semibold mb-1">Comparisons</h2>
             {held.comparisons.length === 0 ? (
               <p className="text-body text-ink-soft">No comparisons yet. Select two or more runs above to compare them.</p>
             ) : (

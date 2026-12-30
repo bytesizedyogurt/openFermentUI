@@ -70,16 +70,16 @@ export function OpenOwn({ model, from, onClose }: { model: OwnModel; from: strin
         }}
         data-testid="own-study"
       >
-        <h2 id={title} className="px-5 pt-4 text-[22px] leading-[25px] font-semibold">
+        <h2 id={title} className="px-5 pt-4 text-page-title leading-[25px] font-semibold">
           Run and edit this model
         </h2>
-        <div className="px-5 pt-3 pb-5 space-y-4 text-[13.5px] leading-[20px]">
+        <div className="px-5 pt-3 pb-5 space-y-4 text-control leading-[20px]">
           <p>
             This creates a new project with the same plant model{model.unit && `, opened at ${model.unit}`}. It starts from the library’s default values, which you can change. The project is not linked to {from}.
           </p>
           <label className="block">
-            <span className="block text-[13.5px] leading-[18px] font-semibold">Name</span>
-            <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" value={name} maxLength={120} disabled={busy} aria-invalid={!name.trim()} onChange={(e) => setName(e.target.value)} data-testid="own-name" />
+            <span className="block text-control leading-[18px] font-semibold">Name</span>
+            <input className="input w-full mt-1 !min-h-[44px] !text-heading" value={name} maxLength={120} disabled={busy} aria-invalid={!name.trim()} onChange={(e) => setName(e.target.value)} data-testid="own-name" />
           </label>
           {problem && (
             <p className="text-signal-error" role="alert">
@@ -87,10 +87,10 @@ export function OpenOwn({ model, from, onClose }: { model: OwnModel; from: strin
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[13.5px]" aria-disabled={busy || !name.trim()} data-testid="own-open">
+            <button type="submit" className="btn btn-primary !min-h-[44px] !px-4 !text-control" aria-disabled={busy || !name.trim()} data-testid="own-open">
               {busy ? 'Opening…' : 'Open'}
             </button>
-            <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={onClose} disabled={busy}>
+            <button type="button" className="btn !min-h-[44px] !px-4 !text-control" onClick={onClose} disabled={busy}>
               Cancel
             </button>
           </div>

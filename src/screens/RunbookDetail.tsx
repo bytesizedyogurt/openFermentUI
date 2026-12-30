@@ -24,7 +24,7 @@ import { Dossier } from '@/components/Dossier';
 import { RunbookStatusIcon } from '@/components/RunbookBits';
 import { artifactPath } from '@/lib/artifacts';
 import { usePlantNames } from '@/lib/library';
-import { Button, Card, EmptyState, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
+import { Button, Card, StateBlock, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
 
 /**
  * A prediction's basis, and a runbook's note, as the page words them: the run by its plant's name. The run's id and the
@@ -43,7 +43,7 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     return (
       <Card className="p-4">
         {locked && <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Locked, no bench run yet</div>}
-        <h2 className="font-serif text-section-title font-semibold leading-snug">
+        <h2 className="text-section-title font-semibold leading-snug">
           {locked ? 'The predictions are locked. Start a deposition to test them.' : 'Lock the predictions, then start a deposition.'}
         </h2>
       </Card>
@@ -67,7 +67,7 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
         : [`Outcome of the bench run: ${outcome?.outcome}.`, outcome?.note, 'Open the deposition'];
   return (
     <Card className={cx('p-4', status === 'needs_review' && '!border-signal-warn/40')} data-testid="runbook-bench-state">
-      <h2 className="font-serif text-section-title font-semibold leading-snug">{title}</h2>
+      <h2 className="text-section-title font-semibold leading-snug">{title}</h2>
       {body && <p className="text-body text-ink-soft mt-1.5 max-w-3xl">{body}</p>}
       <div className="mt-3">
         <LinkButton to={`/runbooks/depositions/${its.id}`} variant={status === 'complete' ? 'default' : 'primary'}>
@@ -81,13 +81,13 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
 /** Whether the predictions are locked, and whether they still match the hash they were locked with. */
 function LockChip({ runbook }: { runbook: Runbook }) {
   if (!runbook.lockedAt) {
-    return <span className="chip text-signal-warn border-signal-warn/40 text-[11px] py-0">not locked</span>;
+    return <span className="chip text-signal-warn border-signal-warn/40 py-0">not locked</span>;
   }
   const intact = lockIntact(runbook);
   return (
     <span
       className={cx(
-        'chip text-[11px] py-0 inline-flex items-center gap-1',
+        'chip py-0 inline-flex items-center gap-1',
         intact ? 'text-accent border-accent/40' : 'text-signal-error border-signal-error/40',
       )}
       title={
@@ -146,7 +146,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
   return (
     <Card className="p-4">
       {predictions.length === 0 ? (
-        <EmptyState
+        <StateBlock
           title="No predictions"
           body="A runbook needs a numerical prediction before it can be locked and tested. Draft another from a run's page or in Postdoc."
         />
@@ -268,13 +268,13 @@ function StartDeposition({ runbook, mine }: { runbook: Runbook; mine: Deposition
 
   return (
     <Card className="p-4">
-      <h3 className="font-serif text-section-title font-semibold leading-snug">Test at the bench</h3>
+      <h3 className="text-section-title font-semibold leading-snug">Test at the bench</h3>
       <p className="text-body text-ink-soft mt-1">
         A deposition records bench measurements so you can compare them with these predictions.
       </p>
       {!locked && <p className="text-body text-signal-warn mt-2">Lock the predictions before you start.</p>}
       <Button
-        variant={mine.length === 0 ? 'primary' : 'default'}
+        variant={locked && mine.length === 0 ? 'primary' : 'default'}
         className="mt-3"
         disabled={!locked}
         data-testid="deposition-readings-alone"
@@ -346,7 +346,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
           title="Runbook not found"
         />
         <Card>
-          <EmptyState
+          <StateBlock
             icon={<GitBranch size={22} aria-hidden />}
             title={`No runbook with the id “${runbookId}”`}
             body="The link may be from another project."

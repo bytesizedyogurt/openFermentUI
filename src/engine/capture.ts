@@ -21,11 +21,11 @@ export interface CaptureMatch {
   matchedOn: string;
 }
 
-/** Strip the noise a person types or dictates without meaning anything by it. */
+/** Lower case, single spaces, and no commas except those inside a number or a name such as 2,3-butanediol. */
 function normalise(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[,]/g, '')
+    .replace(/,(?!\d)|(?<!\d),/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -87,6 +87,19 @@ function labelTokens(label: string): string[] {
     .filter((w) => w.length > 2 && !STOP.has(w));
 }
 
+/** A number as typed: digits with any points and commas between them. */
+const NUMBER = /-?\d+(?:[.,]\d+)*/g;
+
+/** The value of a typed number, or null where a comma could be a decimal mark ("7,4", "0,740"). */
+function readNumber(typed: string): number | null {
+  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(typed)) return Number(typed.replace(/,/g, ''));
+  return /^-?\d+(\.\d+)?$/.test(typed) ? Number(typed) : null;
+}
+
+/** Whether a line matches a measure once its decimal comma is typed as a point. The digits of 2,3-butanediol are no decimal. */
+export const hasDecimalComma = (raw: string, schema: Measure[]): boolean =>
+  matchToSchema(raw.replace(/(?<![\d.,])(\d+),(\d+)(?!\d|[.,]\d|-[a-z])/gi, '$1.$2'), schema) !== null;
+
 /**
  * Try to place a spoken or typed line into the schema.
  *
@@ -97,10 +110,10 @@ function labelTokens(label: string): string[] {
  */
 export function matchToSchema(raw: string, schema: Measure[]): CaptureMatch | null {
   const text = normalise(raw);
-  const numbers = [...text.matchAll(/(-?\d+(?:\.\d+)?)/g)];
+  const numbers = [...text.matchAll(NUMBER)];
   if (numbers.length === 0) return null;
 
-  let best: (CaptureMatch & { score: number }) | null = null;
+  let best: (Omit<CaptureMatch, 'value'> & { value: number | null; score: number }) | null = null;
 
   for (const measure of schema) {
     const unitSpan = unitAliases(measure.unit)
@@ -134,8 +147,6 @@ export function matchToSchema(raw: string, schema: Measure[]): CaptureMatch | nu
       }
     }
 
-    const value = Number(chosen[1]);
-    if (!isFinite(value)) continue;
     const unitHit = unitSpan?.a;
     const tokenHits = tokenSpans.map((x) => x.t);
 
@@ -145,7 +156,7 @@ export function matchToSchema(raw: string, schema: Measure[]): CaptureMatch | nu
     if (!best || score > best.score) {
       best = {
         measureId: measure.id,
-        value,
+        value: readNumber(chosen[0]),
         unit: measure.unit,
         matchedOn: [unitHit, ...tokenHits].filter(Boolean).join(', '),
         score,
@@ -153,10 +164,9 @@ export function matchToSchema(raw: string, schema: Measure[]): CaptureMatch | nu
     }
   }
 
-  if (!best) return null;
-  const { score, ...match } = best;
-  void score;
-  return match;
+  if (best === null || best.value === null) return null;
+  const { measureId, value, unit, matchedOn } = best;
+  return { measureId, value, unit, matchedOn };
 }
 
 /**

@@ -71,11 +71,11 @@ export function ReachWords({ id }: { id: string }) {
     <div className="space-y-2">
       <Evidence site={site} fact={r.fact} />
       {notes.map((n) => (
-        <p key={n} className="text-[13.5px] leading-[19px] text-ink-soft">
+        <p key={n} className="text-control text-ink-soft">
           {n}
         </p>
       ))}
-      <p className="text-[13.5px] leading-[19px] text-ink-soft">{r.draw.as === 'between' ? 'This line joins two documented places. The route between them is not published.' : 'This line joins two documented places. The route between them is not published.'}</p>
+      <p className="text-control text-ink-soft">{r.draw.as === 'between' ? 'This line joins two documented places. The route between them is not published.' : 'This line joins two documented places. The route between them is not published.'}</p>
     </div>
   );
 }

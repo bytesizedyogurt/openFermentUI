@@ -167,10 +167,21 @@ def family(unit: str) -> str | None:
     return None if n is None else tables()["table"][n]["family"]
 
 
+def _converts(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether two table rows convert: one family and, for two percentages that
+    each name a denominator (`basis`), the same one."""
+    return a["family"] == b["family"] and (
+        "basis" not in a or "basis" not in b or a["basis"] == b["basis"])
+
+
 def same_family(a: str, b: str) -> bool:
-    fa = family(a)
-    fb = family(b)
-    return fa is not None and fa == fb
+    na, nb = normalize(a), normalize(b)
+    table = tables()["table"]
+    return na is not None and nb is not None and _converts(table[na], table[nb])
+
+
+def _dimension(row: dict[str, Any]) -> str:
+    return f"{row['family']}, {row['basis']}" if "basis" in row else row["family"]
 
 
 # ── conversion ─────────────────────────────────────────────────────────
@@ -179,14 +190,14 @@ def same_family(a: str, b: str) -> bool:
 def explain_refusal(from_unit: str, to_unit: str) -> str | None:
     """The recorded reason a conversion is refused, or None.
 
-    None also when the units are unknown or in the same family — the browser
+    None also when the units are unknown or convert — the browser
     returns null for both, and a reason for a conversion that would succeed
     would be a lie.
     """
     table = tables()["table"]
     f = table.get(normalize(from_unit) or "")
     t = table.get(normalize(to_unit) or "")
-    if not f or not t or f["family"] == t["family"]:
+    if not f or not t or _converts(f, t):
         return None
     for r in tables()["refusals"]:
         if (r["a"] == f["family"] and r["b"] == t["family"]) or (
@@ -211,9 +222,9 @@ def convert(value: float, from_unit: str, to_unit: str) -> float:
     table = tables()["table"]
     uf = table[nf]
     ut = table[nt]
-    if uf["family"] != ut["family"]:
+    if not _converts(uf, ut):
         raise UnitError(
-            f"Incompatible units: {from_unit} ({uf['family']}) vs {to_unit} ({ut['family']})",
+            f"Incompatible units: {from_unit} ({_dimension(uf)}) vs {to_unit} ({_dimension(ut)})",
             reason=explain_refusal(from_unit, to_unit),
         )
     base = value * uf["factor"] + uf.get("offset", 0)

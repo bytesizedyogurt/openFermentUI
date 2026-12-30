@@ -94,8 +94,9 @@ pnpm check:flowsheet            # browser tests for the workspace (after pnpm bu
 ```
 
 - Generated files: `docs/api/openapi.json` and `src/api/types.gen.ts` (`pnpm gen:api`), `docs/TOOLS.md`
-  (`pnpm gen:tools`), `COMPONENTS.md` (`pnpm gen:components`), `THIRD_PARTY.md` (`pnpm check:licences`).
-  Regenerate them after changing a docstring, route, tool or dependency.
+  (`pnpm gen:tools`), `COMPONENTS.md` (`pnpm gen:components`), `docs/SURFACES.md` (`pnpm gen:surfaces`),
+  `THIRD_PARTY.md` (`pnpm check:licences`). Regenerate them after changing a docstring, route, tool, dependency or
+  an entry in `src/data/nav.ts`.
 - In a cloud session, `bash scripts/session-start.sh` writes `core/.env` from `OPENFERMENT_API_KEY`.
   Leave `ANTHROPIC_API_KEY` unset in the shell, because Claude Code reads it.
 - Never commit `core/.env`, a database dump, or Guild personnel data. Never force-push.

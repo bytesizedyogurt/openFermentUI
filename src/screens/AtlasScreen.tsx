@@ -87,7 +87,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
       <p>
         <span className="font-semibold">{nameOf(own) ?? own}</span> has no map location yet.
       </p>
-      <button type="button" className="btn of-lime mt-2.5 !min-h-[44px] !px-4 !text-[14px]" onClick={() => setPlacing(true)} data-testid="place-this-study">
+      <button type="button" className="btn btn-primary mt-2.5 !min-h-[44px] !px-4 !text-body" onClick={() => setPlacing(true)} data-testid="place-this-study">
         <MapPin size={15} aria-hidden /> Set a map location
       </button>
     </>

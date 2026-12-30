@@ -12,6 +12,7 @@
 import type { components } from '@/api/types.gen';
 import type { Deposition, Runbook } from './studies';
 import { IntakeDown } from './intake';
+import { NOT_RESPONDING } from './postdoc';
 import { apiFetch } from './project';
 import { detailWords } from './http';
 
@@ -62,7 +63,7 @@ async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Prom
     );
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The service is not running.');
+    throw new IntakeDown(NOT_RESPONDING);
   }
   let detail = '';
   if (!response.ok) {

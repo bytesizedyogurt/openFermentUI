@@ -82,7 +82,7 @@ def test_a_run_replays_within_the_precision_its_basis_states(warm, monkeypatch):
 
     biosteam = registry.get("biosteam")
     (thing,) = [t for t in biosteam.things() if t.id == SCENARIO]
-    assert (thing.precision.rtol, thing.precision.atol) == (0.0, 0.0)
+    assert (thing.precision.rtol, thing.precision.atol) == (pytest.approx(1e-9), 1e-8)
     small = {**ETHANOL_STANDIN, "plant_scale": 1000.0}
     inputs = assumed_inputs([InputAssumption(key=k, value=v, low=v, high=v, by="Ada Moreno", at="2026-10-30",
                                              note="a STAND-IN for a test") for k, v in small.items()], SCENARIO)
@@ -95,11 +95,32 @@ def test_a_run_replays_within_the_precision_its_basis_states(warm, monkeypatch):
         # Each sample and the grid's cell price as the base case does.
         assert set(o["quantiles"].values()) == {o["basePrice"]}, (o["basePrice"], o["quantiles"])
         assert set(o["grid"]["msp"]) == {o["basePrice"]}, (o["basePrice"], o["grid"]["msp"])
-        # Its replay on the plant the worker now holds is identical, as rtol 0, atol 0 asks.
+        # Its replay on the plant the worker now holds is identical.
         again = artifacts.replay(scenario.artifactId)
         assert again.identical and again.withinTolerance, again.differences[:5]
     finally:
         own.close()
+
+
+def test_a_scenario_run_after_a_library_plant_replays_in_a_new_worker(warm, monkeypatch):
+    # The library plant built first moves the last digits of the scenario's plant.
+    from test_proforma import ETHANOL_STANDIN, STOVER_RUN
+
+    inputs = assumed_inputs([InputAssumption(key=k, value=v, low=v, high=v, by="Ada Moreno", at="2026-10-30",
+                                             note="a STAND-IN for a test") for k, v in ETHANOL_STANDIN.items()], SCENARIO)
+    first, second = (SimWorker("openferment_core.workers.proforma_worker", timeout_s=proforma.CALL_TIMEOUT_S)
+                     for _ in range(2))
+    try:
+        first.call(*STOVER_RUN)
+        monkeypatch.setattr(proforma, "call", first.call)
+        aid = proforma.run_thing(SCENARIO, None, inputs, "Ada Moreno").id
+        monkeypatch.setattr(proforma, "call", second.call)
+        again = artifacts.replay(aid)
+        assert again.withinTolerance, again.differences[:5]
+        assert again.tolerance.rtol == pytest.approx(1e-9) and again.tolerance.atol == 1e-8
+    finally:
+        first.close()
+        second.close()
 
 
 def test_an_infeasible_configuration_is_kept_as_a_receipt_naming_its_unit(warm):

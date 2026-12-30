@@ -67,7 +67,7 @@ function Section({
   return (
     <Card className="p-4" data-testid={testid}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">{title}</h2>
+        <h2 className="text-section-title font-semibold">{title}</h2>
         {csv && (
           <button className="chip" data-testid={`csv-${testid}`} onClick={() => exportCSV(`${csv.name}.csv`, csv.headers, csv.csv ?? csv.rows)}>
             <Download size={12} aria-hidden /> CSV
@@ -167,7 +167,7 @@ export function RunResult({ view, priceBasis, scenarioId, changed = [] }: { view
   const price = viewPrice(view, priceBasis);
   return (
     <Card className="p-4" data-testid="run-result">
-      <h2 className="font-serif text-section-title font-semibold mb-2">Result</h2>
+      <h2 className="text-section-title font-semibold mb-2">Result</h2>
       {changed.length > 0 && (
         <p className="text-body text-signal-warn mb-2" role="status" data-testid="run-changed">
           Changed since this run: {changed.join(', ')}. Run the scenario again to update these results.
@@ -363,7 +363,7 @@ function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labe
   const r = atPoint(grid, point);
   return (
     <Card className="p-4" data-testid="proforma-sliders">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Adjust inputs</h2>
+      <h2 className="text-section-title font-semibold mb-1">Adjust inputs</h2>
       <p className="text-caption text-ink-soft mb-3">
         Interpolated between the {g.msp.length} simulated cases. Other inputs stay at their base values. Costs here
         are grouped by fermentation and downstream sections, so the groups differ from the breakdown above.
@@ -592,7 +592,7 @@ function ReadBack({ view, flowsheet }: { view: RunView; flowsheet: FlowsheetInfo
         if (!these.length) return null;
         return (
           <div key={g.origin} className="mb-3 last:mb-0" data-testid="readback-group" data-origin={g.origin}>
-            <h2 className="font-serif text-section-title font-semibold mb-1">{g.title}</h2>
+            <h2 className="text-section-title font-semibold mb-1">{g.title}</h2>
             <p className="text-caption text-ink-soft mb-2">{g.reads}</p>
             <table className="w-full text-caption">
               <tbody>

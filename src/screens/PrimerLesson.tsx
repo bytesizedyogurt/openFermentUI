@@ -22,7 +22,7 @@ import { lessonOnLedger } from '@/engine/path';
 import { ActingAs, useGuild } from '@/components/GuildBits';
 import { LevelGlyph, levelLabel } from '@/components/LevelGlyph';
 import { parseQuantity, quantityEquals } from '@/engine/units';
-import { Button, Card, EmptyState, cx, Callout } from '@/components/ui';
+import { Button, Card, StateBlock, cx, Callout } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
 import { CitationChip } from '@/components/Chip';
 import { LessonEmbed } from '@/components/LessonEmbeds';
@@ -128,7 +128,6 @@ function Checkpoint({
 
       {!submitted ? (
         <Button
-          variant="primary"
           className="mt-3"
           disabled={q.kind === 'mc' ? choice === null : !text.trim()}
           onClick={grade}
@@ -163,8 +162,6 @@ function Checkpoint({
 export default function PrimerLesson({ lessonId }: { lessonId: string }) {
   const SKILL_BY_ID = useSkillById();
   const lessons = useStore((s) => s.lessons);
-  const read = useStore((s) => s.cataloguesRead);
-  const problem = useStore((s) => s.cataloguesProblem);
   const recordLesson = useStore((s) => s.recordLessonForGuild);
   const toast = useStore((s) => s.toast);
   const ctx = useGuild();
@@ -180,13 +177,9 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
 
   if (!lesson) {
     return (
-      <EmptyState
-        title={read ? 'Lesson not found' : problem ? 'Lessons could not be loaded' : 'Loading lessons'}
-        body={
-          read
-            ? `This project has no lesson ${lessonId}.`
-            : (problem ?? 'Please wait.')
-        }
+      <StateBlock
+        title="Lesson not found"
+        body={`This project has no lesson ${lessonId}.`}
         action={<Button onClick={() => navigate('/primer')}>Back to Primer</Button>}
       />
     );
@@ -224,7 +217,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
   };
 
   return (
-    <div className="max-w-[760px] mx-auto">
+    <div>
       {/* Sticky nav */}
       <div className="sticky top-0 z-20 -mx-5 px-5 py-2.5 bg-surface-0/95 backdrop-blur border-b border-line mb-5">
         <div className="flex items-center gap-3">
@@ -245,7 +238,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
         Lesson {index + 1} of {lessons.length}
         {lesson.minutes != null && <> · {lesson.minutes} min</>}
       </div>
-      <h1 className={cx('font-serif text-page-title font-semibold', lesson.summary ? 'mb-1' : 'mb-5')}>{lesson.name}</h1>
+      <h1 className={cx('text-page-title font-semibold', lesson.summary ? 'mb-1' : 'mb-5')}>{lesson.name}</h1>
       {lesson.summary && (
         <p className="text-body text-ink-soft mb-5" data-testid="primer-lesson-summary">
           {lesson.summary}
@@ -293,7 +286,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
       )}
 
       {lesson.note && (
-        <div className="font-serif mb-5" style={{ fontSize: 16, lineHeight: '25px' }}>
+        <div className="font-serif text-reading leading-[25px] mb-5">
           <Markdown md={lesson.note} />
         </div>
       )}
@@ -301,7 +294,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
       <div className="prose-reading">
         {blocks.map((block, i) =>
           block.kind === 'prose' ? (
-            <div key={i} className="font-serif" style={{ fontSize: 16, lineHeight: '25px' }}>
+            <div key={i} className="font-serif text-reading leading-[25px]">
               <Markdown md={block.md} />
             </div>
           ) : (
@@ -323,7 +316,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
       {/* Checkpoint */}
       {checkpoint.length > 0 && (
         <section className="mt-8">
-          <h2 className="font-serif text-section-title font-semibold mb-1">Checkpoint</h2>
+          <h2 className="text-section-title font-semibold mb-1">Checkpoint</h2>
           <p className="text-body text-ink-soft mb-3">
             {checkpoint.length} question{checkpoint.length === 1 ? '' : 's'}. You can retry as often as you like.
           </p>

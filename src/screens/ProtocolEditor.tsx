@@ -1,4 +1,4 @@
-// Structured protocol editor (OF-DES-001 §5.3 `/runbooks/protocols/:id/edit`, fidelity item 14).
+// Structured protocol editor at `/runbooks/protocols/:id/edit`.
 // Edits, reorders, and quantity binding are real; a saved draft becomes the protocol's new current
 // version, saved by the service in the reviewer's name (ADR-017), every version before it standing as
 // it was saved. A step names the skills a person needs to do it, picked from the project's skill
@@ -22,7 +22,7 @@ import { href, navigate } from '@/router';
 import type { Material, Protocol, ProtocolVersion, ScalingClass, Step } from '@/lib/protocols';
 import { renderStepText, scaleMaterial, batchLabel } from '@/engine/scale';
 import { fmt, normalizeUnit } from '@/engine/units';
-import { PageHeader, Card, Button, Callout, SectionTitle, cx, Modal, EmptyState } from '@/components/ui';
+import { PageHeader, Card, Button, Callout, SectionTitle, cx, Modal, StateBlock } from '@/components/ui';
 import { CitationChip } from '@/components/Chip';
 
 const SCALING_LABEL: Record<ScalingClass, string> = {
@@ -42,21 +42,20 @@ function bumpVersion(v: string): string {
 export default function ProtocolEditor({ protocolId }: { protocolId: string }) {
   const { protocol, state, problem } = useProtocol(protocolId);
   const base = protocol?.versions.find((v) => v.version === protocol.currentVersion);
-  if (!protocol || !base) {
-    const title =
-      state === 'problem' ? 'Protocols could not be loaded' : state === 'reading' ? 'Reading the project\u2019s protocols' : 'Protocol not found';
-    const body =
-      state === 'problem'
-        ? (problem ?? '')
-        : state === 'reading'
-          ? 'Loading protocols from the service.'
-          : protocol
-            ? `The current version of protocol ${protocolId} is ${protocol.currentVersion}, but that version was not found.`
-            : `This project has no protocol ${protocolId}.`;
+  if (state === 'reading') return <StateBlock state="loading" title="Loading the protocol." />;
+  if (state === 'problem') return <StateBlock state="failed" title="The protocol did not load." body={problem} />;
+  if (!protocol || !base)
     return (
-      <EmptyState title={title} body={body} action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>} />
+      <StateBlock
+        title="Protocol not found"
+        body={
+          protocol
+            ? `The current version of protocol ${protocolId} is ${protocol.currentVersion}, but that version was not found.`
+            : `This project has no protocol ${protocolId}.`
+        }
+        action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>}
+      />
     );
-  }
   // A version kept while the form is open makes a new current version: the form starts again from it.
   return <VersionEditor key={`${protocol.id}@${protocol.currentVersion}`} protocol={protocol} base={base} />;
 }
@@ -192,8 +191,8 @@ function VersionEditor({ protocol, base }: { protocol: Protocol; base: ProtocolV
           <>
             Saving creates <strong>version {draftVersion.version}</strong> and makes it the current version. Earlier
             versions do not change. To insert an amount that scales with batch size, use{' '}
-            <code className="font-num text-[12px] bg-surface-0 px-1 rounded">{'{{qty:Name}}'}</code> and{' '}
-            <code className="font-num text-[12px] bg-surface-0 px-1 rounded">{'{{stock:Name}}'}</code>.
+            <code className="font-num text-caption bg-surface-0 px-1 rounded-input">{'{{qty:Name}}'}</code> and{' '}
+            <code className="font-num text-caption bg-surface-0 px-1 rounded-input">{'{{stock:Name}}'}</code>.
           </>
         }
         actions={

@@ -9,11 +9,9 @@
 // a 503). Nothing stands in for a result. Moved out of the retired
 // passage-search client (lib/rag.ts) when Sci RAG Kit became the literature
 // layer (alpha 2.0, ADR-002); every service client shares it.
-import { START_AGAIN, postdocHealth } from './postdoc';
+import { NOT_RESPONDING, START_AGAIN, postdocHealth } from './postdoc';
 import { apiFetch } from './project';
 
-/** What a ServiceDown says when nothing answered, its health among it: the service is not running, and a write waits in this browser's outbox. */
-export const NOT_RUNNING = 'The service is not running.';
 /** What it says when one answer was lost on the way and the service's health still answers. */
 const NO_ANSWER = 'The service’s response was lost.';
 
@@ -82,7 +80,7 @@ export async function noAnswer(init?: RequestInit): Promise<ServiceDown> {
     try {
       await postdocHealth(AbortSignal.timeout(HEALTH_MS));
     } catch {
-      return new ServiceDown(NOT_RUNNING);
+      return new ServiceDown(NOT_RESPONDING);
     }
   }
   const reads = !init?.method || init.method === 'GET';
@@ -116,7 +114,7 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     await postdocHealth(init?.signal ?? undefined);
   } catch {
-    throw new ServiceDown(NOT_RUNNING);
+    throw new ServiceDown(NOT_RESPONDING);
   }
   throw new ServiceDown(`The service returned error ${response.status}.`, 'Check the service log for details.', 'error');
 }

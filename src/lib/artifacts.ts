@@ -4,7 +4,7 @@
 // discipline as lib/intake.ts: when the service is unreachable this says so and
 // says what to do, and it never shows stand-in data in the service's place.
 import type { components } from '@/api/types.gen';
-import { START_AGAIN, postdocHealth } from './postdoc';
+import { NOT_RESPONDING, START_AGAIN, postdocHealth } from './postdoc';
 import { apiFetch } from './project';
 import type { Artifact } from './studies';
 import { detailWords } from './http';
@@ -38,7 +38,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await apiFetch(path, init);
   } catch {
-    throw new ArtifactsDown('The service is not running.');
+    throw new ArtifactsDown(NOT_RESPONDING);
   }
   if (response.ok) return (await response.json()) as T;
   if (response.status === 404 || response.status === 409) {
@@ -54,7 +54,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     await postdocHealth(init?.signal ?? undefined);
   } catch {
-    throw new ArtifactsDown('The service is not running.');
+    throw new ArtifactsDown(NOT_RESPONDING);
   }
   throw new ArtifactsDown(
     `The service returned error ${response.status}.`,

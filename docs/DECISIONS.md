@@ -86,7 +86,7 @@ The old programs, seed data, demo code, search stack, file stores and Dominion. 
 
 ## ADR-011: What `pnpm verify` runs
 
-Sixteen stages, secrets first. `package.json` has the list.
+Seventeen stages, secrets first. `package.json` has the list.
 
 ## ADR-012: No licence yet
 
@@ -171,4 +171,16 @@ lists every tool as a card, and a new tool adds one. It is always reached in one
 menu, the Home page, the project overview and the guided tour are gone, because each repeated what the bar and
 the Directory do. The project list is a tab of Intake. A project's name in the bar opens its flowsheet.
 A control stays on a screen when it does something today, the screen needs it, and nothing else there does the
-same. The application is for a desktop window. Look again when the Directory passes twenty tools.
+same. The application is for a desktop window. A switch in Settings, off by default, also draws planned and set-aside
+surfaces as dashed cards. Look again when the Directory passes twenty tools.
+
+## ADR-026: One look
+
+The map and the flowsheet set the look, and the tools follow it. Interface titles are IBM Plex Sans; Spectral
+is for reading text. Type sizes, radii and shadows are named in `tailwind.config.js` and drawn at
+`/settings/kit`. A screen has at most one lime action, its next step; every other action is a plain button. Segments
+change the mode of one view, and tabs change the page inside a tool. A dashed line marks what the record lacks:
+an estimate, a typical shape or a planned surface. Surfaces stay still; only what changed moves.
+
+Continuum is the name in code and documents for the flowsheet's lenses with its wider and closer views. The
+controls say Wider, Closer and each lens's own name. Look again when a third switch is needed.

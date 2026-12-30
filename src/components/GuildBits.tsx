@@ -599,7 +599,7 @@ function SheetBody({ personId, skillId, onClose }: { personId: string; skillId: 
                 onChange={(e) => setDesignNote(e.target.value)}
               />
               <div className="flex gap-2">
-                <Button variant="primary" disabled={busy} onClick={designate}>
+                <Button disabled={busy} onClick={designate}>
                   Designate
                 </Button>
                 <Button onClick={() => setDesignating(false)}>Cancel</Button>

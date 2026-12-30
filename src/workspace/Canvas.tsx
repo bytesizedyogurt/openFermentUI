@@ -856,7 +856,7 @@ export function Canvas({ plan, sheet, view, areas, free, marks, handle, onScale,
       </p>
       {tip && !drag.current && !plainUnit && <HoverCard at={tip} sheet={sheet} plan={plan} view={view} basis={st.basis} units={st.units} size={size} toGlass={toGlass} />}
       {ready && bare && (
-        <div className="absolute z-[4] of-float px-3.5 py-2.5 text-[13px] leading-[18px] flex items-center gap-3 -translate-x-1/2 -translate-y-1/2" style={{ left: free.left + (size.w - free.left - free.right) / 2, top: free.top + (size.h - free.top - free.bottom) / 2 }} role="status" data-testid="sheet-bare">
+        <div className="absolute z-[4] of-float px-3.5 py-2.5 text-table-dense flex items-center gap-3 -translate-x-1/2 -translate-y-1/2" style={{ left: free.left + (size.w - free.left - free.right) / 2, top: free.top + (size.h - free.top - free.bottom) / 2 }} role="status" data-testid="sheet-bare">
           This part of the flowsheet is empty.
           <button type="button" className="btn btn-sm" onPointerDown={(e) => e.stopPropagation()} onClick={() => (useSheet.getState().remember(), glide(fitNow()))}>
             Fit flowsheet

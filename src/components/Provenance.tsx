@@ -84,7 +84,7 @@ export function ProvenanceBadge({
   const text =
     p === 'unverified' && confidence !== undefined ? `${label} · ${confidence.toFixed(2)}` : label;
   return (
-    <span className={cx('chip', compact && 'text-[11px] py-0', color)} title={text}>
+    <span className={cx('chip', compact && 'py-0', color)} title={text}>
       <Icon size={12} aria-hidden />
       {text}
     </span>

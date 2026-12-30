@@ -32,6 +32,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import { PlannedTools } from '@/components/PlannedCard';
 import { Popover, closePopover, cx } from '@/components/ui';
 import { isImpossible, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
@@ -97,7 +98,7 @@ export const titleRoom = (on: TitleOn, lines: number) => (on.room < STACKED ? 11
 /** Under this width, with a drawer and the panel both open, the foot of the drawing keeps its buttons only. */
 const SLIM = 540;
 
-const LINK = 'inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[13px] text-ink-soft hover:text-ink hover:bg-ink/[0.06] whitespace-nowrap';
+const LINK = 'inline-flex items-center gap-1.5 h-7 px-2 rounded-btn text-table-dense text-ink-soft hover:text-ink hover:bg-ink/[0.06] whitespace-nowrap';
 
 /** The title and the views. The views step aside while the panel covers their side of a narrow window. */
 export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; report: RunReport | null; free: Insets; on: TitleOn }) {
@@ -121,9 +122,9 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
             {c ? (
               <div className="inline-flex of-float !shadow-none p-0.5" role="radiogroup" aria-label="Run shown on the flowsheet" onKeyDown={walk}>
                 {(['base', 'other'] as const).map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={c.showing === k} tabIndex={c.showing === k ? 0 : -1} className="of-tool !h-7 !text-[12.5px]" title={`${runName(c[k])}, run ${c[k].runId?.slice(0, 6) ?? 'none'}`} onClick={() => s.showSide(k)}>
+                  <button key={k} type="button" role="radio" aria-checked={c.showing === k} tabIndex={c.showing === k ? 0 : -1} className="of-tool !h-7 !text-label" title={`${runName(c[k])}, run ${c[k].runId?.slice(0, 6) ?? 'none'}`} onClick={() => s.showSide(k)}>
                     {k === 'base' ? 'Baseline' : 'Alternative'}
-                    {c[k].runId && <span className="font-num text-[12px]">{c[k].runId!.slice(0, 6)}</span>}
+                    {c[k].runId && <span className="font-num text-caption">{c[k].runId!.slice(0, 6)}</span>}
                   </button>
                 ))}
               </div>
@@ -132,7 +133,7 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
                 <History size={15} className="shrink-0" aria-hidden />
                 <span className="truncate">{runName(sheet)}</span>
                 <span aria-hidden>/</span>
-                <span className="font-num text-[12.5px]">{sheet.runId ? `RUN ${sheet.runId.slice(0, 6)}` : sheet.sffVersion ? `SFF ${sheet.sffVersion}` : 'NO RUN'}</span>
+                <span className="font-num text-label">{sheet.runId ? `RUN ${sheet.runId.slice(0, 6)}` : sheet.sffVersion ? `SFF ${sheet.sffVersion}` : 'NO RUN'}</span>
                 <ChevronDown size={14} className="shrink-0" aria-hidden />
               </button>
             )}
@@ -164,6 +165,7 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
               {l.label}
             </button>
           ))}
+          <PlannedTools home="flowsheet" kind="lens" />
         </div>
         <div className="flex gap-1.5">
           {s.scope.area === null && !s.scope.loop && sheet.areas.length > 1 && (
@@ -183,7 +185,7 @@ function Switch<T extends string | boolean>({ label, on, of, onChoose, testid }:
   return (
     <div className="of-float p-[2px] inline-flex" role="radiogroup" aria-label={label} onKeyDown={walk} data-testid={testid}>
       {of.map(([v, words]) => (
-        <button key={words} type="button" role="radio" aria-checked={v === on} tabIndex={v === on ? 0 : -1} className="of-tool !h-7 !min-w-0 !px-2 !text-[12.5px]" onClick={() => v !== on && onChoose(v)}>
+        <button key={words} type="button" role="radio" aria-checked={v === on} tabIndex={v === on ? 0 : -1} className="of-tool !h-7 !min-w-0 !px-2 !text-label" onClick={() => v !== on && onChoose(v)}>
           {words}
         </button>
       ))}
@@ -214,7 +216,7 @@ function Next() {
           <GitCompareArrows size={14} aria-hidden /> Compare
         </button>
       )}
-      <button type="button" className="btn btn-sm of-lime !h-7" onClick={nextStep} title={next.title} data-stage={stage} data-testid="new-scenario-draft">
+      <button type="button" className="btn btn-sm btn-primary !h-7" onClick={nextStep} title={next.title} data-stage={stage} data-testid="new-scenario-draft">
         <next.icon size={14} className={cx(stage === 'running' && 'motion-safe:animate-spin')} aria-hidden />
         {/* The way back names the run it goes to. */}
         {s.compare ? `Back to ${runOf(s.compare.before.runId)}` : next.label}
@@ -289,7 +291,7 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
         <li key={l.id}>
           <button
             type="button"
-            className={cx('w-full flex items-start gap-3 text-left rounded-md px-2 py-2 hover:bg-ink/5', s.scope.loop === l.id && 'bg-ink/[0.07]')}
+            className={cx('w-full flex items-start gap-3 text-left rounded-btn px-2 py-2 hover:bg-ink/5', s.scope.loop === l.id && 'bg-ink/[0.07]')}
             aria-current={s.scope.loop === l.id ? 'true' : undefined}
             onClick={(e) => {
               openLoop(l);
@@ -302,13 +304,13 @@ export function LoopList({ sheet }: { sheet: FlowsheetSheet }) {
           >
             {l.kind === 'cooling' ? <Snowflake size={16} className="text-[rgb(var(--pipe))] shrink-0 mt-0.5" aria-label="Cooling" /> : <Flame size={16} className="text-[rgb(var(--pipe-return))] shrink-0 mt-0.5" aria-label="Heating" />}
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] leading-[18px] font-medium">{l.label}</span>
-              <span className="block text-[12px] leading-[16px] text-ink-soft">
+              <span className="block text-control leading-[18px] font-medium">{l.label}</span>
+              <span className="block text-caption text-ink-soft">
                 {plural(l.users.filter(piped).length, 'unit')}
                 {l.supplier ? `, supplied by ${l.supplier}` : ', supplier not recorded'}
               </span>
             </span>
-            <span className="font-num text-[13px] leading-[18px] whitespace-nowrap">{l.load ? words(showValue(l.load, s.units)) : <span className="font-sans italic text-ink-soft">no load</span>}</span>
+            <span className="font-num text-table-dense whitespace-nowrap">{l.load ? words(showValue(l.load, s.units)) : <span className="font-sans italic text-ink-soft">no load</span>}</span>
           </button>
         </li>
       ))}
@@ -329,7 +331,7 @@ function General({ sheet }: { sheet: FlowsheetSheet }) {
   return (
     // One line. The second sentence stands whole alongside the first, or stays under the pointer where there is no
     // room for it.
-    <p className="text-[13px] leading-[19px] h-[19px] overflow-hidden flex flex-wrap gap-x-1 text-ink-soft" title={says} data-testid="general-model">
+    <p className="text-table-dense leading-[19px] h-[19px] overflow-hidden flex flex-wrap gap-x-1 text-ink-soft" title={says} data-testid="general-model">
       <span className="text-ink font-medium truncate max-w-full">General process model. It represents no specific facility.</span>
       {site && <span className="max-w-full">Site: {site}.</span>}
     </p>
@@ -340,7 +342,7 @@ function General({ sheet }: { sheet: FlowsheetSheet }) {
 function ReadOnly() {
   const s = useSheet();
   return (
-    <p className="text-[13px] leading-[19px] text-ink-soft" data-testid="read-only">
+    <p className="text-table-dense leading-[19px] text-ink-soft" data-testid="read-only">
       Read only. You can trace and pin values. To edit inputs,{' '}
       <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink" onClick={() => s.set({ drawer: 'runs', choosing: false })}>
         open a run
@@ -400,7 +402,7 @@ export function CameraCluster({ canvas, scale, tight, width }: { canvas: CanvasH
         <Minus size={15} aria-hidden />
       </button>
       {width >= 1130 && (
-        <span className="font-num text-[12.5px] w-[42px] text-center" aria-live="off">
+        <span className="font-num text-label w-[42px] text-center" aria-live="off">
           {Math.round(scale * 100)}%
         </span>
       )}
@@ -455,10 +457,10 @@ function Swatch({ k }: { k: Entry }) {
         <path className="of-finding" d="M0 -7L7 5H-7ZM0 -2.4V1M0 3V3.1" strokeWidth={1.4} />
       </svg>
     );
-  if (k.look === 'band') return <span className="w-[26px] h-3 rounded-[2px] shrink-0" style={{ background: k.colour }} aria-hidden />;
+  if (k.look === 'band') return <span className="w-[26px] h-3 rounded-tag shrink-0" style={{ background: k.colour }} aria-hidden />;
   if (k.look === 'mark')
     return (
-      <span className="w-[26px] text-center text-[12px] leading-none shrink-0" style={{ color: k.colour }} aria-hidden>
+      <span className="w-[26px] text-center text-caption leading-none shrink-0" style={{ color: k.colour }} aria-hidden>
         {k.mark ?? '●'}
       </span>
     );
@@ -486,17 +488,17 @@ export function Legend({ view, plan, marks, scale, tight, unsaid }: { view: Lens
   const subject = { process: view.loop ? 'duties, flows and temperatures' : 'heat and mass flows', temperature: 'temperature', flow: 'flow', duty: 'heat', cost: 'installed cost', evidence: null }[view.lens];
   return (
     <div className={cx('of-float px-3 py-1.5', open ? 'w-[230px]' : 'max-w-[230px]')} data-testid="sheet-legend">
-      <button type="button" className="w-full flex items-center justify-between gap-3 text-[12px] font-semibold min-h-[24px]" aria-expanded={open} aria-label={`Legend: ${view.title}`} onClick={() => setOpen(!open)}>
+      <button type="button" className="w-full flex items-center justify-between gap-3 text-caption leading-5 font-semibold min-h-[24px]" aria-expanded={open} aria-label={`Legend: ${view.title}`} onClick={() => setOpen(!open)}>
         {open ? `Legend: ${view.title.toLowerCase()}` : 'Legend'}
         {open ? <ChevronDown size={13} aria-hidden /> : <ChevronUp size={13} aria-hidden />}
       </button>
       {/* Folded, a lens that speaks by colour keeps its scale in sight. */}
       {!open && bands.length > 0 && (
         <span className="block pb-0.5" data-testid="legend-scale">
-          <span className="flex h-2 rounded-[2px] overflow-hidden" aria-hidden>
+          <span className="flex h-2 rounded-tag overflow-hidden" aria-hidden>
             {bands.map((k) => <i key={k.text} className="flex-1" style={{ background: k.colour }} />)}
           </span>
-          <span className="mt-0.5 flex justify-between text-[11px] leading-[13px] tnum text-ink-soft">
+          <span className="mt-0.5 flex justify-between text-small leading-[13px] tnum text-ink-soft">
             <span>{bands[0].text.split('–')[0]}</span>
             <span>{bands[bands.length - 1].text.split('–')[1]}</span>
           </span>
@@ -506,14 +508,14 @@ export function Legend({ view, plan, marks, scale, tight, unsaid }: { view: Lens
         <div className="pb-1">
           <ul className="space-y-1 mt-0.5">
             {keys.map((k) => (
-              <li key={k.text} className="flex items-center gap-2 text-[12px] leading-[16px]">
+              <li key={k.text} className="flex items-center gap-2 text-caption">
                 <Swatch k={k} />
                 {k.text}
               </li>
             ))}
           </ul>
           {moved !== null && subject && (
-            <p className="flex items-center gap-2 text-[12px] leading-[16px] mt-1 text-violet font-medium">
+            <p className="flex items-center gap-2 text-caption mt-1 text-violet font-medium">
               {!samePlant(compare!) ? 'The runs are not from the same plant, so differences are not marked' : moved ? `▲ ▼ Alternative relative to baseline: ${subject}` : `No differences in ${subject}`}
             </p>
           )}
@@ -533,7 +535,7 @@ export function StatusBar({ sheet, plan, unsaid }: { sheet: FlowsheetSheet; plan
   const shown = plan.nodes.filter((n) => n.kind === 'unit').length;
   const never = sheet.findings.filter(isImpossible).length;
   return (
-    <div className="h-7 shrink-0 border-t border-line bg-surface-1 px-3 flex items-center gap-4 text-[12px] text-ink-soft whitespace-nowrap overflow-hidden" data-testid="sheet-status">
+    <div className="h-7 shrink-0 border-t border-line bg-surface-1 px-3 flex items-center gap-4 text-caption text-ink-soft whitespace-nowrap overflow-hidden" data-testid="sheet-status">
       {/* What does not fit on the line goes whole, the last named first. */}
       <div className="flex-1 min-w-0 h-7 leading-7 flex flex-wrap gap-x-4 overflow-hidden">
         <span>
@@ -544,7 +546,7 @@ export function StatusBar({ sheet, plan, unsaid }: { sheet: FlowsheetSheet; plan
         {unsaid > 0 && <span title="Zoom in, or point at a unit or pipe, to see its label">{plural(unsaid, 'label')} hidden at this size</span>}
         {sheet.recycles.length > 0 && <span>{plural(sheet.recycles.length, 'recycle')}</span>}
       </div>
-      {s.listProblem && <span className="text-signal-warn truncate">The service is not responding. This flowsheet shows the last data loaded.</span>}
+      {s.listProblem && <span className="text-signal-warn truncate">The list of runs did not load.</span>}
       <button type="button" className="shrink-0 min-h-6 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Changes the display units. Recorded values stay the same.">
         Units: {s.units === 'plant' ? 't/h, MW' : 'as recorded'}
       </button>

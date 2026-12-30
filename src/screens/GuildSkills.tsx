@@ -4,7 +4,7 @@
 // lab keeps its own the index says so. A skill saved with no policy is listed,
 // and Guild rates nobody on it.
 import type { ReactNode } from 'react';
-import { Card, EmptyState, LinkButton, SectionTitle, cx } from '@/components/ui';
+import { Card, StateBlock, LinkButton, SectionTitle, cx } from '@/components/ui';
 import { GuildHeader, useGuild } from '@/components/GuildBits';
 import { LevelGlyph } from '@/components/LevelGlyph';
 import { familyGroups, familyOf } from '@/data/skillFamilies';
@@ -28,7 +28,7 @@ function SkillsIndex() {
       <div className="space-y-5 max-w-[960px]">
         {SKILLS.length === 0 && (
           <Card>
-            <EmptyState
+            <StateBlock
               title="No skills yet"
               body={
                 <>
@@ -85,7 +85,7 @@ function SkillPage({ skillId }: { skillId: string }) {
       <>
         <GuildHeader title="Skills" subtitle="Skills required by protocol steps." />
         <Card className="max-w-2xl">
-          <EmptyState title="Skill not found" body={`The project's skill catalogue has no skill ${skillId}.`} action={<LinkButton to="/guild/skills">All skills</LinkButton>} />
+          <StateBlock title="Skill not found" body={`The project's skill catalogue has no skill ${skillId}.`} action={<LinkButton to="/guild/skills">All skills</LinkButton>} />
         </Card>
       </>
     );

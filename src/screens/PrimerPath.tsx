@@ -23,7 +23,7 @@ import { REFRESH_WINDOW, passedLesson, pathOf, type PathItem, type PathSection }
 import { ActingAs, useGuild, type GuildContext } from '@/components/GuildBits';
 import { LevelGlyph, levelLabel } from '@/components/LevelGlyph';
 import { OwnerTabs } from '@/components/OwnerTabs';
-import { Button, Card, EmptyState, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
+import { Button, Card, StateBlock, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
 import { href } from '@/router';
 
 /** Up to three names, then how many more. */
@@ -48,7 +48,7 @@ export default function PrimerPath() {
   const learner = ctx.acting && ctx.acting.active ? ctx.acting : null;
 
   return (
-    <div className="max-w-[760px]">
+    <div>
       <PageHeader
         eyebrow="Primer"
         title="My path"
@@ -61,7 +61,7 @@ export default function PrimerPath() {
 
       {ctx.guild.people.length === 0 ? (
         <Card>
-          <EmptyState
+          <StateBlock
             title="No one is on the Guild ledger yet"
             body="Add yourself as lead in Guild, then add the team."
             action={
@@ -367,7 +367,6 @@ function AskForCheck({ personId, skillId }: { personId: string; skillId: string 
     <>
       <Button
         size="sm"
-        variant="primary"
         disabled={state === 'busy'}
         onClick={async () => {
           setState('busy');

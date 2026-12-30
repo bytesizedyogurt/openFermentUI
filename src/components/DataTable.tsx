@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Columns3, Download, Search, X } from 'lucide-react';
 import { exportCSV } from '@/lib/csv';
-import { cx, EmptyState, Popover } from './ui';
+import { cx, StateBlock, Popover } from './ui';
 import type { ProvKind } from './Provenance';
 
 export interface Column<T> {
@@ -254,14 +254,14 @@ export function DataTable<T>({
                         <span className="truncate" title={f.labelOf?.(value) ?? value}>
                           {f.labelOf?.(value) ?? value}
                         </span>
-                        <span className="font-num text-[11px] shrink-0">{count}</span>
+                        <span className="font-num text-small shrink-0">{count}</span>
                       </button>
                     );
                   })}
                   {f.options.length === 0 && <div className="text-caption text-ink-soft">No values</div>}
                 </div>
                 {f.options.length > FACET_SHOWN && (
-                  <div className="text-[11px] text-ink-soft mt-0.5">{f.options.length} values. Scroll for more.</div>
+                  <div className="text-small text-ink-soft mt-0.5">{f.options.length} values. Scroll for more.</div>
                 )}
               </div>
             ))}
@@ -417,7 +417,7 @@ export function DataTable<T>({
                         {ci === 0 && tickOf && (
                           <span
                             aria-hidden
-                            className="absolute left-0 top-[3px] bottom-[3px] w-[3px] rounded-[1px]"
+                            className="absolute left-0 top-[3px] bottom-[3px] w-[3px] rounded-tag"
                             style={{
                               background: TICK_BG[tickOf(row)],
                               backgroundImage:
@@ -442,7 +442,7 @@ export function DataTable<T>({
           </table>
 
           {filtered.length === 0 && (
-            <EmptyState
+            <StateBlock
               title={narrowingFacet ? 'No matching rows' : emptyTitle}
               body={
                 narrowingFacet

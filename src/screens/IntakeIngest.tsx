@@ -17,18 +17,15 @@ import { OwnerTabs } from '@/components/OwnerTabs';
 import { CollectCard } from '@/components/CollectCard';
 import { ExtractButton } from '@/components/ExtractButton';
 import { INTAKE_TABS } from '@/data/tabs';
-import { useUnread } from '@/components/NoProject';
-import { Callout, Card, EmptyState, PageHeader, SectionTitle } from '@/components/ui';
+import { Card, StateBlock, PageHeader, SectionTitle } from '@/components/ui';
 
 const NO_CANDIDATES: Candidate[] = [];
 
 export default function IntakeIngest() {
   const papers = useStore((s) => s.papers);
-  const unread = useUnread();
   const candidates = useStore((s) => s.overlay?.candidates ?? NO_CANDIDATES);
   const projectId = useStore((s) => s.projectId);
   const serviceUp = useStore((s) => s.serviceUp);
-  const overlayProblem = useStore((s) => s.overlayProblem);
 
   // Who added each document and when, which the overlay's papers do not carry. Read again as the papers change.
   const [links, setLinks] = useState<ReadonlyMap<string, LiteratureDocument>>(new Map());
@@ -72,22 +69,6 @@ export default function IntakeIngest() {
       />
       <OwnerTabs tabs={INTAKE_TABS} />
 
-      {serviceUp === false && (
-        <div className="mb-4">
-          <Callout kind="warn" title="The service is not responding">
-            Documents cannot be added or extracted. This page retries every few seconds.
-          </Callout>
-        </div>
-      )}
-
-      {serviceUp !== false && overlayProblem && (
-        <div className="mb-4">
-          <Callout kind="warn" title="The project's documents and records did not load">
-            {overlayProblem} See the service log for details.
-          </Callout>
-        </div>
-      )}
-
       <div className="grid grid-cols-[380px_minmax(0,1fr)] gap-5 items-start">
         <CollectCard />
 
@@ -111,17 +92,11 @@ export default function IntakeIngest() {
           )}
           {linksLost && (
             <p className="text-caption text-signal-error mb-3" role="alert">
-              The names of who added each document did not load. Reload this page to try again.
+              The names of who added each document did not load.
             </p>
           )}
           {held.length === 0 ? (
-            unread ? (
-              <p className="text-body text-ink-soft">
-                {serviceUp === false || overlayProblem ? 'The documents did not load.' : 'Loading…'}
-              </p>
-            ) : (
-              <EmptyState title="No documents yet" body="Add a document with the form on this page." />
-            )
+            <StateBlock title="No documents yet" body="Add a document with the form on this page." />
           ) : (
             <ul className="divide-y divide-line" aria-label="Documents in this project">
               {held.map((p) => {

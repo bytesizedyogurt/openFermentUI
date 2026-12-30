@@ -64,7 +64,7 @@ export function SffGraph({ graph, title = 'The flowsheet' }: { graph: SFFGraph; 
           : ''}
         . Dashed streams close a recycle.
       </figcaption>
-      <div className="overflow-auto border border-line rounded-md bg-surface-1" style={{ maxHeight: 520 }}>
+      <div className="overflow-auto border border-line rounded-btn bg-surface-1" style={{ maxHeight: 520 }}>
         <svg
           width={width}
           height={height + above}

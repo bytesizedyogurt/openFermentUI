@@ -100,20 +100,20 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
   };
   if (staged) return <OneLine held={held} mine={mine} problem={problem} />;
   return (
-    <section ref={box} className="of-float !rounded-[10px] pointer-events-auto w-full flex flex-col !border-violet/50 overflow-hidden" style={{ maxHeight: room }} aria-label={`Pinned: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
+    <section ref={box} className="of-float !rounded-panel pointer-events-auto w-full flex flex-col !border-violet/50 overflow-hidden" style={{ maxHeight: room }} aria-label={`Pinned: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
       <div className="px-3 pt-2 pb-1 border-l-[3px] border-violet">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 leading-[22px]">
-          <p className="text-[13.5px] font-semibold break-words min-w-0" data-testid="held-label">
+          <p className="text-control font-semibold break-words min-w-0" data-testid="held-label">
             <Pin size={13} className="inline text-violet mr-1.5 -mt-0.5" aria-hidden />
             {held.label}
           </p>
           {held.reading && (
-            <p className={cx('font-num font-semibold break-words min-w-0', held.reading.length > 24 ? 'text-[13.5px]' : 'text-[17px] tracking-[-0.01em]')} data-testid="held-value">
+            <p className={cx('font-num font-semibold break-words min-w-0', held.reading.length > 24 ? 'text-control' : 'text-[17px] tracking-[-0.01em]')} data-testid="held-value">
               {held.reading}
             </p>
           )}
         </div>
-        <p className="text-[12px] leading-[17px] text-ink-soft truncate" title={`${title}, ${runWords(held.runId)}`} data-testid="held-run">
+        <p className="text-caption leading-[17px] text-ink-soft truncate" title={`${title}, ${runWords(held.runId)}`} data-testid="held-run">
           <span className="font-num text-ink">{runWords(held.runId)}</span>, {title}
         </p>
         <div className="flex items-center gap-0.5 mt-0.5 -ml-2">
@@ -135,7 +135,7 @@ function Card({ held, sheet, room, top, staged }: { held: Held; sheet: Flowsheet
         </div>
       </div>
       {problem && (
-        <p className="px-3 py-2 border-t border-line text-[12.5px] leading-[18px]" role="alert">
+        <p className="px-3 py-2 border-t border-line text-label" role="alert">
           {problem}
         </p>
       )}
@@ -152,8 +152,8 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
   const title = useSheet((s) => titleOfId(held.runId, s)) ?? held.runTitle;
   const quiet = (words: string) => <span className="sr-only">{words}</span>;
   return (
-    <section className="of-float !rounded-[8px] pointer-events-auto max-w-full !border-violet/50 overflow-hidden" aria-label={`Pinned: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
-      <div className="flex items-center gap-2 h-[34px] pl-2.5 pr-1 border-l-[3px] border-violet text-[13px] leading-[18px]">
+    <section className="of-float !rounded-card pointer-events-auto max-w-full !border-violet/50 overflow-hidden" aria-label={`Pinned: ${held.label}`} data-testid="held" data-record={held.recordId} data-here={mine}>
+      <div className="flex items-center gap-2 h-[34px] pl-2.5 pr-1 border-l-[3px] border-violet text-table-dense">
         <Pin size={13} className="text-violet shrink-0" aria-hidden />
         <span className="font-semibold truncate" title={held.label} data-testid="held-label">
           {held.label}
@@ -163,7 +163,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
             {held.reading}
           </span>
         )}
-        <span className="font-num text-[12px] text-ink-soft whitespace-nowrap max-[900px]:hidden" title={title} data-testid="held-run">
+        <span className="font-num text-caption text-ink-soft whitespace-nowrap max-[900px]:hidden" title={title} data-testid="held-run">
           {runWords(held.runId)}
         </span>
         <span className="flex items-center shrink-0">
@@ -182,7 +182,7 @@ function OneLine({ held, mine, problem }: { held: Held; mine: boolean; problem: 
         </span>
       </div>
       {problem && (
-        <p className="px-3 py-2 border-t border-line text-[12.5px] leading-[18px]" role="alert">
+        <p className="px-3 py-2 border-t border-line text-label" role="alert">
           {problem}
         </p>
       )}
@@ -270,7 +270,7 @@ function Do({ icon, run, says, off, lit, id, children }: { icon: ReactNode; run:
   return (
     <button
       type="button"
-      className={cx('inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[12.5px] font-medium', off ? 'text-ink-soft cursor-default' : 'hover:bg-ink/[0.07]', lit && 'text-violet')}
+      className={cx('inline-flex items-center gap-1.5 h-7 px-2 rounded-btn text-label font-medium', off ? 'text-ink-soft cursor-default' : 'hover:bg-ink/[0.07]', lit && 'text-violet')}
       aria-disabled={!!off}
       title={off ?? says}
       onClick={off ? () => tell(off) : run}
@@ -307,7 +307,7 @@ function Other({ held, sheet, other, asking }: { held: Held; sheet: FlowsheetShe
   return (
     <div className="border-t border-line min-h-0 flex flex-col" data-testid="held-other">
       <div className="px-3 pt-2 pb-2.5">
-        <p className="text-[13px] leading-[19px]" aria-live="polite">
+        <p className="text-table-dense leading-[19px]" aria-live="polite">
           and <span className="font-semibold">{name}</span>
           {r ? `: ${relationWords(r, held, sheet)}` : r === null ? ': could not load how they are related' : <span className="text-ink-soft">: loading how they are related</span>}
         </p>
@@ -358,10 +358,10 @@ export function HeldAnswer({ sheet }: { sheet: FlowsheetSheet }) {
   return (
     <section className="p-4 border-b border-line" data-testid="held-answer">
       <div className="flex items-start gap-2 mb-2">
-        <h2 className="flex-1 min-w-0 text-[13px] leading-[19px] font-semibold break-words" tabIndex={-1}>
+        <h2 className="flex-1 min-w-0 text-table-dense leading-[19px] font-semibold break-words" tabIndex={-1}>
           Did {owned(sheet, other)} affect {owned(sheet, held.ref)}?
         </h2>
-        <button type="button" className="shrink-0 w-7 h-7 -mt-1 -mr-1.5 grid place-items-center rounded text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label="Close the answer" title="Close the answer" onClick={close}>
+        <button type="button" className="shrink-0 w-7 h-7 -mt-1 -mr-1.5 grid place-items-center rounded-input text-ink-soft hover:text-ink hover:bg-ink/[0.07]" aria-label="Close the answer" title="Close the answer" onClick={close}>
           <X size={15} aria-hidden />
         </button>
       </div>
@@ -389,7 +389,7 @@ function Elsewhere({ held, sheet, s, other, newer }: { held: Held; sheet: Flowsh
   const paired = c && [c.base.recordId, c.other.recordId].includes(held.recordId);
   const canCompare = !c && held.runId && sheet.runId;
   return (
-    <div className="border-t border-line px-3 pt-2 pb-2.5 text-[12.5px] leading-[18px]" data-testid="held-elsewhere">
+    <div className="border-t border-line px-3 pt-2 pb-2.5 text-label" data-testid="held-elsewhere">
       <p className="flex gap-2" aria-live="polite">
         <TriangleAlert size={14} className="shrink-0 mt-[2px]" aria-hidden />
         <span>
@@ -413,7 +413,7 @@ function Newer({ runId, recordId, held }: { runId: string; recordId: string; hel
   const open = useSheet((s) => s.open);
   const sel = targetOf(held.ref);
   return (
-    <div className="border-t border-line px-3 py-2 text-[12.5px] leading-[18px] flex items-start gap-2" data-testid="held-newer">
+    <div className="border-t border-line px-3 py-2 text-label flex items-start gap-2" data-testid="held-newer">
       <RefreshCw size={13} className="shrink-0 mt-[6px] text-ink-soft" aria-hidden />
       <p>
         This scenario has a newer run.{' '}
@@ -442,7 +442,7 @@ function BackToAnswer() {
   };
   return (
     <div className="of-float pointer-events-auto inline-flex items-center" data-testid="back-to-answer">
-      <button type="button" className="inline-flex items-center gap-1.5 h-8 pl-3 pr-2 text-[13px] font-medium rounded-l-[8px] hover:bg-ink/[0.06]" onClick={() => void back()}>
+      <button type="button" className="inline-flex items-center gap-1.5 h-8 pl-3 pr-2 text-table-dense font-medium rounded-l-[8px] hover:bg-ink/[0.06]" onClick={() => void back()}>
         <CornerUpLeft size={14} aria-hidden /> Back to the answer
       </button>
       <button type="button" className="h-8 w-7 grid place-items-center text-ink-soft hover:text-ink rounded-r-[8px] hover:bg-ink/[0.06]" aria-label="Dismiss" title="Dismiss" onClick={() => set({ answer: null })}>
@@ -463,13 +463,13 @@ function Arrived() {
     requestAnimationFrame(() => document.getElementById(`turn-${last.turnId}`)?.focus());
   };
   return (
-    <div className="of-float pointer-events-auto max-w-full flex items-center pl-3 pr-1 py-1 gap-2 text-[13px] leading-[18px]" role="status" data-testid="answer-arrived">
+    <div className="of-float pointer-events-auto max-w-full flex items-center pl-3 pr-1 py-1 gap-2 text-table-dense" role="status" data-testid="answer-arrived">
       <MessageSquareText size={14} className="text-violet shrink-0" aria-hidden />
       <span className="min-w-0">Postdoc answered about {last.about}</span>
-      <button type="button" className="shrink-0 h-7 px-2 rounded-md font-medium text-violet hover:bg-violet-wash" onClick={read}>
+      <button type="button" className="shrink-0 h-7 px-2 rounded-btn font-medium text-violet hover:bg-violet-wash" onClick={read}>
         Open answer
       </button>
-      <button type="button" className="shrink-0 h-7 w-6 grid place-items-center rounded-md text-ink-soft hover:text-ink hover:bg-ink/[0.06]" aria-label="Dismiss" title="Dismiss" onClick={() => useAsking.setState({ arrived: [] })}>
+      <button type="button" className="shrink-0 h-7 w-6 grid place-items-center rounded-btn text-ink-soft hover:text-ink hover:bg-ink/[0.06]" aria-label="Dismiss" title="Dismiss" onClick={() => useAsking.setState({ arrived: [] })}>
         <X size={13} aria-hidden />
       </button>
     </div>

@@ -48,7 +48,7 @@ import { inputSourceWords } from '@/components/NewScenarioDialog';
 import { ReadingOrigin, depositionPath, readingOf } from '@/components/ReadingOrigin';
 import { fmt } from '@/engine/units';
 import { exportText } from '@/lib/csv';
-import { PageHeader, Card, Button, Callout, cx, EmptyState } from '@/components/ui';
+import { PageHeader, Card, Button, Callout, cx, StateBlock } from '@/components/ui';
 import { CitationChip } from '@/components/Chip';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { CEILING_NOTES } from '@/components/figures';
@@ -395,7 +395,7 @@ function CeilingCheckSlot({ check, problem }: { check: CeilingCheck | null; prob
   if (!check && !problem) return null;
   return (
     <Card className={cx('p-4', check?.flagged && '!border-signal-warn/50')} data-testid="ceiling-check" data-flagged={check?.flagged ? 'true' : 'false'}>
-      <h2 className="font-serif text-section-title font-semibold mb-1">Maximum yield check</h2>
+      <h2 className="text-section-title font-semibold mb-1">Maximum yield check</h2>
       <p className="text-caption text-ink-soft mb-2">
         Compares the fermenter yield with the maximum from geneOS for the same organism and sugar. A yield above the
         maximum is flagged for review. The run still uses it.
@@ -859,7 +859,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
       <div className="space-y-4">
         {!view && !runId && served !== undefined && (
           <Card className="p-4" data-testid="scenario-not-run">
-            <h2 className="font-serif text-section-title font-semibold mb-1">No runs yet</h2>
+            <h2 className="text-section-title font-semibold mb-1">No runs yet</h2>
             <p className="text-body text-ink-soft">
               Set all inputs that have no value, then select Run the scenario.
             </p>
@@ -868,7 +868,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
 
         <Card className="p-4">
           <div className="flex flex-wrap items-end justify-between gap-3 mb-2">
-            <h2 className="font-serif text-section-title font-semibold">Inputs and sources</h2>
+            <h2 className="text-section-title font-semibold">Inputs and sources</h2>
             {bound && bound.hosts.length > 0 && (
               <label className="text-caption text-ink-soft">
                 <span className="block mb-0.5">Host</span>
@@ -1019,7 +1019,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
         {bound && (
           <Card className="p-4" data-testid="modeller-questions">
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h2 className="font-serif text-section-title font-semibold">Questions for a process modeller</h2>
+              <h2 className="text-section-title font-semibold">Questions for a process modeller</h2>
               <Button onClick={() => exportText(`${scenario.id}-questions.txt`, questionsText(bound, view))}>
                 <Download size={14} /> Export as text
               </Button>
@@ -1058,7 +1058,7 @@ export default function ProformaScenario({ scenarioId }: { scenarioId: string })
   if (!scenario && !stateLoaded) return <p className="text-body text-ink-soft">Loading scenarios…</p>;
   if (scenario?.kind !== 'biosteam')
     return (
-      <EmptyState
+      <StateBlock
         title="Scenario not found"
         body="This project has no scenario at this address. The link may be from another project."
         action={<Button onClick={() => navigate('/proforma')}>Back to Proforma</Button>}

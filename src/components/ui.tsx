@@ -11,6 +11,17 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 
 // ── Page scaffolding ───────────────────────────────────────────────────
 
+const PAGE_WIDTH = { reading: 'max-w-[760px]', page: 'max-w-[1200px]', wide: 'max-w-[1600px]' };
+
+/** The width and padding of a page under the bar. */
+export function PageFrame({ width, children }: { width: keyof typeof PAGE_WIDTH; children: ReactNode }) {
+  return (
+    <div className="p-5">
+      <div className={cx(PAGE_WIDTH[width], 'mx-auto')}>{children}</div>
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   subtitle,
@@ -36,7 +47,7 @@ export function PageHeader({
             actions still belong on screen, so the row survives and only the heading is dropped —
             an empty <h1> would hold its line height and leave a gap nobody can explain. */}
         {title !== null && title !== undefined && (
-          <h1 className="font-serif text-page-title font-semibold leading-tight">{title}</h1>
+          <h1 className="text-page-title font-semibold leading-tight">{title}</h1>
         )}
         {subtitle && <div className="text-body text-ink-soft mt-1 max-w-3xl">{subtitle}</div>}
       </div>
@@ -61,34 +72,43 @@ export function Card({
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 mb-2">
-      <h2 className="font-serif text-section-title font-semibold">{children}</h2>
+      <h2 className="text-section-title font-semibold">{children}</h2>
       {right}
     </div>
   );
 }
 
-export function EmptyState({
+/**
+ * What a region says in place of its content. `empty`: there is none yet. `loading`: a request is out. `unavailable`:
+ * something it needs is absent. `failed`: a request or a run failed. A value the record leaves out is said beside its
+ * label, in the row that would hold it.
+ */
+export function StateBlock({
+  state = 'empty',
   title,
   body,
   action,
   icon,
 }: {
+  state?: 'empty' | 'loading' | 'unavailable' | 'failed';
   title: string;
-  /**
-   * ReactNode rather than string, which asks an empty state to say three things — what this
-   * does, what would appear, what must exist first — and three statements crammed into one
-   * sentence is a paragraph nobody finishes. Every existing caller passes a string, which is
-   * still a ReactNode, so nothing else changes.
-   */
-  body: ReactNode;
+  body?: ReactNode;
   action?: ReactNode;
   icon?: ReactNode;
 }) {
+  if (state !== 'empty')
+    return (
+      <div className={cx('text-body', state === 'failed' ? 'rounded-card border border-signal-error/40 px-4 py-3 max-w-[760px]' : 'text-ink-soft')} role={state === 'failed' ? 'alert' : 'status'}>
+        <p className={state === 'failed' ? 'font-medium' : undefined}>{title}</p>
+        {body && <div className="mt-1">{body}</div>}
+        {action && <div className="mt-2">{action}</div>}
+      </div>
+    );
   return (
     <div className="flex flex-col items-center justify-center text-center py-12 px-6 gap-2">
       {icon && <div className="text-ink-soft mb-1">{icon}</div>}
       <div className="font-medium">{title}</div>
-      <div className="text-body text-ink-soft max-w-md">{body}</div>
+      {body && <div className="text-body text-ink-soft max-w-md">{body}</div>}
       {action && <div className="mt-3">{action}</div>}
     </div>
   );
@@ -340,7 +360,7 @@ export function Sheet({
         style={{ width: Math.min(width, window.innerWidth - 24) }}
       >
         <div className="sticky top-0 bg-surface-1 border-b border-line px-4 py-3 flex items-center justify-between gap-4 z-10">
-          <div id={titleId} className="font-serif text-section-title font-semibold">{title}</div>
+          <div id={titleId} className="text-section-title font-semibold">{title}</div>
           <button className="btn btn-sm" onClick={onClose} aria-label="Close">
             <X size={14} />
           </button>
@@ -382,7 +402,7 @@ export function Modal({
         className="relative overlay rounded-card anim-in"
         style={{ width: Math.min(width, window.innerWidth - 32) }}
       >
-        <div id={titleId} className="px-4 py-3 border-b border-line font-serif text-section-title font-semibold">
+        <div id={titleId} className="px-4 py-3 border-b border-line text-section-title font-semibold">
           {title}
         </div>
         <div className="p-4">{children}</div>

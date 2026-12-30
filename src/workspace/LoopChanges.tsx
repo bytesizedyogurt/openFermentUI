@@ -71,11 +71,11 @@ export function LoopChanges({ c, change }: { c: Comparison; change: LoopChange }
   return (
     <Section title={change.label}>
       <div data-testid="loop-changes" data-loop={change.id}>
-        <p className="text-[13px] leading-[19px]">{sayChange(change, units)}</p>
-        <table className="w-full mt-2 text-[13px] leading-[19px]">
+        <p className="text-table-dense leading-[19px]">{sayChange(change, units)}</p>
+        <table className="w-full mt-2 text-table-dense leading-[19px]">
           <caption className="sr-only">Load of each branch of the {midway(change.label)} in both runs</caption>
           <thead>
-            <tr className="text-[12px] leading-[16px] text-ink-soft [&>th]:font-normal [&>th]:pb-1">
+            <tr className="text-caption text-ink-soft [&>th]:font-normal [&>th]:pb-1">
               <th scope="col" className="text-left">{heat.unit}</th>
               <th scope="col" className="pl-3 text-right">Baseline</th>
               <th scope="col" className="pl-3 text-right">Alternative</th>
@@ -115,12 +115,12 @@ export function LoopChanges({ c, change }: { c: Comparison; change: LoopChange }
             </tr>
           </tfoot>
         </table>
-        <p className={cx('mt-1 flex gap-1.5 text-[12px] leading-[17px]', agree ? SOFT : 'text-signal-warn')} data-testid="loop-adds-up" data-agree={agree}>
+        <p className={cx('mt-1 flex gap-1.5 text-caption leading-[17px]', agree ? SOFT : 'text-signal-warn')} data-testid="loop-adds-up" data-agree={agree}>
           {agree ? <Check size={13} className="text-accent shrink-0 mt-[2px]" aria-hidden /> : <TriangleAlert size={13} className="shrink-0 mt-[2px]" aria-hidden />}
           {agree ? 'The branches add up to the recorded load in each run.' : `The branches add up to ${heat.write(sums[0])} and ${heat.write(sums[1])} ${heat.unit}, which does not match the recorded loads.`}
         </p>
         {still.length > 1 && moved.length > 0 && (
-          <button type="button" className="mt-0.5 inline-flex items-center gap-1 min-h-6 text-[12.5px] text-ink-soft hover:text-ink" aria-expanded={all} onClick={() => setAll(!all)}>
+          <button type="button" className="mt-0.5 inline-flex items-center gap-1 min-h-6 text-label text-ink-soft hover:text-ink" aria-expanded={all} onClick={() => setAll(!all)}>
             {all ? <ChevronDown size={13} aria-hidden /> : <ChevronRight size={13} aria-hidden />} {all ? 'Hide unchanged units' : `Show ${plural(still.length, 'unchanged unit')}`}
           </button>
         )}
@@ -128,7 +128,7 @@ export function LoopChanges({ c, change }: { c: Comparison; change: LoopChange }
           <Supplied key={loop.id} loop={loop} by={unitId} its={its} units={units} />
         ))}
         {outside.map((x) => (
-          <p key={x.id} className="mt-1.5 text-[13px] leading-[19px] text-ink-soft">
+          <p key={x.id} className="mt-1.5 text-table-dense leading-[19px] text-ink-soft">
             {x.id} is not included in this total. It changed from {heat.write(x.a)} to {heat.write(x.b)} {heat.unit}.
           </p>
         ))}
@@ -142,7 +142,7 @@ function Supplied({ loop, by, its, units }: { loop: UtilityLoop; by: string; its
   const heat = column([its.a ?? 0, its.b ?? 0], its.unit, units);
   const say = (n: number | null) => (n === null ? 'none' : heat.write(n));
   return (
-    <button type="button" className="group mt-2 w-full flex items-start gap-2 rounded-md border border-line px-2.5 py-2 text-left text-[13px] leading-[19px] hover:border-ink/45" onClick={() => openLoop(loop)} title={`Compare the ${midway(loop.label)} in both runs`} data-testid="supplied-loop" data-loop={loop.id}>
+    <button type="button" className="group mt-2 w-full flex items-start gap-2 rounded-btn border border-line px-2.5 py-2 text-left text-table-dense leading-[19px] hover:border-ink/45" onClick={() => openLoop(loop)} title={`Compare the ${midway(loop.label)} in both runs`} data-testid="supplied-loop" data-loop={loop.id}>
       <span className="flex-1 min-w-0">
         <span className="font-num">{by}</span> supplies the {midway(loop.label)}, whose load changed from <span className="font-num">{say(its.a)}</span> to <span className="font-num">{say(its.b)}</span> {heat.unit}.
       </span>

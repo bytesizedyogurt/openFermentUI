@@ -62,7 +62,7 @@ function RegressionCard({
   return (
     <Card className="p-4" data-testid="regression-table">
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">Comparison with package test values</h2>
+        <h2 className="text-section-title font-semibold">Comparison with package test values</h2>
         {rows.length > 0 && (
           <button className="chip" data-testid="csv-regression" onClick={() => exportCSV(`${plant}-package-test.csv`, t.headers, t.rows)}>
             <Download size={12} aria-hidden /> CSV
@@ -301,7 +301,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
 
             {(plant?.compat ?? []).map((c) => (
               <Card key={c.change} className="p-4" data-testid="compatibility">
-                <h2 className="font-serif text-section-title font-semibold mb-1">Changes made so the package runs in this installation</h2>
+                <h2 className="text-section-title font-semibold mb-1">Changes made so the package runs in this installation</h2>
                 <p className="text-body">
                   <span className="font-num">{c.change}</span>
                 </p>

@@ -65,7 +65,7 @@ export default function RunbookLedger() {
           const mine = shown.filter((r) => r.runbookId === id);
           return (
             <section key={id} aria-label={mine[0].runbookTitle}>
-              <a className="font-serif text-section-title font-semibold hover:text-accent" href={href(`/runbooks/${id}`)}>
+              <a className="text-section-title font-semibold hover:text-accent" href={href(`/runbooks/${id}`)}>
                 {mine[0].runbookTitle}
               </a>
               <IntervalLedger

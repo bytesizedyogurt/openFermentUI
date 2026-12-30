@@ -28,7 +28,7 @@ import {
   Button,
   Callout,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   Modal,
   PageHeader,
@@ -84,7 +84,7 @@ function ReconciliationPanel({ deposition }: { deposition: Deposition }) {
         </div>
       )}
       {deltas.length === 0 ? (
-        <EmptyState
+        <StateBlock
           title="Nothing to compare"
           body="No measurement in this run matches a prediction in the runbook."
         />
@@ -231,7 +231,7 @@ export default function DepositionDetail({ depositionId }: { depositionId: strin
           title="Deposition not found"
         />
         <Card>
-          <EmptyState
+          <StateBlock
             icon={<ClipboardList size={22} aria-hidden />}
             title={`No deposition with the id “${depositionId}”`}
             body="The link may be from another project."

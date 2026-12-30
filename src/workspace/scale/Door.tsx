@@ -49,7 +49,7 @@ export function ScaleDoor({ sheet, right }: { sheet: FlowsheetSheet; /** What st
   if (loading) return <OnItsWay className="absolute z-[14] top-[58px] left-1/2 -translate-x-1/2" />;
   if (!problem) return <Edge />;
   return (
-    <div className="absolute z-[14] top-[132px] left-1/2 -translate-x-1/2 of-float px-4 py-3 text-[13px] leading-[19px] w-max max-w-[min(460px,90%)] flex items-start gap-3" role="alert" data-testid="scale-notice">
+    <div className="absolute z-[14] top-[132px] left-1/2 -translate-x-1/2 of-float px-4 py-3 text-table-dense leading-[19px] w-max max-w-[min(460px,90%)] flex items-start gap-3" role="alert" data-testid="scale-notice">
       <span className="break-words min-w-0">{problem}</span>
       <button type="button" className="btn btn-sm shrink-0" onClick={() => useScale.setState({ problem: null })}>
         Close
@@ -67,7 +67,7 @@ function Edge() {
   const words = edge.way < 0 ? 'Wider' : 'Closer';
   return (
     <div
-      className="absolute z-[14] left-1/2 bottom-[84px] -translate-x-1/2 of-float overflow-hidden p-1 text-[13px] leading-[18px] flex items-center gap-1 w-max max-w-[92%]"
+      className="absolute z-[14] left-1/2 bottom-[84px] -translate-x-1/2 of-float overflow-hidden p-1 text-table-dense flex items-center gap-1 w-max max-w-[92%]"
       role="status"
       data-testid="scale-edge"
       data-near={edge.near.toFixed(2)}

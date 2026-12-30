@@ -31,7 +31,7 @@ import { Tick, ProvenanceLegend, type ProvKind } from '@/components/Provenance';
 import {
   Button,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   PageHeader,
   Popover,
@@ -275,7 +275,7 @@ function FacetPanel({
                     )}
                   >
                     <span className="truncate">{o.label}</span>
-                    <span className="font-num text-[11px] shrink-0">{o.count}</span>
+                    <span className="font-num text-small shrink-0">{o.count}</span>
                   </button>
                 );
               })}
@@ -336,7 +336,7 @@ function ProtocolCard({ row, strains }: { row: ProtoRow; strains: Strain[] }) {
           <div className="min-w-0 flex-1">
             <a
               href={href(`/runbooks/protocols/${protocol.id}`)}
-              className="font-serif text-section-title font-semibold leading-snug hover:text-accent hover:underline block"
+              className="text-section-title font-semibold leading-snug hover:text-accent hover:underline block"
             >
               {protocol.title}
             </a>
@@ -393,7 +393,7 @@ function ProtocolCard({ row, strains }: { row: ProtoRow; strains: Strain[] }) {
                 {row.runCount} run{row.runCount === 1 ? '' : 's'}
               </a>
             )}
-            <LinkButton to={`/runbooks/protocols/${protocol.id}`} variant="primary" size="sm">
+            <LinkButton to={`/runbooks/protocols/${protocol.id}`} size="sm">
               Open
             </LinkButton>
           </div>
@@ -492,7 +492,7 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
   );
   return (
     <Card className="p-4 mb-4" data-testid="begin-protocol">
-      <h2 className="font-serif text-section-title font-semibold mb-1">New protocol</h2>
+      <h2 className="text-section-title font-semibold mb-1">New protocol</h2>
       <p className="text-caption text-ink-soft mb-3">
         This saves version 1.0. Next, use the editor to add materials, equipment, safety notes and required skills.
         That saves version 1.1.
@@ -559,8 +559,6 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
 
 export default function Protocols() {
   const protocols = useStore((s) => s.protocols);
-  const protocolsRead = useStore((s) => s.protocolsRead);
-  const protocolsProblem = useStore((s) => s.protocolsProblem);
   const records = useStore((s) => s.records);
   const strains = useStore((s) => s.strains);
   const runs = useStore((s) => s.runs);
@@ -713,7 +711,7 @@ export default function Protocols() {
       render: (r) => (
         <a
           href={href(`/runbooks/protocols/${r.protocol.id}`)}
-          className="font-serif hover:text-accent hover:underline block truncate"
+          className="hover:text-accent hover:underline block truncate"
           style={{ maxWidth: 320 }}
           title={r.protocol.purpose}
           onClick={(e) => e.stopPropagation()}
@@ -840,7 +838,7 @@ export default function Protocols() {
       }
       actions={
         <>
-        <Button size="sm" onClick={() => setBeginning(true)} disabled={!protocolsRead} data-testid="begin-protocol-open">
+        <Button size="sm" onClick={() => setBeginning(true)} data-testid="begin-protocol-open">
           Begin a protocol
         </Button>
         <div className="flex items-center gap-1 rounded-btn border border-line p-0.5" role="group" aria-label="View">
@@ -880,18 +878,12 @@ export default function Protocols() {
       <>
         {header}
         <Card>
-          <EmptyState
-            title={protocolsProblem ? 'Protocols could not be loaded' : protocolsRead ? 'No protocols yet' : 'Reading the project\u2019s protocols'}
-            body={
-              protocolsProblem
-                ? protocolsProblem
-                : protocolsRead
-                  ? 'Create a protocol to see it here.'
-                  : 'Please wait.'
-            }
+          <StateBlock
+            title="No protocols yet"
+            body="Create a protocol to see it here."
             icon={<ClipboardList size={22} />}
             action={
-              protocolsRead && !beginning ? (
+              !beginning ? (
                 <Button onClick={() => setBeginning(true)} data-testid="begin-protocol-empty">
                   Begin a protocol
                 </Button>
@@ -972,7 +964,7 @@ export default function Protocols() {
 
   const nothingMatches = (
     <Card>
-      <EmptyState
+      <StateBlock
         title="No protocols match these filters"
         body={
           activeChips.length > 0

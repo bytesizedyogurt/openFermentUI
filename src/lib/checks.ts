@@ -9,6 +9,7 @@
 // src/api/types.gen.ts (ADR-007).
 import type { components } from '@/api/types.gen';
 import { IntakeDown } from './intake';
+import { NOT_RESPONDING } from './postdoc';
 import { apiFetch } from './project';
 import { detailWords } from './http';
 
@@ -55,7 +56,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
       body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
     );
   } catch {
-    throw new IntakeDown('The service is not running.');
+    throw new IntakeDown(NOT_RESPONDING);
   }
   let detail = '';
   if (!response.ok) {

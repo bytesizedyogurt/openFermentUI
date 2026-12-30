@@ -402,9 +402,14 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await page.context().setOffline(true);
     await t(page, 'service-away').waitFor();
     need(await t(page, 'first-run').isVisible(), 'the page went away with the service');
+    await page.evaluate((to) => (location.hash = to), `/p/${id}/proforma/studies`);
+    await t(page, 'proforma-studies').waitFor({ state: 'detached' });
+    const said = (await page.locator('#of-main').innerText()).match(/not responding/g)?.length;
+    need(said === 1, `a tool opened with the service away says so ${said ?? 0} times`);
     await page.context().setOffline(false);
+    await t(page, 'proforma-studies').waitFor();
     await t(page, 'service-away').waitFor({ state: 'detached' });
-    return 'the map and a project say that the service is out of reach as it goes, keep what they show, and stop saying it as it returns';
+    return 'the map and a project say that the service is out of reach as it goes and keep what they show; a tool opened then says it once, and loads as the service returns';
   },
 
   /** The ways back that are on a page, and the two zoom buttons, each pressed. */

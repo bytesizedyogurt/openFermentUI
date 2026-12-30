@@ -14,10 +14,7 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 | Id | Level | Problem | Where |
 |---|---|---|---|
 | H9-01 | S2 | A cited literature answer uses the service's API key when the request sent its own. Ask Sean first: it changes how keys are read. | `literature/kit.py` |
-| H14-07 | S3 | The bench reads "7,4 g/L" as 74 g/L, because it removes every comma. | `src/engine/capture.ts` |
-| H3-09 | S3 | All percentages convert 1:1, so 42% of dry weight becomes 42% of total protein. | `schema/units.json`, `src/engine/units.ts` |
 | H8-07 | S3 | The literature report counts a passage as relevant when two documents share a title. | `literature/report.py` |
-| H2-02 | S3 | A saved ethanol run can replay with different last digits after a restart. | `workers/proforma_worker.py` |
 
 ## Runs and engines
 
@@ -39,8 +36,6 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 |---|---|---|---|
 | H3-05 | S3 | Changing the hour of a corrected reading brings back the wrong value. | `measurements.py`, `TimeSeriesPanel` |
 | H3-14 | S3 | Unconfirmed readings show the "Measured" badge. | `DepositionDetail.tsx` |
-| H7-02 | S3 | If Proforma, All runs or pureOS loads while the service is down, its runs and plants stay missing until a reload. | `Proforma.tsx`, `ProformaStudies.tsx`, `PureOS.tsx` |
-| H7-06 | S3 | With the service down, some pages say an item does not exist. | `RunbookDetail`, `DepositionDetail`, `GuildSkills` |
 | H7-07 | S3 | Two bench buttons are smaller than 44 px. | `Deposition.tsx` |
 | UI-01 | S3 | Leaving or reloading the Builder loses an unsaved train without a warning. | `PureOSBuilder.tsx` |
 | UI-02 | S3 | A train started from a cellulosic plant's run cannot run, because the train's chemical set lacks some of its inlet's chemicals. | `pureos/` |

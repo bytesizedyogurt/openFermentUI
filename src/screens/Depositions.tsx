@@ -7,7 +7,7 @@ import { depositionStatusOf } from '@/lib/studies';
 import { RUNBOOK_STATUS_LABEL } from '@/data/labels';
 import { RUNBOOK_VIEW_TABS } from '@/data/tabs';
 import { RunbookStatusIcon } from '@/components/RunbookBits';
-import { Card, EmptyState, PageHeader } from '@/components/ui';
+import { Card, StateBlock, PageHeader } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
 
 export default function Depositions() {
@@ -27,7 +27,7 @@ export default function Depositions() {
 
       {depositions.length === 0 ? (
         <Card>
-          <EmptyState
+          <StateBlock
             icon={<ClipboardList size={22} aria-hidden />}
             title="No depositions yet"
             body="To start one, open a locked runbook."
@@ -46,7 +46,7 @@ export default function Depositions() {
                       {runbooks.find((r) => r.id === d.runbookId)?.title ?? 'Bench run'} ·{' '}
                       <span className="font-num">{stamp(d.startedAt)}</span>
                     </a>
-                    <span className="chip text-[11px] py-0 inline-flex items-center gap-1">
+                    <span className="chip py-0 inline-flex items-center gap-1">
                       <RunbookStatusIcon status={status} size={11} />
                       {RUNBOOK_STATUS_LABEL[status]}
                     </span>

@@ -22,9 +22,9 @@ const chosenIn = new Map<string, Units>();
 export function Inputless() {
   const problem = useSheet((s) => s.reportProblem);
   const readReport = useSheet((s) => s.readReport);
-  if (!problem) return <p className="text-[13px] text-ink-soft">Loading the run’s inputs</p>;
+  if (!problem) return <p className="text-table-dense text-ink-soft">Loading the run’s inputs</p>;
   return (
-    <div className="text-[13px] leading-[19px]" role="alert" data-testid="inputs-unread">
+    <div className="text-table-dense leading-[19px]" role="alert" data-testid="inputs-unread">
       Could not load the run’s inputs: {problem}
       <button type="button" className="btn btn-sm mt-2 flex" onClick={readReport}>
         <RotateCcw size={13} aria-hidden /> Try again
@@ -103,7 +103,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
 
   return (
     <form
-      className="rounded-lg border border-violet/50 bg-violet-wash/60 p-3"
+      className="rounded-card border border-violet/50 bg-violet-wash/60 p-3"
       data-testid="change-editor"
       data-key={paramKey}
       aria-label={`Edit ${name}`}
@@ -120,7 +120,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
       }}
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-[14px] leading-[20px] font-semibold break-words min-w-0">{name}</h3>
+        <h3 className="text-body font-semibold break-words min-w-0">{name}</h3>
         <button type="button" className="w-6 h-6 grid place-items-center -mr-1 shrink-0 text-ink-soft hover:text-ink" aria-label="Close this input" title={typed ? 'Close and discard unsaved edits' : 'Close'} onClick={leave}>
           <X size={14} />
         </button>
@@ -128,21 +128,21 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
 
       <div className="mt-2 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
         <div className="min-w-0">
-          <div className="text-[12px] leading-[16px] text-ink-soft">Baseline</div>
-          <div className="h-[34px] flex items-center font-num text-[15px] whitespace-nowrap" title={`Recorded as ${base} ${spec.unit}`.trim()}>
+          <div className="text-caption text-ink-soft">Baseline</div>
+          <div className="h-[34px] flex items-center font-num text-heading whitespace-nowrap" title={`Recorded as ${base} ${spec.unit}`.trim()}>
             {num(entry.to(base), 6)}
-            <span className="ml-1 text-[13px] text-ink-soft">{after}</span>
+            <span className="ml-1 text-table-dense text-ink-soft">{after}</span>
           </div>
         </div>
         <div className="min-w-0">
-          <label className="block text-[12px] leading-[16px] text-ink-soft" htmlFor={`${id}-value`}>
+          <label className="block text-caption text-ink-soft" htmlFor={`${id}-value`}>
             Proposed
           </label>
-          <div className="mt-px flex items-stretch h-[32px] rounded-md border border-violet/50 bg-surface-1 focus-within:border-violet focus-within:ring-1 focus-within:ring-violet">
+          <div className="mt-px flex items-stretch h-[32px] rounded-btn border border-violet/50 bg-surface-1 focus-within:border-violet focus-within:ring-1 focus-within:ring-violet">
             <input
               autoFocus
               id={`${id}-value`}
-              className="flex-1 min-w-0 bg-transparent px-2 font-num text-[15px] text-violet font-semibold !outline-none"
+              className="flex-1 min-w-0 bg-transparent px-2 font-num text-heading text-violet font-semibold !outline-none"
               inputMode="decimal"
               value={text}
               disabled={running}
@@ -154,17 +154,17 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
               data-testid="change-value"
             />
             {other.unit !== entry.unit ? (
-              <button type="button" className="px-1.5 text-[13px] text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" title={`Switch to ${other.unit}`} aria-label={`Unit: ${entry.unit}. Switch to ${other.unit}`} onClick={swap} data-testid="change-unit">
+              <button type="button" className="px-1.5 text-table-dense text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2" title={`Switch to ${other.unit}`} aria-label={`Unit: ${entry.unit}. Switch to ${other.unit}`} onClick={swap} data-testid="change-unit">
                 {entry.unit}
               </button>
             ) : (
-              after && <span className="self-center px-1.5 text-[13px] text-ink-soft whitespace-nowrap">{after}</span>
+              after && <span className="self-center px-1.5 text-table-dense text-ink-soft whitespace-nowrap">{after}</span>
             )}
           </div>
         </div>
       </div>
 
-      <p id={`${id}-said`} className="mt-1.5 text-[12px] leading-[17px] min-h-[17px]" aria-live="polite">
+      <p id={`${id}-said`} className="mt-1.5 text-caption leading-[17px] min-h-[17px]" aria-live="polite">
         {wrong ? (
           <span className="text-signal-error" data-testid="change-wrong">
             {wrong}
@@ -180,7 +180,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
           </span>
         )}
       </p>
-      <dl className="mt-1.5 grid grid-cols-[52px_minmax(0,1fr)] gap-y-0.5 text-[12px] leading-[17px]" id={`${id}-bounds`}>
+      <dl className="mt-1.5 grid grid-cols-[52px_minmax(0,1fr)] gap-y-0.5 text-caption leading-[17px]" id={`${id}-bounds`}>
         {rests && (
           <>
             <dt className="text-ink-soft">Unit</dt>
@@ -201,7 +201,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
         </dd>
       </dl>
       <label className="block mt-2">
-        <span className="text-[12px] text-ink-soft">Reason for change (optional). Saved with the run.</span>
+        <span className="text-caption text-ink-soft">Reason for change (optional). Saved with the run.</span>
         <input className="input mt-0.5 w-full" value={note} maxLength={400} disabled={running} onChange={(e) => setTyped(store, { value: text, note: e.target.value, in: units })} />
       </label>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -219,7 +219,7 @@ export function ChangeEditor({ paramKey, onDone }: { paramKey: string; onDone: (
             <RotateCcw size={12} aria-hidden /> Restore baseline value
           </button>
         )}
-        <span className="text-[12px] text-ink-soft ml-auto" aria-live="polite">
+        <span className="text-caption text-ink-soft ml-auto" aria-live="polite">
           {running ? 'The draft is running.' : now && clean ? 'In the draft.' : clean ? 'Same as the baseline. Enter a different value.' : now ? 'Edited. Not updated in the draft yet.' : 'Not in the draft yet.'}
         </span>
       </div>

@@ -15,14 +15,13 @@ import {
 import { fieldName, type FieldId } from '@/data/ontology';
 import { useStore, provenanceOf, tickClass } from '@/store';
 import { href, navigate } from '@/router';
-import { Unread, useUnread } from '@/components/NoProject';
 import { Quantity } from '@/components/QuantityField';
 import { ProvenanceLegend, provMeta, type ProvKind } from '@/components/Provenance';
 import { ExtractButton } from '@/components/ExtractButton';
 import {
   Button,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   SectionTitle,
   cx,
@@ -104,7 +103,6 @@ export default function PaperReader({
   quote?: string;
 }) {
   const paper = useStore((s) => s.papers.find((p) => p.id === paperId));
-  const unread = useUnread();
   const records = useStore((s) => s.records);
   const unitMode = useStore((s) => s.ui.unitMode);
   const reducedMotion = useStore((s) => s.ui.reducedMotion);
@@ -258,16 +256,12 @@ export default function PaperReader({
     return (
       <div className="max-w-2xl">
         <Card className="p-6">
-          {unread ? (
-            <Unread />
-          ) : (
-            <EmptyState
-              title="Paper not found"
-              body="The paper this address names is not in this project."
-              action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
-              icon={<AlertTriangle size={22} />}
-            />
-          )}
+          <StateBlock
+            title="Paper not found"
+            body="The paper this address names is not in this project."
+            action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
+            icon={<AlertTriangle size={22} />}
+          />
         </Card>
       </div>
     );
@@ -380,7 +374,7 @@ export default function PaperReader({
           <button
             key={s.id}
             onClick={() => sectionRefs.current[s.id]?.scrollIntoView({ behavior, block: 'start' })}
-            className="w-full rounded-[2px] border border-line hover:border-accent transition-colors"
+            className="w-full rounded-tag border border-line hover:border-accent transition-colors"
             style={{
               flexGrow: Math.max(1, s.text.length / totalChars * 100),
               background: alpha === 0 ? 'rgb(var(--surface-1))' : `rgb(var(--accent) / ${alpha})`,
@@ -421,7 +415,7 @@ export default function PaperReader({
       )}
 
       <div className="mt-2 text-caption text-accent flex items-start gap-1.5">
-        <span className="inline-block w-[3px] h-3 rounded-[1px] shrink-0 mt-[3px] bg-accent" aria-hidden />
+        <span className="inline-block w-[3px] h-3 rounded-tag shrink-0 mt-[3px] bg-accent" aria-hidden />
         <span>
           {paper.source === 'paste' ? 'Pasted text' : `Full text from ${fetchSourceName(paper.source)}`}
           {' · '}
@@ -499,7 +493,7 @@ export default function PaperReader({
                   onClick={() => setUI({ unitMode: m })}
                   aria-pressed={unitMode === m}
                   className={cx(
-                    'px-2 py-[2px] text-[11px]',
+                    'px-2 py-[2px] text-small',
                     unitMode === m
                       ? 'bg-accent-wash text-ink font-medium'
                       : 'text-ink-soft hover:text-ink',
@@ -515,7 +509,7 @@ export default function PaperReader({
         </SectionTitle>
 
         {railRecords.length === 0 ? (
-          <EmptyState
+          <StateBlock
             title={paper.extraction ? 'No values saved' : 'No extractions yet'}
             body={
               paper.extraction

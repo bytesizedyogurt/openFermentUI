@@ -376,7 +376,7 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
   return (
     <Card className="p-4" data-testid="runbook-draft">
       <div className="text-caption uppercase tracking-wide text-ink-soft">Runbook draft</div>
-      <div className="font-serif text-section-title font-semibold">{draft.title}</div>
+      <div className="text-section-title font-semibold">{draft.title}</div>
       <p className="text-caption text-ink-soft mb-2">
         Postdoc chose what to predict and measure. The service calculated every value and interval from the computed
         result or records listed with each prediction. Creating the runbook opens an unlocked draft for you to review and lock.
@@ -403,7 +403,7 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
         </div>
       )}
       <button
-        className="btn btn-primary mt-3"
+        className="btn mt-3"
         onClick={async () => {
           const id = (await askName()) && adopt(draft);
           if (id) navigate(`/runbooks/${id}`);
@@ -619,7 +619,7 @@ export function PostdocDownNotice({ message, remedy, children }: { message: stri
       <p className="text-ink">
         {parts.map((part, i) =>
           i % 2 === 1 ? (
-            <code key={i} className="font-num text-caption bg-surface-1 rounded px-1">
+            <code key={i} className="font-num text-caption bg-surface-1 rounded-input px-1">
               {part}
             </code>
           ) : (

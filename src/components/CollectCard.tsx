@@ -98,7 +98,7 @@ export function CollectCard() {
             type="button"
             role="tab"
             aria-selected={mode === m}
-            className={cx('btn btn-sm', mode === m && 'btn-primary')}
+            className={cx('btn btn-sm', mode === m && 'btn-on')}
             onClick={() => {
               if (m === mode) return;
               setMode(m);

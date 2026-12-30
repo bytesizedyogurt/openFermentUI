@@ -162,27 +162,27 @@ function Form({ place, project, moves, onClose, back, titleId, typed, saving, mo
   return (
     <form onSubmit={save} noValidate>
       <header className="px-5 pt-4">
-        <h2 id={titleId} className="text-[22px] leading-[25px] font-semibold">
+        <h2 id={titleId} className="text-page-title leading-[25px] font-semibold">
           {moves ? 'Move location' : 'Set a map location'}
         </h2>
-        <p className="text-[13.5px] leading-[20px] text-ink-soft">{site ? `${site.name}, ${site.place}` : `At ${positionWords(where)}`}</p>
+        <p className="text-control leading-[20px] text-ink-soft">{site ? `${site.name}, ${site.place}` : `At ${positionWords(where)}`}</p>
       </header>
       <div className="px-5 pt-3 pb-5 space-y-4">
         {!site && (
           <label className="block">
-            <span className="block text-[13.5px] leading-[18px] font-semibold">Location name</span>
-            <input className="input w-full mt-1 !min-h-[44px] !text-[15px]" data-first="" value={placeName} maxLength={200} disabled={busy} onChange={(e) => setPlaceName(e.target.value)} data-testid="location-name" />
+            <span className="block text-control leading-[18px] font-semibold">Location name</span>
+            <input className="input w-full mt-1 !min-h-[44px] !text-heading" data-first="" value={placeName} maxLength={200} disabled={busy} onChange={(e) => setPlaceName(e.target.value)} data-testid="location-name" />
           </label>
         )}
         {!moves && (
           <label className="block">
-            <span className="block text-[13.5px] leading-[18px] font-semibold">
+            <span className="block text-control leading-[18px] font-semibold">
               Notes <span className="font-normal text-ink-soft">(optional)</span>
             </span>
-            <textarea className="input w-full mt-1 min-h-[60px] !text-[13.5px]" data-first={site ? '' : undefined} value={notes} maxLength={2000} disabled={busy || !!lost} onChange={(e) => setNotes((typed.notes = e.target.value))} data-testid="location-notes" />
+            <textarea className="input w-full mt-1 min-h-[60px] !text-control" data-first={site ? '' : undefined} value={notes} maxLength={2000} disabled={busy || !!lost} onChange={(e) => setNotes((typed.notes = e.target.value))} data-testid="location-notes" />
           </label>
         )}
-        <section className="rounded-lg border border-line p-3.5 text-[13.5px] leading-[20px]" aria-label={label} data-testid="location-preview">
+        <section className="rounded-card border border-line p-3.5 text-control leading-[20px]" aria-label={label} data-testid="location-preview">
           <h3 className="of-label">{label}</h3>
           <ul className="mt-1.5 space-y-1.5">
             {moves && (
@@ -218,18 +218,18 @@ function Form({ place, project, moves, onClose, back, titleId, typed, saving, mo
           <p className="mt-2 text-ink-soft">{site ? `openFerment has no verified model of ${site.name}. Runs in this project use a general model.` : 'The project is not linked to any plant or business near this point.'}</p>
         </section>
         {problem && (
-          <p className="text-[13.5px] leading-[20px] text-signal-error" role="alert" data-testid="location-problem">
+          <p className="text-control leading-[20px] text-signal-error" role="alert" data-testid="location-problem">
             {lost ? `${UNHEARD[lost]}, so the location may already be saved. “${moves ? 'Move here' : 'Try again'}” saves the same location.` : problem}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-[13.5px]" aria-disabled={busy} data-testid="location-save">
+          <button type="submit" className="btn btn-primary !min-h-[44px] !px-4 !text-control" aria-disabled={busy} data-testid="location-save">
             {moves ? (busy ? 'Moving…' : 'Move here') : busy ? 'Saving…' : problem ? 'Try again' : 'Save location'}
           </button>
-          <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={back} disabled={busy}>
+          <button type="button" className="btn !min-h-[44px] !px-4 !text-control" onClick={back} disabled={busy}>
             <ArrowLeft size={15} aria-hidden /> Choose another point
           </button>
-          <button type="button" className="btn !min-h-[44px] !px-4 !text-[13.5px]" onClick={onClose} disabled={busy}>
+          <button type="button" className="btn !min-h-[44px] !px-4 !text-control" onClick={onClose} disabled={busy}>
             Cancel
           </button>
         </div>
@@ -343,10 +343,10 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
     <>
       <header className="of-frame-bar flex items-center gap-3 px-3 min-h-14 shrink-0">
         <div className="flex-1 min-w-0 py-1.5">
-          <h2 id={titleId} className="text-[15px] leading-[20px] font-semibold truncate">
+          <h2 id={titleId} className="text-heading font-semibold truncate">
             {moving ? `Move ${project.name}` : `Place ${project.name} on the map`}
           </h2>
-          <p className="text-[12px] leading-[17px] text-[rgb(var(--frame-soft))]">Select a point on the map or search for a place.</p>
+          <p className="text-caption leading-[17px] text-[rgb(var(--frame-soft))]">Select a point on the map or search for a place.</p>
         </div>
         <button type="button" className="of-frame-btn" onClick={onClose} data-testid="place-cancel">
           Cancel
@@ -372,7 +372,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
           <div className="of-float flex items-center gap-2 pl-3 pr-1 focus-within:outline focus-within:outline-2 focus-within:outline-accent">
             <Search size={16} className="shrink-0 text-ink-soft" aria-hidden />
             <input
-              className="flex-1 min-w-0 min-h-[44px] bg-transparent text-[13.5px] !outline-none !shadow-none"
+              className="flex-1 min-w-0 min-h-[44px] bg-transparent text-control !outline-none !shadow-none"
               data-first=""
               type="search"
               value={asked}
@@ -393,13 +393,13 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
             <ul className="of-float max-h-[min(330px,45vh)] overflow-y-auto p-1" aria-label="Places found" data-testid="place-hits">
               {hits.map((h) => (
                 <li key={h.key}>
-                  <button type="button" className="w-full text-left rounded-md px-2.5 py-1.5 min-h-[44px] hover:bg-ink/5" onClick={() => choose(h)}>
-                    <span className="block text-[13.5px] leading-[19px] font-medium truncate">{h.name}</span>
-                    <span className="block text-[12px] leading-[16px] text-ink-soft truncate">{h.says}</span>
+                  <button type="button" className="w-full text-left rounded-btn px-2.5 py-1.5 min-h-[44px] hover:bg-ink/5" onClick={() => choose(h)}>
+                    <span className="block text-control font-medium truncate">{h.name}</span>
+                    <span className="block text-caption text-ink-soft truncate">{h.says}</span>
                   </button>
                 </li>
               ))}
-              {!hits.length && <li className="px-2.5 py-2 text-[13.5px] leading-[19px] text-ink-soft">{q.length < 2 ? 'Enter at least two characters.' : /^[\s\d.,;°−+-]+$/.test(asked) ? 'Enter latitude first, from −90 to 90, then longitude, from −180 to 180.' : 'No matching place. Select a point on the map, or enter a latitude and longitude.'}</li>}
+              {!hits.length && <li className="px-2.5 py-2 text-control text-ink-soft">{q.length < 2 ? 'Enter at least two characters.' : /^[\s\d.,;°−+-]+$/.test(asked) ? 'Enter latitude first, from −90 to 90, then longitude, from −180 to 180.' : 'No matching place. Select a point on the map, or enter a latitude and longitude.'}</li>}
             </ul>
           )}
         </div>
@@ -414,7 +414,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
         <section ref={foot} className="absolute z-[5] bottom-3 left-3 w-[min(420px,calc(100%-24px))] of-float p-4" aria-live="polite" aria-label="Selected location" data-testid="place-chosen">
           {!picked && (
             <>
-              <p className="text-[13.5px] leading-[20px]">No location selected. To use the keyboard, move the map and use its center.</p>
+              <p className="text-control leading-[20px]">No location selected. To use the keyboard, move the map and use its center.</p>
               <button type="button" className="btn mt-2 !min-h-[44px]" onClick={middle} data-testid="place-middle">
                 <Crosshair size={15} aria-hidden /> Use map center
               </button>
@@ -422,22 +422,22 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
           )}
           {at && (
             <>
-              <p className="flex items-center gap-2 text-[15px] leading-[21px] font-semibold">
+              <p className="flex items-center gap-2 text-heading leading-[21px] font-semibold">
                 <MapPin size={16} className="shrink-0" aria-hidden /> <span className="font-num" data-testid="place-position">{positionWords(at)}</span>
               </p>
-              <p className="mt-1 text-[13.5px] leading-[20px]">
+              <p className="mt-1 text-control leading-[20px]">
                 {picked!.name && `Map location for ${picked!.name}. `}This is an assumed location. The map does not show who owns or operates anything nearby.
               </p>
             </>
           )}
           {site && (
             <>
-              <p className="text-[15px] leading-[21px] font-semibold">{site.name}</p>
-              <p className="mt-1 text-[13.5px] leading-[20px]">{site.place}. The project will cite this plant’s documents.</p>
+              <p className="text-heading leading-[21px] font-semibold">{site.name}</p>
+              <p className="mt-1 text-control leading-[20px]">{site.place}. The project will cite this plant’s documents.</p>
             </>
           )}
           {picked && (
-            <button type="button" className="btn of-lime mt-3 !min-h-[44px] !px-4 !text-[13.5px]" onClick={() => onUse(picked)} data-testid="place-use">
+            <button type="button" className="btn btn-primary mt-3 !min-h-[44px] !px-4 !text-control" onClick={() => onUse(picked)} data-testid="place-use">
               {site ? `Use ${site.name}` : 'Use this point'}
             </button>
           )}

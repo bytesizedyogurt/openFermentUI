@@ -34,7 +34,7 @@ export function StudySite({ project }: { project: string }) {
   const asked = useStudyPlaces().find((p) => p.projectId === project)?.questions ?? [];
   if (record === undefined) return null;
   return (
-    <div className="flex items-start gap-2 text-[13.5px] leading-[20px]" data-testid="study-site">
+    <div className="flex items-start gap-2 text-control leading-[20px]" data-testid="study-site">
       <MapPin size={15} className="shrink-0 mt-[3px]" aria-hidden />
       <div className="min-w-0">
         {record ? (

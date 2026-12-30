@@ -32,8 +32,8 @@ export function DraftLine({ panel }: { panel?: boolean }) {
     <button
       type="button"
       className={cx(
-        'text-left text-[12.5px] leading-[18px] text-violet bg-violet-wash hover:underline decoration-dotted underline-offset-2',
-        panel ? 'w-full px-4 py-1.5 border-b border-violet/25' : 'rounded-md px-2 py-0.5',
+        'text-left text-label text-violet bg-violet-wash hover:underline decoration-dotted underline-offset-2',
+        panel ? 'w-full px-4 py-1.5 border-b border-violet/25' : 'rounded-btn px-2 py-0.5',
       )}
       title="Open draft"
       onClick={() => set({ reviewing: true, sideOpen: true, side: 'inspector' })}

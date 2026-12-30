@@ -3,6 +3,21 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   darkMode: ['class', '[data-theme="night"]'],
   theme: {
+    borderRadius: {
+      none: '0',
+      tag: '2px',
+      input: '4px',
+      btn: '6px',
+      card: '8px',
+      panel: '10px',
+      full: '9999px',
+    },
+    boxShadow: {
+      none: 'none',
+      float: '0 2px 8px -3px rgb(20 28 32 / 0.18)',
+      overlay: 'var(--shadow-overlay)',
+      tip: '0 6px 18px -6px rgb(20 28 32 / 0.45)',
+    },
     extend: {
       colors: {
         'surface-0': 'rgb(var(--surface-0) / <alpha-value>)',
@@ -32,19 +47,18 @@ export default {
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       fontSize: {
+        small: ['11px', '14px'],
         caption: ['12px', '16px'],
+        label: ['12.5px', '18px'],
         'table-dense': ['13px', '18px'],
+        control: ['13.5px', '19px'],
         body: ['14px', '20px'],
+        heading: ['15px', '20px'],
         reading: ['16px', '24px'],
         'section-title': ['18px', '26px'],
         'page-title': ['22px', '28px'],
         display: ['28px', '34px'],
         hero: ['36px', '42px'],
-      },
-      borderRadius: {
-        input: '4px',
-        btn: '6px',
-        card: '8px',
       },
     },
   },

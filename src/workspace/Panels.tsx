@@ -29,7 +29,7 @@ function Left({ title, children, action, testid }: { title: string; children: Re
   return (
     <aside ref={panel} tabIndex={-1} className="of-pane absolute left-0 inset-y-0 w-[340px] max-w-[92vw] bg-surface-1 border-r border-line z-[12] flex flex-col" aria-label={title} data-testid={testid}>
       <div className="flex items-center gap-2 px-4 h-[52px] shrink-0 border-b border-line">
-        <h2 className="text-[16px] font-semibold flex-1">{title}</h2>
+        <h2 className="text-reading font-semibold flex-1">{title}</h2>
         {action}
         <button type="button" className="p-1.5 -mr-1.5 text-ink-soft hover:text-ink" aria-label={`Close ${title.toLowerCase()}`} onClick={() => set({ drawer: null, choosing: false })}>
           <X size={16} />
@@ -54,23 +54,23 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Inputs set: ${set}`, twin && twin.at < run.at && `Same input values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
   const link = 'inline-flex items-center gap-1 min-h-6 text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2';
   return (
-    <li className={cx('rounded-lg border px-3 py-2', on ? 'border-ink/60 bg-surface-0' : 'border-line')} data-testid="run-row" data-run={run.id}>
+    <li className={cx('rounded-card border px-3 py-2', on ? 'border-ink/60 bg-surface-0' : 'border-line')} data-testid="run-row" data-run={run.id}>
       <button type="button" className="block w-full text-left disabled:cursor-default" disabled={!id || (s.choosing && on)} onClick={() => id && (s.choosing && s.recordId ? void s.startCompare(s.recordId, id) : void s.open(id))}>
-        <span className="block text-[13.5px] leading-[18px] font-medium break-words">{title}</span>
-        <span className="block text-[12px] leading-[17px] text-ink-soft">
+        <span className="block text-control leading-[18px] font-medium break-words">{title}</span>
+        <span className="block text-caption leading-[17px] text-ink-soft">
           <span className="font-num">{run.id.slice(0, 6)}</span>, {day(run.at)}
           {run.by && `, ${run.by}`}
         </span>
         {!run.refused &&
           more.map((w) => (
-            <span key={String(w)} className="block text-[12px] leading-[17px] text-ink-soft break-words">
+            <span key={String(w)} className="block text-caption leading-[17px] text-ink-soft break-words">
               {w}
             </span>
           ))}
-        {run.refused && <span className="block text-[12px] leading-[17px] text-signal-warn mt-0.5 break-words">Did not finish: {run.refused}</span>}
-        {!run.refused && !id && <span className="block text-[12px] text-ink-soft mt-0.5">No flowsheet available.</span>}
+        {run.refused && <span className="block text-caption leading-[17px] text-signal-warn mt-0.5 break-words">Did not finish: {run.refused}</span>}
+        {!run.refused && !id && <span className="block text-caption text-ink-soft mt-0.5">No flowsheet available.</span>}
       </button>
-      <div className="flex flex-wrap gap-x-3 text-[12px] leading-[17px] items-center">
+      <div className="flex flex-wrap gap-x-3 text-caption leading-[17px] items-center">
         {on && !s.choosing && <span className="text-ink-soft">On the flowsheet</span>}
         {!s.choosing && draft && draft.changes.length > 0 && (
           <button type="button" className="min-h-6 text-violet hover:underline" onClick={() => void s.open(id!).then(() => s.set({ reviewing: true, sideOpen: true, side: 'inspector' }))}>
@@ -111,14 +111,14 @@ export function RunsDrawer() {
   return (
     <Left key={s.choosing ? 'choose' : 'open'} title={s.choosing ? 'Compare with…' : 'Runs'} testid="runs-drawer">
       {s.choosing && s.sheet && (
-        <p className="text-[13px] leading-[19px] text-ink-soft mb-2">
+        <p className="text-table-dense leading-[19px] text-ink-soft mb-2">
           The baseline is {runName(s.sheet.runId)}, {titleOnSheet(s.sheet, s)}. Choose the alternative.
         </p>
       )}
       <input className="input w-full mb-2" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find by name, plant or person" aria-label="Find a run" />
-      {s.runs === null && !s.listProblem && <p className="text-[13px] text-ink-soft">Loading the project’s runs</p>}
+      {s.runs === null && !s.listProblem && <p className="text-table-dense text-ink-soft">Loading the project’s runs</p>}
       {s.listProblem && (
-        <p className="text-[13px]" role="alert">
+        <p className="text-table-dense" role="alert">
           {s.listProblem}{' '}
           <button type="button" className="underline" onClick={() => void s.refreshLists()}>
             Try again
@@ -138,16 +138,16 @@ export function RunsDrawer() {
             </div>
           ),
       )}
-      {s.runs && !groups.some((g) => g.list.length) && <p className="text-[13px] text-ink-soft">{q ? 'No run matches.' : s.choosing ? 'This project has no other run with a flowsheet.' : 'This project has no runs yet.'}</p>}
+      {s.runs && !groups.some((g) => g.list.length) && <p className="text-table-dense text-ink-soft">{q ? 'No run matches.' : s.choosing ? 'This project has no other run with a flowsheet.' : 'This project has no runs yet.'}</p>}
       {others.length > 0 && !s.choosing && (
         <div className="mt-4">
           <div className="of-label mb-1">Records without a run</div>
           <ul className="space-y-1">
             {others.map((r) => (
               <li key={r.id}>
-                <button type="button" className={cx('w-full text-left rounded-lg border px-3 py-2', here.includes(r.id) ? 'border-ink/60 bg-surface-0' : 'border-line hover:border-ink/40')} onClick={() => void s.open(r.id)}>
-                  <span className="block text-[13.5px] leading-[18px] font-medium break-words">{r.title}</span>
-                  <span className="block text-[12px] text-ink-soft">
+                <button type="button" className={cx('w-full text-left rounded-card border px-3 py-2', here.includes(r.id) ? 'border-ink/60 bg-surface-0' : 'border-line hover:border-ink/40')} onClick={() => void s.open(r.id)}>
+                  <span className="block text-control leading-[18px] font-medium break-words">{r.title}</span>
+                  <span className="block text-caption text-ink-soft">
                     {r.origin === 'library' ? 'Library' : 'Imported'}, {plural(r.units, 'unit')}
                   </span>
                 </button>
@@ -156,7 +156,7 @@ export function RunsDrawer() {
           </ul>
         </div>
       )}
-      <p className="text-[12.5px] text-ink-soft mt-4">
+      <p className="text-label leading-5 text-ink-soft mt-4">
         To run another plant, open{' '}
         <a className="inline-block py-1 -my-1 underline" href={href('/proforma')}>
           Proforma
@@ -268,11 +268,11 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
   return (
     <section ref={panel} tabIndex={-1} className="of-pane absolute bottom-0 right-0 bg-surface-1 border-t border-line z-[11] flex flex-col" style={{ left: 0, height }} aria-label="Stream table" data-testid="streams-drawer" onKeyDown={(e) => keyOf(e) === 'e' && !(e.ctrlKey || e.metaKey || e.altKey || e.repeat) && !(e.target as HTMLElement).closest('input') && save()}>
       <div className="flex items-center gap-3 px-4 h-10 shrink-0 whitespace-nowrap">
-        <h2 className="text-[15px] font-semibold">Streams</h2>
-        <span className="text-[12.5px] text-ink-soft">{rows.length === sheet.streams.length ? rows.length : `${rows.length} of ${sheet.streams.length}`}</span>
+        <h2 className="text-heading font-semibold">Streams</h2>
+        <span className="text-label text-ink-soft">{rows.length === sheet.streams.length ? rows.length : `${rows.length} of ${sheet.streams.length}`}</span>
         <input className="input !h-8 min-w-[90px] max-w-[230px] flex-[2_1_0%]" value={find} onChange={(e) => table({ find: e.target.value })} placeholder="Name, unit or component" aria-label="Find a stream" />
         {area && (
-          <label className="text-[12.5px] flex items-center gap-1.5 min-h-6">
+          <label className="text-label flex items-center gap-1.5 min-h-6">
             <input type="checkbox" checked={here} onChange={(e) => table({ here: e.target.checked })} /> {area.label} only
           </label>
         )}
@@ -285,7 +285,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
         </button>
       </div>
       <div ref={body} className="flex-1 overflow-auto of-streams" onScroll={(e) => (top.current = e.currentTarget.scrollTop)}>
-        <table className="w-full text-[12.5px] border-separate border-spacing-0">
+        <table className="w-full text-label border-separate border-spacing-0">
           <thead className="sticky top-0 bg-surface-1 z-[2]">
             <tr>
               {cols.map((c) => (
@@ -354,7 +354,7 @@ export function StreamsDrawer({ sheet, height }: { sheet: FlowsheetSheet; height
             })}
           </tbody>
         </table>
-        {!rows.length && <p className="px-4 py-3 text-[13px] text-ink-soft">No stream matches.</p>}
+        {!rows.length && <p className="px-4 py-3 text-table-dense text-ink-soft">No stream matches.</p>}
       </div>
     </section>
   );
@@ -395,7 +395,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
   return (
     <Left title="Sources" testid="sources-drawer">
       <div className="of-label">This record</div>
-      <p className="text-[13px] leading-[19px] mt-0.5 break-words">
+      <p className="text-table-dense leading-[19px] mt-0.5 break-words">
         {sheet.runId ? (
           <>
             Run <span className="font-num">{sheet.runId.slice(0, 6)}</span> of {plantName(sheet.title)}
@@ -404,10 +404,10 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
           sheet.source
         )}
       </p>
-      <p className="text-[12.5px] text-ink-soft mt-1">
+      <p className="text-label text-ink-soft mt-1">
         {[sheet.simulator, sheet.sffVersion && `format ${sheet.sffVersion}`, sheet.valid ? 'passes the format check' : 'fails the format check'].filter(Boolean).join(', ')}.
       </p>
-      <p className="flex gap-3 text-[12.5px] text-ink-soft mt-1">
+      <p className="flex gap-3 text-label text-ink-soft mt-1">
         <a className="py-1 -my-1 underline" href={href(`/flowsheets/${sheet.recordId}`)}>
           Flowsheet file
         </a>
@@ -421,17 +421,17 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
         <Findings sheet={sheet} />
         {report && (
           <Section title="Set for this run" count={set.length}>
-            {set.length === 0 && <p className="text-[12.5px] text-ink-soft">Every input uses the package’s value.</p>}
+            {set.length === 0 && <p className="text-label text-ink-soft">Every input uses the package’s value.</p>}
             {set.map((v) => {
               const at = parameterTarget(v.key, sheet);
               const sp = specs.get(v.key);
               return (
-                <div key={v.key} className="py-1.5 border-b border-line last:border-0 text-[13px] leading-[18px]">
+                <div key={v.key} className="py-1.5 border-b border-line last:border-0 text-table-dense">
                   <div className="flex justify-between gap-2">
                     <span className="min-w-0 break-words">{inputName(v.key, sp?.label ?? v.key, sheet)}</span>
                     <Reading v={{ value: v.value, unit: sp?.unit ?? '', key: v.key, label: sp?.label }} />
                   </div>
-                  <div className="flex items-center gap-2 text-[12px] text-ink-soft">
+                  <div className="flex items-center gap-2 text-caption text-ink-soft">
                     {TONE_WORDS[toneOf(v.origin)!] ?? ''}
                     {v.overriddenBy && `, ${v.overriddenBy}`}
                     {at && (
@@ -450,7 +450,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
             {Object.entries(report.run.versions).map(([k, v]) => (
               <div key={k} className="of-row">
                 <span className="text-ink-soft">{k}</span>
-                <span className="font-num text-[12.5px]">{v}</span>
+                <span className="font-num text-label">{v}</span>
               </div>
             ))}
           </Section>
@@ -468,15 +468,15 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
               {busy ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
             </button>
           </form>
-          {problem && <p className="text-[12.5px] text-signal-error">{problem}</p>}
+          {problem && <p className="text-label text-signal-error">{problem}</p>}
           {found ? (
             <>
-              <button type="button" className="text-[12.5px] underline text-ink-soft mb-1" onClick={() => setFound(null)}>
+              <button type="button" className="text-label underline text-ink-soft mb-1" onClick={() => setFound(null)}>
                 All papers
               </button>
-              {!found.hits.length && <p className="text-[12.5px]">No passages match these words.</p>}
+              {!found.hits.length && <p className="text-label">No passages match these words.</p>}
               {found.hits.map((h) => (
-                <div key={h.passageId} className="py-2 border-b border-line last:border-0 text-[12.5px] leading-[18px]">
+                <div key={h.passageId} className="py-2 border-b border-line last:border-0 text-label">
                   <p className="line-clamp-4">{h.text}</p>
                   <div className="flex items-center gap-2 mt-1">
                     <a className="truncate underline decoration-dotted text-ink-soft" href={href(passageAt(h.documentId, h.passageId))}>
@@ -492,7 +492,7 @@ export function SourcesDrawer({ sheet }: { sheet: FlowsheetSheet }) {
               ))}
             </>
           ) : docs && !docs.length ? (
-            <p className="text-[12.5px]">
+            <p className="text-label">
               None yet. <a className="inline-block py-1 -my-1 underline" href={href('/intake')}>Add papers in Intake</a>.
             </p>
           ) : (
@@ -517,13 +517,13 @@ function InSight({ sheet }: { sheet: FlowsheetSheet | null }) {
   const kept = useStore((x) => !!held?.pinId && x.pins.some((p) => p.id === held.pinId));
   if (!held || kept) return null;
   return (
-    <div className="rounded-lg border border-violet/50 bg-violet-wash/60 px-3 py-2 mb-2" data-testid="pin-in-sight">
-      <button type="button" className="block w-full text-left rounded hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" title="Return to its source" onClick={() => void useHeld.getState().giveBack()}>
-        <span className="block text-[13.5px] leading-[18px] font-medium break-words">
+    <div className="rounded-card border border-violet/50 bg-violet-wash/60 px-3 py-2 mb-2" data-testid="pin-in-sight">
+      <button type="button" className="block w-full text-left rounded-input hover:bg-ink/[0.045] -mx-1.5 px-1.5 -my-0.5 py-0.5 box-content" title="Return to its source" onClick={() => void useHeld.getState().giveBack()}>
+        <span className="block text-control leading-[18px] font-medium break-words">
           {held.label}
           {held.reading && <span className="font-num ml-1.5">{held.reading}</span>}
         </span>
-        <span className="block text-[12px] leading-[17px] text-ink-soft mt-1">
+        <span className="block text-caption leading-[17px] text-ink-soft mt-1">
           Pinned {whereWords(held.place.view.scope, sheet)}, {runWords(held.runId)}. Not yet saved to the project.
         </span>
       </button>
@@ -563,12 +563,12 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
       }
     >
       {pins.length > 0 && sheet && (
-        <label className="flex items-center gap-1.5 text-[12.5px] min-h-6 mb-1.5">
+        <label className="flex items-center gap-1.5 text-label min-h-6 mb-1.5">
           <input type="checkbox" checked={!all} onChange={(e) => setAll(!e.target.checked)} /> This record only
         </label>
       )}
       {gone && (
-        <p className="text-[12.5px] rounded-md border border-line px-3 py-2 mb-2" role="status">
+        <p className="text-label rounded-btn border border-line px-3 py-2 mb-2" role="status">
           Pin removed.{' '}
           <button type="button" className="underline" onClick={() => { keep(gone); setGone(null); }} autoFocus>
             Undo
@@ -577,7 +577,7 @@ export function PinsDrawer({ sheet }: { sheet: FlowsheetSheet | null }) {
       )}
       <InSight sheet={sheet} />
       {!list.length && (
-        <p className="text-[13px] leading-[19px] text-ink-soft">
+        <p className="text-table-dense leading-[19px] text-ink-soft">
           A pin reopens a value or view on the same run. To make one, open a value and select the pin icon.
         </p>
       )}

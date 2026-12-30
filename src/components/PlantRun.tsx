@@ -15,7 +15,7 @@ export function RunProgress({ after, title }: { after: string; title?: string | 
   const seconds = useSeconds(asked ? new Date(asked.at).toISOString() : null);
   if (!asked) return null;
   return (
-    <div className="flex gap-3 text-[13.5px] leading-[20px]" data-testid="run-progress">
+    <div className="flex gap-3 text-control leading-[20px]" data-testid="run-progress">
       <Loader2 size={18} className="shrink-0 mt-px motion-safe:animate-spin" aria-hidden />
       <div className="min-w-0">
         <p className="font-semibold">
@@ -41,7 +41,7 @@ export function RunProgress({ after, title }: { after: string; title?: string | 
 export function RunTrouble({ problem, title }: { problem: RunProblem; title?: string | null }) {
   const [said, ...rest] = problem.words.replace(/\p{Cc}?\[\d+(?:;\d+)*m/gu, '').trim().split('\n');
   return (
-    <div className="flex gap-2 text-[13px] leading-[19px]" role="alert" data-testid="run-plant-problem">
+    <div className="flex gap-2 text-table-dense leading-[19px]" role="alert" data-testid="run-plant-problem">
       <TriangleAlert size={15} className="shrink-0 mt-[2px] text-signal-warn" aria-hidden />
       <div className="min-w-0">
         <p className="font-semibold">{problem.kind === 'refused' ? 'The engine rejected this run' : 'The run did not finish'}</p>
@@ -51,7 +51,7 @@ export function RunTrouble({ problem, title }: { problem: RunProblem; title?: st
         {rest.length > 0 && (
           <details className="mt-1">
             <summary className="cursor-pointer text-ink-soft hover:text-ink">Engine output</summary>
-            <pre className="mt-1 max-h-[160px] overflow-auto whitespace-pre-wrap font-num text-[12px]">{rest.join('\n').trim()}</pre>
+            <pre className="mt-1 max-h-[160px] overflow-auto whitespace-pre-wrap font-num text-caption">{rest.join('\n').trim()}</pre>
           </details>
         )}
         <p className="mt-1">

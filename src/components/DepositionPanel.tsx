@@ -15,7 +15,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, CornerDownLeft, Eye, Ruler } from 'lucide-react';
 import type { Deposition, Measure } from '@/lib/studies';
 import { useStore } from '@/store';
-import { matchToSchema, readBackText, type CaptureMatch } from '@/engine/capture';
+import { hasDecimalComma, matchToSchema, readBackText, type CaptureMatch } from '@/engine/capture';
 import { awaitingReadBack, correctedBy } from '@/engine/readings';
 import { Button, cx } from './ui';
 
@@ -24,12 +24,15 @@ export function DepositionPanel({
   schema,
   stepId,
   stepLabel = 'Recorded at this step',
+  leads = false,
 }: {
   deposition: Deposition;
   schema: Measure[];
   stepId: string;
   /** What the list of this step's entries is headed, where a bench walks no protocol's steps. */
   stepLabel?: string;
+  /** The screen's next action is in this panel: the first number to confirm, then the next line to record. */
+  leads?: boolean;
 }) {
   const capture = useStore((s) => s.captureDeposition);
   const confirm = useStore((s) => s.confirmEntry);
@@ -100,7 +103,7 @@ export function DepositionPanel({
       />
 
       <div className="flex flex-wrap items-center gap-2 mt-2">
-        <Button variant="primary" style={{ minHeight: 44 }} onClick={submit} disabled={closed || !text.trim()}>
+        <Button variant={leads && unconfirmed.length === 0 ? 'primary' : 'default'} style={{ minHeight: 44 }} onClick={submit} disabled={closed || !text.trim()}>
           <CornerDownLeft size={15} /> Record
         </Button>
         {text.trim() &&
@@ -111,7 +114,8 @@ export function DepositionPanel({
             </span>
           ) : (
             <span className="text-body text-ink-soft inline-flex items-center gap-1.5">
-              <Eye size={14} aria-hidden /> Will be saved as an observation. It matches no planned measurement
+              <Eye size={14} aria-hidden /> Will be saved as an observation.{' '}
+              {hasDecimalComma(text, schema) ? 'Type decimals with a point, as in 7.4' : 'It matches no planned measurement'}
             </span>
           ))}
       </div>
@@ -129,7 +133,7 @@ export function DepositionPanel({
             Check each number. &ldquo;Four two&rdquo; could be 4.2 or 42.
           </p>
           <ul className="space-y-2">
-            {unconfirmed.map((e) => (
+            {unconfirmed.map((e, i) => (
               <li key={e.id} className="rounded-input bg-surface-1 border border-line p-2.5">
                 <div className="text-reading text-ink">
                   <span className="font-num">{measureById[e.measureId]?.label ?? e.measureId}</span>
@@ -154,7 +158,7 @@ export function DepositionPanel({
                       aria-label={`Corrected value for ${measureById[e.measureId]?.label ?? e.measureId}`}
                     />
                     <Button
-                      variant="primary"
+                      variant={leads && i === 0 ? 'primary' : 'default'}
                       style={{ minHeight: 44 }}
                       onClick={() => {
                         const v = Number(amendText);
@@ -172,7 +176,7 @@ export function DepositionPanel({
                 ) : (
                   <div className="flex flex-wrap gap-2 mt-2">
                     <Button
-                      variant="primary"
+                      variant={leads && i === 0 ? 'primary' : 'default'}
                       style={{ minHeight: 44 }}
                       onClick={() => confirm(deposition.id, e.id)}
                     >
