@@ -227,6 +227,12 @@ const REFUSAL_INPUTS: [string, string][] = [
   ['g/L', '% TSP'], // symmetric
   ['EUR kg⁻¹', 'USD kg⁻¹'],
   ['% TSP', '% DW'],
+  // Two percentages that each name a denominator, and one that names none.
+  ['% DW', '% v/v'],
+  ['% DW', '% of total protein'],
+  ['% v/v', '% of native sites'],
+  ['% sedimentable', '% of total expressed'],
+  ['% of total protein', '%'], // the bare percentage converts → null
   ['g/L', 'h⁻¹'], // incompatible but no recorded trap → null
   ['g/L', 'mg/L'], // same family → null
   ['furlongs', 'g/L'], // unknown → null
@@ -249,6 +255,8 @@ const EQUALS_INPUTS: [{ value: number; unit: string }, { value: number; unit: st
   [{ value: 4.2, unit: 'g/L' }, { value: 4.3, unit: 'g/L' }, 2], // 2.3 % — outside
   [{ value: 4.2, unit: 'g/L' }, { value: 42, unit: 'g/L' }, 2],
   [{ value: 1, unit: '% TSP' }, { value: 1, unit: 'g/L' }, 2], // families differ
+  [{ value: 42, unit: '% DW' }, { value: 42, unit: '% of total protein' }, 2], // denominators differ
+  [{ value: 42, unit: '%' }, { value: 42, unit: '% of total protein' }, 2],
   [{ value: 0, unit: 'g/L' }, { value: 0, unit: 'mg/L' }, 2], // zero against zero
   [{ value: 4.2, unit: 'g/L' }, { value: 4.22, unit: 'g/L' }, 0.5], // §2.4's tighter tolerance
 ];

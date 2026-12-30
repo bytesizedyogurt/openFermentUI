@@ -128,11 +128,13 @@
   "% DW": {
    "family": "percent",
    "factor": 1,
+   "basis": "dry weight",
    "label": "% DW"
   },
   "% v/v": {
    "family": "percent",
    "factor": 1,
+   "basis": "volume",
    "label": "% v/v"
   },
   "% w/v": {
@@ -286,21 +288,25 @@
   "% of native sites": {
    "family": "percent",
    "factor": 1,
+   "basis": "native sites",
    "label": "% of native sites"
   },
   "% sedimentable": {
    "family": "percent",
    "factor": 1,
+   "basis": "sedimentable fraction",
    "label": "% sedimentable"
   },
   "% of total expressed": {
    "family": "percent",
    "factor": 1,
+   "basis": "total expressed",
    "label": "% of total expressed"
   },
   "% of total protein": {
    "family": "percent",
    "factor": 1,
+   "basis": "total protein",
    "label": "% of total protein"
   },
   "mol mol⁻¹": {
@@ -556,6 +562,11 @@
    "a": "proteinShare",
    "b": "percent",
    "because": "Both are percentages but of different denominators — % of total soluble protein is not % of dry weight or % of native phosphorylation sites. Comparing them directly is a category error."
+  },
+  {
+   "a": "percent",
+   "b": "percent",
+   "because": "These percentages have different denominators. Record each value in the unit its source states; converting one into the other needs the ratio of the two denominators."
   },
   {
    "a": "costUSD",

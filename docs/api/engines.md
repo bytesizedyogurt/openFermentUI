@@ -583,8 +583,9 @@ the same things.
 | `custom_train_v1`, kind `scenario`, built from a saved vessel design and a saved train run; listed while the project stores a scenario of it whose parts stand (`composite.parts_of`) | `vessel <id>, train run <id>`, one for each pair the project's scenarios of it name, and no default | the same, built from the two its configuration names |
 
 - A library thing's precision is ten significant digits (`rtol` 1e-9) within the package test's absolute
-  tolerance (`atol` 1e-8): a library run keeps those digits (`library.DIGITS`). A scenario flowsheet's is
-  `rtol` 0, `atol` 0: `proforma.run` registers no tolerance, so its replay has every output identically.
+  tolerance (`atol` 1e-8): a library run keeps those digits (`library.DIGITS`). A scenario flowsheet's
+  is the same: its run keeps every digit, and its replay is held to ten, because BioSTEAM sums a set of units
+  in an order that moves the last digits between builds (`proforma.replay_tolerance`).
 - `parameters(thing, configuration)` for a library thing is what the package builds it with,
   each default read back from a fresh build (`library-default`, its `ref` naming the package and
   version). For a scenario flowsheet it is the inputs a scenario of it binds, as `GET

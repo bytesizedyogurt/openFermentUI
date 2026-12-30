@@ -95,7 +95,8 @@ def standin_inputs():
 
 def test_conformance_holds_on_a_scenario_flowsheet_and_its_run_is_one_row_with_its_file(biosteam):
     (thing,) = [t for t in biosteam.things() if t.id == SCENARIO]
-    assert thing.kind == proforma.THING_KIND and (thing.precision.rtol, thing.precision.atol) == (0.0, 0.0)
+    assert thing.kind == proforma.THING_KIND and (thing.precision.rtol, thing.precision.atol) == (
+        pytest.approx(1e-9), 1e-8)
     inputs = standin_inputs()
     found = conform.checks(biosteam, by=CHECKER, things=[SCENARIO], entry=ENTRY, inputs=inputs)
     assert [c.number for c in found] == list(range(1, 9))

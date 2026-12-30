@@ -14,10 +14,7 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 | Id | Level | Problem | Where |
 |---|---|---|---|
 | H9-01 | S2 | A cited literature answer uses the service's API key when the request sent its own. Ask Sean first: it changes how keys are read. | `literature/kit.py` |
-| H14-07 | S3 | The bench reads "7,4 g/L" as 74 g/L, because it removes every comma. | `src/engine/capture.ts` |
-| H3-09 | S3 | All percentages convert 1:1, so 42% of dry weight becomes 42% of total protein. | `schema/units.json`, `src/engine/units.ts` |
 | H8-07 | S3 | The literature report counts a passage as relevant when two documents share a title. | `literature/report.py` |
-| H2-02 | S3 | A saved ethanol run can replay with different last digits after a restart. | `workers/proforma_worker.py` |
 
 ## Runs and engines
 

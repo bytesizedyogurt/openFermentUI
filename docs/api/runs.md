@@ -264,8 +264,9 @@ absolute tolerance (1e-8). A train run stores every digit BioSTEAM gives and sta
 same rule holds it exactly: its tool registers no tolerance, a replay of it is `identical` or names its
 differences, and the train engine's things state rtol 0, atol 0 (`train_spec.replay_precision`). A
 contract engine's run is held to the precision its thing states (`precision.rtol` and `precision.atol` in
-its basis). A Proforma run registers no tolerance either: its replay is `identical` or names its
-differences, and the biosteam engine's scenario flowsheets state rtol 0, atol 0. `ReplayResult.identical`
+its basis). A Proforma run keeps every digit BioSTEAM gives, and its replay is held to ten
+significant digits within the same absolute tolerance (`proforma.replay_tolerance`), because BioSTEAM's order of
+summation moves the last digits between builds. `ReplayResult.identical`
 says whether the output hashes the same; `withinTolerance` whether every difference is a number within
 that tolerance; `tolerance` says what was held. A replay computes with the tool registered now: when its
 version differs from the one the run was saved at, the first of `differences` is `toolVersion`, the saved

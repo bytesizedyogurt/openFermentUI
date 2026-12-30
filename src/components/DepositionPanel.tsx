@@ -15,7 +15,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, CornerDownLeft, Eye, Ruler } from 'lucide-react';
 import type { Deposition, Measure } from '@/lib/studies';
 import { useStore } from '@/store';
-import { matchToSchema, readBackText, type CaptureMatch } from '@/engine/capture';
+import { hasUnreadNumber, matchToSchema, readBackText, type CaptureMatch } from '@/engine/capture';
 import { awaitingReadBack, correctedBy } from '@/engine/readings';
 import { Button, cx } from './ui';
 
@@ -111,7 +111,8 @@ export function DepositionPanel({
             </span>
           ) : (
             <span className="text-body text-ink-soft inline-flex items-center gap-1.5">
-              <Eye size={14} aria-hidden /> Will be saved as an observation. It matches no planned measurement
+              <Eye size={14} aria-hidden /> Will be saved as an observation.{' '}
+              {hasUnreadNumber(text) ? 'Type decimals with a point, as in 7.4' : 'It matches no planned measurement'}
             </span>
           ))}
       </div>

@@ -12,6 +12,7 @@ interface UnitDef {
   family: string;
   factor: number; // multiply by this to get family base
   offset?: number; // affine (temperature): base = value * factor + offset
+  basis?: string; // what a percentage is a share of; two different ones never convert
   label: string; // canonical display form
 }
 
@@ -50,8 +51,8 @@ export const U: Record<string, UnitDef> = {
   µL: { family: 'volume', factor: 0.000001, label: 'µL' },
   'm³': { family: 'volume', factor: 1000, label: 'm³' },
   '%': { family: 'percent', factor: 1, label: '%' },
-  '% DW': { family: 'percent', factor: 1, label: '% DW' },
-  '% v/v': { family: 'percent', factor: 1, label: '% v/v' },
+  '% DW': { family: 'percent', factor: 1, basis: 'dry weight', label: '% DW' },
+  '% v/v': { family: 'percent', factor: 1, basis: 'volume', label: '% v/v' },
   'g g⁻¹': { family: 'yield', factor: 1, label: 'g g⁻¹' },
   'mg g⁻¹': { family: 'yield', factor: 0.001, label: 'mg g⁻¹' },
   'kg kg⁻¹': { family: 'yield', factor: 1, label: 'kg kg⁻¹' },
@@ -85,10 +86,10 @@ export const U: Record<string, UnitDef> = {
   // keeping it separate makes the engine refuse by construction (Rule 2).
   '% TSP': { family: 'proteinShare', factor: 1, label: '% TSP' },
   '% TCP': { family: 'proteinShare', factor: 1, label: '% TCP' },
-  '% of native sites': { family: 'percent', factor: 1, label: '% of native sites' },
-  '% sedimentable': { family: 'percent', factor: 1, label: '% sedimentable' },
-  '% of total expressed': { family: 'percent', factor: 1, label: '% of total expressed' },
-  '% of total protein': { family: 'percent', factor: 1, label: '% of total protein' },
+  '% of native sites': { family: 'percent', factor: 1, basis: 'native sites', label: '% of native sites' },
+  '% sedimentable': { family: 'percent', factor: 1, basis: 'sedimentable fraction', label: '% sedimentable' },
+  '% of total expressed': { family: 'percent', factor: 1, basis: 'total expressed', label: '% of total expressed' },
+  '% of total protein': { family: 'percent', factor: 1, basis: 'total protein', label: '% of total protein' },
 
   'mol mol⁻¹': { family: 'stoichiometry', factor: 1, label: 'mol mol⁻¹' },
   '×': { family: 'fold', factor: 1, label: '×' },
@@ -156,6 +157,12 @@ export const REFUSALS: { a: string; b: string; because: string }[] = [
       'Both are percentages but of different denominators — % of total soluble protein is not % of dry weight or % of native phosphorylation sites. Comparing them directly is a category error.',
   },
   {
+    a: 'percent',
+    b: 'percent',
+    because:
+      'These percentages have different denominators. Record each value in the unit its source states; converting one into the other needs the ratio of the two denominators.',
+  },
+  {
     a: 'costUSD',
     b: 'costEUR',
     because:
@@ -197,7 +204,7 @@ export function asNumber(v: number | string): number | null {
 export function explainRefusal(fromUnit: string, toUnit: string): string | null {
   const f = U[normalizeUnit(fromUnit) ?? ''];
   const t = U[normalizeUnit(toUnit) ?? ''];
-  if (!f || !t || f.family === t.family) return null;
+  if (!f || !t || converts(f, t)) return null;
   for (const r of REFUSALS) {
     if ((r.a === f.family && r.b === t.family) || (r.b === f.family && r.a === t.family))
       return r.because;
@@ -410,11 +417,17 @@ export function unitFamily(unit: string): string | null {
   return n === null ? null : U[n].family;
 }
 
+/** Whether two units convert: one family and, for two percentages that each name a denominator, the same one. */
+const converts = (a: UnitDef, b: UnitDef): boolean =>
+  a.family === b.family && (a.basis === undefined || b.basis === undefined || a.basis === b.basis);
+
 export function sameFamily(a: string, b: string): boolean {
-  const fa = unitFamily(a);
-  const fb = unitFamily(b);
-  return fa !== null && fa === fb;
+  const ua = U[normalizeUnit(a) ?? ' '];
+  const ub = U[normalizeUnit(b) ?? ' '];
+  return Boolean(ua && ub) && converts(ua, ub);
 }
+
+const dimension = (u: UnitDef): string => (u.basis ? `${u.family}, ${u.basis}` : u.family);
 
 /** Convert value between two units of the same family. Throws on mismatch. */
 export function convert(value: number, from: string, to: string): number {
@@ -424,8 +437,8 @@ export function convert(value: number, from: string, to: string): number {
   if (nt === null) throw new Error(`Unknown unit: ${to}`);
   const uf = U[nf];
   const ut = U[nt];
-  if (uf.family !== ut.family)
-    throw new Error(`Incompatible units: ${from} (${uf.family}) vs ${to} (${ut.family})`);
+  if (!converts(uf, ut))
+    throw new Error(`Incompatible units: ${from} (${dimension(uf)}) vs ${to} (${dimension(ut)})`);
   const base = value * uf.factor + (uf.offset ?? 0);
   return (base - (ut.offset ?? 0)) / ut.factor;
 }

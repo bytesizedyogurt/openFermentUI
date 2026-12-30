@@ -60,7 +60,7 @@ import {
 import type { Override, ParameterSpec } from '../src/lib/params';
 import type { AnswerPlan, AskRequest, LiveConversation, RunbookDraft, TurnContext } from '../src/lib/postdoc';
 import type { FlowsheetInfo, ProformaScenarioInfo, Scenario, ScenarioInput } from '../src/lib/proforma';
-import type { Artifact, BasisSource, Deposition, EngineRun, EngineThing, Prediction, Runbook } from '../src/lib/studies';
+import type { Artifact, BasisSource, Deposition, EngineRun, EngineThing, Measure, Prediction, Runbook } from '../src/lib/studies';
 import { offeredConfigurations } from '../src/lib/studies';
 import { loadOverlay } from '../src/lib/intake';
 import { publishedOf, recordOf, type Candidate, type Overlay, type ReviewDecision } from '../src/lib/review';
@@ -93,6 +93,7 @@ import { askName, useAsking } from '../src/lib/askName';
 import { siteRecord } from '../src/lib/location';
 import { positionIn, positionWords, editionWords, siteWords } from '../src/lib/studyPlaces';
 import { idTail, shortCite } from '../src/lib/cite';
+import { hasUnreadNumber, matchToSchema } from '../src/engine/capture';
 import { fmt } from '../src/engine/units';
 import { interpolate } from '../src/engine/interp';
 import { awaitingReadBack, correctedBy, correctionOf } from '../src/engine/readings';
@@ -1069,6 +1070,29 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       sentBeside?.quantity.unit === 'placeholder-unit-b',
     JSON.stringify([sentOwn, sentBeside]),
   );
+}
+
+// ── a typed line at the bench, read into a measure (src/engine/capture.ts) ──
+
+{
+  const measure = (id: string, label: string, unit: string) => ({ id, label, unit }) as Measure;
+  const planned = [measure('titre', 'Ethanol titre', 'g/L'), measure('stir', 'Stir rate', 'rpm'), measure('diol', '2,3-Butanediol titre', 'g/L')];
+  const read = (line: string) => {
+    const m = matchToSchema(line, planned);
+    return m ? `${m.measureId} ${m.value}` : hasUnreadNumber(line) ? 'unread' : 'observation';
+  };
+  const lines: [string, string][] = [
+    ['titre came in at 7.4 g/L', 'titre 7.4'],
+    ['titre came in at 7,4 g/L', 'unread'],
+    ['titre came in at 0,74 g/L', 'unread'],
+    ['titre came in at 0,740 g/L', 'unread'],
+    ['stir rate 1,200 rpm', 'stir 1200'],
+    ['stir rate 1,234.5 rpm', 'stir 1234.5'],
+    ['2,3-butanediol titre 5 g/L', 'diol 5'],
+    ['foam, worse than usual', 'observation'],
+  ];
+  const got = lines.map(([line]) => read(line));
+  check('the bench reads 1,200 as 1200, and leaves 7,4 and 0,74 as an observation', got.join('; ') === lines.map(([, want]) => want).join('; '), got.join('; '));
 }
 
 // ── the bench's readings, read as the service's lookup reads them (src/engine/readings.ts) ──

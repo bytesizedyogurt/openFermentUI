@@ -786,13 +786,25 @@ def plant_of(art) -> dict[str, Any]:
 RUN_VERSION = "shelf run 3"
 
 
+def replay_tolerance(_inputs=()):
+    """What a replay holds a run's numbers to. BioSTEAM sums a set of units in an
+    order that differs between builds and moves the last digits, so ten significant
+    digits are compared, as a library run keeps them (engine/library.py `DIGITS`)."""
+    from .engine.library import ALLCLOSE_ATOL, DIGITS
+    from .models import ReplayTolerance
+
+    return ReplayTolerance(rtol=10.0 ** (1 - DIGITS), atol=ALLCLOSE_ATOL, why=(
+        f"{DIGITS} significant digits, because BioSTEAM's order of summation moves the last digits between builds, "
+        f"and an absolute {ALLCLOSE_ATOL:g} for a number near zero"))
+
+
 def _register_run() -> None:
     from . import artifacts
 
     # The version names what the code computes, not one flowsheet: the
     # flowsheet is in each run's basis.
     artifacts.register(RUN, f"{RUN_VERSION} · biosteam {_installed('biosteam')} · biorefineries {_installed('biorefineries')}",
-                       _run_scenario)
+                       _run_scenario, tolerance_of=replay_tolerance)
 
 
 def _lazy_run() -> None:
@@ -1549,13 +1561,13 @@ def run_thing(flowsheet: str, configuration: str | None, inputs: list, by: str):
 def thing_list() -> list:
     """The shelf's scenario flowsheets as the biosteam engine lists them,
     each in the configurations it runs in (`thing_flowsheets`), kind
-    `scenario`. proforma.run registers no replay tolerance, so each replays
-    identically: its precision is rtol 0, atol 0."""
+    `scenario`, at the precision a replay holds them to (`replay_tolerance`)."""
     from .models import EnginePrecision, EngineThing
 
-    exact = EnginePrecision(rtol=0.0, atol=0.0)
+    held = replay_tolerance()
+    precision = EnginePrecision(rtol=held.rtol, atol=held.atol)
     return [EngineThing(id=info.id, title=info.title, kind=THING_KIND, configurations=configurations,
-                        precision=exact) for info, configurations in thing_flowsheets()]
+                        precision=precision) for info, configurations in thing_flowsheets()]
 
 
 def _run_as_thing(flowsheet: str, configuration: str | None, inputs: list, by: str) -> str:

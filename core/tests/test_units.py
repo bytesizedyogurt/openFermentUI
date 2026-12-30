@@ -182,6 +182,28 @@ def test_a_share_of_dry_cells_refuses_a_titre_with_the_biomass_density_reason():
     assert caught.value.reason == reason
 
 
+NAMED_PERCENTAGES = [u for u, row in tables()["table"].items() if row["family"] == "percent" and "basis" in row]
+
+
+def test_percentages_of_different_denominators_refuse_with_a_reason():
+    assert len(NAMED_PERCENTAGES) == 6
+    for a in NAMED_PERCENTAGES:
+        assert convert(42, a, "%") == convert(42, "%", a) == convert(42, a, a) == 42
+        for b in NAMED_PERCENTAGES:
+            if a == b:
+                continue
+            with pytest.raises(UnitError) as caught:
+                convert(42, a, b)
+            assert "different denominators" in caught.value.reason and not quantity_equals((42, a), (42, b))
+
+
+def test_a_share_of_dry_weight_is_refused_for_disruption_yield():
+    for unit in ("% DW", "% v/v", "% of native sites"):
+        with pytest.raises(UnitError):
+            to_canonical(42, unit, "disruption_protein_yield")
+    assert to_canonical(42, "% of total protein", "disruption_protein_yield") == 42
+
+
 def test_the_polymer_aliases_normalise_into_their_own_families():
     for spelling in ("% CDW", "%CDW", "% cdw", "wt%", "% (w/w)"):
         assert normalize(spelling) == "% CDW" and family(spelling) == "percentCdw", spelling

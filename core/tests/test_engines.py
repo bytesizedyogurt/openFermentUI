@@ -2634,7 +2634,7 @@ def test_biosteam_lists_the_shelfs_scenario_flowsheets_beside_its_library_plants
     flowsheet = things[SCENARIO_FLOWSHEET]
     assert (flowsheet.kind, flowsheet.title, flowsheet.configurations, flowsheet.defaultConfiguration) == (
         "scenario", shelf.SHELF[SCENARIO_FLOWSHEET].title, [], None)
-    assert (flowsheet.precision.rtol, flowsheet.precision.atol) == (0.0, 0.0), "a Proforma run replays identically"
+    assert (flowsheet.precision.rtol, flowsheet.precision.atol) == (pytest.approx(1e-9), 1e-8)
     # The shelf's retired reference entries are no thing, and the composite waits for a scenario that names its
     # parts.
     assert not {"cornstover_benchmark", "corn_drygrind"} & set(things)
