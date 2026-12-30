@@ -141,7 +141,7 @@ function Band({ model, preview, onOwn }: { model: BesideModel; preview: Preview 
           {!!preview?.changes.length && <span title={preview.changes.join('. ')}> openFerment adapts it to the installed version of BioSTEAM.</span>}
         </span>
       </p>
-      <button type="button" className="btn of-lime at-act" onClick={onOwn} data-testid="open-own">
+      <button type="button" className="btn btn-primary at-act" onClick={onOwn} data-testid="open-own">
         Run and edit this model
       </button>
     </div>

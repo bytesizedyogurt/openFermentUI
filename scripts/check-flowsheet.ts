@@ -4254,7 +4254,7 @@ async function firstRun(c: Case): Promise<void> {
     await until(() => wire.opened, 10_000);
     const go = v.t('first-run-go');
     await until(() => go.isEnabled(), 10_000);
-    const lime = await v.page.locator('.of-lime:visible').allInnerTexts();
+    const lime = await v.page.locator('.btn-primary:visible').allInnerTexts();
     const plant = squeeze(await v.t('first-run-title').innerText());
     const listed = (await got<{ plants: { id: string; title: string | null }[] }>(null, '/api/library')).plants.find((p) => p.id === PLANT)?.title;
     c.hold(!!plant && !!listed?.startsWith(plant) && lime.length === 1, 'the empty project', `names “${plant}”, listed as “${listed}”; its marked actions: ${lime.map(squeeze).join(', ')}`);
@@ -4282,7 +4282,7 @@ async function firstRun(c: Case): Promise<void> {
     await w.t('ask-name').waitFor();
     await sign(w);
     await w.t('run-plant-problem').waitFor();
-    const instead = (await w.page.locator('.of-lime:visible').allInnerTexts()).map(squeeze);
+    const instead = (await w.page.locator('.btn-primary:visible').allInnerTexts()).map(squeeze);
     c.hold(instead.join() === 'Choose another plant', 'a run the engine refused', `its marked actions: ${instead.join(', ')}`);
     await w.ctx.close();
 

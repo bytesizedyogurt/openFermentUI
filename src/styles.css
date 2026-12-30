@@ -427,17 +427,29 @@ input[type='range']::-moz-range-thumb {
   opacity: 0.45;
   cursor: not-allowed;
 }
+/* The next action. A screen shows one, and an open dialog one of its own. */
 .btn-primary {
-  background: rgb(var(--accent));
-  border-color: rgb(var(--accent));
-  color: rgb(var(--surface-1));
-}
-[data-theme='night'] .btn-primary {
-  color: rgb(16 22 19);
+  background: rgb(var(--lime));
+  border-color: rgb(var(--lime));
+  color: rgb(var(--lime-ink));
+  font-weight: 600;
 }
 .btn-primary:hover:not(:disabled) {
-  background: rgb(var(--accent) / 0.88);
-  border-color: rgb(var(--accent));
+  background: rgb(var(--lime) / 0.86);
+  border-color: rgb(var(--lime));
+}
+/* The chosen one of several buttons. */
+.btn-on,
+.btn-on:hover:not(:disabled) {
+  background: rgb(var(--frame));
+  border-color: rgb(var(--frame));
+  color: rgb(var(--frame-ink));
+}
+[data-theme='night'] .btn-on,
+[data-theme='night'] .btn-on:hover:not(:disabled) {
+  background: rgb(var(--frame-ink));
+  border-color: rgb(var(--frame-ink));
+  color: rgb(13 18 21);
 }
 /* The bench check's "Needs work" once called (OF-BLD-013 §5.4): as solid as Meets. */
 .btn-needs-work {
@@ -589,17 +601,6 @@ textarea::placeholder {
 .of-frame-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-/* The one immediate next action. */
-.of-lime {
-  background: rgb(var(--lime));
-  border-color: rgb(var(--lime));
-  color: rgb(var(--lime-ink));
-  font-weight: 600;
-}
-.of-lime:hover:not(:disabled) {
-  background: rgb(var(--lime) / 0.86);
-  border-color: rgb(var(--lime));
 }
 /* The three places in the bar. The one on screen is lit. */
 .of-home {

@@ -119,7 +119,7 @@ export function KitSection() {
       <section>
         <SectionTitle>Controls</SectionTitle>
         <div className="space-y-3">
-          <Row label="Next action, one per screen"><button type="button" className="btn of-lime">Run</button></Row>
+          <Row label="Next action, one per screen"><button type="button" className="btn btn-primary">Run</button></Row>
           <Row label="Other actions">
             <span className="flex gap-2">
               <Button>Export</Button>

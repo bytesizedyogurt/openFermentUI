@@ -164,7 +164,7 @@ export function Markdown({ md, className }: { md: string; className?: string }) 
         <div
           key={k++}
           className={cx(
-            'font-serif font-semibold mt-4 mb-1',
+            'font-semibold mt-4 mb-1',
             level === 2 ? 'text-section-title' : 'text-reading',
           )}
         >

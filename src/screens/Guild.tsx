@@ -825,7 +825,7 @@ export default function Guild() {
         {/* ── centre card ────────────────────────────────────────────── */}
         <Card className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-serif text-section-title font-semibold">{def.name}</h2>
+            <h2 className="text-section-title font-semibold">{def.name}</h2>
             <ProvenanceBadge
               p={prov}
               confidence={record.status === 'unverified' ? record.confidence : undefined}

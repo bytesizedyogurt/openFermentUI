@@ -223,7 +223,7 @@ function Form({ place, project, moves, onClose, back, titleId, typed, saving, mo
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-control" aria-disabled={busy} data-testid="location-save">
+          <button type="submit" className="btn btn-primary !min-h-[44px] !px-4 !text-control" aria-disabled={busy} data-testid="location-save">
             {moves ? (busy ? 'Moving…' : 'Move here') : busy ? 'Saving…' : problem ? 'Try again' : 'Save location'}
           </button>
           <button type="button" className="btn !min-h-[44px] !px-4 !text-control" onClick={back} disabled={busy}>
@@ -437,7 +437,7 @@ function Pick({ picked, moving, onPick, onUse, onClose, project, titleId }: { mo
             </>
           )}
           {picked && (
-            <button type="button" className="btn of-lime mt-3 !min-h-[44px] !px-4 !text-control" onClick={() => onUse(picked)} data-testid="place-use">
+            <button type="button" className="btn btn-primary mt-3 !min-h-[44px] !px-4 !text-control" onClick={() => onUse(picked)} data-testid="place-use">
               {site ? `Use ${site.name}` : 'Use this point'}
             </button>
           )}

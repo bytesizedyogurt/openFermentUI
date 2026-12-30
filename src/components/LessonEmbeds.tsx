@@ -187,7 +187,7 @@ function MiniQueue() {
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => decide('accept')}>
+        <Button onClick={() => decide('accept')}>
           <Check size={13} /> Accept
         </Button>
         <Button onClick={() => decide('reject')}>
@@ -350,14 +350,14 @@ function ProtocolCard({ protocolId }: { protocolId: string }) {
     <Frame label="Protocol">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <div className="font-serif text-section-title font-semibold">{protocol.title}</div>
+          <div className="text-section-title font-semibold">{protocol.title}</div>
           <div className="text-caption text-ink-soft font-num">
             {protocol.id} · v{protocol.currentVersion} · {plural(v?.steps?.length ?? 0, 'step')} ·{' '}
             {v?.estMinutes.active} min active / {v?.estMinutes.total} min total
           </div>
           <p className="text-body text-ink-soft mt-1">{protocol.purpose}</p>
         </div>
-        <Button variant="primary" onClick={() => navigate(`/runbooks/protocols/${protocol.id}`)}>
+        <Button onClick={() => navigate(`/runbooks/protocols/${protocol.id}`)}>
           Open <ArrowRight size={13} />
         </Button>
       </div>
@@ -428,7 +428,6 @@ function AskPrompt({ question }: { question: string }) {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="font-serif text-reading italic flex-1 min-w-[200px]">“{question}”</p>
         <Button
-          variant="primary"
           onClick={() => navigate(`/postdoc?q=${encodeURIComponent(question)}`)}
         >
           Ask Postdoc <ArrowRight size={13} />
@@ -454,7 +453,7 @@ function ScenarioWidget({ scenarioId }: { scenarioId: string }) {
         <p className="text-body text-ink-soft flex-1 min-w-[200px]">
           {scenario.name} runs on the service. Its page lists every input and its source.
         </p>
-        <Button variant="primary" onClick={() => navigate(`/proforma/scenario/${encodeURIComponent(scenario.id)}`)}>
+        <Button onClick={() => navigate(`/proforma/scenario/${encodeURIComponent(scenario.id)}`)}>
           Open in Proforma <ArrowRight size={13} />
         </Button>
       </div>

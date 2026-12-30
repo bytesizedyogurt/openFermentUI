@@ -55,7 +55,7 @@ export function SitePanel({ site, book, onView, studies, open, onOpen, onClose, 
       closes={`Close ${site.name}`}
       foot={
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="btn of-lime at-act" onClick={onProcess} data-testid="open-process">
+          <button type="button" className="btn btn-primary at-act" onClick={onProcess} data-testid="open-process">
             See the process
           </button>
           <a className="btn at-act" href={at.case(site.id)} data-testid="view-evidence">

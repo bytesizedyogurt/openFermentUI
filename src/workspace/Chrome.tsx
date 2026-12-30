@@ -216,7 +216,7 @@ function Next() {
           <GitCompareArrows size={14} aria-hidden /> Compare
         </button>
       )}
-      <button type="button" className="btn btn-sm of-lime !h-7" onClick={nextStep} title={next.title} data-stage={stage} data-testid="new-scenario-draft">
+      <button type="button" className="btn btn-sm btn-primary !h-7" onClick={nextStep} title={next.title} data-stage={stage} data-testid="new-scenario-draft">
         <next.icon size={14} className={cx(stage === 'running' && 'motion-safe:animate-spin')} aria-hidden />
         {/* The way back names the run it goes to. */}
         {s.compare ? `Back to ${runOf(s.compare.before.runId)}` : next.label}

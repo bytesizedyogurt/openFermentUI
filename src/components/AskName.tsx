@@ -96,7 +96,7 @@ function Dialog({ answer }: { answer: (name: string | null) => void }) {
           {missing ? wrong : ''}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-body" data-testid="ask-name-save">
+          <button type="submit" className="btn btn-primary !min-h-[44px] !px-4 !text-body" data-testid="ask-name-save">
             Save and continue
           </button>
           <button type="button" className="btn !min-h-[44px] !px-4 !text-body" onClick={() => answer(null)} data-testid="ask-name-cancel">

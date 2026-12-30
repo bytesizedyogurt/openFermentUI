@@ -323,7 +323,7 @@ export function NoSite({ id }: { id: string }) {
         <p className="mt-1.5">
           There is no plant called <span className="font-num break-words">{id}</span>. Check the link for typing errors.
         </p>
-        <a className="btn of-lime at-act mt-4" href={at.map}>
+        <a className="btn btn-primary at-act mt-4" href={at.map}>
           Open the map
         </a>
       </div>

@@ -336,7 +336,7 @@ function ProtocolCard({ row, strains }: { row: ProtoRow; strains: Strain[] }) {
           <div className="min-w-0 flex-1">
             <a
               href={href(`/runbooks/protocols/${protocol.id}`)}
-              className="font-serif text-section-title font-semibold leading-snug hover:text-accent hover:underline block"
+              className="text-section-title font-semibold leading-snug hover:text-accent hover:underline block"
             >
               {protocol.title}
             </a>
@@ -393,7 +393,7 @@ function ProtocolCard({ row, strains }: { row: ProtoRow; strains: Strain[] }) {
                 {row.runCount} run{row.runCount === 1 ? '' : 's'}
               </a>
             )}
-            <LinkButton to={`/runbooks/protocols/${protocol.id}`} variant="primary" size="sm">
+            <LinkButton to={`/runbooks/protocols/${protocol.id}`} size="sm">
               Open
             </LinkButton>
           </div>
@@ -492,7 +492,7 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
   );
   return (
     <Card className="p-4 mb-4" data-testid="begin-protocol">
-      <h2 className="font-serif text-section-title font-semibold mb-1">New protocol</h2>
+      <h2 className="text-section-title font-semibold mb-1">New protocol</h2>
       <p className="text-caption text-ink-soft mb-3">
         This saves version 1.0. Next, use the editor to add materials, equipment, safety notes and required skills.
         That saves version 1.1.
@@ -711,7 +711,7 @@ export default function Protocols() {
       render: (r) => (
         <a
           href={href(`/runbooks/protocols/${r.protocol.id}`)}
-          className="font-serif hover:text-accent hover:underline block truncate"
+          className="hover:text-accent hover:underline block truncate"
           style={{ maxWidth: 320 }}
           title={r.protocol.purpose}
           onClick={(e) => e.stopPropagation()}

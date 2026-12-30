@@ -454,12 +454,12 @@ function FirstRun({ project }: { project: string }) {
                 </p>
               )}
               {problem?.kind === 'refused' ? (
-                <a className="btn of-lime !py-2 !px-4 !text-body mt-4" href={href('/proforma')} data-testid="first-run-other">
+                <a className="btn btn-primary !py-2 !px-4 !text-body mt-4" href={href('/proforma')} data-testid="first-run-other">
                   <Factory size={15} aria-hidden /> Choose another plant
                 </a>
               ) : (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <button type="button" className="btn of-lime !min-h-[44px] !px-4 !text-body" disabled={!plant} aria-describedby="first-run-says" onClick={() => void press()} data-testid="first-run-go">
+                  <button type="button" className="btn btn-primary !min-h-[44px] !px-4 !text-body" disabled={!plant} aria-describedby="first-run-says" onClick={() => void press()} data-testid="first-run-go">
                     <Play size={15} aria-hidden /> {problem ? 'Run again' : 'Run the plant'}
                   </button>
                   <span id="first-run-says" className="text-table-dense text-ink-soft" data-testid="first-run-says">

@@ -34,7 +34,7 @@ export const SHORTCUTS: { context: string; keys: { key: string; does: string }[]
     ],
   },
   {
-    context: 'Wider and closer views',
+    context: 'Continuum: wider and closer views',
     keys: [
       { key: 'W D', does: 'The next wider or closer view' },
       { key: '+ −', does: 'Zoom in or out. Views change with the zoom level' },

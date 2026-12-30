@@ -123,15 +123,15 @@ function GuildPolicySection() {
         </p>
       )}
       <section>
-        <h2 className="font-serif text-section-title font-semibold mb-2">Critical skills</h2>
+        <h2 className="text-section-title font-semibold mb-2">Critical skills</h2>
         <RadioCards name="critical-gate" label="Requirement for critical skills" value={criticalGate} onChange={setCritical} options={MODES} />
       </section>
       <section>
-        <h2 className="font-serif text-section-title font-semibold mb-2">Routine skills</h2>
+        <h2 className="text-section-title font-semibold mb-2">Routine skills</h2>
         <RadioCards name="routine-gate" label="Requirement for routine skills" value={routineGate} onChange={setRoutine} options={MODES} />
       </section>
       <section>
-        <h2 className="font-serif text-section-title font-semibold mb-2">Checks on critical skills</h2>
+        <h2 className="text-section-title font-semibold mb-2">Checks on critical skills</h2>
         <label className="flex flex-wrap items-center gap-3 text-body">
           <span>Minimum witnessed checks per person each quarter</span>
           <input

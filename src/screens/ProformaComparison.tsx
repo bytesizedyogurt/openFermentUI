@@ -213,7 +213,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
       {report && c && out && (
         <div className="space-y-4">
           <Card className="p-4" data-testid="comparison-runs">
-            <h2 className="font-serif text-section-title font-semibold mb-1">Runs in this comparison</h2>
+            <h2 className="text-section-title font-semibold mb-1">Runs in this comparison</h2>
             <ol className="list-decimal pl-5 space-y-0.5 text-body">
               {out.runs.map((r, i) => (
                 <li key={r.artifactId}>
@@ -254,7 +254,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
 
           <Card className="p-4" data-testid="comparison-rows">
             <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-              <h2 className="font-serif text-section-title font-semibold">Values by run</h2>
+              <h2 className="text-section-title font-semibold">Values by run</h2>
               <button className="chip" onClick={() => exportCSV(`comparison-${c.id}-rows.csv`, rowsHead, rowsBody)}>
                 <Download size={12} aria-hidden /> CSV
               </button>
@@ -287,7 +287,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
 
           <Card className="p-4" data-testid="comparison-values">
             <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-              <h2 className="font-serif text-section-title font-semibold">Inputs changed from defaults</h2>
+              <h2 className="text-section-title font-semibold">Inputs changed from defaults</h2>
               {valuesBody.length > 0 && (
                 <button className="chip" onClick={() => exportCSV(`comparison-${c.id}-values.csv`, valuesHead, valuesBody)}>
                   <Download size={12} aria-hidden /> CSV

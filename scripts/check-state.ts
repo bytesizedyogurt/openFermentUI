@@ -4365,6 +4365,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const LITERAL_SIZES = 57;
   check(`${LITERAL_SIZES} type sizes in src are written in pixels, and no more`, held.length === LITERAL_SIZES, `${held.length}: ${[...new Set(held)].join(', ')}`);
 
+  const serif = (readdirSync(join(src, 'screens')) as string[]).concat((readdirSync(join(src, 'components')) as string[]).map((f) => `../components/${f}`)).filter((f) => f.endsWith('.tsx') && /font-serif text-(page|section)-title/.test(readFileSync(join(src, 'screens', f), 'utf8')));
+  check('interface titles are Plex Sans, and a paper keeps its own headings in Spectral', serif.join() === 'PaperReader.tsx', serif.join(', '));
+
   const { theme } = (await import('../tailwind.config.js' as string)).default as { theme: { borderRadius: object; boxShadow: object; extend: { fontSize: object } } };
   const kit = readFileSync(join(src, 'screens/SettingsKit.tsx'), 'utf8');
   const names = [...Object.keys(theme.extend.fontSize).map((n) => `text-${n}`), ...Object.keys(theme.borderRadius).map((n) => `rounded-${n}`), ...Object.keys(theme.boxShadow).map((n) => `shadow-${n}`)];

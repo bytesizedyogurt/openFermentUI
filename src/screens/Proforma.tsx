@@ -92,7 +92,7 @@ function Ran({ run, titles }: { run: EngineRun; titles?: Record<string, string> 
       </p>
       {run.sffRefused && <p className="text-caption text-ink-soft">No flowsheet file: {run.sffRefused}</p>}
       {run.sff && (
-        <a className="btn btn-primary" href={href(`/sheet/${run.sff.recordId}`)} data-testid="ran-sheet">
+        <a className="btn" href={href(`/sheet/${run.sff.recordId}`)} data-testid="ran-sheet">
           <Network size={14} /> Open flowsheet
         </a>
       )}
@@ -170,7 +170,7 @@ function Plants({ shelf, runs, onRan }: { shelf: LibraryShelf; runs: EngineRun[]
         />
       )}
       {run?.status !== 'done' && (
-        <Button variant="primary" disabled={!!asked || runs === undefined} onClick={() => void go()} data-testid="run-plant-go">
+        <Button disabled={!!asked || runs === undefined} onClick={() => void go()} data-testid="run-plant-go">
           <Play size={14} /> {asked ? 'Running…' : 'Run'}
         </Button>
       )}
@@ -255,7 +255,7 @@ function EngineModels({ engine, onRan }: { engine: EngineInfo; onRan: () => void
           testid="run-engine-configuration"
         />
       )}
-      <Button variant="primary" disabled={busy} onClick={() => void go()} data-testid="run-engine-go">
+      <Button disabled={busy} onClick={() => void go()} data-testid="run-engine-go">
         <Play size={14} /> {busy ? 'Running…' : 'Run'}
       </Button>
       <div className="basis-full space-y-1.5 empty:hidden">
@@ -334,7 +334,7 @@ function RunAPlant({ shelf, runs, engines, onRan }: { shelf: LibraryShelf; runs:
 function FlowsheetCard({ info, onNew }: { info: FlowsheetInfo; onNew: () => void }) {
   return (
     <Card className="p-4 flex flex-col" data-testid="flowsheet-card" data-flowsheet={info.id}>
-      <h3 className="font-serif text-section-title font-semibold leading-snug mb-1">{info.title}</h3>
+      <h3 className="text-section-title font-semibold leading-snug mb-1">{info.title}</h3>
       <p className="text-body text-ink-soft mb-2">{firstSentence(info.description)}</p>
       <p className="text-caption mb-2" data-testid="flowsheet-inputs">
         <span className="text-ink-soft">Inputs:</span> {info.inputs.map((i) => i.name).join(', ')}.
@@ -352,7 +352,7 @@ function FlowsheetCard({ info, onNew }: { info: FlowsheetInfo; onNew: () => void
         </ul>
         {info.priceBasis && <p className="mt-1.5">The price is {info.priceBasis}.</p>}
       </details>
-      <Button variant="primary" className="justify-center" onClick={onNew} data-testid="new-from-flowsheet">
+      <Button className="justify-center" onClick={onNew} data-testid="new-from-flowsheet">
         <Plus size={14} /> New scenario from this
       </Button>
     </Card>
@@ -413,7 +413,7 @@ function BiosteamCard({
   const price = art ? runPrice(art, shelf) : null;
   return (
     <Card className="p-4 flex flex-col" data-testid="biosteam-card" data-scenario={scenario.id}>
-      <a href={href(`/proforma/scenario/${scenario.id}`)} className="font-serif text-section-title font-semibold hover:text-accent leading-snug">
+      <a href={href(`/proforma/scenario/${scenario.id}`)} className="text-section-title font-semibold hover:text-accent leading-snug">
         {scenario.name}
       </a>
       <p className="text-caption text-ink-soft mb-2">
@@ -554,7 +554,7 @@ export default function Proforma() {
 
       {library && (
         <section className="mb-6" data-testid="reference-runs">
-          <h2 className="font-serif text-section-title font-semibold mb-1 flex items-center gap-2">
+          <h2 className="text-section-title font-semibold mb-1 flex items-center gap-2">
             <Play size={16} className="text-ink-soft" /> Run a plant
           </h2>
           <p className="text-body text-ink-soft mb-3">
@@ -565,7 +565,7 @@ export default function Proforma() {
       )}
 
       <section className="mb-6" data-testid="flowsheets">
-        <h2 className="font-serif text-section-title font-semibold mb-3 flex items-center gap-2">
+        <h2 className="text-section-title font-semibold mb-3 flex items-center gap-2">
           <FlaskConical size={16} className="text-ink-soft" /> Flowsheets
         </h2>
         {shelf?.length === 0 && (
@@ -581,7 +581,7 @@ export default function Proforma() {
       </section>
 
       <section data-testid="scenarios">
-        <h2 className="font-serif text-section-title font-semibold mb-3 flex items-center gap-2">
+        <h2 className="text-section-title font-semibold mb-3 flex items-center gap-2">
           <LineChart size={16} className="text-ink-soft" /> Scenarios
         </h2>
         {scenarios.length === 0 ? (

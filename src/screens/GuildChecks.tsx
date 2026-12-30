@@ -231,11 +231,11 @@ function CheckCard({ ctx, check: c }: { ctx: GuildContext; check: Check }) {
 
       <div className="mt-4 pt-3 border-t border-line flex flex-wrap items-center gap-2">
         {canRun ? (
-          <LinkButton to={`/guild/checks/${c.id}/run`} variant="primary" size="sm">
+          <LinkButton to={`/guild/checks/${c.id}/run`} size="sm">
             Run now at the bench
           </LinkButton>
         ) : (
-          <Button size="sm" variant="primary" disabled>
+          <Button size="sm" disabled>
             Run now at the bench
           </Button>
         )}
@@ -499,7 +499,7 @@ function OneCheck({ ctx, check: c, id, asked, down }: { ctx: GuildContext; check
     <div className="space-y-4 max-w-4xl">
       <Card className="p-4 space-y-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="font-serif text-section-title font-semibold">Check {c.id}</span>
+          <span className="text-section-title font-semibold">Check {c.id}</span>
           <span className="chip">{stateLine(ctx, c)}</span>
         </div>
         <p className="text-body">

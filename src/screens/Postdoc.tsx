@@ -363,7 +363,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
 
       {/* Conversation */}
       <div className="flex-1 min-w-0 flex flex-col h-full">
-        <h1 className="font-serif text-page-title font-semibold truncate mb-2">{conversation?.title ?? 'Postdoc'}</h1>
+        <h1 className="text-page-title font-semibold truncate mb-2">{conversation?.title ?? 'Postdoc'}</h1>
 
         <div className="flex-1 overflow-y-auto pr-1 space-y-3">
           <LivePanel conversation={conversation} missing={missing} onAsk={(turn) => void ask(turn.question, false, contextAgain(turn.context))} />

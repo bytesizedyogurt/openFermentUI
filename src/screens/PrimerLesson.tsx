@@ -128,7 +128,6 @@ function Checkpoint({
 
       {!submitted ? (
         <Button
-          variant="primary"
           className="mt-3"
           disabled={q.kind === 'mc' ? choice === null : !text.trim()}
           onClick={grade}
@@ -218,7 +217,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
   };
 
   return (
-    <div className="max-w-[760px] mx-auto">
+    <div>
       {/* Sticky nav */}
       <div className="sticky top-0 z-20 -mx-5 px-5 py-2.5 bg-surface-0/95 backdrop-blur border-b border-line mb-5">
         <div className="flex items-center gap-3">
@@ -239,7 +238,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
         Lesson {index + 1} of {lessons.length}
         {lesson.minutes != null && <> · {lesson.minutes} min</>}
       </div>
-      <h1 className={cx('font-serif text-page-title font-semibold', lesson.summary ? 'mb-1' : 'mb-5')}>{lesson.name}</h1>
+      <h1 className={cx('text-page-title font-semibold', lesson.summary ? 'mb-1' : 'mb-5')}>{lesson.name}</h1>
       {lesson.summary && (
         <p className="text-body text-ink-soft mb-5" data-testid="primer-lesson-summary">
           {lesson.summary}
@@ -317,7 +316,7 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
       {/* Checkpoint */}
       {checkpoint.length > 0 && (
         <section className="mt-8">
-          <h2 className="font-serif text-section-title font-semibold mb-1">Checkpoint</h2>
+          <h2 className="text-section-title font-semibold mb-1">Checkpoint</h2>
           <p className="text-body text-ink-soft mb-3">
             {checkpoint.length} question{checkpoint.length === 1 ? '' : 's'}. You can retry as often as you like.
           </p>

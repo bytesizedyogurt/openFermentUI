@@ -288,7 +288,7 @@ function Diagnostic({ draft, sheet }: { draft: Draft; sheet: FlowsheetSheet }) {
       {kept}
       <div className="mt-2 flex flex-wrap gap-1.5">
         {suspects.slice(0, 3).map((c, i) => (
-          <button key={c.key} type="button" className={cx('btn btn-sm !whitespace-normal text-left', i === 0 && isFinal(draft) && !s.editing && 'of-lime')} onClick={() => s.set({ editing: c.key })} data-testid={i === 0 ? 'draft-correct' : undefined}>
+          <button key={c.key} type="button" className={cx('btn btn-sm !whitespace-normal text-left', i === 0 && isFinal(draft) && !s.editing && 'btn-primary')} onClick={() => s.set({ editing: c.key })} data-testid={i === 0 ? 'draft-correct' : undefined}>
             <Pencil size={12} className="shrink-0" aria-hidden /> Edit {c.label}
           </button>
         ))}
@@ -606,7 +606,7 @@ export function DraftReview() {
               </p>
               {result?.sff ? (
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  <button type="button" className="btn of-lime flex-1 justify-center" onClick={() => void s.startCompare(sheet.recordId, result.sff!.recordId)} data-testid="draft-compare">
+                  <button type="button" className="btn btn-primary flex-1 justify-center" onClick={() => void s.startCompare(sheet.recordId, result.sff!.recordId)} data-testid="draft-compare">
                     Compare with {runName(sheet.runId)} <ArrowRight size={14} aria-hidden />
                   </button>
                   <button type="button" className="btn" onClick={() => void s.open(result.sff!.recordId)}>
@@ -630,7 +630,7 @@ export function DraftReview() {
             </div>
           ) : (
             <>
-              <button type="button" className={cx('btn w-full justify-center !py-2 !text-body', !final && 'of-lime', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || final} aria-disabled={running} onClick={() => !running && void run()} data-testid="draft-run">
+              <button type="button" className={cx('btn w-full justify-center !py-2 !text-body', !final && 'btn-primary', running && 'opacity-60 cursor-default')} disabled={stops > 0 || !draft.changes.length || final} aria-disabled={running} onClick={() => !running && void run()} data-testid="draft-run">
                 {running ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Play size={15} aria-hidden />}
                 {running ? (
                   <span className="tabular-nums">

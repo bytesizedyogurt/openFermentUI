@@ -87,7 +87,7 @@ export function OpenOwn({ model, from, onClose }: { model: OwnModel; from: strin
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="btn of-lime !min-h-[44px] !px-4 !text-control" aria-disabled={busy || !name.trim()} data-testid="own-open">
+            <button type="submit" className="btn btn-primary !min-h-[44px] !px-4 !text-control" aria-disabled={busy || !name.trim()} data-testid="own-open">
               {busy ? 'Opening…' : 'Open'}
             </button>
             <button type="button" className="btn !min-h-[44px] !px-4 !text-control" onClick={onClose} disabled={busy}>

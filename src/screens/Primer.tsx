@@ -58,7 +58,7 @@ export default function Primer() {
   const done = counted.filter((l) => passed(l.id)).length;
 
   return (
-    <div className="max-w-[760px]">
+    <div>
       <PageHeader
         eyebrow="Primer"
         title="Lessons"
@@ -100,7 +100,7 @@ export default function Primer() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-serif text-section-title font-semibold leading-snug">The project&rsquo;s lessons</h2>
+                  <h2 className="text-section-title font-semibold leading-snug">The project&rsquo;s lessons</h2>
                   {ctx.guild.people.length > 0 && <ActingAs id="primer-learning-as" label="Learning as" />}
                 </div>
                 <p className="text-body text-ink-soft mt-1">

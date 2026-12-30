@@ -11,13 +11,13 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 
 // ── Page scaffolding ───────────────────────────────────────────────────
 
-const PAGE_WIDTH = { reading: 'max-w-[760px]', page: 'max-w-[1200px] mx-auto', wide: 'max-w-[1600px]' };
+const PAGE_WIDTH = { reading: 'max-w-[760px]', page: 'max-w-[1200px]', wide: 'max-w-[1600px]' };
 
 /** The width and padding of a page under the bar. */
-export function PageFrame({ width = 'wide', children }: { width?: keyof typeof PAGE_WIDTH; children: ReactNode }) {
+export function PageFrame({ width, children }: { width: keyof typeof PAGE_WIDTH; children: ReactNode }) {
   return (
     <div className="p-5">
-      <div className={PAGE_WIDTH[width]}>{children}</div>
+      <div className={cx(PAGE_WIDTH[width], 'mx-auto')}>{children}</div>
     </div>
   );
 }
@@ -47,7 +47,7 @@ export function PageHeader({
             actions still belong on screen, so the row survives and only the heading is dropped —
             an empty <h1> would hold its line height and leave a gap nobody can explain. */}
         {title !== null && title !== undefined && (
-          <h1 className="font-serif text-page-title font-semibold leading-tight">{title}</h1>
+          <h1 className="text-page-title font-semibold leading-tight">{title}</h1>
         )}
         {subtitle && <div className="text-body text-ink-soft mt-1 max-w-3xl">{subtitle}</div>}
       </div>
@@ -72,7 +72,7 @@ export function Card({
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 mb-2">
-      <h2 className="font-serif text-section-title font-semibold">{children}</h2>
+      <h2 className="text-section-title font-semibold">{children}</h2>
       {right}
     </div>
   );
@@ -360,7 +360,7 @@ export function Sheet({
         style={{ width: Math.min(width, window.innerWidth - 24) }}
       >
         <div className="sticky top-0 bg-surface-1 border-b border-line px-4 py-3 flex items-center justify-between gap-4 z-10">
-          <div id={titleId} className="font-serif text-section-title font-semibold">{title}</div>
+          <div id={titleId} className="text-section-title font-semibold">{title}</div>
           <button className="btn btn-sm" onClick={onClose} aria-label="Close">
             <X size={14} />
           </button>
@@ -402,7 +402,7 @@ export function Modal({
         className="relative overlay rounded-card anim-in"
         style={{ width: Math.min(width, window.innerWidth - 32) }}
       >
-        <div id={titleId} className="px-4 py-3 border-b border-line font-serif text-section-title font-semibold">
+        <div id={titleId} className="px-4 py-3 border-b border-line text-section-title font-semibold">
           {title}
         </div>
         <div className="p-4">{children}</div>

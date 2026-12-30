@@ -315,7 +315,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
                   {open.map((d) => (
                     <li key={d.id}>
                       <Button
-                        variant="primary"
+                        variant={open.length === 1 ? 'primary' : 'default'}
                         style={{ minHeight: 44 }}
                         onClick={() => navigate(`/runbooks/depositions/${encodeURIComponent(d.id)}`)}
                       >
@@ -376,7 +376,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           <div className="text-caption uppercase tracking-wide text-ink-soft">
             Deposition · staged
           </div>
-          <h1 className="font-serif text-page-title font-semibold mt-0.5">{protocol.title}</h1>
+          <h1 className="text-page-title font-semibold mt-0.5">{protocol.title}</h1>
           <div className="text-body text-ink mt-1">
             v{version.version} · {batchLabel(version, run.scale)}
             {runbook && (
@@ -500,7 +500,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
         <div className="max-w-[860px] mx-auto p-6">
           <div className="mb-5">
             <div className="text-caption uppercase tracking-wide text-ink-soft">Run complete</div>
-            <h1 className="font-serif text-page-title font-semibold">{protocol.title}</h1>
+            <h1 className="text-page-title font-semibold">{protocol.title}</h1>
             <div className="text-body text-ink-soft mt-1">
               v{version.version} · {batchLabel(version, run.scale)} ·{' '}
               <span className="font-num">{elapsedLabel(Date.now() - run.startedAt)}</span> elapsed
@@ -525,7 +525,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           </div>
 
           <div className="card p-4 mb-4">
-            <h2 className="font-serif text-section-title font-semibold mb-2">Step log</h2>
+            <h2 className="text-section-title font-semibold mb-2">Step log</h2>
             <table className="w-full text-body">
               <thead>
                 <tr className="border-b border-line text-caption text-ink-soft">
@@ -567,7 +567,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           </div>
 
           <div className="card p-4 mb-4">
-            <h2 className="font-serif text-section-title font-semibold mb-2">
+            <h2 className="text-section-title font-semibold mb-2">
               Deviations{' '}
               <span className="font-sans text-caption text-ink-soft font-normal">
                 recorded verbatim
@@ -590,7 +590,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           </div>
 
           <div className="card p-4 mb-5">
-            <h2 className="font-serif text-section-title font-semibold mb-2">Materials confirmation</h2>
+            <h2 className="text-section-title font-semibold mb-2">Materials confirmation</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
               {scaleMaterials(version, run.scale).map((m) => (
                 <div key={m.name} className="flex justify-between text-body border-b border-line/50 py-1">
@@ -691,7 +691,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
           <ListChecks size={16} />
         </button>
         <div className="min-w-0 flex-1">
-          <div className="font-serif text-section-title font-semibold truncate">{protocol.title}</div>
+          <div className="text-section-title font-semibold truncate">{protocol.title}</div>
           <div className="text-caption text-ink-soft font-num">
             v{version.version} · {batchLabel(version, run.scale)} ·{' '}
             {elapsedLabel(now - run.startedAt)} elapsed
@@ -871,7 +871,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
                         {mmss(step.timerSec)} (the timer continues when you change steps)
                       </div>
                     </div>
-                    <Button variant="primary" style={{ minHeight: 44 }} onClick={startStepTimer}>
+                    <Button style={{ minHeight: 44 }} onClick={startStepTimer}>
                       <Play size={15} /> Start timer <span className="kbd ml-1">t</span>
                     </Button>
                   </>
@@ -1172,7 +1172,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
       <div className="h-full overflow-y-auto bg-surface-0" data-testid="deposition-bench" data-deposition={deposition.id} data-state="staged">
         <div className="max-w-[860px] mx-auto p-6">
           <div className="text-caption uppercase tracking-wide text-ink-soft">Deposition · staged · measurements only</div>
-          <h1 className="font-serif text-page-title font-semibold mt-0.5">{runbook.title}</h1>
+          <h1 className="text-page-title font-semibold mt-0.5">{runbook.title}</h1>
           <div className="text-body text-ink mt-1">
             Deposition <span className="font-num">{deposition.id}</span>, against{' '}
             <a className="text-accent underline underline-offset-2 inline-flex items-center min-h-[44px]" href={href(`/runbooks/${runbook.id}`)}>
@@ -1225,7 +1225,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
     <div className="h-full flex flex-col bg-surface-0" data-testid="deposition-bench" data-deposition={deposition.id} data-state="running">
       <header className="shrink-0 border-b border-line bg-surface-1 px-4 py-2.5 flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="font-serif text-section-title font-semibold truncate">{runbook.title}</div>
+          <div className="text-section-title font-semibold truncate">{runbook.title}</div>
           <div className="text-caption text-ink font-num">
             Deposition {deposition.id} · measurements only · {deposition.entries.length} measured · {deposition.observations.length} observed
           </div>
@@ -1266,13 +1266,13 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
               );
             })}
           </ul>
-          <DepositionPanel deposition={deposition} schema={schema} stepId={BENCH_STEP} stepLabel="Recorded here" />
+          <DepositionPanel deposition={deposition} schema={schema} stepId={BENCH_STEP} stepLabel="Recorded here" leads />
         </div>
       </main>
 
       <footer className="shrink-0 border-t border-line bg-surface-1 px-4 py-3 flex items-center gap-3">
         <button
-          className="btn btn-primary flex-1 justify-center"
+          className="btn flex-1 justify-center"
           style={{ minHeight: 56, fontSize: 17 }}
           onClick={() => setClosing(true)}
           data-testid="deposition-bench-close"

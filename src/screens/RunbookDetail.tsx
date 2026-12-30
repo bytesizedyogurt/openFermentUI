@@ -43,7 +43,7 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
     return (
       <Card className="p-4">
         {locked && <div className="text-caption uppercase tracking-wide text-ink-soft mb-1">Locked, no bench run yet</div>}
-        <h2 className="font-serif text-section-title font-semibold leading-snug">
+        <h2 className="text-section-title font-semibold leading-snug">
           {locked ? 'The predictions are locked. Start a deposition to test them.' : 'Lock the predictions, then start a deposition.'}
         </h2>
       </Card>
@@ -67,7 +67,7 @@ function StatePanel({ runbook, status, mine }: { runbook: Runbook; status: Runbo
         : [`Outcome of the bench run: ${outcome?.outcome}.`, outcome?.note, 'Open the deposition'];
   return (
     <Card className={cx('p-4', status === 'needs_review' && '!border-signal-warn/40')} data-testid="runbook-bench-state">
-      <h2 className="font-serif text-section-title font-semibold leading-snug">{title}</h2>
+      <h2 className="text-section-title font-semibold leading-snug">{title}</h2>
       {body && <p className="text-body text-ink-soft mt-1.5 max-w-3xl">{body}</p>}
       <div className="mt-3">
         <LinkButton to={`/runbooks/depositions/${its.id}`} variant={status === 'complete' ? 'default' : 'primary'}>
@@ -268,13 +268,13 @@ function StartDeposition({ runbook, mine }: { runbook: Runbook; mine: Deposition
 
   return (
     <Card className="p-4">
-      <h3 className="font-serif text-section-title font-semibold leading-snug">Test at the bench</h3>
+      <h3 className="text-section-title font-semibold leading-snug">Test at the bench</h3>
       <p className="text-body text-ink-soft mt-1">
         A deposition records bench measurements so you can compare them with these predictions.
       </p>
       {!locked && <p className="text-body text-signal-warn mt-2">Lock the predictions before you start.</p>}
       <Button
-        variant={mine.length === 0 ? 'primary' : 'default'}
+        variant={locked && mine.length === 0 ? 'primary' : 'default'}
         className="mt-3"
         disabled={!locked}
         data-testid="deposition-readings-alone"

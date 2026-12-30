@@ -160,7 +160,7 @@ export function Dossier({ runbook }: { runbook: Runbook }) {
   const down = got?.down ?? null;
   return (
     <section className="mb-6" aria-labelledby="band-dossier" data-testid="dossier">
-      <h2 id="band-dossier" className="font-serif text-section-title font-semibold mb-3">
+      <h2 id="band-dossier" className="text-section-title font-semibold mb-3">
         Evidence behind these predictions
       </h2>
       {down && <Card className="p-4 text-body text-ink-soft" data-testid="dossier-down">{down}</Card>}

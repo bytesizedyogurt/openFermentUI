@@ -85,7 +85,7 @@ function NewProject({ first }: { first: boolean }) {
           Description (optional)
           <textarea className="input w-full min-h-[64px] mt-1" value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} />
         </label>
-        <Button type="submit" className={cx(ready && 'of-lime')} disabled={!ready}>
+        <Button type="submit" className={cx(ready && 'btn-primary')} disabled={!ready}>
           {busy ? 'Creating' : 'Create'}
         </Button>
         {problem && (

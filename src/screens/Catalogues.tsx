@@ -266,7 +266,7 @@ function EntryForm({
   const kw = KIND_WORDS[kind];
   return (
     <Card className="p-4" data-testid="catalogue-form" data-mode={editing ? 'edit' : 'add'} data-entry={start.id || undefined}>
-      <h2 className="font-serif text-section-title font-semibold mb-1">{editing ? `Edit ${start.id}` : `Add a ${kw.one}`}</h2>
+      <h2 className="text-section-title font-semibold mb-1">{editing ? `Edit ${start.id}` : `Add a ${kw.one}`}</h2>
       <p className="text-caption text-ink-soft mb-3">
         {editing
           ? `Saving replaces ${start.id} and records your name${start.agent === 'model' ? '. The current entry was created by the AI model' : ''}.`
@@ -409,7 +409,7 @@ function TakeInFile({ kind, onTaken }: { kind: CatalogueKind; onTaken: () => voi
   const kw = KIND_WORDS[kind];
   return (
     <Card className="p-4" data-testid="catalogue-intake">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Import {kw.many} from a file</h2>
+      <h2 className="text-section-title font-semibold mb-1">Import {kw.many} from a file</h2>
       <p className="text-caption text-ink-soft mb-2">
         JSON, a list of entries or one under <span className="font-num">entries</span>, or CSV with <span className="font-num">id</span> and{' '}
         <span className="font-num">name</span> columns, list items separated by <span className="font-num">;</span>.
@@ -593,7 +593,7 @@ export default function Catalogues({ view }: { view?: string }) {
       <div className="space-y-4">
         <Card className="p-4" data-testid="catalogues-held">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-            <h2 className="font-serif text-section-title font-semibold">Saved {kw.many}</h2>
+            <h2 className="text-section-title font-semibold">Saved {kw.many}</h2>
             <Button size="sm" onClick={() => setEditing(blankEntry(kind))} disabled={entries === null} data-testid="catalogue-add">
               <Plus size={14} /> Add a {kw.one}
             </Button>

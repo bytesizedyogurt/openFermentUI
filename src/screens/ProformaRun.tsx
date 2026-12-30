@@ -97,7 +97,7 @@ function Parameters({ runId, data }: { runId: string; data: ParamScope }) {
   return (
     <Card className="p-4" data-testid="run-parameters" data-set={set.size}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">Parameters</h2>
+        <h2 className="text-section-title font-semibold">Parameters</h2>
         <button className="chip" aria-expanded={all} onClick={() => setAll(!all)} data-testid="run-parameters-all">
           {!all ? `Show all ${data.specs.length} parameters` : set.size > 0 ? 'Show changed parameters only' : 'Hide parameters'}
         </button>
@@ -182,7 +182,7 @@ function Outputs({ report }: { report: EngineRunReport }) {
   return (
     <Card className="p-4" data-testid="run-outputs" data-engine={report.run.engine}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">Outputs</h2>
+        <h2 className="text-section-title font-semibold">Outputs</h2>
         <button className="chip" onClick={() => exportCSV(`run-${report.run.id}-outputs.csv`, headers, rows)}>
           <Download size={12} aria-hidden /> CSV
         </button>
@@ -244,7 +244,7 @@ function Diagnostics({ run }: { run: EngineRunReport['run'] }) {
   if (!reported.length) return null;
   return (
     <Card className="p-4" data-testid="run-diagnostics" data-engine={run.engine}>
-      <h2 className="font-serif text-section-title font-semibold mb-1">Diagnostics</h2>
+      <h2 className="text-section-title font-semibold mb-1">Diagnostics</h2>
       <p className="text-caption text-ink-soft mb-2">
         Values {toolOf(run.engine)} reported about the calculation. They are not checked when a run is recalculated.
       </p>
@@ -334,7 +334,7 @@ function Inputs({ report }: { report: EngineRunReport }) {
   return (
     <Card className="p-4" data-testid="run-inputs">
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">Inputs and sources</h2>
+        <h2 className="text-section-title font-semibold">Inputs and sources</h2>
         <button className="chip" onClick={() => exportCSV(`run-${report.run.id}-inputs.csv`, INPUT_CSV_COLUMNS, csvRows)}>
           <Download size={12} aria-hidden /> CSV
         </button>
@@ -391,7 +391,7 @@ function PackageTest({ report }: { report: EngineRunReport }) {
   const within = checks.filter((c) => c.within).length;
   return (
     <Card className="p-4" data-testid="run-package-test">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Comparison with package test values</h2>
+      <h2 className="text-section-title font-semibold mb-1">Comparison with package test values</h2>
       {checks.length ? (
         <>
           <p className="text-caption text-ink-soft mb-2" data-testid="run-package-test-count">
@@ -412,7 +412,7 @@ function FlowsheetCard({ report }: { report: EngineRunReport }) {
   if (!f)
     return report.run.sffRefused ? (
       <Card className="p-4" data-testid="run-sff">
-        <h2 className="font-serif text-section-title font-semibold mb-1">Flowsheet file</h2>
+        <h2 className="text-section-title font-semibold mb-1">Flowsheet file</h2>
         {!PLANT_ENGINES.has(report.run.engine) ? (
           <p className="text-body text-ink-soft" data-testid="run-sff-none">No flowsheet file for this run: {ended(report.run.sffRefused)}</p>
         ) : fileWaitsOnToolkit(report.run) ? (
@@ -428,7 +428,7 @@ function FlowsheetCard({ report }: { report: EngineRunReport }) {
   return (
     <Card className="p-4" data-testid="run-sff" data-valid={f.validation.valid ? 'true' : 'false'}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
-        <h2 className="font-serif text-section-title font-semibold">Flowsheet file</h2>
+        <h2 className="text-section-title font-semibold">Flowsheet file</h2>
         <button
           className="chip"
           data-testid="run-sff-download"
@@ -474,11 +474,11 @@ function MakeScenario({ report }: { report: EngineRunReport }) {
   if (run.status !== 'done' || !report.parameters) return null;
   return (
     <Card className="p-4" data-testid="run-make-scenario">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Create a scenario from this run</h2>
+      <h2 className="text-section-title font-semibold mb-1">Create a scenario from this run</h2>
       <p className="text-caption text-ink-soft mb-2">
         Change some inputs and run {ranOn(run)} again. Inputs you do not change keep the package&rsquo;s values.
       </p>
-      <Button variant="primary" onClick={() => setOpen(true)} data-testid="run-make-scenario-open">
+      <Button onClick={() => setOpen(true)} data-testid="run-make-scenario-open">
         <Play size={14} /> New scenario from this run
       </Button>
       <NewScenarioDialog open={open} onClose={() => setOpen(false)} fromRun={report} />
@@ -511,7 +511,7 @@ function MakeRunbook({ report }: { report: EngineRunReport }) {
   };
   return (
     <Card className="p-4" data-testid="run-make-runbook">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Create a runbook from this run</h2>
+      <h2 className="text-section-title font-semibold mb-1">Create a runbook from this run</h2>
       <p className="text-caption text-ink-soft mb-2">
         Select outputs to use as predictions. They will be compared with measurements at harvest. The runbook opens as
         a draft. Lock it before bench work starts.
@@ -556,7 +556,7 @@ function MakeRunbook({ report }: { report: EngineRunReport }) {
           <span className="block">Runbook title</span>
           <input className="input text-body w-full" value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <Button variant="primary" disabled={busy || picked.length === 0 || !title.trim()} onClick={make} data-testid="run-make-runbook-go">
+        <Button disabled={busy || picked.length === 0 || !title.trim()} onClick={make} data-testid="run-make-runbook-go">
           <ListChecks size={14} /> Create runbook
         </Button>
       </div>

@@ -61,7 +61,7 @@ export default function PrimerPractice({ id }: { id?: string }) {
 
 function Frame({ title = 'Practice', subtitle, children }: { title?: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    <div className="max-w-[760px]">
+    <div>
       <PageHeader
         eyebrow="Primer"
         title={title}

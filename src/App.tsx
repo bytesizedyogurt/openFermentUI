@@ -140,6 +140,8 @@ function partsOf([a, b]: string[]): ProjectPart[] {
   return [];
 }
 
+const widthOf = (tool: string) => (tool === 'primer' ? 'reading' : ['directory', 'settings', 'planned'].includes(tool) ? 'page' : 'wide');
+
 /** How soon after a screen opens a call that got no answer is one the screen opened with. */
 const OPENING_MS = 10_000;
 /** The longest the page takes to learn whether the service is there. */
@@ -329,7 +331,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       if (planned) return <Planned place={planned} />;
       return (
         <div>
-          <h1 className="font-serif text-page-title font-semibold mb-2">Page not found</h1>
+          <h1 className="text-page-title font-semibold mb-2">Page not found</h1>
           <p className="text-ink-soft mb-4">
             <span className="font-num">{route.path}</span> is not a page in this version.
           </p>
@@ -607,7 +609,7 @@ export default function App() {
             </ScreenBoundary>
           </>
         ) : (
-          <PageFrame width={route.segments[0] === 'directory' ? 'page' : 'wide'}>
+          <PageFrame width={widthOf(route.segments[0])}>
             <ServiceNotice alone={never || unopened} />
             {/* The Directory and Intake say it themselves. Settings and a planned page need no project. */}
             {!['directory', 'intake', 'settings', 'planned'].includes(route.segments[0]) && <NoProject />}

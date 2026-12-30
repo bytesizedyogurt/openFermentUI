@@ -285,6 +285,8 @@ async function main(): Promise<number> {
           if (open !== PROJECT.name) problems.push(`the bar names the project ${JSON.stringify(open)}, and it is ${PROJECT.name}`);
           if (/Page not found/i.test(text)) problems.push('the path opened the not-found page');
           if (entry.testid && !(await page.locator(`[data-testid="${entry.testid}"]`).count())) problems.push(`the path drew no ${entry.testid} screen`);
+          const next = await page.locator('.btn-primary:visible').allInnerTexts();
+          if (next.length > 1 && entry.to !== '/settings/kit') problems.push(`the screen shows ${next.length} lime actions: ${next.join(', ')}`);
           const noKey = NO_KEY[entry.to];
           if (noKey && !(await page.locator(`[data-testid="${noKey}"]`).count())) problems.push('the screen does not say it runs with no model key');
           const kept = KEPT_WHERE[entry.to];

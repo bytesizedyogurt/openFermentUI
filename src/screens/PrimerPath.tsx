@@ -48,7 +48,7 @@ export default function PrimerPath() {
   const learner = ctx.acting && ctx.acting.active ? ctx.acting : null;
 
   return (
-    <div className="max-w-[760px]">
+    <div>
       <PageHeader
         eyebrow="Primer"
         title="My path"
@@ -367,7 +367,6 @@ function AskForCheck({ personId, skillId }: { personId: string; skillId: string 
     <>
       <Button
         size="sm"
-        variant="primary"
         disabled={state === 'busy'}
         onClick={async () => {
           setState('busy');

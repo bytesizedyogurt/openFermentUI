@@ -147,7 +147,7 @@ const FIELD_COLUMNS: Column<ParameterDef>[] = [
 function Fields() {
   return (
     <details className="mt-6" data-testid="record-fields">
-      <summary className="cursor-pointer font-serif text-section-title font-semibold">
+      <summary className="cursor-pointer text-section-title font-semibold">
         Fields <span className="font-num text-ink-soft">{ONTOLOGY.length}</span>
       </summary>
       <div className="mt-3">

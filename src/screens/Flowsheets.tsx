@@ -82,7 +82,7 @@ function ImportFile() {
   };
   return (
     <Card className="p-4" data-testid="flowsheets-import">
-      <h2 className="font-serif text-section-title font-semibold mb-1">Import a flowsheet file</h2>
+      <h2 className="text-section-title font-semibold mb-1">Import a flowsheet file</h2>
       <p className="text-caption text-ink-soft mb-2">
         Choose an SFF file or enter its https address. The SFF toolkit validates the file. A file that fails
         validation is still saved with its results.
@@ -157,7 +157,7 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
   return (
     <details className="card p-4" data-testid="flowsheets-library">
       <summary className="cursor-pointer">
-        <h2 className="inline font-serif text-section-title font-semibold">Toolkit example files</h2>
+        <h2 className="inline text-section-title font-semibold">Toolkit example files</h2>
       </summary>
       {listProblem && <p className="text-caption text-signal-warn">{listProblem}</p>}
       {files === null && !listProblem && <p className="text-body text-ink-soft">Loading the list…</p>}
@@ -230,7 +230,7 @@ export default function Flowsheets() {
       {held && (
         <div className="space-y-4">
           <Card className="p-4" data-testid="flowsheets-held">
-            <h2 className="font-serif text-section-title font-semibold mb-1">In this project</h2>
+            <h2 className="text-section-title font-semibold mb-1">In this project</h2>
             {held.length === 0 ? (
               <StateBlock title="No flowsheet files yet" body="Run a plant in Proforma, import a file or save a toolkit example file." />
             ) : (

@@ -1189,7 +1189,7 @@ export default function StrainPage({ strainId }: { strainId: string }) {
                 <li key={sc.id} className="border-b border-line/70 last:border-b-0 pb-2 last:pb-0">
                   <a
                     href={href(`/proforma/scenario/${sc.id}`)}
-                    className="font-serif font-semibold hover:text-accent hover:underline"
+                    className="font-semibold hover:text-accent hover:underline"
                   >
                     {sc.name}
                   </a>

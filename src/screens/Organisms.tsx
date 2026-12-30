@@ -79,11 +79,11 @@ function StrainCard({ c, maxes }: { c: Held; maxes: Record<string, number> }) {
       <div>
         {s.species ? (
           <>
-            <h2 className="font-serif text-section-title font-semibold italic leading-snug">{s.species}</h2>
+            <h2 className="text-section-title font-semibold italic leading-snug">{s.species}</h2>
             <div className="font-num text-body mt-0.5">{s.name}</div>
           </>
         ) : (
-          <h2 className="font-serif text-section-title font-semibold leading-snug">{s.name}</h2>
+          <h2 className="text-section-title font-semibold leading-snug">{s.name}</h2>
         )}
 
         {aliases.length > 0 && (
@@ -160,7 +160,7 @@ function StrainCard({ c, maxes }: { c: Held; maxes: Record<string, number> }) {
       </Tick>
 
       <div className="pt-1 border-t border-line">
-        <LinkButton to={`/geneos/hosts/${s.id}`} variant="primary">
+        <LinkButton to={`/geneos/hosts/${s.id}`}>
           Open <ArrowRight size={14} />
         </LinkButton>
       </div>

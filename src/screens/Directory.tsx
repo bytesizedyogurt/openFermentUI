@@ -40,7 +40,7 @@ export default function Directory() {
   ];
   return (
     <div data-testid="directory">
-      <h1 className="font-serif text-page-title font-semibold leading-tight mb-4">Directory</h1>
+      <h1 className="text-page-title font-semibold leading-tight mb-4">Directory</h1>
       <NoProject />
       {planned ? (
         headed.map((g) => (

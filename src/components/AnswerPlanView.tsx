@@ -376,7 +376,7 @@ function DraftCard({ draft }: { draft: RunbookDraft }) {
   return (
     <Card className="p-4" data-testid="runbook-draft">
       <div className="text-caption uppercase tracking-wide text-ink-soft">Runbook draft</div>
-      <div className="font-serif text-section-title font-semibold">{draft.title}</div>
+      <div className="text-section-title font-semibold">{draft.title}</div>
       <p className="text-caption text-ink-soft mb-2">
         Postdoc chose what to predict and measure. The service calculated every value and interval from the computed
         result or records listed with each prediction. Creating the runbook opens an unlocked draft for you to review and lock.

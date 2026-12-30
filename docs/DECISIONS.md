@@ -178,7 +178,7 @@ surfaces as dashed cards. Look again when the Directory passes twenty tools.
 
 The map and the flowsheet set the look, and the tools follow it. Interface titles are IBM Plex Sans; Spectral
 is for reading text. Type sizes, radii and shadows are named in `tailwind.config.js` and drawn at
-`/settings/kit`. Each screen has one lime action, its next step; every other action is a plain button. Segments
+`/settings/kit`. A screen has at most one lime action, its next step; every other action is a plain button. Segments
 change the mode of one view, and tabs change the page inside a tool. A dashed line marks what the record lacks:
 an estimate, a typical shape or a planned surface. Surfaces stay still; only what changed moves.
 
