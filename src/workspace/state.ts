@@ -24,6 +24,7 @@ import {
   type StudyScenario,
 } from '@/lib/studies';
 import { ServiceDown, ServiceRefused } from '@/lib/http';
+import { NOT_RESPONDING } from '@/lib/postdoc';
 import { getSheet, loopOf, parseRef, probe as askProbe, targetOf, traceValue, type FlowsheetSheet, type ProbeResult, type ValueTrace } from '@/lib/sheet';
 import { useStore } from '@/store';
 import type { Units } from './format';
@@ -373,7 +374,6 @@ const SAME = 'The service returns the same run for the same values, so';
 const LEFT = `This page closed while the run was being requested. ${SAME} you can safely run it now.`;
 const STOPPED = `This page stopped waiting for the run. ${SAME} you can safely run the draft again.`;
 const LOST = 'The connection was lost while this run was finishing. Checking its status now.';
-const SILENT = 'The service is not responding.';
 const NONE = 'The service has no run for this draft. You can safely run it again.';
 /** A run that ends while the person is on another screen, or on another record's sheet, says so there; its own sheet shows it. */
 function tell(project: string, baseRecordId: string, t: { kind: 'success' | 'warn'; text: string }) {
@@ -538,7 +538,7 @@ export const useSheet = create<SheetState>((set, get) => {
     /** What a look that failed leaves known: how the wait ends, or null when it goes on and the draft says why. */
     const unheard = (e: unknown, sid: string | null): Ending | null => {
       const down = e instanceof ServiceDown ? e.kind : null;
-      const words = e instanceof ServiceDown ? `${down === 'silent' ? SILENT : e.message} ${e.remedy}` : say(e);
+      const words = e instanceof ServiceDown ? `${down === 'silent' ? NOT_RESPONDING : e.message} ${e.remedy}` : say(e);
       // The scenario was refused, or the service could not make it, or this page could not.
       if (!sid && down !== 'silent' && down !== 'lost') return { state: e instanceof ServiceRefused && e.status < 500 ? 'refused' : e instanceof ServiceRefused || down ? 'failed' : 'note', words };
       // A project that has no such scenario has no run of it.

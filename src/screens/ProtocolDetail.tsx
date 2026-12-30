@@ -41,7 +41,7 @@ import {
   Button,
   Callout,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   PageHeader,
   SectionTitle,
@@ -558,7 +558,7 @@ function CompareBody({
     return (
       <>
         {picker}
-        <EmptyState
+        <StateBlock
           title="Version unavailable"
           body={`This protocol has no version ${a ? bVersion : aVersion}. Choose one of the versions above.`}
         />
@@ -847,26 +847,16 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
     [runs, protocolId],
   );
 
+  if (protocolState === 'reading') return <StateBlock state="loading" title="Loading the protocol." />;
+  if (protocolState === 'problem') return <StateBlock state="failed" title="The protocol did not load." body={protocolProblem} />;
   if (!protocol || !version) {
     return (
       <>
         <PageHeader title="Protocol not found" eyebrow="Protocols" />
         <Card>
-          <EmptyState
-            title={
-              protocolState === 'problem'
-                ? 'Protocols could not be loaded'
-                : protocolState === 'reading'
-                  ? 'Loading protocols'
-                  : 'Protocol not found'
-            }
-            body={
-              protocolState === 'problem'
-                ? (protocolProblem ?? '')
-                : protocolState === 'reading'
-                  ? 'Please wait.'
-                  : `This project has no protocol “${protocolId}”. The link may be from another project.`
-            }
+          <StateBlock
+            title={`No protocol with the id “${protocolId}”`}
+            body="The link may be from another project."
             icon={<ClipboardList size={22} />}
             action={<LinkButton to="/runbooks/protocols">Back to all protocols</LinkButton>}
           />
@@ -1146,7 +1136,7 @@ export default function ProtocolDetail({ protocolId }: { protocolId: string }) {
             </SectionTitle>
             {(version.steps ?? []).length === 0 ? (
               <Card>
-                <EmptyState
+                <StateBlock
                   title="This version has no steps"
                   body="Add steps in the editor."
                   action={<LinkButton to={`/runbooks/protocols/${protocol.id}/edit`}>Open editor</LinkButton>}

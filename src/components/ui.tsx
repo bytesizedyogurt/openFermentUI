@@ -11,6 +11,17 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 
 // ── Page scaffolding ───────────────────────────────────────────────────
 
+const PAGE_WIDTH = { reading: 'max-w-[760px]', page: 'max-w-[1200px] mx-auto', wide: 'max-w-[1600px]' };
+
+/** The width and padding of a page under the bar. */
+export function PageFrame({ width = 'wide', children }: { width?: keyof typeof PAGE_WIDTH; children: ReactNode }) {
+  return (
+    <div className="p-5">
+      <div className={PAGE_WIDTH[width]}>{children}</div>
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   subtitle,
@@ -67,28 +78,37 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
   );
 }
 
-export function EmptyState({
+/**
+ * What a region says in place of its content. `empty`: there is none yet. `loading`: a request is out. `unavailable`:
+ * something it needs is absent. `failed`: a request or a run failed. A value the record leaves out is said beside its
+ * label, in the row that would hold it.
+ */
+export function StateBlock({
+  state = 'empty',
   title,
   body,
   action,
   icon,
 }: {
+  state?: 'empty' | 'loading' | 'unavailable' | 'failed';
   title: string;
-  /**
-   * ReactNode rather than string, which asks an empty state to say three things — what this
-   * does, what would appear, what must exist first — and three statements crammed into one
-   * sentence is a paragraph nobody finishes. Every existing caller passes a string, which is
-   * still a ReactNode, so nothing else changes.
-   */
-  body: ReactNode;
+  body?: ReactNode;
   action?: ReactNode;
   icon?: ReactNode;
 }) {
+  if (state !== 'empty')
+    return (
+      <div className={cx('text-body', state === 'failed' ? 'rounded-lg border border-signal-error/40 px-4 py-3 max-w-[760px]' : 'text-ink-soft')} role={state === 'failed' ? 'alert' : 'status'}>
+        <p className={state === 'failed' ? 'font-medium' : undefined}>{title}</p>
+        {body && <div className="mt-1">{body}</div>}
+        {action && <div className="mt-2">{action}</div>}
+      </div>
+    );
   return (
     <div className="flex flex-col items-center justify-center text-center py-12 px-6 gap-2">
       {icon && <div className="text-ink-soft mb-1">{icon}</div>}
       <div className="font-medium">{title}</div>
-      <div className="text-body text-ink-soft max-w-md">{body}</div>
+      {body && <div className="text-body text-ink-soft max-w-md">{body}</div>}
       {action && <div className="mt-3">{action}</div>}
     </div>
   );

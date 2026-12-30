@@ -1,5 +1,5 @@
 // The Directory (ADR-025): every tool on one page, each opened in the open project.
-import { NoProject } from '@/components/NoProject';
+import { NoProject } from '@/components/ServiceNotice';
 import { cx } from '@/components/ui';
 import { TOOLS } from '@/data/nav';
 import { plural } from '@/workspace/format';
@@ -11,7 +11,7 @@ export default function Directory() {
   const setUI = useStore((s) => s.setUI);
   const opens = (to: string) => `#${projectId ? `/p/${encodeURIComponent(projectId)}` : ''}${to}`;
   return (
-    <div className="max-w-[1200px] mx-auto pt-4" data-testid="directory">
+    <div data-testid="directory">
       <h1 className="font-serif text-page-title font-semibold leading-tight mb-4">Directory</h1>
       <NoProject />
       <ul className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(224px,1fr))]">

@@ -44,7 +44,7 @@ import { PRODUCT_CATEGORY_LABEL, PRODUCT_LOCATION_LABEL, SKILL_CRITICALITY_LABEL
 import { FAMILIES } from '@/data/skillFamilies';
 import { ALL_CATALOGUE_TABS, CATALOGUE_TABS } from '@/data/tabs';
 import { OwnerTabs } from '@/components/OwnerTabs';
-import { Button, Callout, Card, EmptyState, PageHeader } from '@/components/ui';
+import { Button, Callout, Card, StateBlock, PageHeader } from '@/components/ui';
 
 /** A refusal in words. The service names a field of the entry by its path, and the form has its last word alone. */
 const problemOf = (e: unknown) =>
@@ -606,7 +606,7 @@ export default function Catalogues({ view }: { view?: string }) {
           )}
           {entries === null && !problem && <p className="text-body text-ink-soft">Loading the catalogue…</p>}
           {entries && entries.length === 0 && (
-            <EmptyState icon={<BookMarked size={20} />} title={`No ${kw.one} yet`} body={`Add one above, or import a file below.`} />
+            <StateBlock icon={<BookMarked size={20} />} title={`No ${kw.one} yet`} body={`Add one above, or import a file below.`} />
           )}
           {entries && entries.length > 0 && (
             <table className="w-full text-caption">

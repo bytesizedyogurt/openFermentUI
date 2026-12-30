@@ -5,12 +5,13 @@ import Flowsheets from '@/screens/Flowsheets';
 import Catalogues from '@/screens/Catalogues';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '@/store';
+import { UNANSWERED } from '@/lib/project';
 import { atlasOf, href, navigate, StandingRoute, useRoute, type Route } from '@/router';
 import { AtlasScreen } from '@/screens/AtlasScreen';
 import { AskName } from '@/components/AskName';
-import { cx, Toasts, Sheet } from '@/components/ui';
+import { PageFrame, cx, Toasts, Sheet } from '@/components/ui';
 import { CommandPalette } from '@/components/CommandPalette';
-import { NoProject } from '@/components/NoProject';
+import { NoProject, ProjectRead, ServiceNotice, useAway, useNeverReached, type ProjectPart } from '@/components/ServiceNotice';
 import { WorkspaceHeader, goMap, goSheet } from '@/components/Shell';
 import { SheetScreen } from '@/screens/SheetScreen';
 import { SHORTCUTS } from '@/data/shortcuts';
@@ -125,15 +126,56 @@ function useAddressedProject(route: Route) {
   return { projectId, projectsProblem, elsewhere, unheld };
 }
 
-/** Said over whatever page is open once its service stops answering. A first load that missed says so on the page itself. */
-function Unreached() {
-  const gone = useStore((s) => s.projectsProblem !== null && s.projects !== null);
-  if (!gone) return null;
-  return (
-    <p className="fixed z-[35] bottom-[104px] left-1/2 -translate-x-1/2 w-max max-w-[min(560px,calc(100vw-24px))] of-float px-3.5 py-2 text-[13px] leading-[19px]" role="status" data-testid="service-away">
-      The openFerment service is not responding. This page still shows the last data loaded and keeps trying to reconnect.
-    </p>
-  );
+/** The parts of the project a screen lists, by its address. */
+function partsOf([a, b]: string[]): ProjectPart[] {
+  if (a === 'intake' && b !== 'projects') return ['records'];
+  if (a === 'biorepo' && b !== 'search' && b !== 'artifacts') return ['records'];
+  if (a === 'guild') return ['records', 'catalogues'];
+  if (a === 'primer') return ['catalogues', 'records'];
+  if (a === 'geneos') return ['catalogues', 'records'];
+  if (a === 'fermos') return b === 'broth' ? ['records'] : ['rows'];
+  if (a === 'runbooks') return b === 'protocols' ? ['protocols', 'rows'] : ['rows'];
+  if (a === 'proforma') return ['rows'];
+  return [];
+}
+
+/** How soon after a screen opens a call that got no answer is one the screen opened with. */
+const OPENING_MS = 10_000;
+/** The longest the page takes to learn whether the service is there. */
+const LOOK_MS = 6_000;
+
+/**
+ * Whether the open screen's own first calls went unanswered, and a count that rises as the service returns, so the
+ * screen is drawn from the start and reads what it missed.
+ */
+function useMissed(path: string): { missed: boolean; opens: number } {
+  const away = useAway();
+  const [missed, setMissed] = useState<string | null>(null);
+  const [opens, setOpens] = useState(0);
+  useEffect(() => {
+    const at = performance.now();
+    const unanswered = () => performance.now() - at < OPENING_MS && setMissed(path);
+    window.addEventListener(UNANSWERED, unanswered);
+    return () => window.removeEventListener(UNANSWERED, unanswered);
+  }, [path]);
+  const gone = useRef(false);
+  useEffect(() => {
+    if (missed === null) return;
+    if (away) {
+      gone.current = true;
+      return;
+    }
+    if (gone.current) {
+      gone.current = false;
+      if (missed === path) setOpens((n) => n + 1);
+      setMissed(null);
+      return;
+    }
+    // One answer was lost and the service turned out to be there: the screen stands.
+    const t = setTimeout(() => setMissed(null), LOOK_MS);
+    return () => clearTimeout(t);
+  }, [away, missed, path]);
+  return { missed: away && missed === path, opens };
 }
 
 function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }) {
@@ -155,7 +197,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   const nameOf = (id: string | null) => projects?.find((p) => p.id === id)?.name;
   if (unheld) {
     return (
-      <div className="p-8 text-ink-soft text-body" data-testid="project-unheld">
+      <div className="text-ink-soft text-body" data-testid="project-unheld">
         {projectsProblem ? 'This project could not be opened because the project list did not load.' : 'The project this address names is not in openFerment.'}{' '}
         <a className="text-accent underline underline-offset-2" href={href(PROJECTS)}>
           Projects
@@ -173,7 +215,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   }
   if (elsewhere) {
     return (
-      <div className="p-8 text-ink-soft text-body" data-testid="opening-project">
+      <div className="text-ink-soft text-body" data-testid="opening-project">
         Opening {nameOf(route.project) ?? 'the project'}
         {projectId && (
           <>
@@ -282,7 +324,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       return <Settings section={b ?? 'appearance'} />;
     default:
       return (
-        <div className="p-8">
+        <div>
           <h1 className="font-serif text-page-title font-semibold mb-2">Page not found</h1>
           <p className="text-ink-soft mb-4">
             <span className="font-num">{route.path}</span> is not a page in this version.
@@ -350,6 +392,8 @@ export default function App() {
   if (!atlas && stood.current?.hash !== address.hash) stood.current = address;
   const route = atlas ? stood.current : address;
   const onSheet = !!route?.project && (!route.segments[0] || route.segments[0] === 'sheet');
+  const never = useNeverReached();
+  const { missed: unopened, opens } = useMissed(address.path);
   const beneath = !!atlas && onSheet && route!.project === opening.projectId;
   const shell = useRef<HTMLDivElement>(null);
   const left = useRef<HTMLElement | null>(null);
@@ -404,12 +448,15 @@ export default function App() {
       // After a first load that missed, everything is read; after a break, the project's rows, with what is owed to them.
       if (missed.current) for (const read of missed.current === 'all' ? [hydrateOverlay, hydrateCatalogues, hydrateProtocols, hydrateProjectState] : [hydrateProjectState]) void read();
       missed.current = null;
-      // A network that goes while a page is open is found out as the browser says so, or within half a minute.
+      // A network that goes while a page is open is found out as the browser says so, as a call goes unanswered, or
+      // within half a minute.
       const look = () => void loadProjects();
       window.addEventListener('offline', look);
+      window.addEventListener(UNANSWERED, look);
       const again = setInterval(() => document.visibilityState === 'visible' && look(), 30_000);
       return () => {
         window.removeEventListener('offline', look);
+        window.removeEventListener(UNANSWERED, look);
         clearInterval(again);
       };
     }
@@ -546,15 +593,29 @@ export default function App() {
     <StandingRoute.Provider value={route}>
     <div ref={shell} className="h-full flex flex-col" style={atlas ? { visibility: 'hidden' } : undefined} aria-hidden={atlas ? true : undefined} data-testid="shell">
       <WorkspaceHeader />
-      <Unreached />
-      <main id="of-main" className={cx('relative flex-1 min-h-0', onSheet ? 'overflow-hidden' : 'overflow-y-auto')}>
-        <div className={onSheet ? 'h-full' : 'p-5 max-w-[1600px]'}>
-          {/* The Directory and Intake say it themselves, and Settings needs no project. */}
-          {!onSheet && !['directory', 'intake', 'settings'].includes(route.segments[0]) && <NoProject />}
-          <ScreenBoundary key={onSheet ? 'sheet' : (route.segments[0] ?? 'home')}>
-            <Screen opening={opening} />
-          </ScreenBoundary>
-        </div>
+      <main id="of-main" className={cx('relative flex-1 min-h-0', onSheet && !never ? 'overflow-hidden' : 'overflow-y-auto')}>
+        {onSheet && !never ? (
+          <>
+            <ServiceNotice />
+            <ScreenBoundary key={`sheet-${opens}`}>
+              <Screen opening={opening} />
+            </ScreenBoundary>
+          </>
+        ) : (
+          <PageFrame width={route.segments[0] === 'directory' ? 'page' : 'wide'}>
+            <ServiceNotice alone={never || unopened} />
+            {/* The Directory and Intake say it themselves, and Settings needs no project. */}
+            {!['directory', 'intake', 'settings'].includes(route.segments[0]) && <NoProject />}
+            {/* A screen that could not read what it opens with has nothing true to show. The Directory and Settings read nothing. */}
+            {(!(never || unopened) || ['directory', 'settings'].includes(route.segments[0])) && (
+              <ScreenBoundary key={`${route.segments[0]}-${opens}`}>
+                <ProjectRead parts={partsOf(route.segments)}>
+                  <Screen opening={opening} />
+                </ProjectRead>
+              </ScreenBoundary>
+            )}
+          </PageFrame>
+        )}
       </main>
       <CommandPalette />
     </div>

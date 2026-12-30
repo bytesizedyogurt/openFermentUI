@@ -14,7 +14,7 @@
 // and reads is named in lib/review.ts.
 import type { components } from '@/api/types.gen';
 import type { DecisionCheck, Overlay, OverlayPaper, ReviewDecision } from './review';
-import { START_AGAIN, postdocHealth } from './postdoc';
+import { NOT_RESPONDING, START_AGAIN, postdocHealth } from './postdoc';
 import { apiFetch } from './project';
 import { detailWords } from './http';
 
@@ -75,7 +75,7 @@ export async function explain(response: Response, signal?: AbortSignal): Promise
     try {
       await postdocHealth(signal);
     } catch {
-      throw new IntakeDown('The service is not running.');
+      throw new IntakeDown(NOT_RESPONDING);
     }
   }
   let detail = '';
@@ -123,7 +123,7 @@ export async function postDecision(decision: ReviewDecision, signal?: AbortSigna
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The service is not running.');
+    throw new IntakeDown(NOT_RESPONDING);
   }
   if (response.status === 422) {
     let detail = '';
@@ -158,7 +158,7 @@ export async function checkDecision(decision: ReviewDecision, signal?: AbortSign
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The service is not running.');
+    throw new IntakeDown(NOT_RESPONDING);
   }
   if (!response.ok) await explain(response, signal);
   return (await response.json()) as DecisionCheck;
@@ -182,7 +182,7 @@ export async function extractPaper(
     );
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The service is not running.');
+    throw new IntakeDown(NOT_RESPONDING);
   }
   if (!response.ok) await explain(response, opts.signal);
   return (await response.json()) as ExtractResponse;

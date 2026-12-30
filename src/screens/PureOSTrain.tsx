@@ -33,7 +33,7 @@ import { fmt } from '@/engine/units';
 import { usePlantNames } from '@/lib/library';
 import { usePlantOf } from './PureOS';
 import { href, useRoute } from '@/router';
-import { Callout, Card, PageHeader, SectionTitle, Stat, cx } from '@/components/ui';
+import { Callout, Card, PageHeader, SectionTitle, Stat, StateBlock, cx } from '@/components/ui';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { RecoveryByUnit } from '@/components/figures';
 import { plural } from '@/workspace/format';
@@ -80,9 +80,7 @@ export default function PureOSTrain({ scenarioId }: { scenarioId: string }) {
       />
 
       {problem?.kind === 'down' && (
-        <Callout kind="warn" title="The service is not responding">
-          <p className="text-ink">{problem.text}</p>
-        </Callout>
+        <StateBlock state="failed" title="The run did not load." body={problem.text} />
       )}
       {problem?.kind === 'refused' && (
         <Callout kind="info" title="Train not found">

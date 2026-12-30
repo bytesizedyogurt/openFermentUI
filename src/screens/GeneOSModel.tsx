@@ -29,7 +29,7 @@ import { Calculator } from 'lucide-react';
 import type { CeilingCheck, FlowsheetInfo, Scenario } from '@/lib/proforma';
 import { proformaScope, useStore } from '@/store';
 import { href, navigate, useRoute } from '@/router';
-import { Callout, EmptyState } from '@/components/ui';
+import { Callout, StateBlock } from '@/components/ui';
 import { CitationChip } from '@/components/Chip';
 import { EvidenceCard } from '@/components/EvidenceCard';
 import { CeilingGap, Frontier, MixLine, stripPoints, type Ceiling } from '@/components/figures';
@@ -223,7 +223,7 @@ export default function GeneOSModel() {
   const flagged = stripPoints({ title: '', records: yields, unit: UNIT, quantity: words.quantity, groupBy: 'organism', rules: ceilings.map((c) => ({ value: c.value, label: c.model })), flagAbove: true }).points.filter((p) => p.above);
 
   if (down) {
-    return <EmptyState icon={<Calculator size={28} />} title="The service is not responding" body={<>{down}</>} />;
+    return <StateBlock state="failed" title="The metabolic models did not load." body={down} />;
   }
 
   if (shelf && product === '') {
@@ -233,7 +233,7 @@ export default function GeneOSModel() {
         <Callout kind="info" title="Maximum theoretical yield">
           {NOT_A_VESSEL}
         </Callout>
-        <EmptyState
+        <StateBlock
           icon={<Calculator size={28} />}
           title="No models available"
           body={

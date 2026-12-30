@@ -21,7 +21,7 @@ import { fmt } from '@/engine/units';
 import { ActingAs, useGuild } from '@/components/GuildBits';
 import { LevelGlyph, levelLabel } from '@/components/LevelGlyph';
 import { OwnerTabs } from '@/components/OwnerTabs';
-import { Button, Card, EmptyState, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
+import { Button, Card, StateBlock, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
 import { PracticeRefused, draftScenario, forDrafting, recordSession, splitMarkers, takeTurn } from '@/lib/practice';
 import { IntakeDown } from '@/lib/intake';
 import { href, navigate, useRoute } from '@/router';
@@ -42,16 +42,11 @@ export default function PrimerPractice({ id }: { id?: string }) {
       return (
         <Frame>
           <Card>
-            <EmptyState
-              title={!asked ? 'Loading' : practice ? 'Scenario or session not found' : 'The service is not responding'}
-              body={
-                !asked
-                  ? 'Please wait.'
-                  : practice
-                    ? `There is no scenario or session ${id}.`
-                    : 'The openFerment service is not responding, so scenarios and sessions can’t be loaded.'
-              }
-              action={<LinkButton to="/primer/practice">All practice</LinkButton>}
+            <StateBlock
+              state={!asked ? 'loading' : practice ? 'empty' : 'failed'}
+              title={!asked ? 'Loading the scenario.' : practice ? 'Scenario or session not found' : 'Scenarios and sessions did not load.'}
+              body={asked && practice ? `There is no scenario or session ${id}.` : undefined}
+              action={asked && <LinkButton to="/primer/practice">All practice</LinkButton>}
             />
           </Card>
         </Frame>
@@ -146,13 +141,15 @@ function PracticeList({ asked }: { asked: boolean }) {
   if (asked && !practice) {
     return (
       <Frame>
-        <Card className="p-4 text-body space-y-2">
-          <p className="font-medium">The service is not responding</p>
-          <p className="text-ink-soft">
-            Practice uses the AI model. It needs the service and an API key in{' '}
-            <span className="font-num">core/.env</span>. Lessons and My path are still available.
-          </p>
-        </Card>
+        <StateBlock
+          state="failed"
+          title="Scenarios and sessions did not load."
+          body={
+            <>
+              Practice uses the AI model. It needs the service and an API key in <span className="font-num">core/.env</span>.
+            </>
+          }
+        />
       </Frame>
     );
   }

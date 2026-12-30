@@ -9,7 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 import { MessageSquarePlus, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
 import { useStore } from '@/store';
 import { navigate, useRoute } from '@/router';
-import { Button, Card, cx, EmptyState, Callout } from '@/components/ui';
+import { Button, Card, cx, StateBlock, Callout } from '@/components/ui';
+import { useAway } from '@/components/ServiceNotice';
 import { AnswerPlanView, PostdocDownNotice } from '@/components/AnswerPlanView';
 import {
   fetchConversation,
@@ -132,7 +133,7 @@ function LivePanel({
 
       {turns.length === 0 && (
         <div className="pt-6">
-          <EmptyState
+          <StateBlock
             title={missing ? 'Conversation not found' : 'New conversation'}
             body={
               missing
@@ -175,6 +176,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   // An answer streamed since the page loaded: the service is there, whatever
   // the health probe last said.
   const [reached, setReached] = useState(false);
+  const away = useAway();
 
   // Lets the screen tell "not running" from "running without a key" — two
   // different problems with two different fixes.
@@ -186,6 +188,8 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
       })
       .catch(() => {
         setHealth(null);
+        // The page looks for the service again, and says that it is away.
+        void useStore.getState().loadProjects();
         return null;
       })
       .finally(() => setHealthChecked(true));
@@ -195,7 +199,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
     void probeHealth(ac.signal);
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [away]);
 
   // A link to a conversation opens it.
   useEffect(() => {
@@ -376,16 +380,9 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
             </div>
           )}
           {down && (
-            <div className="mb-2" data-testid="postdoc-down">
-              <Callout kind="warn" title="The service is not responding">
-                <p className="text-ink">
-                  Start openFerment again, then send your question again. Your question stays in the box.
-                </p>
-                <button className="btn btn-sm mt-2" onClick={() => void probeHealth()}>
-                  <RefreshCw size={12} /> Check again
-                </button>
-              </Callout>
-            </div>
+            <p className="mb-2 text-body text-ink-soft" data-testid="postdoc-down">
+              Your question stays in the box until the service responds.
+            </p>
           )}
 
           <div className="flex items-end gap-2">

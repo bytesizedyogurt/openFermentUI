@@ -40,7 +40,7 @@ import {
   Button,
   Callout,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   PageHeader,
   SectionTitle,
@@ -538,7 +538,7 @@ export default function Guild() {
           subtitle="Compare each extracted value with its source. Accept, edit or reject it."
         />
         <Card className="max-w-2xl">
-          <EmptyState
+          <StateBlock
             icon={<ClipboardCheck size={22} />}
             title="No values to review"
             body={

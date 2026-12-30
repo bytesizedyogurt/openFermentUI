@@ -38,6 +38,7 @@ import { SiteCard } from './site/SiteCard';
 import { playsTour, Tour, useTour } from './site/Tour';
 import { LEVEL, passage, usePair } from './site/passage';
 import { Tune } from './site/Tune';
+import { NOT_RESPONDING } from '@/lib/postdoc';
 import { Layers } from './site/SiteStage';
 import { at, go, leftAt } from './pages/words';
 import { SITES, apart, dateWord, familyWord, find, pointOf, siteOf, type ReferenceSite } from './sites';
@@ -594,7 +595,7 @@ function Stage({ route, project, studies, mine, query, setQuery, family, setFami
 
       {offline ? (
         <div className="at-hint at-offline of-float" role="status" data-testid="offline-note">
-          <span>The openFerment service is not responding. You can still use the map and the published plant data. Your projects are unavailable until it returns.</span>
+          <span>{NOT_RESPONDING} You can still use the map and the published plant data. Your projects are unavailable until it returns.</span>
           <button type="button" className="of-tool" onClick={onOfflineSeen} aria-label="Close this note">
             <X size={16} aria-hidden />
           </button>

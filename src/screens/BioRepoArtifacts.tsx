@@ -11,18 +11,16 @@ import { plantTitle } from '@/lib/library';
 import { libraryShelf, listComparisons } from '@/lib/studies';
 import { stamp, stampsIn } from '@/lib/proforma';
 import { href } from '@/router';
-import { useStore } from '@/store';
 import { CitationChip } from '@/components/Chip';
 import { depositionPath } from '@/components/ReadingOrigin';
 import { ProvenanceBadge, Tick } from '@/components/Provenance';
-import { Button, Callout, Card, EmptyState, PageHeader, SectionTitle } from '@/components/ui';
+import { Button, Callout, Card, StateBlock, PageHeader, SectionTitle } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
+import { useAway } from '@/components/ServiceNotice';
 import { BIOREPO_TABS } from '@/data/tabs';
 
 type Load<T> = { state: 'loading' } | { state: 'down'; error: ArtifactsDown } | { state: 'refused'; why: string } | { state: 'ok'; data: T };
 
-/** Whether the service was away when the page last read it: what this page shows is read again as that changes. */
-const useAway = () => useStore((s) => s.serviceUp === false);
 
 function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: string): Load<T> {
   const [result, setResult] = useState<Load<T>>({ state: 'loading' });
@@ -46,7 +44,7 @@ function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: string): Loa
 
 function ServiceDown({ error }: { error: ArtifactsDown }) {
   return (
-    <EmptyState
+    <StateBlock
       icon={<Box size={28} />}
       title="Computed results did not load"
       body={
@@ -105,7 +103,7 @@ function ArtifactList() {
       {load.state === 'down' && <ServiceDown error={load.error} />}
       {load.state === 'refused' && <Callout kind="warn">{load.why}</Callout>}
       {load.state === 'ok' && shown.length === 0 && (
-        <EmptyState
+        <StateBlock
           icon={<Box size={28} />}
           title="Nothing computed yet"
           body="Computed results, such as unit conversions, maximum yields, fitted rates and prices, appear here."

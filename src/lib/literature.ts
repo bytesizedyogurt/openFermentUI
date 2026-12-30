@@ -7,6 +7,7 @@
 // is. Only a service that cannot be reached throws (IntakeDown).
 import type { components } from '@/api/types.gen';
 import { IntakeDown, explain } from './intake';
+import { NOT_RESPONDING } from './postdoc';
 import { apiFetch } from './project';
 
 type S = components['schemas'];
@@ -28,7 +29,7 @@ async function asked<T>(input: string, init: RequestInit = {}, signal?: AbortSig
     response = await apiFetch(input, { ...init, signal });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new IntakeDown('The service is not running.');
+    throw new IntakeDown(NOT_RESPONDING);
   }
   if (!response.ok) await explain(response, signal);
   return (await response.json()) as T;

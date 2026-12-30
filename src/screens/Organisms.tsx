@@ -11,7 +11,7 @@ import {
   Bar,
   Callout,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   cx,
 } from '@/components/ui';
@@ -174,7 +174,6 @@ type SortKey = 'records' | 'name';
 
 export default function Organisms() {
   const strains = useStore((s) => s.strains);
-  const read = useStore((s) => s.cataloguesRead);
   const problem = useStore((s) => s.cataloguesProblem);
   const papers = useStore((s) => s.papers);
   const records = useStore((s) => s.records);
@@ -245,29 +244,14 @@ export default function Organisms() {
 
   if (strains.length === 0) {
     return (
-      <>
-        {problem && (
-          <div className="mb-4">
-            <Callout kind="warn" title="Strains could not be loaded">
-              <span data-testid="hosts-problem">{problem}</span>
-            </Callout>
-          </div>
-        )}
-        {!read && !problem ? (
-          <p className="text-body text-ink-soft" data-testid="hosts-reading">
-            Loading strains…
-          </p>
-        ) : (
-          <Card>
-            <EmptyState
-              icon={<FlaskConical size={22} />}
-              title="No strains yet"
-              body="A strain's card counts its papers, records and scenarios in this project."
-              action={<LinkButton to="/catalogues">Add a strain in Catalogues</LinkButton>}
-            />
-          </Card>
-        )}
-      </>
+      <Card>
+        <StateBlock
+          icon={<FlaskConical size={22} />}
+          title="No strains yet"
+          body="A strain's card counts its papers, records and scenarios in this project."
+          action={<LinkButton to="/catalogues">Add a strain in Catalogues</LinkButton>}
+        />
+      </Card>
     );
   }
 

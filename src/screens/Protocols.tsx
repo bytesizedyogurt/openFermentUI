@@ -31,7 +31,7 @@ import { Tick, ProvenanceLegend, type ProvKind } from '@/components/Provenance';
 import {
   Button,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   PageHeader,
   Popover,
@@ -559,8 +559,6 @@ function BeginProtocol({ onClose }: { onClose: () => void }) {
 
 export default function Protocols() {
   const protocols = useStore((s) => s.protocols);
-  const protocolsRead = useStore((s) => s.protocolsRead);
-  const protocolsProblem = useStore((s) => s.protocolsProblem);
   const records = useStore((s) => s.records);
   const strains = useStore((s) => s.strains);
   const runs = useStore((s) => s.runs);
@@ -840,7 +838,7 @@ export default function Protocols() {
       }
       actions={
         <>
-        <Button size="sm" onClick={() => setBeginning(true)} disabled={!protocolsRead} data-testid="begin-protocol-open">
+        <Button size="sm" onClick={() => setBeginning(true)} data-testid="begin-protocol-open">
           Begin a protocol
         </Button>
         <div className="flex items-center gap-1 rounded-btn border border-line p-0.5" role="group" aria-label="View">
@@ -880,18 +878,12 @@ export default function Protocols() {
       <>
         {header}
         <Card>
-          <EmptyState
-            title={protocolsProblem ? 'Protocols could not be loaded' : protocolsRead ? 'No protocols yet' : 'Reading the project\u2019s protocols'}
-            body={
-              protocolsProblem
-                ? protocolsProblem
-                : protocolsRead
-                  ? 'Create a protocol to see it here.'
-                  : 'Please wait.'
-            }
+          <StateBlock
+            title="No protocols yet"
+            body="Create a protocol to see it here."
             icon={<ClipboardList size={22} />}
             action={
-              protocolsRead && !beginning ? (
+              !beginning ? (
                 <Button onClick={() => setBeginning(true)} data-testid="begin-protocol-empty">
                   Begin a protocol
                 </Button>
@@ -972,7 +964,7 @@ export default function Protocols() {
 
   const nothingMatches = (
     <Card>
-      <EmptyState
+      <StateBlock
         title="No protocols match these filters"
         body={
           activeChips.length > 0

@@ -7,7 +7,7 @@ import { useStore } from '@/store';
 import { href } from '@/router';
 import { PRODUCT_CATEGORY_LABEL, RUNBOOK_STATUS_LABEL, RUNBOOK_STATUS_NOTE, RUNBOOK_STATUS_ORDER } from '@/data/labels';
 import { RunbookStatusIcon } from '@/components/RunbookBits';
-import { Card, EmptyState, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
+import { Card, StateBlock, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { RUNBOOK_VIEW_TABS } from '@/data/tabs';
 
@@ -56,7 +56,7 @@ export default function Runbooks() {
 
       {runbooks.length === 0 ? (
         <Card data-testid="runbooks-empty">
-          <EmptyState
+          <StateBlock
             icon={<GitBranch size={22} aria-hidden />}
             title="No runbooks yet"
             body="Ask Postdoc to draft a runbook, or create one from a run's page."

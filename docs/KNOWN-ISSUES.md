@@ -39,8 +39,6 @@ S2 breaks a main feature. S3 is an edge case with a workaround. S4 is minor.
 |---|---|---|---|
 | H3-05 | S3 | Changing the hour of a corrected reading brings back the wrong value. | `measurements.py`, `TimeSeriesPanel` |
 | H3-14 | S3 | Unconfirmed readings show the "Measured" badge. | `DepositionDetail.tsx` |
-| H7-02 | S3 | If Proforma, All runs or pureOS loads while the service is down, its runs and plants stay missing until a reload. | `Proforma.tsx`, `ProformaStudies.tsx`, `PureOS.tsx` |
-| H7-06 | S3 | With the service down, some pages say an item does not exist. | `RunbookDetail`, `DepositionDetail`, `GuildSkills` |
 | H7-07 | S3 | Two bench buttons are smaller than 44 px. | `Deposition.tsx` |
 | UI-01 | S3 | Leaving or reloading the Builder loses an unsaved train without a warning. | `PureOSBuilder.tsx` |
 | UI-02 | S3 | A train started from a cellulosic plant's run cannot run, because the train's chemical set lacks some of its inlet's chemicals. | `pureos/` |

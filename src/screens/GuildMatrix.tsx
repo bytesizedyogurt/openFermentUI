@@ -8,7 +8,7 @@ import { ChevronDown, Users } from 'lucide-react';
 import { familyGroups, familyOf } from '@/data/skillFamilies';
 import { useSkills, useStore } from '@/store';
 import type { Protocol } from '@/lib/protocols';
-import { Card, EmptyState, cx } from '@/components/ui';
+import { Card, StateBlock, cx } from '@/components/ui';
 import { AddPersonForm, GuildHeader, SignoffSheet, useGuild } from '@/components/GuildBits';
 import { LevelGlyph, LevelLegend, levelLabel } from '@/components/LevelGlyph';
 import { statusOf, verdictFor } from '@/engine/competence';
@@ -57,7 +57,7 @@ export default function GuildMatrix() {
       <>
         {header}
         <Card className="max-w-2xl">
-          <EmptyState
+          <StateBlock
             icon={<Users size={22} />}
             title="Nobody is on the ledger yet"
             body="Add yourself as lead below. You can then add the team and choose the first assessors."

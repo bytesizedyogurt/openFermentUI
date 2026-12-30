@@ -6,7 +6,7 @@ import { useStore } from '@/store';
 import { familyGroups, familyOf } from '@/data/skillFamilies';
 import { useSkills } from '@/store';
 import type { GuildPerson, GuildRole } from '@/lib/guild';
-import { Button, Card, EmptyState, LinkButton, SectionTitle, cx } from '@/components/ui';
+import { Button, Card, StateBlock, LinkButton, SectionTitle, cx } from '@/components/ui';
 import {
   AddPersonForm,
   EvidenceRow,
@@ -39,7 +39,7 @@ function PeopleIndex({ ctx }: { ctx: GuildContext }) {
       <GuildHeader title="People" subtitle="Everyone on the ledger, their skills and their latest entry." />
       {ctx.guild.people.length === 0 ? (
         <Card className="max-w-2xl">
-          <EmptyState title="Nobody is on the ledger yet" body="Add yourself as lead below. You can then add the team and choose the first assessors." />
+          <StateBlock title="Nobody is on the ledger yet" body="Add yourself as lead below. You can then add the team and choose the first assessors." />
           <div className="px-6 pb-6 space-y-4">
             <AddPersonForm />
           </div>
@@ -136,7 +136,7 @@ function Ledger({ ctx, personId }: { ctx: GuildContext; personId: string }) {
       <>
         <GuildHeader title="People" subtitle="Everyone on the ledger." />
         <Card className="max-w-2xl">
-          <EmptyState
+          <StateBlock
             title="Person not found"
             body={`No one in this project’s ledger has the ID ${personId}. The ledger may have changed since this page loaded.`}
             action={<LinkButton to="/guild/people">All people</LinkButton>}

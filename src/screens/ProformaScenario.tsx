@@ -48,7 +48,7 @@ import { inputSourceWords } from '@/components/NewScenarioDialog';
 import { ReadingOrigin, depositionPath, readingOf } from '@/components/ReadingOrigin';
 import { fmt } from '@/engine/units';
 import { exportText } from '@/lib/csv';
-import { PageHeader, Card, Button, Callout, cx, EmptyState } from '@/components/ui';
+import { PageHeader, Card, Button, Callout, cx, StateBlock } from '@/components/ui';
 import { CitationChip } from '@/components/Chip';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { CEILING_NOTES } from '@/components/figures';
@@ -1058,7 +1058,7 @@ export default function ProformaScenario({ scenarioId }: { scenarioId: string })
   if (!scenario && !stateLoaded) return <p className="text-body text-ink-soft">Loading scenarios…</p>;
   if (scenario?.kind !== 'biosteam')
     return (
-      <EmptyState
+      <StateBlock
         title="Scenario not found"
         body="This project has no scenario at this address. The link may be from another project."
         action={<Button onClick={() => navigate('/proforma')}>Back to Proforma</Button>}

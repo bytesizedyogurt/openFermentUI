@@ -66,8 +66,8 @@ import { loadOverlay } from '../src/lib/intake';
 import { publishedOf, recordOf, type Candidate, type Overlay, type ReviewDecision } from '../src/lib/review';
 import { ONTOLOGY } from '../src/data/ontology';
 import { bodyWords, edited, type CatalogueEntry } from '../src/lib/catalogues';
-import { NOT_RUNNING, ServiceDown, ServiceRefused, call, detailWords } from '../src/lib/http';
-import { START_AGAIN } from '../src/lib/postdoc';
+import { ServiceDown, ServiceRefused, call, detailWords } from '../src/lib/http';
+import { NOT_RESPONDING, START_AGAIN } from '../src/lib/postdoc';
 import { offered, runnable, type LibraryPlant, type LibraryShelf } from '../src/lib/library';
 import { inputsOf, readingLeftTheList } from '../src/lib/params';
 import { trainInputs, unitScope, type TrainSpec } from '../src/lib/pureos';
@@ -982,7 +982,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const [lost, partway, write] = [await loseAnswer(true), await loseAnswer(true, {}, 200), await loseAnswer(true, { method: 'POST' })];
   check(
     'an answer lost before it begins or part of the way through is said as lost, with the service running and nothing about starting it',
-    [lost, partway, write].every((r) => kind(r) === 'lost' && r.asked === 1 && !says(r).includes(START_AGAIN) && !says(r).includes(NOT_RUNNING)),
+    [lost, partway, write].every((r) => kind(r) === 'lost' && r.asked === 1 && !says(r).includes(START_AGAIN) && !says(r).includes(NOT_RESPONDING)),
     [lost, partway].map(says).join(' | '),
   );
   const [unread, wordless] = [await loseAnswer(true, { method: 'POST' }, 422), await callAgainst({ status: 422 })];
@@ -990,7 +990,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     kind(unread) === 'lost' && unread.asked === 1 && wordless instanceof ServiceRefused && wordless.message === 'The service returned error 422.', `${says(unread)} | ${wordless}`);
   check('a write whose answer was lost may be done, and the words say to look first', /may have completed the request/.test(says(write)) && !/may have completed/.test(says(lost)), says(write));
   const down = await loseAnswer(false);
-  check('a service whose health goes unanswered too is said to be down, with what to do', kind(down) === 'silent' && says(down).startsWith(NOT_RUNNING) && says(down).includes(START_AGAIN), says(down));
+  check('a service whose health goes unanswered too is said to be down, with what to do', kind(down) === 'silent' && says(down).startsWith(NOT_RESPONDING) && says(down).includes(START_AGAIN), says(down));
   const left = new AbortController();
   left.abort();
   const late = AbortSignal.timeout(1);
@@ -1236,7 +1236,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a reading a listing that answered names nowhere has left it', readingLeftTheList(set, { readings: [{ ref: 'dep-1/de-2' }], problem: null }));
   check(
     'a listing the service could not give, or one still asked for, says nothing of the reading',
-    !readingLeftTheList(set, { readings: [], problem: 'The service is not running.' }) && !readingLeftTheList(set, { readings: null, problem: null }),
+    !readingLeftTheList(set, { readings: [], problem: NOT_RESPONDING }) && !readingLeftTheList(set, { readings: null, problem: null }),
   );
   // A composite's Finance value set to a reading is credited to its depositor as a reading, a person's as theirs.
   const composite = { ...aFlowsheet([]), id: 'custom_train_v1' };

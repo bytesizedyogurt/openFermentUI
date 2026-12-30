@@ -17,7 +17,7 @@ import { overridesFor, proformaScope, useStore } from '@/store';
 import { askName } from '@/lib/askName';
 import { href } from '@/router';
 import { fmt } from '@/engine/units';
-import { PageHeader, Card, Button, LinkButton, EmptyState } from '@/components/ui';
+import { PageHeader, Card, Button, LinkButton, StateBlock } from '@/components/ui';
 import { toolOf } from '@/components/JobsTray';
 import { RunProgress, RunTrouble } from '@/components/PlantRun';
 import { Tick, ProvenanceBadge } from '@/components/Provenance';
@@ -585,7 +585,7 @@ export default function Proforma() {
           <LineChart size={16} className="text-ink-soft" /> Scenarios
         </h2>
         {scenarios.length === 0 ? (
-          <EmptyState
+          <StateBlock
             title={fromRuns ? 'No Proforma scenarios yet' : 'No scenarios yet'}
             body={
               <>

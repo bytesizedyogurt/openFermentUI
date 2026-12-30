@@ -22,7 +22,7 @@ import { href, navigate } from '@/router';
 import type { Material, Protocol, ProtocolVersion, ScalingClass, Step } from '@/lib/protocols';
 import { renderStepText, scaleMaterial, batchLabel } from '@/engine/scale';
 import { fmt, normalizeUnit } from '@/engine/units';
-import { PageHeader, Card, Button, Callout, SectionTitle, cx, Modal, EmptyState } from '@/components/ui';
+import { PageHeader, Card, Button, Callout, SectionTitle, cx, Modal, StateBlock } from '@/components/ui';
 import { CitationChip } from '@/components/Chip';
 
 const SCALING_LABEL: Record<ScalingClass, string> = {
@@ -42,21 +42,20 @@ function bumpVersion(v: string): string {
 export default function ProtocolEditor({ protocolId }: { protocolId: string }) {
   const { protocol, state, problem } = useProtocol(protocolId);
   const base = protocol?.versions.find((v) => v.version === protocol.currentVersion);
-  if (!protocol || !base) {
-    const title =
-      state === 'problem' ? 'Protocols could not be loaded' : state === 'reading' ? 'Reading the project\u2019s protocols' : 'Protocol not found';
-    const body =
-      state === 'problem'
-        ? (problem ?? '')
-        : state === 'reading'
-          ? 'Loading protocols from the service.'
-          : protocol
-            ? `The current version of protocol ${protocolId} is ${protocol.currentVersion}, but that version was not found.`
-            : `This project has no protocol ${protocolId}.`;
+  if (state === 'reading') return <StateBlock state="loading" title="Loading the protocol." />;
+  if (state === 'problem') return <StateBlock state="failed" title="The protocol did not load." body={problem} />;
+  if (!protocol || !base)
     return (
-      <EmptyState title={title} body={body} action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>} />
+      <StateBlock
+        title="Protocol not found"
+        body={
+          protocol
+            ? `The current version of protocol ${protocolId} is ${protocol.currentVersion}, but that version was not found.`
+            : `This project has no protocol ${protocolId}.`
+        }
+        action={<Button onClick={() => navigate('/runbooks/protocols')}>Back to protocols</Button>}
+      />
     );
-  }
   // A version kept while the form is open makes a new current version: the form starts again from it.
   return <VersionEditor key={`${protocol.id}@${protocol.currentVersion}`} protocol={protocol} base={base} />;
 }

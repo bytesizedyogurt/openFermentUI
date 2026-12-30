@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Check, CheckBrief } from '@/lib/checks';
 import type { Protocol } from '@/lib/protocols';
 import { useSkillById, useStore } from '@/store';
-import { Button, Callout, Card, EmptyState, LinkButton, SectionTitle, cx } from '@/components/ui';
+import { Button, Card, StateBlock, LinkButton, SectionTitle, cx } from '@/components/ui';
 import { EvidenceRow, GuildHeader, nameOf, useChecks, useGuild, type GuildContext } from '@/components/GuildBits';
 import { isOpen, mayQueue, shownTo } from '@/engine/checks';
 import { LevelGlyph, levelLabel } from '@/components/LevelGlyph';
@@ -38,7 +38,7 @@ export default function GuildChecks({ checkId }: { checkId?: string }) {
       <>
         <GuildHeader title="Checks" subtitle={SUBTITLE} />
         <Card className="max-w-2xl">
-          <EmptyState
+          <StateBlock
             title="Nobody is on the ledger yet"
             body="Checks are suggested from the ledger. Add yourself as lead under People, then add the team."
             action={
@@ -67,10 +67,8 @@ export default function GuildChecks({ checkId }: { checkId?: string }) {
     <>
       <GuildHeader title="Checks" subtitle={SUBTITLE} />
       {down && (
-        <div className="mb-4 max-w-3xl">
-          <Callout kind="warn" title="Checks need the openFerment service">
-            The service is not responding, so the check queue is unavailable. You can still use the Matrix, ledgers and sign-offs.
-          </Callout>
+        <div className="mb-4">
+          <StateBlock state="failed" title="The checks did not load." body="You can still use the Matrix, ledgers and sign-offs." />
         </div>
       )}
       {!ctx.acting ? (
@@ -485,16 +483,11 @@ function OneCheck({ ctx, check: c, id, asked, down }: { ctx: GuildContext; check
   if (!c || (isOpen(c) && !mayQueue(ctx.acting, ctx.status))) {
     return (
       <Card className="max-w-2xl">
-        <EmptyState
-          title={!asked ? 'Loading the check' : down ? 'Checks need the openFerment service' : 'Check not available'}
-          body={
-            !asked
-              ? 'Please wait.'
-              : down
-                ? 'The service is not responding, so checks can’t be loaded.'
-                : `${id} does not exist, or you do not have access to it.`
-          }
-          action={<LinkButton to="/guild/checks">All checks</LinkButton>}
+        <StateBlock
+          state={!asked ? 'loading' : down ? 'failed' : 'empty'}
+          title={!asked ? 'Loading the check.' : down ? 'The check did not load.' : 'Check not available'}
+          body={asked && !down ? `${id} does not exist, or you do not have access to it.` : undefined}
+          action={asked && <LinkButton to="/guild/checks">All checks</LinkButton>}
         />
       </Card>
     );

@@ -11,7 +11,7 @@ import { BookOpen, Check, Clock } from 'lucide-react';
 import { useSkillById, useStore } from '@/store';
 import { lessonPassed } from '@/engine/path';
 import { ActingAs, useGuild } from '@/components/GuildBits';
-import { PageHeader, Card, EmptyState, LinkButton, cx } from '@/components/ui';
+import { PageHeader, Card, StateBlock, LinkButton, cx } from '@/components/ui';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { PRIMER_TABS } from '@/data/tabs';
 import { href } from '@/router';
@@ -46,8 +46,6 @@ function Ring({ done, total }: { done: number; total: number }) {
 export default function Primer() {
   const SKILL_BY_ID = useSkillById();
   const lessons = useStore((s) => s.lessons);
-  const read = useStore((s) => s.cataloguesRead);
-  const problem = useStore((s) => s.cataloguesProblem);
   const ctx = useGuild();
   const learner = ctx.acting && ctx.acting.active && ctx.acting.role !== 'auditor' ? ctx.acting : null;
 
@@ -76,29 +74,18 @@ export default function Primer() {
       <OwnerTabs tabs={PRIMER_TABS} />
 
       <div className="space-y-4">
-        {problem && (
-          <Card className="p-4 text-body" role="alert">
-            Lessons could not be loaded: {problem}
-          </Card>
-        )}
-        {lessons.length === 0 && !problem && (
+        {lessons.length === 0 && (
           <Card>
-            <EmptyState
+            <StateBlock
               icon={<BookOpen size={22} />}
-              title={read ? 'No lessons yet' : 'Loading lessons'}
+              title="No lessons yet"
               body={
                 <span data-testid="primer-empty">
-                  {read ? (
-                    <>
-                      Add a lesson in the{' '}
-                      <a className="text-accent hover:underline" href={href('/catalogues/lessons')}>
-                        lesson catalogue
-                      </a>
-                      .
-                    </>
-                  ) : (
-                    'Please wait.'
-                  )}
+                  Add a lesson in the{' '}
+                  <a className="text-accent hover:underline" href={href('/catalogues/lessons')}>
+                    lesson catalogue
+                  </a>
+                  .
                 </span>
               }
             />

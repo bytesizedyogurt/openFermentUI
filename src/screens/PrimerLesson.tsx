@@ -22,7 +22,7 @@ import { lessonOnLedger } from '@/engine/path';
 import { ActingAs, useGuild } from '@/components/GuildBits';
 import { LevelGlyph, levelLabel } from '@/components/LevelGlyph';
 import { parseQuantity, quantityEquals } from '@/engine/units';
-import { Button, Card, EmptyState, cx, Callout } from '@/components/ui';
+import { Button, Card, StateBlock, cx, Callout } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
 import { CitationChip } from '@/components/Chip';
 import { LessonEmbed } from '@/components/LessonEmbeds';
@@ -163,8 +163,6 @@ function Checkpoint({
 export default function PrimerLesson({ lessonId }: { lessonId: string }) {
   const SKILL_BY_ID = useSkillById();
   const lessons = useStore((s) => s.lessons);
-  const read = useStore((s) => s.cataloguesRead);
-  const problem = useStore((s) => s.cataloguesProblem);
   const recordLesson = useStore((s) => s.recordLessonForGuild);
   const toast = useStore((s) => s.toast);
   const ctx = useGuild();
@@ -180,13 +178,9 @@ export default function PrimerLesson({ lessonId }: { lessonId: string }) {
 
   if (!lesson) {
     return (
-      <EmptyState
-        title={read ? 'Lesson not found' : problem ? 'Lessons could not be loaded' : 'Loading lessons'}
-        body={
-          read
-            ? `This project has no lesson ${lessonId}.`
-            : (problem ?? 'Please wait.')
-        }
+      <StateBlock
+        title="Lesson not found"
+        body={`This project has no lesson ${lessonId}.`}
         action={<Button onClick={() => navigate('/primer')}>Back to Primer</Button>}
       />
     );

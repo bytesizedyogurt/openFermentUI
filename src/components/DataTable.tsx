@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Columns3, Download, Search, X } from 'lucide-react';
 import { exportCSV } from '@/lib/csv';
-import { cx, EmptyState, Popover } from './ui';
+import { cx, StateBlock, Popover } from './ui';
 import type { ProvKind } from './Provenance';
 
 export interface Column<T> {
@@ -442,7 +442,7 @@ export function DataTable<T>({
           </table>
 
           {filtered.length === 0 && (
-            <EmptyState
+            <StateBlock
               title={narrowingFacet ? 'No matching rows' : emptyTitle}
               body={
                 narrowingFacet

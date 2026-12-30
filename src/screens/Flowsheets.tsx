@@ -41,7 +41,7 @@ import {
   type SFFFlowsheet,
   type SFFLibraryEntry,
 } from '@/lib/studies';
-import { Button, Callout, Card, EmptyState, LinkButton, PageHeader } from '@/components/ui';
+import { Button, Callout, Card, StateBlock, LinkButton, PageHeader } from '@/components/ui';
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
@@ -232,7 +232,7 @@ export default function Flowsheets() {
           <Card className="p-4" data-testid="flowsheets-held">
             <h2 className="font-serif text-section-title font-semibold mb-1">In this project</h2>
             {held.length === 0 ? (
-              <EmptyState title="No flowsheet files yet" body="Run a plant in Proforma, import a file or save a toolkit example file." />
+              <StateBlock title="No flowsheet files yet" body="Run a plant in Proforma, import a file or save a toolkit example file." />
             ) : (
               <table className="w-full text-caption">
                 <thead>

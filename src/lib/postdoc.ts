@@ -73,7 +73,9 @@ export type StopReason = AnswerPlan['stopped'];
 export type LiveTurn = S['LiveTurn'] & { plan?: AnswerPlan | null; context?: TurnContext | null };
 export type LiveConversation = Omit<S['LiveConversation'], 'turns'> & { turns: LiveTurn[] };
 
-/** What a person does when the service does not answer. */
+/** What every client says when the service and its health leave a call unanswered. */
+export const NOT_RESPONDING = 'The openFerment service is not responding.';
+/** What a person does then. */
 export const START_AGAIN = 'Start openFerment again.';
 
 export class PostdocDown extends Error {
@@ -99,7 +101,7 @@ export async function postdocHealth(signal?: AbortSignal): Promise<Health> {
   try {
     response = await fetch('/api/health', { signal });
   } catch {
-    throw new PostdocDown('The service is not running.');
+    throw new PostdocDown(NOT_RESPONDING);
   }
   if (!response.ok) {
     throw new PostdocDown(`The service returned error ${response.status}.`);
@@ -145,7 +147,7 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
   } catch (e) {
     // An aborted request is a person changing their mind, and it passes as one.
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new PostdocDown('The service is not running.');
+    throw new PostdocDown(NOT_RESPONDING);
   }
 
   if (!response.ok) {
@@ -160,7 +162,7 @@ async function post(path: string, question: string, opts: AskOptions): Promise<R
       try {
         await postdocHealth(opts.signal);
       } catch {
-        throw new PostdocDown('The service is not running.');
+        throw new PostdocDown(NOT_RESPONDING);
       }
     }
     throw new PostdocDown(

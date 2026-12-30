@@ -7,7 +7,8 @@ import { useStore } from '@/store';
 import { atlasOf, href, navigate, parseHash } from '@/router';
 import { RunProgress, RunTrouble } from '@/components/PlantRun';
 import { StudySite } from '@/components/StudySite';
-import { cx } from '@/components/ui';
+import { useAway } from '@/components/ServiceNotice';
+import { StateBlock, cx } from '@/components/ui';
 import { offered, runnable, type LibraryPlant } from '@/lib/library';
 import { askName } from '@/lib/askName';
 import { useKeptRun, usePlantRun } from '@/lib/plantRun';
@@ -478,16 +479,20 @@ function FirstRun({ project }: { project: string }) {
 function Start({ project }: { project: string }) {
   const s = useSheet();
   const name = useStore((x) => x.projects?.find((p) => p.id === project)?.name ?? project);
+  const away = useAway();
   if (s.listProblem)
     return (
       <Middle>
-        <h1 className="text-[22px] leading-[28px] font-semibold">The service is not responding</h1>
-        <p className="mt-2 text-[14px] leading-[21px]" role="alert">
-          {s.listProblem} Your drafts and view preferences are saved in this browser.
-        </p>
-        <button type="button" className="btn mt-4" onClick={() => { s.set({ project: null, loading: true }); void useSheet.getState().enter(project); }}>
-          Try again
-        </button>
+        <StateBlock
+          state="failed"
+          title="The project’s flowsheets did not load."
+          body={`${away ? '' : `${s.listProblem} `}Your drafts and view preferences are saved in this browser.`}
+          action={
+            <button type="button" className="btn" onClick={() => { s.set({ project: null, loading: true }); void useSheet.getState().enter(project); }}>
+              Try again
+            </button>
+          }
+        />
       </Middle>
     );
   const notes = useStore.getState().projects?.find((p) => p.id === project)?.description;

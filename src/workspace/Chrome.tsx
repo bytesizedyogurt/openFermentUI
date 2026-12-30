@@ -544,7 +544,7 @@ export function StatusBar({ sheet, plan, unsaid }: { sheet: FlowsheetSheet; plan
         {unsaid > 0 && <span title="Zoom in, or point at a unit or pipe, to see its label">{plural(unsaid, 'label')} hidden at this size</span>}
         {sheet.recycles.length > 0 && <span>{plural(sheet.recycles.length, 'recycle')}</span>}
       </div>
-      {s.listProblem && <span className="text-signal-warn truncate">The service is not responding. This flowsheet shows the last data loaded.</span>}
+      {s.listProblem && <span className="text-signal-warn truncate">The list of runs did not load.</span>}
       <button type="button" className="shrink-0 min-h-6 hover:text-ink underline decoration-dotted underline-offset-2" onClick={() => s.set({ units: s.units === 'plant' ? 'recorded' : 'plant' })} title="Changes the display units. Recorded values stay the same.">
         Units: {s.units === 'plant' ? 't/h, MW' : 'as recorded'}
       </button>

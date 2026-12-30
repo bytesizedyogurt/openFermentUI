@@ -15,14 +15,13 @@ import {
 import { fieldName, type FieldId } from '@/data/ontology';
 import { useStore, provenanceOf, tickClass } from '@/store';
 import { href, navigate } from '@/router';
-import { Unread, useUnread } from '@/components/NoProject';
 import { Quantity } from '@/components/QuantityField';
 import { ProvenanceLegend, provMeta, type ProvKind } from '@/components/Provenance';
 import { ExtractButton } from '@/components/ExtractButton';
 import {
   Button,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   SectionTitle,
   cx,
@@ -104,7 +103,6 @@ export default function PaperReader({
   quote?: string;
 }) {
   const paper = useStore((s) => s.papers.find((p) => p.id === paperId));
-  const unread = useUnread();
   const records = useStore((s) => s.records);
   const unitMode = useStore((s) => s.ui.unitMode);
   const reducedMotion = useStore((s) => s.ui.reducedMotion);
@@ -258,16 +256,12 @@ export default function PaperReader({
     return (
       <div className="max-w-2xl">
         <Card className="p-6">
-          {unread ? (
-            <Unread />
-          ) : (
-            <EmptyState
-              title="Paper not found"
-              body="The paper this address names is not in this project."
-              action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
-              icon={<AlertTriangle size={22} />}
-            />
-          )}
+          <StateBlock
+            title="Paper not found"
+            body="The paper this address names is not in this project."
+            action={<LinkButton to="/biorepo">Back to BioRepo</LinkButton>}
+            icon={<AlertTriangle size={22} />}
+          />
         </Card>
       </div>
     );
@@ -515,7 +509,7 @@ export default function PaperReader({
         </SectionTitle>
 
         {railRecords.length === 0 ? (
-          <EmptyState
+          <StateBlock
             title={paper.extraction ? 'No values saved' : 'No extractions yet'}
             body={
               paper.extraction

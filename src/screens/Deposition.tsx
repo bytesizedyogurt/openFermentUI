@@ -49,7 +49,7 @@ import { measuresOf, predictionsOf } from '@/lib/studies';
 import { renderStepText, batchLabel, scaleMaterials } from '@/engine/scale';
 import { fmt } from '@/engine/units';
 import { exportText } from '@/lib/csv';
-import { Button, Modal, cx, EmptyState, Callout } from '@/components/ui';
+import { Button, Modal, cx, StateBlock, Callout } from '@/components/ui';
 import { CitationChip } from '@/components/Chip';
 import { DepositionPanel } from '@/components/DepositionPanel';
 import { awaitingReadBack } from '@/engine/readings';
@@ -275,7 +275,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
   if (!protocol) {
     return (
       <div className="p-8">
-        <EmptyState
+        <StateBlock
           title={
             protocolState === 'problem'
               ? 'Protocols could not be loaded'
@@ -301,7 +301,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
     const open = depositions.filter((d) => d.protocolId === protocolId && d.state !== 'closed');
     return (
       <div className="p-8" data-testid="deposition-run-ended">
-        <EmptyState
+        <StateBlock
           title="This run is no longer active"
           body={
             open.length > 0
@@ -352,7 +352,7 @@ export default function Deposition({ protocolId, runId }: { protocolId: string; 
   if (!version) {
     return (
       <div className="p-8">
-        <EmptyState
+        <StateBlock
           title="Protocol version not found"
           body={`Run ${runId} uses version ${run.version} of ${protocol.title}. The protocol has versions ${protocol.versions.map((v) => v.version).join(', ')}.`}
           action={<Button onClick={() => navigate(`/runbooks/protocols/${protocolId}`)}>Open the protocol</Button>}
@@ -1148,7 +1148,7 @@ export function DepositionBench({ depositionId }: { depositionId: string }) {
     return (
       <div className="h-full overflow-y-auto bg-surface-0" data-testid="deposition-bench" data-state={deposition?.state ?? 'missing'}>
         <div className="max-w-[860px] mx-auto p-6">
-          <EmptyState
+          <StateBlock
             title={title}
             body={body}
             action={

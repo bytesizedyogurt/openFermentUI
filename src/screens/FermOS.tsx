@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { useStore } from '@/store';
 import { href, navigate, useRoute } from '@/router';
-import { Callout, EmptyState, PageHeader } from '@/components/ui';
+import { Callout, StateBlock, PageHeader } from '@/components/ui';
 import { PropertiesPanel } from '@/components/PropertiesPanel';
 import { BEER, TITRE_FIELD } from '@/lib/thermo';
 import { OwnerTabs } from '@/components/OwnerTabs';
@@ -201,7 +201,7 @@ function Fits() {
 
       {options.length === 0 && (
         <div data-testid="fermos-empty">
-          <EmptyState
+          <StateBlock
             icon={<FlaskConical size={28} />}
             title="No bench runs yet"
             body={

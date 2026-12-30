@@ -24,7 +24,7 @@ import { Dossier } from '@/components/Dossier';
 import { RunbookStatusIcon } from '@/components/RunbookBits';
 import { artifactPath } from '@/lib/artifacts';
 import { usePlantNames } from '@/lib/library';
-import { Button, Card, EmptyState, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
+import { Button, Card, StateBlock, LinkButton, PageHeader, SectionTitle, cx } from '@/components/ui';
 
 /**
  * A prediction's basis, and a runbook's note, as the page words them: the run by its plant's name. The run's id and the
@@ -146,7 +146,7 @@ function PredictionPanel({ runbook }: { runbook: Runbook }) {
   return (
     <Card className="p-4">
       {predictions.length === 0 ? (
-        <EmptyState
+        <StateBlock
           title="No predictions"
           body="A runbook needs a numerical prediction before it can be locked and tested. Draft another from a run's page or in Postdoc."
         />
@@ -346,7 +346,7 @@ export default function RunbookDetail({ runbookId }: { runbookId: string }) {
           title="Runbook not found"
         />
         <Card>
-          <EmptyState
+          <StateBlock
             icon={<GitBranch size={22} aria-hidden />}
             title={`No runbook with the id “${runbookId}”`}
             body="The link may be from another project."

@@ -42,7 +42,7 @@ import {
   type ParamResolveResult,
   type ParamScope,
 } from '@/lib/params';
-import { NOT_RUNNING } from '@/lib/http';
+import { NOT_RESPONDING } from '@/lib/postdoc';
 import { plainNote } from '@/lib/proforma';
 import { ParameterRow, type ChosenReading, type ParameterChange } from './ParameterRow';
 
@@ -159,7 +159,7 @@ export function ParameterPanel({ scope, data, request, onChange, onResolved, onR
           const down = e instanceof ParamsDown;
           const words = down ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e);
           const refusal = down ? null : refusalOf(words, data.specs);
-          setProblem({ down, away: down && e.message === NOT_RUNNING, words: refusal?.words ?? words, key: refusal?.key ?? null });
+          setProblem({ down, away: down && e.message === NOT_RESPONDING, words: refusal?.words ?? words, key: refusal?.key ?? null });
           if (!down) refusedRef.current?.(refusal?.words ?? words);
         });
     }, RESOLVE_AFTER_MS);

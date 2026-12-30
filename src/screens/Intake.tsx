@@ -9,7 +9,6 @@ import { href, navigate, useRoute } from '@/router';
 import { unitFamily } from '@/engine/units';
 import { DataTable, type Column, type FacetDef } from '@/components/DataTable';
 import { CitationChip } from '@/components/Chip';
-import { Unread, useUnread } from '@/components/NoProject';
 import { idTail, shortTitle } from '@/lib/cite';
 import { ProvenanceLegend, type ProvKind } from '@/components/Provenance';
 import { Quantity } from '@/components/QuantityField';
@@ -17,7 +16,7 @@ import {
   Bar,
   Button,
   Card,
-  EmptyState,
+  StateBlock,
   LinkButton,
   PageHeader,
   cx,
@@ -171,7 +170,6 @@ function Fields() {
 // ── screen ─────────────────────────────────────────────────────────────
 
 export default function Intake() {
-  const unread = useUnread();
   const route = useRoute();
   const paperParam = route.query.get('paper');
 
@@ -560,33 +558,29 @@ export default function Intake() {
         />
         <OwnerTabs tabs={INTAKE_TABS} />
         <Card>
-          {unread ? (
-            <Unread />
-          ) : (
-            <EmptyState
-              icon={<Table2 size={22} />}
-              title={paperParam && !scopedPaper ? 'Document not found' : 'No extracted values yet'}
-              body={
-                paperParam
-                  ? scopedPaper
-                    ? `Open ${scopedPaper.title} to extract its values.`
-                    : 'The document this address names is not in this project.'
-                  : 'Add a document and extract its values. They appear here for review.'
-              }
-              action={
-                paperParam ? (
-                  <div className="flex gap-2">
-                    <Button onClick={() => navigate('/intake')}>Show every record</Button>
-                    {scopedPaper && (
-                      <LinkButton to={`/biorepo/paper/${scopedPaper.id}`}>Open the paper</LinkButton>
-                    )}
-                  </div>
-                ) : (
-                  <LinkButton to="/intake/ingest">Add documents</LinkButton>
-                )
-              }
-            />
-          )}
+          <StateBlock
+            icon={<Table2 size={22} />}
+            title={paperParam && !scopedPaper ? 'Document not found' : 'No extracted values yet'}
+            body={
+              paperParam
+                ? scopedPaper
+                  ? `Open ${scopedPaper.title} to extract its values.`
+                  : 'The document this address names is not in this project.'
+                : 'Add a document and extract its values. They appear here for review.'
+            }
+            action={
+              paperParam ? (
+                <div className="flex gap-2">
+                  <Button onClick={() => navigate('/intake')}>Show every record</Button>
+                  {scopedPaper && (
+                    <LinkButton to={`/biorepo/paper/${scopedPaper.id}`}>Open the paper</LinkButton>
+                  )}
+                </div>
+              ) : (
+                <LinkButton to="/intake/ingest">Add documents</LinkButton>
+              )
+            }
+          />
         </Card>
         <Fields />
       </>

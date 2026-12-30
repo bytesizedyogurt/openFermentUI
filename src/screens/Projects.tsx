@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { ProposalsCard } from '@/components/ProposalsCard';
-import { Button, Card, PageHeader, cx } from '@/components/ui';
+import { Button, Card, PageHeader, StateBlock, cx } from '@/components/ui';
 import { INTAKE_TABS } from '@/data/tabs';
 import { askName } from '@/lib/askName';
 import { useStore } from '@/store';
@@ -12,8 +12,6 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'n
 export default function Projects() {
   const projects = useStore((s) => s.projects);
   const projectId = useStore((s) => s.projectId);
-  const unread = useStore((s) => s.projectsProblem !== null);
-  const loadProjects = useStore((s) => s.loadProjects);
   return (
     <div data-testid="projects">
       <PageHeader eyebrow="Intake" title="Projects" subtitle="A project holds its own documents, plants, runs and conversations." />
@@ -45,17 +43,8 @@ export default function Projects() {
                 ))}
               </ul>
             )
-          ) : unread ? (
-            <div role="alert" data-testid="projects-unread">
-              <p>The projects could not be loaded because the openFerment service is not responding. This page retries every few seconds.</p>
-              <Button className="mt-2" onClick={() => void loadProjects()}>
-                Try again
-              </Button>
-            </div>
           ) : (
-            <p className="text-ink-soft" role="status">
-              Loading projects
-            </p>
+            <StateBlock state="loading" title="Loading the projects." />
           )}
           {projectId && <ProposalsCard />}
         </div>
