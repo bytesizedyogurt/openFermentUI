@@ -5,8 +5,8 @@ Git history has the rest: `git log --oneline -30`.
 
 ## Status, 29 December 2026
 
-Alpha 2.2 is on `main`, with the flowsheet workspace, the map and the industry views. The new desktop interface is on
-`claude/one-frame`: one bar, the Directory, and the tools cut to their working controls (ADR-025).
+Alpha 2.2 is on `main`, with the flowsheet workspace, the map, the industry views and the new desktop interface: one
+bar, the Directory, and the tools cut to their working controls (ADR-025).
 
 Working today:
 
@@ -19,14 +19,13 @@ Working today:
 
 ## Next
 
-1. Review `claude/one-frame` and merge it.
-2. Fix the open defects in `docs/KNOWN-ISSUES.md`, starting with the S2 and the S3 wrong numbers.
-3. Finish the model comparison. The Anthropic account hit its usage limit on 8 November, so it stopped
+1. Fix the open defects in `docs/KNOWN-ISSUES.md`, starting with the S2 and the S3 wrong numbers.
+2. Finish the model comparison. The Anthropic account hit its usage limit on 8 November, so it stopped
    partway. `docs/reports/model-routing-2026-11.md` lists the remaining commands under "To finish it".
-4. Run the literature report with a model:
+3. Run the literature report with a model:
    `pnpm lit:graph --project ethanol --by <name>`, then
    `pnpm lit:report --project ethanol --by <name> --judge --render`.
-5. Run `pnpm build && pnpm prove --live`.
+4. Run `pnpm build && pnpm prove --live`.
 
 ## Waiting on Sean
 
