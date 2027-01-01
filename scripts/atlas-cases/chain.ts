@@ -251,6 +251,23 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(/250 million gallons a year/.test(legend) && /EIA/.test(legend), `the key says ${legend}`);
     return `${name} opens to its row in the public list; the key gives the size of a dot`;
   },
+  'nearest-places': async (page) => {
+    await view(page, '/site/jewell/industry');
+    const near = panel(page).getByTestId('nearest');
+    const head = await near.innerText();
+    for (const w of ['Nearest fuel ethanol plants', 'Straight-line distance to the middle of its town.', 'This plant’s point:']) say(head.includes(w), `the section lacks “${w}”`);
+    const rows = (await near.getByRole('button').allInnerTexts()).map((t) => t.trim().split('\n'));
+    const km = rows.map((r) => (r[r.length - 1] === 'under 1 km' ? 0 : Number(r[r.length - 1].replace(' km', ''))));
+    say(rows.length === 5 && km.every((d, i) => Number.isFinite(d) && (!i || d >= km[i - 1])), `the rows are ${rows.map((r) => r.join(' ')).join(' | ')}`);
+    await near.getByRole('button').first().click();
+    await page.getByTestId('figure-page').waitFor();
+    say(/figure=us-ethanol-plants%2F|figure=us-ethanol-plants\//.test(await hash(page)), `its address is ${await hash(page)}`);
+    say((await panel(page).innerText()).includes(rows[0][0]), `${rows[0][0]} opens another entry`);
+    await view(page, '/site/limeira/industry');
+    await panel(page).locator('[data-heading]').filter({ hasText: 'Who makes pectin' }).waitFor();
+    say((await near.count()) === 0, 'a view with no dots lists nearest places');
+    return `${rows.map((r) => r.join(' ')).join(', ')}; the first opens its entry`;
+  },
   'card-three-lines': async (page) => {
     await open(page, '/site/jewell');
     await page.getByTestId('card-lines').waitFor();

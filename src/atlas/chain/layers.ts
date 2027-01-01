@@ -149,6 +149,18 @@ export function drawn(book: Book, view: View, tabId?: string, day: string | null
   return { layers, keys };
 }
 
+/** For each table the open view draws as dots, its rows closest to the plant in a straight line, without the plant itself. */
+export function nearest(book: Book, view: View, tabId: string | undefined, day: string | null, n = 5): { table: string; rows: { key: string; name: string; km: number }[] }[] {
+  const tab = view.tabs?.find((t) => t.id === tabId) ?? view.tabs?.[0];
+  const tables = new Map<string, { key: string; name: string; km: number }[]>();
+  for (const l of [...view.layers, ...(tab?.layers ?? [])]) {
+    if (l.as !== 'dots' || tables.has(l.table) || (day && restsOf(book, l).some((x) => stands(x, day) !== 'out'))) continue;
+    const rows = book.table(l.table).rows.filter((r) => r.id !== l.own && !r.apart && r.at);
+    tables.set(l.table, rows.map((r) => ({ key: `${l.table}/${r.id}/${l.column}`, name: r.of ? `${r.of}, ${r.name}` : r.name, km: book.apart(r) })).sort((a, b) => a.km - b.km).slice(0, n));
+  }
+  return [...tables].flatMap(([table, rows]) => (rows.length ? [{ table, rows }] : []));
+}
+
 /** A box as places the map can be asked to show, close enough together that it opens the way the box runs. One that crosses
  *  the edge of the world has its west east of its east. */
 export function placesIn([w, s, e, n]: [number, number, number, number]): LatLon[] {

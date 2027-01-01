@@ -9,7 +9,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { endOf, partAsOf, stands } from '../src/atlas/chain/asof';
 import { caseFile } from '../src/atlas/chain/casefile';
-import { drawn, kmOf, monthOf, placesIn, viewAt } from '../src/atlas/chain/layers';
+import { drawn, kmOf, monthOf, nearest, placesIn, viewAt } from '../src/atlas/chain/layers';
 import { assumptionsOf, reworked } from '../src/atlas/chain/rests';
 import type { Areas, Chain, Good, Paper, Table, Trade } from '../src/atlas/chain/types';
 import { Book, kmBetween, needsOf, type Figure } from '../src/atlas/chain/work';
@@ -364,6 +364,15 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   const again = books.flatMap((b) => Object.keys(b.chain.figures).map((id) => [`${b.site.id}: ${id}`, reworked(b, id)] as const));
   const differing = again.filter(([, same]) => same === false).map(([id]) => id);
   check('every calculated figure of every shipped chain gives its value again', !differing.length && again.some(([, same]) => same), differing.join());
+
+  // The places nearest to the plant. At latitude 10, Ash lies 0.2° east and 0.1° north: 24.56 km by Pythagoras.
+  const nearTo = (b: Book, day: string | null = null) => nearest(b, b.chain.views[0], undefined, day).flatMap((t) => t.rows);
+  const named = (b: Book) => nearTo(b).map((r) => r.name).join();
+  check('a supply view lists its dots from nearest to farthest', named(made) === 'Ash parish,Birch parish,Cedar parish,Far parish' && Math.abs(nearTo(made)[0].km - 24.56) < 0.05 && nearTo(made)[0].key === 'pits/a/dug', `${named(made)} ${nearTo(made)[0].km}`);
+  const own = madeUp((c) => void ((c.views[0].layers[2] as { own?: string }).own = 'a'));
+  const unplaced = madeUp((_, t) => void ((t.pits.rows[1].apart = true), delete t.pits.rows[2].at));
+  check('own, set-apart and unplaced rows are left out of nearest', named(own) === 'Birch parish,Cedar parish,Far parish' && named(unplaced) === 'Ash parish,Far parish', `${named(own)} | ${named(unplaced)}`);
+  check('a day before the table’s release lists no nearest place', !nearTo(made, '2025-02-27').length && nearTo(made, '2025-02-28').length === 4);
   const views = made.chain.views;
   const byMonth = madeUp((c) =>
     void c.views.push({

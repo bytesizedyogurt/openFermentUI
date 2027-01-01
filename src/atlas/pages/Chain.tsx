@@ -6,12 +6,13 @@ import { useQuestions } from '@/lib/questions';
 import { plural } from '@/workspace/format';
 import type { Book } from '../chain';
 import { documentsOf, sift } from '../chain/asof';
-import { monthOf, type Key } from '../chain/layers';
-import type { ViewId } from '../chain/types';
+import { monthOf, nearest, type Key } from '../chain/layers';
+import type { View, ViewId } from '../chain/types';
 import { marksIn } from '../chain/work';
-import { page } from '../chain/world';
+import { low, page } from '../chain/world';
 import { sizeOf } from '../map/shapes';
 import { beneathThis } from '../site/ladder';
+import { distance, howExact, siteOf } from '../sites';
 import { AsOf, Held, useAsked } from './AsOf';
 import { Differs, FigurePage, MarkKey, PartOf, StatementPage, Swatch, type Opens } from './ChainParts';
 import { Panel } from './Inspector';
@@ -203,6 +204,7 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
             {parts.map((p) => (
               <PartOf key={`${on?.id}${p.head}${p.as}`} book={book} part={p} month={month} onMonth={onTab} onOpen={onOpen} />
             ))}
+            <Nearest book={book} view={view} tab={on?.id} onOpen={onOpen} />
             <Differs book={book} of={book.chain.differ.filter((d) => d.views.includes(id))} onOpen={onOpen} />
             <Unknowns book={book} view={id} />
             <AllQuestions onOpen={onOpen} />
@@ -213,6 +215,37 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
     </Panel>
   );
   return <Asked.Provider value={asked}>{panel}</Asked.Provider>;
+}
+
+/** The listed places closest to this plant. A good or a country has no point of its own to measure from. */
+function Nearest({ book, view, tab, onOpen }: { book: Book; view: View; tab?: string; onOpen: Opens }) {
+  const { day } = useAsked();
+  const site = siteOf(book.site.id);
+  if (!site) return null;
+  return nearest(book, view, tab, day).map(({ table, rows }) => {
+    const { says, measured } = book.table(table);
+    return (
+      <section key={table} className="ch-part" data-testid="nearest">
+        <div className="ch-head">
+          <h3>Nearest {low(says)}</h3>
+          <span>
+            Straight-line distance{measured ? ` to ${measured}` : ''}. This plant’s point: {howExact(site)}.
+          </span>
+        </div>
+        <ul className="ch-inputs">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <button type="button" className="ch-input" onClick={() => onOpen(r.key)} data-figure={r.key}>
+                <span>{r.name}</span>
+                <b className="tabular-nums">{r.km < 1 ? 'under 1 km' : distance(r.km)}</b>
+                <ChevronRight size={14} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  });
 }
 
 /** The goods a view of a plant names, each on its own page. */
