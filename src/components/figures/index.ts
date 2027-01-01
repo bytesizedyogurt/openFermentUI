@@ -15,3 +15,4 @@ export { RecoveryByUnit, type RecoveryByUnitProps } from './RecoveryByUnit';
 export { OxygenBalance, type OxygenBalanceProps } from './OxygenBalance';
 export { TimeCourse, toTable as timeCourseTable, type TimeCourseProps, type TimeCourseState } from './TimeCourse';
 export { PurityByStream, noBar as purityNoBar, type PurityByStreamProps } from './PurityByStream';
+export { PriceAgainstInput, linePoints, toTable as priceAgainstInputTable, type PriceAgainstInputProps, type PricePoint } from './PriceAgainstInput';

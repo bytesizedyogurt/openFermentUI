@@ -46,6 +46,10 @@
  *    flowsheet's page, any other id on BioRepo's artifact page; rendered,
  *    an evidence card and a figure's basis link each so, and BioRepo's
  *    source chip builds its own the same way.
+ * 12. PriceAgainstInput's table has one row per run and it draws one linked point
+ *    per run in the run's provenance; two runs at one value give two points and one
+ *    place on the line, the run that sets the input, then the newest; the line is
+ *    computed or weaker; the target's line is drawn only where there is a target.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -68,6 +72,7 @@ import {
   toTable as purityTable,
   type PurityByStreamProps,
 } from '../src/components/figures/PurityByStream';
+import { PriceAgainstInput, linePoints, toTable as priceTable, type PriceAgainstInputProps } from '../src/components/figures/PriceAgainstInput';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { fmt } from '../src/engine/units';
@@ -79,6 +84,7 @@ import { EvidenceCard } from '../src/components/EvidenceCard';
 import { FigureFrame } from '../src/components/figures/FigureFrame';
 import type { Evidence } from '../src/lib/postdoc';
 import { YIELD_FIELD, yieldFieldKnown, yieldsOnSugar } from '../src/lib/geneos';
+import type { EngineRun } from '../src/lib/studies';
 
 const problems: string[] = [];
 const ok: string[] = [];
@@ -494,6 +500,41 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
     if (!pattern.test(readFileSync(file, 'utf8'))) problems.push(`${what} (${file}) builds its link without artifactPath`);
   }
   ok.push(`links: ${paths.length} ids, an SFF record on its flowsheet's page and a kept artifact on BioRepo's, from the evidence card, the figure's basis, the source chip and a drafted runbook's prediction`);
+}
+
+// 12 — price against one input, on placeholder runs. `r1` leaves the input at the package's 1 and `r2` sets it to 1;
+// `r3` and `r4` both set 2.
+{
+  const point = (id: string, value: number | null, price: number, day: number, provenance: Provenance = 'computed') => ({
+    run: { id, at: `2026-11-0${day}T00:00:00Z`, provenance } as EngineRun,
+    value,
+    price,
+  });
+  const props: PriceAgainstInputProps = {
+    series: { key: 'k', input: 'a', priceUnit: 'USD/kg', points: [point('r1', null, 5, 5), point('r2', 1, 6, 1, 'measured'), point('r3', 2, 4, 2), point('r4', 2, 3, 3, 'assumed'), point('r5', 3, 2, 4)] },
+    packageValue: 1,
+    input: 'an input',
+    unit: 'kg',
+    target: 4,
+  };
+  const rows = priceTable(props).rows;
+  if (rows.length !== props.series.points.length) problems.push(`PriceAgainstInput's table has ${rows.length} rows for ${props.series.points.length} runs`);
+  const through = linePoints(props.series, props.packageValue).map((p) => `${p.run.id} at ${p.value}`);
+  if (through.join() !== 'r2 at 1,r4 at 2,r5 at 3') problems.push(`PriceAgainstInput's line passes through ${through.join(', ')}; at one value it takes the run that sets the input, then the newest`);
+  const render = (p: PriceAgainstInputProps) => renderToStaticMarkup(createElement(PriceAgainstInput, p));
+  const drawn = render(props);
+  const links = [...drawn.matchAll(/<a href="#\/proforma\/runs\/(\w+)"/g)].map((m) => m[1]).sort();
+  if (links.join() !== 'r1,r2,r3,r4,r5') problems.push(`PriceAgainstInput links a point to ${links.join(', ') || 'nothing'}; it draws one for each of r1 to r5`);
+  const marks = [...drawn.matchAll(/<a href="#\/proforma\/runs\/(\w+)".*?<g [^>]*data-provenance="([\w-]+)"/g)].map((m) => `${m[1]} ${m[2]}`).sort();
+  if (marks.join() !== 'r1 computed,r2 measured,r3 computed,r4 assumed,r5 computed') problems.push(`PriceAgainstInput's points lose their run's provenance: ${marks.join(', ')}`);
+  const segments = (html: string) => [...html.matchAll(/data-testid="price-line" data-provenance="([\w-]+)"/g)].map((m) => m[1]).join();
+  if (segments(drawn) !== 'assumed,assumed') problems.push(`PriceAgainstInput's line beside an assumed run is ${segments(drawn)}`);
+  const measured = { ...props, series: { ...props.series, points: [point('m1', 1, 5, 1, 'measured'), point('m2', 2, 4, 2, 'measured')] } };
+  if (segments(render(measured)) !== 'computed') problems.push(`PriceAgainstInput draws the line between two measured runs as ${segments(render(measured))}; a price between them is computed`);
+  const targets = [drawn, render({ ...props, target: null })].map((html) => html.includes('data-testid="price-target"'));
+  if (targets.join() !== 'true,false') problems.push('PriceAgainstInput draws a target line without a target, or none with one');
+  if (!/export \{ PriceAgainstInput,/.test(readFileSync('src/components/figures/index.ts', 'utf8'))) problems.push('the figures index does not export PriceAgainstInput');
+  ok.push(`tables: price against one input ${rows.length}, one row and one linked point per run; the line takes one run at each value`);
 }
 
 if (problems.length) {
