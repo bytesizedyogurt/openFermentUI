@@ -149,12 +149,17 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     // A figure opened from a figure goes back to it by its name.
     const scroller = page.locator('[data-testid=chain-panel] .overflow-y-auto');
     await panel(page).locator('[data-testid=figure][data-figure=others-50]').click();
-    say((await panel(page).locator('[data-heading]').innerText()) === '6 other ethanol plants', 'a list of plants is headed by a bare number');
+    // The panel draws the next figure a moment after the press, so wait for its words before reading them.
+    const heading = panel(page).locator('[data-heading]');
+    await heading.filter({ hasText: '6 other ethanol plants' }).waitFor({ timeout: 5000 }).catch(() => {});
+    say((await heading.innerText()) === '6 other ethanol plants', 'a list of plants is headed by a bare number');
     const rows = await page.getByTestId('input').evaluateAll((all) => all.map((e) => e.querySelector(':scope > span:not(.ch-swatch)')!.textContent!.split(':')[0]));
     say(rows.length === 6 && new Set(rows).size === 6, `two plants go by one name: ${rows.join(', ')}`);
     await page.getByTestId('input').first().click();
     await page.waitForFunction(() => /us-ethanol-plants/.test(window.location.hash));
-    say((await page.getByTestId('figure-back').innerText()).trim() === '6 other ethanol plants', `back is called ${await page.getByTestId('figure-back').innerText()}`);
+    const back = page.getByTestId('figure-back');
+    await back.filter({ hasText: '6 other ethanol plants' }).waitFor({ timeout: 5000 }).catch(() => {});
+    say((await back.innerText()).trim() === '6 other ethanol plants', `back is called ${await back.innerText()}`);
     await page.getByTestId('figure-back').click();
     await page.getByTestId('figure-back').click();
     await page.getByTestId('chain-step').first().waitFor();
