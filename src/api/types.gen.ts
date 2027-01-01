@@ -416,7 +416,8 @@ export interface paths {
         /**
          * Engines List
          * @description Every engine registered here (docs/api/engines.md): its version, worker,
-         *     things and last conformance verdict, or the error that keeps it from use.
+         *     things, last conformance verdict and the command that checks it, or the
+         *     error that keeps it from use.
          */
         get: operations["engines_list_api_engines_get"];
         put?: never;
@@ -4468,7 +4469,13 @@ export interface components {
          * @description GET /api/engines: one engine as the service found it.
          */
         EngineInfo: {
+            /** Checkcommand */
+            checkCommand: string | null;
+            /** Checknote */
+            checkNote: string | null;
             conformance: components["schemas"]["EngineConformance"] | null;
+            /** Conformancecurrent */
+            conformanceCurrent: boolean | null;
             /** Entrypoint */
             entryPoint: string;
             /** Error */

@@ -5841,6 +5841,14 @@ class EngineInfo(BaseModel):
     # thing, and these words say what one would be.
     thingsAre: str | None = None
     conformance: EngineConformance | None = None
+    # Whether the verdict was made at the installed version; None with no
+    # verdict, or with an `error`.
+    conformanceCurrent: bool | None = None
+    # The command that checks the engine, run with `uv run` in core/, and the
+    # note that says what to put in it. With no command the note says why none
+    # checks it. Both are None with an `error`.
+    checkCommand: str | None = None
+    checkNote: str | None = None
     # Why the engine cannot be used, in words: it failed to load, or a
     # declared method failed. The service runs on without it.
     error: str | None = None

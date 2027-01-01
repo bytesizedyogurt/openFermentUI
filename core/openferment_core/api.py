@@ -36,7 +36,7 @@ from fastapi.staticfiles import StaticFiles
 
 from sqlalchemy.exc import InterfaceError, OperationalError
 
-from . import artifacts, audit, biorepo, checks, db, extract, fermos, geneos, guard, guild, intake, postdoc_agent, practice, projects, sheet_context, tools, witness
+from . import artifacts, audit, biorepo, checks, db, extract, fermos, geneos, guard, guild, intake, postdoc_agent, practice, projects, ready, sheet_context, tools, witness
 from .catalogues import CatalogueEntry, CatalogueIntake
 from .literature import kit
 from .workers import WorkerCrashed, WorkerError, WorkerTimeout
@@ -171,10 +171,11 @@ from .models import (
     ProtocolVersionKeep,
 )
 from . import llm
+from .engine import conform as _conform
 from .engine import library as _library  # noqa: F401  (registers the library.run tool for compute and replay)
 from .engine import runs as _runs
 from .engine import registry as _engines
-from .engine import EngineBroken, EngineRefused
+from .engine import EngineBroken, EngineRefused, version_string
 from .studies import comparisons as _comparisons  # noqa: F401  (registers study.comparison for compute and replay)
 from .studies import exports as _exports
 from .studies import runbooks as _runbooks
@@ -1481,8 +1482,19 @@ def _engine(name: str):
 @app.get("/api/engines")
 def engines_list() -> list[EngineInfo]:
     """Every engine registered here (docs/api/engines.md): its version, worker,
-    things and last conformance verdict, or the error that keeps it from use."""
-    return _engines.infos()
+    things, last conformance verdict and the command that checks it, or the
+    error that keeps it from use."""
+    listed = _engines.infos()
+    for info in listed:
+        if info.error:
+            continue
+        engine = _engines.get(info.name)
+        if info.conformance:
+            info.conformanceCurrent = info.conformance.version == version_string(engine)
+        info.checkNote = _conform.unrested(engine)
+        if not info.checkNote:
+            info.checkCommand, info.checkNote = ready.conform_parts(info.name)
+    return listed
 
 
 def _worker_failed(name: str, engine: Any, doing: str) -> str:

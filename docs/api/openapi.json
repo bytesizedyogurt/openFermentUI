@@ -4094,6 +4094,28 @@
       "EngineInfo": {
         "description": "GET /api/engines: one engine as the service found it.",
         "properties": {
+          "checkCommand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkcommand"
+          },
+          "checkNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checknote"
+          },
           "conformance": {
             "anyOf": [
               {
@@ -4103,6 +4125,17 @@
                 "type": "null"
               }
             ]
+          },
+          "conformanceCurrent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conformancecurrent"
           },
           "entryPoint": {
             "title": "Entrypoint",
@@ -4182,6 +4215,9 @@
           "things",
           "thingsAre",
           "conformance",
+          "conformanceCurrent",
+          "checkCommand",
+          "checkNote",
           "error"
         ],
         "title": "EngineInfo",
@@ -25608,7 +25644,7 @@
     },
     "/api/engines": {
       "get": {
-        "description": "Every engine registered here (docs/api/engines.md): its version, worker,\nthings and last conformance verdict, or the error that keeps it from use.",
+        "description": "Every engine registered here (docs/api/engines.md): its version, worker,\nthings, last conformance verdict and the command that checks it, or the\nerror that keeps it from use.",
         "operationId": "engines_list_api_engines_get",
         "parameters": [
           {

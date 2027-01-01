@@ -281,6 +281,22 @@ def test_get_api_engines_lists_each_with_its_things_worker_and_error(engines):
     assert TestClient(api.app).get("/api/engines/broken/parameters", params={"thing": "x"}).status_code == 503
 
 
+def test_sample_lists_its_command_and_whether_its_verdict_is_current(engines):
+    def listed():
+        return {e["name"]: e for e in TestClient(api.app).get("/api/engines").json()}
+
+    first = listed()
+    assert first["sample"]["checkCommand"] == "python -m openferment_core.engine.conform sample"
+    assert (first["sample"]["checkNote"], first["sample"]["conformanceCurrent"]) == (None, None)
+    assert (first["broken"]["checkCommand"], first["broken"]["checkNote"], first["broken"]["conformanceCurrent"]) == (
+        None, None, None)
+    made = conform.verdict(SAMPLE, [], "conformance test")
+    conform.keep(made)
+    assert listed()["sample"]["conformanceCurrent"] is True
+    conform.keep(made.model_copy(update={"version": "another version"}))
+    assert listed()["sample"]["conformanceCurrent"] is False
+
+
 def test_a_run_is_one_row_keyed_by_its_basis_and_the_same_request_twice_is_that_row(engines):
     client = TestClient(api.app)
     first = client.post("/api/engines/sample/run", json={"thing": "placeholder", "by": "Ada Moreno"})
@@ -1457,6 +1473,8 @@ def test_get_api_engines_lists_kinetics_with_the_families_that_simulate_and_no_w
     k = listed["kinetics"]
     assert (k["entryPoint"], k["error"], k["worker"], k["workerStatus"], k["heavy"]) == (
         KINETICS_ENTRY, None, None, "none", [])
+    assert k["checkCommand"] == "python -m openferment_core.engine.conform kinetics --inputs <file>"
+    assert k["checkNote"].startswith("the file openferment_core.fermos_engine.write_placeholder_inputs(")
     assert k["version"] == {**kinetics.versions(), "biosteam": library._installed("biosteam"),
                             "thermosteam": library._installed("thermosteam")}
     # light_v1 is a socket, and the contract has no kinetics socket; a project holding no fit and no
@@ -1845,6 +1863,9 @@ def test_get_api_engines_lists_train_with_the_projects_trains_read_afresh(train_
     assert (t["entryPoint"], t["error"], t["worker"], t["things"], t["thingsAre"]) == (
         TRAIN_ENTRY, None, "openferment_core.workers.proforma_worker", [], TRAIN.things_are)
     assert listed["biosteam"]["thingsAre"] is None
+    assert t["checkCommand"] == "python -m openferment_core.engine.conform train --project <id>"
+    assert t["checkNote"] == ("naming a project of this database that holds one of its things "
+                              f"({TRAIN.things_are}); the checks run on a copy of it")
     _saved(spec_of())
     kept_trains.keep_train(None, lambda _: spec_of(id="k-1", name="A model's train"), "a-model")
     t = {e["name"]: e for e in client.get("/api/engines").json()}["train"]
@@ -2475,6 +2496,8 @@ def test_an_engine_whose_things_rest_on_nothing_named_loads_and_ready_says_why_n
         assert conform.unrested(TRAIN) is None and conform.unrested(SAMPLE) is None
         row = {c.name: c for c in ready.check_engines()}["engine unrested"]
         assert row.mark == "warn" and row.detail.endswith(said) and "python -m" not in row.detail
+        (listed,) = TestClient(api.app).get("/api/engines").json()
+        assert (listed["checkCommand"], listed["checkNote"]) == (None, said)
         # The command refuses it in the same words, with --project and without.
         for argv in (["unrested"], ["unrested", "--project", TEST_PROJECT]):
             assert conform.main(argv) == 2

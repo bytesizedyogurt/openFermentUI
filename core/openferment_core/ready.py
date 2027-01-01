@@ -309,22 +309,27 @@ def things_are(name: str) -> str | None:
     return str(said) if said else None
 
 
-def conform_command(name: str) -> str:
-    """The command that checks an engine here, in words: with `--inputs <file>` and the
-    builder that writes the file, for an engine whose things wait for values
-    (CONFORM_INPUTS); with `--project <id>` for an engine whose things are a project's
-    own (`things_are`), naming a project of this database that has one of them. The
+def conform_parts(name: str) -> tuple[str, str | None]:
+    """The command that checks an engine here, and the note that says what to put in it:
+    with `--inputs <file>` and the builder that writes the file, for an engine whose things
+    wait for values (CONFORM_INPUTS); with `--project <id>` for an engine whose things are a
+    project's own (`things_are`), naming a project of this database that has one of them. The
     checks read that project and run on a copy of it in their own database
     (engine/conform.py `in_project`), so the command runs on any database, the
     production one among them."""
     command = f"python -m openferment_core.engine.conform {name}"
     if name in CONFORM_INPUTS:
-        return f"{command} --inputs <file>, the file {CONFORM_INPUTS[name]} writes"
+        return f"{command} --inputs <file>", f"the file {CONFORM_INPUTS[name]} writes"
     held = things_are(name)
     if held:
-        return (f"{command} --project <id>, naming a project of this database that holds one of its things ({held}); "
+        return (f"{command} --project <id>", f"naming a project of this database that holds one of its things ({held}); "
                 "the checks run on a copy of it")
-    return command
+    return command, None
+
+
+def conform_command(name: str) -> str:
+    """`conform_parts` as one line of words."""
+    return ", ".join(part for part in conform_parts(name) if part)
 
 
 def check_engines() -> list[Check]:
