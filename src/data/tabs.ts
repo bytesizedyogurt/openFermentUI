@@ -55,6 +55,12 @@ export const FERMOS_TABS: OwnerTab[] = [
   { label: 'Broth properties', to: '/fermos/broth' },
 ];
 
+// The installed engines, and the documents an engine or a file is written from.
+export const ENGINE_TABS: OwnerTab[] = [
+  { label: 'Engines', to: '/engines' },
+  { label: 'Specifications', to: '/engines/specifications' },
+];
+
 // The project's catalogues, one tab a kind.
 export const CATALOGUE_TABS: OwnerTab[] = [
   { label: 'Strains', to: '/catalogues' },

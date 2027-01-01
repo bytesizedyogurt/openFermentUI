@@ -1,16 +1,19 @@
-// The installed engines, as `GET /api/engines` lists them: each one's versions, worker, models, last conformance
-// verdict and the command that runs its checks.
+// Engines, two tabs: the installed engines, as `GET /api/engines` lists them (each one's versions, worker, models,
+// last conformance verdict and the command that runs its checks), and the specifications.
 import type { ReactNode } from 'react';
 import { Copy } from 'lucide-react';
-import { Button, Card, StateBlock } from '@/components/ui';
+import { Button, Card, PageHeader, StateBlock } from '@/components/ui';
 import { toolOf } from '@/components/JobsTray';
+import { OwnerTabs } from '@/components/OwnerTabs';
 import { TOOLS } from '@/data/nav';
+import { ENGINE_TABS } from '@/data/tabs';
 import { stamp } from '@/lib/proforma';
 import { listEngines, type EngineInfo } from '@/lib/studies';
 import { useRead } from '@/lib/useRead';
-import { href } from '@/router';
+import { href, useRoute } from '@/router';
 import { useStore } from '@/store';
 import { plural } from '@/workspace/format';
+import Specifications from './Specifications';
 
 /** A worker's state in words. A state this page does not know is written as the service gave it. */
 const WORKER_STATE: Record<string, string> = {
@@ -157,7 +160,7 @@ export function EngineCard({ engine }: { engine: EngineInfo }) {
   );
 }
 
-export function InstalledEngines() {
+function InstalledEngines() {
   const engines = useRead(listEngines);
   if (engines === null) return <StateBlock state="loading" title="Loading the engines. A worker that is starting takes longer." />;
   if (typeof engines === 'string') return <StateBlock state="failed" title="The engines did not load." body={engines} />;
@@ -168,5 +171,22 @@ export function InstalledEngines() {
         <EngineCard key={`${e.name} ${e.entryPoint}`} engine={e} />
       ))}
     </div>
+  );
+}
+
+export default function Engines() {
+  const [, view, doc] = useRoute().segments;
+  return (
+    <>
+      <PageHeader title="Engines" />
+      <OwnerTabs tabs={ENGINE_TABS} />
+      {view === 'specifications' ? (
+        <Specifications doc={doc} />
+      ) : (
+        <div data-testid="engines">
+          <InstalledEngines />
+        </div>
+      )}
+    </>
   );
 }
