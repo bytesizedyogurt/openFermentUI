@@ -15,7 +15,7 @@ import pytest
 from openferment_core import db, project_state, projects
 from openferment_core.db import models as t
 from openferment_core.db import rows
-from openferment_core.engine import scale_sizes, scales
+from openferment_core.engine import scale_sizes, scales, sheet
 from openferment_core.engine.scale_references import INDEPENDENT, REFERENCES, crystal_of, geometric
 from openferment_core.models import LENGTH_METRES, ContextRecord
 
@@ -658,3 +658,64 @@ def test_another_projects_record_and_its_context_stay_there(record, client):  # 
     other = {projects.HEADER: "elsewhere"}
     assert client.get(f"/api/flowsheets/{record}/scales", headers=other).status_code == 404
     assert scales.contexts_of("elsewhere") == [] and [c.id for c in scales.contexts_of(PROJECT)] == ["site"]
+
+
+# ── the sizes of every unit ─────────────────────────────────────────────
+
+
+def sized(rid: str) -> dict:
+    return {u.unitId: u for u in scale_sizes.plant_sizes(sheet.read(rid, project_id=PROJECT)[0])}
+
+
+def refs(uid: str, *names: str) -> list[str]:
+    return [f"unit:{uid}:result.{n}" for n in names]
+
+
+def test_every_size_ref_names_a_value_on_the_sheet(record):
+    got = sized(record)
+    held = sheet.sheet(record, project_id=PROJECT)
+    assert list(got) == [u.id for u in held.units]
+    assert {r for u in got.values() for r in u.size} <= {v.ref for u in held.units for v in u.values}
+
+
+def test_columns_give_the_height_and_diameter_of_each_body(record):
+    got = sized(record)
+    assert got["D1"].size == refs("D1", "Height", "Diameter")
+    assert got["D2"].size == refs("D2", "Rectifier height", "Rectifier diameter", "Stripper height", "Stripper diameter")
+    assert (got["D1"].count.value, got["D2"].count.value) == ("1", "2")
+
+
+def test_a_tank_and_an_exchanger_give_volume_and_area(record):
+    got = sized(record)
+    assert got["T2"].size == refs("T2", "Total volume") and got["T1"].size == refs("T1", "Reactor volume")
+    assert got["X1"].size == refs("X1", "Area")
+    assert (got["T1"].material.value, got["T1"].material.ref) == ("Stainless steel 304", "unit:T1:input.vessel_material")
+
+
+def test_a_unit_with_no_size_gives_an_empty_list(record):
+    got = sized(record)["G1"]
+    assert (got.size, got.count, got.material) == ([], None, None)
+
+
+def test_reactor_and_shell_counts_are_read_as_recorded(toolkit):  # noqa: F811
+    doc = built()
+    unit(doc, "T1")["design_results"]["Number of reactors"] = 3
+    unit(doc, "X1")["design_input_specs"]["N_shells"] = 2
+    got = sized(kept(doc))
+    assert (got["T1"].count.value, got["T1"].count.ref) == ("3", "unit:T1:result.Number of reactors")
+    assert (got["X1"].count.value, got["X1"].count.ref) == ("2", "unit:X1:input.N_shells")
+
+
+def test_a_unit_rated_by_power_or_flow_gives_power_first(toolkit):  # noqa: F811
+    doc = built()
+    doc["units"] += [{"id": "P7", "unit_type": "Pump", "design_results": {"Flow rate": 5.0, "Power": 2.0}},
+                     {"id": "P8", "unit_type": "Package", "design_results": {"Flow rate": 5.0}}]
+    got = sized(kept(doc))
+    assert got["P7"].size == refs("P7", "Power") and got["P8"].size == refs("P8", "Flow rate")
+
+
+def test_the_sizes_route_answers_404_to_another_project(record, client):  # noqa: F811
+    r = client.get(f"/api/flowsheets/{record}/sizes")
+    assert r.status_code == 200 and {u["unitId"]: u["size"] for u in r.json()} == {k: v.size for k, v in sized(record).items()}
+    assert client.post("/api/projects", json={"id": "elsewhere", "name": "Elsewhere", "by": "Ada Moreno"}).status_code < 300
+    assert client.get(f"/api/flowsheets/{record}/sizes", headers={projects.HEADER: "elsewhere"}).status_code == 404

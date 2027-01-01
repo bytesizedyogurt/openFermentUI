@@ -22,7 +22,7 @@ import math
 from dataclasses import dataclass, field
 
 from ..models import (LENGTH_METRES, ScaleBody, ScaleLength, ScaleMaterial, ScaleNozzle, ScaleSaid, ScaleVolume, SheetValue,
-                      VesselData)
+                      UnitSize, VesselData)
 from .sheet import Read, Unit, humanised, number, same_unit
 from .sheet_trace import CLOSES, off, said
 
@@ -403,4 +403,29 @@ def sizes_of(read: Read, uid: str) -> Sizes:
     out.data.material = ScaleSaid(value=main.name, ref=main.ref) if main else None
     out.data.nozzles = nozzles(read, unit)
     out.stated = not any(x.words for b in out.data.bodies for x in (b.length, b.diameter, b.wall) if x)
+    return out
+
+
+# ── every unit ──────────────────────────────────────────────────────────
+
+
+def _governing(of: _Of, data: VesselData) -> list[str]:
+    """The refs of a unit's governing size: the first of these the record states."""
+    lengths = [x.ref for b in data.bodies for x in (b.length, b.diameter) if x and x.ref]
+    column = lengths if data.shape == "column" else []
+    area = [data.area.ref] if data.shape == "exchanger" and data.area and data.area.ref else []
+    volume = [data.volume.ref] if data.volume and data.volume.ref else []
+    # the package costs pumps and packaged units by these
+    rating = [v.ref for name in ("Power", "Flow rate") if of.number(name) is not None and (v := of.value(name))]
+    return column or area or volume or lengths or rating[:1]
+
+
+def plant_sizes(read: Read) -> list[UnitSize]:
+    """The size, count and material of every unit, in the sheet's order."""
+    out = []
+    for unit in read.sheet.units:
+        of, data = _Of(read, read.units[unit.id]), sizes_of(read, unit.id).data
+        sized = sum(1 for b in data.bodies if b.length or b.diameter)
+        count = of.said("Number of reactors") or data.shells or (ScaleSaid(value=str(sized)) if sized else None)
+        out.append(UnitSize(unitId=unit.id, size=_governing(of, data), count=count, material=data.material))
     return out

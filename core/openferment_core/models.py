@@ -5348,6 +5348,17 @@ class ScaleLadder(BaseModel):
     skipped: list[ScaleSkip] = Field(default_factory=list)
 
 
+class UnitSize(BaseModel):
+    """GET /api/flowsheets/{id}/sizes: one unit's governing sizes, as refs of
+    values on the sheet; its count of reactors, shells or columns; and its
+    material."""
+
+    unitId: str
+    size: list[str] = Field(default_factory=list)
+    count: ScaleSaid | None = None
+    material: ScaleSaid | None = None
+
+
 # ── Library plants (alpha 2.0, ADR-004; engine/library.py) ───────────────
 #
 # Every subpackage of the installed `biorefineries`, as discovery read it in

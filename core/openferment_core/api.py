@@ -156,6 +156,7 @@ from .models import (
     Influence,
     ProbeResult,
     ScaleLadder,
+    UnitSize,
     Constituent,
     ValueTrace,
     SFFLibraryEntry,
@@ -1181,6 +1182,20 @@ def flowsheets_scales(record_id: str, ref: str = Query("", max_length=400)) -> S
         raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
     except sheet.RefRefused as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@app.get("/api/flowsheets/{record_id}/sizes", response_model=list[UnitSize])
+def flowsheets_sizes(record_id: str) -> list[UnitSize]:
+    """The governing sizes, count and material the record states for each unit,
+    in the sheet's order. A size is the ref of a value on the sheet. A unit with
+    no recorded size has an empty list. 404 for a record the project does not
+    hold."""
+    from .engine import scale_sizes, sff, sheet
+
+    try:
+        return scale_sizes.plant_sizes(sheet.read(record_id, project_id=projects.current())[0])
+    except sff.FlowsheetNotFound as e:
+        raise HTTPException(status_code=404, detail=f"this project has no flowsheet {record_id}") from e
 
 
 @app.get("/api/flowsheets/{record_id}/constituent", response_model=Constituent)

@@ -1062,6 +1062,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/flowsheets/{record_id}/sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flowsheets Sizes
+         * @description The governing sizes, count and material the record states for each unit,
+         *     in the sheet's order. A size is the ref of a value on the sheet. A unit with
+         *     no recorded size has an empty list. 404 for a record the project does not
+         *     hold.
+         */
+        get: operations["flowsheets_sizes_api_flowsheets__record_id__sizes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/flowsheets/{record_id}/trace": {
         parameters: {
             query?: never;
@@ -11200,6 +11223,20 @@ export interface components {
             unitClass: string;
         };
         /**
+         * UnitSize
+         * @description GET /api/flowsheets/{id}/sizes: one unit's governing sizes, as refs of
+         *     values on the sheet; its count of reactors, shells or columns; and its
+         *     material.
+         */
+        UnitSize: {
+            count: components["schemas"]["ScaleSaid"] | null;
+            material: components["schemas"]["ScaleSaid"] | null;
+            /** Size */
+            size: string[];
+            /** Unitid */
+            unitId: string;
+        };
+        /**
          * UnitSpecs
          * @description GET /api/pureos/catalogue/{id}/specs: an entry's ParameterSpecs with
          *     the choices and bounds the class gives, each parameter's default read
@@ -13885,6 +13922,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowsheetSheet"];
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flowsheets_sizes_api_flowsheets__record_id__sizes_get: {
+        parameters: {
+            query?: {
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitSize"][];
                 };
             };
             /** @description The project the request names is one the database does not hold, in words. */

@@ -22668,6 +22668,50 @@
         "title": "UnitRow",
         "type": "object"
       },
+      "UnitSize": {
+        "description": "GET /api/flowsheets/{id}/sizes: one unit's governing sizes, as refs of\nvalues on the sheet; its count of reactors, shells or columns; and its\nmaterial.",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScaleSaid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Size",
+            "type": "array"
+          },
+          "unitId": {
+            "title": "Unitid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitId",
+          "size",
+          "count",
+          "material"
+        ],
+        "title": "UnitSize",
+        "type": "object"
+      },
       "UnitSpecs": {
         "description": "GET /api/pureos/catalogue/{id}/specs: an entry's ParameterSpecs with\nthe choices and bounds the class gives, each parameter's default read\nfrom the class, and how each reaches it.",
         "properties": {
@@ -27891,6 +27935,79 @@
           }
         },
         "summary": "Flowsheets Sheet",
+        "x-openferment-scope": "project"
+      }
+    },
+    "/api/flowsheets/{record_id}/sizes": {
+      "get": {
+        "description": "The governing sizes, count and material the record states for each unit,\nin the sheet's order. A size is the ref of a value on the sheet. A unit with\nno recorded size has an empty list. 404 for a record the project does not\nhold.",
+        "operationId": "flowsheets_sizes_api_flowsheets__record_id__sizes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnitSize"
+                  },
+                  "title": "Response Flowsheets Sizes Api Flowsheets  Record Id  Sizes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project the request names is one the database does not hold, in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flowsheets Sizes",
         "x-openferment-scope": "project"
       }
     },
