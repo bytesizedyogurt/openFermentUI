@@ -48,6 +48,7 @@ import ProformaReference from '@/screens/ProformaReference';
 import ProformaRun from '@/screens/ProformaRun';
 import ProformaComparison from '@/screens/ProformaComparison';
 import ProformaStudies from '@/screens/ProformaStudies';
+import ProformaTargetPrice from '@/screens/ProformaTargetPrice';
 import Primer from '@/screens/Primer';
 import PrimerLesson from '@/screens/PrimerLesson';
 import PrimerPath from '@/screens/PrimerPath';
@@ -284,11 +285,13 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       // 'reference' is a reserved second segment: a reference plant's page by its id on the library shelf; with no
       // id, the index, whose Run a plant card lists them. Keyed by id, so a run in flight lands on the page that asked.
       if (b === 'reference') return c ? <ProformaReference key={c} plantId={c} /> : <Proforma />;
-      // 'studies', 'runs' and 'comparisons' are reserved too: All runs, an engine run by its id, a comparison by its
-      // artifact's id. Keyed by id, so one page opened over another starts from its own state.
+      // 'studies', 'runs', 'comparisons' and 'target-price' are reserved too: All runs, an engine run by its id, a
+      // comparison by its artifact's id, and Input at a target price. Keyed by id, so one page opened over another
+      // starts from its own state.
       if (b === 'studies') return <ProformaStudies />;
       if (b === 'runs') return c ? <ProformaRun key={c} runId={c} /> : <ProformaStudies />;
       if (b === 'comparisons') return c ? <ProformaComparison key={c} comparisonId={c} /> : <ProformaStudies />;
+      if (b === 'target-price') return <ProformaTargetPrice />;
       return <Proforma />;
     case 'runbooks':
       // 'protocols' and 'depositions' are reserved second segments. Runbook ids

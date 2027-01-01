@@ -26,6 +26,11 @@ export const RUNBOOK_TABS: OwnerTab[] = [
 /** The tabs of the board, the depositions and the prediction ledger. */
 export const RUNBOOK_VIEW_TABS = RUNBOOK_TABS.filter((t) => t.to !== '/runbooks/protocols');
 
+export const PROFORMA_TABS: OwnerTab[] = [
+  { label: 'Plants and scenarios', to: '/proforma' },
+  { label: 'Input at a target price', to: '/proforma/target-price' },
+];
+
 // The project's lessons keep /primer, so every link to it that exists today
 // still lands on it; a person's path sits alongside it.
 export const PRIMER_TABS: OwnerTab[] = [

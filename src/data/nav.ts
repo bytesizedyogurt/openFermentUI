@@ -621,9 +621,9 @@ const REDIRECTS: Record<string, string> = {
  */
 const PATTERN_REDIRECTS: [RegExp, string][] = [
   // /proforma/sc-s1 → /proforma/scenario/sc-s1 (but not /proforma/scenario/…, nor the reserved
-  // /proforma/reference, nor All runs' /proforma/studies, /proforma/runs and
+  // /proforma/reference and /proforma/target-price, nor All runs' /proforma/studies, /proforma/runs and
   // /proforma/comparisons)
-  [/^\/proforma\/(?!(?:scenario|reference|studies|runs|comparisons)(?:\/|$))([^/]+)$/, '/proforma/scenario/$1'],
+  [/^\/proforma\/(?!(?:scenario|reference|studies|runs|comparisons|target-price)(?:\/|$))([^/]+)$/, '/proforma/scenario/$1'],
   // /simulate/sc-s1 → /proforma/scenario/sc-s1. The `compare` exclusion is
   // redundant now that exact entries run first, and is kept so the pattern is
   // still correct on its own if that entry is ever removed.
