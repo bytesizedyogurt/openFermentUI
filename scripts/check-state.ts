@@ -4572,6 +4572,46 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('the map: the world names its countries, states and towns', ['Brazil', 'India', 'Australia', 'Iowa', 'Queensland', 'São Paulo'].every((n) => names.has(n)) && world.words.every((w, i) => !i || w[4] >= world.words[i - 1][4]));
 }
 
+// ── a specification’s Markdown (src/components/Markdown.tsx) ──
+
+{
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { Markdown, headingsOf } = await import('../src/components/Markdown');
+  const drawn = (md: string, heading?: () => null) => renderToStaticMarkup(createElement(Markdown, { md, heading }));
+  for (const name of ['engines.md', 'sff.md']) {
+    const md = readFileSync(join(import.meta.dirname, '..', 'docs', 'api', name), 'utf8');
+    const slugs = headingsOf(md).map((h) => h.slug);
+    const html = drawn(md, () => null);
+    const ids = [...html.matchAll(/<h[23] id="([^"]*)"/g)].map((m) => m[1]);
+    check(`${name}: heading slugs are unique, each an id`, slugs.length > 0 && new Set(slugs).size === slugs.length && ids.join() === slugs.join());
+    const fences = (md.match(/^ *```/gm) ?? []).length / 2;
+    const pres = html.split('<pre').length - 1;
+    check(`${name}: each fenced block draws one pre, no \`\`\``, fences > 0 && pres === fences && !html.includes('```'), `${pres} of ${fences}`);
+  }
+
+  const lesson = [
+    '## A placeholder heading', 'A first line of **bold** words', 'and a second with `code` and *stress*.', '',
+    '- one item', '- another item', '', '1. first step', '2. second step', '',
+    '| Name | Count |', '|---|---:|', '| a | 1 |', '', '### A smaller heading', '> a quoted line',
+  ].join('\n');
+  const asBefore =
+    '<div class="text-body"><div class="font-semibold mt-4 mb-1 text-section-title">A placeholder heading</div><p class="my-2 leading-relaxed">A first line of <strong class="font-semibold">bold</strong> words and a second with <code class="font-num text-[0.92em] bg-surface-0 px-1 rounded-input">code</code> and <em class="italic">stress</em>.</p><ul class="list-disc pl-5 my-2 space-y-1"><li>one item</li><li>another item</li></ul><ol class="list-decimal pl-5 my-2 space-y-1"><li>first step</li><li>second step</li></ol><div class="overflow-x-auto my-3"><table class="w-full border-collapse text-body"><thead><tr class="border-b border-line"><th class="text-caption font-medium text-ink-soft px-2 py-1.5 text-left">Name</th><th class="text-caption font-medium text-ink-soft px-2 py-1.5 text-right">Count</th></tr></thead><tbody><tr class="border-b border-line/60"><td class="px-2 py-1.5 align-top">a</td><td class="px-2 py-1.5 align-top text-right font-num">1</td></tr></tbody></table></div><div class="font-semibold mt-4 mb-1 text-reading">A smaller heading</div><blockquote class="border-l-2 border-line pl-3 my-2 text-ink-soft font-serif italic">a quoted line</blockquote></div>';
+  const now = drawn(lesson);
+  check('a lesson’s list, table and heading: markup as before', now === asBefore, now === asBefore ? '' : now);
+
+  const item = drawn(['- an item that', '  wraps and exits', '  2. here', '  - nested item', '', '  ```bash', '  first', '    second', '  ```', '- next'].join('\n'));
+  const inside = /<li>an item that wraps and exits 2\. here<ul [^>]*><li>nested item<\/li><\/ul><pre [^>]*>first\n {2}second<\/pre><\/li><li>next<\/li>/.test(item);
+  check('a list item: wrapped line, nested list, fence stay inside', inside, inside ? '' : item);
+
+  const table = drawn(['| `a \\| b` | [words](https://example.org/(x)) [other](docs/x.md) |', '|---|---|'].join('\n'));
+  const linked = table.includes('>a | b</code>') && /<a href="https:\/\/example\.org\/\(x\)" target="_blank"[^>]*>words<\/a> \[other\]\(docs\/x\.md\)/.test(table);
+  check('a table header: \\| is a pipe, https alone links', linked, linked ? '' : table);
+
+  const twice = headingsOf(['## A `b`, c.', '```', '## inside', '```', '### A b c', '## A b c'].join('\n')).map((h) => `${h.depth} ${h.slug}`);
+  check('a repeated heading outside fences: slugs end -1, -2', twice.join() === '2 a-b-c,3 a-b-c-1,2 a-b-c-2', twice.join());
+}
+
 chainChecks(check);
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');
