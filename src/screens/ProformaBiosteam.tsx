@@ -14,13 +14,14 @@
 // Run; a run's page (ProformaRun.tsx) and a reference plant's page (ProformaReference.tsx)
 // read the same sections over a library plant's `library.run` artifact through `runViewOfRun`,
 // one case and no samples.
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import type { CostLine, FlowsheetInfo, ResultGrid, ScenarioInput } from '@/lib/proforma';
-import { href } from '@/router';
+import { href, useRoute } from '@/router';
 import { clampPoint, interpolate, type Grid } from '@/engine/interp';
 import { fmt } from '@/engine/units';
 import { exportCSV } from '@/lib/csv';
+import { crossings } from '@/lib/targetPrice';
 import { shown } from '@/components/ParameterRow';
 import { Card, cx } from '@/components/ui';
 import { Tick } from '@/components/Provenance';
@@ -351,16 +352,148 @@ function atPoint(grid: ResultGrid, point: Record<string, number>): { msp: number
   return { msp: SLIDER_LINES.reduce((sum, l) => sum + costLines[l], 0), costLines };
 }
 
-/** Up to three inputs moved over the run's grid, interpolated between its cases (engine/interp). */
+/** Where the price meets the target along one input, with the other sliders where they are. */
+type Along = ReturnType<typeof crossings> & { key: string; count: number };
+
+/** How far a value lies from the run's own, in the input's unit and as a share of the run's value. */
+function changeWords(from: number, to: number, unit: string): string {
+  // A difference under a billionth of the value is the rounding of the arithmetic.
+  const by = Math.abs(to - from) <= 1e-9 * Math.abs(from) ? 0 : to - from;
+  const signed = (v: number, digits: number) => `${v > 0 ? '+' : ''}${fmt(v, digits)}`;
+  const amount = `${signed(by, 4)} ${unit}`.trim();
+  return from === 0 ? amount : `${amount} (${signed((by / Math.abs(from)) * 100, 3)} %)`;
+}
+
+/** Why a row has no value that meets the target. */
+function unmetWords({ min, max }: Along, target: number): string {
+  if (min == null || max == null) return 'No price here: the cases along this input could not run.';
+  // A target inside the prices read is unmet only where a value between them has no price.
+  if (min <= target && target <= max) return 'No two neighbouring values with a price have the target between them.';
+  return `The price stays between ${fmt(min, 4)} and ${fmt(max, 4)} over this input\u2019s range.`;
+}
+
+function TargetTable({
+  rows,
+  target,
+  labels,
+  base,
+  unitOf,
+  say,
+}: {
+  rows: Along[];
+  target: number;
+  labels: Record<string, string>;
+  base: Record<string, number>;
+  unitOf: (key: string) => string;
+  /** A value of one input with its unit. */
+  say: (key: string, v: number) => string;
+}) {
+  const td = 'py-1 pr-2 align-top';
+  return (
+    <div className="mt-4">
+      <h3 className="text-body font-semibold mb-1">Inputs that meet the target</h3>
+      <p className="text-caption text-ink-soft mb-2">
+        Each row changes one input. The other sliders stay where they are, and inputs without a slider stay at their base
+        values. Prices between simulated values are interpolated.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-caption">
+          <thead>
+            <tr className="border-b border-line text-ink-soft">
+              {['Input', 'Value in this run', 'Value that meets the target', 'Change', 'Simulated values on either side'].map((h) => (
+                <th key={h} className="text-left align-bottom py-1 pr-2 font-medium">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((a) => {
+              const from: number | undefined = base[a.key];
+              // One line for each value that meets the target, lowest first.
+              const lines = (words: (c: Along['met'][number]) => ReactNode) =>
+                a.met.map((c) => (
+                  <div key={c.at} className="font-num">
+                    {words(c)}
+                  </div>
+                ));
+              // A value stays on one line with its unit, and a cell breaks between the two simulated values.
+              const beside = (v: number, price: number) => <span className="whitespace-nowrap">{`${say(a.key, v)} at ${fmt(price, 4)}`}</span>;
+              return (
+                <Fragment key={a.key}>
+                  <tr className="border-t border-line/50" data-testid="target-price-row">
+                    <td className={td}>{labels[a.key] ?? a.key}</td>
+                    <td className={cx(td, 'font-num whitespace-nowrap')}>{from === undefined ? '—' : say(a.key, from)}</td>
+                    {a.met.length ? (
+                      <>
+                        <td className={cx(td, 'whitespace-nowrap')}>{lines((c) => say(a.key, c.at))}</td>
+                        <td className={cx(td, 'whitespace-nowrap')}>{lines((c) => (from === undefined ? '—' : changeWords(from, c.at, unitOf(a.key))))}</td>
+                        <td className={td}>
+                          {lines((c) =>
+                            c.low === c.high ? (
+                              beside(c.low, c.lowPrice)
+                            ) : (
+                              <>
+                                {beside(c.low, c.lowPrice)}, {beside(c.high, c.highPrice)}
+                              </>
+                            ),
+                          )}
+                        </td>
+                      </>
+                    ) : (
+                      <td className={td} colSpan={3}>
+                        {unmetWords(a, target)}
+                      </td>
+                    )}
+                  </tr>
+                  {a.unread > 0 && a.unread < a.count && (
+                    <tr>
+                      <td className="pb-1 text-ink-soft" colSpan={5}>
+                        {a.unread} of {a.count} values {a.unread === 1 ? 'has' : 'have'} no price, because a case there could not run.
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Up to three inputs moved over the run's grid, interpolated between its cases (engine/interp), and the value of each at
+ * which the price meets a target a person types.
+ */
 function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labels: Record<string, string>; priceBasis: string; scenarioId: string }) {
   const g = view.grid;
   const grid = useMemo(() => (g ? asResultGrid(scenarioId, g) : null), [g, scenarioId]);
-  const [point, setPoint] = useState<Record<string, number>>(() =>
-    Object.fromEntries((g?.dims ?? []).map((d) => [d.key, d.values[Math.floor(d.values.length / 2)]])),
+  // The sliders open at the run's base values, which may lie between two simulated ones.
+  const [start] = useState<Record<string, number>>(() =>
+    Object.fromEntries((g?.dims ?? []).map((d) => [d.key, view.base[d.key] ?? d.values[Math.floor(d.values.length / 2)]])),
   );
+  const [point, setPoint] = useState(start);
+  const [typed, setTyped] = useState('');
+  const { path } = useRoute();
   const moved = (g?.dims ?? []).filter((d) => d.values.length > 1);
   if (!g || !grid || !moved.length) return null;
   const r = atPoint(grid, point);
+  const interpolated = atPoint(grid, start).msp;
+  const target = typed.trim() === '' ? NaN : Number(typed);
+  const along: Along[] = Number.isFinite(target)
+    ? moved.map((d) => ({
+        key: d.key,
+        count: d.values.length,
+        ...crossings(d.values, d.values.map((v) => atPoint(grid, { ...point, [d.key]: v }).msp), target),
+      }))
+    : [];
+  // The basis names an input's values by its key, alone or followed by a space and a word.
+  const unitOf = (key: string) => view.basis.inputs.find((i) => i.name === key || i.name.startsWith(`${key} `))?.unit ?? '';
+  const say = (key: string, v: number) => `${fmt(v, 4)} ${unitOf(key)}`.trim();
+  const runPath = `/proforma/runs/${view.artifactId}`;
+  const simulated = view.basePrice == null ? null : <span className="font-num">{fmt(view.basePrice, 4)}</span>;
   return (
     <Card className="p-4" data-testid="proforma-sliders">
       <h2 className="text-section-title font-semibold mb-1">Adjust inputs</h2>
@@ -369,24 +502,65 @@ function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labe
         are grouped by fermentation and downstream sections, so the groups differ from the breakdown above.
         {g.infeasible > 0 && ` ${g.infeasible} case${g.infeasible === 1 ? '' : 's'} could not run. No price is shown near those cases.`}
       </p>
+      <div className="mb-3">
+        <label className="flex flex-wrap items-center gap-2 text-body">
+          Target price
+          <input type="number" step="any" className="input font-num w-32" value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="target-price" />
+          <span className="text-caption text-ink-soft">{priceBasis}</span>
+        </label>
+        <p className="text-caption mt-1">
+          Base case, simulated:{' '}
+          {simulated == null ? (
+            'no price'
+          ) : path === runPath ? (
+            simulated
+          ) : (
+            <a className="underline underline-offset-2 hover:text-accent" href={href(runPath)}>
+              {simulated}
+            </a>
+          )}
+          <span className="ml-4">
+            Interpolated at the same values: {Number.isFinite(interpolated) ? <span className="font-num">{fmt(interpolated, 4)}</span> : 'no price'}
+          </span>
+        </p>
+      </div>
       <div className="space-y-3">
-        {moved.map((d) => (
-          <label key={d.key} className="block">
-            <span className="flex justify-between text-body">
-              <span>{labels[d.key] ?? d.key}</span>
-              <span className="font-num">{fmt(point[d.key], 4)}</span>
-            </span>
-            <input
-              type="range"
-              min={d.values[0]}
-              max={d.values[d.values.length - 1]}
-              step={(d.values[d.values.length - 1] - d.values[0]) / 100}
-              value={point[d.key]}
-              aria-label={labels[d.key] ?? d.key}
-              onChange={(e) => setPoint({ ...point, [d.key]: Number(e.target.value) })}
-            />
-          </label>
-        ))}
+        {moved.map((d) => {
+          const min = d.values[0];
+          const max = d.values[d.values.length - 1];
+          return (
+            <label key={d.key} className="block">
+              <span className="flex justify-between text-body">
+                <span>{labels[d.key] ?? d.key}</span>
+                <span className="font-num">{say(d.key, point[d.key])}</span>
+              </span>
+              <span className="relative block">
+                <input
+                  type="range"
+                  min={min}
+                  max={max}
+                  step="any"
+                  value={point[d.key]}
+                  aria-label={labels[d.key] ?? d.key}
+                  onChange={(e) => setPoint({ ...point, [d.key]: Number(e.target.value) })}
+                />
+                {along
+                  .find((a) => a.key === d.key)
+                  ?.met.map((c) => (
+                    // The table says the same value to a screen reader. The thumb is 16 px wide, so its centre
+                    // travels from 8 px inside one end of the track to 8 px inside the other.
+                    <span
+                      key={c.at}
+                      aria-hidden
+                      className="absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-ink"
+                      style={{ left: `calc(8px + (100% - 16px) * ${(c.at - min) / (max - min)})` }}
+                      title={`Meets the target at ${say(d.key, c.at)}`}
+                    />
+                  ))}
+              </span>
+            </label>
+          );
+        })}
       </div>
       <div className="mt-3 font-num text-section-title" data-testid="slider-price">
         {Number.isFinite(r.msp) ? `${fmt(r.msp, 3)} ${priceBasis}` : 'Price unavailable: a nearby case could not run.'}
@@ -403,6 +577,7 @@ function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labe
           </tbody>
         </table>
       )}
+      {Number.isFinite(target) && <TargetTable rows={along} target={target} labels={labels} base={view.base} unitOf={unitOf} say={say} />}
     </Card>
   );
 }
