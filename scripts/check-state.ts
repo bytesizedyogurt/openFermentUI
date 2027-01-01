@@ -37,7 +37,8 @@
  * at (src/lib/askPostdoc.ts); and the scale stage, whose views hand over in turn both ways and give the sheet back as
  * it was left (src/workspace/scale), with the context records a person keeps (src/lib/contexts.ts); and a draft over a
  * run, the one run it asks for, what became of that run whatever happens to its answer, and what two runs say against
- * each other (src/workspace/state.ts, src/workspace/compare.ts). Run by `pnpm check:state`, offline: the service is a
+ * each other (src/workspace/state.ts, src/workspace/compare.ts); and a project's stored conversations read as a row a
+ * turn and as totals by model (src/lib/answers.ts). Run by `pnpm check:state`, offline: the service is a
  * stand-in for `fetch`. A fixture of a shape the service's models define is a whole value of its generated type
  * (src/api/types.gen.ts).
  */
@@ -2535,6 +2536,43 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     globalThis.fetch = real;
     useStore.setState(was);
   }
+
+  // The same plan read as a row of the answers page (src/lib/answers.ts).
+  const { answerRows, totalsByModel } = await import('../src/lib/answers');
+  type Turn = LiveConversation['turns'][number];
+  const aTurn = (id: string, more: Partial<Turn> = {}): Turn => ({
+    id, question: plan.question, askedAt: AT, steps: [], plan, error: null, status: 'answered', by: null, artifactIds: [], context: null, ...more,
+  });
+  const rowsOf = (...turns: Turn[]) => answerRows([{ ...aConversation('lc-1'), turns }]);
+  const used = (models: string[], costUsd = 0) => ({ ...plan.usage, models, costUsd });
+
+  const two = rowsOf(aTurn('t-1', { plan: { ...plan, usage: used(['a', 'b']) } }));
+  check('a plan by two models: one row, “a → b”', two.length === 1 && two[0].models === 'a → b' && two[0].answer === 'Answered' && two[0].kept === 1, JSON.stringify(two));
+
+  const called = (tool: string) => ({ ...step, kind: 'tool' as const, tool });
+  const [failed] = rowsOf(aTurn('t-2', { plan: null, status: 'failed', steps: [{ ...step, kind: 'coverage' }, called('y'), called('x'), called('y')] }));
+  check('a failed turn: null counts, its steps’ tools counted', failed.answer === 'Failed' && failed.models === null && failed.kept === null &&
+    failed.removed === null && failed.cost === null && JSON.stringify(failed.tools) === '[{"name":"y","calls":2},{"name":"x","calls":1}]', JSON.stringify(failed));
+
+  const reasons = ['c1: a placeholder reason', 'a gap dropped: it holds a number', 'c3: another placeholder reason'];
+  const [checked] = rowsOf(aTurn('t-3', { plan: { ...plan, claims: [], declined: 'A placeholder decline', rejected: 2, rejectionReasons: reasons } }));
+  check('three reasons, one a dropped gap: two and one', checked.removed === 2 && checked.answer === 'Declined' &&
+    JSON.stringify(checked.reasons) === '["a placeholder reason","another placeholder reason"]' &&
+    JSON.stringify(checked.alsoRemoved) === '["a gap dropped: it holds a number"]', JSON.stringify(checked));
+
+  const [uncalled] = rowsOf(aTurn('t-4'));
+  check('an empty model list: “No model called”', uncalled.models === 'No model called' && uncalled.cost === 0, JSON.stringify(uncalled.models));
+
+  const summed = rowsOf(
+    aTurn('older', { plan: { ...plan, usage: used(['a'], 0.25), rejected: 2 } }),
+    aTurn('newer', { askedAt: '2026-11-03T00:00:00.500Z', plan: { ...plan, claims: [...plan.claims, ...plan.claims], usage: used(['a'], 0.5), rejected: 1 } }),
+    aTurn('dearest', { plan: { ...plan, usage: used(['b'], 1) } }),
+    aTurn('unplanned', { plan: null, status: 'stopped' }),
+  );
+  const totals = totalsByModel(summed);
+  check('two rows of one model: totals equal their sums', JSON.stringify(totals) ===
+    '[{"model":"b","answers":1,"kept":1,"removed":0,"cost":1},{"model":"a","answers":2,"kept":3,"removed":3,"cost":0.75}]', JSON.stringify(totals));
+  check('turns half a second apart: newest row first', summed[0].turnId === 'newer', summed.map((r) => r.turnId).join());
 }
 
 // ── a saved result and the place it was read in ─────────────────────────
