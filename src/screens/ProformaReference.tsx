@@ -313,7 +313,7 @@ export default function ProformaReference({ plantId }: { plantId: string }) {
             <RegressionCard regression={shownRegression} checks={checks} ran={!!art} plant={plantId} />
 
             {view && (
-              <RunReport view={view} priceBasis={price ? price.basis : 'USD per kg of product'} labels={{}} unitLabels={{}} scenarioId="" csvName={plantId} oneCase />
+              <RunReport view={view} priceBasis={price ? price.basis : 'USD per kg of product'} labels={{}} scenarioId="" csvName={plantId} oneCase />
             )}
           </div>
         </>

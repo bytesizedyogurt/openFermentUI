@@ -765,7 +765,6 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
     !!parts && panel === null && panelProblem === null && overrides.some((o) => !(info?.inputs ?? []).some((i) => i.key === o.key));
   const priceBasis = bound?.priceBasis || flowsheet?.priceBasis || 'price basis not available';
   const labels = inputLabels(bound?.inputs ?? null, flowsheet);
-  const unitLabels = inputLabels(bound?.inputs ?? null, flowsheet, true);
 
   const go = async () => {
     if (!bound) return;
@@ -1013,7 +1012,7 @@ function BiosteamScenario({ scenario }: { scenario: Scenario }) {
 
         {view && <RunResult view={view} priceBasis={priceBasis} scenarioId={scenario.id} changed={bound && !running ? changedSince(bound.inputs, overrides, view.basis.inputs) : []} />}
         {view && (
-          <RunReport view={view} priceBasis={priceBasis} labels={labels} unitLabels={unitLabels} scenarioId={scenario.id} csvName={scenario.id} flowsheet={flowsheet} />
+          <RunReport view={view} priceBasis={priceBasis} labels={labels} scenarioId={scenario.id} csvName={scenario.id} flowsheet={flowsheet} />
         )}
 
         {bound && (

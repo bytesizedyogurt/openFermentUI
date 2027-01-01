@@ -625,7 +625,8 @@ export default function ProformaRun({ runId }: { runId: string }) {
   const priceBasis = scenarioRun
     ? view?.tables.tea?.basis
       ? `USD per ${view.tables.tea.basis}`
-      : 'price basis not available'
+      : // A base case that could not run has no TEA, and the flowsheet states the basis.
+        flowsheetInfo?.priceBasis || 'price basis not available'
     : `USD per kg of ${product}`;
   const train = run ? trainOfRun(run) : null;
 
@@ -721,7 +722,6 @@ export default function ProformaRun({ runId }: { runId: string }) {
               view={view}
               priceBasis={priceBasis}
               labels={inputLabels(null, flowsheetInfo)}
-              unitLabels={inputLabels(null, flowsheetInfo, true)}
               scenarioId={run.scenarioId ?? ''}
               csvName={`run-${run.id}`}
               oneCase={!scenarioRun}

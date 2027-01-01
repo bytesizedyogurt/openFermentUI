@@ -394,7 +394,8 @@ function TargetTable({
       <h3 className="text-body font-semibold mb-1">Inputs that meet the target</h3>
       <p className="text-caption text-ink-soft mb-2">
         Each row changes one input. The other sliders stay where they are, and inputs without a slider stay at their base
-        values. Prices between simulated values are interpolated.
+        values. Prices between simulated values are interpolated. The price beside each simulated value is interpolated at
+        the other sliders’ positions.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
@@ -410,42 +411,41 @@ function TargetTable({
           <tbody>
             {rows.map((a) => {
               const from: number | undefined = base[a.key];
-              // One line for each value that meets the target, lowest first.
-              const lines = (words: (c: Along['met'][number]) => ReactNode) =>
-                a.met.map((c) => (
-                  <div key={c.at} className="font-num">
-                    {words(c)}
-                  </div>
-                ));
               // A value stays on one line with its unit, and a cell breaks between the two simulated values.
               const beside = (v: number, price: number) => <span className="whitespace-nowrap">{`${say(a.key, v)} at ${fmt(price, 4)}`}</span>;
+              // One table row for each value that meets the target, lowest first, so a wrapped cell keeps its row level.
+              const span = Math.max(1, a.met.length);
+              const input = (
+                <>
+                  <td className={td} rowSpan={span}>
+                    {labels[a.key] ?? a.key}
+                  </td>
+                  <td className={cx(td, 'font-num whitespace-nowrap')} rowSpan={span}>
+                    {from === undefined ? '—' : say(a.key, from)}
+                  </td>
+                </>
+              );
               return (
                 <Fragment key={a.key}>
-                  <tr className="border-t border-line/50" data-testid="target-price-row">
-                    <td className={td}>{labels[a.key] ?? a.key}</td>
-                    <td className={cx(td, 'font-num whitespace-nowrap')}>{from === undefined ? '—' : say(a.key, from)}</td>
-                    {a.met.length ? (
-                      <>
-                        <td className={cx(td, 'whitespace-nowrap')}>{lines((c) => say(a.key, c.at))}</td>
-                        <td className={cx(td, 'whitespace-nowrap')}>{lines((c) => (from === undefined ? '—' : changeWords(from, c.at, unitOf(a.key))))}</td>
-                        <td className={td}>
-                          {lines((c) =>
-                            c.low === c.high ? (
-                              beside(c.low, c.lowPrice)
-                            ) : (
-                              <>
-                                {beside(c.low, c.lowPrice)}, {beside(c.high, c.highPrice)}
-                              </>
-                            ),
-                          )}
-                        </td>
-                      </>
-                    ) : (
+                  {a.met.map((c, i) => (
+                    <tr key={c.at} className={i === 0 ? 'border-t border-line/50' : undefined} data-testid={i === 0 ? 'target-price-row' : undefined}>
+                      {i === 0 && input}
+                      <td className={cx(td, 'font-num whitespace-nowrap')}>{say(a.key, c.at)}</td>
+                      <td className={cx(td, 'font-num whitespace-nowrap')}>{from === undefined ? '—' : changeWords(from, c.at, unitOf(a.key))}</td>
+                      <td className={cx(td, 'font-num')}>
+                        {beside(c.low, c.lowPrice)}
+                        {c.low !== c.high && <>, {beside(c.high, c.highPrice)}</>}
+                      </td>
+                    </tr>
+                  ))}
+                  {!a.met.length && (
+                    <tr className="border-t border-line/50" data-testid="target-price-row">
+                      {input}
                       <td className={td} colSpan={3}>
                         {unmetWords(a, target)}
                       </td>
-                    )}
-                  </tr>
+                    </tr>
+                  )}
                   {a.unread > 0 && a.unread < a.count && (
                     <tr>
                       <td className="pb-1 text-ink-soft" colSpan={5}>
@@ -470,9 +470,18 @@ function TargetTable({
 function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labels: Record<string, string>; priceBasis: string; scenarioId: string }) {
   const g = view.grid;
   const grid = useMemo(() => (g ? asResultGrid(scenarioId, g) : null), [g, scenarioId]);
-  // The sliders open at the run's base values, which may lie between two simulated ones.
+  // The sliders open at the run's base values, which may lie between two simulated ones. A grid value within rounding
+  // of the base is taken as the base: np.linspace can miss it in the last place, and that much weight on a neighbouring
+  // case with no price leaves the point without one.
   const [start] = useState<Record<string, number>>(() =>
-    Object.fromEntries((g?.dims ?? []).map((d) => [d.key, view.base[d.key] ?? d.values[Math.floor(d.values.length / 2)]])),
+    Object.fromEntries(
+      (g?.dims ?? []).map((d) => {
+        const base: number | undefined = view.base[d.key];
+        if (base === undefined) return [d.key, d.values[Math.floor(d.values.length / 2)]];
+        const rounding = 1e-9 * (d.values[d.values.length - 1] - d.values[0]);
+        return [d.key, d.values.find((v) => Math.abs(v - base) <= rounding) ?? base];
+      }),
+    ),
   );
   const [point, setPoint] = useState(start);
   const [typed, setTyped] = useState('');
@@ -536,23 +545,26 @@ function Sliders({ view, labels, priceBasis, scenarioId }: { view: RunView; labe
               </span>
               <span className="relative block">
                 <input
+                  className="my-2 block"
                   type="range"
                   min={min}
                   max={max}
                   step="any"
                   value={point[d.key]}
                   aria-label={labels[d.key] ?? d.key}
+                  aria-valuetext={say(d.key, point[d.key])}
                   onChange={(e) => setPoint({ ...point, [d.key]: Number(e.target.value) })}
                 />
                 {along
                   .find((a) => a.key === d.key)
                   ?.met.map((c) => (
                     // The table says the same value to a screen reader. The thumb is 16 px wide, so its centre
-                    // travels from 8 px inside one end of the track to 8 px inside the other.
+                    // travels from 8 px inside one end of the track to 8 px inside the other. It reaches 6 px below
+                    // the 4 px track, and the tick starts there, so a press on the thumb starts a drag.
                     <span
                       key={c.at}
                       aria-hidden
-                      className="absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-ink"
+                      className="absolute top-[calc(100%+6px)] h-1.5 w-0.5 -translate-x-1/2 bg-ink"
                       style={{ left: `calc(8px + (100% - 16px) * ${(c.at - min) / (max - min)})` }}
                       title={`Meets the target at ${say(d.key, c.at)}`}
                     />
@@ -790,15 +802,11 @@ function ReadBack({ view, flowsheet }: { view: RunView; flowsheet: FlowsheetInfo
   );
 }
 
-/**
- * The labels a run's sections print for its inputs: the scenario's own, else
- * the shelf's; with their units for the sliders, without for the tornado.
- */
-export function inputLabels(inputs: ScenarioInput[] | null, flowsheet: FlowsheetInfo | null, withUnit = false): Record<string, string> {
+/** The labels a run's sections print for its inputs: the scenario's own, else the shelf's. */
+export function inputLabels(inputs: ScenarioInput[] | null, flowsheet: FlowsheetInfo | null): Record<string, string> {
   const out: Record<string, string> = {};
-  const say = (label: string, unit: string) => (withUnit && unit ? `${label} (${unit})` : label);
-  for (const i of flowsheet?.inputs ?? []) out[i.key] = say(i.name, i.unit);
-  for (const i of inputs ?? []) out[i.key] = say(i.label, i.unit);
+  for (const i of flowsheet?.inputs ?? []) out[i.key] = i.name;
+  for (const i of inputs ?? []) out[i.key] = i.label;
   return out;
 }
 
@@ -812,7 +820,6 @@ export function RunReport({
   view,
   priceBasis,
   labels,
-  unitLabels,
   scenarioId,
   csvName,
   flowsheet = null,
@@ -820,9 +827,8 @@ export function RunReport({
 }: {
   view: RunView;
   priceBasis: string;
-  /** Each input's label, and the same with its unit (inputLabels). */
+  /** Each input's label (inputLabels). */
   labels: Record<string, string>;
-  unitLabels: Record<string, string>;
   scenarioId: string;
   csvName: string;
   /** The run's flowsheet as the shelf lists it: which read-back value each input or setting gave. */
@@ -837,7 +843,7 @@ export function RunReport({
         <>
           {view.sensitivity.length > 0 && <Sensitivity view={view} labels={labels} csvName={csvName} />}
           {(view.sensitivity.length > 0 || Object.keys(view.infeasible).length > 0) && <PriceDistribution view={view} priceBasis={priceBasis} csvName={csvName} />}
-          <Sliders key={view.artifactId} view={view} labels={unitLabels} priceBasis={priceBasis} scenarioId={scenarioId} />
+          <Sliders key={view.artifactId} view={view} labels={labels} priceBasis={priceBasis} scenarioId={scenarioId} />
         </>
       )}
       <StreamsTable view={view} csvName={csvName} />
