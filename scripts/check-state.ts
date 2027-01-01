@@ -63,6 +63,7 @@ import type { FlowsheetInfo, ProformaScenarioInfo, Scenario, ScenarioInput } fro
 import type { Artifact, BasisSource, Deposition, EngineRun, EngineThing, Measure, Prediction, Runbook } from '../src/lib/studies';
 import { offeredConfigurations } from '../src/lib/studies';
 import { comparisonRows, type ComparedValue } from '../src/lib/comparisons';
+import { sampledRanges, storedRanges } from '../src/lib/ranges';
 import { ledgerRows } from '../src/engine/ledger';
 import { loadOverlay } from '../src/lib/intake';
 import { publishedOf, recordOf, type Candidate, type Overlay, type ReviewDecision } from '../src/lib/review';
@@ -1847,6 +1848,43 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     second.predictions.length === 1 && second.predictions[0].held === null && base.predictions.length === 0 && third.predictions.length === 0,
     JSON.stringify(second.predictions),
   );
+}
+
+// The stored ranges (src/lib/ranges.ts): a run's percentiles, and the range each input was sampled over.
+{
+  const quantiles = (values: number[], basis: string) => values.map((value, i) => ({ name: `quantiles.p${[5, 50, 95][i]}`, quantity: { value, unit: 'u', basis } }));
+  const run = (id: string, values: unknown[], tool = 'proforma.run') => ({ id, tool, status: 'done', provenance: 'assumed', outputs: { values } }) as unknown as EngineRun;
+  const final = { name: 'finals.f', quantity: { value: 2, unit: 'u', low: 1, high: 3 } };
+  const two = storedRanges([run('a', quantiles([1, 2, 3], 'one')), run('b', quantiles([4, 5, 6], 'two'))]);
+  check('two price bases give two groups', two.length === 2 && two[0].lines[0].median === 2 && two[1].basis === 'two', JSON.stringify(two));
+  const short = storedRanges([run('a', quantiles([1], 'one')), run('b', [{ name: 'finals.f', quantity: { value: 2, unit: 'u', low: 1 } }], 'growth_forecast')]);
+  check('a run with one or two values is skipped', short.length === 0, JSON.stringify(short));
+  const [forecast] = storedRanges([run('c', [final], 'growth_forecast')]);
+  check(
+    'a forecast’s final gives its ends and median',
+    forecast.quantity === 'finals.f' && forecast.lines[0].low === 1 && forecast.lines[0].median === 2 && forecast.lines[0].high === 3,
+    JSON.stringify(forecast),
+  );
+  const input = (name: string, value: number, kind: BasisSource['kind'], id: string | null = null) =>
+    ({ name, value, unit: 'u', source: { kind, id, by: null, note: null } });
+  const of = (key: string, kind: BasisSource['kind'], value: number, low: number, high: number) =>
+    [input(key, value, kind), input(`${key} low`, low, kind), input(`${key} high`, high, kind)];
+  const three = sampledRanges([input('k record', 5, 'record', 'r5'), input('k record', 1, 'record', 'r1'), input('k record', 2, 'record', 'r2')]);
+  check(
+    'three record inputs give their smallest and largest',
+    three.k?.low === 1 && three.k.high === 5 && three.k.unit === 'u' && three.k.recordIds.join() === 'r1,r2,r5',
+    JSON.stringify(three),
+  );
+  const held = sampledRanges([...of('a', 'assumption', 2, 2, 2), input('b record', 3, 'record'), input('b record', 3, 'record')]);
+  check('equal ends are left out', Object.keys(held).length === 0, JSON.stringify(held));
+  const set = sampledRanges([input('k record', 1, 'record'), input('k record', 9, 'record'), ...of('k', 'model-estimate', 3, 2, 4)]);
+  check('a set range replaces the records’ range', set.k?.low === 2 && set.k.high === 4 && set.k.source.kind === 'model-estimate', JSON.stringify(set));
+  const parts = sampledRanges([
+    input('a fit', 2, 'artifact'), input('a fit low', 1, 'artifact'), input('a fit high', 3, 'artifact'),
+    input('b vessel', 5, 'artifact'), input('b vessel low', 4, 'artifact'), input('b vessel high', 6, 'artifact'),
+    ...of('finance.x', 'assumption', 2, 1, 3),
+  ]);
+  check('fit and vessel pairs give ends; built inputs none', Object.keys(parts).join() === 'a,b' && parts.a.high === 3 && parts.b.low === 4, JSON.stringify(parts));
 }
 
 // The reader's link to a record (src/screens/PaperReader.tsx): the page moves once, to the record's words, and the

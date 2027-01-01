@@ -10,6 +10,7 @@ export { TrajectoryBand, type TrajectoryBandProps, type TrajectorySeries } from 
 export { Distribution, toTable as distributionTable, type DistributionProps } from './Distribution';
 export { Tornado, toTable as tornadoTable, type TornadoProps, type TornadoRow } from './Tornado';
 export { IntervalLedger, type IntervalLedgerProps, type IntervalLedgerRow } from './IntervalLedger';
+export { IntervalPlot, toTable as intervalTable, type IntervalPlotProps } from './IntervalPlot';
 export { CostWaterfall, waterfallTotal, priceNote, type CostWaterfallProps, type WaterfallLine, type WaterfallBar } from './CostWaterfall';
 export { RecoveryByUnit, type RecoveryByUnitProps } from './RecoveryByUnit';
 export { OxygenBalance, type OxygenBalanceProps } from './OxygenBalance';
