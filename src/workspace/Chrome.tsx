@@ -181,7 +181,7 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
 }
 
 /** A choice of a few, all in sight. */
-function Switch<T extends string | boolean>({ label, on, of, onChoose, testid }: { label: string; on: T; of: [T, string][]; onChoose: (v: T) => void; testid?: string }) {
+export function Switch<T extends string | boolean>({ label, on, of, onChoose, testid }: { label: string; on: T; of: [T, string][]; onChoose: (v: T) => void; testid?: string }) {
   return (
     <div className="of-float p-[2px] inline-flex" role="radiogroup" aria-label={label} onKeyDown={walk} data-testid={testid}>
       {of.map(([v, words]) => (

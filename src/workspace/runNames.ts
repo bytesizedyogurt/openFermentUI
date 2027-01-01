@@ -3,7 +3,7 @@
 // it where no scenario made it. Alongside the name goes the run's id, by its first six characters (runWords, held.ts).
 import { configurationNamed, plantNamed } from '@/lib/library';
 import { plantName, type FlowsheetSheet } from '@/lib/sheet';
-import { stamp } from '@/lib/proforma';
+import { solvedPriceOf, stamp } from '@/lib/proforma';
 import { trainOfRun } from '@/lib/pureos';
 import type { EngineRun } from '@/lib/studies';
 import { useStore } from '@/store';
@@ -18,14 +18,19 @@ const OWN = 'Package default run';
 /** The values somebody set for a run, of all it was given. */
 const setOf = (run: EngineRun) => run.inputs.filter((i) => i.quantity.origin && SET_BY.has(i.quantity.origin.kind));
 
-/** What somebody set for a run, each input by its name on the open sheet when that is the same plant; null for a run on the package's own. */
-export function setWords(run: EngineRun, { sheet, report, units }: Known): string | null {
-  const set = setOf(run);
-  const name = (key: string) => {
-    const spec = sheet && sheet.plant === run.plant ? report?.parameters?.specs.find((p) => p.key === key) : undefined;
-    return spec ? inputName(key, spec.label, sheet!) : key.replace(/^(unit|stream|rxn)\./, '').replace(/[._]/g, ' ');
-  };
-  const of = ({ name: key, quantity: q }: (typeof set)[number]) => `${name(key)} ${inputWords(q.value, { key, unit: q.unit ?? '' }, units).replace(/ /g, '\u00a0')}`;
+/** An input by its name on the open sheet when the run is of that plant, else by its key. */
+function inputCalled(key: string, run: EngineRun, { sheet, report }: Known): string {
+  const spec = sheet && sheet.plant === run.plant ? report?.parameters?.specs.find((p) => p.key === key) : undefined;
+  return spec ? inputName(key, spec.label, sheet!) : key.replace(/^(unit|stream|rxn)\./, '').replace(/[._]/g, ' ');
+}
+
+/** A set value with its unit, held on one line. */
+const written = ({ key, value, unit }: Given['set'][number], units: Known['units']) => inputWords(value, { key, unit: unit ?? '' }, units).replace(/ /g, '\u00a0');
+
+/** What somebody set for a run, each input by its name; null for a run on the package's own. */
+export function setWords(run: EngineRun, known: Known): string | null {
+  const { set } = givenTo(run);
+  const of = (x: (typeof set)[number]) => `${inputCalled(x.key, run, known)} ${written(x, known.units)}`;
   return set.length ? `${set.slice(0, 2).map(of).join(', ')}${set.length > 2 ? ` and ${set.length - 2} more` : ''}` : null;
 }
 
@@ -82,7 +87,7 @@ export function plantOf(run: EngineRun, { runs, records }: Known): string | null
 export interface Given {
   plant: string | null | undefined;
   configuration: string | null | undefined;
-  set: { key: string; value: unknown; unit?: string | null }[];
+  set: { key: string; value: number | string; unit?: string | null }[];
 }
 export const givenTo = (run: EngineRun): Given => ({ plant: run.plant, configuration: run.configuration, set: setOf(run).map((i) => ({ key: i.name, value: i.quantity.value, unit: i.quantity.unit })) });
 
@@ -108,4 +113,51 @@ export function holding(given: Given, runs: EngineRun[] | null, { own, but }: { 
       .filter((r) => r.status === 'done' && r.sff && r.id !== but && oneUnit(givenTo(r)) && told(givenTo(r)) === want)
       .sort((a, b) => a.at.localeCompare(b.at))[0] ?? null
   );
+}
+
+/** One run in the plant’s history, set against an earlier one. */
+export interface Step {
+  run: EngineRun;
+  /** The last earlier run with a price; null for the first. */
+  from: EngineRun | null;
+  /** `was` and `now` are null where the run leaves the input at the package’s value. */
+  changed: { key: string; name: string; was: string | null; now: string | null }[];
+  price: { value: number; unit: string } | null;
+  /** Null without a reference, without a price, or where the two prices have different units. */
+  change: number | null;
+  /** The run’s tool version where it differs from the reference run’s. */
+  software: string | null;
+}
+
+/** The runs of the sheet’s plant and configuration, oldest first, each with what it changed. */
+export function historyOf(known: Known): Step[] {
+  const { runs, sheet, units } = known;
+  const solved = (run: EngineRun) => (run.status === 'done' ? solvedPriceOf(run) : null);
+  const byKey = (run: EngineRun | null) => new Map(run ? givenTo(run).set.map((x) => [x.key, x]) : []);
+  let from: EngineRun | null = null;
+  return (runs ?? [])
+    .filter((r) => r.plant === sheet?.plant && r.configuration === sheet.configuration)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .map((run) => {
+      const [before, after] = [byKey(from), byKey(run)];
+      // By value alone: a kept scenario records a former unit name for the same number (library.kept_in).
+      const changed = [...new Set([...before.keys(), ...after.keys()])]
+        .sort()
+        .filter((key) => before.get(key)?.value !== after.get(key)?.value)
+        .map((key) => {
+          const [was, now] = [before.get(key), after.get(key)];
+          return { key, name: inputCalled(key, run, known), was: was ? written(was, units) : null, now: now ? written(now, units) : null };
+        });
+      const [price, last] = [solved(run), from && solved(from)];
+      const step: Step = {
+        run,
+        from,
+        changed,
+        price: price && { value: price.value, unit: price.unit },
+        change: price && last && price.unit === last.unit ? price.value - last.value : null,
+        software: from && run.toolVersion !== from.toolVersion ? run.toolVersion : null,
+      };
+      if (price) from = run;
+      return step;
+    });
 }

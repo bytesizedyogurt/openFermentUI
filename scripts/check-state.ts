@@ -4239,7 +4239,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
 
 {
   // One name for a run, wherever it is named: the scenario's, or what is behind it where no scenario made it.
-  const { givenTo, holding, plantOf, ranOn, setWords, titleOfId, titleOfRun, titleOnSheet } = await import('../src/workspace/runNames');
+  const { givenTo, historyOf, holding, plantOf, ranOn, setWords, titleOfId, titleOfRun, titleOnSheet } = await import('../src/workspace/runNames');
   type Known = Parameters<typeof titleOfRun>[1] & object;
   type Run = Parameters<typeof titleOfRun>[0];
   const given = (name: string, value: number, kind = 'person-assumption', unit = 'K') => ({ name, quantity: { value, unit, origin: { kind } } });
@@ -4267,6 +4267,43 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     'values solved already are known by the first run that holds them, in one unit, and a value of the package’s own leaves an input as it was',
     holding(givenTo(again), all.runs, { but: '3' })?.id === '2' && holding(draft(300), all.runs)?.id === '4' && holding(draft(300, 'degC'), all.runs) === null && holding(draft(301), all.runs) === null && holding(draft(280), all.runs, { own: () => 280 })?.id === '1' && holding({ ...draft(300), plant: 'two' }, all.runs) === null,
   );
+
+  const set = (name: string, value: number) => given(name, value, 'person-assumption', 'kg');
+  const priced = (id: string, price: number | null, inputs: object[] = [], more: object = {}, unit = 'USD/kg') =>
+    run(id, inputs, { toolVersion: '1', outputs: price === null ? {} : { values: [{ name: 'price.solvedPrice', quantity: { value: price, unit } }] }, ...more });
+  const history = (runs: Run[]) => historyOf({ ...known(runs), sheet: { plant: 'one', configuration: null } as Known['sheet'] });
+  const rows = (runs: Run[]) =>
+    JSON.stringify(history(runs).map((s) => [s.run.id, s.from?.id ?? null, s.changed.map((c) => [c.key, c.was, c.now]), s.price?.value ?? null, s.change]));
+  const kg = (n: number) => `${n}\u00a0kg`;
+  const edits = rows([priced('3', 3, [set('a', 3), set('b', 5)]), priced('1', 5), priced('4', 6), priced('2', 4, [set('b', 5), set('a', 2)])]);
+  check(
+    'inputs added, changed, dropped: was and now, in key order',
+    edits === JSON.stringify([
+      ['1', null, [], 5, null],
+      ['2', '1', [['a', null, kg(2)], ['b', null, kg(5)]], 4, -1],
+      ['3', '2', [['a', kg(2), kg(3)]], 3, -1],
+      ['4', '3', [['a', kg(3), null], ['b', kg(5), null]], 6, 3],
+    ]),
+    edits,
+  );
+  const past = rows([priced('1', 5), priced('2', 9, [set('a', 2)], { status: 'refused' }), priced('3', 4, [set('a', 2)])]);
+  check(
+    'refused run between finished ones: the earlier is the reference',
+    past === JSON.stringify([['1', null, [], 5, null], ['2', '1', [['a', null, kg(2)]], null, null], ['3', '1', [['a', null, kg(2)]], 4, -1]]),
+    past,
+  );
+  const unpriced = rows([priced('1', null), priced('2', 5), priced('3', null), priced('4', 4)]);
+  check(
+    'finished run without a price: no change, never the reference',
+    unpriced === JSON.stringify([['1', null, [], null, null], ['2', null, [], 5, null], ['3', '2', [], null, null], ['4', '2', [], 4, -1]]),
+    unpriced,
+  );
+  const mine = history([priced('1', 5), priced('2', 4, [], { configuration: 'x' }), priced('3', 3, [], { plant: 'two' })]);
+  check('run of another configuration or plant: left out', mine.map((s) => s.run.id).join() === '1');
+  const units = history([priced('1', 5), priced('2', 4, [], {}, 'USD/gal')])[1];
+  check('two price units: change null', units.from?.id === '1' && units.price?.unit === 'USD/gal' && units.change === null);
+  const versions = history([priced('1', 5), priced('2', 4, [], { toolVersion: '2' }), priced('3', 3, [], { toolVersion: '2' })]);
+  check('tool version differing from the reference run’s: said', versions.map((s) => s.software).join() === ',2,');
 }
 
 {

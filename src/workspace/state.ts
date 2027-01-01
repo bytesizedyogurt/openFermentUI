@@ -219,6 +219,8 @@ export interface SheetState extends Kept {
   reviewing: boolean;
   /** The runs drawer is choosing what to compare the open run with. */
   choosing: boolean;
+  /** The runs drawer shows the plant’s runs in order. */
+  history: boolean;
   /** The conversation each record's questions go into, by record. */
   talks: Record<string, string>;
   table: Table;
@@ -654,6 +656,7 @@ export const useSheet = create<SheetState>((set, get) => {
     compare: null,
     side: 'inspector',
     choosing: false,
+    history: false,
     talks: {},
     table: TABLE,
     ask: { n: 0, frame: 'fit', refs: [] },
@@ -693,6 +696,7 @@ export const useSheet = create<SheetState>((set, get) => {
         past: [],
         compare: null,
         choosing: false,
+        history: false,
         talks: {},
         table: TABLE,
         side: 'inspector',
