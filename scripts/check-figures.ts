@@ -47,9 +47,12 @@
  *    an evidence card and a figure's basis link each so, and BioRepo's
  *    source chip builds its own the same way.
  * 12. PriceAgainstInput's table has one row per run and it draws one linked point
- *    per run in the run's provenance; two runs at one value give two points and one
+ *    per run in the run's provenance, which its table row and its name also say;
+ *    the links follow the values; two runs at one value give two points and one
  *    place on the line, the run that sets the input, then the newest; the line is
- *    computed or weaker; the target's line is drawn only where there is a target.
+ *    computed or weaker, and runs at one value have none and claim none; the two
+ *    price labels stay a line apart; the target's line is drawn only where there
+ *    is a target.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -523,11 +526,19 @@ ok.push('an assumed mark is held out of the median, a ceiling keeps its provenan
   if (through.join() !== 'r2 at 1,r4 at 2,r5 at 3') problems.push(`PriceAgainstInput's line passes through ${through.join(', ')}; at one value it takes the run that sets the input, then the newest`);
   const render = (p: PriceAgainstInputProps) => renderToStaticMarkup(createElement(PriceAgainstInput, p));
   const drawn = render(props);
-  const links = [...drawn.matchAll(/<a href="#\/proforma\/runs\/(\w+)"/g)].map((m) => m[1]).sort();
-  if (links.join() !== 'r1,r2,r3,r4,r5') problems.push(`PriceAgainstInput links a point to ${links.join(', ') || 'nothing'}; it draws one for each of r1 to r5`);
+  const links = [...drawn.matchAll(/<a href="#\/proforma\/runs\/(\w+)"/g)].map((m) => m[1]);
+  if (links.join() !== 'r1,r2,r3,r4,r5') problems.push(`PriceAgainstInput links its points to ${links.join(', ') || 'nothing'}; it draws r1 to r5 once each, in order of value`);
   const marks = [...drawn.matchAll(/<a href="#\/proforma\/runs\/(\w+)".*?<g [^>]*data-provenance="([\w-]+)"/g)].map((m) => `${m[1]} ${m[2]}`).sort();
   if (marks.join() !== 'r1 computed,r2 measured,r3 computed,r4 assumed,r5 computed') problems.push(`PriceAgainstInput's points lose their run's provenance: ${marks.join(', ')}`);
   const segments = (html: string) => [...html.matchAll(/data-testid="price-line" data-provenance="([\w-]+)"/g)].map((m) => m[1]).join();
+  const inTable = rows.map((r) => r.join(' ')).filter((r) => /^run r4 .* assumed$/.test(r));
+  const inName = /<title>run r4: [^<]*, assumed<\/title>/.test(drawn);
+  if (inTable.length !== 1 || !inName) problems.push('PriceAgainstInput leaves an assumed run’s provenance out of its table row or its point’s name');
+  // A target far from the prices squeezes them together on the axis.
+  const labels = [...render({ ...props, target: 400 }).matchAll(/<text x="58" y="([\d.]+)" text-anchor="end"/g)].map((m) => Number(m[1]));
+  if (labels.length !== 2 || Math.abs(labels[0] - labels[1]) < 12 - 1e-9) problems.push(`PriceAgainstInput's two price labels stand at ${labels.join(' and ')}; they need 12 between them`);
+  const single = render({ ...props, series: { ...props.series, points: [point('s1', null, 5, 1), point('s2', 1, 6, 2)] } });
+  if (!single.includes('all at one value') || single.includes('linear between') || segments(single)) problems.push('PriceAgainstInput speaks of a line for runs that are all at one value');
   if (segments(drawn) !== 'assumed,assumed') problems.push(`PriceAgainstInput's line beside an assumed run is ${segments(drawn)}`);
   const measured = { ...props, series: { ...props.series, points: [point('m1', 1, 5, 1, 'measured'), point('m2', 2, 4, 2, 'measured')] } };
   if (segments(render(measured)) !== 'computed') problems.push(`PriceAgainstInput draws the line between two measured runs as ${segments(render(measured))}; a price between them is computed`);

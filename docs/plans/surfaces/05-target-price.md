@@ -148,7 +148,7 @@ Moving one slider changes the other rows. A target below every price gives the â
 title, axes with units, a table and a CSV name. Props: the `Series`, the package value for a null point, the inputâ€™s name and
 unit, and the target or null. Draw one point per run as a link to `/proforma/runs/<id>`, a line through the points in order of
 value, and a dashed horizontal line at the target. Where two runs share a value, draw both points; the line uses the run that
-sets the input, then the newest. Export `linePoints`, which makes that choice, for P-5. Table columns: Run, the input with its unit, Price with its unit.
+sets the input, then the newest. Export `linePoints`, which makes that choice, for P-5. Table columns: Run, the input with its unit, Price with its unit, Provenance.
 
 **Done when.** `pnpm check:figures` holds that the table has one row per run and that two runs at one value give two points and
 one place on the line. `pnpm gen:components --check` passes.

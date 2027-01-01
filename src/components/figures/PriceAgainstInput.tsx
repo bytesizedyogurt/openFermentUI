@@ -48,8 +48,8 @@ const named = (name: string, unit: string) => (unit ? `${name} (${unit})` : name
 
 export function toTable(props: PriceAgainstInputProps): FigureTable {
   return {
-    headers: ['Run', named(props.input, props.unit), named('Price', props.series.priceUnit)],
-    rows: placed(props.series, props.packageValue).map((p) => [runWords(p.run.id), fmt(p.value, 4), fmt(p.price, 4)]),
+    headers: ['Run', named(props.input, props.unit), named('Price', props.series.priceUnit), 'Provenance'],
+    rows: placed(props.series, props.packageValue).map((p) => [runWords(p.run.id), fmt(p.value, 4), fmt(p.price, 4), classOf(p.run)]),
   };
 }
 
@@ -77,15 +77,20 @@ export function PriceAgainstInput(props: PriceAgainstInputProps) {
   const x = axis(values, L, W - R);
   const y = axis(target === null ? prices : [...prices, target], H - B, T);
   const [first, last] = [values[0], values[values.length - 1]];
+  // The lowest and highest price are labelled, and two labels closer than a line of text move apart.
+  const ends = [...new Set([Math.min(...prices), Math.max(...prices)])];
+  const apart = ends.length > 1 ? Math.max(0, 12 - (y(ends[0]) - y(ends[1]))) / 2 : 0;
+  // A line needs two values. A run at the package's value and a run that sets it share one.
+  const joined = line.length > 1;
   const title = `Price against ${input}`;
   return (
     <FigureFrame
       title={title}
-      drawn={`${all.length} finished runs that differ in ${input}. Each point opens its run. The price is taken as linear between two runs.${target === null ? '' : ' The dashed horizontal line is the target price.'}`}
+      drawn={`${all.length} finished runs along ${input}${joined ? '' : ', all at one value'}. Each point opens its run.${joined ? ' The price is taken as linear between two runs.' : ''}${target === null ? '' : ' The dashed horizontal line is the target price.'}`}
       axes={[named(input, unit), named('price', series.priceUnit)]}
       table={toTable(props)}
       csvName={props.csvName ?? 'price-against-input'}
-      notes={line.length < all.length ? ['Where runs share a value, each has a point. The line uses the one that sets the input, then the newest.'] : undefined}
+      notes={joined && line.length < all.length ? ['Where runs share a value, each has a point. The line uses the one that sets the input, then the newest.'] : undefined}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="group" aria-label={title} data-testid="price-against-input">
         <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="currentColor" strokeOpacity={0.4} />
@@ -95,8 +100,8 @@ export function PriceAgainstInput(props: PriceAgainstInputProps) {
             {fmt(v, 4)}
           </text>
         ))}
-        {[...new Set([Math.min(...prices), Math.max(...prices)])].map((v) => (
-          <text key={v} x={L - 6} y={y(v) + 3} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.7}>
+        {ends.map((v, i) => (
+          <text key={v} x={L - 6} y={y(v) + 3 + (i === 0 ? apart : -apart)} textAnchor="end" fontSize={10} fill="currentColor" opacity={0.7}>
             {fmt(v, 4)}
           </text>
         ))}
@@ -119,10 +124,10 @@ export function PriceAgainstInput(props: PriceAgainstInputProps) {
           const provenance = between(a.run, p.run);
           return <line key={p.run.id} x1={x(a.value)} y1={y(a.price)} x2={x(p.value)} y2={y(p.price)} {...lineStroke(provenance)} data-testid="price-line" data-provenance={provenance} />;
         })}
-        {/* The line's own runs are drawn last, so theirs is the link under the pointer where two points meet. */}
-        {[...all.filter((p) => !line.includes(p)), ...line].map((p) => (
+        {/* Links follow the values, so Tab does too. At one value the line's run is drawn last, on top. */}
+        {[...all].sort((a, b) => a.value - b.value || Number(line.includes(a)) - Number(line.includes(b))).map((p) => (
           <a key={p.run.id} href={href(`/proforma/runs/${p.run.id}`)} className="cursor-pointer" data-testid="price-point">
-            <title>{`${runWords(p.run.id)}: ${input} ${fmt(p.value, 4)} ${unit}, price ${fmt(p.price, 4)} ${series.priceUnit}`}</title>
+            <title>{`${runWords(p.run.id)}: ${input} ${fmt(p.value, 4)} ${unit}, price ${fmt(p.price, 4)} ${series.priceUnit}, ${classOf(p.run)}`}</title>
             <circle cx={x(p.value)} cy={y(p.price)} r={10} fill="transparent" />
             <Mark p={classOf(p.run)} x={x(p.value)} y={y(p.price)} />
           </a>
