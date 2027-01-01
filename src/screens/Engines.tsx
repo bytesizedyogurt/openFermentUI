@@ -94,6 +94,8 @@ export function EngineCard({ engine }: { engine: EngineInfo }) {
     .map(([name, v]) => `${name} ${v}`)
     .join(' · ');
   const command = engine.checkCommand && `uv run ${engine.checkCommand}`;
+  // The note says what to put in the command's placeholder, such as `<file>`.
+  const blank = command?.match(/<[^<>]+>/)?.[0];
   return (
     <Card className="p-4">
       <div className="flex items-baseline justify-between gap-4">
@@ -146,7 +148,16 @@ export function EngineCard({ engine }: { engine: EngineInfo }) {
                 In the folder <span className="font-num">core</span>, run:
               </p>
               <code className="my-1 block rounded-input bg-surface-0 px-2 py-1 font-num text-table-dense">{command}</code>
-              {engine.checkNote && <p className="text-caption text-ink-soft">{engine.checkNote}</p>}
+              {engine.checkNote && (
+                <p className="text-caption text-ink-soft">
+                  {blank && (
+                    <>
+                      <span className="font-num">{blank}</span>:{' '}
+                    </>
+                  )}
+                  {engine.checkNote}
+                </p>
+              )}
               <Button size="sm" className="mt-1.5" onClick={() => copyCommand(command)}>
                 <Copy size={13} aria-hidden /> Copy command
               </Button>
@@ -164,7 +175,7 @@ function InstalledEngines() {
   const engines = useRead(listEngines);
   if (engines === null) return <StateBlock state="loading" title="Loading the engines. A worker that is starting takes longer." />;
   if (typeof engines === 'string') return <StateBlock state="failed" title="The engines did not load." body={engines} />;
-  if (engines.length === 0) return <StateBlock title="No engines installed yet." />;
+  if (engines.length === 0) return <StateBlock title="No engines installed yet." body="Install an engine’s package and restart the service." />;
   return (
     <div className="space-y-4">
       {engines.map((e) => (

@@ -4667,6 +4667,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const unusable = words(drawn(engine('unusable', { conformance: verdict([]), checkCommand: null, error: 'a placeholder reason' })));
   says('an unloaded engine: name, refusal and error alone', unusable === 'unusableThis engine cannot be used.a placeholder reason', unusable);
 
+  const noted = words(drawn(engine('noted', { checkCommand: 'python -m placeholder noted --inputs <file>', checkNote: 'a placeholder note' })));
+  says('a command with a placeholder: the note names it', noted.includes('&lt;file&gt;: a placeholder note'), noted);
+
   const partly = words(drawn(engine('partly', { error: 'a placeholder reason' })));
   says(
     'a loaded engine with an error: its command and error',

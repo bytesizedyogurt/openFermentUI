@@ -9,7 +9,10 @@ export function useRead<T extends object>(ask: ((signal: AbortSignal) => Promise
     if (!ask) return;
     const ctrl = new AbortController();
     ask(ctrl.signal).then(setRead, (e: unknown) => {
-      if (!ctrl.signal.aborted) setRead(e instanceof ServiceDown || e instanceof PostdocDown ? `${e.message} ${e.remedy}` : String(e));
+      if (ctrl.signal.aborted) return;
+      if (e instanceof ServiceDown || e instanceof PostdocDown) setRead(`${e.message} ${e.remedy}`);
+      // The message alone: `String(e)` puts the error's class name before the service's words.
+      else setRead(e instanceof Error ? e.message : String(e));
     });
     return () => ctrl.abort();
   }, [ask]);
