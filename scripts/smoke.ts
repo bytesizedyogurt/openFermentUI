@@ -157,30 +157,25 @@ async function waitForHealth(origin: string, child: ChildProcess, timeoutMs = 90
   throw new Error(`the service did not answer /api/health within ${timeoutMs / 1000} s`);
 }
 
-/** With the switch off no planned surface shows; with it on the Directory opens each one in a press, and its page states four facts. */
-async function plannedView(page: Page, origin: string): Promise<void> {
-  const cards = page.getByTestId('planned-card');
-  const listed = async () => {
-    await page.goto(`${origin}/#${DIRECTORY}`);
-    await page.getByTestId('tool-card').first().waitFor();
-    return [await page.getByTestId('tool-card').count(), await cards.count()].join();
-  };
-  const off = await listed();
-  if (off !== `${TOOLS.length},0`) throw new Error(`with the switch off the Directory draws ${off} cards`);
-  await page.goto(`${origin}/#${HELD[0].to}`);
-  await page.getByRole('heading', { name: 'Page not found' }).waitFor();
-  await page.goto(`${origin}/#/settings`);
-  await page.getByLabel('Show planned tools and views').check();
-  await page.reload();
-  const on = await listed();
-  if (on !== `${TOOLS.length},${HELD.length}`) throw new Error(`with the switch on the Directory draws ${on} cards`);
+/** The Directory draws the registry once, and a planned address opens its own row and no other. */
+async function plannedRows(page: Page, origin: string): Promise<void> {
+  await page.goto(`${origin}/#${DIRECTORY}`);
+  await page.getByTestId('tool-card').first().waitFor();
+  const drawn = (await Promise.all(['tool-card', 'view-row', 'planned-row'].map((id) => page.getByTestId(id).count()))).join();
+  const held = [TOOLS.length, VIEWS.length, HELD.length].join();
+  if (drawn !== held) throw new Error(`the Directory draws ${drawn} cards, views and planned rows, and the registry holds ${held}`);
+  const open = page.locator('[data-testid="planned-row"][aria-expanded="true"]');
   for (const p of HELD) {
-    await listed();
-    await cards.filter({ has: page.getByText(p.label, { exact: true }) }).click();
-    await page.getByRole('heading', { level: 1, name: p.label, exact: true }).waitFor();
-    const facts = (await page.getByTestId('planned').locator('dt').allInnerTexts()).join();
-    if (facts !== 'Does,Today,Needs,Attaches') throw new Error(`${p.label} states ${facts}`);
+    await page.goto(`${origin}/#${p.to}`);
+    const row = open.filter({ has: page.getByText(p.label, { exact: true }) });
+    await row.waitFor();
+    if ((await open.count()) !== 1) throw new Error(`${p.to} opens ${await open.count()} rows`);
+    const says = await page.locator(`#${await row.getAttribute('aria-controls')}`).innerText();
+    if (!says.includes(p.does) || !says.includes('Waiting for:')) throw new Error(`${p.label} says ${JSON.stringify(says)}`);
   }
+  await page.goto(`${origin}/#/planned/none`);
+  await open.waitFor({ state: 'detached' });
+  await page.getByTestId('directory').waitFor();
 }
 
 /** A tool whose rows were read stays readable under the notice once the service has gone. */
@@ -331,7 +326,7 @@ async function main(): Promise<number> {
         await page.close();
       }
       const cases: [string, (page: Page, origin: string) => Promise<void>][] = [
-        [`Planned surfaces, by the switch in Settings (${HELD.length})`, plannedView],
+        [`Each planned address opens its row (${HELD.length})`, plannedRows],
         ['A lost service leaves what was read on screen', lostService],
         ['A lost reply is asked for again', lostReply],
       ];

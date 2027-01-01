@@ -20,7 +20,7 @@ import { fmt } from '@/engine/units';
 import { plural } from '@/workspace/format';
 import { href } from '@/router';
 
-const TABS: { id: string; label: string; icon: LucideIcon }[] = [
+export const TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'appearance', label: 'Appearance', icon: Sun },
   { id: 'corpus', label: 'Your name and data', icon: Database },
   { id: 'about', label: 'About', icon: Info },

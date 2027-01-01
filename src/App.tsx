@@ -18,7 +18,6 @@ import { SHORTCUTS } from '@/data/shortcuts';
 import { DIRECTORY, PROJECTS, placeNamed, plannedAt, redirectFor } from '@/data/nav';
 
 import Directory from '@/screens/Directory';
-import Planned from '@/screens/Planned';
 import Projects from '@/screens/Projects';
 import Postdoc from '@/screens/Postdoc';
 import BioRepo from '@/screens/BioRepo';
@@ -140,7 +139,7 @@ function partsOf([a, b]: string[]): ProjectPart[] {
   return [];
 }
 
-const widthOf = (tool: string) => (tool === 'primer' ? 'reading' : ['directory', 'settings', 'planned'].includes(tool) ? 'page' : 'wide');
+const widthOf = (tool: string) => (tool === 'primer' ? 'reading' : tool === 'settings' ? 'page' : 'wide');
 
 /** How soon after a screen opens a call that got no answer is one the screen opened with. */
 const OPENING_MS = 10_000;
@@ -186,7 +185,6 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   const [a, b, c, d, e] = route.segments;
   const { projectId, projectsProblem, elsewhere, unheld } = opening;
   const projects = useStore((s) => s.projects);
-  const showsPlanned = useStore((s) => s.ui.planned);
 
   // An old path lands on the new screen rather than the not-found page. Replace rather than push, so Back does not
   // bounce the reader between the dead path and the live one.
@@ -234,7 +232,8 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   }
   // ADR-019 — a project opens on its sheet; /sheet/<record>?ref= is a link to one place on one record.
   if (route.project && (!a || a === 'sheet')) return <SheetScreen project={route.project} recordId={a ? b : undefined} at={route.query.get('ref') ?? undefined} />;
-  if (a === 'directory') return <Directory />;
+  // A planned surface's address is the Directory with its row open.
+  if (a === 'directory' || a === 'planned') return <Directory open={plannedAt(route.path)?.to} />;
   if (a === 'flowsheets') return b ? <FlowsheetPage recordId={b} /> : <Flowsheets />;
   // The project's catalogues: /catalogues (the strains) and /catalogues/products; /catalogues/skills and
   // /catalogues/lessons at their addresses alone.
@@ -326,9 +325,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       return <Guild />;
     case 'settings':
       return <Settings section={b ?? 'appearance'} />;
-    default: {
-      const planned = showsPlanned && plannedAt(route.path);
-      if (planned) return <Planned place={planned} />;
+    default:
       return (
         <div>
           <h1 className="text-page-title font-semibold mb-2">Page not found</h1>
@@ -342,7 +339,6 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
           </div>
         </div>
       );
-    }
   }
 }
 
@@ -499,8 +495,8 @@ export default function App() {
 
   // A tab, a bookmark and the history name what is open. The map names its own pages.
   const openName = useStore((s) => s.projects?.find((p) => p.id === address.project)?.name ?? null);
-  // Inside a project the path '/' is its flowsheet; the registry's '/' is the map.
-  const place = placeNamed(address.path === '/' && address.project ? '/sheet' : address.path) ?? (ui.planned ? plannedAt(address.path)?.label : null);
+  // Inside a project the path '/' is its flowsheet; the registry's '/' is the map. A planned address is named by its row.
+  const place = address.segments[0] === 'planned' ? (plannedAt(address.path)?.label ?? 'Directory') : placeNamed(address.path === '/' && address.project ? '/sheet' : address.path);
   useEffect(() => {
     if (atlas && !address.project) return;
     document.title = [place, openName, 'openFerment'].filter(Boolean).join(' · ');
@@ -621,11 +617,12 @@ export default function App() {
         ) : (
           <PageFrame width={widthOf(route.segments[0])}>
             <ServiceNotice alone={never || unopened} />
-            {/* The Directory and Intake say it themselves. Settings and a planned page need no project. */}
+            {/* The Directory, at a planned address too, and Intake say it themselves. Settings needs no project. */}
             {!['directory', 'intake', 'settings', 'planned'].includes(route.segments[0]) && <NoProject />}
-            {/* A screen that could not read what it opens with has nothing true to show. The Directory, Settings and a planned page read nothing. */}
+            {/* A screen that could not read what it opens with has nothing true to show. The Directory and Settings read nothing. */}
+            {/* One key for the Directory's two addresses, so opening a row keeps the page that is there. */}
             {(!(never || unopened) || ['directory', 'settings', 'planned'].includes(route.segments[0])) && (
-              <ScreenBoundary key={`${route.segments[0]}-${opens}`}>
+              <ScreenBoundary key={`${route.segments[0] === 'planned' ? 'directory' : route.segments[0]}-${opens}`}>
                 <ProjectRead parts={partsOf(route.segments)}>
                   <Screen opening={opening} />
                 </ProjectRead>
