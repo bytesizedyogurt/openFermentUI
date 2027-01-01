@@ -20,7 +20,8 @@
  * `assumptionOfOverride`), a scenario card's counts (`inputCounts`, an input the vessel design binds apart from a
  * chosen fit), the reference run a plant's page reads in its default configuration (`referenceRunOf`) and the
  * retired reference entry a saved run was made from (`retiredEntryOf`), and a run's grid read where it has a dimension at
- * one value (src/engine/interp.ts); and the runbooks a page makes (src/store.ts): a draft's predictions and measures
+ * one value (src/engine/interp.ts); and where a price meets a target, along one input and across library runs
+ * (src/lib/targetPrice.ts); and the runbooks a page makes (src/store.ts): a draft's predictions and measures
  * saved as the service wrote them, the lock taken over them, and a runbook adopted or revised on the page among the
  * rows the page sends; and the words every screen, component and module shows, which put a project's rows
  * with the service and keep in this browser its preferences and the writes that wait for the service (ADR-014); and a
@@ -1541,6 +1542,52 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a grid holding a dimension at one value reads its own number at the base point', base === 1.5, String(base));
   check('and interpolates along the dimension it sweeps', Math.abs(between - 1.75) < 1e-12, String(between));
   check('a point off a held dimension is held to its one value', interpolate(grid, { 'held-a': 50, 'held-b': 0.45, swept: 0.3 }) === 1.0);
+}
+
+// ── where a price meets a target (src/lib/targetPrice.ts) ──
+
+{
+  const { crossings, seriesOf } = await import('../src/lib/targetPrice');
+  // By hand: 5 to 3 passes 3.5 three quarters of the way from 1 to 2, and 2 to 4 three quarters from 3 to 4.
+  const two = crossings([5, 4, 3, 2, 1], [6, 4, 2, 3, 5], 3.5);
+  check(
+    'prices 5, 3, 2, 4, 6 and target 3.5: 1.75, 3.75',
+    JSON.stringify(two) === JSON.stringify({
+      met: [{ at: 1.75, low: 1, high: 2, lowPrice: 5, highPrice: 3 }, { at: 3.75, low: 3, high: 4, lowPrice: 2, highPrice: 4 }],
+      min: 2, max: 6, unread: 0,
+    }),
+    JSON.stringify(two),
+  );
+  const on = crossings([1, 2, 3], [5, 3, 2], 3).met;
+  check('target equal to the middle price: one crossing there', JSON.stringify(on) === JSON.stringify([{ at: 2, low: 2, high: 2, lowPrice: 3, highPrice: 3 }]), JSON.stringify(on));
+  const gap = crossings([1, 2, 3], [5, Number.NaN, 1], 3);
+  check('prices 5, NaN, 1 and target 3: none, one unread', gap.met.length === 0 && gap.unread === 1 && gap.min === 1 && gap.max === 5, JSON.stringify(gap));
+  const none = crossings([1, 2], [Number.NaN, Number.NaN], 3);
+  check('no finite price: no least and no greatest', none.min === null && none.max === null && none.unread === 2, JSON.stringify(none));
+
+  const set = (name: string, value: number, by = 'Ada', at = AT): EngineRun['inputs'][number] => ({
+    name, quantity: { value, unit: 'kg', origin: { kind: 'person-assumption', by, at } },
+  });
+  const run = (id: string, price: number, inputs: EngineRun['inputs'] = [], more: Partial<EngineRun> = {}): EngineRun => ({
+    id, engine: 'biosteam', tool: 'library.run', toolVersion: '1', plant: 'placeholder-plant', configuration: null, status: 'done',
+    artifactId: id, inputs: [{ name: 'plant', quantity: { value: 'placeholder-plant', unit: '' } }, ...inputs],
+    outputs: { values: [{ name: 'price.solvedPrice', quantity: { value: price, unit: 'USD/kg' } }] }, provenance: 'computed',
+    refused: null, scenarioId: null, sff: null, sffRefused: null, versions: {}, diagnostics: [], by: 'Ada', at: AT, durationMs: null, ...more,
+  });
+  const read = (runs: EngineRun[]) =>
+    JSON.stringify(seriesOf(runs).map((s) => [s.input, s.unit, s.priceUnit, s.points.map((p) => [p.run.id, p.value, p.price])]));
+  const three = read([run('1', 5), run('2', 4, [set('a', 2)]), run('3', 3, [set('a', 3), set('b', 5)])]);
+  check('three runs, one changing two inputs: one series of two', three === JSON.stringify([['a', 'kg', 'USD/kg', [['1', null, 5], ['2', 2, 4]]]]), three);
+  const shared = read([run('4', 4, [set('a', 2), set('b', 5)]), run('5', 3, [set('b', 5, 'Bo', '2026-11-04'), set('a', 3)])]);
+  check('a second input set by two people: one series', shared === JSON.stringify([['a', 'kg', 'USD/kg', [['4', 2, 4], ['5', 3, 3]]]]), shared);
+  const apart = read([
+    run('1', 5),
+    run('2', 4, [set('a', 2)], { toolVersion: '2' }),
+    run('3', 4, [set('a', 2)], { status: 'refused' }),
+    run('4', 4, [set('a', 2)], { tool: 'proforma.run' }),
+    run('5', 4, [set('a', 2)], { outputs: {} }),
+  ]);
+  check('other version, tool, refusal or no price: no series', apart === '[]', apart);
 }
 
 // ── a catalogue entry as the catalogues screen's form keeps it (alpha 2.2 E.gate) ──
