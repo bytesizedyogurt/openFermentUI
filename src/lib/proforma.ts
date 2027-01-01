@@ -270,6 +270,16 @@ export function libraryPrice(output: Record<string, unknown>): PriceRead | null 
   return set == null ? null : { value: set, basis: `${unitOf('packagePrice')} of ${product}`, low: null, high: null, reads: 'configured price from the package' };
 }
 
+/**
+ * The price a run saved as `price.solvedPrice` among its outputs, which library runs and scenario runs both have, with
+ * its unit and what the unit is reckoned on (`basis`, empty where the run states none). Null where the run saved none.
+ */
+export function solvedPriceOf(run: EngineRun): { value: number; unit: string; basis: string } | null {
+  const q = arr<S['RunInput']>(run.outputs.values).find((v) => v.name === 'price.solvedPrice')?.quantity;
+  const value = num(q?.value);
+  return q && value != null ? { value, unit: q.unit, basis: q.basis ?? '' } : null;
+}
+
 // ── Held to its package's own test (ADR-013) ────────────────────────────
 
 /** A value as a regression table prints it: thousands grouped, else five significant figures. */
@@ -678,6 +688,8 @@ export interface RunView {
   /** The scenario its basis names (an input named `scenario`), when it names one. */
   scenarioId: string | null;
   flowsheet: string | null;
+  /** Each input's base value, in the input's unit. Empty for a run that has no scenario inputs. */
+  base: Record<string, number>;
   basePrice: number | null;
   /** Why the base case could not run, in the service's words. */
   baseInfeasible: string | null;
@@ -719,6 +731,7 @@ function viewOf(o: Record<string, unknown>, head: Pick<RunView, 'artifactId' | '
     ...head,
     scenarioId: str(head.basis.inputs.find((i) => i.name === 'scenario')?.value),
     flowsheet: tables.flowsheet,
+    base: rec<number>(o.base),
     basePrice: num(o.basePrice),
     baseInfeasible: str(o.baseInfeasible),
     quantiles: rec<number>(o.quantiles),
@@ -759,6 +772,7 @@ export function runViewOfResult(r: ProformaRunResult): RunView {
     basis,
     scenarioId: r.scenarioId,
     flowsheet: r.flowsheet ?? str(basis.inputs.find((i) => i.name === 'flowsheet')?.value),
+    base: r.base,
     basePrice: r.basePrice,
     baseInfeasible: r.baseInfeasible,
     quantiles: r.quantiles,

@@ -7659,6 +7659,10 @@ export interface components {
         ProformaRunResult: {
             /** Artifactid */
             artifactId: string;
+            /** Base */
+            base: {
+                [key: string]: number;
+            };
             /** Basecostlines */
             baseCostLines: {
                 [key: string]: number;

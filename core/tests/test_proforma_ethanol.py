@@ -214,6 +214,7 @@ def test_a_scenario_made_here_runs_its_flowsheet_bound_as_bind_binds_it(standin,
     assert r.scenarioId == MADE_HERE and r.flowsheet == ETHANOL and r.provenance == "assumed" and r.samples == 20
     assert [i.binding for i in r.inputs] == [i.binding for i in proforma.bind_inputs(ETHANOL, standin.records, None, ASSUMED)]
     assert r.priceBasis == shelf.ETHANOL_PRICE_BASIS and r.leavesOut == shelf.ETHANOL_LEAVES_OUT
+    assert {d.key for d in r.grid.dims} <= set(r.base)
     assert r.tea is not None and sum(line.perUnit for line in r.tea.lines) == pytest.approx(r.basePrice, rel=1e-12)
     assert len(r.grid.msp) == 125 and r.evidence.unit == shelf.ETHANOL_PRICE_BASIS and MADE_HERE in r.evidence.label
     kept = proforma.run(ProformaRunRequest(scenarioId=HELD, inputs=assumed_inputs(ASSUMED), samples=20), pool=standin)

@@ -944,7 +944,7 @@ def run(req, pool=None):
     tables = tables_of(art)
     return ProformaRunResult(
         scenarioId=req.scenarioId, artifactId=art.id, provenance=art.provenance, inputs=inputs,
-        basePrice=o["basePrice"], baseCostLines=o["baseCostLines"], baseInfeasible=o["baseInfeasible"],
+        base=o["base"], basePrice=o["basePrice"], baseCostLines=o["baseCostLines"], baseInfeasible=o["baseInfeasible"],
         quantiles=q, histogram=o["histogram"], sensitivity=o["sensitivity"], samples=o["samples"],
         feasible=o["feasible"], infeasible=o["infeasible"], grid=ProformaGrid(**o["grid"]), readBack=o["readBack"],
         leavesOut=info.leavesOut, priceBasis=info.priceBasis or "", evidence=ev, **tables.model_dump())

@@ -12900,6 +12900,13 @@
             "title": "Artifactid",
             "type": "string"
           },
+          "base": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Base",
+            "type": "object"
+          },
           "baseCostLines": {
             "anyOf": [
               {
@@ -13120,6 +13127,7 @@
           "artifactId",
           "provenance",
           "inputs",
+          "base",
           "basePrice",
           "baseCostLines",
           "baseInfeasible",

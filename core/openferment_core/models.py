@@ -2090,6 +2090,8 @@ class ProformaRunResult(BaseModel):
     artifactId: str
     provenance: Provenance
     inputs: list[ScenarioInput]
+    # Each input's base value, in the input's unit
+    base: dict[str, float] = Field(default_factory=dict)
     basePrice: float | None
     baseCostLines: dict[str, float] | None
     baseInfeasible: str | None = None
