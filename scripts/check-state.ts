@@ -62,6 +62,8 @@ import type { AnswerPlan, AskRequest, LiveConversation, RunbookDraft, TurnContex
 import type { FlowsheetInfo, ProformaScenarioInfo, Scenario, ScenarioInput } from '../src/lib/proforma';
 import type { Artifact, BasisSource, Deposition, EngineRun, EngineThing, Measure, Prediction, Runbook } from '../src/lib/studies';
 import { offeredConfigurations } from '../src/lib/studies';
+import { comparisonRows, type ComparedValue } from '../src/lib/comparisons';
+import { ledgerRows } from '../src/engine/ledger';
 import { loadOverlay } from '../src/lib/intake';
 import { publishedOf, recordOf, type Candidate, type Overlay, type ReviewDecision } from '../src/lib/review';
 import { ONTOLOGY } from '../src/data/ontology';
@@ -1805,6 +1807,46 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   }
   check('a link back to a tool names it as the Directory does', misnamed.length === 0, misnamed.join('; '));
   check("a destination's tab carries no link back to another destination in its header", backFromTab.length === 0, backFromTab.join(', '));
+}
+
+// A comparison read as one row per run (src/lib/comparisons.ts), for a list of comparisons.
+{
+  const cell = (value: number, unit = 'u'): ComparedValue['values'][number] => ({ value, unit, origin: 'person-assumption', by: 'Ada' });
+  const output = {
+    runs: ['a', 'b', 'c'].map((artifactId) => ({ artifactId, plant: 'p', configuration: null, provenance: 'assumed' })),
+    values: [
+      { key: 'equal', values: [cell(1), cell(1), cell(1)] },
+      { key: 'moved', values: [cell(1), cell(2), cell(1, 'v')] },
+    ],
+    rows: [{ key: 'price.solvedPrice', unit: 'u', values: [0, 2, null], change: [null, null, null] }],
+  };
+  const locked: Runbook = {
+    id: 'rb-1', kind: 'research', title: 'A placeholder runbook', note: '', status: 'draft', progressPct: 0, lockedAt: AT,
+    predictions: [{ id: 'p1', label: 'A placeholder claim', value: 1, unit: 'u', confidence: 'medium', basis: 'a placeholder basis', artifactId: 'b' }],
+  };
+  const [base, second, third] = comparisonRows(output, ledgerRows([locked], []));
+  check(
+    'an input equal to the baseline’s is left out',
+    base.baseline && !second.baseline && base.changed.length === 0 && second.changed.map((v) => v.key).join() === 'moved' && third.changed.map((v) => v.key).join() === 'moved',
+    JSON.stringify([base.changed, second.changed, third.changed]),
+  );
+  check(
+    'a run with no price row gives a null price',
+    third.price === null && comparisonRows({ ...output, rows: [] }, []).every((r) => r.price === null),
+    JSON.stringify(third.price),
+  );
+  check('a zero baseline keeps a null change', second.price?.value === 2 && second.price.unit === 'u' && second.price.change === null, JSON.stringify(second.price));
+  const split = [
+    { key: 'price.solvedPrice', unit: 'u', values: [1, null, null], change: [0, null, null] },
+    { key: 'price.solvedPrice', unit: 'v', values: [null, 2, null], change: [null, null, null] },
+  ];
+  const inSecond = comparisonRows({ ...output, rows: split }, [])[1].price;
+  check('a price in a second unit comes from its row', inSecond?.value === 2 && inSecond.unit === 'v', JSON.stringify(inSecond));
+  check(
+    'an untested prediction keeps held null',
+    second.predictions.length === 1 && second.predictions[0].held === null && base.predictions.length === 0 && third.predictions.length === 0,
+    JSON.stringify(second.predictions),
+  );
 }
 
 // The reader's link to a record (src/screens/PaperReader.tsx): the page moves once, to the record's words, and the

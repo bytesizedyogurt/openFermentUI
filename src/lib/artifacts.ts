@@ -62,8 +62,9 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   );
 }
 
-/** What the service kept. */
-export const listArtifacts = (signal?: AbortSignal) => call<Artifact[]>('/api/biorepo/artifacts', { signal });
+/** What the service kept; with `tools`, what those tools alone computed. */
+export const listArtifacts = (signal?: AbortSignal, tools: string[] = []) =>
+  call<Artifact[]>(`/api/biorepo/artifacts?${new URLSearchParams(tools.map((t) => ['tool', t]))}`, { signal });
 
 export const getArtifact = (id: string, signal?: AbortSignal) =>
   call<Artifact>(`/api/biorepo/artifacts/${encodeURIComponent(id)}`, { signal });

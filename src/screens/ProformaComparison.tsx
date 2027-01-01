@@ -26,7 +26,7 @@ import { BookOpen, Download, GitCompareArrows } from 'lucide-react';
 import { useStore } from '@/store';
 import type { ComparisonReport, EngineRun, StudyScenario } from '@/lib/studies';
 import { href } from '@/router';
-import { fmt } from '@/engine/units';
+import { comparedOf, pct, shown, type ComparedRow, type ComparedRun, type ComparedValue } from '@/lib/comparisons';
 import { exportCSV } from '@/lib/csv';
 import { stamp } from '@/lib/proforma';
 import { StudiesDown, comparisonReport, listRuns, listScenarios, missingWords, outputName, runReport } from '@/lib/studies';
@@ -45,34 +45,6 @@ import { changedInputs, sheetOf, useSheet, type TwoRuns } from '@/workspace/stat
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
-interface ComparedRun {
-  artifactId: string;
-  plant: string;
-  configuration: string | null;
-  provenance: string;
-}
-interface ComparedRow {
-  key: string;
-  unit: string | null;
-  values: (number | string | null)[];
-  change: (number | null)[];
-}
-interface ComparedValue {
-  key: string;
-  /** Each run's value, its origin and who set it; a deposition's reading with its ref. */
-  values: { value: number | string | null; unit: string | null; origin: string | null; by: string | null; ref?: string }[];
-}
-
-/** The artifact's output as the comparison computed it (studies/comparisons.py `_compare`). */
-function comparedOf(report: ComparisonReport): { runs: ComparedRun[]; rows: ComparedRow[]; values: ComparedValue[] } {
-  const o = report.artifact.output as Record<string, unknown>;
-  return {
-    runs: Array.isArray(o.runs) ? (o.runs as ComparedRun[]) : [],
-    rows: Array.isArray(o.rows) ? (o.rows as ComparedRow[]) : [],
-    values: Array.isArray(o.values) ? (o.values as ComparedValue[]) : [],
-  };
-}
-
 /** One Tornado row per output whose every later change is a number, in percent; the rest are said in the table only. */
 function changeRows(rows: ComparedRow[]): TornadoRow[] {
   return rows.flatMap((r) => {
@@ -82,15 +54,6 @@ function changeRows(rows: ComparedRow[]): TornadoRow[] {
     return later.length > 0 && changes.length === later.length ? [{ label: outputName(r.key), values: changes.map((c) => c * 100), tag: r.unit || undefined }] : [];
   });
 }
-
-const shown = (v: number | string | null | undefined) =>
-  v == null ? '—' : typeof v === 'number' ? (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-US') : String(Number(v.toPrecision(6)))) : v;
-/** A relative change in percent: two decimals, or two significant figures where two decimals would read zero. */
-const pct = (c: number | null) => {
-  if (c == null) return '—';
-  if (c === 0) return '0 %';
-  return `${c > 0 ? '+' : ''}${Math.abs(c) < 5e-5 ? fmt(c * 100, 4) : (c * 100).toFixed(2)} %`;
-};
 
 export default function ProformaComparison({ comparisonId }: { comparisonId: string }) {
   const [report, setReport] = useState<ComparisonReport | null>(null);
@@ -141,7 +104,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
   const openThere = () => goSheet(() => void (pin ? reopen(pin) : useSheet.getState().startCompare(one!, two!)));
 
   const c = report?.comparison ?? null;
-  const out = report ? comparedOf(report) : null;
+  const out = report ? comparedOf(report.artifact.output) : null;
   const pair = out?.runs.length === 2;
   const names = pair ? ['Baseline', 'Alternative'] : (out?.runs ?? []).map((_, i) => `Run ${i + 1}`);
   const first = pair ? 'the baseline' : 'run 1';
