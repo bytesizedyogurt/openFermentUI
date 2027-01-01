@@ -4612,6 +4612,69 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   check('a repeated heading outside fences: slugs end -1, -2', twice.join() === '2 a-b-c,3 a-b-c-1,2 a-b-c-2', twice.join());
 }
 
+// ── the installed engines (src/screens/Engines.tsx) ──
+
+{
+  type EngineInfo = import('../src/lib/studies').EngineInfo;
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { EngineCard } = await import('../src/screens/Engines');
+  const engine = (name: string, more: Partial<EngineInfo> = {}): EngineInfo => ({
+    name,
+    entryPoint: `placeholder.${name}:ENGINE`,
+    version: { 'placeholder-package': '1' },
+    worker: null,
+    workerStatus: 'none',
+    heavy: [],
+    things: [],
+    thingsAre: null,
+    conformance: null,
+    conformanceCurrent: null,
+    checkCommand: `python -m placeholder ${name}`,
+    checkNote: null,
+    error: null,
+    ...more,
+  });
+  const verdict = (failing: number[]) => ({
+    engine: 'placeholder',
+    version: 'placeholder-version-1',
+    ok: failing.length === 0,
+    checks: [1, 2, 3, 4, 5, 6, 7, 8].map((number) => ({ number, check: `placeholder check ${number}`, ok: !failing.includes(number), said: `said ${number}` })),
+    by: 'Ada',
+    at: AT,
+  });
+  const drawn = (e: EngineInfo) => renderToStaticMarkup(createElement(EngineCard, { engine: e }));
+  const words = (html: string) => html.replace(/<[^>]+>/g, '');
+  const says = (label: string, ok: boolean, seen: string) => check(label, ok, ok ? '' : seen);
+
+  const unchecked = words(drawn(engine('unchecked')));
+  says('no verdict: “Never checked here” and the command', unchecked.includes('Never checked here') && unchecked.includes('uv run python -m placeholder unchecked'), unchecked);
+
+  const passed = drawn(engine('kinetics', { conformance: verdict([]), conformanceCurrent: true }));
+  says(
+    'eight passed checks: the count, time, person, tool link',
+    words(passed).includes('All 8 checks passed, 2026-11-03 00:00 UTC by Ada') && words(passed).includes('Open fermOS') && !words(passed).includes('unchecked'),
+    words(passed),
+  );
+
+  const failed = words(drawn(engine('failing', { conformance: verdict([3, 6]), conformanceCurrent: true })));
+  const order = [...failed.matchAll(/placeholder check (\d)/g)].map((m) => m[1]).join('');
+  says('two of eight failed: the count, failed rows first', failed.includes('2 of 8 checks failed') && order === '36124578', order);
+
+  const moved = words(drawn(engine('moved', { conformance: verdict([]), conformanceCurrent: false })));
+  says('another version’s verdict: the installed version is said unchecked', moved.includes('Checked at version placeholder-version-1. The installed version is unchecked.'), moved);
+
+  const unusable = words(drawn(engine('unusable', { conformance: verdict([]), checkCommand: null, error: 'a placeholder reason' })));
+  says('an unloaded engine: name, refusal and error alone', unusable === 'unusableThis engine cannot be used.a placeholder reason', unusable);
+
+  const partly = words(drawn(engine('partly', { error: 'a placeholder reason' })));
+  says(
+    'a loaded engine with an error: its command and error',
+    partly.includes('a placeholder reason') && partly.includes('uv run python -m placeholder partly') && !partly.includes('cannot be used') && !partly.includes('Open '),
+    partly,
+  );
+}
+
 chainChecks(check);
 
 console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The project rows are sent as the page changes them, and kept until the service answers; a refusal is never an outage.');

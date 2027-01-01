@@ -1,6 +1,6 @@
 // Settings: how this browser draws the application, the name a person signs with and what the browser holds, and what
 // is running. Guild policy, Figure grammar and the Interface kit open at their addresses.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Database, Info, RotateCcw, Sun, type LucideIcon } from 'lucide-react';
 import { version } from '../../package.json';
 import { useStore, provenanceOf, guildView, actingIdOf, type Density, type Theme } from '@/store';
@@ -13,9 +13,9 @@ import { fieldName } from '@/data/ontology';
 import type { GateMode, GuildPolicy } from '@/lib/guild';
 import { runnable } from '@/lib/library';
 import { keepSwitch } from '@/lib/durable';
-import { ServiceDown } from '@/lib/http';
-import { PostdocDown, postdocHealth } from '@/lib/postdoc';
+import { postdocHealth } from '@/lib/postdoc';
 import { libraryShelf } from '@/lib/studies';
+import { useRead } from '@/lib/useRead';
 import { fmt } from '@/engine/units';
 import { plural } from '@/workspace/format';
 import { href } from '@/router';
@@ -395,20 +395,6 @@ function NameAndDataSection() {
 }
 
 // ── about ──────────────────────────────────────────────────────────────
-
-/** What the service answers `ask`, null while it is awaited, or the failure in words. An `ask` of null waits. */
-function useRead<T extends object>(ask: ((signal: AbortSignal) => Promise<T>) | null): T | string | null {
-  const [read, setRead] = useState<T | string | null>(null);
-  useEffect(() => {
-    if (!ask) return;
-    const ctrl = new AbortController();
-    ask(ctrl.signal).then(setRead, (e: unknown) => {
-      if (!ctrl.signal.aborted) setRead(e instanceof ServiceDown || e instanceof PostdocDown ? `${e.message} ${e.remedy}` : String(e));
-    });
-    return () => ctrl.abort();
-  }, [ask]);
-  return read;
-}
 
 function PostdocModel() {
   const health = useRead(postdocHealth);
