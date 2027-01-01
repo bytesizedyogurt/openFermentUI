@@ -315,6 +315,11 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   });
   check(`any good and any country: ${pages.length + made_.length} pages stand on public tables, each figure to its row`, !faults.length, `${faults.length}: ${faults.slice(0, 5).join(' | ')}`);
   const share = (b: Book, f: string) => b.figure(f).value!;
+  const listed = pageBook({ goods: true }).chain.views[0].parts.flatMap((p) => (p.as === 'leads' ? p.leads : []));
+  const noteOf = (good: string) => listed.find((l) => l.to === `#/good/${good}`)?.note;
+  const misnoted = goodsHeld.filter((g) => !!noteOf(g.id) !== !!g.seen?.length).map((g) => g.id);
+  // Corn is seen in two views of one plant; sugarcane in one view of each of two.
+  check('the goods list counts each plant of a good once', listed.length === goodsHeld.length && !misnoted.length && noteOf('corn') === '1 plant on this map' && noteOf('sugarcane') === '2 plants on this map', `${misnoted.join()} | corn: ${noteOf('corn')} | sugarcane: ${noteOf('sugarcane')}`);
   const corn = pageBook({ good: 'corn' });
   const citric = pageBook({ good: 'citric-acid' });
   check('a good that feeds no ethanol plant reads as corn does', ['price', 'sender', 'buyer', 'paid'].every((f) => citric.figure(f).value! > 0 && corn.figure(f).value! > 0) && share(citric, 'sender-part') > 0 && share(citric, 'sender-part') <= 100 && citric.sentences().length >= 4);

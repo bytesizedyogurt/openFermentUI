@@ -2,10 +2,13 @@
 import { X } from 'lucide-react';
 import type { Ref } from 'react';
 import { cx } from '@/components/ui';
-import { FAMILIES, familyWord, howExact, type ReferenceSite } from '../sites';
+import { plural } from '@/workspace/format';
+import { FAMILIES, evidenceSpan, familyWord, howExact, type ReferenceSite } from '../sites';
 
-/** One place in a list: its name, where it is, what it takes, how, and how exact its point is. */
+/** One place in a list: name, location, feedstock, route, how exact its point is, and the documents read. */
 export function SiteRow({ site, on, onPick, onLook }: { site: ReferenceSite; on?: boolean; onPick: () => void; onLook?: (looking: boolean) => void }) {
+  const { read } = evidenceSpan(site);
+  const all = site.sources.length;
   return (
     <li>
       <button
@@ -26,6 +29,9 @@ export function SiteRow({ site, on, onPick, onLook }: { site: ReferenceSite; on?
           {site.feedstockShort} · {familyWord(site.family)}
         </span>
         <span className="block text-ink-soft">{howExact(site)}</span>
+        <span className="block text-ink-soft" data-testid="documents-read">
+          {read === all ? `${plural(read, 'document')} read` : `${read} of ${plural(all, 'document')} read`}
+        </span>
       </button>
     </li>
   );

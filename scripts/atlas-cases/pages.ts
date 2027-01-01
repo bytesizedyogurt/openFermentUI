@@ -240,6 +240,24 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return `${sides} sides open their words and their place in a document; ${none.length} say what is missing (${none.join(', ')})`;
   },
 
+  async 'documents-read'(page) {
+    await onMap(page);
+    await t(page, 'open-list').click();
+    const rows = t(page, 'site-list').getByTestId('site-row');
+    await rows.first().waitFor();
+    need((await rows.count()) === SITES.length, `the list holds ${await rows.count()} rows`);
+    const said: string[] = [];
+    for (const s of SITES) {
+      const [read, all] = [s.sources.filter((d) => d.readOn).length, s.sources.length];
+      const want = `${read === all ? all : `${read} of ${all}`} ${all === 1 ? 'document' : 'documents'} read`;
+      const got = await t(page, 'site-list').locator(`[data-site=${s.id}] [data-testid=documents-read]`).innerText();
+      need(got === want, `${s.name}: the row reads “${got}”, for “${want}”`);
+      said.push(`${s.id} ${read}/${all}`);
+    }
+    await fits(page, 'the list of plants');
+    return said.join(', ');
+  },
+
   async escape(page) {
     await onMap(page);
     await t(page, 'open-list').click();

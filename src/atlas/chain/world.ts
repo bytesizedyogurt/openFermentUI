@@ -1,5 +1,6 @@
 // Any good and any country, told the way a plant's chain is: a book with one view, made from public tables by what is asked.
 // No good and no country is named here; what the lists hold is what there is a page for.
+import { plural } from '@/workspace/format';
 import type { SITES } from '../sites';
 import type { Chain, FigureDef, Good, Lead, Line, Part, Row, Show, Table, View } from './types';
 import { Book, type Figure, type Shelf } from './work';
@@ -46,7 +47,12 @@ export function worldBook(ask: Ask, shelf: Shelf, sites: Pick<(typeof SITES)[num
   const WORLD = { box: [-125, -42, 158, 62] as [number, number, number, number] };
 
   if ('goods' in ask) {
-    const group = (kind: Good['kind'], head: string): Part => ({ as: 'leads', head, leads: goods.filter((g) => g.kind === kind).map((g) => ({ to: page.good(g.id), label: g.name })).sort((a, b) => a.label.localeCompare(b.label)) });
+    const lead = (g: Good): Lead => {
+      // `seen` holds `<site>/<view>`, so one plant can stand in it twice.
+      const plants = new Set(g.seen?.map((s) => s.split('/')[0])).size;
+      return { to: page.good(g.id), label: g.name, note: plants ? `${plural(plants, 'plant')} on this map` : undefined };
+    };
+    const group = (kind: Good['kind'], head: string): Part => ({ as: 'leads', head, leads: goods.filter((g) => g.kind === kind).map(lead).sort((a, b) => a.label.localeCompare(b.label)) });
     return made('Goods', 'goods', [0, 20], { title: 'Goods', opens: WORLD, layers: [], parts: [group('crop', 'Crops'), group('part', 'Crop parts and residues'), group('made', 'Products')] });
   }
 
