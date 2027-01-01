@@ -43,6 +43,8 @@ Documented exceptions, each with its reason:
 | `studies/` | `basis` | a value's origin and a comparison's provenance are the basis rules' (ADR-006), and a value that is a deposition's reading is looked up through basis.resolved, the one door (measurements.py) |
 | `studies/` | `project_state` | a study's runbook is a row of the project's runbooks beside a person's, kept and its lock audited by the store the runbook page writes to |
 | `studies/` | `runbook_lock` | a runbook is locked under the digest the browser writes (src/engine/lock.ts) |
+| `studies/` | `biorepo` | the recheck list (studies/recheck.py) sets what a result used against each record as its newest decision leaves it |
+| `studies/` | `units` | the recheck list converts the value a result used into the record's unit by the one unit table |
 | `postdoc/` | `projects` | a conversation and its turns belong to the current project (ADR-005) |
 | `postdoc/` | `audit` | a conversation begun is audited as every row a person keeps is |
 
@@ -156,6 +158,7 @@ Studies (§9.1 step 5): what a project asks of its plants and keeps of the answe
 |---|---|
 | `comparisons.py` | Comparisons (§9.1 step 5). |
 | `exports.py` | The export package of a project's studies (execution prompt §9.1 step 5). |
+| `recheck.py` | Results that used a record which has since changed. |
 | `runbooks.py` | Runbooks from a study (execution prompt §9.1 step 5). |
 | `scenarios.py` | A study's scenarios (execution prompt §9.1 step 5; ADR-006). |
 

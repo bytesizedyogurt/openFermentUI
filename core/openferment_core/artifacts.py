@@ -230,6 +230,28 @@ def of_tools(*tools: str) -> list[Artifact]:
     return db.run(_of_tools(projects.current(), tuple(tools)))
 
 
+async def _bases(project_id: str) -> list[ComputedBasis]:
+    c = t.artifacts.c
+    async with db.session() as s:
+        found = (await s.execute(select(
+            c.id, c.tool, c.version, c.body["createdAt"], c.body["inputs"], c.body["seed"],
+        ).where(c.project_id == project_id))).all()
+    out: list[ComputedBasis] = []
+    for aid, tool, version, at, inputs, seed in found:
+        try:
+            out.append(ComputedBasis(tool=tool, toolVersion=version, inputs=inputs, artifactId=aid, at=at, seed=seed))
+        except ValueError:
+            continue
+    out.sort(key=lambda b: (b.at, b.artifactId), reverse=True)
+    return out
+
+
+def bases() -> list[ComputedBasis]:
+    """The basis of every artifact of the current project, newest first. Outputs stay
+    in the database. A row that does not read is skipped, as `all_artifacts` skips one."""
+    return db.run(_bases(projects.current()))
+
+
 async def _count() -> int:
     async with db.session() as s:
         return int((await s.execute(select(func.count()).select_from(t.artifacts))).scalar_one())

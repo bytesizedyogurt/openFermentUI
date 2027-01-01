@@ -74,6 +74,10 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
     ("studies", "project_state"): "a study's runbook is a row of the project's runbooks beside a person's, kept and "
                                   "its lock audited by the store the runbook page writes to",
     ("studies", "runbook_lock"): "a runbook is locked under the digest the browser writes (src/engine/lock.ts)",
+    ("studies", "biorepo"): "the recheck list (studies/recheck.py) sets what a result used against each record as "
+                            "its newest decision leaves it",
+    ("studies", "units"): "the recheck list converts the value a result used into the record's unit by the one "
+                          "unit table",
     ("postdoc", "projects"): "a conversation and its turns belong to the current project (ADR-005)",
     ("postdoc", "audit"): "a conversation begun is audited as every row a person keeps is",
 }

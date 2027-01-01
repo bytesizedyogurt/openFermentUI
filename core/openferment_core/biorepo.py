@@ -203,6 +203,19 @@ def versions(record_id: str) -> list[dict[str, Any]]:
     return db.run(_versions(projects.current(), record_id))
 
 
+async def _all_versions(project_id: str) -> list[dict[str, Any]]:
+    async with db.session() as s:
+        found = await s.execute(
+            select(t.records).where(t.records.c.project_id == project_id).order_by(t.records.c.version)
+        )
+        return [dict(r._mapping) for r in found]
+
+
+def latest() -> dict[str, dict[str, Any]]:
+    """The newest row of each record in `openferment.records`, by record id."""
+    return {r["id"]: r for r in db.run(_all_versions(projects.current()))}
+
+
 def decisions() -> dict[str, ReviewDecision]:
     return read().decisions
 
