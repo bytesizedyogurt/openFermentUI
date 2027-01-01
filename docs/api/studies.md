@@ -281,8 +281,8 @@ A result's basis names each record it used and the value it took. The recheck li
 as its newest review decision leaves it (`core/openferment_core/studies/recheck.py`). It is computed when asked, and
 nothing is saved. A record is listed when it is rejected, or when its value now differs from the value used, both in
 the record's unit. Where the two units do not convert, the row holds both values and the reason. Where a result stores
-one value for several records, the record is listed when its decision is later than the result. A result that reads an
-affected result is affected too.
+one value for several records, each record's value now is set against its value when the result was made. A result that
+reads an affected result is affected too.
 
 | Route | What it does |
 |---|---|

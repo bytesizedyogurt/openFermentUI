@@ -35,9 +35,12 @@ MADE = "2000-01-01T00:00:00Z"
 DECIDED = datetime(2000, 1, 2, tzinfo=UTC)
 
 
-def _record(value, unit="g L-1", status="verified", at=DECIDED, **decision):
+def _record(value, unit="g L-1", status="verified", at=DECIDED, earlier=(), **decision):
+    """A record's newest row, as `biorepo.latest` gives it; extracted as 20 g L-1."""
     return {"document_id": "D1", "field": "a-field", "value": value, "value_text": None, "unit": unit,
-            "status": status, "created_at": at, "body": {"decision": {"reviewer": "Ada Moreno", **decision}}}
+            "status": status, "created_at": at, "earlier": list(earlier),
+            "body": {"decision": {"reviewer": "Ada Moreno", **decision},
+                     "candidate": {"value": 20.0, "unit": "g L-1"}}}
 
 
 def _used(value, unit="g L-1", rid="rec-1", name="x record"):
@@ -66,16 +69,16 @@ def test_equal_value_in_another_unit_is_dropped():
 
 
 def test_correction_reaches_a_run_two_results_away():
-    comparison = StudyComparison(id="c", title="t", runIds=["run-b"], artifactId="c", provenance="unverified",
+    comparison = StudyComparison(id="c", title="t", runIds=["run-c"], artifactId="c", provenance="unverified",
                                  by="Ada Moreno", at=MADE)
     books = [{"id": "rb-artifact", "title": "By result", "lockedAt": MADE, "predictions": [{"artifactId": "c"}]},
              {"id": "rb-record", "title": "By record", "predictions": [{"recordIds": ["rec-1"]}]},
              {"id": "rb-other", "title": "Neither", "predictions": [{"artifactId": "z"}]}]
     (row,) = _rows({"rec-1": _record(30.0)}, _basis("a", _used(20)), _basis("b", _reads("a")),
-                   _basis("c", _reads("b")), _basis("z"), runs=[_run("run-b", "b")],
+                   _basis("c", _reads("b")), _basis("z"), runs=[_run("run-c", "c")],
                    comparisons=[comparison], books=books)
     assert (row["used"], row["now"], row["unit"], row["change"]) == (20.0, 30.0, "g L-1", 0.5)
-    assert (row["runs"], row["comparisons"], row["results"]) == (["run-b"], ["c"], ["a"])
+    assert (row["runs"], row["comparisons"], row["results"]) == (["run-c"], ["c"], ["a", "b"])
     assert row["runbooks"] == [{"id": "rb-artifact", "title": "By result", "lockedAt": MADE},
                                {"id": "rb-record", "title": "By record", "lockedAt": None}]
 
@@ -127,6 +130,19 @@ def test_shared_value_lists_results_made_before_the_decision():
     (row,) = _rows({"rec-1": _record(25.0)}, _basis("old", *inputs), _basis("new", *inputs, at="2000-01-03T00:00:00Z"))
     assert (row["used"], row["reason"]) == (None, "The result stores one value for its 2 records")
     assert row["results"] == ["old"]
+
+
+def test_plain_accept_of_shared_records_gives_no_rows():
+    latest = {"rec-1": _record(20.0), "rec-2": _record(20.0)}
+    assert _rows(latest, _basis("a", *_from_params("rec-1", "rec-2"))) == []
+
+
+def test_shared_value_compares_the_record_as_it_stood():
+    corrected = _record(25.0, at=datetime(1999, 12, 31, tzinfo=UTC))
+    base = _basis("a", *_from_params("rec-1", "rec-2"))
+    assert _rows({"rec-1": _record(25.0, earlier=[corrected])}, base) == []
+    (row,) = _rows({"rec-1": _record(20.0, earlier=[corrected])}, base)
+    assert row["results"] == ["a"]
 
 
 @pytest.mark.parametrize("outlets", [{}, {"cake": "onward", "liquid": "waste"}])
@@ -185,6 +201,8 @@ def test_undone_correction_lists_the_run_made_while_it_stood(monkeypatch):
     assert (row["used"], row["now"], row["results"], row["runs"]) == (20.0, 30.0, [before.id], [])
     assert _read_route() == {"rows": [row], "records": 1}
     _decide()
+    held = biorepo.latest()["rec-1"]
+    assert ([v["value"] for v in held["earlier"]], held["value"]) == ([30.0], 20.0)
     (row,) = recheck.listed()
     assert (row["used"], row["now"], row["results"], row["runs"]) == (30.0, 20.0, [], ["run-between"])
     assert (row["documentId"], row["field"], row["reviewer"]) == ("D1", "a-field", "Ada Moreno")

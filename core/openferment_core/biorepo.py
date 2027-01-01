@@ -212,8 +212,13 @@ async def _all_versions(project_id: str) -> list[dict[str, Any]]:
 
 
 def latest() -> dict[str, dict[str, Any]]:
-    """The newest row of each record in `openferment.records`, by record id."""
-    return {r["id"]: r for r in db.run(_all_versions(projects.current()))}
+    """The newest row of each record in `openferment.records`, by record id,
+    with the rows before it, oldest first, under `earlier`."""
+    out: dict[str, dict[str, Any]] = {}
+    for row in db.run(_all_versions(projects.current())):
+        was = out.get(row["id"])
+        out[row["id"]] = row | {"earlier": [] if was is None else [*was.pop("earlier"), was]}
+    return out
 
 
 def decisions() -> dict[str, ReviewDecision]:

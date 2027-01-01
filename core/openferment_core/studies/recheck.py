@@ -57,11 +57,30 @@ def _as_recorded(record: Mapping[str, Any], held: BasisInput) -> tuple[float | s
     return held.value, held.unit
 
 
+def _value(record: Mapping[str, Any]) -> float | str:
+    return record["value"] if record["value"] is not None else record["value_text"]
+
+
+def _second(when: datetime) -> datetime:
+    """A decision's time, cut to the second as a result's is."""
+    return when.astimezone(UTC).replace(microsecond=0)
+
+
+def _stood(record: Mapping[str, Any], at: datetime) -> tuple[float | str, str]:
+    """The record's value and unit at `at`: as the last decision by then left it, or as extracted."""
+    versions = [*record["earlier"], record]
+    by_then = [v for v in versions if _second(v["created_at"]) <= at]
+    if by_then:
+        return _value(by_then[-1]), by_then[-1]["unit"] or ""
+    extracted = versions[0]["body"]["candidate"]
+    return extracted["value"], extracted["unit"]
+
+
 def _against(record: Mapping[str, Any], used: float | str | None, unit: str, n: int) -> dict[str, Any] | None:
     """One used value set against the record now; None when they agree and the record stands.
     `change` is a share of the used value. A temperature has a `difference` in its unit."""
     rejected = record["status"] == "rejected"
-    now = record["value"] if record["value"] is not None else record["value_text"]
+    now = _value(record)
     now_unit = record["unit"] or ""
     same, reason, change, difference, size = False, None, None, None, None
     if used is None:
@@ -129,11 +148,11 @@ def rows(latest: Mapping[str, Mapping[str, Any]], bases: Sequence[ComputedBasis]
             row = _against(record, used, unit, n)
             if row is None:
                 continue
-            # The decision's time, cut to the second as a result's is.
-            decided = record["created_at"].astimezone(UTC).replace(microsecond=0)
-            # With no used value to set against the record, the order of the two times decides.
-            if used is None and not row["rejected"] and decided <= datetime.fromisoformat(base.at):
+            # With no used value, the record as it stood when the result was made is set against it now.
+            if (used is None and not row["rejected"]
+                    and _against(record, *_stood(record, datetime.fromisoformat(base.at)), 1) is None):
                 continue
+            decided = _second(record["created_at"])
             decision = record["body"]["decision"]
             row |= {"recordId": rid, "documentId": record["document_id"], "field": record["field"],
                     "rejectReason": decision.get("rejectReason"), "reviewer": decision.get("reviewer"),
