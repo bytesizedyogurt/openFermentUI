@@ -8,6 +8,11 @@ export const BIOREPO_TABS: OwnerTab[] = [
   { label: 'Computed results', to: '/biorepo/artifacts' },
 ];
 
+export const STUDIES_TABS: OwnerTab[] = [
+  { label: 'All runs', to: '/proforma/studies' },
+  { label: 'Comparisons', to: '/proforma/studies/comparisons' },
+];
+
 export const INTAKE_TABS: OwnerTab[] = [
   { label: 'Documents', to: '/intake/ingest' },
   { label: 'Extracted values', to: '/intake' },

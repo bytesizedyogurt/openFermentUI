@@ -47,6 +47,7 @@ import ProformaScenario from '@/screens/ProformaScenario';
 import ProformaReference from '@/screens/ProformaReference';
 import ProformaRun from '@/screens/ProformaRun';
 import ProformaComparison from '@/screens/ProformaComparison';
+import Comparisons from '@/screens/Comparisons';
 import ProformaStudies from '@/screens/ProformaStudies';
 import Primer from '@/screens/Primer';
 import PrimerLesson from '@/screens/PrimerLesson';
@@ -286,9 +287,10 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       if (b === 'reference') return c ? <ProformaReference key={c} plantId={c} /> : <Proforma />;
       // 'studies', 'runs' and 'comparisons' are reserved too: All runs, an engine run by its id, a comparison by its
       // artifact's id. Keyed by id, so one page opened over another starts from its own state.
+      if (b === 'studies' && c === 'comparisons') return <Comparisons />;
       if (b === 'studies') return <ProformaStudies />;
       if (b === 'runs') return c ? <ProformaRun key={c} runId={c} /> : <ProformaStudies />;
-      if (b === 'comparisons') return c ? <ProformaComparison key={c} comparisonId={c} /> : <ProformaStudies />;
+      if (b === 'comparisons') return c ? <ProformaComparison key={c} comparisonId={c} /> : <Comparisons />;
       return <Proforma />;
     case 'runbooks':
       // 'protocols' and 'depositions' are reserved second segments. Runbook ids
