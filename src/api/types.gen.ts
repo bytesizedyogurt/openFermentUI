@@ -2688,6 +2688,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/studies/export/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Export Check
+         * @description An exported zip compared with the manifest inside it; nothing is saved. 413 past the size a check takes;
+         *     422 for a file that cannot be read as an export (studies/export_check.py).
+         */
+        post: operations["study_export_check_api_studies_export_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/studies/recheck": {
         parameters: {
             query?: never;
@@ -3281,6 +3302,11 @@ export interface components {
              * @default
              */
             title: string;
+        };
+        /** Body_study_export_check_api_studies_export_check_post */
+        Body_study_export_check_api_studies_export_check_post: {
+            /** File */
+            file: string;
         };
         /**
          * BoundRecord
@@ -4780,6 +4806,44 @@ export interface components {
             ref: string;
             /** Stepid */
             stepId?: string | null;
+        };
+        /**
+         * ExportCheck
+         * @description POST /api/studies/export/check: the manifest's project, time and person, and each file checked
+         *     (studies/export_check.py).
+         */
+        ExportCheck: {
+            /** Exportedat */
+            exportedAt: string;
+            /** Exportedby */
+            exportedBy: string;
+            /** Files */
+            files: components["schemas"]["ExportFileCheck"][];
+            /** Projectid */
+            projectId: string;
+            /** Projectname */
+            projectName: string;
+        };
+        /**
+         * ExportFileCheck
+         * @description One file of an export package beside its manifest entry; a side without the file has null.
+         */
+        ExportFileCheck: {
+            /** Filebytes */
+            fileBytes: number | null;
+            /** Filesha256 */
+            fileSha256: string | null;
+            /** Manifestbytes */
+            manifestBytes: number | null;
+            /** Manifestsha256 */
+            manifestSha256: string | null;
+            /** Path */
+            path: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "same" | "missing" | "size" | "sha256" | "unlisted" | "repeated";
         };
         /**
          * ExtractResponse
@@ -17492,6 +17556,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_export_check_api_studies_export_check_post: {
+        parameters: {
+            query?: {
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_study_export_check_api_studies_export_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportCheck"];
+                };
             };
             /** @description The project the request names is one the database does not hold, in words. */
             404: {

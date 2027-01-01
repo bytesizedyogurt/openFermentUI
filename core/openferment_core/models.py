@@ -6047,6 +6047,28 @@ class Recheck(BaseModel):
     records: int
 
 
+class ExportFileCheck(BaseModel):
+    """One file of an export package beside its manifest entry; a side without the file has null."""
+
+    path: str
+    result: Literal["same", "missing", "size", "sha256", "unlisted", "repeated"]
+    manifestBytes: int | None
+    manifestSha256: str | None
+    fileBytes: int | None
+    fileSha256: str | None
+
+
+class ExportCheck(BaseModel):
+    """POST /api/studies/export/check: the manifest's project, time and person, and each file checked
+    (studies/export_check.py)."""
+
+    projectId: str
+    projectName: str
+    exportedAt: str
+    exportedBy: str
+    files: list[ExportFileCheck]
+
+
 class PredictedOutput(BaseModel):
     """One output of an engine run a runbook predicts: its key (`values.<name>`
     of the run's outputs.values, for a run of any engine; for a library run

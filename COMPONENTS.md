@@ -157,6 +157,7 @@ Studies (§9.1 step 5): what a project asks of its plants and keeps of the answe
 | Module | What it says it is |
 |---|---|
 | `comparisons.py` | Comparisons (§9.1 step 5). |
+| `export_check.py` | An export package checked against the manifest inside it. |
 | `exports.py` | The export package of a project's studies (execution prompt §9.1 step 5). |
 | `recheck.py` | Results that used a record which has since changed. |
 | `runbooks.py` | Runbooks from a study (execution prompt §9.1 step 5). |

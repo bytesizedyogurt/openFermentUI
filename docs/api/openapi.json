@@ -762,6 +762,20 @@
         "title": "Body_intake_upload_api_intake_upload_post",
         "type": "object"
       },
+      "Body_study_export_check_api_studies_export_check_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_study_export_check_api_studies_export_check_post",
+        "type": "object"
+      },
       "BoundRecord": {
         "description": "One record an input was bound to, in the input's unit.",
         "properties": {
@@ -4918,6 +4932,118 @@
           "ref"
         ],
         "title": "EvidenceSource",
+        "type": "object"
+      },
+      "ExportCheck": {
+        "description": "POST /api/studies/export/check: the manifest's project, time and person, and each file checked\n(studies/export_check.py).",
+        "properties": {
+          "exportedAt": {
+            "title": "Exportedat",
+            "type": "string"
+          },
+          "exportedBy": {
+            "title": "Exportedby",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ExportFileCheck"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "projectId": {
+            "title": "Projectid",
+            "type": "string"
+          },
+          "projectName": {
+            "title": "Projectname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "projectName",
+          "exportedAt",
+          "exportedBy",
+          "files"
+        ],
+        "title": "ExportCheck",
+        "type": "object"
+      },
+      "ExportFileCheck": {
+        "description": "One file of an export package beside its manifest entry; a side without the file has null.",
+        "properties": {
+          "fileBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filebytes"
+          },
+          "fileSha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filesha256"
+          },
+          "manifestBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifestbytes"
+          },
+          "manifestSha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifestsha256"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "same",
+              "missing",
+              "size",
+              "sha256",
+              "unlisted",
+              "repeated"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "result",
+          "manifestBytes",
+          "manifestSha256",
+          "fileBytes",
+          "fileSha256"
+        ],
+        "title": "ExportFileCheck",
         "type": "object"
       },
       "ExtractResponse": {
@@ -33828,6 +33954,76 @@
           }
         },
         "summary": "Study Export",
+        "x-openferment-scope": "project"
+      }
+    },
+    "/api/studies/export/check": {
+      "post": {
+        "description": "An exported zip compared with the manifest inside it; nothing is saved. 413 past the size a check takes;\n422 for a file that cannot be read as an export (studies/export_check.py).",
+        "operationId": "study_export_check_api_studies_export_check_post",
+        "parameters": [
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_study_export_check_api_studies_export_check_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project the request names is one the database does not hold, in words."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Export Check",
         "x-openferment-scope": "project"
       }
     },

@@ -143,6 +143,7 @@ from .models import (
     ComparisonCreate,
     ComparisonReport,
     Recheck,
+    ExportCheck,
     Runbook,
     RunbookCreate,
     StudyComparison,
@@ -177,6 +178,7 @@ from .engine import runs as _runs
 from .engine import registry as _engines
 from .engine import EngineBroken, EngineRefused
 from .studies import comparisons as _comparisons  # noqa: F401  (registers study.comparison for compute and replay)
+from .studies import export_check as _export_check
 from .studies import exports as _exports
 from .studies import recheck as _recheck
 from .studies import runbooks as _runbooks
@@ -1733,6 +1735,20 @@ def study_export(by: str = "") -> Response:
         raise HTTPException(status_code=422, detail=str(e)) from e
     return Response(content=data, media_type="application/zip",
                     headers={"Content-Disposition": f'attachment; filename="{_exports.filename()}"'})
+
+
+@app.post("/api/studies/export/check")
+def study_export_check(file: UploadFile = File(...)) -> ExportCheck:
+    """An exported zip compared with the manifest inside it; nothing is saved. 413 past the size a check takes;
+    422 for a file that cannot be read as an export (studies/export_check.py)."""
+    data = file.file.read(_export_check.MAX_UPLOAD + 1)
+    if len(data) > _export_check.MAX_UPLOAD:
+        raise HTTPException(status_code=413,
+                            detail=f"{file.filename} is larger than {_export_check.MAX_UPLOAD // (1024 * 1024)} MB")
+    try:
+        return ExportCheck.model_validate(_export_check.check(data))
+    except _export_check.NotAnExport as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
 @app.get("/api/proforma/scenarios", response_model=list[ProformaScenarioInfo])
