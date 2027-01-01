@@ -8,7 +8,7 @@ export default function Planned({ place }: { place: Surface }) {
   const facts: [string, string[]][] = [
     ['Does', [place.does]],
     ['Today', [place.today]],
-    ['Needs', place.needs],
+    ['Needs', place.needs.map((n) => n[0].toUpperCase() + n.slice(1))],
     ['Attaches', [place.group ? `${HOME[place.home]}, ${place.group} group` : HOME[place.home], place.slot]],
   ];
   return (

@@ -1791,7 +1791,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const cards = new Set<object>(TOOLS);
   const onItsCard = new Set<object>(VIEWS.filter((v) => v.to === v.in));
   const readdressed = surfaces.filter((p, i) => surfaces.some((q, j) => j < i && q.to === p.to && !(onItsCard.has(p) && cards.has(q))));
-  check('each surface has an address of its own, card views aside', readdressed.length === 0, readdressed.map((p) => p.to).join(', '));
+  check('each surface has its own address, card views aside', readdressed.length === 0, readdressed.map((p) => p.to).join(', '));
   const uncarded = [...VIEWS, ...HELD].filter((p) => !TOOLS.some((t) => t.to === p.in));
   check('each view and planned surface names a card', uncarded.length === 0, uncarded.map((p) => `${p.label}: ${p.in}`).join(', '));
   const nowhere = HELD.flatMap((p) => p.now).filter((to) => !/^\/settings(\/|$)/.test(to) && ![...TOOLS, ...VIEWS].some((x) => x.to === to));

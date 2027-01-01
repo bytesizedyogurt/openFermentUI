@@ -180,7 +180,7 @@ export function CommandPalette() {
         id: `n-${r.label}`,
         group: 'Navigate' as const,
         label: r.label,
-        hint: r.to === '/guild' && waiting ? `${plural(waiting, 'value')} waiting` : r.does,
+        hint: 'in' in r && r.to === '/guild' && waiting ? `${plural(waiting, 'value')} waiting` : r.does,
         aliases: r.aliases,
         icon: r.icon,
         // `navigate('#/')` opens the project's flowsheet, so the map's address is set on the hash.
