@@ -14,9 +14,11 @@ import { stamp } from '@/lib/proforma';
 import {
   StudiesDown,
   listComparisons,
+  listEngines,
   listRuns,
   listScenarios,
   type Artifact,
+  type EngineInfo,
   type EngineRun,
   type Prediction,
   type StudyComparison,
@@ -109,7 +111,7 @@ function Comparison({ comparison, artifact, ledger, nameOf }: {
                     {baseline && <div className="text-ink-soft">Baseline</div>}
                   </td>
                   <td className="py-1 pr-3">
-                    {!baseline && changed.length === 0 && 'Same inputs as the baseline'}
+                    {!baseline && changed.length === 0 && 'No set input differs from the baseline'}
                     {changed.slice(0, INPUTS_SHOWN).map((v) => (
                       <div key={v.key}>
                         {inputLabel(v.key)}: <span className="font-num">{inputAt(v.key, v.values[i])}</span>, baseline{' '}
@@ -117,7 +119,11 @@ function Comparison({ comparison, artifact, ledger, nameOf }: {
                       </div>
                     ))}
                     {changed.length > INPUTS_SHOWN && (
-                      <a className={link} href={href(page)}>
+                      <a
+                        className={link}
+                        href={href(page)}
+                        aria-label={`${changed.length - INPUTS_SHOWN} more input${changed.length - INPUTS_SHOWN === 1 ? '' : 's'}, ${comparison.title}, ${nameOf(artifactId)}`}
+                      >
                         {changed.length - INPUTS_SHOWN} more
                       </a>
                     )}
@@ -159,6 +165,8 @@ export default function Comparisons() {
   const [held, setHeld] = useState<Held | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // The engines' titles for their configurations: a fermOS configuration is an artifact's id.
+  const [engines, setEngines] = useState<EngineInfo[]>([]);
   const project = useStore((s) => s.projectId);
   // The app says that no project is open (`NoProject`); there is nothing to load then.
   const none = useStore((s) => !s.projectId && s.projects !== null);
@@ -178,6 +186,7 @@ export default function Comparisons() {
     setProblem(null);
     if (!project) return;
     const ctrl = new AbortController();
+    listEngines(ctrl.signal).then(setEngines, () => undefined);
     Promise.all([listComparisons(ctrl.signal), listRuns(ctrl.signal), listScenarios(ctrl.signal), listArtifacts(ctrl.signal, ['study.comparison'])])
       .then(([comparisons, runs, scenarios, artifacts]) => setHeld({ comparisons, runs, scenarios, artifacts: new Map(artifacts.map((a) => [a.id, a])) }))
       .catch((e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e)));
@@ -187,7 +196,11 @@ export default function Comparisons() {
   const titles = new Map([...proformaScenarios.map((s) => [s.id, s.name] as const), ...(held?.scenarios ?? []).map((s) => [s.id, s.title] as const)]);
   const nameOf = (runId: string) => {
     const run = held?.runs.find((r) => r.id === runId);
-    return run ? runLabel(run, { scenario: titles.get(run.scenarioId ?? '') }) : 'Run';
+    if (!run) return 'Run';
+    return runLabel(run, {
+      scenario: titles.get(run.scenarioId ?? ''),
+      titles: engines.find((e) => e.name === run.engine)?.things?.find((t) => t.id === run.plant)?.configurationTitles,
+    });
   };
   const ledger = ledgerRows(runbooks, depositions);
 

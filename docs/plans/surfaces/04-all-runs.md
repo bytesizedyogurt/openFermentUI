@@ -13,7 +13,7 @@ Every page below has its PageHeader, then one strip: **All runs** (`/proforma/st
 | Column | Reads | Words when there is no value |
 |---|---|---|
 | Run | the run's name, a link to its page; the first row adds "Baseline" | |
-| Inputs set against the baseline | each differing input as "label: value, baseline value", with units; four at most, then "N more" linked to the comparison's page; empty for the baseline | "Same inputs as the baseline" |
+| Inputs set against the baseline | each differing input as "label: value, baseline value", with units; four at most, then "N more" linked to the comparison's page; empty for the baseline | "No set input differs from the baseline" |
 | Price | the solved price with its unit | "No price" |
 | Change from the baseline | percent with its sign; empty for the baseline | "Not available" |
 | Locked predictions | label, predicted value or range with unit, then the observed value with unit (a link to its deposition) and "Met" or "Missed" | "Not measured yet" for an untested one, "None locked" for a run with none |
