@@ -310,7 +310,8 @@ run as having a corrected or rejected source when the decision is later than the
 
 The project's studies as one zip that opens with nothing of openFerment's: the standard library
 reads all of it (`tests/test_exports.py` opens it in `python -I -S`, which leaves every installed
-package off the path). The code is `core/openferment_core/studies/exports.py`.
+package off the path). `core/openferment_core/studies/exports.py` writes it, and `export_check.py`, in the same
+folder, checks a package against its manifest.
 
 | File | What it holds |
 |---|---|
@@ -328,6 +329,8 @@ artifact and no SFF file.
 |---|---|
 | `GET /api/studies/export?by=` | The package, `application/zip`, named `<project>-studies.zip` |
 | `python -m openferment_core.studies.exports OUT.zip` | The same for the project `OPENFERMENT_PROJECT` names, reading that name and only the database address from `core/.env` when the environment does not set them (ADR-005) |
+| `POST /api/studies/export/check` | Multipart `file`, a package: the project, time and person, and each file as `same`, `missing`, `size`, `sha256`, `unlisted` or `repeated`, with its size and sha256 on each side. Nothing is saved. 413 past 64 MB; 422, with the message to show, for a file that cannot be checked |
+| `python -I export_check.py <file>` | The same check with the standard library alone. Exit 0 when every file matches, 1 when one differs, 2 for a file that cannot be checked |
 
 ## Screens
 

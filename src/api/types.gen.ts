@@ -2700,7 +2700,7 @@ export interface paths {
         /**
          * Study Export Check
          * @description An exported zip compared with the manifest inside it; nothing is saved. 413 past the size a check takes;
-         *     422 for a file that cannot be read as an export (studies/export_check.py).
+         *     422 for a file that cannot be checked, with the whole message to show (studies/export_check.py).
          */
         post: operations["study_export_check_api_studies_export_check_post"];
         delete?: never;

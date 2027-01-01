@@ -1740,15 +1740,15 @@ def study_export(by: str = "") -> Response:
 @app.post("/api/studies/export/check")
 def study_export_check(file: UploadFile = File(...)) -> ExportCheck:
     """An exported zip compared with the manifest inside it; nothing is saved. 413 past the size a check takes;
-    422 for a file that cannot be read as an export (studies/export_check.py)."""
+    422 for a file that cannot be checked, with the whole message to show (studies/export_check.py)."""
     data = file.file.read(_export_check.MAX_UPLOAD + 1)
     if len(data) > _export_check.MAX_UPLOAD:
         raise HTTPException(status_code=413,
                             detail=f"{file.filename} is larger than {_export_check.MAX_UPLOAD // (1024 * 1024)} MB")
     try:
         return ExportCheck.model_validate(_export_check.check(data))
-    except _export_check.NotAnExport as e:
-        raise HTTPException(status_code=422, detail=str(e)) from e
+    except _export_check.Unreadable as e:
+        raise HTTPException(status_code=422, detail=f"{e.headline} {e}") from e
 
 
 @app.get("/api/proforma/scenarios", response_model=list[ProformaScenarioInfo])

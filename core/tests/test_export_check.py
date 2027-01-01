@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import subprocess
 import sys
 import zipfile
@@ -98,23 +99,31 @@ def test_a_repeated_path_is_a_problem(package, path):
     (zipped({"manifest.json": b'{"format": "other"}'}), "has the format 'other'"),
     (zipped({"manifest.json": f'{{"format": "{export_check.FORMAT}"}}'.encode()}), "lacks the project"),
     (zipped({"manifest.json": b"{}"}), "has no readable format"),
-], ids=["pdf", "plain-zip", "bad-json", "other-format", "no-project", "no-format"])
+    (zipped({"manifest.json": json.dumps({
+        "format": export_check.FORMAT, "project": {"id": "p", "name": "\ud800"}, "exportedAt": "t",
+        "exportedBy": "b", "files": []}).encode()}), "unpaired surrogate"),
+], ids=["pdf", "plain-zip", "bad-json", "other-format", "no-project", "no-format", "surrogate"])
 def test_another_file_is_refused_with_its_reason(data, reason):
     with pytest.raises(export_check.NotAnExport, match=reason):
         export_check.check(data)
 
 
-def test_a_damaged_member_is_refused_by_name(package):
+def damaged(package: bytes) -> bytes:
+    """The package with one byte of study.md changed under its stored CRC-32."""
     data = zipped(members(package), zipfile.ZIP_STORED)
-    damaged = data.replace(b"# ", b"#!", 1)
-    assert damaged != data
-    with pytest.raises(export_check.NotAnExport, match="could not be read: Bad CRC-32"):
-        export_check.check(damaged)
+    changed = data.replace(b"# ", b"#!", 1)
+    assert changed != data
+    return changed
+
+
+def test_a_damaged_member_is_refused_by_name(package):
+    with pytest.raises(export_check.Unreadable, match="could not be read: Bad CRC-32"):
+        export_check.check(damaged(package))
 
 
 def test_a_package_past_the_unpacked_limit_is_refused(package, monkeypatch):
     monkeypatch.setattr(export_check, "MAX_UNPACKED", sum(map(len, members(package).values())) - 1)
-    with pytest.raises(export_check.NotAnExport, match="unpacks to more than"):
+    with pytest.raises(export_check.Unreadable, match="unpacks to more than"):
         export_check.check(package)
 
 
@@ -131,10 +140,14 @@ def test_the_file_alone_gives_the_same_verdict(package, tmp_path):
 
     code, said = run("same.zip", package)
     assert code == 0 and said.startswith(f"All {count} files match the manifest.\n"), said
+    assert said.endswith("The manifest travels inside the same file. A match shows the files are complete and "
+                         "unchanged since the manifest was written.\n"), said
     code, said = run("changed.zip", zipped(changed))
     assert code == 1 and said.startswith("1 file differs from the manifest.\nstudy.md: Size differs\n"), said
     code, said = run("plain.zip", zipped({"a.txt": b"a"}))
     assert code == 2 and "This file is not an openFerment export. It holds no manifest.json." in said, said
+    code, said = run("damaged.zip", damaged(package))
+    assert code == 2 and said.startswith("This file could not be checked. study.md could not be read:"), said
 
 
 def test_the_route_answers_the_check_or_422(package):
@@ -146,7 +159,11 @@ def test_the_route_answers_the_check_or_422(package):
     answer = posted(package)
     assert answer.status_code == 200 and answer.json() == export_check.check(package)
     refused = posted(zipped({"a.txt": b"a"}))
-    assert refused.status_code == 422 and refused.json()["detail"] == "It holds no manifest.json."
+    assert refused.status_code == 422
+    assert refused.json()["detail"] == "This file is not an openFerment export. It holds no manifest.json."
+    refused = posted(damaged(package))
+    assert refused.status_code == 422
+    assert refused.json()["detail"].startswith("This file could not be checked. study.md could not be read:")
 
 
 def test_the_route_refuses_an_oversized_upload_with_413(monkeypatch):

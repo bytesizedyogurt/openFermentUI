@@ -5,8 +5,8 @@ runs without the service:
 
     python -I export_check.py <file>
 
-It exits 0 when every file matches, 1 when one differs and 2 when the file cannot be read as an export. The
-manifest travels inside the package: a match shows the files are as the manifest lists them.
+It exits 0 when every file matches, 1 when one differs and 2 when the file cannot be checked. The manifest
+travels inside the package: a match shows the files are as the manifest lists them.
 """
 import hashlib
 import io
@@ -24,8 +24,14 @@ PROBLEMS = {"missing": "Missing", "size": "Size differs", "sha256": "SHA-256 dif
             "unlisted": "Not listed in the manifest", "repeated": "Path appears more than once"}
 
 
-class NotAnExport(ValueError):
-    """A file that cannot be read as an export, with the reason."""
+class Unreadable(ValueError):
+    """A file the check gives no verdict on, with the reason. `headline` goes before the reason."""
+    headline = "This file could not be checked."
+
+
+class NotAnExport(Unreadable):
+    """A file of another kind."""
+    headline = "This file is not an openFerment export."
 
 
 def _measured(z, info):
@@ -57,6 +63,11 @@ def _manifest(raw):
     if not (all(isinstance(v, str) for v in head.values())
             and all(isinstance(p, str) and type(n) is int and isinstance(h, str) for p, n, h in files)):
         raise NotAnExport(lacks)
+    try:
+        for text in [*head.values(), *(p for p, _, _ in files), *(h for _, _, h in files)]:
+            text.encode()  # JSON accepts an unpaired surrogate, which no answer or printed line can carry
+    except UnicodeEncodeError as e:
+        raise NotAnExport("Its manifest.json holds text with an unpaired surrogate.") from e
     return head, files
 
 
@@ -69,7 +80,7 @@ def check(data):
         raise NotAnExport(f"It could not be opened as a zip archive: {e}.") from e
     with z:
         if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED:
-            raise NotAnExport(f"It unpacks to more than {MAX_UNPACKED // (1024 * 1024)} MB.")
+            raise Unreadable(f"It unpacks to more than {MAX_UNPACKED // (1024 * 1024)} MB.")
         copies = {}
         for info in z.infolist():
             if not (info.is_dir() and info.file_size == 0):
@@ -85,7 +96,7 @@ def check(data):
         except NotAnExport:
             raise
         except Exception as e:  # a bad CRC, a cut stream, encryption, an unknown compression
-            raise NotAnExport(f"{path} could not be read: {e}.") from e
+            raise Unreadable(f"{path} could not be read: {e}.") from e
 
     expected = {}
     for path, size, sha in listed:
@@ -121,8 +132,8 @@ def main(argv):
     except OSError as e:
         print(f"The file could not be read: {e}", file=sys.stderr)
         return 2
-    except NotAnExport as e:
-        print(f"This file is not an openFerment export. {e}", file=sys.stderr)
+    except Unreadable as e:
+        print(f"{e.headline} {e}", file=sys.stderr)
         return 2
     differ = [f for f in found["files"] if f["result"] != "same"]
     if not differ:
@@ -133,6 +144,8 @@ def main(argv):
         print(f"{f['path']}: {PROBLEMS[f['result']]}")
     print(f"Project {found['projectName']} ({found['projectId']}), exported {found['exportedAt']} "
           f"by {found['exportedBy']}.")
+    print("The manifest travels inside the same file. A match shows the files are complete and unchanged since the "
+          "manifest was written.")
     return 1 if differ else 0
 
 
