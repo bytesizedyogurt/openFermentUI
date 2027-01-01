@@ -5,6 +5,7 @@ import { ArrowLeft, Clock, List, MapPin, Minus, Package, Play, Plus, X } from 'l
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FrameBar } from '@/components/FrameBar';
 import { useSettled } from '@/lib/settled';
+import { useMedia } from '@/lib/useMedia';
 import { useStore } from '@/store';
 import { AtlasMap } from './AtlasMap';
 import type { AtlasMapHandle, Door, MapCam, Room } from './contract';
@@ -65,18 +66,6 @@ const EDGE = 12;
 /** One press of a zoom button. */
 const STEP = 2;
 const same = (a: MapCam, b: MapCam) => Math.abs(Math.log(a.k / b.k)) < 0.02 && Math.hypot(a.x - b.x, a.y - b.y) * b.k < 8;
-
-function useMedia(query: string): boolean {
-  const [on, setOn] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const m = window.matchMedia(query);
-    const say = () => setOn(m.matches);
-    say();
-    m.addEventListener('change', say);
-    return () => m.removeEventListener('change', say);
-  }, [query]);
-  return on;
-}
 
 /** The plant nearest the middle of the map. */
 function nearestTo(sites: ReferenceSite[], cam: MapCam): ReferenceSite {

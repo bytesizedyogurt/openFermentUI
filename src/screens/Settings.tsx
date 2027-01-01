@@ -1,5 +1,5 @@
 // Settings: how this browser draws the application, the name a person signs with and what the browser holds, and what
-// is running. Guild policy, Figure grammar and the Interface kit open at their addresses.
+// is running. Appearance links Figure grammar and the Interface kit. Guild policy opens at its address.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Database, Info, RotateCcw, Sun, type LucideIcon } from 'lucide-react';
 import { version } from '../../package.json';
@@ -26,8 +26,8 @@ export const TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'about', label: 'About', icon: Info },
 ];
 
-/** The pages reached by their address alone. */
-const UNLISTED: Record<string, { label: string; blurb: string }> = {
+/** The pages outside the section list, each at its own address. */
+const LINKED: Record<string, { label: string; blurb: string }> = {
   guild: {
     label: 'Guild policy',
     blurb:
@@ -291,6 +291,20 @@ function AppearanceSection() {
           </label>
         </Card>
       </section>
+
+      <section>
+        <SectionTitle>Reference</SectionTitle>
+        <Card className="p-3 space-y-2">
+          {['figures', 'kit'].map((id) => (
+            <p key={id} className="text-body">
+              <a className="text-accent underline underline-offset-2" href={href(`/settings/${id}`)}>
+                {LINKED[id].label}
+              </a>
+              <span className="block text-ink-soft">{LINKED[id].blurb}</span>
+            </p>
+          ))}
+        </Card>
+      </section>
     </div>
   );
 }
@@ -500,12 +514,12 @@ function AboutSection() {
 // ── screen ─────────────────────────────────────────────────────────────
 
 export default function Settings({ section }: { section: string }) {
-  const unlisted = UNLISTED[section];
-  const active = unlisted || TABS.some((s) => s.id === section) ? section : 'appearance';
+  const linked = LINKED[section];
+  const active = linked || TABS.some((s) => s.id === section) ? section : 'appearance';
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title={unlisted?.label ?? TABS.find((s) => s.id === active)!.label} subtitle={unlisted?.blurb} />
+      <PageHeader eyebrow="Settings" title={linked?.label ?? TABS.find((s) => s.id === active)!.label} subtitle={linked?.blurb} />
 
       <div className="grid grid-cols-[208px_minmax(0,1fr)] gap-6 items-start">
         <nav aria-label="Settings sections">

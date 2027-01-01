@@ -157,8 +157,12 @@ async function waitForHealth(origin: string, child: ChildProcess, timeoutMs = 90
   throw new Error(`the service did not answer /api/health within ${timeoutMs / 1000} s`);
 }
 
-/** The Directory draws the registry once, and a planned address opens its own row and no other. */
+/**
+ * The Directory draws the registry once, and a planned address opens its own row and no other, with its box inside the
+ * smallest window the app is written for (1,024 by 700 px).
+ */
 async function plannedRows(page: Page, origin: string): Promise<void> {
+  await page.setViewportSize({ width: 1024, height: 700 });
   await page.goto(`${origin}/#${DIRECTORY}`);
   await page.getByTestId('tool-card').first().waitFor();
   const drawn = (await Promise.all(['tool-card', 'view-row', 'planned-row'].map((id) => page.getByTestId(id).count()))).join();
@@ -170,8 +174,12 @@ async function plannedRows(page: Page, origin: string): Promise<void> {
     const row = open.filter({ has: page.getByText(p.label, { exact: true }) });
     await row.waitFor();
     if ((await open.count()) !== 1) throw new Error(`${p.to} opens ${await open.count()} rows`);
-    const says = await page.locator(`#${await row.getAttribute('aria-controls')}`).innerText();
+    const id = await row.getAttribute('aria-controls');
+    const says = await page.locator(`#${id}`).innerText();
     if (!says.includes(p.does) || !says.includes('Waiting for:')) throw new Error(`${p.label} says ${JSON.stringify(says)}`);
+    await page.waitForFunction((box) => document.getElementById(box!)!.getBoundingClientRect().bottom <= window.innerHeight, id, { timeout: 3000 }).catch(() => {
+      throw new Error(`${p.label} opens its box below the window`);
+    });
   }
   await page.goto(`${origin}/#/planned/none`);
   await open.waitFor({ state: 'detached' });
