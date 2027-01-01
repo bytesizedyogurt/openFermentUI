@@ -1,6 +1,7 @@
 // The scale ladder, the browser's side (docs/api/sff.md; core/openferment_core/engine/scales.py).
 //
 //   GET /api/flowsheets/{id}/scales?ref=         the views that hold something for one thing on a sheet, by size
+//   GET /api/flowsheets/{id}/sizes              every unit's governing sizes, count and material
 //
 // Every length, count and property here is worked out and sourced by the service. The browser draws them.
 import type { components } from '@/api/types.gen';
@@ -30,6 +31,8 @@ export type ReferenceData = S['ReferenceData'];
 export type ContextData = S['ContextData'] & { site?: ScalePlace | null };
 
 export type CalculationData = S['CalculationData'];
+/** `size` is the refs of the unit's governing sizes on the sheet. */
+export type UnitSize = S['UnitSize'];
 
 /** One constituent, its structure and its properties, as a view of it draws them. */
 export type Constituent = S['Constituent'];
@@ -41,3 +44,4 @@ const id = (s: string) => encodeURIComponent(s);
 
 export const getScales = (recordId: string, ref: string | null, signal?: AbortSignal) =>
   call<ScaleLadder>(`/api/flowsheets/${id(recordId)}/scales${ref ? `?ref=${id(ref)}` : ''}`, { signal });
+export const getSizes = (recordId: string, signal?: AbortSignal) => call<UnitSize[]>(`/api/flowsheets/${id(recordId)}/sizes`, { signal });

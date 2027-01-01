@@ -51,7 +51,7 @@ export interface Camera {
 export type Tool = 'pick' | 'probe';
 export type Lens = 'process' | 'temperature' | 'flow' | 'duty' | 'cost' | 'evidence';
 export type FlowBasis = 'massFlow' | 'molarFlow' | 'volumetricFlow';
-export type Drawer = 'streams' | 'runs' | 'sources' | 'pins' | null;
+export type Drawer = 'streams' | 'equipment' | 'runs' | 'sources' | 'pins' | null;
 export type Side = 'inspector' | 'postdoc';
 
 export interface View {

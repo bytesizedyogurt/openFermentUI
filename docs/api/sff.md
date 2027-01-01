@@ -506,6 +506,7 @@ All act in the project the request names (ADR-005).
 | `GET /api/flowsheets/{id}/probe?a=&b=` | how two things on the sheet relate (above). 404; 422 |
 | `GET /api/flowsheets/{id}/influence?of=&on=` | whether one thing affected one value (above). 404; 422 when `of` names nothing or `on` names no one value |
 | `GET /api/flowsheets/{id}/scales?ref=` | the views wider and closer that hold something for a ref, or for the plant (above). 404; 422 when the ref names nothing on the sheet |
+| `GET /api/flowsheets/{id}/sizes` | for every unit, in the sheet's order: the refs of its governing sizes on the sheet, its count of reactors, shells or columns, and its material. A unit with no recorded size has an empty list. 404 |
 | `GET /api/flowsheets/{id}/constituent?component=&stream=` | one chemical of the file, in one stream when `stream` names one by its key or its ref (above). 404; 422 when the file has no such chemical or stream |
 | `POST /api/flowsheets/import` | multipart: `file`, `by`. Checked in the worker, drawn, kept. 413, 422, 503 |
 | `POST /api/flowsheets/import-url` | `{"url", "by"}`: the file a public https address serves, fetched as Intake fetches a document and saved as an uploaded file is, the address its source (above). 413, 422, 502, 503 |
