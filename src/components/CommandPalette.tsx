@@ -182,7 +182,7 @@ export function CommandPalette() {
         label: r.label,
         hint: 'in' in r && r.to === '/guild' && waiting ? `${plural(waiting, 'value')} waiting` : r.does,
         aliases: r.aliases,
-        icon: r.icon,
+        icon: 'in' in r ? TOOLS.find((t) => t.to === r.in)!.icon : r.icon,
         // `navigate('#/')` opens the project's flowsheet, so the map's address is set on the hash.
         run: () => {
           const link = linkTo(r.to, project);

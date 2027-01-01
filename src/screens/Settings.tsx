@@ -193,7 +193,6 @@ function AppearanceSection() {
   const theme = useStore((s) => s.ui.theme);
   const density = useStore((s) => s.ui.density);
   const reducedMotion = useStore((s) => s.ui.reducedMotion);
-  const planned = useStore((s) => s.ui.planned);
   const setUI = useStore((s) => s.setUI);
   const records = useStore((s) => s.records);
   const previewRecords = records.slice(0, 3);
@@ -289,26 +288,6 @@ function AppearanceSection() {
               }}
             />
             <span className="text-body font-medium">Reduce motion</span>
-          </label>
-        </Card>
-      </section>
-
-      <section>
-        <SectionTitle right={<a className="text-table-dense text-accent hover:underline" href={href('/settings/kit')}>Interface kit</a>}>
-          Planned work
-        </SectionTitle>
-        <Card className="p-3">
-          <label className="flex items-center gap-2.5 cursor-pointer">
-            <input
-              type="checkbox"
-              className="shrink-0"
-              checked={planned}
-              onChange={(e) => {
-                setUI({ planned: e.target.checked });
-                keepSwitch('planned', e.target.checked);
-              }}
-            />
-            <span className="text-body font-medium">Show planned tools and views</span>
           </label>
         </Card>
       </section>

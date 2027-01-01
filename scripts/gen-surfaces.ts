@@ -19,8 +19,8 @@ const row = (p: Tool | View | Planned, kind: string) => [
   `\`${p.to}\``,
   kind,
   p.does,
-  p.state === 'planned' ? p.now.map(named).join(', ') : '',
-  p.state === 'planned' ? p.needs.join(', ') : '',
+  'needs' in p ? p.now.map(named).join(', ') : '',
+  'needs' in p ? p.needs.join(', ') : '',
 ];
 
 const card = (tool: Tool) => `## ${tool.label}

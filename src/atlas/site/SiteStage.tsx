@@ -2,7 +2,6 @@
 // with everything it depends on, and the model itself. The map keeps its place underneath.
 import { ChevronRight, Map as MapIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PlannedTools } from '@/components/PlannedCard';
 import { begins, inHand, listen, type Turn } from '@/lib/gesture';
 import { plural } from '@/workspace/format';
 import type { Deep } from '../pages/props';
@@ -354,7 +353,6 @@ function Lenses({ site, on }: { site: ReferenceSite; on: 'board' | 'process' | '
           {l.label}
         </button>
       ))}
-      <PlannedTools home="map" kind="lens" />
     </div>
   );
 }

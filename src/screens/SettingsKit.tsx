@@ -1,14 +1,12 @@
 // The interface kit, at /settings/kit: every named size, radius, shadow and colour, and the shared controls, drawn from
 // the classes and components the screens use. Sizes are read off the drawn sample.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useStore } from '@/store';
 import { Inbox } from 'lucide-react';
 import { OwnerTabs } from '@/components/OwnerTabs';
-import { PlannedCard } from '@/components/PlannedCard';
 import { ProvenanceLegend } from '@/components/Provenance';
 import { Button, Callout, Card, SectionTitle, StateBlock, cx } from '@/components/ui';
-import { HELD, plannedWords } from '@/data/nav';
-import { href } from '@/router';
+import { HELD } from '@/data/nav';
+import { PlannedRow } from '@/screens/Directory';
 
 const TYPE = ['text-hero', 'text-display', 'text-page-title', 'text-section-title', 'text-reading', 'text-heading', 'text-body', 'text-control', 'text-table-dense', 'text-label', 'text-caption', 'text-small'];
 const FACES = [
@@ -33,7 +31,6 @@ const COLOURS: { use: string; cls: string[] }[] = [
   { use: 'Process flow, and a stream that closes a recycle', cls: ['bg-[rgb(var(--pipe))]', 'bg-[rgb(var(--pipe-return))]'] },
   { use: 'The bar, a selected segment, a tag on the drawing', cls: ['bg-frame', 'bg-frame-2', 'bg-frame-line', 'bg-frame-ink', 'bg-frame-soft'] },
 ];
-const PLANNED = HELD.find((p) => p.state === 'planned')!;
 const nameOf = (cls: string) => cls.replace(/^(text|rounded|shadow|bg)-/, '').replace(/\[rgb\(var\(--(.+)\)\)\]/, '$1');
 
 /** A sample with its class name and what the browser computed for it. */
@@ -64,7 +61,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export function KitSection() {
   const [segment, setSegment] = useState('First');
-  const shown = useStore((s) => s.ui.planned);
   return (
     <div className="space-y-8 max-w-[900px]" data-testid="kit">
       <section>
@@ -142,7 +138,6 @@ export function KitSection() {
               tabs={[
                 { label: 'Interface kit', to: '/settings/kit' },
                 { label: 'Figure grammar', to: '/settings/figures' },
-                { label: PLANNED.label, to: PLANNED.to, planned: plannedWords(PLANNED) },
               ]}
             />
           </Row>
@@ -173,7 +168,7 @@ export function KitSection() {
           <Row label="Unavailable"><StateBlock state="unavailable" title="Postdoc has no API key." /></Row>
           <Row label="Failed"><StateBlock state="failed" title="The run failed." body="The reason the service gives." action={<Button>Run it again</Button>} /></Row>
           <Row label="Read only"><p className="text-body text-ink-soft">Read only. You can trace and pin values.</p></Row>
-          <Row label="Planned"><div className="w-[280px]"><PlannedCard place={PLANNED} href={shown ? href(PLANNED.to) : undefined} /></div></Row>
+          <Row label="Planned"><Card className="w-[340px] py-1.5"><PlannedRow place={HELD[0]} open={false} /></Card></Row>
         </div>
       </section>
     </div>
