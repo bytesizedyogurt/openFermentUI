@@ -14274,6 +14274,225 @@
         "title": "Range",
         "type": "object"
       },
+      "Recheck": {
+        "description": "GET /api/studies/recheck: rejected records first, then by size of change.",
+        "properties": {
+          "records": {
+            "title": "Records",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RecheckRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "records"
+        ],
+        "title": "Recheck",
+        "type": "object"
+      },
+      "RecheckRow": {
+        "description": "A record corrected or rejected since a result used it: one row for each distinct value\nthe results used (studies/recheck.py).",
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "comparisons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Comparisons",
+            "type": "array"
+          },
+          "decidedAt": {
+            "title": "Decidedat",
+            "type": "string"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "documentId": {
+            "title": "Documentid",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "recordId": {
+            "title": "Recordid",
+            "type": "string"
+          },
+          "rejectReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejectreason"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "boolean"
+          },
+          "results": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "runbooks": {
+            "items": {
+              "$ref": "#/components/schemas/RecheckRunbook"
+            },
+            "title": "Runbooks",
+            "type": "array"
+          },
+          "runs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used"
+          },
+          "usedUnit": {
+            "title": "Usedunit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordId",
+          "documentId",
+          "field",
+          "used",
+          "usedUnit",
+          "now",
+          "unit",
+          "rejected",
+          "change",
+          "difference",
+          "reason",
+          "rejectReason",
+          "reviewer",
+          "decidedAt",
+          "runs",
+          "comparisons",
+          "results",
+          "runbooks"
+        ],
+        "title": "RecheckRow",
+        "type": "object"
+      },
+      "RecheckRunbook": {
+        "description": "A runbook with a prediction that depends on an affected result or on the changed record.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lockedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lockedat"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "lockedAt"
+        ],
+        "title": "RecheckRunbook",
+        "type": "object"
+      },
       "Reconciliation": {
         "additionalProperties": true,
         "description": "A deposition's readings set alongside the runbook's predictions (a deposition's\n`reconciliation`), made once and saved as it was made.",
@@ -33609,6 +33828,56 @@
           }
         },
         "summary": "Study Export",
+        "x-openferment-scope": "project"
+      }
+    },
+    "/api/studies/recheck": {
+      "get": {
+        "description": "Records corrected or rejected after a result used them, with the runs, comparisons and runbooks each\none reached.",
+        "operationId": "study_recheck_api_studies_recheck_get",
+        "parameters": [
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project the request names is one the database does not hold, in words."
+          }
+        },
+        "summary": "Study Recheck",
         "x-openferment-scope": "project"
       }
     },

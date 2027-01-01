@@ -275,6 +275,37 @@ current version of each protocol a step of which needs a skill, its steps in the
 shows at the base batch (a material's amount rounded to its precision, the volume of its stock
 rounded to a tenth); and the runbooks module's read lists each protocol with its versions.
 
+## Results to recheck
+
+A result's basis names each record it used and the value it took. The recheck list sets that value against the record
+as its newest review decision leaves it (`core/openferment_core/studies/recheck.py`). It is computed when asked, and
+nothing is saved. A record is listed when it is rejected, or when its value now differs from the value used, both in
+the record's unit. Where the two units do not convert, the row holds both values and the reason. Where a result stores
+one value for several records, the record is listed when its decision is later than the result. A result that reads an
+affected result is affected too.
+
+| Route | What it does |
+|---|---|
+| `GET /api/studies/recheck` | `{rows, records}` (`Recheck`): the current project's listed records, and the number of distinct records among the rows |
+
+One row (`RecheckRow`) is a record and one distinct value that results used. Rejected records come first, then rows by
+size of change, then rows with no change.
+
+| Key | What it is |
+|---|---|
+| `recordId`, `documentId`, `field` | The record, the document it was read in and its field |
+| `used`, `usedUnit` | The value the results used, in the record's present unit where it converts; `used` is null where a result stores one value for several records |
+| `now`, `unit` | The record's value now; `now` is null for a rejected record |
+| `rejected`, `rejectReason`, `reviewer`, `decidedAt` | The record's newest decision: whether it rejects the record, its reason, who made it and when, to the second |
+| `change` | `(now - used) / abs(used)` |
+| `difference` | For a temperature, `now - used` in `unit`; `change` is then null |
+| `reason` | Why there is no change to give |
+| `runs`, `comparisons`, `results` | The ids of the runs and comparisons the value reached, and the artifact ids of the other results |
+| `runbooks` | `{id, title, lockedAt}` for each runbook with a prediction that depends on one of those results or on the record |
+
+The browser reads the list for the open project and again after a review decision (`src/lib/recheck.ts`). It marks a
+run as having a corrected or rejected source when the decision is later than the run.
+
 ## Exports
 
 The project's studies as one zip that opens with nothing of openFerment's: the standard library
@@ -306,5 +337,9 @@ The browser reads every list and report above and computes nothing of its own (`
 |---|---|---|
 | `#/proforma/studies` | `ProformaStudies.tsx` | The project's runs (two or more compared from here), scenarios made from a run (each run again from here) and comparisons; the export package to download |
 | `#/proforma/runs/{id}` | `ProformaRun.tsx` | One run: its parameters in the parameter panel, read-only (the values the run set first, all of them on asking), its basis with each origin, the package's own test, the `RunReport` sections over its artifact (a library run's as one case, a Proforma scenario's with its sensitivity and price distribution over its samples), a contract engine's run's outputs, its SFF file, and a runbook made from its numbers (a library run's `price.<key>` and `outputs.<key>`, any other run's `values.<name>`) |
+| `#/proforma/studies/comparisons` | `Comparisons.tsx` | One card per comparison, newest first, with one row per run: its inputs that differ from the baseline's, its price, the change from the baseline and its locked predictions |
+| `#/proforma/studies/ranges` | `ResultRanges.tsx` | The stored 5th to 95th percentile of each result, and for a sampled run its inputs by rank correlation with the price |
+| `#/proforma/studies/recheck` | `ResultsToRecheck.tsx` | The records corrected or rejected after a result used them, with the value used, the value now and what each one reached |
+| `#/proforma/studies/check` | `ExportCheck.tsx` | An exported file compared with the manifest inside it |
 | `#/proforma/comparisons/{id}` | `ProformaComparison.tsx` | The runs in order, each output's change from the first as a `Tornado` in the figure grammar's `FigureFrame` (the comparison's provenance on every bar), every number run by run, and the values the runs set with their origins |
 | `#/runbooks/{id}` | `RunbookDetail.tsx` | A study's runbook alongside a person's: each prediction links to the run it came from, and the page locks it under the same digest the service writes |

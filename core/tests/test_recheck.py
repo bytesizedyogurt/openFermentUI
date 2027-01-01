@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
+from fastapi.testclient import TestClient
 from test_train import _record as _pool_record
 from test_train import (  # noqa: F401  (pureOS's stand-ins and fixtures)
     spec_of,
@@ -12,7 +13,7 @@ from test_train import (  # noqa: F401  (pureOS's stand-ins and fixtures)
     worker,
 )
 
-from openferment_core import artifacts, biorepo, db, params, project_state, projects
+from openferment_core import api, artifacts, biorepo, db, params, project_state, projects
 from openferment_core.engine import runs as engine_runs
 from openferment_core.models import (
     BasisInput,
@@ -150,6 +151,14 @@ def test_nothing_decided_reads_no_artifact(monkeypatch):
     assert recheck.listed() == []
 
 
+def _read_route():
+    return TestClient(api.app).get("/api/studies/recheck").json()
+
+
+def test_empty_project_route_gives_no_rows_and_zero_records():
+    assert _read_route() == {"rows": [], "records": 0}
+
+
 def _decide(value=None):
     """A decision on the placeholder record, kept as `biorepo.write` keeps one:
     a corrected value, or the undo of it."""
@@ -174,6 +183,7 @@ def test_undone_correction_lists_the_run_made_while_it_stood(monkeypatch):
     db.run(engine_runs._put(projects.current(), _run("run-between", between.id), "Ada Moreno"))
     (row,) = recheck.listed()
     assert (row["used"], row["now"], row["results"], row["runs"]) == (20.0, 30.0, [before.id], [])
+    assert _read_route() == {"rows": [row], "records": 1}
     _decide()
     (row,) = recheck.listed()
     assert (row["used"], row["now"], row["results"], row["runs"]) == (30.0, 20.0, [], ["run-between"])

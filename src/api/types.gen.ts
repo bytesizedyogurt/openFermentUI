@@ -2688,6 +2688,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/studies/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Recheck
+         * @description Records corrected or rejected after a result used them, with the runs, comparisons and runbooks each
+         *     one reached.
+         */
+        get: operations["study_recheck_api_studies_recheck_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/studies/runbooks": {
         parameters: {
             query?: never;
@@ -8154,6 +8175,71 @@ export interface components {
             high: number;
             /** Low */
             low: number;
+        };
+        /**
+         * Recheck
+         * @description GET /api/studies/recheck: rejected records first, then by size of change.
+         */
+        Recheck: {
+            /** Records */
+            records: number;
+            /** Rows */
+            rows: components["schemas"]["RecheckRow"][];
+        };
+        /**
+         * RecheckRow
+         * @description A record corrected or rejected since a result used it: one row for each distinct value
+         *     the results used (studies/recheck.py).
+         */
+        RecheckRow: {
+            /** Change */
+            change: number | null;
+            /** Comparisons */
+            comparisons: string[];
+            /** Decidedat */
+            decidedAt: string;
+            /** Difference */
+            difference: number | null;
+            /** Documentid */
+            documentId: string;
+            /** Field */
+            field: string;
+            /** Now */
+            now: number | string | null;
+            /** Reason */
+            reason: string | null;
+            /** Recordid */
+            recordId: string;
+            /** Rejectreason */
+            rejectReason: string | null;
+            /** Rejected */
+            rejected: boolean;
+            /** Results */
+            results: string[];
+            /** Reviewer */
+            reviewer: string | null;
+            /** Runbooks */
+            runbooks: components["schemas"]["RecheckRunbook"][];
+            /** Runs */
+            runs: string[];
+            /** Unit */
+            unit: string;
+            /** Used */
+            used: number | string | null;
+            /** Usedunit */
+            usedUnit: string;
+        };
+        /**
+         * RecheckRunbook
+         * @description A runbook with a prediction that depends on an affected result or on the changed record.
+         */
+        RecheckRunbook: {
+            /** Id */
+            id: string;
+            /** Lockedat */
+            lockedAt: string | null;
+            /** Title */
+            title: string;
         };
         /**
          * Reconciliation
@@ -17423,6 +17509,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_recheck_api_studies_recheck_get: {
+        parameters: {
+            query?: {
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recheck"];
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };

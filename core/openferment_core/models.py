@@ -6001,6 +6001,52 @@ class ComparisonReport(BaseModel):
     artifact: Artifact
 
 
+class RecheckRunbook(BaseModel):
+    """A runbook with a prediction that depends on an affected result or on the changed record."""
+
+    id: str
+    title: str
+    lockedAt: str | None
+
+
+class RecheckRow(BaseModel):
+    """A record corrected or rejected since a result used it: one row for each distinct value
+    the results used (studies/recheck.py)."""
+
+    recordId: str
+    documentId: str
+    field: str
+    # The value the results used, in `usedUnit`; null where a result stores one value for several records.
+    used: float | str | None
+    usedUnit: str
+    # The record's value now, in `unit`; null for a rejected record.
+    now: float | str | None
+    unit: str
+    rejected: bool
+    # (now - used) / |used|. A temperature has `difference`, now - used in `unit`, in its place.
+    change: float | None
+    difference: float | None
+    # Why there is no change to give.
+    reason: str | None
+    rejectReason: str | None
+    reviewer: str | None
+    # When the record's newest decision was made, to the second.
+    decidedAt: str
+    # The ids of the runs and comparisons the value reached, and the artifact ids of the other results.
+    runs: list[str]
+    comparisons: list[str]
+    results: list[str]
+    runbooks: list[RecheckRunbook]
+
+
+class Recheck(BaseModel):
+    """GET /api/studies/recheck: rejected records first, then by size of change."""
+
+    rows: list[RecheckRow]
+    # The number of distinct records in `rows`.
+    records: int
+
+
 class PredictedOutput(BaseModel):
     """One output of an engine run a runbook predicts: its key (`values.<name>`
     of the run's outputs.values, for a run of any engine; for a library run

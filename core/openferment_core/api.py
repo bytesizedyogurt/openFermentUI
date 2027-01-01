@@ -142,6 +142,7 @@ from .models import (
     DepositionReading,
     ComparisonCreate,
     ComparisonReport,
+    Recheck,
     Runbook,
     RunbookCreate,
     StudyComparison,
@@ -177,6 +178,7 @@ from .engine import registry as _engines
 from .engine import EngineBroken, EngineRefused
 from .studies import comparisons as _comparisons  # noqa: F401  (registers study.comparison for compute and replay)
 from .studies import exports as _exports
+from .studies import recheck as _recheck
 from .studies import runbooks as _runbooks
 from .studies import scenarios as _scenarios
 from .postdoc import conversations as _conversations
@@ -1646,6 +1648,14 @@ def study_scenario_run_state(scenario_id: str) -> ScenarioRunRead:
 def study_comparisons() -> list[StudyComparison]:
     """The project's comparisons, newest first."""
     return _comparisons.listed()
+
+
+@app.get("/api/studies/recheck")
+def study_recheck() -> Recheck:
+    """Records corrected or rejected after a result used them, with the runs, comparisons and runbooks each
+    one reached."""
+    rows = _recheck.listed()
+    return Recheck(rows=rows, records=len({r["recordId"] for r in rows}))
 
 
 @app.post("/api/studies/comparisons")

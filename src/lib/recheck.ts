@@ -1,0 +1,70 @@
+// The records corrected or rejected after a result used them (GET /api/studies/recheck, core's
+// studies/recheck.py), read for the open project and again after a review decision.
+import { useEffect } from 'react';
+import { create } from 'zustand';
+import type { components } from '@/api/types.gen';
+import { useStore } from '@/store';
+import { call } from './http';
+
+export type RecheckRow = components['schemas']['RecheckRow'];
+export type RecheckRunbook = components['schemas']['RecheckRunbook'];
+
+interface Held {
+  state: 'loading' | 'ready' | 'failed';
+  rows: RecheckRow[];
+  /** The number of records listed; null until a read succeeds. */
+  count: number | null;
+  /** The service's message where the read failed. */
+  error: string | null;
+}
+
+const UNREAD: Held = { state: 'loading', rows: [], count: null, error: null };
+const useHeld = create<Held>(() => UNREAD);
+
+// What the last read was asked for: the project, the decisions made here and the decisions the service holds.
+let asked: unknown[] = [];
+
+function read(key: unknown[]) {
+  if (key.every((k, i) => k === asked[i])) return;
+  if (key[0] !== asked[0]) useHeld.setState(UNREAD);
+  asked = key;
+  // An answer to an earlier ask is left out: it may predate a decision.
+  call<components['schemas']['Recheck']>('/api/studies/recheck').then(
+    ({ rows, records }) => {
+      if (asked === key) useHeld.setState({ state: 'ready', rows, count: records, error: null });
+    },
+    (e: unknown) => {
+      if (asked === key) useHeld.setState({ state: 'failed', rows: [], count: null, error: e instanceof Error ? e.message : String(e) });
+    },
+  );
+}
+
+/**
+ * What happened, after the run, to a record the run used: a rejection, a correction, or null. A decision counts when
+ * it is later than the run, made at `at`.
+ */
+function sourceChange(rows: RecheckRow[], runId: string, at: string): 'corrected' | 'rejected' | null {
+  const later = rows.filter((r) => r.runs.includes(runId) && Date.parse(r.decidedAt) > Date.parse(at));
+  if (later.length === 0) return null;
+  return later.some((r) => r.rejected) ? 'rejected' : 'corrected';
+}
+
+/** The recheck list of the open project. Every component that calls it shares one read. */
+export function useRecheck() {
+  const held = useHeld();
+  const project = useStore((s) => s.projectId);
+  const decisionAt = useStore((s) => s.decisionAt);
+  // A decision made here moves `decisionAt` before the service has it, and the service's copy once it does.
+  const served = useStore((s) => s.overlay?.records);
+  useEffect(() => {
+    if (project) read([project, decisionAt, served]);
+  }, [project, decisionAt, served]);
+  return {
+    ...held,
+    sourceOf: (runId: string, at: string) => sourceChange(held.rows, runId, at),
+    retry: () => {
+      asked = [];
+      read([project, decisionAt, served]);
+    },
+  };
+}
