@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useQuestions } from '@/lib/questions';
 import { plural } from '@/workspace/format';
 import type { Book } from '../chain';
-import { documentsOf, sift, stands } from '../chain/asof';
+import { documentsOf, sift } from '../chain/asof';
 import { monthOf, type Key } from '../chain/layers';
 import type { ViewId } from '../chain/types';
 import { marksIn } from '../chain/work';
@@ -13,7 +13,7 @@ import { page } from '../chain/world';
 import { sizeOf } from '../map/shapes';
 import { beneathThis } from '../site/ladder';
 import { AsOf, Held, useAsked } from './AsOf';
-import { FigurePage, MarkKey, PartOf, StatementPage, Swatch, Fig, type Opens } from './ChainParts';
+import { Differs, FigurePage, MarkKey, PartOf, StatementPage, Swatch, type Opens } from './ChainParts';
 import { Panel } from './Inspector';
 import { AllQuestions, Asked, byFigure } from './Questions';
 
@@ -203,7 +203,7 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
             {parts.map((p) => (
               <PartOf key={`${on?.id}${p.head}${p.as}`} book={book} part={p} month={month} onMonth={onTab} onOpen={onOpen} />
             ))}
-            <Differs book={book} view={id} onOpen={onOpen} />
+            <Differs book={book} of={book.chain.differ.filter((d) => d.views.includes(id))} onOpen={onOpen} />
             <Unknowns book={book} view={id} />
             <AllQuestions onOpen={onOpen} />
             <Worldwide book={book} view={id} tab={on?.id} />
@@ -220,42 +220,6 @@ function Worldwide({ book, view, tab }: { book: Book; view: ViewId; tab?: string
   const here = [`${book.site.id}/${view}`, `${book.site.id}/${view}/${tab}`];
   const goods = book.shelf.goods.filter((g) => g.seen?.some((s) => here.includes(s)));
   return goods.length ? <PartOf book={book} part={{ as: 'leads', head: 'Across the world', leads: goods.map((g) => ({ to: page.good(g.id), label: g.name, note: 'production and trade' })) }} onOpen={() => undefined} /> : null;
-}
-function Differs({ book, view, onOpen }: { book: Book; view: ViewId; onOpen: Opens }) {
-  const { day, ask } = useAsked();
-  const { shown: all, ...held } = sift(
-    book.chain.differ.filter((d) => d.views.includes(view)),
-    // Two sides stand against each other, so a disagreement begins when the second comes out.
-    (d) => { const sides = d.sides.map((s) => book.figure(s.figure)); return sides.find((s) => stands(s, day) === 'later') ?? sides.find((s) => s.undated) ?? sides[0]; },
-    day,
-  );
-  if (!all.length && !held.later && !held.undated) return null;
-  return (
-    <section className="ch-part" data-testid="differs">
-      <div className="ch-head">
-        <h3>Sources disagree</h3>
-      </div>
-      {all.map((d) => (
-        <div key={d.id} className="ch-differ">
-          <p>{d.says}</p>
-          <ul>
-            {d.sides.map((s) => {
-              const f = book.figure(s.figure);
-              return (
-                <li key={s.figure}>
-                  <Swatch mark={f.mark} />
-                  <span>
-                    <Fig of={f} onOpen={onOpen} /> {s.who}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-      <Held of={held} what="difference" onShow={ask} />
-    </section>
-  );
 }
 function Unknowns({ book, view }: { book: Book; view: ViewId }) {
   const all = book.unknowns(view);

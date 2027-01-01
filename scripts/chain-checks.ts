@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { endOf, partAsOf, stands } from '../src/atlas/chain/asof';
 import { caseFile } from '../src/atlas/chain/casefile';
 import { drawn, kmOf, monthOf, placesIn, viewAt } from '../src/atlas/chain/layers';
+import { assumptionsOf, reworked } from '../src/atlas/chain/rests';
 import type { Areas, Chain, Good, Paper, Table, Trade } from '../src/atlas/chain/types';
 import { Book, kmBetween, needsOf, type Figure } from '../src/atlas/chain/work';
 import { askKey, leadsOf, tablesFor, worldBook, type Ask } from '../src/atlas/chain/world';
@@ -88,15 +89,9 @@ export function miscounted(book: Book): string[] {
     } catch (e) {
       return [`${id}: ${(e as Error).message}`];
     }
-    const raw = f.inputs.map((x) => book.raw(x));
-    const size = (u: string) => (/^thousand /.test(u) ? 1e3 : /^million /.test(u) ? 1e6 : /^billion /.test(u) ? 1e9 : 1);
-    const full = raw.filter((r) => r.value !== null).map((r) => r.value! * size(r.unit));
     const got = book.raw(f);
-    if (got.value === null) return raw.some((r) => r.value === null) ? [] : [`${id} is empty with nothing missing`];
-    const mine = got.value * size(got.unit);
-    const w = def.work;
-    const want = 'sum' in w ? full.reduce((a, b) => a + b, 0) : 'count' in w ? f.inputs.length : 'share' in w ? (full[0] / full[1]) * 100 : 'less' in w ? full[0] - full[1] : 'ratio' in w ? full[0] / full[1] : 'product' in w ? full[0] * full[1] : mine;
-    return Math.abs(want - mine) <= Math.abs(want) * 1e-9 || ('ratio' in w || 'product' in w ? Math.abs(Math.log10(want / mine) % 1) < 1e-9 : false) ? [] : [`${id} is ${mine}, and works out at ${want}`];
+    if (got.value === null) return f.inputs.some((x) => book.raw(x).value === null) ? [] : [`${id} is empty with nothing missing`];
+    return reworked(book, id) === false ? [`${id} is ${got.value} ${got.unit}, and its inputs give another value`] : [];
   });
 }
 /** An “if” names one assumption, and everything worked out from it stays an “if”. */
@@ -346,6 +341,29 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   const page = renderToStaticMarkup(h(FigurePage, { book: made, of: made.open('pits/b/dug')!, onOpen: () => undefined, onView: () => undefined }));
   check('a cell opens to its table, its row, its publisher, its terms and the figures that use it', ['Sand pits', 'Birch parish', 'The Bureau of Pits', 'Public domain', '60 thousand tonnes', 'Used by', 'The parishes within 50 km'].every((w) => page.includes(w)), page.slice(0, 200));
   check('a sentence without a figure opens to the words it rests on', renderToStaticMarkup(h(StatementPage, { book: made, keys: ['takes'] })).includes('We melt 30,000 tonnes'));
+
+  // What a figure's page says of its documents, its sum worked again, and the sources that disagree over it.
+  const figurePage = (b: Book, id: string) => renderToStaticMarkup(h(FigurePage, { book: b, of: b.open(id)!, onOpen: () => undefined, onView: () => undefined }));
+  const section = (html: string, testid: string) => html.match(new RegExp(`<section[^>]*data-testid="${testid}".*?</section>`))?.[0] ?? '';
+  const [ofNear, ofPart] = ['near', 'part'].map((id) => section(figurePage(made, id), 'rests-on'));
+  check('a calculated figure lists each document it rests on once', ofNear.includes('Rests on') && ofNear.includes('1 document, published Feb') && ofNear.split('<li').length === 2 && ofPart.includes('2 documents, the oldest published 2024.') && ofPart.split('<li').length === 3 && ofPart.includes('A page') && ofPart.includes('Sand pits'), `${ofNear} | ${ofPart}`);
+  check('an assumption in a figure’s tree is listed once', assumptionsOf(made.figure('twice')).join() === 'A second works melts as much as this one.' && !assumptionsOf(made.figure('part')).length);
+  const cellPage = figurePage(made, 'pits/b/dug');
+  check('a cell with no disagreement has neither section', !cellPage.includes('Rests on') && !cellPage.includes('Sources disagree'));
+  const apart = madeUp((c) => {
+    c.figures.ash = { says: 'Sand dug in Ash', cell: ['pits', 'a', 'dug'] };
+    c.differ.push({ id: 'sand', says: 'The works and the bureau differ.', views: ['supply'], sides: [{ figure: 'takes', who: 'by the works' }, { figure: 'near', who: 'by the bureau' }] });
+    c.differ.push({ id: 'ash', says: 'The works names another weight for Ash.', views: ['supply'], sides: [{ figure: 'ash', who: 'by the bureau' }, { figure: 'takes', who: 'by the works' }] });
+  });
+  const linked = (id: string) => [...new Set([...section(figurePage(apart, id), 'differs').matchAll(/data-figure="([^"]+)"/g)].map((m) => m[1]))].sort().join();
+  check('a disagreement stands on both pages, and each links the other', linked('near') === 'takes' && linked('takes') === 'ash,near' && section(figurePage(apart, 'near'), 'differs').includes('at least 100 thousand tonnes by the bureau'), `${linked('near')} | ${linked('takes')}`);
+  check('a cell opened from the map shows its figure’s disagreement', linked('pits/a/dug') === 'takes', linked('pits/a/dug'));
+  const wrong = madeUp();
+  wrong.raw(wrong.figure('near')).value! *= 10;
+  check('a sum ten times out reads as a different value', reworked(made, 'near') === true && figurePage(made, 'near').includes('Worked again from its inputs: same value.') && reworked(wrong, 'near') === false && figurePage(wrong, 'near').includes('a different value.') && reworked(made, 'takes') === null && reworked(made, 'pits/b/dug') === null);
+  const again = books.flatMap((b) => Object.keys(b.chain.figures).map((id) => [`${b.site.id}: ${id}`, reworked(b, id)] as const));
+  const differing = again.filter(([, same]) => same === false).map(([id]) => id);
+  check('every calculated figure of every shipped chain gives its value again', !differing.length && again.some(([, same]) => same), differing.join());
   const views = made.chain.views;
   const byMonth = madeUp((c) =>
     void c.views.push({

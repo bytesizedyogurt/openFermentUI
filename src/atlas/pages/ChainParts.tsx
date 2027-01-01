@@ -3,10 +3,12 @@
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { Fragment, useContext, useId, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
+import { plural } from '@/workspace/format';
 import type { Book, Figure, Spoken } from '../chain';
 import { monthName, MONTHS } from '../chain/layers';
-import type { Lead, Line, Mark, Part, YearRow } from '../chain/types';
-import { partAsOf, sift, stands } from '../chain/asof';
+import type { Differ, Lead, Line, Mark, Part, YearRow } from '../chain/types';
+import { endOf, partAsOf, sift, stands } from '../chain/asof';
+import { assumptionsOf, restsOn, reworked, type Rest } from '../chain/rests';
 import { numberOf } from '../chain/work';
 import { leadsOf, page } from '../chain/world';
 import { dateWord } from '../sites';
@@ -450,11 +452,12 @@ function Words({ read, says }: { read: Spoken['rests'][number]['read']; says?: s
     </div>
   );
 }
+/** How many rows of a long list show before “Show all”. */
+const FIRST = 8;
 /** A long list of inputs, the first few of it. */
 function Inputs({ of, onOpen }: { of: Figure[]; onOpen: Opens }) {
   const [all, setAll] = useState(false);
   const id = useId();
-  const FIRST = 8;
   // Inputs a person can press are the ones that hold something of their own; a plain number says what it is.
   return (
     <>
@@ -492,17 +495,83 @@ function Late({ of }: { of: { since: string | null; undated: boolean } }) {
   const s = stands(of, day);
   return day && s !== 'out' ? <After day={day} date={s === 'later' ? of.since : null} /> : null;
 }
-/** The documents a figure depends on, each once. */
-const evidenceOf = (f: Figure): string[] => {
-  const out = new Set<string>();
-  const walk = (x: Figure) => {
-    if (x.read?.from === 'table') out.add(`${x.read.table.paper.title}, ${x.read.table.paper.publisher}, ${x.read.table.paper.edition}: ${x.read.table.paper.url}`);
-    if (x.read?.from === 'words' && x.read.source) out.add(`${x.read.source.title}, ${x.read.source.publisher}: ${x.read.source.url}`);
-    x.inputs.forEach(walk);
-  };
-  walk(f);
-  return [...out].slice(0, 8);
-};
+/** The documents a figure depends on, as a question carries them. */
+const evidenceOf = (f: Figure): string[] => restsOn(f).slice(0, FIRST).map((d) => `${[d.title, d.publisher, d.edition].filter(Boolean).join(', ')}: ${d.url}`);
+/** The documents a calculated figure depends on. */
+function RestsOn({ of }: { of: Rest[] }) {
+  const [all, setAll] = useState(false);
+  const id = useId();
+  const dates = of.flatMap((d) => d.published ?? []);
+  const oldest = [...dates].sort((a, b) => endOf(a).localeCompare(endOf(b)))[0];
+  const undated = of.length - dates.length;
+  return (
+    <section data-testid="rests-on">
+      <h3>Rests on</h3>
+      <p>
+        {oldest && `${plural(of.length, 'document')}, ${of.length > 1 ? 'the oldest published' : 'published'} ${dateWord(oldest)}. `}
+        {undated > 0 && `${plural(undated, 'document')} ${undated === 1 ? 'states' : 'state'} no date.`}
+      </p>
+      <ul className="ch-inputs" id={id}>
+        {(all ? of : of.slice(0, FIRST)).map((d) => (
+          <li key={`${d.url} ${d.edition}`} className="py-1.5 break-words">
+            <a href={d.url} target="_blank" rel="noreferrer" className="at-out font-medium">
+              {d.title}
+              <ExternalLink size={13} className="inline ml-1 -mt-0.5" aria-hidden />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            <div className="ch-soft">{[d.publisher, d.edition].filter(Boolean).join(', ')}</div>
+            <div className="ch-soft">{d.published ? `Published ${dateWord(d.published)}` : 'No date stated'}</div>
+          </li>
+        ))}
+      </ul>
+      {of.length > FIRST && (
+        <button type="button" className="ch-more" aria-expanded={all} aria-controls={id} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${of.length}`}
+        </button>
+      )}
+    </section>
+  );
+}
+/** The table cell a figure reads. A cell opened from the map goes by its table, row and column. */
+const cellOf = (f: Figure) => (f.read?.from === 'table' ? `${f.read.id}/${f.read.row.id}/${f.read.column.key}` : null);
+const isSame = (a: Figure, b: Figure) => a.id === b.id || (cellOf(a) !== null && cellOf(a) === cellOf(b));
+/** Recorded disagreements, each side with who states it. `here` is the figure whose page this is on. */
+export function Differs({ book, of, here, onOpen }: { book: Book; of: Differ[]; here?: Figure; onOpen: Opens }) {
+  const { day, ask } = useAsked();
+  const { shown: all, ...held } = sift(
+    of,
+    // Two sides stand against each other, so a disagreement begins when the second comes out.
+    (d) => { const sides = d.sides.map((s) => book.figure(s.figure)); return sides.find((s) => stands(s, day) === 'later') ?? sides.find((s) => s.undated) ?? sides[0]; },
+    day,
+  );
+  if (!all.length && !held.later && !held.undated) return null;
+  return (
+    <section className={cx('ch-part', here && '!pb-0')} data-testid="differs">
+      <div className="ch-head">
+        <h3>Sources disagree</h3>
+      </div>
+      {all.map((d) => (
+        <div key={d.id} className="ch-differ">
+          <p>{d.says}</p>
+          <ul>
+            {d.sides.map((s) => {
+              const f = book.figure(s.figure);
+              return (
+                <li key={s.figure}>
+                  <Swatch mark={f.mark} />
+                  <span>
+                    {here && isSame(f, here) ? f.words : <Fig of={f} onOpen={onOpen} />} {s.who}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      <Held of={held} what="difference" onShow={ask} />
+    </section>
+  );
+}
 const papersOf = (book: Book, keys: string[]): string[] => [
   ...new Set(
     keys.flatMap((k) => {
@@ -519,17 +588,20 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
   const t = f.read?.from === 'table' ? f.read : null;
   const doubt = doubtOf(f);
   const leads = leadsOf(book, f);
+  const again = reworked(book, f.id);
+  const documents = f.sum ? restsOn(f) : [];
+  const differs = book.chain.differ.filter((d) => d.sides.some((s) => isSame(book.figure(s.figure), f)));
   return (
     <div className="ch-figure" data-testid="figure-page" data-figure={f.id} data-mark={f.mark}>
       <p className="ch-figure-mark">
         <Swatch mark={f.mark} says={false} /> <b>{MARKS[f.mark]}</b> <span className="ch-soft">{MEANS[f.mark]}</span>
       </p>
       <Late of={f} />
-      {f.supposes && (
-        <p className="ch-supposes" data-testid="supposes">
-          <b>Assumption:</b> {f.supposes}
+      {assumptionsOf(f).map((a) => (
+        <p key={a} className="ch-supposes" data-testid="supposes">
+          <b>Assumption:</b> {a}
         </p>
-      )}
+      ))}
       <dl>
         {f.read?.from === 'words' && f.read.of && <Fact name="About">{f.read.of}</Fact>}
         {t && (
@@ -547,6 +619,7 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
         </p>
       )}
       {leads.length > 0 && <Leads leads={leads} />}
+      <Differs book={book} of={differs} here={f} onOpen={onOpen} />
       {f.sum && (
         <section>
           <h3>Calculation</h3>
@@ -558,6 +631,11 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
               </>
             )}
           </p>
+          {again !== null && (
+            <p className={again ? 'ch-soft' : 'text-signal-error'} data-testid="reworked">
+              Worked again from its inputs: {again ? 'same value.' : 'a different value.'}
+            </p>
+          )}
           <Inputs of={f.inputs} onOpen={onOpen} />
           {f.holes.length > 0 && (
             <p className="ch-soft" data-testid="holes">
@@ -566,6 +644,7 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
           )}
         </section>
       )}
+      {documents.length > 0 && <RestsOn of={documents} />}
       {f.read?.from === 'words' && (
         <section>
           <h3>Source</h3>
