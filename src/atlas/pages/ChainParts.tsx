@@ -547,9 +547,7 @@ export function Differs({ book, of, here, onOpen }: { book: Book; of: Differ[]; 
   if (!all.length && !held.later && !held.undated) return null;
   return (
     <section className={cx('ch-part', here && '!pb-0')} data-testid="differs">
-      <div className="ch-head">
-        <h3>Sources disagree</h3>
-      </div>
+      {here ? <h3>Sources disagree</h3> : <Head head="Sources disagree" />}
       {all.map((d) => (
         <div key={d.id} className="ch-differ">
           <p>{d.says}</p>

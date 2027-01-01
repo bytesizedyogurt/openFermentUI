@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { endOf, partAsOf, stands } from '../src/atlas/chain/asof';
 import { caseFile } from '../src/atlas/chain/casefile';
 import { drawn, kmOf, monthOf, nearest, placesIn, viewAt } from '../src/atlas/chain/layers';
-import { assumptionsOf, reworked } from '../src/atlas/chain/rests';
+import { assumptionsOf, restsOn, reworked } from '../src/atlas/chain/rests';
 import type { Areas, Chain, Good, Paper, Table, Trade } from '../src/atlas/chain/types';
 import { Book, kmBetween, needsOf, type Figure } from '../src/atlas/chain/work';
 import { askKey, leadsOf, tablesFor, worldBook, type Ask } from '../src/atlas/chain/world';
@@ -347,7 +347,16 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   const section = (html: string, testid: string) => html.match(new RegExp(`<section[^>]*data-testid="${testid}".*?</section>`))?.[0] ?? '';
   const [ofNear, ofPart] = ['near', 'part'].map((id) => section(figurePage(made, id), 'rests-on'));
   check('a calculated figure lists each document it rests on once', ofNear.includes('Rests on') && ofNear.includes('1 document, published Feb') && ofNear.split('<li').length === 2 && ofPart.includes('2 documents, the oldest published 2024.') && ofPart.split('<li').length === 3 && ofPart.includes('A page') && ofPart.includes('Sand pits'), `${ofNear} | ${ofPart}`);
-  check('an assumption in a figure’s tree is listed once', assumptionsOf(made.figure('twice')).join() === 'A second works melts as much as this one.' && !assumptionsOf(made.figure('part')).length);
+  // Two of the made-up tables share the paper’s address and edition.
+  const shared = madeUp((c, t) => {
+    t.sent.paper = { ...PAPER, title: 'Bottles' };
+    c.figures.bottles = { says: 'Bottles sent to Xland', cell: ['sent', 'x', 'n'] };
+    c.figures.both = { says: 'Sand and bottles', work: { product: ['near', 'bottles'] } };
+  });
+  const ofBoth = section(figurePage(shared, 'both'), 'rests-on');
+  check('two tables at one address and edition keep both titles', restsOn(shared.figure('both')).map((d) => d.title).join('|') === 'Sand pits; Bottles' && ofBoth.includes('1 document, published') && ofBoth.includes('Sand pits; Bottles'), ofBoth);
+  const deeper = madeUp((c) => void (c.figures.more = { says: 'Sand six works would melt', work: { product: ['twice', { is: 3, says: 'three' }] } }));
+  check('an assumption at two levels of a tree lists once', assumptionsOf(deeper.figure('more')).join() === 'A second works melts as much as this one.' && !assumptionsOf(made.figure('part')).length, assumptionsOf(deeper.figure('more')).join(' | '));
   const cellPage = figurePage(made, 'pits/b/dug');
   check('a cell with no disagreement has neither section', !cellPage.includes('Rests on') && !cellPage.includes('Sources disagree'));
   const apart = madeUp((c) => {
@@ -356,14 +365,14 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
     c.differ.push({ id: 'ash', says: 'The works names another weight for Ash.', views: ['supply'], sides: [{ figure: 'ash', who: 'by the bureau' }, { figure: 'takes', who: 'by the works' }] });
   });
   const linked = (id: string) => [...new Set([...section(figurePage(apart, id), 'differs').matchAll(/data-figure="([^"]+)"/g)].map((m) => m[1]))].sort().join();
-  check('a disagreement stands on both pages, and each links the other', linked('near') === 'takes' && linked('takes') === 'ash,near' && section(figurePage(apart, 'near'), 'differs').includes('at least 100 thousand tonnes by the bureau'), `${linked('near')} | ${linked('takes')}`);
+  check('a disagreement shows on both pages, each linking the other', linked('near') === 'takes' && linked('takes') === 'ash,near' && section(figurePage(apart, 'near'), 'differs').includes('at least 100 thousand tonnes by the bureau'), `${linked('near')} | ${linked('takes')}`);
   check('a cell opened from the map shows its figure’s disagreement', linked('pits/a/dug') === 'takes', linked('pits/a/dug'));
   const wrong = madeUp();
   wrong.raw(wrong.figure('near')).value! *= 10;
   check('a sum ten times out reads as a different value', reworked(made, 'near') === true && figurePage(made, 'near').includes('Worked again from its inputs: same value.') && reworked(wrong, 'near') === false && figurePage(wrong, 'near').includes('a different value.') && reworked(made, 'takes') === null && reworked(made, 'pits/b/dug') === null);
-  const again = books.flatMap((b) => Object.keys(b.chain.figures).map((id) => [`${b.site.id}: ${id}`, reworked(b, id)] as const));
-  const differing = again.filter(([, same]) => same === false).map(([id]) => id);
-  check('every calculated figure of every shipped chain gives its value again', !differing.length && again.some(([, same]) => same), differing.join());
+  const sums = books.flatMap((b) => Object.entries(b.chain.figures).flatMap(([id, d]) => ('work' in d && !('apart' in d.work) && b.raw(b.figure(id)).value !== null ? [[`${b.site.id}: ${id}`, reworked(b, id)] as const] : [])));
+  const unconfirmed = sums.filter(([, same]) => same !== true).map(([id]) => id);
+  check('every shipped calculated figure gives its value again', sums.length > 0 && !unconfirmed.length, unconfirmed.join());
 
   // The places nearest to the plant. At latitude 10, Ash lies 0.2° east and 0.1° north: 24.56 km by Pythagoras.
   const nearTo = (b: Book, day: string | null = null) => nearest(b, b.chain.views[0], undefined, day).flatMap((t) => t.rows);

@@ -10,20 +10,25 @@ export interface Rest {
   url: string;
   published: string | null;
 }
-/** The documents at the leaves of a figure's tree, each once by address and edition. */
+/** The documents at the leaves of a figure's tree, each once by address and edition, with every title read under it. */
 export function restsOn(f: Figure): Rest[] {
-  const out = new Map<string, Rest>();
+  const out = new Map<string, { rest: Rest; titles: Set<string> }>();
   const walk = (x: Figure) => {
     const paper = x.read?.from === 'table' ? x.read.table.paper : null;
     const source = x.read?.from === 'words' ? x.read.source : null;
     const rest: Rest | null = paper
       ? { title: paper.title, publisher: paper.publisher, edition: paper.edition, url: paper.url, published: paper.released }
       : source && { title: source.title, publisher: source.publisher, edition: null, url: source.url, published: source.date };
-    if (rest) out.set(`${rest.url} ${rest.edition}`, rest);
+    if (rest) {
+      const key = `${rest.url} ${rest.edition}`;
+      const row = out.get(key) ?? { rest, titles: new Set<string>() };
+      row.titles.add(rest.title);
+      out.set(key, row);
+    }
     x.inputs.forEach(walk);
   };
   walk(f);
-  return [...out.values()];
+  return [...out.values()].map(({ rest, titles }) => ({ ...rest, title: [...titles].join('; ') }));
 }
 /** Every assumption in a figure's tree, each once. */
 export function assumptionsOf(f: Figure): string[] {
