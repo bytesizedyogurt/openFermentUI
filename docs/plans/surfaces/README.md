@@ -1,128 +1,174 @@
-# Show every surface
+# One bar, one Find, and every surface in the Directory
 
-The Directory lists ten tools today. The registry in `src/data/nav.ts` holds 24 more surfaces: 21 planned and 3 set aside. A switch in Settings hides them. The owner wants every one of them on screen by default, each in a real form.
+This plan finishes the interface of openFerment. A person goes anywhere from one bar, finds any value by typing it, and sees
+every surface of the application on one page, the planned ones included.
 
-This folder is the plan. It is written for one coordinating session that hands one card at a time to a small agent. A card names at most four files, the exact steps, and a check that shows it is done.
+It is written for one coordinating session that hands one card at a time to a small agent. A card names its files, its steps
+and the check that shows it is done. The application code is unchanged by this plan. The cards were checked against the code
+at commit `0cfceca2`. Where a line has moved, find the code by its name.
 
-Nothing in this plan was run. Seven readers read the code at commit `a0007c2e` and wrote the cards; line numbers are from that commit. Where a line has moved, find the code by its name.
+## What a person sees at the end
 
-## What the owner sees at the end
+![The bar on seven screens](bar.png)
 
-The Directory draws 34 cards under seven headings, with no switch: 13 tools, 9 views that keep a card, and 12 planned surfaces as dashed cards. Find lists all of them.
+- **The bar** holds Continuum, Directory, Guild and Settings, then the open project, then the path to where the person stands,
+  then Find at the far right. It is the same on every screen and stays still. `01-bar.md`
+- **Find** reaches units, streams, values, runs, plants, papers, tools and commands, and shows each value with its unit.
+  `02-find.md`
 
-Each of the 24 surfaces takes one of three forms.
+![Find on the flowsheet](find-price.png)
 
-1. **Working.** The first form does part of the surface’s job with data the service already holds. The entry leaves the planned list and gets a solid card. Nine planned surfaces and the three set-aside ones end here.
-2. **Planned, with today’s state.** The full surface waits on a decision or on new records. Its page keeps the four facts and gains a read-only section of what the project holds today. Seven surfaces end here.
-3. **Planned, shown in place.** The surface belongs on the map. A read-only section appears where it will live, and its planned page says where to find it. Five surfaces end here.
+- **The Directory** lists 13 tools with their views on one screen. 16 planned surfaces stand on the cards they belong to,
+  marked “Planned”, each with what it will do, what to use now and what it waits for. `00-directory.md`, `10-planned.md`
 
-| Surface | After this plan | Where it shows | Cards |
-| --- | --- | --- | --- |
-| Protocols | Working view | A tab on every Runbooks page | `00-frame.md`, R1 and R2 |
-| Primer | Working tool | Its own card under People | `00-frame.md`, R3 and R4 |
-| Guild | Working tool | Its own card under People | `00-frame.md`, R3 and R4 |
-| Studies | Working view | A tab of All runs, `/proforma/studies/compared` | `01-studies.md` |
-| What changed | Working view | A tab of All runs, `/proforma/studies/changed` | `02-what-changed.md` |
-| Check an exported study | Working view | A tab of All runs, `/proforma/studies/check` | `03-export-check.md` |
-| Standards | Working tool | `/standards` | `04-standards.md` |
-| Installed engines | Working view | A tab of Standards, `/standards/engines` | `05-engines.md` |
-| Model evaluation | Working view | A view of Postdoc, `/postdoc/evaluation` | `06-evaluation.md` |
-| Signed review | Planned, with today’s state | Its page lists the review decisions the project holds | `07-signed-review.md` |
-| Findings | Planned, with today’s state | Its page lists corrected values and kept comparisons | `08-findings.md` |
-| Accounts and permissions | Planned, with today’s state | An Access section in Settings, drawn on its page too | `09-accounts.md` |
-| More sites and industries | Planned, shown in place | A Coverage block under the map’s plant list | `10-more-sites.md` |
-| Checks on a figure | Planned, shown in place | A Checks section on every figure’s page | `11-figure-checks.md` |
-| Map figure as an assumption | Planned, shown in place | A Runs section on every figure’s page | `12-figure-to-scenario.md` |
-| Regional capability | Planned, shown in place | A plant’s layers listed in the Layers menu | `13-regional-capability.md` |
-| Site layout in three dimensions | Planned, shown in place | A Geometry table in the Layout lens | `14-site-layout.md` |
-| Revision history | Working view | History in the flowsheet’s Runs drawer | `15-revision-history.md` |
-| Uncertainty | Working view | A view of Proforma, `/proforma/uncertainty` | `16-uncertainty.md` |
-| Break-even price | Working view | A view of Proforma, `/proforma/break-even` | `17-break-even.md` |
-| Permits and operating history | Planned, with today’s state | Its page lists site data records; a unit’s panel gains a section | `18-operating-history.md` |
-| Physical fit | Planned, with today’s state | An Equipment sizes table on its page and in the plant panel | `19-physical-fit.md` |
-| Place and connect units | Planned, with today’s state | Its page lists unit types; a saved run links to a train | `20-connect-units.md` |
-| Scenario changes from Postdoc | Planned, with today’s state | Scenarios with Postdoc’s estimates, on its page and in the Postdoc tab | `21-scenario-changes.md` |
+![The Directory](directory.png)
+
+- **Six working screens that no menu lists today join the Directory**: Goods, Protocols, Skills matrix, Lessons, Edit skills and
+  Edit lessons.
+- **Five planned surfaces become working screens**: Results to recheck, Check an export, Input at a target price, Engines and
+  Specifications.
+- **Seven new views do part of a planned surface’s job**: Comparisons, Result ranges, Run history, Equipment list, Answers in
+  this project, Decision log and Activity. The planned row links to them under “Use now”.
+
+The counts in the pictures are examples. The flows, costs and prices come from a run of the test project.
+
+## Files
+
+| File | What it holds | Cards |
+| --- | --- | --- |
+| [`00-directory.md`](00-directory.md) | The registry and the Directory | D-1 to D-3 |
+| [`01-bar.md`](01-bar.md) | The bar, the project switch and the path | B-1 to B-6 |
+| [`02-find.md`](02-find.md) | Find | F-1 to F-6 |
+| [`03-guild.md`](03-guild.md) | Guild, Settings and the remaining tabs | G-1 to G-11 |
+| [`04-all-runs.md`](04-all-runs.md) | Comparisons, ranges, rechecks, exports | A-1 to A-11 |
+| [`05-target-price.md`](05-target-price.md) | Input at a target price | P-1 to P-6 |
+| [`06-flowsheet.md`](06-flowsheet.md) | Stream table, equipment list, run history | H-1 to H-8 |
+| [`07-engines.md`](07-engines.md) | Engines and specifications | E-1 to E-5 |
+| [`08-answers.md`](08-answers.md) | Answers in this project | Q-1 to Q-3 |
+| [`09-map.md`](09-map.md) | Figures and places on the map | M-1 to M-3 |
+| [`10-planned.md`](10-planned.md) | The 16 surfaces that stay planned, and why | none |
 
 ## Rules for every card
 
 1. Read `CLAUDE.md`. Its rules hold here.
-2. Change only the files the card lists, plus the generated files its steps name.
-3. Show what the service or the record holds. Where it holds nothing, say “No … yet”. Type no sample value, no count and no scientific value into code, fixtures or registry text.
-4. Add no control that does nothing. A first form that only reads says “Read only.” and draws links.
-5. Write for a desktop window.
-6. Leave these unbuilt: proposed changes inside Postdoc’s answers, a `ProposedChange` type, an `on` field on `AskContext`, an influence tool for Postdoc. Leave `src/workspace/ProposedChanges.tsx` as it is. No map figure enters a study, a record or a run (ADR-024).
-7. Stop and report before any step that changes how keys are stored or read, changes `guard.py`, exposes the service beyond `127.0.0.1`, adds a dependency outside `core/licences.toml`, or deletes a person’s data.
-8. Regenerate a generated file with its command: `pnpm gen:surfaces` after `nav.ts`, `pnpm gen:components` after adding a file under `src/` or `core/`, `pnpm gen:api` after a route, a model or a docstring. A conflict in a generated file is settled by running its command again.
-9. Write an in-app link as `href('/address')` from `@/router`. `pnpm check:state` refuses a link typed as `#/…`, except the map’s own `#/`.
-10. In a file outside `src/atlas/`, name no plant and write no path into `src/atlas/sites`, `src/atlas/land` or `src/atlas/chain`, even in a comment. `core/tests/test_no_seed.py` reads every file for them.
-11. Reuse what exists: `PageHeader`, `Card`, `StateBlock`, `SectionTitle`, `OwnerTabs`, `DataTable`, `NoProject`, `ProjectRead`, and the clients in `src/lib/`.
-12. Words on screen, in docs and in commit messages state what is so, in plain sentences. Use the established name of each quantity. Keep “X, not Y” and “rather than” constructions out.
-13. A test name gives the input and the expected result in ten words or fewer. A commit subject starts with a verb and is under 70 characters. The card’s title is a good subject.
-14. When a step and the code disagree, find the code by name. When it is still absent, stop and report what you found. Guess nothing.
+2. Change the files the card lists and the generated files its steps name. Where a test id or an address changes, change the
+   scripts that read it in the same commit.
+3. Show what the service or the record holds. An empty list says “No … yet” and gives the next step. Type no sample value, no
+   count and no scientific value into code, fixtures or registry text.
+4. Every control does something. A working screen says what it shows. Missing features, decisions and plans are named in the
+   Directory alone, and a dashed ring with the word “Planned” appears there and in Find alone.
+5. A planned surface leaves the planned list when its screen does what its `does` line says. A view that does part of the job
+   ships under the plain name of what it shows, and its address joins the planned row’s `now`.
+6. Use the quantity’s name, value and unit together, with the sign and the basis where they matter.
+7. Write for a desktop window, 1,024 px wide and up.
+8. Leave these unbuilt: proposed changes inside Postdoc’s answers, a `ProposedChange` type, an `on` field on `AskContext`, an
+   influence tool for Postdoc. Leave `src/workspace/ProposedChanges.tsx` as it is. Every map figure stays on the map
+   (ADR-024).
+9. Stop and report before any step that changes how keys are stored or read, changes `guard.py`, exposes the service beyond
+   `127.0.0.1`, adds a dependency outside `core/licences.toml`, or deletes a person’s data.
+10. Regenerate a generated file with its command: `pnpm gen:surfaces` after `nav.ts`, `pnpm gen:components` after adding a file
+    under `src/` or `core/`, `pnpm gen:api` after a route, a model or a docstring. Settle a conflict in a generated file by
+    running its command again.
+11. Write a link inside the application as `href('/address')` from `@/router`, or `linkTo` for a registry address.
+    `pnpm check:state` refuses a link typed as `#/…`, except the map’s own `#/`.
+12. Outside `src/atlas/`, name no plant and write no path into `src/atlas/sites`, `src/atlas/land` or `src/atlas/chain`, even in a
+    comment. `core/tests/test_no_seed.py` reads every file for them.
+13. Reuse `PageHeader`, `Card`, `StateBlock`, `SectionTitle`, `OwnerTabs`, `DataTable`, `NoProject`, `ProjectRead`, and the clients
+    in `src/lib/`. `COMPONENTS.md` lists them.
+14. Words on screen, in docs and in commit messages say what is so, in plain sentences. Name a thing by what it is, and leave
+    out constructions that set it against what it is not.
+15. A test name gives the input and the expected result in ten words or fewer. A commit subject starts with a verb and is under
+    70 characters. The card’s title is a good subject.
+16. When a step and the code disagree, find the code by name. When it is still absent, stop and report what you found.
 
 ## Order of work
 
-| Stage | Cards | How |
+**First the frame, one card at a time:**
+
+D-1, D-2, D-3, B-1, B-2, B-3, B-4, B-5, F-1, F-2, F-3, F-4, F-5, F-6, B-6.
+
+The owner can use the bar after B-3, the Directory after D-3 and Find after F-3. Show the running application at each.
+
+**Then the lanes.** Inside a lane, one card at a time in the order given. Up to three lanes run side by side.
+
+| Lane | Cards in order | Suites when the lane is merged |
 | --- | --- | --- |
-| 0. Frame | F1 to F7 in `00-frame.md` | One at a time, in order. Every later card depends on them. |
-| 1. Relisting | R1 to R5 in `00-frame.md` | One at a time, in order. |
-| 2. Entries | Six lanes, below | Lanes side by side. Inside a lane, one card at a time, in file order. |
-| 3. Close | C1 to C3, below | One at a time. |
+| Engines and answers | E-1, E-2, E-3, E-4, E-5, Q-1, Q-2, Q-3 | `pnpm test:core`, `pnpm build && pnpm smoke` |
+| Guild | G-7, G-11, G-1, G-2, G-3, G-4, G-5, G-6, G-8, G-9, G-10 | `pnpm test:core`, `pnpm check:guild`, `pnpm build && pnpm smoke` |
+| All runs | A-1, A-2, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11 | `pnpm test:core`, `pnpm build && pnpm smoke` |
+| Price and flowsheet | P-1, P-2, P-3, P-4, P-5, P-6, H-1, H-2, H-3, H-4, H-5, H-6, H-7, H-8 | `pnpm test:core`, `pnpm build && pnpm check:flowsheet`, `pnpm smoke` |
+| Map | M-1, M-2, M-3 | `pnpm build && pnpm check:atlas` |
 
-### Lanes
+One card in one lane waits for another lane: G-6 and G-8 use the file E-3 makes. After each lane, run F-6 again with the words
+of its new views.
 
-| Lane | Area | Entries | Cards | Count | Suites at the lane’s merge |
-| --- | --- | --- | --- | --- | --- |
-| A | All runs | Studies, What changed, Check an exported study | ST-1 to ST-4, WC-1 to WC-4, EC-1 to EC-6 | 14 | `pnpm test:core`, `pnpm build && pnpm smoke` |
-| B | Standards and Postdoc | Standards, Installed engines, Model evaluation | SD-1 to SD-5, EN-1 to EN-3, EV-1 to EV-6 | 14 | `pnpm test:core`, `pnpm build && pnpm smoke` |
-| C | Review and access | Signed review, Findings, Accounts and permissions | SR-1 to SR-5, FI-1 to FI-3, AC-1 to AC-6 | 14 | `pnpm test:core`, `pnpm build && pnpm smoke` |
-| D | Map | More sites and industries, Checks on a figure, Map figure as an assumption, Regional capability, Site layout in three dimensions | MS-1 to MS-6, FC-1 to FC-6, FS-1 to FS-2, RC-1 to RC-4, SL-1 to SL-4 | 22 | `pnpm build && pnpm check:atlas`, `pnpm smoke` |
-| E | Flowsheet results | Revision history, Uncertainty, Break-even price | RH-1 to RH-5, UN-1 to UN-5, BE-1 to BE-5 | 15 | `pnpm build && pnpm check:flowsheet`, `pnpm smoke` |
-| G | Flowsheet records | Permits and operating history, Physical fit, Place and connect units, Scenario changes from Postdoc | OH-1 to OH-3, PF-1 to PF-6, CU-1 to CU-3, SC-1 to SC-5 | 17 | `pnpm test:core`, `pnpm build && pnpm check:flowsheet`, `pnpm smoke` |
-
-No card in one lane depends on a card in another lane. Every lane depends on the frame.
-
-Two cards wait for the owner: AC-5 and AC-6 in `09-accounts.md`. Skip them until he answers question 4 below.
+Cards marked “After: nothing” can start beside the frame, in a worktree of their own: A-1, A-4, A-6, A-7, A-9, E-1, E-2, E-3,
+G-7, G-11, H-4, H-7, M-1, M-2, M-3, P-1, P-2, Q-1.
 
 ### Shared files
 
-These files are edited by more than one entry: `core/openferment_core/api.py`, `core/openferment_core/models.py`, `docs/api/studies.md`, `scripts/atlas-cases/chain.ts`, `scripts/chain-checks.ts`, `scripts/check-state.ts`, `scripts/smoke.ts`, `src/App.tsx`, `src/atlas/pages/ChainParts.tsx`, `src/data/nav.ts`, `src/data/tabs.ts`, `src/lib/studies.ts`, `src/screens/ProformaStudies.tsx`, `src/screens/Settings.tsx`, `src/workspace/Chrome.tsx`, `src/workspace/Inspector.tsx`.
+Several cards add a few lines to the same files: `src/App.tsx`, `src/data/nav.ts`, `src/data/tabs.ts`, `scripts/check-state.ts`,
+`scripts/smoke.ts`, `core/openferment_core/api.py`, `core/openferment_core/models.py`. When two lanes are merged, keep the lines
+of both. Then run the generators, `pnpm typecheck` and `pnpm check:state`.
 
-Each edit is a few added lines: a registry entry, a route branch, a tab, a test id, a check. When two lanes are merged, keep the lines of both. Then run the generators, `pnpm typecheck` and `pnpm check:state`.
+### Running the work
 
-### Running a lane
-
-1. Start the lane on its own branch and, when lanes run side by side, in its own git worktree. A fresh worktree needs `pnpm install --frozen-lockfile`, and `cd core && uv sync --frozen --all-extras` before a card that edits `core/`.
-2. Give each card to one agent with the brief below. Wait for its report before the next card.
-3. After each card, run `pnpm gen:components` when the card added a file, then `pnpm typecheck && pnpm check:state`, then the card’s own check where it is quick. Commit the card alone.
-4. When the lane’s last card is in, merge the lane into the integration branch, settle the shared files, regenerate, and run the lane’s suites from the table.
-5. Run heavy suites one at a time. The build machine has four cores: three lanes side by side is the limit, and `pnpm smoke`, `pnpm test:core`, `pnpm check:flowsheet` and `pnpm check:atlas` never run together.
+1. Work on the branch `claude/surface-registry`. Give each lane that runs beside another its own branch and git worktree. A
+   fresh worktree needs `pnpm install --frozen-lockfile`, and `cd core && uv sync --frozen --all-extras` before a card that
+   edits `core/`.
+2. Give each card to one agent with the brief below. Wait for its report before the next card of the same lane.
+3. After each card, run `pnpm typecheck && pnpm check:state` and the card’s own check. Commit the card alone.
+4. For a card that changes what a person sees, open the screen in a browser at 1,440 by 900 and look at it beside the picture
+   or the table in the card’s file before the commit.
+5. Run heavy suites one at a time. The build machine has four cores: `pnpm smoke`, `pnpm test:core`, `pnpm check:flowsheet` and
+   `pnpm check:atlas` never run together.
 
 ### The brief for one card
 
-> Do card `<ID>` in `docs/plans/surfaces/<file>`. First read “Rules for every card” in `docs/plans/surfaces/README.md` and the sections above the cards in that file. Change only the files the card lists. Follow the steps as written. Run the commands under “Done when”. Commit with the card’s title as the subject. Report the files you changed, each command you ran with its result, and every place where the card disagreed with the code.
+> Do card `<ID>` in `docs/plans/surfaces/<file>`. First read “Rules for every card” in `docs/plans/surfaces/README.md` and
+> everything above the cards in that file. Follow the steps as written. Run the commands under “Done when”. Commit with the
+> card’s title as the subject. Report the files you changed, each command you ran with its result, and every place where the
+> card disagreed with the code.
 
 ### Close
 
-- **C1. Record the result.** Update `docs/PROGRESS.md`: the count of tools, the list of what works today, and the planned section. Keep it under 1,000 words. Run `cd core && uv run --all-extras pytest tests/test_guidance.py -q`.
-- **C2. Run the whole gate.** `pnpm verify`, then `pnpm build && pnpm prove`, `pnpm check:atlas` and `pnpm check:flowsheet`. Report a failed or skipped check first.
-- **C3. Remove this folder.** `CLAUDE.md` asks that a finished plan is deleted. Git keeps it.
+- **C-1. Record the result.** Update `docs/PROGRESS.md`: the count of tools, what works today, and the planned section. Keep it
+  under 1,000 words. Run `cd core && uv run --all-extras pytest tests/test_guidance.py -q`.
+- **C-2. Run every gate.** `pnpm verify`, then `pnpm build && pnpm prove`, `pnpm check:atlas` and `pnpm check:flowsheet`. Report a
+  failed or skipped check first.
+- **C-3. Remove this folder.** `CLAUDE.md` asks that a finished plan is deleted. Git keeps it.
 
-Open a pull request only when the owner asks. Merge only on his word. Never force-push.
+Open a pull request when the owner asks for one. Merge on the owner’s word. Never force-push.
 
 ## Decisions for Sean
 
-The plan takes a default for the first three, so no card waits on them. Say so if a default is wrong.
+The plan takes a default for the first two, so no card waits for them.
 
-1. **The three set-aside surfaces are listed again.** Protocols becomes a tab of Runbooks. Primer and Guild get cards under People.
-2. **Planned lenses and paths show in their strips** on the flowsheet and the map, each as a dashed link to its page.
-3. **A first form counts as working** when it does part of the surface’s job with real data. Its page says what is still missing.
-4. **May a read-only route report what the guard says of a change sent from this address?** It changes nothing in `guard.py`. Cards AC-5 and AC-6 wait on this.
-5. **May a page show the day’s model spending and the routing table?** Card EV-2 adds the two read-only routes. The figures cover every project on the service.
+1. **Guild** holds people, skills, lessons and the review queue. The count beside it is the values waiting for review.
+2. **Continuum** is the visible name for the one scale that runs from the world map, through the flowsheet, to the inside of a
+   unit.
 
-Each entry file lists the larger decisions that hold its full version: accounts, the study record, a method for uncertainty, geometry records, a change to ADR-024, and others.
+These hold back planned surfaces. `10-planned.md` lists which.
 
-## Outside this plan
+3. **Accounts.** Should openFerment have a sign-in, and who may read or change a project? Four planned surfaces wait for this.
+4. **A review.** May a person review a value they extracted or corrected, and how many names must sign?
+5. **A study.** What should its record hold, and who may record its decision?
+6. **A range for a plant run.** Which method should give it? Uncertainty waits for this.
+7. **Map figures.** May a person copy a figure from the map into a scenario as their own assumption? ADR-024 says no today.
+8. **Map data.** Which further plants and public datasets may be added, under which licences?
+9. **Spending.** May a page show the day’s model spending? The total covers every project on the machine.
+10. **Engine checks.** May a page start an engine’s checks? They create and drop a database, so the page shows the command.
+11. **An exact target price.** Should the simulator solve for the input and save the result? Which plants, what bounds and what
+    tolerance?
 
-- The full version of each surface. Each entry file says what it needs under “Later”.
-- The cause of GitHub cancelling the `mac-preview` job on `main` after 15 minutes with no step recorded. It passed on the branch on 30 December 2026.
+## Found on the way
+
+- `GET /api/audit` returns who a proposed skill check names, which `GET /api/proposals` hides. G-11 closes it.
+- `/guild?record=<id>` opens an empty queue once every value is decided. G-1 fixes it.
+- Find’s row “Ask Postdoc” from a tool page sends the question at once and spends from the daily budget. F-3 puts the words in
+  the question box.
+- At the bench, `/` opens Find out of sight, and it appears over the next screen. B-5 fixes it.
+- The corn stover plant’s fermenter R303 is recorded as 3,669 vessels of 0.9 m³, because `biorefineries` 2.35.1 passes the
+  arguments of `size_batch` in an order `biosteam` 2.54.0 no longer has. Passed by name, the plant has 12 vessels of 4,001 m³,
+  and its price goes from $0.659/kg to $0.687/kg. This needs its own change in the simulator’s worker before H-6 puts the count
+  in a table.
