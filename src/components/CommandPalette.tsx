@@ -10,7 +10,6 @@ import {
   Boxes,
   ChevronsLeftRight,
   ChevronsRightLeft,
-  Map as MapIcon,
   MapPin,
   GitBranch,
   LineChart,
@@ -33,7 +32,7 @@ import { useStore } from '@/store';
 import { navigate } from '@/router';
 import { RUNBOOK_STATUS_LABEL } from '@/data/labels';
 import { strainWords } from '@/lib/catalogues';
-import { DIRECTORY, TOOLS, VIEWS } from '@/data/nav';
+import { DIRECTORY, TOOLS, VIEWS, linkTo } from '@/data/nav';
 import { plantName, streamName, streamRef, unitRef, type SheetUnit } from '@/lib/sheet';
 import { runbookStatusOf } from '@/lib/studies';
 import { lensesOf } from '@/workspace/lens';
@@ -44,7 +43,7 @@ import { openLoop } from '@/workspace/LoopPanel';
 import { titleOfRun } from '@/workspace/runNames';
 import { useScale } from '@/workspace/scale/store';
 import { useSheet } from '@/workspace/state';
-import { goMap, goSheet, useOnSheet } from './Shell';
+import { goSheet, useOnSheet } from './Shell';
 import { cx } from './ui';
 import { plural } from '@/workspace/format';
 
@@ -173,20 +172,23 @@ export function CommandPalette() {
     const nav: Item[] = [
       ...(project
         ? [
-            { id: 'n-sheet', group: 'Navigate' as const, label: 'Flowsheet', hint: `${name}, G then H`, aliases: ['home', 'sheet', 'drawing', 'start'], icon: SheetIcon, run: () => goSheet() },
             { id: 'n-own-map', group: 'Navigate' as const, label: `${name} on the map`, aliases: ['location', 'place'], icon: MapPin, run: () => navigate(`/p/${encodeURIComponent(project)}/map`) },
           ]
         : []),
-      { id: 'n-map', group: 'Navigate', label: 'Map', hint: 'G then M', aliases: ['world', 'atlas', 'places', 'sites', 'home'], icon: MapIcon, run: goMap },
       { id: 'n-directory', group: 'Navigate', label: 'Directory', hint: 'every tool, G then D', aliases: ['tools', 'more', 'menu'], icon: LayoutGrid, run: () => navigate(DIRECTORY) },
       ...[...TOOLS, ...VIEWS].map((r) => ({
-        id: `n-${r.to}`,
+        id: `n-${r.label}`,
         group: 'Navigate' as const,
         label: r.label,
         hint: r.to === '/guild' && waiting ? `${plural(waiting, 'value')} waiting` : r.does,
         aliases: r.aliases,
         icon: r.icon,
-        run: () => navigate(r.to),
+        // `navigate('#/')` opens the project's flowsheet, so the map's address is set on the hash.
+        run: () => {
+          const link = linkTo(r.to, project);
+          if (r.to === '/') window.location.hash = link;
+          else navigate(link);
+        },
       })),
       { id: 'n-set', group: 'Navigate', label: 'Settings', aliases: ['preferences', 'theme', 'density'], icon: SettingsIcon, run: () => navigate('/settings/appearance') },
       { id: 'n-name', group: 'Navigate', label: 'Your name', aliases: ['reviewer', 'signature'], icon: SettingsIcon, run: () => navigate('/settings/corpus') },

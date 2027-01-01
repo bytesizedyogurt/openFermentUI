@@ -1,10 +1,10 @@
 // The page of a planned surface: the four facts its entry in src/data/nav.ts states.
 import { PageHeader } from '@/components/ui';
-import type { HeldPlace } from '@/data/nav';
+import type { Planned as Surface } from '@/data/nav';
 
 const HOME = { map: 'Map', directory: 'Directory', flowsheet: 'Flowsheet' };
 
-export default function Planned({ place }: { place: HeldPlace }) {
+export default function Planned({ place }: { place: Surface }) {
   const facts: [string, string[]][] = [
     ['Does', [place.does]],
     ['Today', [place.today]],

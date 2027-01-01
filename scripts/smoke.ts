@@ -1,6 +1,7 @@
 /**
  * The smoke: the app starts, and every tool and view that Find lists (src/data/nav.ts) opens on an empty project, with
- * the screens beside them (`ALSO`: the Directory, Settings, and the pages reached by their address alone).
+ * the screens beside them (`ALSO`: the Directory and Settings). The map, the flowsheet and Goods have cases of their
+ * own (`MAPS`).
  * The service runs with no model key whatever the shell or core/.env holds, as the proof's does (an empty key is over
  * core/.env's, which the service loads without overriding what is set), so every screen opens with none, and Postdoc's says so; its empty list of conversations says the service
  * stores each one with the project.
@@ -44,7 +45,7 @@ const MIN_TEXT = 60;
 /** The server the smoke makes its database on: the tests' (core/tests/conftest.py). */
 const SERVER = process.env.OPENFERMENT_TEST_DATABASE_URL?.trim() || 'postgresql://openferment:openferment@127.0.0.1:5432/openferment_test';
 const PROJECT = { name: 'Smoke', by: 'Smoke Test' };
-/** Screens Find lists elsewhere or leaves to an address. */
+/** Screens with no card or view in the registry. */
 const ALSO = [
   { label: 'Directory', to: DIRECTORY },
   { label: 'Settings', to: '/settings' },
@@ -53,9 +54,6 @@ const ALSO = [
   { label: 'Guild policy', to: '/settings/guild' },
   { label: 'Figure grammar', to: '/settings/figures' },
   { label: 'Interface kit', to: '/settings/kit' },
-  { label: 'Skills', to: '/catalogues/skills' },
-  { label: 'Lessons', to: '/catalogues/lessons' },
-  ...HELD.filter((p) => p.state === 'set-aside'),
 ];
 /** The test id a screen draws, where it has one. */
 const DRAWS: Record<string, string> = {
@@ -77,13 +75,17 @@ const NO_KEY: Record<string, string> = { '/postdoc': 'postdoc-no-key' };
 const KEPT_WHERE: Record<string, { testid: string; words: RegExp }> = {
   '/postdoc': { testid: 'live-conversations-none', words: /\bConversations are saved with the project\b/ },
 };
-const SCREENS = [...TOOLS, ...VIEWS, ...ALSO].map(({ label, to }) => ({ label, to, testid: DRAWS[to] }));
+/** Registry addresses whose pages belong to the map and the flowsheet. */
+const OWN_CASES = new Set(['/', '/sheet', '/good']);
+const OPENED = { tools: TOOLS.filter((t) => !OWN_CASES.has(t.to)), views: VIEWS.filter((v) => !OWN_CASES.has(v.to)) };
+const SCREENS = [...OPENED.tools, ...OPENED.views, ...ALSO].map(({ label, to }) => ({ label, to, testid: DRAWS[to] }));
 /** The map's addresses, each with what it draws. `<project>` is the smoke's own. */
 const MAPS = [
   { to: '/', testid: 'atlas-map' },
   { to: `/site/${SITES[0].id}`, testid: 'site-panel' },
   { to: `/case/${SITES[0].id}`, testid: 'case-page' },
   { to: `/compare/${SITES[0].id}/${SITES[1].id}`, testid: 'compare-page' },
+  { to: '/good', testid: 'chain-panel' },
   { to: '/p/<project>/map', testid: 'project-note' },
 ];
 
@@ -163,17 +165,16 @@ async function plannedView(page: Page, origin: string): Promise<void> {
     await page.getByTestId('tool-card').first().waitFor();
     return [await page.getByTestId('tool-card').count(), await cards.count()].join();
   };
-  const planned = HELD.filter((p) => p.state === 'planned');
   const off = await listed();
   if (off !== `${TOOLS.length},0`) throw new Error(`with the switch off the Directory draws ${off} cards`);
-  await page.goto(`${origin}/#${planned[0].to}`);
+  await page.goto(`${origin}/#${HELD[0].to}`);
   await page.getByRole('heading', { name: 'Page not found' }).waitFor();
   await page.goto(`${origin}/#/settings`);
   await page.getByLabel('Show planned tools and views').check();
   await page.reload();
   const on = await listed();
   if (on !== `${TOOLS.length},${HELD.length}`) throw new Error(`with the switch on the Directory draws ${on} cards`);
-  for (const p of planned) {
+  for (const p of HELD) {
     await listed();
     await cards.filter({ has: page.getByText(p.label, { exact: true }) }).click();
     await page.getByRole('heading', { level: 1, name: p.label, exact: true }).waitFor();
@@ -367,7 +368,7 @@ async function main(): Promise<number> {
   console.log(
     failures.length
       ? `\n${failures.length} failed of ${SCREENS.length + MAPS.length + 1} addresses`
-      : `\nthe map's ${MAPS.length} addresses and all ${SCREENS.length} screens open with no model key: ${TOOLS.length} tools, ${VIEWS.length} views and ${ALSO.length} more, Postdoc's saying it runs with none and that the service keeps each conversation`,
+      : `\nthe map's ${MAPS.length} addresses and all ${SCREENS.length} screens open with no model key: ${OPENED.tools.length} tools, ${OPENED.views.length} views and ${ALSO.length} more, Postdoc's saying it runs with none and that the service keeps each conversation`,
   );
   return failures.length ? 1 : 0;
 }

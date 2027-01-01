@@ -2,7 +2,7 @@
 import { NoProject } from '@/components/ServiceNotice';
 import { PlannedCard } from '@/components/PlannedCard';
 import { cx } from '@/components/ui';
-import { GROUPS, HELD, TOOLS, type HeldPlace, type Place } from '@/data/nav';
+import { GROUPS, HELD, TOOLS, linkTo, type Planned, type Tool } from '@/data/nav';
 import { plural } from '@/workspace/format';
 import { useStore } from '@/store';
 
@@ -13,10 +13,9 @@ export default function Directory() {
   const waiting = useStore((s) => s.records.filter((r) => r.status === 'unverified').length);
   const planned = useStore((s) => s.ui.planned);
   const setUI = useStore((s) => s.setUI);
-  const opens = (to: string) => `#${projectId ? `/p/${encodeURIComponent(projectId)}` : ''}${to}`;
-  const card = (t: Place) => (
+  const card = (t: Tool) => (
     <li key={t.to}>
-      <a className="card h-full min-h-[116px] p-4 flex gap-3 hover:!border-accent/60" href={opens(t.to)} data-testid="tool-card">
+      <a className="card h-full min-h-[116px] p-4 flex gap-3 hover:!border-accent/60" href={linkTo(t.to, projectId)} data-testid="tool-card">
         <span className={cx('w-9 h-9 shrink-0 rounded-btn grid place-items-center', t.label === 'Postdoc' ? 'bg-violet/10 text-violet' : 'bg-accent-wash text-accent')}>
           <t.icon size={18} aria-hidden />
         </span>
@@ -28,12 +27,12 @@ export default function Directory() {
       </a>
     </li>
   );
-  const held = (p: HeldPlace) => (
+  const held = (p: Planned) => (
     <li key={p.to}>
-      <PlannedCard place={p} href={opens(p.to)} />
+      <PlannedCard place={p} href={linkTo(p.to, projectId)} />
     </li>
   );
-  const headed: { head: string; tools: Place[]; held: HeldPlace[] }[] = [
+  const headed: { head: string; tools: Tool[]; held: Planned[] }[] = [
     ...GROUPS.map((g) => ({ head: g, tools: TOOLS.filter((t) => t.group === g), held: HELD.filter((p) => p.group === g) })),
     { head: 'Map', tools: [], held: HELD.filter((p) => p.home === 'map') },
     { head: 'Flowsheet', tools: [], held: HELD.filter((p) => p.home === 'flowsheet') },
@@ -56,7 +55,7 @@ export default function Directory() {
         <ul className={GRID}>{TOOLS.map(card)}</ul>
       )}
       <div className="mt-6 pt-4 border-t border-line flex gap-6 text-control leading-5">
-        <a className="hover:text-accent" href={opens('/settings')}>
+        <a className="hover:text-accent" href={linkTo('/settings', projectId)}>
           Settings
         </a>
         <button type="button" className="hover:text-accent" onClick={() => setUI({ helpOpen: true })}>

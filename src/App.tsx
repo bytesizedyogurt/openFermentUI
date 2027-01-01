@@ -499,7 +499,8 @@ export default function App() {
 
   // A tab, a bookmark and the history name what is open. The map names its own pages.
   const openName = useStore((s) => s.projects?.find((p) => p.id === address.project)?.name ?? null);
-  const place = placeNamed(address.path) ?? (ui.planned ? plannedAt(address.path)?.label : null);
+  // Inside a project the path '/' is its flowsheet; the registry's '/' is the map.
+  const place = placeNamed(address.path === '/' && address.project ? '/sheet' : address.path) ?? (ui.planned ? plannedAt(address.path)?.label : null);
   useEffect(() => {
     if (atlas && !address.project) return;
     document.title = [place, openName, 'openFerment'].filter(Boolean).join(' · ');
