@@ -31,6 +31,8 @@ const PRICED = new Set([LIBRARY_RUN_TOOL, RUN_TOOL]);
 const onPlant = (r: EngineRun) => JSON.stringify([r.plant, r.configuration ?? null]);
 const priceWords = (value: number, unit: string) => words(show(value, unit));
 const runPath = (id: string) => `/proforma/runs/${id}`;
+/** The software a series ran on. Its tool version leaves out the property engine, which the run's inputs name. */
+const softwareOf = ({ points: [{ run }] }: Series) => [run.toolVersion, run.inputs.find((i) => i.name === 'thermodynamics')?.quantity.value].filter(Boolean).join(' · ');
 const LINK = 'underline underline-offset-2 hover:text-accent';
 
 const RunName = ({ id }: { id: string }) => (
@@ -157,7 +159,8 @@ function OnePlant({ runs, scenarios, target, unit }: { runs: EngineRun[]; scenar
 
   const known: Known = { runs, scenarios, records: null, sheet: read?.sheet ?? null, report: read?.report ?? null, units: 'plant' };
   const series = seriesOf(runs).sort((a, b) => a.input.localeCompare(b.input));
-  const drawn = read ? series.map((s) => drawnOf(s, read.report, read.sheet, target)) : [];
+  // A series whose price is in another unit has no target.
+  const drawn = read ? series.map((s) => drawnOf(s, read.report, read.sheet, s.priceUnit === unit ? target : null)) : [];
   const holds = (s: Series, run: EngineRun) => s.points.some((p) => p.run.id === run.id);
 
   /** What the input column says of a library run. */
@@ -166,7 +169,7 @@ function OnePlant({ runs, scenarios, target, unit }: { runs: EngineRun[]; scenar
     if (!series.some((s) => holds(s, run))) return 'Needs a second run that changes one input';
     if (target === null) return '';
     return drawn
-      .flatMap((d) => (typeof d !== 'string' && holds(d.series, run) ? [d.met.length ? `${d.name} ${d.met.map((c) => d.write(c.at)).join(' and ')}` : `${d.name}: no run reaches it`] : []))
+      .flatMap((d) => (typeof d !== 'string' && d.series.priceUnit === unit && holds(d.series, run) ? [d.met.length ? `${d.name} ${d.met.map((c) => d.write(c.at)).join(' and ')}` : `${d.name}: no run reaches it`] : []))
       .join('; ');
   };
   /** The run's price less the target, where both are in one unit. */
@@ -174,6 +177,10 @@ function OnePlant({ runs, scenarios, target, unit }: { runs: EngineRun[]; scenar
     const price = solvedPriceOf(run);
     return target !== null && price?.unit === unit ? price.value - target : null;
   };
+
+  /** A library run with nothing set ran on its package's values. A scenario run has no package values: its cell names records. */
+  const inputsWords = (run: EngineRun) =>
+    setWords(run, known) ?? (run.tool !== RUN_TOOL ? 'Package values' : run.inputs.some((i) => i.quantity.origin?.kind === 'record') ? 'Values from records' : '');
 
   const columns: Column<EngineRun>[] = [
     {
@@ -186,7 +193,7 @@ function OnePlant({ runs, scenarios, target, unit }: { runs: EngineRun[]; scenar
         </a>
       ),
     },
-    { key: 'inputs', header: 'Inputs set', value: (r) => setWords(r, known) ?? 'Package values', render: (r) => setWords(r, known) ?? 'Package values' },
+    { key: 'inputs', header: 'Inputs set', value: inputsWords, render: inputsWords },
     {
       key: 'price',
       header: 'Price',
@@ -245,11 +252,21 @@ function OnePlant({ runs, scenarios, target, unit }: { runs: EngineRun[]; scenar
             {drawn.map((d, i) => {
               const s = series[i];
               if (typeof d === 'string') return <p key={s.key} className="text-body text-signal-warn">{d}</p>;
+              // The newest run: every run of a series holds the same other inputs.
               const run = s.points[0].run;
-              const also = setWords({ ...run, inputs: run.inputs.filter((x) => x.name !== s.input) }, known);
+              const twins = series.filter((o) => o.input === s.input);
+              const shared = twins.length > 1;
+              const also = setWords({ ...run, inputs: run.inputs.filter((x) => x.name !== s.input) }, known, Infinity);
+              // Figures of one input are told apart by what else their runs hold.
+              const beside = [
+                also ? `Also set in these runs: ${also}.` : shared ? 'Other inputs are at package values.' : '',
+                twins.some((o) => softwareOf(o) !== softwareOf(s)) ? `Simulator version: ${softwareOf(s)}.` : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
               return (
                 <div key={s.key} data-testid="target-price-series">
-                  {also && <p className="text-caption text-ink-soft mb-1">Also set in these runs: {also}.</p>}
+                  {beside && <p className="text-caption text-ink-soft mb-1">{beside}</p>}
                   {target !== null && s.priceUnit === unit && <Answer drawn={d} target={target} />}
                   <PriceAgainstInput
                     series={d.series}
@@ -257,7 +274,7 @@ function OnePlant({ runs, scenarios, target, unit }: { runs: EngineRun[]; scenar
                     input={d.name}
                     unit={d.unit}
                     target={s.priceUnit === unit ? target : null}
-                    csvName={`price-against-${s.input}`}
+                    csvName={`price-against-${s.input}${shared ? `-${run.id.slice(0, 6)}` : ''}`}
                   />
                 </div>
               );
@@ -331,7 +348,7 @@ export default function ProformaTargetPrice() {
                 Target price
                 <span className="flex items-center gap-2 mt-0.5">
                   <input type="number" step="any" className="input font-num text-body w-32" value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="target-price" />
-                  {libraryPrice(priced!.outputs)?.basis ?? (price.basis ? `${price.unit} (${price.basis})` : price.unit)}
+                  {priced!.tool === RUN_TOOL && price.basis ? `USD per ${price.basis}` : (libraryPrice(priced!.outputs)?.basis ?? price.unit)}
                 </span>
               </label>
             )}

@@ -27,11 +27,11 @@ function inputCalled(key: string, run: EngineRun, { sheet, report }: Known): str
 /** A set value with its unit, held on one line. */
 const written = ({ key, value, unit }: Given['set'][number], units: Known['units']) => inputWords(value, { key, unit: unit ?? '' }, units).replace(/ /g, '\u00a0');
 
-/** What somebody set for a run, each input by its name; null for a run on the package's own. */
-export function setWords(run: EngineRun, known: Known): string | null {
+/** What somebody set for a run, up to `most` inputs by name; null for a run with nothing set. */
+export function setWords(run: EngineRun, known: Known, most = 2): string | null {
   const { set } = givenTo(run);
   const of = (x: (typeof set)[number]) => `${inputCalled(x.key, run, known)} ${written(x, known.units)}`;
-  return set.length ? `${set.slice(0, 2).map(of).join(', ')}${set.length > 2 ? ` and ${set.length - 2} more` : ''}` : null;
+  return set.length ? `${set.slice(0, most).map(of).join(', ')}${set.length > most ? ` and ${set.length - most} more` : ''}` : null;
 }
 
 /** A run by its name: its scenario's, made from a run or in Proforma, or else what was set for it. */
