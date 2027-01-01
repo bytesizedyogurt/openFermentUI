@@ -150,6 +150,7 @@ from .models import (
     PackageRegression,
     ReplayResult,
     ReviewDecision,
+    DecisionRow,
     SFFExportRequest,
     SFFFlowsheet,
     FlowsheetSheet,
@@ -2295,6 +2296,13 @@ def biorepo_overlay() -> Overlay:
     # for a caller that supplies neither, and nothing in this service is such a
     # caller.
     return Overlay(papers=intake.overlay_papers(projects.current()), records=decisions, candidates=candidates, runs=runs)
+
+
+@app.get("/api/biorepo/decisions", response_model=list[DecisionRow])
+def biorepo_decision_log() -> list[DecisionRow]:
+    """The project's review decisions, oldest first. An undo has no row of its own: each decision
+    it took back carries its time and reviewer."""
+    return biorepo.decision_log()
 
 
 @app.post("/api/biorepo/decisions", response_model=ReviewDecision)

@@ -394,6 +394,26 @@ def test_every_decision_and_every_undo_stays_a_row_and_the_newest_holds():
     assert db.run(count()) == 3
 
 
+def test_two_decisions_then_undo_are_two_undone_rows(client):
+    fetch_t5()
+    planted("cl1-T5-00000001")
+    biorepo.write(decision("cl1-T5-00000001", "verified"))
+    biorepo.write(decision("cl1-T5-00000001", "rejected", rejectReason="on reflection"))
+    biorepo.write(decision("cl1-T5-00000001", "unverified", provenance="unverified",
+                           reviewer="avery", at="2026-09-15T08:00:00Z"))
+    rows = client.get("/api/biorepo/decisions").json()
+    assert [r["decision"]["status"] for r in rows] == ["verified", "rejected"]
+    assert rows[0]["seq"] < rows[1]["seq"]
+    assert [(r["undoneAt"], r["undoneBy"]) for r in rows] == [("2026-09-15T08:00:00Z", "avery")] * 2
+    assert [r["record"]["id"] for r in rows] == ["cl1-T5-00000001"] * 2
+
+    biorepo.write(decision("cl1-T5-00000001", "verified"))
+    again = biorepo.decision_log()
+    assert [r.decision.status for r in again] == ["verified", "rejected", "verified"]
+    assert [r.undoneBy for r in again] == ["avery", "avery", None]
+    assert again[-1].undoneAt is None
+
+
 def test_each_decision_leaves_the_record_as_the_next_version_of_its_row():
     # Alpha 2.1: `openferment.records` was written by no code. Each decision
     # now writes the record as it leaves it, and an undo the candidate as

@@ -3623,6 +3623,59 @@
         "title": "DecisionCheck",
         "type": "object"
       },
+      "DecisionRow": {
+        "description": "One review decision as it was saved, in the order made.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ReviewDecision"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Candidate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "undoneAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undoneat"
+          },
+          "undoneBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undoneby"
+          }
+        },
+        "required": [
+          "seq",
+          "decision",
+          "record",
+          "undoneAt",
+          "undoneBy"
+        ],
+        "title": "DecisionRow",
+        "type": "object"
+      },
       "Deposition": {
         "additionalProperties": true,
         "description": "The bench's record of a run against a runbook (the browser's\n`Deposition`, src/lib/studies.ts): its readings and observations,\nappended as they are taken, its state from staged to running to closed,\nand its reconciliation. A write to one the project keeps is held to what\nthe bench does (`project_state.deposition_refusal`).",
@@ -24968,6 +25021,58 @@
       }
     },
     "/api/biorepo/decisions": {
+      "get": {
+        "description": "The project's review decisions, oldest first. An undo has no row of its own: each decision\nit took back carries its time and reviewer.",
+        "operationId": "biorepo_decision_log_api_biorepo_decisions_get",
+        "parameters": [
+          {
+            "description": "The project the request acts in; ?project= in its place.",
+            "in": "header",
+            "name": "X-OpenFerment-Project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place.",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DecisionRow"
+                  },
+                  "title": "Response Biorepo Decision Log Api Biorepo Decisions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "The project the request names is one the database does not hold, in words."
+          }
+        },
+        "summary": "Biorepo Decision Log",
+        "x-openferment-scope": "project"
+      },
       "post": {
         "description": "The one way a decision reaches the project's decisions: through `biorepo.write`, which stores\nit or refuses it with the rule that failed. 422 has the rule and the reason; nothing is\nrepaired on the way.",
         "operationId": "biorepo_decisions_api_biorepo_decisions_post",

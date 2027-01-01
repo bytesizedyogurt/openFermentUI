@@ -227,7 +227,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Biorepo Decision Log
+         * @description The project's review decisions, oldest first. An undo has no row of its own: each decision
+         *     it took back carries its time and reviewer.
+         */
+        get: operations["biorepo_decision_log_api_biorepo_decisions_get"];
         put?: never;
         /**
          * Biorepo Decisions
@@ -4268,6 +4273,20 @@ export interface components {
             rule: ("record" | "reviewer" | "fulltext" | "quote" | "paper" | "unit" | "status" | "estimate") | null;
             /** Why */
             why: string | null;
+        };
+        /**
+         * DecisionRow
+         * @description One review decision as it was saved, in the order made.
+         */
+        DecisionRow: {
+            decision: components["schemas"]["ReviewDecision"];
+            record: components["schemas"]["Candidate"] | null;
+            /** Seq */
+            seq: number;
+            /** Undoneat */
+            undoneAt: string | null;
+            /** Undoneby */
+            undoneBy: string | null;
         };
         /**
          * Deposition
@@ -12151,6 +12170,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    biorepo_decision_log_api_biorepo_decisions_get: {
+        parameters: {
+            query?: {
+                /** @description The project the request acts in, where a header cannot be sent (an EventSource); the X-OpenFerment-Project header in its place. */
+                project?: string;
+            };
+            header?: {
+                /** @description The project the request acts in; ?project= in its place. */
+                "X-OpenFerment-Project"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionRow"][];
+                };
+            };
+            /** @description The project the request names is one the database does not hold, in words. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };

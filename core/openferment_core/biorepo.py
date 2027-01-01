@@ -5,7 +5,8 @@ API, not a script, not a test helper. A project's decisions are rows of the `dec
 table (ADR-001), one per decision in the order made, each signed by its reviewer and
 carrying the candidate it was about; the newest on a record has. An undo is a row too,
 so what was decided and taken back stays readable, and `read()` replays the rows into
-the decisions that stand.
+the decisions that stand. `decision_log()` returns the rows themselves, each marked with
+the undo that took it back.
 
 `write` refuses a decision when any of these hold, and says which:
 
@@ -56,7 +57,7 @@ from . import db, extract, projects
 from .basis import EstimateRefused, refuse_estimates
 from .literature import kit
 from .db import models as t
-from .models import BioRepo, Candidate, DecisionRule, Quantity, ReviewDecision
+from .models import BioRepo, Candidate, DecisionRow, DecisionRule, Quantity, ReviewDecision
 from .units import UnitError, field as ontology_field, to_canonical
 from .validate import anchor_candidate
 
@@ -129,6 +130,36 @@ async def _standing(project_id: str) -> BioRepo:
 def read() -> BioRepo:
     """The project's standing decisions; none before anyone has decided."""
     return db.run(_standing(projects.current()))
+
+
+async def _log(project_id: str) -> list[DecisionRow]:
+    async with db.session() as s:
+        rows = (
+            await s.execute(
+                select(t.decisions.c.seq, t.decisions.c.record_id, t.decisions.c.body, t.decisions.c.record)
+                .where(t.decisions.c.project_id == project_id)
+                .order_by(t.decisions.c.seq)
+            )
+        ).all()
+    log_rows: list[DecisionRow] = []
+    # The rows of each record that no undo has reached yet.
+    live: dict[str, list[DecisionRow]] = {}
+    for row in rows:
+        decision = ReviewDecision.model_validate(row.body)
+        if _is_withdrawal(decision):
+            for earlier in live.pop(row.record_id, []):
+                earlier.undoneAt, earlier.undoneBy = decision.at, decision.reviewer
+            continue
+        record = Candidate.model_validate(row.record) if row.record is not None else None
+        entry = DecisionRow(seq=row.seq, decision=decision, record=record, undoneAt=None, undoneBy=None)
+        log_rows.append(entry)
+        live.setdefault(row.record_id, []).append(entry)
+    return log_rows
+
+
+def decision_log() -> list[DecisionRow]:
+    """The project's decisions, oldest first. An undo marks the rows it took back."""
+    return db.run(_log(projects.current()))
 
 
 def _record_row(project_id: str, decision: ReviewDecision, candidate: Candidate, version: int) -> dict[str, Any]:

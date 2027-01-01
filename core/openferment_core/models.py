@@ -1135,6 +1135,18 @@ class ReviewDecision(BaseModel):
     sectionId: str | None = None
 
 
+class DecisionRow(BaseModel):
+    """One review decision as it was saved, in the order made."""
+
+    seq: int
+    decision: ReviewDecision
+    # The extracted value, saved with the decision.
+    record: Candidate | None
+    # When and by whom a later undo took this decision back.
+    undoneAt: str | None
+    undoneBy: str | None
+
+
 class BioRepo(BaseModel):
     """A project's standing review decisions, as `biorepo.read` replays them from the
     decision rows: human decisions and the short quotes that anchor them. This IS the
