@@ -21,9 +21,11 @@ The verdicts:
 
 - “Never checked here”
 - “All 8 checks passed”, or “2 of 8 checks failed” in the error colour, then the time (`stamp(at)`), “by” and the person. The numbers are `checks.length` and the count of failed rows.
-- For a verdict at another version, a second line: “Checked at version”, `conformance.version`, “The installed version is unchecked.”
+- For a verdict at another version (`conformanceCurrent === false`), a second line: “Checked at version”, `conformance.version`, “The installed version is unchecked.”
 
-An opened check reads its number, its name, “Passed” or “Failed”, and the sentence the check wrote (`said`). Failed checks come first. An engine the service could not load shows its name, “This engine cannot be used.” and `error` alone.
+An opened check reads its number, its name, “Passed” or “Failed”, and the sentence the check wrote (`said`). Failed checks come first. An engine the service could not load, or set aside, shows its name, “This engine cannot be used.” and `error` alone.
+Such an engine has an `error`, and its `checkCommand` and `checkNote` are both null. A loaded engine with an `error`
+has the whole card, with the `error` words under its title.
 
 Loading: “Loading the engines. A worker that is starting takes longer.” Failed: “The engines did not load.” with the service’s words. Empty: “No engines installed yet.”
 
@@ -40,7 +42,7 @@ Loading: “Loading the engines. A worker that is starting takes longer.” Fail
 
 1. Add to `EngineInfo`: `conformanceCurrent: bool | None = None` (whether the verdict was made at the installed version; None with no verdict), `checkCommand: str | None = None` and `checkNote: str | None = None`.
 2. In `ready.py`, split `conform_command(name)` into `conform_parts(name) -> tuple[str, str | None]`, the command and its note, and let `conform_command` join them with “, ”. Its text stays the same: `pnpm ready` prints it and two tests compare it.
-3. In `engines_list` (`api.py`), fill the three fields for each engine with no `error`. Current is `conformance.version == contract.version_string(engine)`. Where `conform.unrested(engine)` returns words, the command stays None and the note is those words. Import `ready` in `api.py`: the package map lets `engine/` import only its own row (`core/tests/test_boundaries.py`), so `registry.info` cannot call it.
+3. In `engines_list` (`api.py`), fill the three fields for each engine that loaded, one with an `error` among them. Current is `conformance.version == contract.version_string(engine)`. Where `conform.unrested(engine)` returns words, the command stays None and the note is those words. Import `ready` in `api.py`: the package map lets `engine/` import only its own row (`core/tests/test_boundaries.py`), so `registry.info` cannot call it.
 4. Run `pnpm gen:api`.
 
 **Done when.** In `test_engines.py`: the sample engine has `checkCommand` ending in `conform sample` and `conformanceCurrent` None; after `conform.keep(...)` it is True; with a kept verdict whose `version` is another string it is False; `broken` has no command; kinetics has `--inputs <file>` and a note; train has `--project <id>` and a note. `pnpm test:core` passes.
@@ -72,7 +74,7 @@ Loading: “Loading the engines. A worker that is starting takes longer.” Fail
 4. Fold with `<details>` and `<summary>`, as `Settings.tsx` does. Copy with `navigator.clipboard?.writeText`, and show the command in the toast when the browser refuses, as `src/workspace/Inspector.tsx` does.
 5. Run `pnpm gen:components`.
 
-**Done when.** `check-state.ts` renders `EngineCard` for five made-up engines and finds: “Never checked here” with a command; “All 8 checks passed”; “2 of 8 checks failed” with the two failed rows first; the second line for another version; and “This engine cannot be used.” with no verdict. `pnpm typecheck` passes and Settings, About looks the same.
+**Done when.** `check-state.ts` renders `EngineCard` for six made-up engines and finds: “Never checked here” with a command; “All 8 checks passed”; “2 of 8 checks failed” with the two failed rows first; the second line for another version; “This engine cannot be used.” with no verdict; and for a loaded engine with an `error`, its command and the error words. `pnpm typecheck` passes and Settings, About looks the same.
 
 ### E-4 Draw the specifications beside the engines
 

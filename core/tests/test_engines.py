@@ -143,6 +143,8 @@ def test_the_cores_own_engine_keeps_its_name_and_another_package_claiming_it_is_
         assert aside.entry == "a_strangers_package.engine:ENGINE" and "the core's own engine is named" in aside.error
         listed = [(i.name, i.entryPoint, i.error is None) for i in registry.infos()]
         assert ("sample", SAMPLE_ENTRY, True) in listed and ("sample", aside.entry, False) in listed
+        commands = {e["entryPoint"]: e["checkCommand"] for e in TestClient(api.app).get("/api/engines").json()}
+        assert commands == {SAMPLE_ENTRY: "python -m openferment_core.engine.conform sample", aside.entry: None}
     finally:
         registry.reset()
 
@@ -295,6 +297,26 @@ def test_sample_lists_its_command_and_whether_its_verdict_is_current(engines):
     assert listed()["sample"]["conformanceCurrent"] is True
     conform.keep(made.model_copy(update={"version": "another version"}))
     assert listed()["sample"]["conformanceCurrent"] is False
+
+
+def test_loaded_sample_with_unread_parts_keeps_its_command(engines, monkeypatch):
+    def sample():
+        return next(e for e in TestClient(api.app).get("/api/engines").json() if e["name"] == "sample")
+
+    def unread(*_):
+        raise OSError("a placeholder failure")
+
+    command = "python -m openferment_core.engine.conform sample"
+    sample()  # the registry loads the sample before its methods are made to fail
+    conform.keep(conform.verdict(SAMPLE, [], "conformance test"))
+    monkeypatch.setattr(SAMPLE, "things", unread)
+    row = sample()
+    assert row["error"] == "its things could not be listed: OSError: a placeholder failure"
+    assert (row["checkCommand"], row["conformanceCurrent"]) == (command, True)
+    monkeypatch.setattr(SAMPLE, "version", unread)
+    row = sample()
+    assert row["error"].startswith("its version could not be read: OSError")
+    assert (row["checkCommand"], row["conformanceCurrent"]) == (command, None)
 
 
 def test_a_run_is_one_row_keyed_by_its_basis_and_the_same_request_twice_is_that_row(engines):

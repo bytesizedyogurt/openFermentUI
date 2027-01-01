@@ -16,6 +16,7 @@ The browser never sees a key and never renders model prose. It renders a plan.
 """
 from __future__ import annotations
 
+import contextlib
 import contextvars
 import json
 import logging
@@ -1485,12 +1486,16 @@ def engines_list() -> list[EngineInfo]:
     things, last conformance verdict and the command that checks it, or the
     error that keeps it from use."""
     listed = _engines.infos()
-    for info in listed:
-        if info.error:
+    # The registered names come first. The entry points set aside follow them and may share a name.
+    for info in listed[: len(_engines.names())]:
+        try:
+            engine = _engines.get(info.name)
+        except _engines.EngineUnavailable:
             continue
-        engine = _engines.get(info.name)
         if info.conformance:
-            info.conformanceCurrent = info.conformance.version == version_string(engine)
+            # A version that cannot be read leaves this None, and `info.error` says why.
+            with contextlib.suppress(Exception):
+                info.conformanceCurrent = info.conformance.version == version_string(engine)
         info.checkNote = _conform.unrested(engine)
         if not info.checkNote:
             info.checkCommand, info.checkNote = ready.conform_parts(info.name)

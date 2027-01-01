@@ -489,10 +489,13 @@ from that artifact and asks `sff_export` for the file again.
   Discovery itself runs with no time limit.
 - **`GET /api/engines`**: each engine's `name`, `entryPoint`, `version`, `worker` and
   `workerStatus`, `heavy`, `things`, `thingsAre` (for an engine whose things are a project's own),
-  `conformance` (its last verdict) and `error` (what keeps it from use, when something does), as
-  `EngineInfo`. The things are read in the request's project, afresh on each listing. The listing gives a cold worker
-  30 s to answer `things` first; an engine whose things fail or time out is listed with the
-  words.
+  `conformance` (its last verdict), `conformanceCurrent` (whether that verdict was made at the installed
+  version; null with no verdict, or when the version cannot be read), `checkCommand` (the command that checks
+  the engine, run with `uv run` in `core/`), `checkNote` (what to put in that command, or why no command checks
+  the engine) and `error` (what is wrong, in words), as `EngineInfo`. An engine that failed to load or was set
+  aside cannot be used, and its `conformanceCurrent`, `checkCommand` and `checkNote` are null. The things are
+  read in the request's project, afresh on each listing. The listing gives a cold worker 30 s to answer `things`
+  first; an engine whose version or things cannot be read is listed with the words in `error`.
 - **`GET /api/engines/{name}/parameters?thing=&configuration=`**: the thing's parameters, the
   configuration resolved as a run resolves it (`EngineThing` above).
 - **`POST /api/engines/{name}/run`**: `{thing, configuration?, inputs?, by?}` runs one thing and answers the
