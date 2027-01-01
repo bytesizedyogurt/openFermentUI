@@ -24,9 +24,9 @@ export function crossings(values: number[], prices: number[], target: number): {
 }
 
 /** Finished library runs that differ in one input. `value` is null for a run that leaves the input at the package’s value. */
-export interface Series { key: string; input: string; unit: string; priceUnit: string; points: { run: EngineRun; value: number | null; price: number }[] }
+export interface Series { key: string; input: string; priceUnit: string; points: { run: EngineRun; value: number | null; price: number }[] }
 
-/** `input` is the input's key, and `key` names the series. Points keep the order of `runs`. */
+/** `input` is the input's key, and `key` names the series. Points keep the order of `runs`. The input's unit is in its parameter's spec. */
 export function seriesOf(runs: EngineRun[]): Series[] {
   const priced = runs.flatMap((run) => {
     const price = run.status === 'done' && run.tool === LIBRARY_RUN_TOOL ? solvedPriceOf(run) : null;
@@ -37,12 +37,10 @@ export function seriesOf(runs: EngineRun[]): Series[] {
     const groups = new Map<string, Series>();
     for (const { run, price, set } of priced) {
       const own = set.find((x) => x.key === input);
-      // Two runs hold another input alike when its value and unit match, whoever set it and on whatever day.
-      const others = run.inputs.filter((i) => i.name !== input).map((i) => JSON.stringify([i.name, i.quantity.value, i.quantity.unit])).sort();
+      // Name and value only: a kept scenario records a former unit name for the same number (library.kept_in).
+      const others = run.inputs.filter((i) => i.name !== input).map((i) => JSON.stringify([i.name, i.quantity.value])).sort();
       const key = JSON.stringify([input, run.toolVersion, price.unit, others]);
-      const series = groups.get(key) ?? { key, input, unit: '', priceUnit: price.unit, points: [] };
-      // One toolVersion has one unit for an input; an older name of it labels the same number (library.kept_in).
-      if (own) series.unit = own.unit ?? '';
+      const series = groups.get(key) ?? { key, input, priceUnit: price.unit, points: [] };
       series.points.push({ run, value: own ? Number(own.value) : null, price: price.value });
       groups.set(key, series);
     }

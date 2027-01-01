@@ -1565,8 +1565,8 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const none = crossings([1, 2], [Number.NaN, Number.NaN], 3);
   check('no finite price: no least and no greatest', none.min === null && none.max === null && none.unread === 2, JSON.stringify(none));
 
-  const set = (name: string, value: number, by = 'Ada', at = AT): EngineRun['inputs'][number] => ({
-    name, quantity: { value, unit: 'kg', origin: { kind: 'person-assumption', by, at } },
+  const set = (name: string, value: number, by = 'Ada', at = AT, unit = 'kg'): EngineRun['inputs'][number] => ({
+    name, quantity: { value, unit, origin: { kind: 'person-assumption', by, at } },
   });
   const run = (id: string, price: number, inputs: EngineRun['inputs'] = [], more: Partial<EngineRun> = {}): EngineRun => ({
     id, engine: 'biosteam', tool: 'library.run', toolVersion: '1', plant: 'placeholder-plant', configuration: null, status: 'done',
@@ -1575,19 +1575,22 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     refused: null, scenarioId: null, sff: null, sffRefused: null, versions: {}, diagnostics: [], by: 'Ada', at: AT, durationMs: null, ...more,
   });
   const read = (runs: EngineRun[]) =>
-    JSON.stringify(seriesOf(runs).map((s) => [s.input, s.unit, s.priceUnit, s.points.map((p) => [p.run.id, p.value, p.price])]));
+    JSON.stringify(seriesOf(runs).map((s) => [s.input, s.priceUnit, s.points.map((p) => [p.run.id, p.value, p.price])]));
   const three = read([run('1', 5), run('2', 4, [set('a', 2)]), run('3', 3, [set('a', 3), set('b', 5)])]);
-  check('three runs, one changing two inputs: one series of two', three === JSON.stringify([['a', 'kg', 'USD/kg', [['1', null, 5], ['2', 2, 4]]]]), three);
+  check('three runs, one changing two inputs: one series of two', three === JSON.stringify([['a', 'USD/kg', [['1', null, 5], ['2', 2, 4]]]]), three);
   const shared = read([run('4', 4, [set('a', 2), set('b', 5)]), run('5', 3, [set('b', 5, 'Bo', '2026-11-04'), set('a', 3)])]);
-  check('a second input set by two people: one series', shared === JSON.stringify([['a', 'kg', 'USD/kg', [['4', 2, 4], ['5', 3, 3]]]]), shared);
+  check('a second input set by two people: one series', shared === JSON.stringify([['a', 'USD/kg', [['4', 2, 4], ['5', 3, 3]]]]), shared);
+  const renamed = read([run('6', 4, [set('a', 2), set('b', 5)]), run('7', 3, [set('a', 3, 'Ada', AT, 'g'), set('b', 5, 'Ada', AT, 'g')])]);
+  check('two unit names for each input: one series', renamed === JSON.stringify([['a', 'USD/kg', [['6', 2, 4], ['7', 3, 3]]]]), renamed);
   const apart = read([
     run('1', 5),
     run('2', 4, [set('a', 2)], { toolVersion: '2' }),
     run('3', 4, [set('a', 2)], { status: 'refused' }),
     run('4', 4, [set('a', 2)], { tool: 'proforma.run' }),
     run('5', 4, [set('a', 2)], { outputs: {} }),
+    run('6', 4, [set('a', 2)], { outputs: { values: [{ name: 'price.solvedPrice', quantity: { value: 4, unit: 'USD/gal' } }] } }),
   ]);
-  check('other version, tool, refusal or no price: no series', apart === '[]', apart);
+  check('other version, tool, price unit or unpriced: no series', apart === '[]', apart);
 }
 
 // ── a catalogue entry as the catalogues screen's form keeps it (alpha 2.2 E.gate) ──

@@ -97,16 +97,17 @@ export interface Crossing { at: number; low: number; high: number; lowPrice: num
 export function crossings(values: number[], prices: number[], target: number): { met: Crossing[]; min: number | null; max: number | null; unread: number }
 
 /** Finished library runs that differ in one input. `value` is null for a run that leaves the input at the package’s value. */
-export interface Series { key: string; input: string; unit: string; priceUnit: string; points: { run: EngineRun; value: number | null; price: number }[] }
+export interface Series { key: string; input: string; priceUnit: string; points: { run: EngineRun; value: number | null; price: number }[] }
 export function seriesOf(runs: EngineRun[]): Series[]
 ```
 
 - `crossings` sorts by value, skips an interval with a non-finite end, and reports a value that meets the target once.
   `min` and `max` cover the finite prices; `unread` counts the others.
 - `seriesOf` takes runs with status `done`, tool `LIBRARY_RUN_TOOL` and a `solvedPriceOf`. For each numeric input that
-  `givenTo(run).set` holds in any run, it groups the runs whose `toolVersion`, price unit and every other entry of `run.inputs`
-  are equal. It keeps a group with two or more distinct values, null counting as one. `run.inputs` holds the plant, the
-  configuration and the simulator, so a group stays inside one plant.
+  `givenTo(run).set` holds in any run, it groups the runs that have the same `toolVersion`, price unit, and name and value of
+  every other entry of `run.inputs`. The input’s unit comes from its parameter’s spec, because a run of a kept scenario may
+  record a former unit name. It keeps a group with two or more distinct values, null counting as one. `run.inputs` holds the
+  plant, the configuration and the simulator, so a group stays inside one plant.
 
 **Done when.** `pnpm check:state` passes with these cases, using placeholder names and round numbers:
 
@@ -144,10 +145,10 @@ Moving one slider changes the other rows. A target below every price gives the �
 - **Files:** `src/components/figures/PriceAgainstInput.tsx` (new), `src/components/figures/index.ts`, `scripts/check-figures.ts`; generated: `pnpm gen:components`
 
 **Steps.** Follow `PurityByStream.tsx`: a `toTable`, marks from `ENCODING` with each run’s own `provenance`, and `FigureFrame` with a
-title, axes with units, a table and a CSV name. Props: the `Series`, the package value for a null point, the input’s name, and
-the target or null. Draw one point per run as a link to `/proforma/runs/<id>`, a line through the points in order of value,
-and a dashed horizontal line at the target. Where two runs share a value, draw both points; the line uses the run that sets the
-input, then the newest. Export `linePoints`, which makes that choice, for P-5. Table columns: Run, the input with its unit, Price with its unit.
+title, axes with units, a table and a CSV name. Props: the `Series`, the package value for a null point, the input’s name and
+unit, and the target or null. Draw one point per run as a link to `/proforma/runs/<id>`, a line through the points in order of
+value, and a dashed horizontal line at the target. Where two runs share a value, draw both points; the line uses the run that
+sets the input, then the newest. Export `linePoints`, which makes that choice, for P-5. Table columns: Run, the input with its unit, Price with its unit.
 
 **Done when.** `pnpm check:figures` holds that the table has one row per run and that two runs at one value give two points and
 one place on the line. `pnpm gen:components --check` passes.
@@ -165,7 +166,7 @@ one place on the line. `pnpm gen:components --check` passes.
 4. The screen: `PageHeader` with the title, `OwnerTabs` with `PROFORMA_TABS`, test id `proforma-target-price`. Read `listRuns`
    once; call `usePlantNames`. Name a plant with `ranOn(run)`.
 5. Read `runReport(id)` for the newest finished library run of the chosen plant. Its `parameters.values` gives the package value
-   (`libraryDefault`) for a null point, and its `parameters.specs` gives the labels. Name an input with `inputName(key, label, sheet)`,
+   (`libraryDefault`) for a null point, and its `parameters.specs` gives the labels and units. Name an input with `inputName(key, label, sheet)`,
    as `ProformaRun.tsx` does after `sheetOf`.
 6. For each series of the plant, draw the answer sentence and the figure. Compute the crossing with `crossings` over `linePoints`.
    Write prices with `show` and differences with `showChange` from `src/workspace/format.ts`.
