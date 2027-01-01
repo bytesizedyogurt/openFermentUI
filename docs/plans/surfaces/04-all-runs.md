@@ -92,7 +92,7 @@ Two kinds of run store a range today. A Proforma scenario's run (`proforma.run`)
 - **After:** A-3, A-7.
 - **Files:** `src/screens/ResultsToRecheck.tsx` (new), `src/App.tsx`, `src/screens/ProformaStudies.tsx`, `src/screens/ProformaRun.tsx`.
 
-**Steps.** Root test id `results-to-recheck`, `STUDIES_TABS`, address part `recheck`. Draw the rows with `DataTable` and the columns above; show values with `words(show(…))`, a temperature's difference with `showChange`, and the record with `CitationChip`. Show three links per cell, then "N more" which opens the rest. Export `SourceChanged({ runId, at })` from the same file: it draws the mark in the warn tone as a link, and draws nothing when `sourceOf` is null. Place it under the run's name in `Runs` and in the subtitle of `ProformaRun`.
+**Steps.** Root test id `results-to-recheck`, `STUDIES_TABS`, address part `recheck`. Draw the rows with `DataTable` and the columns above; show values with `words(show(…))`, a temperature's difference with `showChange`, and the record with `CitationChip`. Call `retry()` from `useRecheck()` when the page mounts, so the links list the runs, comparisons and runbooks made since the last read. Show three links per cell, then "N more" which opens the rest. Export `SourceChanged({ runId, at })` from the same file: it draws the mark in the warn tone as a link, and draws nothing when `sourceOf` is null. Place it under the run's name in `Runs` and in the subtitle of `ProformaRun`.
 
 **Done when.** In a scratch project, correcting a record that a run used adds one row with both values, one mark in All runs and one on the run's page. Undoing the correction removes all three.
 

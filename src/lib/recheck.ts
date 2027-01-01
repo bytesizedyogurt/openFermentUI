@@ -1,6 +1,6 @@
 // The records corrected or rejected after a result used them (GET /api/studies/recheck, core's
 // studies/recheck.py), read for the open project and again after a review decision.
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import type { components } from '@/api/types.gen';
 import { useStore } from '@/store';
@@ -21,10 +21,15 @@ interface Held {
 const UNREAD: Held = { state: 'loading', rows: [], count: null, error: null };
 const useHeld = create<Held>(() => UNREAD);
 
-// What the last read was asked for: the project, the decisions made here and the decisions the service holds.
-let asked: unknown[] = [];
+// What the last read was asked for: the project and its decisions (`decided`). Empty after a failed read.
+let asked: (string | null)[] = [];
 
-function read(key: unknown[]) {
+/** The decisions made here and those the service holds, as text. An overlay refresh with the same ones gives the same text. */
+function decided(made: Record<string, string>, served: Record<string, { at: string }> = {}): string {
+  return JSON.stringify([Object.entries(made).sort(), Object.entries(served).map(([id, d]) => [id, d.at]).sort()]);
+}
+
+function read(key: (string | null)[]) {
   if (key.every((k, i) => k === asked[i])) return;
   if (key[0] !== asked[0]) useHeld.setState(UNREAD);
   asked = key;
@@ -34,7 +39,10 @@ function read(key: unknown[]) {
       if (asked === key) useHeld.setState({ state: 'ready', rows, count: records, error: null });
     },
     (e: unknown) => {
-      if (asked === key) useHeld.setState({ state: 'failed', rows: [], count: null, error: e instanceof Error ? e.message : String(e) });
+      if (asked !== key) return;
+      // The next component to mount reads again.
+      asked = [];
+      useHeld.setState({ state: 'failed', rows: [], count: null, error: e instanceof Error ? e.message : String(e) });
     },
   );
 }
@@ -56,15 +64,16 @@ export function useRecheck() {
   const decisionAt = useStore((s) => s.decisionAt);
   // A decision made here moves `decisionAt` before the service has it, and the service's copy once it does.
   const served = useStore((s) => s.overlay?.records);
+  const decisions = useMemo(() => decided(decisionAt, served), [decisionAt, served]);
   useEffect(() => {
-    if (project) read([project, decisionAt, served]);
-  }, [project, decisionAt, served]);
+    if (project) read([project, decisions]);
+  }, [project, decisions]);
   return {
     ...held,
     sourceOf: (runId: string, at: string) => sourceChange(held.rows, runId, at),
     retry: () => {
       asked = [];
-      read([project, decisionAt, served]);
+      read([project, decisions]);
     },
   };
 }
