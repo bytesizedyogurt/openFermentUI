@@ -67,6 +67,7 @@ import { ParameterPanel } from '@/components/ParameterPanel';
 import { NewScenarioDialog } from '@/components/NewScenarioDialog';
 import { ReadingOrigin, readingNote } from '@/components/ReadingOrigin';
 import { PackageTestTable, RunReport, RunResult, inputLabels } from '@/screens/ProformaBiosteam';
+import { SourceChanged } from '@/screens/ResultsToRecheck';
 import { fmt } from '@/engine/units';
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
@@ -664,6 +665,7 @@ export default function ProformaRun({ runId }: { runId: string }) {
                 )}
                 .
               </span>
+              <SourceChanged runId={run.id} at={run.at} />
             </span>
           )
         }

@@ -215,7 +215,8 @@ export function DataTable<T>({
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setFocusIdx((i) => Math.max(0, i - 1));
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && e.target === e.currentTarget) {
+      // Enter on a link or button in a cell keeps its own action.
       e.preventDefault();
       const row = filtered[focusIdx];
       if (row && onOpen) onOpen(row);

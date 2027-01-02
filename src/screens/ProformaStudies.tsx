@@ -31,6 +31,7 @@ import { ReadingOrigin, readingNote } from '@/components/ReadingOrigin';
 import { ORIGIN_WORDS } from '@/screens/ProformaRun';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { STUDIES_TABS } from '@/data/tabs';
+import { SourceChanged } from '@/screens/ResultsToRecheck';
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
@@ -153,6 +154,9 @@ function Runs({ runs, labelOf, titleOf }: { runs: EngineRun[] } & Names) {
                       <a className="underline underline-offset-2 hover:text-accent" href={href(`/proforma/runs/${r.id}`)}>
                         {labelOf(r)}
                       </a>
+                      <div>
+                        <SourceChanged runId={r.id} at={r.at} />
+                      </div>
                     </td>
                     <td className="py-1 pr-2">{toolOf(r.engine)}</td>
                     <td className="py-1 pr-2" data-testid="studies-run-status">
