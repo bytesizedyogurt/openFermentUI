@@ -338,7 +338,7 @@ The browser reads every list and report above and computes nothing of its own (`
 
 | Path | Screen | What it shows |
 |---|---|---|
-| `#/proforma/studies` | `ProformaStudies.tsx` | The project's runs (two or more compared from here), scenarios made from a run (each run again from here) and comparisons; the export package to download |
+| `#/proforma/studies` | `ProformaStudies.tsx` | The project's runs (two or more compared from here), and the scenarios made from a run (each run again from here); the export package to download |
 | `#/proforma/runs/{id}` | `ProformaRun.tsx` | One run: its parameters in the parameter panel, read-only (the values the run set first, all of them on asking), its basis with each origin, the package's own test, the `RunReport` sections over its artifact (a library run's as one case, a Proforma scenario's with its sensitivity and price distribution over its samples), a contract engine's run's outputs, its SFF file, and a runbook made from its numbers (a library run's `price.<key>` and `outputs.<key>`, any other run's `values.<name>`) |
 | `#/proforma/studies/comparisons` | `Comparisons.tsx` | One card per comparison, newest first, with one row per run: its inputs that differ from the baseline's, its price, the change from the baseline and its locked predictions |
 | `#/proforma/studies/ranges` | `ResultRanges.tsx` | The stored 5th to 95th percentile of each result, and for a sampled run its inputs by rank correlation with the price |

@@ -81,7 +81,8 @@ keeps the name of what it does.
 | Name | Address | Kind | Does | Use now | Waiting for |
 | --- | --- | --- | --- | --- | --- |
 | All runs | `/proforma/studies` | Card | Every run in the project, and the export |  |  |
-| Studies | `/planned/studies` | Planned | Keep a question, its alternatives and the decision with the runs that support them |  | Question, decision and revision fields on the study record |
+| Comparisons | `/proforma/studies/comparisons` | View | See runs side by side, with the predictions made from each |  |  |
+| Studies | `/planned/studies` | Planned | Keep a question, its alternatives and the decision with the runs that support them | Comparisons | Question, decision and revision fields on the study record |
 | What changed | `/planned/what-changed` | Planned | See which runs and decisions a corrected record affects |  | An index from records to runs to decisions |
 | Check an exported study | `/planned/export-check` | Planned | Open an exported study on another computer and check it is complete |  | An importer for the export |
 

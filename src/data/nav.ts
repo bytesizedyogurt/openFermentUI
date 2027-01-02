@@ -117,7 +117,7 @@ export const TOOLS: Tool[] = [
     state: 'working', column: 3,
     to: '/proforma/studies',
     does: 'Every run in the project, and the export',
-    aliases: ['runs', 'studies', 'comparisons', 'export', 'history of runs'],
+    aliases: ['runs', 'export', 'history of runs', 'scenarios'],
     icon: Play,
   },
   {
@@ -225,6 +225,13 @@ export const VIEWS: View[] = [
     to: '/runbooks/ledger',
     does: 'Predictions compared with measurements',
     aliases: ['ledger', 'predictions', 'hit rate', 'scorecard'],
+  },
+  {
+    label: 'Comparisons',
+    state: 'working', in: '/proforma/studies',
+    to: '/proforma/studies/comparisons',
+    does: 'See runs side by side, with the predictions made from each',
+    aliases: ['compare', 'compare runs', 'baseline', 'difference'],
   },
   {
     label: 'Forecast',
@@ -451,7 +458,7 @@ export const HELD: Planned[] = [
     to: '/planned/studies',
     does: 'Keep a question, its alternatives and the decision with the runs that support them',
     aliases: ['study', 'decision', 'alternatives'],
-    now: [],
+    now: ['/proforma/studies/comparisons'],
     needs: ['Question, decision and revision fields on the study record'],
   },
   {

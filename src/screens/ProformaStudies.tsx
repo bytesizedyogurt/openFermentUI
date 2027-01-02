@@ -1,23 +1,22 @@
-// All runs (/proforma/studies): every run of every engine in the project, newest first, the scenarios made from runs and
-// the comparisons, each list as the service has it (studies/).
+// All runs (/proforma/studies): every run of every engine in the project, newest first, and the scenarios made from runs,
+// each list as the service has it (studies/).
 //
 //   runs          a library plant's or a flowsheet's, a Proforma scenario's, a fermOS computation, a train run, each a
 //                 link to its page; two or more are compared (POST /api/studies/comparisons);
 //   scenarios     a plant, its configuration and the values it sets, each a person's assumption, a model's estimate
 //                 with its author, or a bench reading linked to its deposition, and the runs made of it; Run makes one
 //                 more (POST /api/studies/scenarios/{id}/run);
-//   comparisons   each a link to its page;
 //   the export    one zip: study.json, study.md, each run's SFF file and the versions (GET /api/studies/export).
 //
 // A scenario's values are set on a run's page or by Postdoc.
 import { useEffect, useState } from 'react';
 import { Download, GitCompare, Network, Play } from 'lucide-react';
-import type { EngineInfo, EngineRun, StudyComparison, StudyScenario } from '@/lib/studies';
+import type { EngineInfo, EngineRun, StudyScenario } from '@/lib/studies';
 import { href, navigate } from '@/router';
 import { reviewerName, useStore } from '@/store';
 import { askName } from '@/lib/askName';
 import { stamp } from '@/lib/proforma';
-import { StudiesDown, compareRuns, downloadExport, listComparisons, listEngines, listRuns, listScenarios, runReport, runScenario } from '@/lib/studies';
+import { StudiesDown, compareRuns, downloadExport, listEngines, listRuns, listScenarios, runReport, runScenario } from '@/lib/studies';
 import { usePlantNames } from '@/lib/library';
 import { inputLabel, type ParameterSpec } from '@/lib/params';
 import { NEW_TRAIN, builderPath } from '@/lib/pureos';
@@ -30,13 +29,14 @@ import { toolOf } from '@/components/JobsTray';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { ReadingOrigin, readingNote } from '@/components/ReadingOrigin';
 import { ORIGIN_WORDS } from '@/screens/ProformaRun';
+import { OwnerTabs } from '@/components/OwnerTabs';
+import { STUDIES_TABS } from '@/data/tabs';
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
 
 interface Held {
   runs: EngineRun[];
   scenarios: StudyScenario[];
-  comparisons: StudyComparison[];
 }
 
 /** A comparison's title is at most 200 characters (models.py `ComparisonCreate`). */
@@ -326,8 +326,8 @@ export default function ProformaStudies() {
     if (!project) return;
     const ctrl = new AbortController();
     listEngines(ctrl.signal).then(setEngines, () => undefined);
-    Promise.all([listRuns(ctrl.signal), listScenarios(ctrl.signal), listComparisons(ctrl.signal)])
-      .then(([runs, scenarios, comparisons]) => setHeld({ runs, scenarios, comparisons }))
+    Promise.all([listRuns(ctrl.signal), listScenarios(ctrl.signal)])
+      .then(([runs, scenarios]) => setHeld({ runs, scenarios }))
       .catch((e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e)));
     return () => ctrl.abort();
   }, [project]);
@@ -364,7 +364,7 @@ export default function ProformaStudies() {
     <div data-testid="proforma-studies">
       <PageHeader
         title="All runs"
-        subtitle="Every run in this project, with comparisons."
+        subtitle="Every run in this project."
         actions={
           <>
             {project && (
@@ -378,6 +378,7 @@ export default function ProformaStudies() {
           </>
         }
       />
+      <OwnerTabs tabs={STUDIES_TABS} />
       {exportProblem && (
         <div className="mb-4">
           <Callout kind="warn">{exportProblem}</Callout>
@@ -394,26 +395,6 @@ export default function ProformaStudies() {
         <div className="space-y-4">
           <Runs runs={held.runs} labelOf={labelOf} titleOf={titleOf} />
           <Scenarios scenarios={held.scenarios} runs={held.runs} engines={engines} labelOf={labelOf} />
-          <Card className="p-4" data-testid="studies-comparisons">
-            <h2 className="text-section-title font-semibold mb-1">Comparisons</h2>
-            {held.comparisons.length === 0 ? (
-              <p className="text-body text-ink-soft">No comparisons yet. Select two or more runs above to compare them.</p>
-            ) : (
-              <ul className="space-y-1 text-body">
-                {held.comparisons.map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center gap-2" data-testid="studies-comparison">
-                    <a className="underline underline-offset-2 hover:text-accent" href={href(`/proforma/comparisons/${c.id}`)}>
-                      {c.title}
-                    </a>
-                    <ProvenanceBadge p={c.provenance} compact />
-                    <span className="text-caption text-ink-soft">
-                      {c.runIds.length} runs · {c.by || 'name not recorded'}, {stamp(c.at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
         </div>
       )}
     </div>

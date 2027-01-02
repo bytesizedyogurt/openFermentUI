@@ -60,6 +60,7 @@ const DRAWS: Record<string, string> = {
   [DIRECTORY]: 'directory',
   '/intake/projects': 'projects',
   '/proforma/studies': 'proforma-studies',
+  '/proforma/studies/comparisons': 'comparisons',
   '/catalogues': 'catalogues',
   '/catalogues/products': 'catalogues',
   '/catalogues/skills': 'catalogues',
