@@ -1,10 +1,11 @@
 // What the selection is, what the record says about it, and what can be done from here. Every value is a row that
 // asks where it comes from; every tag goes to its object.
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Crosshair, LogIn, TriangleAlert, X } from 'lucide-react';
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
-import { href } from '@/router';
+import { href, navigate } from '@/router';
+import { builderFromRunPath, pureosCatalogue, type UnitType } from '@/lib/pureos';
 import { isImpossible, loopOf, parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
 import { Actions, Reading, Section, Tag, ValueRow, ValueRows, type Act } from './bits';
 import { ChangeEditor } from './ChangeEditor';
@@ -600,6 +601,23 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
     return h && `${inputName(key, h.spec.label, sheet)} ${words(showValue({ value: h.value, unit: h.spec.unit, key, label: h.spec.label }, s.units))}`;
   };
   const costly = [...sheet.units].filter((u) => installedOf(u) > 0).sort((a, b) => installedOf(b) - installedOf(a)).slice(0, 5);
+  const [types, setTypes] = useState<UnitType[]>([]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    // A catalogue that does not load leaves "Open as train" out.
+    pureosCatalogue(ctrl.signal)
+      .then(setTypes)
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, []);
+  // pureOS places units on the product's path, so only those are matched to its unit types.
+  const classes = new Set(types.flatMap((t) => [t.biosteamClass, t.inhouseClass]));
+  const placeable = sheet.units.some((u) => u.method && classes.has(u.method) && sheet.mainRoute?.unitIds.includes(u.id));
+  const artifactId = placeable && !s.compare && s.report?.run.id === sheet.runId ? s.report.run.artifactId : null;
+  const acts: Act[] = [
+    ...(route ? [{ label: 'Feedstock to product', run: () => s.set({ walk: route }) }] : []),
+    ...(artifactId ? [{ label: 'Open as train', run: () => navigate(builderFromRunPath(artifactId)) }] : []),
+  ];
   return (
     <div className="p-4" data-testid="plant-panel">
       <h2 className={TITLE}>{sheet.runId ? 'Run results' : 'Flowsheet record'}</h2>
@@ -614,9 +632,9 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
           </p>
         )}
       </div>
-      {route && (
+      {acts.length > 0 && (
         <div className="mt-3">
-          <Actions first={[{ label: 'Feedstock to product', run: () => s.set({ walk: route }) }]} />
+          <Actions first={acts} />
         </div>
       )}
       <div className="mt-3">
