@@ -73,3 +73,16 @@ These stay in the list of planned surfaces, in [`10-planned.md`](10-planned.md):
 - **More sites and industries.** Another plant waits for its documents under the licences the map accepts.
 - **Map figure as an assumption.** This waits for the owner’s decision to let a map figure enter a scenario.
 - **Site layout in three dimensions.** This waits for geometry records.
+
+### M-4 Keep the end of the plant list clear of the compare chooser
+
+- **After:** M-3
+- **Files:** `src/atlas/pages/atlas.css`, and the map case that fits in `scripts/atlas-cases/`
+
+**Steps.** At `#/compare/<plant>` with the plant list open, the chooser strip at the bottom covers the end of the list, so the last
+row cannot be scrolled into view at 1280x800 or 1024x640. The list's `max-height` (`.at-list`) takes no account of the strip. Give
+the list the height that stays above the strip, by layout or by the strip's own height, without a fixed guess.
+
+**Done when.** A map case opens that address at 1280x800 and at 1024x640, scrolls the list to its end and finds the last row wholly
+above the strip. `pnpm build && pnpm check:atlas --only <that case>` passes.
+
