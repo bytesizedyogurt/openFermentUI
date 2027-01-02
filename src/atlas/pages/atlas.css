@@ -578,6 +578,10 @@
 .at-stage[data-choosing] .at-foot {
   bottom: calc(var(--strip, 150px) + 24px);
 }
+/* The list ends above those buttons. */
+.at-stage[data-choosing] .at-list {
+  max-height: calc(100% - 64px - var(--strip, 150px) - 74px);
+}
 
 @media (max-width: 1100px) {
   .at-columns {

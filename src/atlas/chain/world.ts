@@ -48,7 +48,7 @@ export function worldBook(ask: Ask, shelf: Shelf, sites: Pick<(typeof SITES)[num
 
   if ('goods' in ask) {
     const lead = (g: Good): Lead => {
-      // `seen` holds `<site>/<view>`, so one plant can stand in it twice.
+      // `seen` holds `<site>/<view>` with an optional `/<tab>`, so one plant can stand in it more than once.
       const plants = new Set(g.seen?.map((s) => s.split('/')[0])).size;
       return { to: page.good(g.id), label: g.name, note: plants ? `${plural(plants, 'plant')} on this map` : undefined };
     };
