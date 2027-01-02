@@ -149,12 +149,12 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     // A figure opened from a figure goes back to it by its name.
     const scroller = page.locator('[data-testid=chain-panel] .overflow-y-auto');
     await panel(page).locator('[data-testid=figure][data-figure=others-50]').click();
-    say((await panel(page).locator('[data-heading]').innerText()) === '6 other ethanol plants', 'a list of plants is headed by a bare number');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid=chain-panel] [data-heading]')?.innerText === '6 other ethanol plants').catch(() => { throw new Error('a list of plants is headed by a bare number'); });
     const rows = await page.getByTestId('input').evaluateAll((all) => all.map((e) => e.querySelector(':scope > span:not(.ch-swatch)')!.textContent!.split(':')[0]));
     say(rows.length === 6 && new Set(rows).size === 6, `two plants go by one name: ${rows.join(', ')}`);
     await page.getByTestId('input').first().click();
     await page.waitForFunction(() => /us-ethanol-plants/.test(window.location.hash));
-    say((await page.getByTestId('figure-back').innerText()).trim() === '6 other ethanol plants', `back is called ${await page.getByTestId('figure-back').innerText()}`);
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid=figure-back]')?.innerText.trim() === '6 other ethanol plants').catch(async () => { throw new Error(`back is called ${await page.getByTestId('figure-back').innerText()}`); });
     await page.getByTestId('figure-back').click();
     await page.getByTestId('figure-back').click();
     await page.getByTestId('chain-step').first().waitFor();
