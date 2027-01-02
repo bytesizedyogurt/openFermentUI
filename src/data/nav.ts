@@ -2,6 +2,7 @@
 // TOOLS as its cards, and Find lists TOOLS and VIEWS, each found by the other words in `aliases` too. `pnpm gen:surfaces`
 // writes every entry to docs/SURFACES.md.
 import {
+  Cpu,
   Dna,
   Filter,
   FlaskConical,
@@ -71,6 +72,14 @@ export const TOOLS: Tool[] = [
     does: 'The plant of the open project',
     aliases: ['sheet', 'drawing', 'process flow diagram', 'pfd', 'home', 'start'],
     icon: SheetIcon,
+  },
+  {
+    label: 'Engines',
+    state: 'working', column: 1,
+    to: '/engines',
+    does: 'Installed engines and their checks',
+    aliases: ['simulator', 'biosteam', 'conformance', 'plugin', 'worker'],
+    icon: Cpu,
   },
   {
     label: 'Intake',
@@ -162,6 +171,13 @@ export const VIEWS: View[] = [
     to: '/good',
     does: 'Producers, exporters and importers of each good',
     aliases: ['trade', 'commodity', 'exporters', 'importers'],
+  },
+  {
+    label: 'Specifications',
+    state: 'working', in: '/engines',
+    to: '/engines/specifications',
+    does: 'The engine contract and the file format',
+    aliases: ['standards', 'sff', 'file format', 'contract', 'documentation', 'api'],
   },
   {
     label: 'Extracted values',
@@ -499,24 +515,6 @@ export const HELD: Planned[] = [
     now: [],
     needs: ['A solve that runs from a price back to its inputs'],
   },
-  {
-    label: 'Standards',
-    state: 'planned', in: '/sheet',
-    to: '/planned/standards',
-    does: 'Read the file format and the engine contract, and test an engine against them',
-    aliases: [],
-    now: [],
-    needs: ['Published test files'],
-  },
-  {
-    label: 'Installed engines',
-    state: 'planned', in: '/sheet',
-    to: '/planned/engines',
-    does: 'See the engines and Postdoc’s tools on this service',
-    aliases: [],
-    now: [],
-    needs: ['A screen that reads /api/engines'],
-  },
 ];
 
 /** The planned surface at an address, or none. */
@@ -604,6 +602,10 @@ const REDIRECTS: Record<string, string> = {
   '/learn': '/primer',
   '/review': '/guild',
   '/validation': '/biorepo/witness',
+
+  // ── Planned surfaces that have their screens ────────────
+  '/planned/engines': '/engines',
+  '/planned/standards': '/engines/specifications',
 };
 
 /**

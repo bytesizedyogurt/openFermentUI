@@ -24,6 +24,7 @@ import BioRepo from '@/screens/BioRepo';
 import PaperReader from '@/screens/PaperReader';
 import IntakeIngest from '@/screens/IntakeIngest';
 import Intake from '@/screens/Intake';
+import Engines from '@/screens/Engines';
 import Guild from '@/screens/Guild';
 import GuildMatrix from '@/screens/GuildMatrix';
 import GuildPeople from '@/screens/GuildPeople';
@@ -139,7 +140,7 @@ function partsOf([a, b]: string[]): ProjectPart[] {
   return [];
 }
 
-const widthOf = (tool: string) => (tool === 'primer' ? 'reading' : tool === 'settings' ? 'page' : 'wide');
+const widthOf = (tool: string) => (tool === 'primer' ? 'reading' : tool === 'settings' || tool === 'engines' ? 'page' : 'wide');
 
 /** How soon after a screen opens a call that got no answer is one the screen opened with. */
 const OPENING_MS = 10_000;
@@ -323,6 +324,8 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       if (b === 'skills') return <GuildSkills skillId={c} />;
       if (b === 'checks') return c && d === 'run' ? <BenchCheck checkId={c} /> : <GuildChecks checkId={c} />;
       return <Guild />;
+    case 'engines':
+      return <Engines />;
     case 'settings':
       return <Settings section={b ?? 'appearance'} />;
     default:
@@ -622,8 +625,8 @@ export default function App() {
                   ) : (
                     <PageFrame width={widthOf(route.segments[0])}>
                       <ServiceNotice alone={never || unopened} />
-                      {/* The Directory, at a planned address too, and Intake say it themselves. Settings needs no project. */}
-                      {!['directory', 'intake', 'settings', 'planned'].includes(route.segments[0]) && <NoProject />}
+                      {/* The Directory, at a planned address too, and Intake say it themselves. Settings and Engines need no project. */}
+                      {!['directory', 'intake', 'settings', 'planned', 'engines'].includes(route.segments[0]) && <NoProject />}
                       {/* A screen that could not read what it opens with has nothing true to show. The Directory and Settings read nothing. */}
                       {/* One key for the Directory's two addresses, so opening a row keeps the page that is there. */}
                       {(!(never || unopened) || ['directory', 'settings', 'planned'].includes(route.segments[0])) && (

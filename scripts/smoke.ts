@@ -65,6 +65,8 @@ const DRAWS: Record<string, string> = {
   '/catalogues/skills': 'catalogues',
   '/catalogues/lessons': 'catalogues',
   '/flowsheets': 'flowsheets-held',
+  '/engines': 'engines',
+  '/engines/specifications': 'specifications',
   '/settings/about': 'about',
   '/settings/figures': 'figure-gallery',
   '/settings/kit': 'kit',

@@ -30,8 +30,13 @@ keeps the name of what it does.
 | Physical fit | `/planned/physical-fit` | Planned | Check that equipment fits its space and can be reached |  | Geometry stored apart from the drawing, a fit check in the service |
 | Place and connect units | `/planned/connect-units` | Planned | Add a unit to a flowsheet and connect its streams | New train, Flowsheet files | A flowsheet builder in the service |
 | Scenario changes from Postdoc | `/planned/scenario-changes` | Planned | Review a change Postdoc proposes to a Proforma scenario | Postdoc | A field for the proposal in the service |
-| Standards | `/planned/standards` | Planned | Read the file format and the engine contract, and test an engine against them |  | Published test files |
-| Installed engines | `/planned/engines` | Planned | See the engines and Postdoc’s tools on this service |  | A screen that reads /api/engines |
+
+## Engines
+
+| Name | Address | Kind | Does | Use now | Waiting for |
+| --- | --- | --- | --- | --- | --- |
+| Engines | `/engines` | Card | Installed engines and their checks |  |  |
+| Specifications | `/engines/specifications` | View | The engine contract and the file format |  |  |
 
 ## Intake
 

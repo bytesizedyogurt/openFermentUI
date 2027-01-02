@@ -5,12 +5,12 @@ import { Copy } from 'lucide-react';
 import { Button, Card, PageHeader, StateBlock } from '@/components/ui';
 import { toolOf } from '@/components/JobsTray';
 import { OwnerTabs } from '@/components/OwnerTabs';
-import { TOOLS } from '@/data/nav';
+import { TOOLS, linkTo } from '@/data/nav';
 import { ENGINE_TABS } from '@/data/tabs';
 import { stamp } from '@/lib/proforma';
 import { listEngines, type EngineInfo } from '@/lib/studies';
 import { useRead } from '@/lib/useRead';
-import { href, useRoute } from '@/router';
+import { useRoute } from '@/router';
 import { useStore } from '@/store';
 import { plural } from '@/workspace/format';
 import Specifications from './Specifications';
@@ -79,6 +79,7 @@ function copyCommand(command: string) {
 }
 
 export function EngineCard({ engine }: { engine: EngineInfo }) {
+  const project = useStore((s) => s.projectId);
   const title = <h2 className="text-section-title font-semibold">{engine.name}</h2>;
   // An engine that failed to load, or was set aside, comes with neither a command nor a note.
   if (engine.error && !engine.checkCommand && !engine.checkNote)
@@ -101,7 +102,7 @@ export function EngineCard({ engine }: { engine: EngineInfo }) {
       <div className="flex items-baseline justify-between gap-4">
         {title}
         {tool && (
-          <a className="text-table-dense text-accent hover:underline" href={href(tool.to)}>
+          <a className="text-table-dense text-accent hover:underline" href={linkTo(tool.to, project)}>
             Open {tool.label}
           </a>
         )}
