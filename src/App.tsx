@@ -47,6 +47,7 @@ import ProformaReference from '@/screens/ProformaReference';
 import ProformaRun from '@/screens/ProformaRun';
 import ProformaComparison from '@/screens/ProformaComparison';
 import Comparisons from '@/screens/Comparisons';
+import ResultRanges from '@/screens/ResultRanges';
 import ProformaStudies from '@/screens/ProformaStudies';
 import Primer from '@/screens/Primer';
 import PrimerLesson from '@/screens/PrimerLesson';
@@ -287,6 +288,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       // 'studies', 'runs' and 'comparisons' are reserved too: All runs, an engine run by its id, a comparison by its
       // artifact's id. Keyed by id, so one page opened over another starts from its own state.
       if (b === 'studies' && c === 'comparisons') return <Comparisons />;
+      if (b === 'studies' && c === 'ranges') return <ResultRanges />;
       if (b === 'studies') return <ProformaStudies />;
       if (b === 'runs') return c ? <ProformaRun key={c} runId={c} /> : <ProformaStudies />;
       if (b === 'comparisons') return c ? <ProformaComparison key={c} comparisonId={c} /> : <Comparisons />;
