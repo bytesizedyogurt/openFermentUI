@@ -75,7 +75,19 @@ const PRETTY = new Map<string, string>([
   ['degC', '°C'],
   ['degF', '°F'],
 ]);
-export const prettyUnit = (u: string) => PRETTY.get(u) ?? u.replace(/\^2|(?<=\b[kcmn]?m)2\b/g, '²').replace(/\^3|(?<=\b[kcmn]?m)3\b/g, '³');
+/** `USD kg-1`, as a scenario's basis writes money by an amount, is the `USD/kg` a run's price is stated in. */
+const slashed = (u: string) => u.replace(/^USD (kg|gal|kWh)-1$/, 'USD/$1');
+export const prettyUnit = (unit: string) => {
+  const u = slashed(unit);
+  return (
+    PRETTY.get(u) ??
+    u
+      // `g L-1 h-1` is written `g L⁻¹ h⁻¹`, as a record's unit is.
+      .replace(/(?<=[A-Za-z])-([123])(?![\w.])/g, (_, n: string) => raised(-Number(n)))
+      .replace(/\^2|(?<=\b[kcmn]?m)2\b/g, '²')
+      .replace(/\^3|(?<=\b[kcmn]?m)3\b/g, '³')
+  );
+};
 
 /** Money, its sign before the currency's. An amount under a thousandth is written out: a price is read in figures. */
 const usd = (n: number, figures = 4) => {
@@ -87,7 +99,8 @@ const usd = (n: number, figures = 4) => {
 export function show(value: number, unit: string, units: Units = 'plant', figures = 4): Shown {
   if (units === 'recorded') return { text: num(value, 6), unit: prettyUnit(unit) };
   const a = Math.abs(value);
-  switch (unit) {
+  const u = slashed(unit);
+  switch (u) {
     case 'K':
       return { text: fixed(value - 273.15, figures > 4 ? 3 : 1), unit: '°C' };
     case 'Pa':
@@ -117,9 +130,9 @@ export function show(value: number, unit: string, units: Units = 'plant', figure
     case '$/kg':
     case '$/gal':
     case '$/kWh':
-      return { text: usd(value, figures), unit: unit.replace(/^(USD|\$)/, '') };
+      return { text: usd(value, figures), unit: u.replace(/^(USD|\$)/, '') };
     default:
-      return { text: num(value, figures), unit: prettyUnit(unit) };
+      return { text: num(value, figures), unit: prettyUnit(u) };
   }
 }
 
@@ -301,6 +314,8 @@ export const lacksUnit = (v: Named): boolean =>
 const SIZED = /\b(pressure|spacing|height|length|diameter|weight|thickness|time|area|transfer coefficient|mean temperature difference)$/i;
 
 export const words = (s: Shown) => (s.unit ? `${s.text}${s.unit.startsWith('/') ? '' : ' '}${s.unit}` : s.text);
+/** The two ends of a range, their unit written once where both read in it. */
+export const span = (low: Shown, high: Shown) => `${low.unit === high.unit ? low.text : words(low)} to ${words(high)}`;
 
 /** The value exactly as the record has it, for a title or a note. */
 export const recorded = (v: Pick<SheetValue, 'value' | 'unit'>) =>

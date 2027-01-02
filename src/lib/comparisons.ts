@@ -30,19 +30,40 @@ export function comparedOf(output: Artifact['output']): { runs: ComparedRun[]; r
   };
 }
 
+/** An input's ends, which a Proforma run's basis names `<key> low` and `<key> high` (`_basis`, core/openferment_core/proforma.py). */
+const END = / (low|high)$/;
+
+/** A run's value of an input, with the range a scenario sampled it over. */
+export type EndedValue = ComparedValue['values'][number] & { low?: number | string; high?: number | string };
+
+/** Each input once, each run's value with the range it was sampled over where that has another end than the value. */
+function withEnds(values: ComparedValue[]) {
+  const by = new Map(values.map((v) => [v.key, v.values]));
+  return values
+    .filter((v) => !(END.test(v.key) && by.has(v.key.replace(END, ''))))
+    .map(({ key, values: cells }) => ({
+      key,
+      values: cells.map((x, i): EndedValue => {
+        const [low, high] = ['low', 'high'].map((end) => by.get(`${key} ${end}`)?.[i].value);
+        return low != null && high != null && (low !== x.value || high !== x.value) ? { ...x, low, high } : x;
+      }),
+    }));
+}
+
 /**
  * A comparison as one row per run, in the order compared; the first is the baseline. `changed` holds the inputs
- * whose value or unit differs from the baseline's. Predictions are the locked ones that name the run.
+ * whose value, unit or range differs from the baseline's. Predictions are the locked ones that name the run.
  */
 export function comparisonRows(output: Artifact['output'], ledger: ReturnType<typeof ledgerRows>) {
   const { runs, rows, values } = comparedOf(output);
+  const inputs = withEnds(values);
   return runs.map(({ artifactId }, i) => {
     // Runs that state the price in two units have a row a unit, and each run's price is in one of them.
     const price = rows.find((r) => r.key === 'price.solvedPrice' && r.values[i] != null);
     return {
       artifactId,
       baseline: i === 0,
-      changed: values.filter((v) => v.values[i].value !== v.values[0].value || v.values[i].unit !== v.values[0].unit),
+      changed: inputs.filter((v) => (['value', 'unit', 'low', 'high'] as const).some((f) => v.values[i][f] !== v.values[0][f])),
       price: price ? { unit: price.unit, value: price.values[i], change: price.change[i] } : null,
       predictions: ledger.filter((l) => l.prediction.artifactId === artifactId),
     };

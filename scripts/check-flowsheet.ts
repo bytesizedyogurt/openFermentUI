@@ -815,7 +815,7 @@ async function holdAnswer(v: View, wanted: (url: URL, request: Request) => boole
 async function openProject(v: View, name: string, id: string): Promise<void> {
   await v.t('go-directory').click();
   await v.t('tool-card').filter({ hasText: 'Intake' }).click();
-  await v.page.getByRole('tab', { name: 'Projects' }).click();
+  await v.page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Projects' }).click();
   await v.page.getByRole('link', { name: `Open ${name}`, exact: true }).click();
   await v.page.waitForURL((u) => u.hash.startsWith(`#/p/${id}`));
   await v.t('sheet-canvas').waitFor();

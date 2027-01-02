@@ -1842,6 +1842,13 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
     base.baseline && !second.baseline && base.changed.length === 0 && second.changed.map((v) => v.key).join() === 'moved' && third.changed.map((v) => v.key).join() === 'moved',
     JSON.stringify([base.changed, second.changed, third.changed]),
   );
+  const ranged = (key: string, ...of: number[]) => ({ key, values: of.map((n) => cell(n)) });
+  const folded = comparisonRows({ ...output, values: [ranged('k', 2, 2, 2), ranged('k low', 1, 1, 1), ranged('k high', 3, 4, 3)] }, [])[1].changed;
+  check(
+    'a range’s ends fold into its input’s line',
+    folded.length === 1 && folded[0].key === 'k' && folded[0].values[1].low === 1 && folded[0].values[1].high === 4,
+    JSON.stringify(folded),
+  );
   check(
     'a run with no price row gives a null price',
     third.price === null && comparisonRows({ ...output, rows: [] }, []).every((r) => r.price === null),
@@ -1883,7 +1890,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const three = sampledRanges([input('k record', 5, 'record', 'r5'), input('k record', 1, 'record', 'r1'), input('k record', 2, 'record', 'r2')]);
   check(
     'three record inputs give their smallest and largest',
-    three.k?.low === 1 && three.k.high === 5 && three.k.unit === 'u' && three.k.recordIds.join() === 'r1,r2,r5',
+    three.k?.low === 1 && three.k.high === 5 && three.k.unit === 'u' && three.k.records.map((r) => `${r.id}:${r.value}`).join() === 'r1:1,r2:2,r5:5',
     JSON.stringify(three),
   );
   const held = sampledRanges([...of('a', 'assumption', 2, 2, 2), input('b record', 3, 'record'), input('b record', 3, 'record')]);
@@ -3912,6 +3919,7 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       && inUnits('10 K apart', 'plant') === '10 K apart' && inUnits('5 m3/hr', 'plant') === '5 m³/h' && inUnits('1,000,000 kg/hr', 'recorded') === '1,000,000 kg/h');
   check('two amounts in one sentence that differ are told apart, however close they lie', inUnits('at 1 it is 0.111112 USD/kg, and at 2 it is 0.111121 USD/kg, beside 0.2 USD/kg', 'plant') === 'at 1 it is $0.111112/kg, and at 2 it is $0.111121/kg, beside $0.2/kg'
     && inUnits('from 300.001 K to 300.002 K', 'plant') === 'from 26.851 °C to 26.852 °C' && inUnits('7,200 kJ/hr here and 7,200 kJ/hr there', 'plant') === '2 kW here and 2 kW there', inUnits('at 1 it is 0.111112 USD/kg, and at 2 it is 0.111121 USD/kg, beside 0.2 USD/kg', 'plant'));
+  check('a stored unit is written with its powers raised', prettyUnit('g L-1 h-1') === 'g L⁻¹ h⁻¹' && prettyUnit('USD kg-1') === '$/kg' && prettyUnit('t yr-1') === 't yr⁻¹', [prettyUnit('g L-1 h-1'), prettyUnit('USD kg-1'), prettyUnit('t yr-1')].join(' | '));
   const { paired, putIn } = await import('../src/workspace/format');
   const eq = (text: string) => putIn(text, 'plant');
   check('an equation’s numbers are read in the units of the sheet: a sum on the unit of its largest term, a share of one amount as an amount',

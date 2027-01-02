@@ -181,7 +181,7 @@ async function main(): Promise<void> {
     await tools.first().waitFor();
     const n = await tools.count();
     await tools.filter({ hasText: 'Intake' }).click();
-    await page.getByRole('tab', { name: 'Projects' }).or(page.getByTestId('projects')).first().waitFor();
+    await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Projects' }).or(page.getByTestId('projects')).first().waitFor();
     await page.goto(`${ORIGIN}/#/intake/projects`);
     const row = page.getByTestId('project-row').first();
     await row.waitFor();

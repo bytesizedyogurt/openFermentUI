@@ -1,4 +1,5 @@
-// The tabs of one tool. The active tab is in the address, so it can be linked, reloaded and left by Back.
+// The tabs of one tool: links, the active one in the address, so it can be linked, reloaded and left by Back.
+import { useEffect, useRef } from 'react';
 import { href, useRoute } from '@/router';
 import { cx } from './ui';
 
@@ -32,14 +33,23 @@ export function activeTab(path: string, tabs: OwnerTab[]): string {
   return best;
 }
 
+/** The tab a key press followed. The screen it opens may draw a strip of its own, which takes the focus back. */
+let followed: string | null = null;
+
 export function OwnerTabs({ tabs }: { tabs: OwnerTab[] }) {
   const route = useRoute();
   const active = activeTab(route.path, tabs);
+  const current = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (followed !== active) return;
+    followed = null;
+    current.current?.focus({ preventScroll: true });
+  }, [active]);
 
   return (
-    <div
+    <nav
       className="flex flex-wrap items-center gap-1 -mt-2 mb-5 border-b border-line"
-      role="tablist"
       aria-label="Views"
     >
       {tabs.map((tab) => {
@@ -47,9 +57,10 @@ export function OwnerTabs({ tabs }: { tabs: OwnerTab[] }) {
         return (
           <a
             key={tab.to}
+            ref={isActive ? current : undefined}
             href={href(tab.to)}
-            role="tab"
-            aria-selected={isActive}
+            // A key's click has no count of presses.
+            onClick={(e) => (followed = e.detail === 0 && !isActive ? tab.to : null)}
             aria-current={isActive ? 'page' : undefined}
             className={cx(
               'px-3 py-1.5 text-body border-b-2 -mb-px transition-colors inline-flex items-baseline gap-1.5',
@@ -65,6 +76,6 @@ export function OwnerTabs({ tabs }: { tabs: OwnerTab[] }) {
           </a>
         );
       })}
-    </div>
+    </nav>
   );
 }

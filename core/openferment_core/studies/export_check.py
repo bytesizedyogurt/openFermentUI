@@ -77,7 +77,9 @@ def check(data):
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except Exception as e:  # zipfile raises several types for a damaged archive
-        raise NotAnExport(f"It could not be opened as a zip archive: {e}.") from e
+        # A zip starts with PK, so one that does not open may be an export cut short or damaged.
+        kind = Unreadable if data.startswith(b"PK") else NotAnExport
+        raise kind(f"It could not be opened as a zip archive: {e}.") from e
     with z:
         if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED:
             raise Unreadable(f"It unpacks to more than {MAX_UNPACKED // (1024 * 1024)} MB.")

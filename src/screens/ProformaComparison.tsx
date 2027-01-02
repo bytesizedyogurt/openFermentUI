@@ -24,23 +24,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Download, GitCompareArrows } from 'lucide-react';
 import { useStore } from '@/store';
-import type { ComparisonReport, EngineRun, StudyScenario } from '@/lib/studies';
+import type { ComparisonReport, EngineInfo, EngineRun, StudyScenario } from '@/lib/studies';
 import { href } from '@/router';
 import { comparedOf, pct, shown, type ComparedRow, type ComparedRun, type ComparedValue } from '@/lib/comparisons';
 import { exportCSV } from '@/lib/csv';
 import { stamp } from '@/lib/proforma';
-import { StudiesDown, comparisonReport, listRuns, listScenarios, missingWords, outputName, runReport } from '@/lib/studies';
+import { StudiesDown, comparisonReport, listEngines, listRuns, listScenarios, missingWords, outputName, runReport } from '@/lib/studies';
 import { usePlantNames } from '@/lib/library';
-import { inputLabel } from '@/lib/params';
 import { Callout, Card, LinkButton, PageHeader } from '@/components/ui';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { Tornado, type TornadoRow } from '@/components/figures';
 import { goSheet } from '@/components/Shell';
 import { ORIGIN_WORDS } from '@/screens/ProformaRun';
+import { NamesUnread, useInputNames } from '@/screens/ProformaStudies';
+import { RecheckUnread, SourceChanged } from '@/screens/ResultsToRecheck';
 import { limitsOf, noEvidence, unmatchedIn } from '@/workspace/compare';
+import { prettyUnit } from '@/workspace/format';
 import { inputName, inputWords, writtenIn } from '@/workspace/inputs';
 import { pinOfPair, reopen, scopeOf, whereWords } from '@/workspace/keepPin';
-import { ranOn, runLabel, titleOfRun } from '@/workspace/runNames';
+import { comparedName } from '@/workspace/runNames';
 import { changedInputs, sheetOf, useSheet, type TwoRuns } from '@/workspace/state';
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
@@ -51,7 +53,7 @@ function changeRows(rows: ComparedRow[]): TornadoRow[] {
     const later = r.change.slice(1);
     // A run that has no number for the output leaves its row to the table, which says its change as —.
     const changes = later.filter((c): c is number => typeof c === 'number' && Number.isFinite(c));
-    return later.length > 0 && changes.length === later.length ? [{ label: outputName(r.key), values: changes.map((c) => c * 100), tag: r.unit || undefined }] : [];
+    return later.length > 0 && changes.length === later.length ? [{ label: outputName(r.key), values: changes.map((c) => c * 100), tag: r.unit ? prettyUnit(r.unit) : undefined }] : [];
   });
 }
 
@@ -61,6 +63,8 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
   // The project's runs rows, by id: each compared run is labelled from its own, as All runs labels it.
   const [rows, setRows] = useState<Map<string, EngineRun>>(new Map());
   const [scenarios, setScenarios] = useState<StudyScenario[] | null>(null);
+  // The engines' titles for their configurations: a fermOS configuration is an artifact's id.
+  const [engines, setEngines] = useState<EngineInfo[]>([]);
   const project = useStore((s) => s.projectId);
   const pins = useStore((s) => s.pins);
   // The run's names read these, so the page is drawn again when they arrive.
@@ -80,6 +84,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
     listScenarios(ctrl.signal)
       .then(setScenarios)
       .catch(() => undefined);
+    listEngines(ctrl.signal).then(setEngines, () => undefined);
     return () => ctrl.abort();
   }, [comparisonId]);
 
@@ -102,6 +107,14 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
   const pin = one && two ? pinOfPair(pins, { base: one, other: two }) : null;
   const limits = useMemo(() => (both ? [...noEvidence(both), ...((l) => (l.clear ? [l.clear] : l.list))(limitsOf(both, changedInputs(both), unmatchedIn(both)))] : []), [both]);
   const openThere = () => goSheet(() => void (pin ? reopen(pin) : useSheet.getState().startCompare(one!, two!)));
+  const runIds = report?.comparison.runIds ?? [];
+  const inputNames = useInputNames(runIds.flatMap((id) => rows.get(id) ?? []));
+  const specOf = (key: string) => both && [both.baseReport, both.otherReport].flatMap((r) => r?.parameters?.specs ?? []).find((p) => p.key === key);
+  // Named as the open sheet writes the baseline's inputs, else as the run's own page does.
+  const inputSaid = (key: string, id?: string) => {
+    const spec = both?.baseReport?.parameters?.specs.find((p) => p.key === key);
+    return spec ? inputName(spec.key, spec.label, both!.base) : inputNames.name(key, id ? [id, ...runIds] : runIds);
+  };
 
   const c = report?.comparison ?? null;
   const out = report ? comparedOf(report.artifact.output) : null;
@@ -112,25 +125,33 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
   const labelOf = (r: ComparedRun) => {
     const run = rows.get(r.artifactId);
     if (!run) return `${r.plant ? plantNamed(r.plant) : 'Run'}${r.configuration ? ` (${r.configuration})` : ''}`;
-    const name = titleOfRun(run, { runs: [...rows.values()], scenarios, records: null, sheet: both?.base ?? null, report: both?.baseReport ?? null, units: 'plant' });
-    return runLabel(run, { scenario: name === ranOn(run) ? null : name });
+    return comparedName(
+      run,
+      { runs: [...rows.values()], scenarios, records: null, sheet: null, report: null, units: 'plant' },
+      (key) => inputSaid(key, run.id),
+      engines.find((e) => e.name === run.engine)?.things?.find((t) => t.id === run.plant)?.configurationTitles,
+    );
   };
   // The outputs no later run moved take no row in the figure; the sentence under it names them.
   const changed = out ? changeRows(out.rows) : [];
   const still = changed.filter((r) => r.values.every((v) => v === 0));
   const moved = changed.filter((r) => r.values.some((v) => v !== 0));
   const rowsHead = ['Output', 'Unit', ...names, ...names.slice(1).map((n) => `${n}: change`)];
-  const rowsBody = (out?.rows ?? []).map((r) => [r.key, r.unit || '—', ...r.values.map(shown), ...r.change.slice(1).map(pct)]);
+  // The selling price is listed first, the other outputs in the artifact's order.
+  const listed = [...(out?.rows ?? [])].sort((a, b) => Number(b.key === 'price.solvedPrice') - Number(a.key === 'price.solvedPrice'));
+  const rowsBody = listed.map((r) => [r.key, r.unit || '—', ...r.values.map(shown), ...r.change.slice(1).map(pct)]);
   // Each row is known by its key and its unit: a key the runs state in two units is two rows.
-  const rowKeys = (out?.rows ?? []).map((r) => JSON.stringify([r.key, r.unit]));
-  const specOf = (key: string) => both && [both.baseReport, both.otherReport].flatMap((r) => r?.parameters?.specs ?? []).find((p) => p.key === key);
+  const rowKeys = listed.map((r) => JSON.stringify([r.key, r.unit]));
   const valuesHead = ['Value', ...names];
+  // A run with no such input has no origin for it, or, among plant runs alone, a library default of nothing.
+  const without = (key: string, x: ComparedValue['values'][number], i: number) =>
+    x.origin == null || (x.value == null && inputNames.lacks(key, out!.runs[i].artifactId));
   const valuesBody = (out?.values ?? []).map((v) => [
     v.key,
-    ...v.values.map((x) =>
-      x.origin == null
+    ...v.values.map((x, i) =>
+      without(v.key, x, i)
         ? '— (no such input in this run)'
-        : `${shown(x.value)} ${x.unit ?? ''} (${ORIGIN_WORDS[x.origin] ?? x.origin}${x.by ? `, ${x.by}` : ''}${x.ref ? `, reading ${x.ref}` : ''})`,
+        : `${shown(x.value)} ${x.unit ?? ''} (${ORIGIN_WORDS[x.origin!] ?? x.origin}${x.by ? `, ${x.by}` : ''}${x.ref ? `, reading ${x.ref}` : ''})`,
     ),
   ]);
   // On the page a value stands without the reading's id, which the file keeps.
@@ -173,12 +194,14 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
           </Callout>
         </div>
       )}
+      <RecheckUnread />
+      <NamesUnread names={inputNames} />
 
       {report && c && out && (
         <div className="space-y-4">
           <Card className="p-4" data-testid="comparison-runs">
             <h2 className="text-section-title font-semibold mb-1">Runs in this comparison</h2>
-            <ol className="list-decimal pl-5 space-y-0.5 text-body">
+            <ol className="list-decimal pl-5 space-y-0.5 text-body [overflow-wrap:anywhere]">
               {out.runs.map((r, i) => (
                 <li key={r.artifactId}>
                   <a className="underline underline-offset-2 hover:text-accent" href={href(`/proforma/runs/${r.artifactId}`)}>
@@ -186,6 +209,11 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
                   </a>
                   , {r.provenance}
                   {pair && <span className="text-ink-soft">, the {names[i].toLowerCase()}</span>}
+                  {rows.has(r.artifactId) && (
+                    <div>
+                      <SourceChanged runId={r.artifactId} at={rows.get(r.artifactId)!.at} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>
@@ -228,7 +256,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
                 <thead>
                   <tr className="border-b border-line text-ink-soft">
                     {rowsHead.map((h, i) => (
-                      <th key={h} className={i < 2 ? 'text-left py-1 pr-2 font-medium' : 'text-right py-1 px-1.5 font-medium'}>
+                      <th key={h} className={i === 0 ? 'text-left py-1 pr-2 font-medium sticky left-0 bg-surface-1 min-w-[14rem]' : i === 1 ? 'text-left py-1 pr-2 font-medium' : 'text-right py-1 px-1.5 font-medium'}>
                         {h}
                       </th>
                     ))}
@@ -238,8 +266,8 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
                   {rowsBody.map((r, i) => (
                     <tr key={rowKeys[i]} className="border-b border-line/50" data-testid="comparison-row">
                       {r.map((cell, j) => (
-                        <td key={j} className={j === 0 ? 'py-1 pr-2' : j === 1 ? 'py-1 pr-2 font-num' : 'py-1 px-1.5 text-right font-num'} title={j === 0 ? cell : undefined}>
-                          {j === 0 ? outputName(cell) : cell}
+                        <td key={j} className={j === 0 ? 'py-1 pr-2 sticky left-0 bg-surface-1' : j === 1 ? 'py-1 pr-2 font-num' : 'py-1 px-1.5 text-right font-num whitespace-nowrap'} title={j === 0 ? cell : undefined}>
+                          {j === 0 ? outputName(cell) : j === 1 ? prettyUnit(cell) : cell}
                         </td>
                       ))}
                     </tr>
@@ -283,7 +311,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
                               const x = j ? out!.values[i].values[j - 1] : null;
                               return (
                                 <td key={j} className={x ? 'py-1 pr-2 font-num' : 'py-1 pr-2'} title={cell}>
-                                  {!x ? (as ? inputName(as.key, as.label, both!.base) : inputLabel(cell)) : x.origin == null ? '—' : wordsOf(x, as ? inputWords(x.value, as, 'plant') : `${shown(x.value)} ${x.unit ?? ''}`.trim())}
+                                  {!x ? inputSaid(cell) : without(r[0], x, j - 1) ? '—' : wordsOf(x, inputWords(x.value, as ?? { key: r[0], unit: x.unit ?? '' }, 'plant'))}
                                 </td>
                               );
                             })}

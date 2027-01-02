@@ -21,7 +21,7 @@ import {
 } from '@/lib/studies';
 import { prettyUnit, show, showChange, words } from '@/workspace/format';
 import { runLabel } from '@/workspace/runNames';
-import { Button, PageHeader, StateBlock } from '@/components/ui';
+import { Button, Callout, PageHeader, StateBlock } from '@/components/ui';
 import { CitationChip } from '@/components/Chip';
 import { DataTable, type Column } from '@/components/DataTable';
 import { OwnerTabs } from '@/components/OwnerTabs';
@@ -44,6 +44,22 @@ export function SourceChanged({ runId, at }: { runId: string; at: string }) {
   );
 }
 
+/** On a page that marks changed sources: without the list, no mark is drawn. */
+export function RecheckUnread() {
+  const { state, retry } = useRecheck();
+  if (state !== 'failed') return null;
+  return (
+    <div className="mb-4">
+      <Callout kind="warn">
+        The recheck list did not load, so changed sources are not marked.{' '}
+        <Button size="sm" onClick={retry}>
+          Try again
+        </Button>
+      </Callout>
+    </div>
+  );
+}
+
 interface Linked {
   id: string;
   to: string;
@@ -51,8 +67,14 @@ interface Linked {
   note?: string;
 }
 
-/** A cell's links. `noun` names what they open and `of` the row, for the name of the button that opens the rest. */
-function Links({ items, noun, of }: { items: Linked[]; noun: string; of: string }) {
+/** A name with no spaces breaks inside its column, which keeps a width it can be read in. */
+const NARROW = 'min-w-[6rem] text-caption [overflow-wrap:anywhere]';
+
+/**
+ * A cell's links. `noun` names what they open and `of` the row, for the name of the button that opens the rest.
+ * `clamp` keeps each link to two lines, the whole of it in its tooltip.
+ */
+function Links({ items, noun, of, clamp }: { items: Linked[]; noun: string; of: string; clamp?: boolean }) {
   const [all, setAll] = useState(false);
   // The button leaves the page once pressed, so the first link it opened takes the focus.
   const opened = useRef<HTMLAnchorElement>(null);
@@ -62,10 +84,10 @@ function Links({ items, noun, of }: { items: Linked[]; noun: string; of: string 
   if (items.length === 0) return 'None';
   const more = all ? 0 : items.length - LINKS_SHOWN;
   return (
-    <ul className="space-y-0.5">
+    <ul className={`space-y-1 ${NARROW}`}>
       {(more > 0 ? items.slice(0, LINKS_SHOWN) : items).map(({ id, to, label, note }, i) => (
         <li key={id}>
-          <a ref={i === LINKS_SHOWN ? opened : undefined} className={link} href={href(to)}>
+          <a ref={i === LINKS_SHOWN ? opened : undefined} className={clamp ? `${link} line-clamp-2` : link} href={href(to)} title={clamp ? label : undefined}>
             {label}
           </a>
           {note && <span className="text-ink-soft"> · {note}</span>}
@@ -94,7 +116,8 @@ function values({ used, usedUnit, now, unit, rejected }: RecheckRow): { used: st
 }
 
 /** The relative change, a temperature's difference, or why there is neither. */
-function changeWords({ change, difference, reason, used, unit }: RecheckRow): string {
+function changeWords({ change, difference, reason, used, unit, rejected }: RecheckRow): string {
+  if (rejected) return 'No value now';
   if (change !== null) return pct(change);
   if (difference !== null) return words(showChange(difference, unit, 'plant', typeof used === 'number' ? used : undefined));
   return reason ?? '';
@@ -129,8 +152,8 @@ function columnsFor(nameOf: (runId: string) => string, titleOf: (comparisonId: s
       r.rejected ? (
         <div>
           <div>Rejected</div>
-          <div className="text-ink-soft">{r.rejectReason ?? 'No reason recorded'}</div>
-          <div className="text-ink-soft">{r.reviewer ? `by ${r.reviewer}` : 'Reviewer not recorded'}</div>
+          <div className={`text-ink-soft ${NARROW}`}>{r.rejectReason ?? 'No reason recorded'}</div>
+          <div className={`text-ink-soft ${NARROW}`}>{r.reviewer ? `by ${r.reviewer}` : 'Reviewer not recorded'}</div>
         </div>
       ) : (
         <span className="font-num">{values(r).now}</span>
@@ -138,7 +161,7 @@ function columnsFor(nameOf: (runId: string) => string, titleOf: (comparisonId: s
     ),
     column('change', 'Change', '12%', changeWords, (r) => <span className={r.change !== null || r.difference !== null ? 'font-num' : undefined}>{changeWords(r)}</span>),
     column('runs', 'Runs', '18%', (r) => labels(runs(r)), (r) => <Links items={runs(r)} noun="run" of={rowName(r)} />),
-    column('comparisons', 'Comparisons', '15%', (r) => labels(comparisons(r)), (r) => <Links items={comparisons(r)} noun="comparison" of={rowName(r)} />),
+    column('comparisons', 'Comparisons', '15%', (r) => labels(comparisons(r)), (r) => <Links items={comparisons(r)} noun="comparison" of={rowName(r)} clamp />),
     column('runbooks', 'Runbooks', '15%', (r) => labels(runbooks(r)), (r) => <Links items={runbooks(r)} noun="runbook" of={rowName(r)} />),
   ];
 }
@@ -206,6 +229,8 @@ export default function ResultsToRecheck() {
           rows={recheck.rows}
           columns={columnsFor(nameOf, titleOf)}
           rowKey={(r) => JSON.stringify([r.recordId, r.used, r.usedUnit, r.reason])}
+          align="top"
+          bare
         />
       )}
     </div>

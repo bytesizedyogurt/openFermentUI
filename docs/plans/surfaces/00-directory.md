@@ -21,7 +21,7 @@ Four columns, with no group headings. Each card has an icon, a name, one line on
 
 - **The head of a card** is a link to the card’s address. Its line takes a second line where the column is narrow.
 - **A working view** is a link, 26 px high, in the text colour. A count that asks for action stands at its right:
-  “12 waiting” beside Review queue, “2 to recheck” beside Results to recheck. No count is drawn at zero.
+  “12 waiting” beside Review queue, “2 records changed” beside Results to recheck. No count is drawn at zero.
 - **A planned surface** is a button, 26 px high, in the quiet colour, with a dashed ring in the gutter, the word
   “Planned” and a chevron at the right. A press opens three lines under the row, in a dashed box:
   - what it will do (`does`);

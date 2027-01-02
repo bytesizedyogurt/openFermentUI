@@ -102,7 +102,11 @@ export function PlannedRow({ place, open }: { place: Planned; open: boolean }) {
 /** The number of records on the recheck list, once it is read and above zero. */
 function ToRecheck() {
   const { count } = useRecheck();
-  return count ? <span className="ml-auto shrink-0">{count} to recheck</span> : null;
+  return count ? (
+    <span className="ml-auto shrink-0">
+      {count} record{count === 1 ? '' : 's'} changed
+    </span>
+  ) : null;
 }
 
 function ToolCard({ tool, open }: { tool: Tool; open?: string }) {

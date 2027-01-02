@@ -52,8 +52,8 @@ export interface SampledRange {
   unit: string;
   /** The source of the low end. */
   source: BasisSource;
-  /** Every record of an input that records give; empty for any other input. */
-  recordIds: string[];
+  /** Every record of an input that records give, low to high, each with the value the run used; empty for any other input. */
+  records: { id: string; value: number }[];
 }
 
 // The names of a fermOS fit's input and a vessel design's (`_FIT_NAME`, `_VESSEL_NAME`), and the prefixes of what a
@@ -76,17 +76,17 @@ export function sampledRanges(inputs: BasisInput[]): Record<string, SampledRange
       (set[key] ??= {})[part] = i;
     }
   }
-  const ends: Record<string, { a: BasisInput; b: BasisInput; recordIds: string[] }> = {};
+  const ends: Record<string, { a: BasisInput; b: BasisInput; used: SampledRange['records'] }> = {};
   for (const [key, of] of Object.entries(records)) {
     const sorted = [...of].sort((x, y) => Number(x.value) - Number(y.value));
-    ends[key] = { a: sorted[0], b: sorted[sorted.length - 1], recordIds: sorted.flatMap((i) => i.source.id ?? []) };
+    ends[key] = { a: sorted[0], b: sorted[sorted.length - 1], used: sorted.flatMap((i) => (i.source.id ? { id: i.source.id, value: Number(i.value) } : [])) };
   }
   // As the sampler reads a basis, a value the run set stands in place of the records, and a fit's in place of both.
-  for (const [key, of] of [...Object.entries(set), ...Object.entries(fitted)]) ends[key] = { a: of.low, b: of.high, recordIds: [] };
+  for (const [key, of] of [...Object.entries(set), ...Object.entries(fitted)]) ends[key] = { a: of.low, b: of.high, used: [] };
   const out: Record<string, SampledRange> = {};
-  for (const [key, { a, b, recordIds }] of Object.entries(ends)) {
+  for (const [key, { a, b, used }] of Object.entries(ends)) {
     const [x, y] = [Number(a.value), Number(b.value)];
-    if (x !== y) out[key] = { low: Math.min(x, y), high: Math.max(x, y), unit: a.unit, source: a.source, recordIds };
+    if (x !== y) out[key] = { low: Math.min(x, y), high: Math.max(x, y), unit: a.unit, source: a.source, records: used };
   }
   return out;
 }

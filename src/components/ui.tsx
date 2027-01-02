@@ -47,7 +47,8 @@ export function PageHeader({
             actions still belong on screen, so the row survives and only the heading is dropped —
             an empty <h1> would hold its line height and leave a gap nobody can explain. */}
         {title !== null && title !== undefined && (
-          <h1 className="text-page-title font-semibold leading-tight">{title}</h1>
+          // A long name with no spaces breaks, clear of the actions.
+          <h1 className="text-page-title font-semibold leading-tight [overflow-wrap:anywhere]">{title}</h1>
         )}
         {subtitle && <div className="text-body text-ink-soft mt-1 max-w-3xl">{subtitle}</div>}
       </div>
@@ -174,7 +175,7 @@ export function Popover({
   openOnHover = true,
   label,
 }: {
-  trigger: (props: { ref: React.Ref<HTMLButtonElement>; onClick: () => void; onMouseEnter: () => void; onMouseLeave: () => void; 'aria-expanded': boolean }) => ReactNode;
+  trigger: (props: { ref: React.Ref<HTMLButtonElement>; onClick: (e: React.MouseEvent) => void; onMouseEnter: () => void; onMouseLeave: () => void; 'aria-expanded': boolean }) => ReactNode;
   children: ReactNode;
   width?: number;
   openOnHover?: boolean;
@@ -185,6 +186,10 @@ export function Popover({
   const ref = useRef<HTMLButtonElement>(null);
   const timer = useRef<number>();
   const panelRef = useRef<HTMLDivElement>(null);
+  /** The pointer resting on the button opened the panel, so the first press keeps it open. */
+  const rested = useRef(false);
+  /** A key press opened the panel. */
+  const keyed = useRef(false);
 
   // The panel opens below its trigger, or above it when the room above is the
   // larger and the panel outgrows the room below; either way it stays 8 px
@@ -222,8 +227,9 @@ export function Popover({
     // The keyboard has gone on to something else, such as Find.
     const gone = (e: FocusEvent) => outside(e.target) && setOpen(false);
     from.current = document.activeElement as HTMLElement | null;
-    // A panel a press opened takes the keyboard with it, since it is at the end of the page.
-    if (!openOnHover) panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
+    // A panel a press opened takes the keyboard with it, since it is at the end of the page; a key's press of a
+    // button that also opens on hover does the same.
+    if (!openOnHover || keyed.current) panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
     window.addEventListener('mousedown', close);
     window.addEventListener('keydown', esc);
     window.addEventListener('focusin', gone);
@@ -240,11 +246,24 @@ export function Popover({
     <>
       {trigger({
         ref,
-        onClick: () => setOpen((o) => !o),
+        onClick: (e) => {
+          window.clearTimeout(timer.current);
+          // A key's click has no count of presses.
+          keyed.current = e.detail === 0;
+          const keep = rested.current;
+          rested.current = false;
+          setOpen((o) => keep || !o);
+        },
         onMouseEnter: () => {
           if (!openOnHover) return;
           window.clearTimeout(timer.current);
-          timer.current = window.setTimeout(() => setOpen(true), 180);
+          timer.current = window.setTimeout(() => {
+            if (!panelRef.current) {
+              rested.current = true;
+              keyed.current = false;
+            }
+            setOpen(true);
+          }, 180);
         },
         onMouseLeave: () => {
           if (!openOnHover) return;

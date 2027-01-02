@@ -1744,7 +1744,7 @@ def study_export_check(file: UploadFile = File(...)) -> ExportCheck:
     data = file.file.read(_export_check.MAX_UPLOAD + 1)
     if len(data) > _export_check.MAX_UPLOAD:
         raise HTTPException(status_code=413,
-                            detail=f"{file.filename} is larger than {_export_check.MAX_UPLOAD // (1024 * 1024)} MB")
+                            detail=f"{file.filename} is larger than {_export_check.MAX_UPLOAD // (1024 * 1024)} MB.")
     try:
         return ExportCheck.model_validate(_export_check.check(data))
     except _export_check.Unreadable as e:

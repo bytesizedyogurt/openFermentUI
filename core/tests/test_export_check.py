@@ -121,6 +121,12 @@ def test_a_damaged_member_is_refused_by_name(package):
         export_check.check(damaged(package))
 
 
+def test_a_cut_export_gets_no_verdict_on_its_kind(package):
+    with pytest.raises(export_check.Unreadable, match="could not be opened as a zip") as refused:
+        export_check.check(package[: len(package) // 2])
+    assert refused.value.headline == "This file could not be checked."
+
+
 def test_a_package_past_the_unpacked_limit_is_refused(package, monkeypatch):
     monkeypatch.setattr(export_check, "MAX_UNPACKED", sum(map(len, members(package).values())) - 1)
     with pytest.raises(export_check.Unreadable, match="unpacks to more than"):
@@ -170,4 +176,4 @@ def test_the_route_refuses_an_oversized_upload_with_413(monkeypatch):
     monkeypatch.setattr(export_check, "MAX_UPLOAD", 1024 * 1024)
     answer = TestClient(app).post("/api/studies/export/check",
                                   files={"file": ("big.zip", b"0" * (1024 * 1024 + 1), "application/zip")})
-    assert answer.status_code == 413 and answer.json()["detail"] == "big.zip is larger than 1 MB"
+    assert answer.status_code == 413 and answer.json()["detail"] == "big.zip is larger than 1 MB."

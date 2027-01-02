@@ -66,6 +66,8 @@ export function DataTable<T>({
   emptyBody = 'No rows to show.',
   dense,
   maxHeight = 'calc(100vh - 260px)',
+  align,
+  bare,
 }: {
   rows: T[];
   columns: Column<T>[];
@@ -87,6 +89,10 @@ export function DataTable<T>({
   emptyBody?: string;
   dense?: boolean;
   maxHeight?: string;
+  /** Where a cell stands in a tall row: its middle unless said. */
+  align?: 'top';
+  /** The table alone, with no row count or column chooser: for a short list whose every column matters. */
+  bare?: boolean;
 }) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(
@@ -271,7 +277,7 @@ export function DataTable<T>({
       )}
 
       <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 mb-2">
+        {!bare && <div className="flex flex-wrap items-center gap-2 mb-2">
           {searchOf && (
             <div className="relative">
               <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-ink-soft" />
@@ -334,7 +340,7 @@ export function DataTable<T>({
               <Download size={13} /> Export CSV
             </button>
           )}
-        </div>
+        </div>}
 
         {exportNote && <div className="text-caption text-ink-soft mb-2">{exportNote}</div>}
 
@@ -409,7 +415,8 @@ export function DataTable<T>({
                       <td
                         key={c.key}
                         className={cx(
-                          'px-2 py-1 align-middle',
+                          'px-2 py-1',
+                          align === 'top' ? 'align-top' : 'align-middle',
                           c.numeric && 'text-right font-num',
                           !!c.priority && c.priority > 2 && 'hidden xl:table-cell',
                           ci === 0 && tickOf && 'tick-cell pl-3',

@@ -13,14 +13,15 @@ import { useEffect, useState } from 'react';
 import { Download, GitCompare, Network, Play } from 'lucide-react';
 import type { EngineInfo, EngineRun, StudyScenario } from '@/lib/studies';
 import { href, navigate } from '@/router';
-import { reviewerName, useStore } from '@/store';
+import { useStore } from '@/store';
 import { askName } from '@/lib/askName';
-import { stamp } from '@/lib/proforma';
+import { RUN_TOOL, proformaShelf, stamp, type FlowsheetInfo } from '@/lib/proforma';
 import { StudiesDown, compareRuns, downloadExport, listEngines, listRuns, listScenarios, runReport, runScenario } from '@/lib/studies';
 import { usePlantNames } from '@/lib/library';
 import { inputLabel, type ParameterSpec } from '@/lib/params';
 import { NEW_TRAIN, builderPath } from '@/lib/pureos';
 import type { FlowsheetSheet } from '@/lib/sheet';
+import { prettyUnit } from '@/workspace/format';
 import { inputName, inputWords, writtenIn } from '@/workspace/inputs';
 import { ranOn, runLabel } from '@/workspace/runNames';
 import { sheetOf } from '@/workspace/state';
@@ -29,16 +30,12 @@ import { toolOf } from '@/components/JobsTray';
 import { ProvenanceBadge } from '@/components/Provenance';
 import { ReadingOrigin, readingNote } from '@/components/ReadingOrigin';
 import { ORIGIN_WORDS } from '@/screens/ProformaRun';
+import { inputLabels } from '@/screens/ProformaBiosteam';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { STUDIES_TABS } from '@/data/tabs';
-import { SourceChanged } from '@/screens/ResultsToRecheck';
+import { RecheckUnread, SourceChanged } from '@/screens/ResultsToRecheck';
 
 const problemOf = (e: unknown) => (e instanceof StudiesDown ? `${e.message} ${e.remedy ?? ''}`.trim() : e instanceof Error ? e.message : String(e));
-
-interface Held {
-  runs: EngineRun[];
-  scenarios: StudyScenario[];
-}
 
 /** A comparison's title is at most 200 characters (models.py `ComparisonCreate`). */
 const TITLE_CHARS = 200;
@@ -101,7 +98,8 @@ function Runs({ runs, labelOf, titleOf }: { runs: EngineRun[] } & Names) {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3 mb-2">
+          {/* The row stays at the top of the page's scroll, so Compare is in reach from any row of a long list. */}
+          <div className="sticky top-0 z-10 -mx-4 px-4 py-2 bg-surface-1 flex flex-wrap items-center gap-3">
             {engines.length > 1 && (
               <label className="text-caption text-ink-soft flex items-center gap-1">
                 Tool
@@ -123,14 +121,14 @@ function Runs({ runs, labelOf, titleOf }: { runs: EngineRun[] } & Names) {
                 <span className="text-caption text-ink-soft">Select two or more. The first one selected is the baseline.</span>
               </>
             )}
+            {problem && <p className="w-full text-caption text-signal-warn">{problem}</p>}
           </div>
-          {problem && <p className="text-caption text-signal-warn mb-1">{problem}</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-caption">
               <thead>
                 <tr className="border-b border-line text-ink-soft">
                   {['', 'Run', 'Tool', 'Status', 'Provenance', 'By'].map((h) => (
-                    <th key={h} className="text-left py-1 pr-2 font-medium">
+                    <th key={h} className="text-left py-1 pr-2 font-medium" style={{ width: h === 'Run' ? '55%' : undefined }}>
                       {h}
                     </th>
                   ))}
@@ -150,7 +148,7 @@ function Runs({ runs, labelOf, titleOf }: { runs: EngineRun[] } & Names) {
                       )}
                       {chosen.includes(r.id) && <span className="font-num text-ink-soft ml-1">{chosen.indexOf(r.id) + 1}</span>}
                     </td>
-                    <td className="py-1 pr-2">
+                    <td className="py-1 pr-2 [overflow-wrap:anywhere]">
                       <a className="underline underline-offset-2 hover:text-accent" href={href(`/proforma/runs/${r.id}`)}>
                         {labelOf(r)}
                       </a>
@@ -178,30 +176,94 @@ function Runs({ runs, labelOf, titleOf }: { runs: EngineRun[] } & Names) {
 /** A run's parameters and its sheet, which name and write a scenario's inputs as the flowsheet does. */
 type Read = { specs: ParameterSpec[]; sheet: FlowsheetSheet | null };
 
-/** Each run's `Read` by the run's id, as it arrives. */
-function useRead(runs: EngineRun[]): Record<string, Read> {
+/** Each run's `Read` by the run's id, as it arrives; `failed` once one did not. */
+function useRead(runs: EngineRun[], attempt = 0): { read: Record<string, Read>; failed: boolean } {
   const project = useStore((s) => s.projectId);
   const [read, setRead] = useState<Record<string, Read>>({});
+  const [failed, setFailed] = useState(false);
   const asked = runs.map((r) => r.id).join(' ');
   useEffect(() => {
     let live = true;
+    setFailed(false);
     for (const run of runs)
       Promise.all([runReport(run.id), project && run.sff ? sheetOf(project, run.sff.recordId).catch(() => null) : null]).then(
         ([report, sheet]) => live && setRead((all) => ({ ...all, [run.id]: { specs: report.parameters?.specs ?? [], sheet } })),
-        () => undefined,
+        () => live && setFailed(true),
       );
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project, asked]);
-  return read;
+  }, [project, asked, attempt]);
+  return { read, failed };
+}
+
+/**
+ * Each input's name as its run's page writes it, by the key a comparison gives it: a plant run's from its parameters and
+ * sheet, a Proforma run's from its flowsheet. `ids` are the runs to look in.
+ */
+export function useInputNames(runs: EngineRun[]) {
+  const [attempt, setAttempt] = useState(0);
+  // One run of each plant and configuration names the inputs of them all.
+  const on = (r: EngineRun) => JSON.stringify([r.tool, r.plant, r.configuration ?? null]);
+  const one = new Map(runs.map((r) => [on(r), r]));
+  const { read, failed } = useRead([...one.values()].filter((r) => r.tool !== RUN_TOOL), attempt);
+  const scenarioRuns = runs.some((r) => r.tool === RUN_TOOL);
+  const [shelf, setShelf] = useState<FlowsheetInfo[]>([]);
+  const [noShelf, setNoShelf] = useState(false);
+  useEffect(() => {
+    if (!scenarioRuns) return;
+    const ctrl = new AbortController();
+    setNoShelf(false);
+    proformaShelf(ctrl.signal).then(setShelf, () => !ctrl.signal.aborted && setNoShelf(true));
+    return () => ctrl.abort();
+  }, [scenarioRuns, attempt]);
+  const at = (id: string) => {
+    const run = runs.find((r) => r.id === id);
+    return run && { run, read: read[one.get(on(run))!.id] };
+  };
+  return {
+    name(key: string, ids: string[]): string {
+      // A scenario's range end that stands without its value keeps its word after the input's name.
+      const [, bare, end = ''] = /^(.*?)( low| high)?$/.exec(key)!;
+      for (const id of ids) {
+        const found = at(id);
+        if (!found) continue;
+        const spec = found.read?.specs.find((s) => s.key === bare);
+        if (spec) return `${found.read.sheet ? inputName(bare, spec.label, found.read.sheet) : spec.label}${end}`;
+        const label = found.run.tool === RUN_TOOL ? inputLabels(null, shelf.find((f) => f.id === found.run.plant) ?? null)[bare] : undefined;
+        if (label) return `${label}${end}`;
+      }
+      return inputLabel(key);
+    },
+    /** Whether the run's parameters are read and have no such input. */
+    lacks(key: string, id: string): boolean {
+      const specs = at(id)?.read?.specs ?? [];
+      return specs.length > 0 && !specs.some((s) => s.key === key);
+    },
+    failed: failed || noShelf,
+    retry: () => setAttempt((n) => n + 1),
+  };
+}
+
+export function NamesUnread({ names }: { names: ReturnType<typeof useInputNames> }) {
+  if (!names.failed) return null;
+  return (
+    <div className="mb-4">
+      <Callout kind="warn">
+        Some input names did not load, so those inputs are listed by key.{' '}
+        <Button size="sm" onClick={names.retry}>
+          Try again
+        </Button>
+      </Callout>
+    </div>
+  );
 }
 
 /** A scenario's input by its name, and its value in the unit the flowsheet writes; both as recorded until the run is read. */
 function inputOf({ key, quantity: q }: StudyScenario['values'][number], read: Read | undefined): { name: string; value: string } {
   const spec = read?.specs.find((s) => s.key === key);
-  const asKept = `${typeof q.value === 'number' ? Number(q.value.toPrecision(6)) : q.value} ${q.unit}`.trim();
+  const asKept = `${typeof q.value === 'number' ? Number(q.value.toPrecision(6)) : q.value} ${prettyUnit(q.unit)}`.trim();
   if (!spec || !read?.sheet) return { name: inputLabel(key, read?.specs), value: asKept };
   return { name: inputName(key, spec.label, read.sheet), value: q.unit === spec.unit ? inputWords(q.value, { ...spec, written: writtenIn(spec, read.sheet) }, 'plant') : asKept };
 }
@@ -210,12 +272,21 @@ function inputOf({ key, quantity: q }: StudyScenario['values'][number], read: Re
 const stands = (run: EngineRun, engines: EngineInfo[]) =>
   run.status === 'done' && !Object.entries(engines.find((e) => e.name === run.engine)?.version ?? {}).some(([name, now]) => (run.versions[name] ?? now) !== now);
 
-function Scenarios({ scenarios, runs, engines, labelOf }: { scenarios: StudyScenario[]; runs: EngineRun[]; engines: EngineInfo[]; labelOf: Names['labelOf'] }) {
+function Scenarios({ scenarios, unread, retry, runs, engines, labelOf }: {
+  /** Null while they are unread. */
+  scenarios: StudyScenario[] | null;
+  /** The service's message where they did not load. */
+  unread: string | null;
+  retry: () => void;
+  runs: EngineRun[];
+  engines: EngineInfo[];
+  labelOf: Names['labelOf'];
+}) {
   const plantNamed = usePlantNames();
   // One run of each plant and configuration names the inputs of every scenario on it.
   const on = (s: StudyScenario) => JSON.stringify([s.plant, s.configuration ?? null]);
-  const named = new Map(scenarios.flatMap((s) => runs.filter((r) => r.id === s.runIds[0]).map((r) => [on(s), r] as const)));
-  const read = useRead([...named.values()]);
+  const named = new Map((scenarios ?? []).flatMap((s) => runs.filter((r) => r.id === s.runIds[0]).map((r) => [on(s), r] as const)));
+  const { read } = useRead([...named.values()]);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; words: string } | null>(null);
   const run = async (s: StudyScenario) => {
@@ -231,7 +302,11 @@ function Scenarios({ scenarios, runs, engines, labelOf }: { scenarios: StudyScen
   return (
     <Card className="p-4" data-testid="studies-scenarios">
       <h2 className="text-section-title font-semibold mb-1">Scenarios</h2>
-      {scenarios.length === 0 ? (
+      {unread ? (
+        <StateBlock state="failed" title="The scenarios did not load." body={unread} action={<Button onClick={retry}>Try again</Button>} />
+      ) : !scenarios ? (
+        <StateBlock state="loading" title="Loading the scenarios." />
+      ) : scenarios.length === 0 ? (
         <StateBlock
           title="No scenarios made from a run yet"
           body={
@@ -246,7 +321,7 @@ function Scenarios({ scenarios, runs, engines, labelOf }: { scenarios: StudyScen
           {scenarios.map((s) => (
             <section key={s.id} className="border-t border-line/50 pt-2" data-testid="studies-scenario">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
+                <div className="[overflow-wrap:anywhere]">
                   <div className="font-medium">{s.title}</div>
                   <div className="text-caption text-ink-soft">
                     {plantNamed(s.plant)}
@@ -317,9 +392,13 @@ function Scenarios({ scenarios, runs, engines, labelOf }: { scenarios: StudyScen
 }
 
 export default function ProformaStudies() {
-  const [held, setHeld] = useState<Held | null>(null);
+  // The runs and the scenarios are read apart, so one that does not load leaves the other on the page.
+  const [runs, setRuns] = useState<EngineRun[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [scenarios, setScenarios] = useState<StudyScenario[] | null>(null);
+  const [unread, setUnread] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportProblem, setExportProblem] = useState<string | null>(null);
   // The engines' titles for their configurations: a fermOS configuration is an artifact's id.
@@ -330,19 +409,25 @@ export default function ProformaStudies() {
   // The app says that no project is open (`NoProject`); there is nothing to load then.
   const none = useStore((s) => !s.projectId && s.projects !== null);
   useEffect(() => {
-    setHeld(null);
+    setRuns(null);
     setProblem(null);
     if (!project) return;
     const ctrl = new AbortController();
     listEngines(ctrl.signal).then(setEngines, () => undefined);
-    Promise.all([listRuns(ctrl.signal), listScenarios(ctrl.signal)])
-      .then(([runs, scenarios]) => setHeld({ runs, scenarios }))
-      .catch((e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e)));
+    listRuns(ctrl.signal).then(setRuns, (e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e)));
     return () => ctrl.abort();
   }, [project, attempt]);
+  useEffect(() => {
+    setScenarios(null);
+    setUnread(null);
+    if (!project) return;
+    const ctrl = new AbortController();
+    listScenarios(ctrl.signal).then(setScenarios, (e: unknown) => !ctrl.signal.aborted && setUnread(problemOf(e)));
+    return () => ctrl.abort();
+  }, [project, again]);
 
   // A run's scenario is one made from a run, or a Proforma scenario.
-  const titles = new Map([...proformaScenarios.map((s) => [s.id, s.name] as const), ...(held?.scenarios ?? []).map((s) => [s.id, s.title] as const)]);
+  const titles = new Map([...proformaScenarios.map((s) => [s.id, s.name] as const), ...(scenarios ?? []).map((s) => [s.id, s.title] as const)]);
   const titlesOf = (r: EngineRun) => engines.find((e) => e.name === r.engine)?.things?.find((t) => t.id === r.plant)?.configurationTitles;
   const labelOf = (r: EngineRun) =>
     runLabel(r, {
@@ -361,10 +446,12 @@ export default function ProformaStudies() {
     return `${one ? `${on[0]}: ` : ''}${apart.slice(0, -1).join('; ')} and ${apart[apart.length - 1]}`;
   };
 
-  const exportAll = () => {
+  const exportAll = async () => {
+    const by = await askName();
+    if (!by) return;
     setExporting(true);
     setExportProblem(null);
-    downloadExport(reviewerName() ?? '')
+    downloadExport(by)
       .catch((e: unknown) => setExportProblem(problemOf(e)))
       .finally(() => setExporting(false));
   };
@@ -377,11 +464,10 @@ export default function ProformaStudies() {
         actions={
           <>
             {project && (
-              <Button onClick={exportAll} disabled={exporting} data-testid="studies-export">
+              <Button onClick={() => void exportAll()} disabled={exporting || !runs?.length} data-testid="studies-export">
                 <Download size={14} /> {exporting ? 'Exporting…' : 'Export all runs (.zip)'}
               </Button>
             )}
-            <LinkButton to="/proforma/studies/check">Check an export</LinkButton>
             <LinkButton to="/flowsheets">
               <Network size={14} /> Flowsheet files
             </LinkButton>
@@ -391,17 +477,18 @@ export default function ProformaStudies() {
       <OwnerTabs tabs={STUDIES_TABS} />
       {exportProblem && (
         <div className="mb-4">
-          <Callout kind="warn">{exportProblem}</Callout>
+          <Callout kind="warn">The runs were not exported. {exportProblem}</Callout>
         </div>
       )}
+      <RecheckUnread />
       {none ? null : problem ? (
         <StateBlock state="failed" title="The runs did not load." body={problem} action={<Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>} />
-      ) : !held ? (
+      ) : !runs ? (
         <StateBlock state="loading" title="Loading the runs." />
       ) : (
         <div className="space-y-4">
-          <Runs runs={held.runs} labelOf={labelOf} titleOf={titleOf} />
-          <Scenarios scenarios={held.scenarios} runs={held.runs} engines={engines} labelOf={labelOf} />
+          <Runs runs={runs} labelOf={labelOf} titleOf={titleOf} />
+          <Scenarios scenarios={scenarios} unread={unread} retry={() => setAgain((n) => n + 1)} runs={runs} engines={engines} labelOf={labelOf} />
         </div>
       )}
     </div>

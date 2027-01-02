@@ -72,10 +72,14 @@ interface FigureFrameProps {
   empty?: { what: string; where?: string } | null;
   /** Lines under the chart that the figure always states. */
   notes?: string[];
+  /** The table's first cell of a row, where the chart's name for the row is a link or a control. */
+  rowHead?: (row: number) => ReactNode;
+  /** The row the chart marks, marked in the table too. */
+  marked?: number;
   children: ReactNode;
 }
 
-export function FigureFrame({ title, drawn, axes, table, csvName, sources, basis, empty, notes, children }: FigureFrameProps) {
+export function FigureFrame({ title, drawn, axes, table, csvName, sources, basis, empty, notes, rowHead, marked, children }: FigureFrameProps) {
   const [asTable, setAsTable] = useState(false);
   return (
     <figure className="rounded-card border border-line bg-surface-0 p-3" data-testid="figure">
@@ -90,7 +94,7 @@ export function FigureFrame({ title, drawn, axes, table, csvName, sources, basis
           {empty.where && <p className="mt-1">{empty.where}</p>}
         </div>
       ) : asTable ? (
-        <TableTwin table={table} />
+        <TableTwin table={table} rowHead={rowHead} marked={marked} />
       ) : (
         <div className="text-ink">{children}</div>
       )}
@@ -148,7 +152,7 @@ export function FigureFrame({ title, drawn, axes, table, csvName, sources, basis
   );
 }
 
-function TableTwin({ table }: { table: FigureTable }) {
+function TableTwin({ table, rowHead, marked }: { table: FigureTable } & Pick<FigureFrameProps, 'rowHead' | 'marked'>) {
   return (
     <div className="overflow-x-auto" data-testid="figure-table">
       <table className="w-full text-caption">
@@ -163,10 +167,10 @@ function TableTwin({ table }: { table: FigureTable }) {
         </thead>
         <tbody>
           {table.rows.map((r, i) => (
-            <tr key={i} className="border-b border-line/50">
+            <tr key={i} className={cx('border-b border-line/50', i === marked && 'bg-ink-soft/[0.07]')} aria-current={i === marked || undefined}>
               {r.map((c, j) => (
                 <td key={j} className="px-1.5 py-1 font-num text-ink">
-                  {c}
+                  {j === 0 && rowHead ? rowHead(i) : c}
                 </td>
               ))}
             </tr>

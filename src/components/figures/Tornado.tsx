@@ -51,7 +51,9 @@ export function toTable(props: TornadoProps): FigureTable {
 }
 
 const W = 640;
+/** A row's height with up to three series; with more, each bar keeps 5 px. */
 const ROW = 22;
+const BAR = 5;
 /** The room the names take on the left at the least; a longer name takes what it needs. */
 const NAMES = 190;
 const R = 110;
@@ -60,13 +62,14 @@ const T = 8;
 export function Tornado(props: TornadoProps) {
   const rows = sorted(props.rows);
   const span = Math.max(1e-9, ...rows.map(magnitude));
-  const H = T * 2 + rows.length * ROW;
+  const n = props.series.length;
+  const row = Math.max(ROW, 6 + n * BAR);
+  const H = T * 2 + rows.length * row;
   const L = Math.max(NAMES, Math.ceil(Math.max(0, ...rows.map((r) => r.label.length)) * 6) + 10);
   const mid = L + (W - L - R) / 2;
   const x = (v: number) => mid + (v / span) * ((W - L - R) / 2);
   const color = markColor(props.provenance);
   const dash = DASH_ARRAY[ENCODING[props.provenance].line.dash];
-  const n = props.series.length;
   return (
     <FigureFrame
       title={props.title}
@@ -80,14 +83,14 @@ export function Tornado(props: TornadoProps) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" style={{ maxWidth: W }} role="img" aria-label={props.title} data-testid="tornado">
         <line x1={mid} x2={mid} y1={T} y2={H - T} stroke="currentColor" strokeOpacity={0.4} />
         {rows.map((r, i) => {
-          const y0 = T + i * ROW;
+          const y0 = T + i * row;
           return (
             <g key={r.label} data-testid="tornado-row">
-              <text x={L - 6} y={y0 + ROW / 2 + 4} fontSize={11} textAnchor="end" fill="currentColor">
+              <text x={L - 6} y={y0 + row / 2 + 4} fontSize={11} textAnchor="end" fill="currentColor">
                 {r.label}
               </text>
               {r.values.map((v, j) => {
-                const h = (ROW - 6) / n;
+                const h = (row - 6) / n;
                 return (
                   <rect
                     key={j}
@@ -103,7 +106,7 @@ export function Tornado(props: TornadoProps) {
                 );
               })}
               {r.tag && (
-                <text x={W - R + 6} y={y0 + ROW / 2 + 4} fontSize={10} fill="currentColor" opacity={0.7}>
+                <text x={W - R + 6} y={y0 + row / 2 + 4} fontSize={10} fill="currentColor" opacity={0.7}>
                   {r.tag}
                 </text>
               )}

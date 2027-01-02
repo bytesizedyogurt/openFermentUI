@@ -87,7 +87,7 @@ function Files({ found }: { found: Checked }) {
   const same = found.files.filter((f) => f.result === 'same');
   return (
     <>
-      {differ.length > 0 && <DataTable rows={differ} columns={COLUMNS} rowKey={(f) => f.path} />}
+      {differ.length > 0 && <DataTable rows={differ} columns={COLUMNS} rowKey={(f) => f.path} bare />}
       {same.length > 0 && (
         <details className="card p-4" data-testid="export-check-matching">
           <summary className="cursor-pointer">

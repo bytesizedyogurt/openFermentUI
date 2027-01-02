@@ -18,22 +18,23 @@ const OWN = 'Package default run';
 /** The values somebody set for a run, of all it was given. */
 const setOf = (run: EngineRun) => run.inputs.filter((i) => i.quantity.origin && SET_BY.has(i.quantity.origin.kind));
 
-/** What somebody set for a run, each input by its name on the open sheet when that is the same plant; null for a run on the package's own. */
-export function setWords(run: EngineRun, { sheet, report, units }: Known): string | null {
+/** What somebody set for a run, each input by `named`, or else by its name on the open sheet when that is the same plant; null for a run on the package's own. */
+export function setWords(run: EngineRun, { sheet, report, units }: Known, named?: (key: string) => string): string | null {
   const set = setOf(run);
-  const name = (key: string) => {
+  const onOpen = (key: string) => {
     const spec = sheet && sheet.plant === run.plant ? report?.parameters?.specs.find((p) => p.key === key) : undefined;
     return spec ? inputName(key, spec.label, sheet!) : key.replace(/^(unit|stream|rxn)\./, '').replace(/[._]/g, ' ');
   };
+  const name = named ?? onOpen;
   const of = ({ name: key, quantity: q }: (typeof set)[number]) => `${name(key)} ${inputWords(q.value, { key, unit: q.unit ?? '' }, units).replace(/ /g, '\u00a0')}`;
   return set.length ? `${set.slice(0, 2).map(of).join(', ')}${set.length > 2 ? ` and ${set.length - 2} more` : ''}` : null;
 }
 
 /** A run by its name: its scenario's, made from a run or in Proforma, or else what was set for it. */
-export function titleOfRun(run: EngineRun, known: Known = useSheet.getState()): string {
+export function titleOfRun(run: EngineRun, known: Known = useSheet.getState(), named?: (key: string) => string): string {
   const scenario =
     known.scenarios?.find((x) => x.id === run.scenarioId)?.title ?? useStore.getState().scenarios.find((x) => x.id === run.scenarioId)?.name;
-  return scenario ?? (run.engine === 'biosteam' ? (setWords(run, known) ?? OWN) : ranOn(run));
+  return scenario ?? (run.engine === 'biosteam' ? (setWords(run, known, named) ?? OWN) : ranOn(run));
 }
 
 /** The configuration of a flowsheet built from a vessel and a train, which is their two ids (`parts_configuration`, core/openferment_core/proforma.py): a name leaves it out, and its scenario says which. */
@@ -55,6 +56,12 @@ export function ranOn(run: EngineRun, titles?: Record<string, string> | null): s
  */
 export function runLabel(run: EngineRun, { scenario, titles }: { scenario?: string | null; titles?: Record<string, string> | null } = {}): string {
   return [ranOn(run, titles), scenario, stamp(run.at)].filter(Boolean).join(', ');
+}
+
+/** A run as a comparison's page and the list of comparisons name it: its plant, its name where that says more, and when it ran. */
+export function comparedName(run: EngineRun, known: Known, named: (key: string) => string, titles?: Record<string, string> | null): string {
+  const title = titleOfRun(run, known, named);
+  return runLabel(run, { scenario: title === ranOn(run) ? null : title, titles });
 }
 
 /** A sheet by the run it shows, or by the kind of file it is where nobody here ran it. */
