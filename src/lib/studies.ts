@@ -10,6 +10,7 @@
 //   POST /api/studies/comparisons               runs set side by side, kept
 //   POST /api/studies/runbooks                  a runbook predicting a run's outputs
 //   GET  /api/studies/export                    the export package, one zip
+//   POST /api/studies/export/check              a package compared with its manifest
 //   GET  /api/flowsheets/{id}/file              an SFF file, byte for byte as held
 //
 // And the person's own starts:
@@ -69,6 +70,9 @@ export type StudyScenario = S['StudyScenario'];
 export type ComparisonCreate = S['ComparisonCreate'];
 export type StudyComparison = S['StudyComparison'];
 export type ComparisonReport = S['ComparisonReport'];
+/** An exported zip compared with the manifest inside it, file by file (docs/api/studies.md, Exports). */
+export type ExportCheck = S['ExportCheck'];
+export type ExportFileCheck = S['ExportFileCheck'];
 /** A runbook predicting a run's outputs, as studies make it and as the service stores it. */
 export type RunbookCreate = S['RunbookCreate'];
 /**
@@ -246,6 +250,12 @@ export function importFlowsheet(file: File, by: string): Promise<SFFFlowsheet> {
   form.append('file', file);
   form.append('by', by);
   return call<SFFFlowsheet>('/api/flowsheets/import', { method: 'POST', body: form });
+}
+/** An exported zip checked against the manifest inside it; the service saves nothing. */
+export function checkExport(file: File): Promise<ExportCheck> {
+  const form = new FormData();
+  form.append('file', file);
+  return call<ExportCheck>('/api/studies/export/check', { method: 'POST', body: form });
 }
 /**
  * The SFF file an https address serves, fetched by the service and saved in the project as an uploaded file is, the

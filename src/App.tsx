@@ -49,6 +49,7 @@ import ProformaComparison from '@/screens/ProformaComparison';
 import Comparisons from '@/screens/Comparisons';
 import ResultRanges from '@/screens/ResultRanges';
 import ResultsToRecheck from '@/screens/ResultsToRecheck';
+import ExportCheck from '@/screens/ExportCheck';
 import ProformaStudies from '@/screens/ProformaStudies';
 import Primer from '@/screens/Primer';
 import PrimerLesson from '@/screens/PrimerLesson';
@@ -291,6 +292,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       if (b === 'studies' && c === 'comparisons') return <Comparisons />;
       if (b === 'studies' && c === 'ranges') return <ResultRanges />;
       if (b === 'studies' && c === 'recheck') return <ResultsToRecheck />;
+      if (b === 'studies' && c === 'check') return <ExportCheck />;
       if (b === 'studies') return <ProformaStudies />;
       if (b === 'runs') return c ? <ProformaRun key={c} runId={c} /> : <ProformaStudies />;
       if (b === 'comparisons') return c ? <ProformaComparison key={c} comparisonId={c} /> : <Comparisons />;

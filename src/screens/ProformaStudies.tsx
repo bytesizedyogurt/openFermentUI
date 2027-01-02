@@ -381,6 +381,7 @@ export default function ProformaStudies() {
                 <Download size={14} /> {exporting ? 'Exporting…' : 'Export all runs (.zip)'}
               </Button>
             )}
+            <LinkButton to="/proforma/studies/check">Check an export</LinkButton>
             <LinkButton to="/flowsheets">
               <Network size={14} /> Flowsheet files
             </LinkButton>
