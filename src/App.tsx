@@ -20,6 +20,7 @@ import { DIRECTORY, PROJECTS, placeNamed, plannedAt, redirectFor } from '@/data/
 import Directory from '@/screens/Directory';
 import Projects from '@/screens/Projects';
 import Postdoc from '@/screens/Postdoc';
+import PostdocAnswers from '@/screens/PostdocAnswers';
 import BioRepo from '@/screens/BioRepo';
 import PaperReader from '@/screens/PaperReader';
 import IntakeIngest from '@/screens/IntakeIngest';
@@ -137,6 +138,7 @@ function partsOf([a, b]: string[]): ProjectPart[] {
   if (a === 'fermos') return b === 'broth' ? ['records'] : ['rows'];
   if (a === 'runbooks') return b === 'protocols' ? ['protocols', 'rows'] : ['rows'];
   if (a === 'proforma') return ['rows'];
+  if (a === 'postdoc' && b === 'answers') return ['rows'];
   return [];
 }
 
@@ -261,6 +263,8 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
       if (b === 'artifacts') return <BioRepoArtifacts artifactId={c} />;
       return <BioRepo />;
     case 'postdoc':
+      // 'answers' is a reserved second segment.
+      if (b === 'answers') return <PostdocAnswers />;
       return <Postdoc sessionId={b} initialQuery={route.query.get('q') ?? undefined} />;
     case 'geneos':
       // The strain page fills the screen on its own; putting geneOS's header

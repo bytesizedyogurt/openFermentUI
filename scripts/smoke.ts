@@ -67,6 +67,7 @@ const DRAWS: Record<string, string> = {
   '/flowsheets': 'flowsheets-held',
   '/engines': 'engines',
   '/engines/specifications': 'specifications',
+  '/postdoc/answers': 'postdoc-answers',
   '/settings/about': 'about',
   '/settings/figures': 'figure-gallery',
   '/settings/kit': 'kit',
@@ -77,6 +78,8 @@ const NO_KEY: Record<string, string> = { '/postdoc': 'postdoc-no-key' };
 const KEPT_WHERE: Record<string, { testid: string; words: RegExp }> = {
   '/postdoc': { testid: 'live-conversations-none', words: /\bConversations are saved with the project\b/ },
 };
+/** What a screen says of its rows on the empty project the smoke opens. */
+const SAYS_EMPTY: Record<string, string> = { '/postdoc/answers': 'No questions yet' };
 /** Registry addresses whose pages belong to the map and the flowsheet. */
 const OWN_CASES = new Set(['/', '/sheet', '/good']);
 const OPENED = { tools: TOOLS.filter((t) => !OWN_CASES.has(t.to)), views: VIEWS.filter((v) => !OWN_CASES.has(v.to)) };
@@ -312,6 +315,8 @@ async function main(): Promise<number> {
           const open = (await page.locator('[data-testid="go-project"]').innerText({ timeout: 5000 }).catch(() => '')).trim();
           if (open !== PROJECT.name) problems.push(`the bar names the project ${JSON.stringify(open)}, and it is ${PROJECT.name}`);
           if (/Page not found/i.test(text)) problems.push('the path opened the not-found page');
+          const empty = SAYS_EMPTY[entry.to];
+          if (empty && !text.includes(empty)) problems.push(`the screen does not say “${empty}”`);
           if (entry.testid && !(await page.locator(`[data-testid="${entry.testid}"]`).count())) problems.push(`the path drew no ${entry.testid} screen`);
           const next = await page.locator('.btn-primary:visible').allInnerTexts();
           if (next.length > 1 && entry.to !== '/settings/kit') problems.push(`the screen shows ${next.length} lime actions: ${next.join(', ')}`);

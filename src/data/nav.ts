@@ -222,6 +222,13 @@ export const VIEWS: View[] = [
     aliases: ['artifacts', 'computed', 'basis', 'replay'],
   },
   {
+    label: 'Answers in this project',
+    state: 'working', in: '/postdoc',
+    to: '/postdoc/answers',
+    does: 'Each question with its checks and its cost',
+    aliases: ['answers', 'questions', 'spending', 'rejected claims', 'past questions'],
+  },
+  {
     label: 'Protocols',
     state: 'working', in: '/runbooks',
     to: '/runbooks/protocols',
@@ -449,7 +456,7 @@ export const HELD: Planned[] = [
     to: '/planned/evaluation',
     does: 'Compare the language models Postdoc uses, with their scores and spending',
     aliases: ['eval', 'language models', 'spending'],
-    now: [],
+    now: ['/postdoc/answers'],
     needs: ['A finished comparison of the models'],
   },
   {

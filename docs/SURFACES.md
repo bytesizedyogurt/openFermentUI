@@ -62,7 +62,8 @@ keeps the name of what it does.
 | Name | Address | Kind | Does | Use now | Waiting for |
 | --- | --- | --- | --- | --- | --- |
 | Postdoc | `/postdoc` | Card | Questions and their cited answers |  |  |
-| Model evaluation | `/planned/evaluation` | Planned | Compare the language models Postdoc uses, with their scores and spending |  | A finished comparison of the models |
+| Answers in this project | `/postdoc/answers` | View | Each question with its checks and its cost |  |  |
+| Model evaluation | `/planned/evaluation` | Planned | Compare the language models Postdoc uses, with their scores and spending | Answers in this project | A finished comparison of the models |
 
 ## Runbooks
 
