@@ -234,6 +234,27 @@ export const VIEWS: View[] = [
     aliases: ['compare', 'compare runs', 'baseline', 'difference'],
   },
   {
+    label: 'Result ranges',
+    state: 'working', in: '/proforma/studies',
+    to: '/proforma/studies/ranges',
+    does: 'See the stored range of each result and how its inputs rank with the price',
+    aliases: ['uncertainty', 'monte carlo', 'percentile', 'sensitivity', 'rank correlation', 'interval'],
+  },
+  {
+    label: 'Results to recheck',
+    state: 'working', in: '/proforma/studies',
+    to: '/proforma/studies/recheck',
+    does: 'Find results that used a record corrected or rejected since',
+    aliases: ['what changed', 'stale', 'outdated', 'corrected'],
+  },
+  {
+    label: 'Check an export',
+    state: 'working', in: '/proforma/studies',
+    to: '/proforma/studies/check',
+    does: 'Compare an exported file with its manifest',
+    aliases: ['check an exported study', 'manifest', 'verify', 'zip'],
+  },
+  {
     label: 'Forecast',
     state: 'working', in: '/fermos',
     to: '/fermos/forecast',
@@ -449,7 +470,7 @@ export const HELD: Planned[] = [
     to: '/planned/uncertainty',
     does: 'See the range of each result and the inputs that widen it',
     aliases: ['monte carlo', 'confidence interval', 'error bars'],
-    now: [],
+    now: ['/proforma/studies/ranges'],
     needs: ['A method for uncertainty'],
   },
   {
@@ -478,24 +499,6 @@ export const HELD: Planned[] = [
     aliases: ['sign in', 'login', 'password', 'permissions'],
     now: ['/settings/corpus'],
     needs: ['A decision on access'],
-  },
-  {
-    label: 'What changed',
-    state: 'planned', in: '/proforma/studies',
-    to: '/planned/what-changed',
-    does: 'See which runs and decisions a corrected record affects',
-    aliases: [],
-    now: [],
-    needs: ['An index from records to runs to decisions'],
-  },
-  {
-    label: 'Check an exported study',
-    state: 'planned', in: '/proforma/studies',
-    to: '/planned/export-check',
-    does: 'Open an exported study on another computer and check it is complete',
-    aliases: [],
-    now: [],
-    needs: ['An importer for the export'],
   },
   {
     label: 'Break-even price',
@@ -582,6 +585,10 @@ const REDIRECTS: Record<string, string> = {
   '/protocols': '/runbooks/protocols',
   '/depositions': '/runbooks/depositions',
   '/witness': '/biorepo/witness',
+
+  // ── Planned addresses that have their screens ───────────
+  '/planned/what-changed': '/proforma/studies/recheck',
+  '/planned/export-check': '/proforma/studies/check',
 
   // ── Paths that moved between owners ─────────────────────
   '/biorepo/papers': '/biorepo/paper',

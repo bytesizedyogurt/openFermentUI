@@ -11,6 +11,9 @@ export const BIOREPO_TABS: OwnerTab[] = [
 export const STUDIES_TABS: OwnerTab[] = [
   { label: 'All runs', to: '/proforma/studies' },
   { label: 'Comparisons', to: '/proforma/studies/comparisons' },
+  { label: 'Result ranges', to: '/proforma/studies/ranges' },
+  { label: 'Results to recheck', to: '/proforma/studies/recheck' },
+  { label: 'Check an export', to: '/proforma/studies/check' },
 ];
 
 export const INTAKE_TABS: OwnerTab[] = [

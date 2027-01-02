@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react';
 import { NoProject } from '@/components/ServiceNotice';
 import { cx } from '@/components/ui';
 import { DIRECTORY, HELD, TOOLS, VIEWS, linkTo, placeNamed, type Planned, type Tool } from '@/data/nav';
+import { useRecheck } from '@/lib/recheck';
 import { useMedia } from '@/lib/useMedia';
 import { navigate, parseHash } from '@/router';
 import { TABS } from '@/screens/Settings';
@@ -98,6 +99,12 @@ export function PlannedRow({ place, open }: { place: Planned; open: boolean }) {
   );
 }
 
+/** The number of records on the recheck list, once it is read and above zero. */
+function ToRecheck() {
+  const { count } = useRecheck();
+  return count ? <span className="ml-auto shrink-0">{count} to recheck</span> : null;
+}
+
 function ToolCard({ tool, open }: { tool: Tool; open?: string }) {
   const project = useStore((s) => s.projectId);
   const waiting = useStore((s) => s.records.filter((r) => r.status === 'unverified').length);
@@ -121,6 +128,7 @@ function ToolCard({ tool, open }: { tool: Tool; open?: string }) {
               <a className={cx(ROW, 'hover:bg-surface-0 hover:text-accent')} href={linkTo(v.to, project)} data-testid="view-row">
                 <span>{v.label}</span>
                 {v.to === '/guild' && waiting > 0 && <span className="ml-auto shrink-0">{waiting} waiting</span>}
+                {v.to === '/proforma/studies/recheck' && <ToRecheck />}
               </a>
             </li>
           ))}

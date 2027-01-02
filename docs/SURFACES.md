@@ -73,7 +73,7 @@ keeps the name of what it does.
 | Name | Address | Kind | Does | Use now | Waiting for |
 | --- | --- | --- | --- | --- | --- |
 | Proforma | `/proforma` | Card | Cost a plant and run library plants |  |  |
-| Uncertainty | `/planned/uncertainty` | Planned | See the range of each result and the inputs that widen it |  | A method for uncertainty |
+| Uncertainty | `/planned/uncertainty` | Planned | See the range of each result and the inputs that widen it | Result ranges | A method for uncertainty |
 | Break-even price | `/planned/break-even` | Planned | Find the input value that meets a target price |  | A solve that runs from a price back to its inputs |
 
 ## All runs
@@ -82,9 +82,10 @@ keeps the name of what it does.
 | --- | --- | --- | --- | --- | --- |
 | All runs | `/proforma/studies` | Card | Every run in the project, and the export |  |  |
 | Comparisons | `/proforma/studies/comparisons` | View | See runs side by side, with the predictions made from each |  |  |
+| Result ranges | `/proforma/studies/ranges` | View | See the stored range of each result and how its inputs rank with the price |  |  |
+| Results to recheck | `/proforma/studies/recheck` | View | Find results that used a record corrected or rejected since |  |  |
+| Check an export | `/proforma/studies/check` | View | Compare an exported file with its manifest |  |  |
 | Studies | `/planned/studies` | Planned | Keep a question, its alternatives and the decision with the runs that support them | Comparisons | Question, decision and revision fields on the study record |
-| What changed | `/planned/what-changed` | Planned | See which runs and decisions a corrected record affects |  | An index from records to runs to decisions |
-| Check an exported study | `/planned/export-check` | Planned | Open an exported study on another computer and check it is complete |  | An importer for the export |
 
 ## fermOS
 
