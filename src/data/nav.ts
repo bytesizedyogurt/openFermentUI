@@ -227,6 +227,13 @@ export const VIEWS: View[] = [
     aliases: ['ledger', 'predictions', 'hit rate', 'scorecard'],
   },
   {
+    label: 'Input at a target price',
+    state: 'working', in: '/proforma',
+    to: '/proforma/target-price',
+    does: 'The input value that gives a price you choose',
+    aliases: ['break-even', 'breakeven', 'break even', 'target price', 'goal seek', 'minimum selling price target'],
+  },
+  {
     label: 'Forecast',
     state: 'working', in: '/fermos',
     to: '/fermos/forecast',
@@ -491,15 +498,6 @@ export const HELD: Planned[] = [
     needs: ['An importer for the export'],
   },
   {
-    label: 'Break-even price',
-    state: 'planned', in: '/proforma',
-    to: '/planned/break-even',
-    does: 'Find the input value that meets a target price',
-    aliases: [],
-    now: [],
-    needs: ['A solve that runs from a price back to its inputs'],
-  },
-  {
     label: 'Standards',
     state: 'planned', in: '/sheet',
     to: '/planned/standards',
@@ -575,6 +573,9 @@ const REDIRECTS: Record<string, string> = {
   '/protocols': '/runbooks/protocols',
   '/depositions': '/runbooks/depositions',
   '/witness': '/biorepo/witness',
+
+  // ── A planned surface whose screen is built ─────────────
+  '/planned/break-even': '/proforma/target-price',
 
   // ── Paths that moved between owners ─────────────────────
   '/biorepo/papers': '/biorepo/paper',

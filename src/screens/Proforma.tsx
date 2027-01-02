@@ -18,6 +18,8 @@ import { askName } from '@/lib/askName';
 import { href } from '@/router';
 import { fmt } from '@/engine/units';
 import { PageHeader, Card, Button, LinkButton, StateBlock } from '@/components/ui';
+import { OwnerTabs } from '@/components/OwnerTabs';
+import { PROFORMA_TABS } from '@/data/tabs';
 import { toolOf } from '@/components/JobsTray';
 import { RunProgress, RunTrouble } from '@/components/PlantRun';
 import { Tick, ProvenanceBadge } from '@/components/Provenance';
@@ -545,6 +547,7 @@ export default function Proforma() {
           </>
         }
       />
+      <OwnerTabs tabs={PROFORMA_TABS} />
 
       {(shelfProblem || libraryProblem) && (
         <Card className="p-4 mb-5" data-testid="shelf-down">

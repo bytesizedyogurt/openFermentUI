@@ -73,8 +73,8 @@ keeps the name of what it does.
 | Name | Address | Kind | Does | Use now | Waiting for |
 | --- | --- | --- | --- | --- | --- |
 | Proforma | `/proforma` | Card | Cost a plant and run library plants |  |  |
+| Input at a target price | `/proforma/target-price` | View | The input value that gives a price you choose |  |  |
 | Uncertainty | `/planned/uncertainty` | Planned | See the range of each result and the inputs that widen it |  | A method for uncertainty |
-| Break-even price | `/planned/break-even` | Planned | Find the input value that meets a target price |  | A solve that runs from a price back to its inputs |
 
 ## All runs
 
