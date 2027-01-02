@@ -153,7 +153,10 @@ export default function ResultRanges() {
   const drawn = new Set(groups.flatMap((g) => g.lines.map((l) => l.runId)));
   // Newest first, as the service lists the runs.
   const ranged = (runs ?? []).filter((r) => drawn.has(r.id));
-  const chosen = ranged.find((r) => r.id === query.get('run')) ?? ranged.find((r) => r.tool === RUN_TOOL) ?? ranged[0];
+  // A held run stores a price range too; its two ends print alike.
+  const sampled = new Set(groups.flatMap((g) => (g.quantity === 'price' ? g.lines : [])).filter((l) => fmt(l.low) !== fmt(l.high)).map((l) => l.runId));
+  const chosen =
+    ranged.find((r) => r.id === query.get('run')) ?? ranged.find((r) => sampled.has(r.id)) ?? ranged.find((r) => r.tool === RUN_TOOL) ?? ranged[0];
   const names = Object.fromEntries(
     ranged.map((run) => [
       run.id,
