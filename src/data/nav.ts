@@ -171,6 +171,13 @@ export const VIEWS: View[] = [
     aliases: ['streams', 'mass balance', 'heat and mass balance', 'flows'],
   },
   {
+    label: 'Run history',
+    state: 'working', in: '/sheet',
+    to: '/sheet?drawer=history',
+    does: 'The plant’s runs in order, with what each changed in inputs and price',
+    aliases: ['history', 'versions', 'previous runs'],
+  },
+  {
     label: 'Extracted values',
     state: 'working', in: '/intake/ingest',
     to: '/intake',
@@ -393,7 +400,7 @@ export const HELD: Planned[] = [
     to: '/planned/revision-history',
     does: 'See the revisions of a run and what changed between them',
     aliases: ['versions', 'history'],
-    now: [],
+    now: ['/sheet?drawer=history'],
     needs: ['Revision ids on a study'],
   },
   {

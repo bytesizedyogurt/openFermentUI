@@ -357,7 +357,7 @@ function settled() {
 function openDrawer(name: string) {
   const { sheet, set } = useSheet.getState();
   const known = ['streams', 'sources', 'pins'].includes(name);
-  set({ drawer: sheet && known ? (name as Drawer) : 'runs', choosing: false });
+  set({ drawer: sheet && known ? (name as Drawer) : 'runs', choosing: false, history: name === 'history' && !!sheet?.runId });
 }
 
 /** A few words over the drawing about something that did not go as asked. */

@@ -9,7 +9,7 @@ import { plantName, streamName, streamRef, streamValue, type FlowsheetSheet, typ
 import { usePlantNames } from '@/lib/library';
 import type { EngineRun } from '@/lib/studies';
 import { Reading, Section, Tag, passageAt, refWords } from './bits';
-import { day } from './Chrome';
+import { day, Switch } from './Chrome';
 import { phaseOf, plural } from './format';
 import { keyOf } from './hands';
 import { runWords, useHeld } from './held';
@@ -19,6 +19,7 @@ import { Findings } from './Inspector';
 import { useReturnedFocus } from './keepFocus';
 import { parameterTarget, toneOf } from './lens';
 import { PinRow } from './PinRow';
+import { RUN_LINK, RunHistory } from './RunHistory';
 import { givenTo, holding, plantOf, setWords, titleOfRun, titleOnSheet } from './runNames';
 import { runName, useSheet, type Table } from './state';
 
@@ -52,7 +53,6 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
   const twin = set ? holding(givenTo(run), s.runs, { but: run.id }) : null;
   const plant = plantOf(run, s);
   const more = [plant, set && set.replace(/\u00a0/g, ' ') !== title.replace(/\u00a0/g, ' ') && `Inputs set: ${set}`, twin && twin.at < run.at && `Same input values as run ${twin.id.slice(0, 6)}`].filter(Boolean);
-  const link = 'inline-flex items-center gap-1 min-h-6 text-ink-soft hover:text-ink underline decoration-dotted underline-offset-2';
   return (
     <li className={cx('rounded-card border px-3 py-2', on ? 'border-ink/60 bg-surface-0' : 'border-line')} data-testid="run-row" data-run={run.id}>
       <button type="button" className="block w-full text-left disabled:cursor-default" disabled={!id || (s.choosing && on)} onClick={() => id && (s.choosing && s.recordId ? void s.startCompare(s.recordId, id) : void s.open(id))}>
@@ -78,12 +78,12 @@ function RunCard({ run, on }: { run: EngineRun; on: boolean }) {
           </button>
         )}
         {id && !on && !s.choosing && s.recordId && (
-          <button type="button" className={link} onClick={() => void s.startCompare(s.recordId!, id)}>
+          <button type="button" className={RUN_LINK} onClick={() => void s.startCompare(s.recordId!, id)}>
             <ArrowLeftRight size={11} aria-hidden /> Compare
           </button>
         )}
         {!s.choosing && (
-          <a className={link} href={href(`/proforma/runs/${run.id}`)}>
+          <a className={RUN_LINK} href={href(`/proforma/runs/${run.id}`)}>
             Run report
           </a>
         )}
@@ -100,6 +100,9 @@ export function RunsDrawer() {
   const runs = (s.runs ?? []).filter((r) => !q || `${titleOfRun(r, s)} ${r.plant} ${r.configuration ?? ''} ${r.by} ${r.id}`.toLowerCase().includes(q));
   const others = (s.records ?? []).filter((r) => r.origin !== 'run' && (!q || `${r.title} ${r.source}`.toLowerCase().includes(q)));
   const here = s.compare ? [s.compare.base.recordId, s.compare.other.recordId] : [s.recordId];
+  // A record with no run has no history, and a run to compare with is chosen from all of them.
+  const ran = !s.choosing && !!s.sheet?.runId;
+  const history = ran && s.history;
   // A comparison reads best inside one plant, so its runs come first; a run with no drawing has nothing to lay alongside.
   const drawn = runs.filter((r) => r.sff?.recordId && !here.includes(r.sff.recordId));
   const groups: { title: string | null; list: EngineRun[] }[] = s.choosing
@@ -115,7 +118,12 @@ export function RunsDrawer() {
           The baseline is {runName(s.sheet.runId)}, {titleOnSheet(s.sheet, s)}. Choose the alternative.
         </p>
       )}
-      <input className="input w-full mb-2" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find by name, plant or person" aria-label="Find a run" />
+      {ran && (
+        <div className="mb-2">
+          <Switch label="Runs shown" on={history} of={[[false, 'All runs'], [true, 'Run history']]} onChoose={(history) => s.set({ history })} />
+        </div>
+      )}
+      {!history && <input className="input w-full mb-2" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find by name, plant or person" aria-label="Find a run" />}
       {s.runs === null && !s.listProblem && <p className="text-table-dense text-ink-soft">Loading the project’s runs</p>}
       {s.listProblem && (
         <p className="text-table-dense" role="alert">
@@ -125,8 +133,10 @@ export function RunsDrawer() {
           </button>
         </p>
       )}
+      {history && <RunHistory here={here} />}
       {groups.map(
         (g) =>
+          !history &&
           g.list.length > 0 && (
             <div key={g.title ?? 'all'} className="mb-4 last:mb-0">
               {g.title && <h3 className="of-label mb-1">{g.title}</h3>}
@@ -138,8 +148,8 @@ export function RunsDrawer() {
             </div>
           ),
       )}
-      {s.runs && !groups.some((g) => g.list.length) && <p className="text-table-dense text-ink-soft">{q ? 'No run matches.' : s.choosing ? 'This project has no other run with a flowsheet.' : 'This project has no runs yet.'}</p>}
-      {others.length > 0 && !s.choosing && (
+      {!history && s.runs && !groups.some((g) => g.list.length) && <p className="text-table-dense text-ink-soft">{q ? 'No run matches.' : s.choosing ? 'This project has no other run with a flowsheet.' : 'This project has no runs yet.'}</p>}
+      {others.length > 0 && !s.choosing && !history && (
         <div className="mt-4">
           <div className="of-label mb-1">Records without a run</div>
           <ul className="space-y-1">
