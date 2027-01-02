@@ -76,7 +76,9 @@ export interface paths {
          *     `<name>/<version>`). A row of the model's lane names the interface its write came in by in
          *     `detail.via`: `postdoc` for Postdoc's loop, with the `effort` its model ran at and, from an ask, its
          *     `askId`; `mcp` for the MCP server in its own process and `http` for the tool interface's assistant
-         *     header, with no effort and no ask.
+         *     header, with no effort and no ask. The row of a Guild proposal is served with no `target` and no
+         *     `detail.reason`, since who a check names is never shown before it is run, and asking by `target`
+         *     leaves that row out.
          */
         get: operations["audit_read_api_audit_get"];
         put?: never;

@@ -2992,11 +2992,17 @@ def audit_read(limit: int = 200,
     `<name>/<version>`). A row of the model's lane names the interface its write came in by in
     `detail.via`: `postdoc` for Postdoc's loop, with the `effort` its model ran at and, from an ask, its
     `askId`; `mcp` for the MCP server in its own process and `http` for the tool interface's assistant
-    header, with no effort and no ask."""
+    header, with no effort and no ask. The row of a Guild proposal is served with no `target` and no
+    `detail.reason`, since who a check names is never shown before it is run, and asking by `target`
+    leaves that row out."""
     from . import audit
 
-    return audit.read(max(1, min(limit, audit.MAX_READ)), action=action or None, target=target or None,
-                      who=who or None)
+    held = max(1, min(limit, audit.MAX_READ))
+    # With a target, the hidden rows are left out before `limit` is applied, so no limit shows that one exists.
+    found = audit.read(audit.MAX_READ if target else held, action=action or None, target=target or None,
+                       who=who or None)
+    rows = [audit.shown(r) for r in found]
+    return [r for r in rows if r.target == target][-held:] if target else rows
 
 
 def _header_text(raw: str) -> str:

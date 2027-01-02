@@ -132,6 +132,16 @@ def standing(ids: list[str], project_id: str | None = None) -> list[str]:
     return [i for i in ids if i.isdigit() and int(i) in held]
 
 
+def shown(row: AuditRow) -> AuditRow:
+    """A row as a reader sees it: who a Guild proposal names is left out, as
+    `proposals.shown` leaves it out."""
+    if row.module != "guild" or "proposalId" not in row.detail:
+        return row
+    # A dismissal's reason is a person's own words, which may name who was to be checked.
+    detail = {k: v for k, v in row.detail.items() if k != "reason"}
+    return row.model_copy(update={"target": None, "detail": detail})
+
+
 def read(limit: int = MAX_READ, *, action: str | None = None, target: str | None = None,
          who: str | None = None) -> list[AuditRow]:
     """The current project's newest `limit` rows, newest last; given an

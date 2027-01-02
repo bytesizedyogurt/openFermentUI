@@ -19,7 +19,7 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
-from openferment_core import api, audit, evidence_pool, extract, module_stores, tools
+from openferment_core import api, audit, evidence_pool, extract, module_stores, proposals, tools
 from openferment_core.models import (
     Artifact,
     BasisInput,
@@ -193,6 +193,23 @@ def test_the_audit_is_read_by_action_target_and_who_and_a_write_of_any_age_is_fo
     assert got(action="keep", who="Ada Moreno") == [first.id]
     assert got(action="keep", target="skill/another-placeholder", who="Ada Moreno") == []
     assert got(who="Grace") == [] and got(action="kee") == [], "each matches a row's own word whole"
+
+
+def test_a_guild_proposal_for_a_person_is_served_without_them():
+    person = "a-placeholder-person"
+    older = _row("keep", person, "Ada Moreno")
+    asked = tools.run("guild_write", {"action": "propose_check", "target": person, "note": "a placeholder note",
+                                      "fields": {"personId": person, "skillIds": SKILL["id"]}},
+                      tools.ToolContext(model=MODEL))
+    assert asked.error is None, asked.error
+    proposals.dismiss(asked.summary["proposalId"], "Grace Hopper", f"a placeholder reason naming {person}")
+    client = TestClient(api.app)
+    rows = client.get("/api/audit", params={"action": "propose_check"}).json()
+    assert [r["state"] for r in rows] == ["proposed", "dismissed"]
+    assert all("target" not in r and "reason" not in r["detail"] for r in rows) and person not in json.dumps(rows)
+    assert client.get("/api/audit", params={"target": person, "action": "propose_check"}).json() == []
+    assert [r["id"] for r in client.get("/api/audit", params={"target": person, "limit": 1}).json()] == [older.id], \
+        "a hidden row takes no place in the limit"
 
 
 def test_the_http_audit_leaves_null_fields_out_as_mcp_does():
