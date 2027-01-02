@@ -409,8 +409,8 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
 
   async 'sheet-and-map'(page) {
     const id = await drawn(page);
-    // The flowsheet stays loaded under the map, with a bar of its own.
-    const home = t(page, 'atlas').getByTestId('go-project');
+    // The flowsheet stays loaded under the map, and one bar stands over both.
+    const home = t(page, 'go-project');
     await page.goto(`/#/p/${id}`);
     const canvas = t(page, 'sheet-canvas');
     await canvas.waitFor();

@@ -9,8 +9,6 @@ export interface OwnerTab {
   to: string;
   /** Count or state, shown quietly alongside the label when there is one. */
   badge?: string | number;
-  /** Why a planned view is greyed (`plannedWords`). A tab with it opens nothing. */
-  planned?: string;
 }
 
 /**
@@ -46,20 +44,6 @@ export function OwnerTabs({ tabs }: { tabs: OwnerTab[] }) {
     >
       {tabs.map((tab) => {
         const isActive = tab.to === active;
-        if (tab.planned) {
-          return (
-            <span
-              key={tab.to}
-              className="px-3 py-1.5 text-body text-ink-soft/50 cursor-default"
-              title={tab.planned}
-              role="tab"
-              aria-selected={false}
-              aria-disabled
-            >
-              {tab.label}
-            </span>
-          );
-        }
         return (
           <a
             key={tab.to}

@@ -22,8 +22,8 @@
 //              are sent.
 //   Ephemeral  open panels, density, theme, sim speed — must NOT survive. A
 //              theme that follows you across sessions is a preference; a
-//              collapsed panel that does is a bug. Less motion and planned
-//              surfaces are kept (keptSwitch below).
+//              collapsed panel that does is a bug. Less motion is kept
+//              (keptSwitch below).
 //
 // IndexedDB rather than localStorage: it is asynchronous, so a large
 // deposition never blocks the step the operator is standing at, and it is not
@@ -765,11 +765,11 @@ export async function clearDurable(): Promise<void> {
   }
 }
 
-// ── Two switches of the look ─────────────────────────────────────────────
+// ── The switch of the look ───────────────────────────────────────────────
 //
 // Kept by the browser: less motion, since a person who needs the screen still
-// needs it on every visit, and planned surfaces. A failure reads as off.
-type Switch = 'calm' | 'planned';
+// needs it on every visit. A failure reads as off.
+type Switch = 'calm';
 export function keptSwitch(name: Switch): boolean {
   try {
     return typeof localStorage !== 'undefined' && localStorage.getItem(`openferment.${name}`) === 'yes';

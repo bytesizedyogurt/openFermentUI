@@ -1,7 +1,8 @@
-// The search field on the bar. It finds as a person types, dims the rest of the map, and says when nothing matches.
+// The map's search field, in the bar. It finds as a person types, dims the rest of the map, and says when nothing matches.
 import { Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
+import { pickPlant, useFind } from '@/find/state';
 import { named as names } from '../chain';
 import { page, the } from '../chain/world';
 import { find, plain } from '../sites';
@@ -19,8 +20,12 @@ function near<T extends { name: string; terms?: string[] }>(all: T[], typed: str
   return all.map((x) => ({ x, r: rank(x) })).filter(({ r }) => r < 3).sort((a, b) => a.r - b.r).slice(0, MOST).map(({ x }) => x);
 }
 
-export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string; onQuery: (q: string) => void; onPick: (id: string) => void; onOpen: (open: boolean) => void; chosen: string | null }) {
-  const [open, setOpen] = useState(false);
+const setQuery = (query: string) => useFind.setState({ query });
+const setOpen = (open: boolean) => useFind.setState({ open });
+
+export function Find({ chosen }: { chosen: string | null }) {
+  const query = useFind((s) => s.query);
+  const open = useFind((s) => s.open);
   const [on, setOn] = useState(0);
   const [lists, setLists] = useState<Awaited<ReturnType<typeof names>> | null>(null);
   useEffect(() => {
@@ -36,15 +41,15 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
   /** The plants first, then goods and countries, as the arrows go through them. */
   const ids = [...found.map((f) => f.site.id), ...pages.map((p) => p.key)];
   const showing = open && typed;
-  useEffect(() => onOpen(showing), [showing, onOpen]);
   const pick = (id: string) => {
     setOpen(false);
     field.current?.blur();
-    onPick(id);
+    setQuery('');
+    pickPlant(id);
   };
   const openPage = (to: string) => {
     setOpen(false);
-    onQuery('');
+    setQuery('');
     field.current?.blur();
     go(to);
   };
@@ -53,7 +58,7 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
     else if (pages[i - found.length]) openPage(pages[i - found.length].to);
   };
   const clear = () => {
-    onQuery('');
+    setQuery('');
     setOn(0);
     field.current?.focus();
   };
@@ -85,7 +90,7 @@ export function Find({ query, onQuery, onPick, onOpen, chosen }: { query: string
         onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
         onChange={(e) => {
-          onQuery(e.target.value);
+          setQuery(e.target.value);
           setOn(0);
           setOpen(true);
         }}

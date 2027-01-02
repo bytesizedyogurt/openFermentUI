@@ -88,7 +88,7 @@ import {
   stamp,
   stampsIn,
 } from '../src/lib/proforma';
-import { HELD, TOOLS, VIEWS, redirectFor } from '../src/data/nav';
+import { HELD, TOOLS, VIEWS, cardOf, redirectFor } from '../src/data/nav';
 import { atlasOf } from '../src/router';
 import { askName, useAsking } from '../src/lib/askName';
 import { siteRecord } from '../src/lib/location';
@@ -1786,12 +1786,23 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
       return /\.tsx$/.test(d.name) ? [path] : [];
     });
   const surfaces = [...TOOLS, ...VIEWS, ...HELD];
-  const twice = surfaces.filter((p, i) => surfaces.some((q, j) => j < i && (q.to === p.to || q.label === p.label)));
-  check('each surface has its own name and address', twice.length === 0, twice.map((p) => p.label).join(', '));
-  const elsewhere = HELD.filter((p) => redirectFor(p.to) || (p.state === 'planned') !== p.to.startsWith('/planned/'));
+  const relabelled = surfaces.filter((p, i) => surfaces.some((q, j) => j < i && q.label === p.label));
+  check('each surface has a label of its own', relabelled.length === 0, relabelled.map((p) => p.label).join(', '));
+  // A view may open at its own card's address: the card opens on it.
+  const cards = new Set<object>(TOOLS);
+  const onItsCard = new Set<object>(VIEWS.filter((v) => v.to === v.in));
+  const readdressed = surfaces.filter((p, i) => surfaces.some((q, j) => j < i && q.to === p.to && !(onItsCard.has(p) && cards.has(q))));
+  check('each surface has its own address, card views aside', readdressed.length === 0, readdressed.map((p) => p.to).join(', '));
+  const uncarded = [...VIEWS, ...HELD].filter((p) => !TOOLS.some((t) => t.to === p.in));
+  check('each view and planned surface names a card', uncarded.length === 0, uncarded.map((p) => `${p.label}: ${p.in}`).join(', '));
+  const nowhere = HELD.flatMap((p) => p.now).filter((to) => !/^\/settings(\/|$)/.test(to) && ![...TOOLS, ...VIEWS].some((x) => x.to === to));
+  check('each use-now address opens a card, view or Settings', nowhere.length === 0, nowhere.join(', '));
+  const elsewhere = HELD.filter((p) => redirectFor(p.to) || !p.to.startsWith('/planned/'));
   check('a planned surface keeps an address under /planned', elsewhere.length === 0, elsewhere.map((p) => p.to).join(', '));
-  const numbered = HELD.filter((p) => /\d/.test([p.does, p.today, ...p.needs].join(' ').replace(/ADR-\d+/g, '')));
-  check('a set-aside or planned surface states no number', numbered.length === 0, numbered.map((p) => p.label).join(', '));
+  const numbered = HELD.filter((p) => /\d/.test([p.does, ...p.needs].join(' ')));
+  check('a planned surface states no number', numbered.length === 0, numbered.map((p) => p.label).join(', '));
+  const listing = ['/', '/proforma/runs/x', '/proforma/scenario/x', '/primer/x'].map((path) => cardOf(path)?.label).join();
+  check('four paths give Map, All runs, Proforma and Guild', listing === 'Map,All runs,Proforma,Guild', listing);
   const labelOf = new Map(TOOLS.map((r) => [r.to, r.label]));
   const misnamed: string[] = [];
   const backFromTab: string[] = [];
@@ -4486,9 +4497,9 @@ async function loseAnswer(healthy: boolean, init?: RequestInit, partway = 0): Pr
   const where = (says: RegExp) => files.filter((x) => says.test(x.text)).map((x) => x.f).sort().join(', ');
   const sends = where(/(set|enter|give) your (reviewer )?name\b.{0,8}\b(first|then|in Settings)|reviewer name in Settings/i);
   check('no screen sends a person to Settings for a name', !sends && files.some((x) => x.f.startsWith('workspace')), sends);
-  // Find leads to that page, and it holds the one field alongside the dialog's.
+  // Find and the planned accounts row lead to that page, and it holds the one field alongside the dialog's.
   const [links, fields] = [where(/['"`]\/settings\/corpus/), where(/autoComplete="name"|(aria-label|placeholder)="Your name/)];
-  check('one dialog asks for a name, and nothing a person keeps is linked to Settings for one', links === 'components/CommandPalette.tsx' && fields === 'components/AskName.tsx, screens/Settings.tsx', `${links} | ${fields}`);
+  check('one dialog asks for a name, and nothing a person keeps is linked to Settings for one', links === 'components/CommandPalette.tsx, data/nav.ts' && fields === 'components/AskName.tsx, screens/Settings.tsx', `${links} | ${fields}`);
 }
 
 // ── the map ──────────────────────────────────────────────────────────

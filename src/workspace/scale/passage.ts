@@ -4,6 +4,7 @@
 //
 // The drawing that leaves is a still picture over the live one, which takes the hand from the first frame.
 import { useStore } from '@/store';
+import { navigate, type Route } from '@/router';
 import { placeOf } from '@/lib/studyPlaces';
 
 export interface Box {
@@ -92,7 +93,7 @@ export function leavesForMap() {
   leaves(document.querySelector('[data-testid=scale-glass]'), () => (placed ? pointInHand() : document.querySelector(`${MAP}[data-ground]`) ? null : undefined));
 }
 /** The map opens at the point in hand and gives the glass to the plant that is there, drawn under it already. */
-export function leavesMap() {
+function leavesMap() {
   const map = document.querySelector<HTMLElement>(MAP);
   const ground = map?.querySelector('canvas');
   const at = pointInHand();
@@ -112,6 +113,12 @@ export function leavesMap() {
   document.body.append(over);
   const run = over.animate([{ transform: 'none', opacity: 1 }, { opacity: 0.8, offset: 0.35 }, { transform: 'scale(6)', opacity: 0 }], { duration: LASTS, easing: 'cubic-bezier(.4,0,.6,1)' });
   run.onfinish = run.oncancel = () => over.remove();
+}
+/** From a project's map to its flowsheet. The flowsheet a person came from opens as they left it. */
+export function backToSheet(project: string, from: Route | null) {
+  const left = from?.project === project && (!from.segments.length || from.segments[0] === 'sheet') ? from.hash : null;
+  leavesMap();
+  navigate(left ? `#${left}` : `/p/${encodeURIComponent(project)}`);
 }
 /** The stage leaves for the sheet, back into the thing it was opened on. */
 export const leavingFor = (ref: string | null, outward: boolean) => {
