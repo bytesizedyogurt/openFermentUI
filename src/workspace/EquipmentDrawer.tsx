@@ -1,12 +1,12 @@
 // The equipment list, under the drawing: one row a unit, with the size, count, material, duty and installed cost the
 // record states.
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { DataTable, type Column } from '@/components/DataTable';
 import { getSizes, type UnitSize } from '@/lib/scales';
 import { unitRef, type FlowsheetSheet, type SheetUnit, type SheetValue } from '@/lib/sheet';
 import { Reading, valueAt } from './bits';
-import { columnsOf } from './format';
+import { columnsOf, lacksUnit } from './format';
 import { useReturnedFocus } from './keepFocus';
 import { useSheet } from './state';
 
@@ -23,9 +23,7 @@ interface Row {
 
 const NONE = <span className="text-ink-soft italic whitespace-nowrap">Not recorded</span>;
 const LINK = 'min-h-6 text-left whitespace-nowrap hover:underline';
-/** The table takes Enter for its rows, so a button inside it keeps its own. */
-const ownEnter = (e: KeyboardEvent) => e.key === 'Enter' && e.stopPropagation();
-const recordedSize = (v: SheetValue) => [v.label, v.value, v.unit].filter((w) => w !== null && w !== '').join(' ');
+const recordedSize = (v: SheetValue) => [v.label, v.value, lacksUnit(v) ? '(unit not recorded)' : v.unit].filter((w) => w !== null && w !== '').join(' ');
 
 export function EquipmentDrawer({ sheet, height }: { sheet: FlowsheetSheet; height: number }) {
   const s = useSheet();
@@ -63,7 +61,7 @@ export function EquipmentDrawer({ sheet, height }: { sheet: FlowsheetSheet; heig
       key: 'unit',
       header: 'Unit',
       render: ({ unit }) => (
-        <button type="button" className={`${LINK} font-num min-w-6`} title={`Show ${unit.id} on the flowsheet`} onKeyDown={ownEnter} onClick={() => s.goTo(unitRef(unit.id), { focus: true })}>
+        <button type="button" className={`${LINK} font-num min-w-6`} title={`Show ${unit.id} on the flowsheet`} onClick={() => s.goTo(unitRef(unit.id), { focus: true })}>
           {unit.id}
         </button>
       ),
@@ -80,7 +78,7 @@ export function EquipmentDrawer({ sheet, height }: { sheet: FlowsheetSheet; heig
           r.sizes.length > 0 && (
             <span className="flex flex-wrap gap-x-4">
               {r.sizes.map((v) => (
-                <button key={v.ref} type="button" className={LINK} onKeyDown={ownEnter} onClick={() => void s.investigate(v.ref)}>
+                <button key={v.ref} type="button" className={LINK} onClick={() => void s.investigate(v.ref)}>
                   <span className="text-ink-soft">{v.label}</span> <Reading v={v} />
                 </button>
               ))}
@@ -98,11 +96,11 @@ export function EquipmentDrawer({ sheet, height }: { sheet: FlowsheetSheet; heig
     },
     { key: 'material', header: 'Material', render: (r) => sized(r.size?.material?.value), value: (r) => waiting ?? r.size?.material?.value ?? '' },
     { key: 'duty', header: 'Duty', numeric: true, render: (r) => amount(r.unit.duty, duties), value: (r) => number(r.unit.duty) },
-    { key: 'dutyUnit', header: 'Duty unit', defaultHidden: true, alwaysExported: true, render: (r) => r.unit.duty?.unit || NONE, value: (r) => r.unit.duty?.unit ?? '' },
+    { key: 'dutyUnit', header: 'Recorded duty unit', defaultHidden: true, alwaysExported: true, render: (r) => r.unit.duty?.unit || NONE, value: (r) => r.unit.duty?.unit ?? '' },
     { key: 'cost', header: 'Installed cost', numeric: true, render: (r) => amount(r.unit.costs.installed, costs), value: (r) => number(r.unit.costs.installed) },
     {
       key: 'costUnit',
-      header: 'Installed cost unit',
+      header: 'Recorded installed cost unit',
       defaultHidden: true,
       alwaysExported: true,
       render: (r) => r.unit.costs.installed?.unit || NONE,
@@ -121,14 +119,22 @@ export function EquipmentDrawer({ sheet, height }: { sheet: FlowsheetSheet; heig
         </button>
       </div>
       {now?.problem && (
-        <p className="px-4 pb-2 text-table-dense" role="alert">
-          Sizes could not be loaded. {now.problem}{' '}
-          <button type="button" className="underline min-h-6" onClick={() => setTries((n) => n + 1)}>
+        <div className="px-4 pb-2 text-table-dense" role="alert">
+          <p>Sizes could not be loaded. {now.problem}</p>
+          <button
+            type="button"
+            className="btn btn-sm mt-2"
+            onClick={() => {
+              // The button goes while the sizes load, so the keyboard moves to the drawer first.
+              panel.current?.focus({ preventScroll: true });
+              setTries((n) => n + 1);
+            }}
+          >
             Try again
           </button>
-        </p>
+        </div>
       )}
-      <div className="flex-1 min-h-0 overflow-auto px-4 pt-1 pb-2">
+      <div className="flex-1 min-h-0 overflow-auto px-4 pt-1 pb-2 [container-type:size]">
         <DataTable
           dense
           rows={rows}
@@ -136,8 +142,8 @@ export function EquipmentDrawer({ sheet, height }: { sheet: FlowsheetSheet; heig
           rowKey={(r) => r.unit.id}
           searchOf={(r) => [r.unit.id, r.unit.type, r.area, r.size?.material?.value].join(' ')}
           exportName="equipment"
-          // The table's own header and controls stand in the drawer's height with its rows.
-          maxHeight={`${height - 96}px`}
+          // The rows take the box's height, less the filter and buttons above them.
+          maxHeight="calc(100cqh - 44px)"
           emptyTitle={rows.length ? 'No unit matches.' : 'This record lists no units.'}
           emptyBody=""
         />

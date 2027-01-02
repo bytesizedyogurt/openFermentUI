@@ -209,13 +209,14 @@ export function DataTable<T>({
   const windowRows = filtered.slice(start, end);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      setFocusIdx((i) => Math.min(filtered.length - 1, i + 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setFocusIdx((i) => Math.max(0, i - 1));
+      const next = Math.max(0, Math.min(filtered.length - 1, focusIdx + (e.key === 'ArrowDown' ? 1 : -1)));
+      setFocusIdx(next);
+      scrollRef.current?.querySelector(`tr[data-row="${next}"]`)?.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
+      // A button or a link inside the table keeps its own Enter.
+      if ((e.target as HTMLElement).closest('button, a')) return;
       e.preventDefault();
       const row = filtered[focusIdx];
       if (row && onOpen) onOpen(row);
@@ -395,10 +396,12 @@ export function DataTable<T>({
                 return (
                   <tr
                     key={key}
+                    data-row={idx}
                     onClick={() => setFocusIdx(idx)}
                     onDoubleClick={() => onOpen?.(row)}
                     className={cx(
-                      'border-b border-line/70 transition-colors',
+                      // The margin keeps a row scrolled to by key clear of the sticky header.
+                      'scroll-mt-10 border-b border-line/70 transition-colors',
                       isFocus ? 'bg-ink-soft/[0.06]' : 'hover:bg-ink-soft/[0.04]',
                       onOpen && 'cursor-pointer',
                     )}
