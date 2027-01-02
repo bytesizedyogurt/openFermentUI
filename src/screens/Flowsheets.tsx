@@ -30,6 +30,7 @@ import { askName } from '@/lib/askName';
 import { OwnerTabs } from '@/components/OwnerTabs';
 import { INTAKE_TABS } from '@/data/tabs';
 import { stamp } from '@/lib/proforma';
+import { useStore } from '@/store';
 import {
   StudiesDown,
   fileTitle,
@@ -200,13 +201,15 @@ function ReferenceFiles({ held }: { held: SFFFlowsheet[] }) {
 export default function Flowsheets() {
   const [held, setHeld] = useState<SFFFlowsheet[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const project = useStore((s) => s.projectId);
   useEffect(() => {
+    if (!project) return;
     const ctrl = new AbortController();
     listFlowsheets(ctrl.signal)
       .then(setHeld)
       .catch((e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e)));
     return () => ctrl.abort();
-  }, []);
+  }, [project]);
   return (
     <div data-testid="flowsheets">
       <PageHeader

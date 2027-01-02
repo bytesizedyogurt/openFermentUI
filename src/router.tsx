@@ -8,8 +8,8 @@
 // navigation to a plain path from inside a project stays inside it.
 //
 // THE MAP (ADR-021). The bare address, a site, its case and a comparison of two
-// are the map's, and belong to no project; nor do the Directory and the list of
-// projects (ADR-025).
+// are the map's, and belong to no project; nor do the Directory, with its
+// planned rows, and the list of projects (ADR-025).
 // `/p/:project/map` is the map with that project's own place on it.
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { AtlasRoute, Deep } from '@/atlas/pages/props';
@@ -111,7 +111,8 @@ export function useRoute(): Route {
   return standing ?? route;
 }
 
-export function navigate(to: string, opts?: { replace?: boolean }) {
+/** `still` leaves the page scrolled where it is, for an address that changes what is open on the same page. */
+export function navigate(to: string, opts?: { replace?: boolean; still?: boolean }) {
   const target = to.startsWith('#') ? `#${inProject(to.slice(1))}` : `#${inProject(to)}`;
   if (opts?.replace) {
     window.location.replace(target);
@@ -119,7 +120,7 @@ export function navigate(to: string, opts?: { replace?: boolean }) {
     window.location.hash = target.slice(1);
   }
   // Scroll the main region to top on navigation, but keep anchored deep links.
-  if (!target.includes('?span=') && !target.includes('?record=')) {
+  if (!opts?.still && !target.includes('?span=') && !target.includes('?record=')) {
     requestAnimationFrame(() => {
       document.getElementById('of-main')?.scrollTo({ top: 0 });
     });

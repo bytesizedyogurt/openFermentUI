@@ -3,7 +3,6 @@
 import { tell } from '../tell';
 import type { KeyboardEvent } from 'react';
 import { Boxes, Factory, MapPin, Sigma } from 'lucide-react';
-import { PlannedTools } from '@/components/PlannedCard';
 import type { ScaleLadder, ScalePathKey } from '@/lib/scales';
 import { hasPath, whyNot } from './ladder';
 
@@ -47,7 +46,6 @@ export function Paths({ ladder, path, tight, choose }: { ladder: ScaleLadder; pa
           </button>
         );
       })}
-      <PlannedTools home="flowsheet" kind="path" />
     </div>
   );
 }

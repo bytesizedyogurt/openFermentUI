@@ -29,8 +29,8 @@ export function addressedProject(): string | null {
   }
 }
 
-/** Whether an app path belongs to no project, whatever is open: the map's pages, the Directory and the list of projects. */
-export const outside = (path: string): boolean => /^\/(site|case|compare|good|country|directory|intake\/projects)(\/|\?|$)/.test(path);
+/** Whether an app path belongs to no project, whatever is open: the map's pages, the Directory with its planned rows, and the list of projects. */
+export const outside = (path: string): boolean => /^\/(site|case|compare|good|country|directory|planned|intake\/projects)(\/|\?|$)/.test(path);
 
 /**
  * The address that opens project `id` at the screen the address shows now: the
