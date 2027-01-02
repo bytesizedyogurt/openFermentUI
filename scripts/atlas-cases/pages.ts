@@ -258,6 +258,25 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     return said.join(', ');
   },
 
+  async 'list-above-chooser'(page) {
+    const seen: string[] = [];
+    for (const [width, height] of [[1280, 800], [1024, 640]]) {
+      await page.setViewportSize({ width, height });
+      // A blank page between sizes, so that each one opens the address afresh.
+      await page.goto('about:blank');
+      await onMap(page, `/#/compare/${SITES[0].id}`);
+      await t(page, 'choose-second').waitFor();
+      await t(page, 'open-list').click();
+      const list = t(page, 'site-list').locator('ul');
+      await list.evaluate((u) => (u.scrollTop = u.scrollHeight));
+      const [box, row, strip] = await Promise.all([list, t(page, 'site-list').getByTestId('site-row').last(), t(page, 'choose-second')].map(async (e) => (await e.boundingBox())!));
+      const [top, bottom] = [Math.round(row.y), Math.round(row.y + row.height)];
+      need(top >= Math.round(box.y) && bottom <= Math.round(strip.y), `at ${width}×${height} the last row runs from ${top} to ${bottom} px, the list starts at ${Math.round(box.y)} px and the chooser at ${Math.round(strip.y)} px`);
+      seen.push(`${width}×${height}: row ends at ${bottom} px, chooser starts at ${Math.round(strip.y)} px`);
+    }
+    return seen.join('; ');
+  },
+
   async escape(page) {
     await onMap(page);
     await t(page, 'open-list').click();
