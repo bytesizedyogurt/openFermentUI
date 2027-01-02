@@ -158,6 +158,7 @@ export default function ProformaComparison({ comparisonId }: { comparisonId: str
               </button>
             )}
             {c && <LinkButton to={`/biorepo/artifacts/${c.artifactId}`}>Open computed result</LinkButton>}
+            <LinkButton to="/proforma/studies/comparisons">Comparisons</LinkButton>
             <LinkButton to="/proforma/studies">
               <BookOpen size={14} /> All runs
             </LinkButton>

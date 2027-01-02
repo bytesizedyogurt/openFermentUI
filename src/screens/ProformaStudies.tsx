@@ -315,6 +315,7 @@ function Scenarios({ scenarios, runs, engines, labelOf }: { scenarios: StudyScen
 export default function ProformaStudies() {
   const [held, setHeld] = useState<Held | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportProblem, setExportProblem] = useState<string | null>(null);
   // The engines' titles for their configurations: a fermOS configuration is an artifact's id.
@@ -322,7 +323,11 @@ export default function ProformaStudies() {
   const proformaScenarios = useStore((s) => s.scenarios);
   usePlantNames();
   const project = useStore((s) => s.projectId);
+  // The app says that no project is open (`NoProject`); there is nothing to load then.
+  const none = useStore((s) => !s.projectId && s.projects !== null);
   useEffect(() => {
+    setHeld(null);
+    setProblem(null);
     if (!project) return;
     const ctrl = new AbortController();
     listEngines(ctrl.signal).then(setEngines, () => undefined);
@@ -330,7 +335,7 @@ export default function ProformaStudies() {
       .then(([runs, scenarios]) => setHeld({ runs, scenarios }))
       .catch((e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e)));
     return () => ctrl.abort();
-  }, [project]);
+  }, [project, attempt]);
 
   // A run's scenario is one made from a run, or a Proforma scenario.
   const titles = new Map([...proformaScenarios.map((s) => [s.id, s.name] as const), ...(held?.scenarios ?? []).map((s) => [s.id, s.title] as const)]);
@@ -384,14 +389,11 @@ export default function ProformaStudies() {
           <Callout kind="warn">{exportProblem}</Callout>
         </div>
       )}
-      {problem && (
-        <div className="mb-4">
-          <Callout kind="warn">
-            <span data-testid="studies-problem">{problem}</span>
-          </Callout>
-        </div>
-      )}
-      {held && (
+      {none ? null : problem ? (
+        <StateBlock state="failed" title="The runs did not load." body={problem} action={<Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>} />
+      ) : !held ? (
+        <StateBlock state="loading" title="Loading the runs." />
+      ) : (
         <div className="space-y-4">
           <Runs runs={held.runs} labelOf={labelOf} titleOf={titleOf} />
           <Scenarios scenarios={held.scenarios} runs={held.runs} engines={engines} labelOf={labelOf} />

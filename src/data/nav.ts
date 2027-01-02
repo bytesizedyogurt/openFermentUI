@@ -545,7 +545,7 @@ export function linkTo(to: string, project: string | null): string {
   return `#${project && to !== '/' && !outside(to) ? `/p/${encodeURIComponent(project)}` : ''}${to}`;
 }
 
-/** Pages with no row of their own, which All runs lists. */
+/** Pages with no row of their own, which belong to the All runs card. */
 const LISTED = ['/proforma/runs', '/proforma/comparisons'].map((to) => ({ to, in: '/proforma/studies' }));
 
 /** The card a path is under: the longest registry address that holds it, then the card that lists it. */

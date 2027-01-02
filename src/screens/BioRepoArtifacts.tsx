@@ -60,7 +60,7 @@ export default function BioRepoArtifacts({ artifactId }: { artifactId?: string }
   return artifactId ? <ArtifactPage id={artifactId} /> : <ArtifactList />;
 }
 
-/** The titles of the project's comparisons and the library's plants, by id, as All runs and the plant chooser show them. */
+/** The titles of the project's comparisons and the library's plants, by id, as Comparisons and the plant chooser show them. */
 function useTitles(): Titles {
   const [titles, setTitles] = useState<Titles>({ comparisons: new Map(), plants: new Map() });
   const down = useAway();
