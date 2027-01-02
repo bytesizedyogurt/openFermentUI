@@ -131,7 +131,7 @@ function useAddressedProject(route: Route) {
 }
 
 /** The parts of the project a screen lists, by its address. */
-function partsOf([a, b]: string[]): ProjectPart[] {
+function partsOf([a, b, c]: string[]): ProjectPart[] {
   if (a === 'intake' && b !== 'projects') return ['records'];
   if (a === 'biorepo' && b !== 'search' && b !== 'artifacts') return ['records'];
   if (a === 'guild') return b ? ['records', 'catalogues'] : ['records'];
@@ -139,7 +139,8 @@ function partsOf([a, b]: string[]): ProjectPart[] {
   if (a === 'geneos') return ['catalogues', 'records'];
   if (a === 'fermos') return b === 'broth' ? ['records'] : ['rows'];
   if (a === 'runbooks') return b === 'protocols' ? ['protocols', 'rows'] : ['rows'];
-  if (a === 'proforma') return ['rows'];
+  // Results to recheck cites records, so it needs the documents too.
+  if (a === 'proforma') return b === 'studies' && c === 'recheck' ? ['rows', 'records'] : ['rows'];
   return [];
 }
 

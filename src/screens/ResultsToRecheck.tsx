@@ -1,7 +1,7 @@
 // Results to recheck (/proforma/studies/recheck): the records corrected or rejected after a result used them
 // (lib/recheck.ts), one row for each record and value used, in the service's order: rejected records first, then by
 // size of change. `SourceChanged` is the mark the same list puts on a run.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/store';
 import { href } from '@/router';
 import { fieldName } from '@/data/ontology';
@@ -51,15 +51,21 @@ interface Linked {
   note?: string;
 }
 
-function Links({ items }: { items: Linked[] }) {
+/** A cell's links. `noun` names what they open and `of` the row, for the name of the button that opens the rest. */
+function Links({ items, noun, of }: { items: Linked[]; noun: string; of: string }) {
   const [all, setAll] = useState(false);
+  // The button leaves the page once pressed, so the first link it opened takes the focus.
+  const opened = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (all) opened.current?.focus();
+  }, [all]);
   if (items.length === 0) return 'None';
   const more = all ? 0 : items.length - LINKS_SHOWN;
   return (
     <ul className="space-y-0.5">
-      {(more > 0 ? items.slice(0, LINKS_SHOWN) : items).map(({ id, to, label, note }) => (
+      {(more > 0 ? items.slice(0, LINKS_SHOWN) : items).map(({ id, to, label, note }, i) => (
         <li key={id}>
-          <a className={link} href={href(to)}>
+          <a ref={i === LINKS_SHOWN ? opened : undefined} className={link} href={href(to)}>
             {label}
           </a>
           {note && <span className="text-ink-soft"> · {note}</span>}
@@ -67,7 +73,7 @@ function Links({ items }: { items: Linked[] }) {
       ))}
       {more > 0 && (
         <li>
-          <button className={link} onClick={() => setAll(true)}>
+          <button className={link} aria-label={`${more} more ${noun}${more === 1 ? '' : 's'}, ${of}`} onClick={() => setAll(true)}>
             {more} more
           </button>
         </li>
@@ -100,6 +106,8 @@ function columnsFor(nameOf: (runId: string) => string, titleOf: (comparisonId: s
   const runbooks = (r: RecheckRow): Linked[] =>
     r.runbooks.map(({ id, title, lockedAt }) => ({ id, to: `/runbooks/${id}`, label: title, note: lockedAt ? 'Locked' : undefined }));
   const labels = (items: Linked[]) => items.map((i) => i.label).join('; ');
+  // Two records may share a field's name, so the value used is named too.
+  const rowName = (r: RecheckRow) => (r.used === null ? fieldName(r.field) : `${fieldName(r.field)} ${values(r).used}`);
   // The service's order stands, so no column sorts.
   const column = (key: string, header: string, width: string, value: Column<RecheckRow>['value'], render: Column<RecheckRow>['render']) => ({
     key,
@@ -129,9 +137,9 @@ function columnsFor(nameOf: (runId: string) => string, titleOf: (comparisonId: s
       ),
     ),
     column('change', 'Change', '12%', changeWords, (r) => <span className={r.change !== null || r.difference !== null ? 'font-num' : undefined}>{changeWords(r)}</span>),
-    column('runs', 'Runs', '18%', (r) => labels(runs(r)), (r) => <Links items={runs(r)} />),
-    column('comparisons', 'Comparisons', '15%', (r) => labels(comparisons(r)), (r) => <Links items={comparisons(r)} />),
-    column('runbooks', 'Runbooks', '15%', (r) => labels(runbooks(r)), (r) => <Links items={runbooks(r)} />),
+    column('runs', 'Runs', '18%', (r) => labels(runs(r)), (r) => <Links items={runs(r)} noun="run" of={rowName(r)} />),
+    column('comparisons', 'Comparisons', '15%', (r) => labels(comparisons(r)), (r) => <Links items={comparisons(r)} noun="comparison" of={rowName(r)} />),
+    column('runbooks', 'Runbooks', '15%', (r) => labels(runbooks(r)), (r) => <Links items={runbooks(r)} noun="runbook" of={rowName(r)} />),
   ];
 }
 
