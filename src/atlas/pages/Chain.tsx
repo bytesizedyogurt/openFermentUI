@@ -77,6 +77,8 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
 }
 
 const RESTS = 'Sources';
+/** The buttons of a view that open what is named. */
+const opens = (key: string) => `[data-figure="${CSS.escape(key)}"], [data-rests="${CSS.escape(key.replace(/^say:/, ''))}"]`;
 export interface ChainPanelProps {
   /** What it tells of, and where its own Back goes; the list of goods has none. */
   name: string;
@@ -119,13 +121,16 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
   const afresh = (of: string) => read.current.forEach((_, k) => k.startsWith(of) && read.current.delete(k));
   // The keyboard goes to what has opened, and back to the number it was opened from.
   const was = useRef(figure);
+  /** Which of the buttons for one figure was pressed: a bar and a nearest place can open the same one. */
+  const nth = useRef(0);
   useEffect(() => {
     const from = was.current;
     was.current = figure;
     if (from === figure) return;
     const root = pane.current?.closest('section');
     const key = !figure && from ? from : null;
-    const back = key && root?.querySelector<HTMLElement>(`[data-figure="${CSS.escape(key)}"], [data-rests="${CSS.escape(key.replace(/^say:/, ''))}"]`);
+    const all = key ? root?.querySelectorAll<HTMLElement>(opens(key)) : undefined;
+    const back = all?.[nth.current] ?? all?.[0];
     if (root?.contains(document.activeElement) || document.activeElement === document.body) (back || root?.querySelector<HTMLElement>('[data-heading]'))?.focus({ preventScroll: true });
   }, [figure]);
   const opened = f ? f.words : keys ? RESTS : null;
@@ -190,7 +195,16 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
         )
       }
     >
-      <div ref={pane} className="px-2.5" data-view={id} data-tab={on?.id}>
+      <div
+        ref={pane}
+        className="px-2.5"
+        data-view={id}
+        data-tab={on?.id}
+        onClickCapture={(e) => {
+          const b = !figure && (e.target as Element).closest<HTMLElement>('[data-figure], [data-rests]');
+          if (b) nth.current = [...e.currentTarget.querySelectorAll(opens(b.dataset.figure ?? `say:${b.dataset.rests}`))].indexOf(b);
+        }}
+      >
         {f ? (
           <FigurePage key={f.id} book={book} of={f} onOpen={onOpen} onView={(v) => (v === 'card' ? up?.go() : onView(v as ViewId))} />
         ) : keys ? (

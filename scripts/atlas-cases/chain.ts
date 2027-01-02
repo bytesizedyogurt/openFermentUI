@@ -266,6 +266,13 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     await view(page, '/site/limeira/industry');
     await panel(page).locator('[data-heading]').filter({ hasText: 'Who makes pectin' }).waitFor();
     say((await near.count()) === 0, 'a view with no dots lists nearest places');
+    // Here a bar above the section opens the same entry as each of its rows.
+    await view(page, '/site/costa-pinto/industry');
+    await near.getByRole('button').first().click();
+    await page.getByTestId('figure-page').waitFor();
+    await page.getByTestId('figure-back').click();
+    await near.waitFor();
+    say(await page.evaluate(() => !!document.activeElement?.closest('[data-testid=nearest]')), 'Back leaves the keyboard outside the nearest places');
     return `${rows.map((r) => r.join(' ')).join(', ')}; the first opens its entry`;
   },
   'card-three-lines': async (page) => {
