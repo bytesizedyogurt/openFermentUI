@@ -65,7 +65,7 @@ An empty cell says “Not recorded”. A filter finds a unit by id, type, area o
 
 ### Open as train
 
-A button in the plant panel’s Actions, beside “Feedstock to product”. It shows when the run has a unit type pureOS can place. It opens
+A button in the plant panel’s Actions, beside “Feedstock to product”. It shows when pureOS reads a train from the run. It opens
 the pureOS builder with that run’s separation units; the builder names each unit it left out.
 
 ## Cards
@@ -225,13 +225,14 @@ zero says $0. The unit’s name selects and frames it. The title row stays on on
 - **After:** nothing
 - **Files:** `src/workspace/Inspector.tsx`
 
-**Steps.** In `PlantView`, read `pureosCatalogue()` once. Show the action when no comparison is open, `s.report?.run.id === sheet.runId`, the run has
-an `artifactId`, and some `sheet.units[].method` equals a catalogue entry’s `biosteamClass` or `inhouseClass`. Limit the match to the units in
-`sheet.mainRoute`, because the builder places units on the product’s path. Draw `Actions` when either action exists, with
-`{ label: 'Open as train', run: () => navigate(builderFromRunPath(artifactId)) }` second. A failed catalogue leaves the action out.
+**Steps.** In `PlantView`, when no comparison is open, `s.report?.run.id === sheet.runId` and the run has an `artifactId`, call
+`trainFromRun({ artifactId })`. `POST /api/pureos/train/from-run` keeps nothing and starts no simulator. Show the action when it
+answers with a train; a refusal or a failed read leaves it out. The builder’s rule covers the traced chemical, the units the
+product enters and each unit’s outlet count, so the panel asks the builder. Keep each yes outside the component. Draw `Actions`
+when either action exists, with `{ label: 'Open as train', run: () => navigate(builderFromRunPath(artifactId)) }` second.
 
 **Done when.** On a run with a distillation column on its product path, the action opens `/pureos/build/new?from=<artifact>` with that column
-placed. On an imported file the action is absent. `pnpm typecheck` passes.
+placed. On an imported file, and on a run the builder refuses, the action is absent. `pnpm typecheck` passes.
 
 ### H-8 Hold the flowsheet views in a browser
 

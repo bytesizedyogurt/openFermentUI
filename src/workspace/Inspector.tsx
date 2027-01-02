@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Crosshair, LogIn, TriangleAlert, X } from 'lucid
 import { useStore } from '@/store';
 import { cx } from '@/components/ui';
 import { href, navigate } from '@/router';
-import { builderFromRunPath, pureosCatalogue, type UnitType } from '@/lib/pureos';
+import { builderFromRunPath, trainFromRun } from '@/lib/pureos';
 import { isImpossible, loopOf, parseRef, streamName, streamRef, unitRef, type FlowsheetSheet, type SheetStream, type SheetUnit, type SheetValue } from '@/lib/sheet';
 import { Actions, Reading, Section, Tag, ValueRow, ValueRows, type Act } from './bits';
 import { ChangeEditor } from './ChangeEditor';
@@ -587,6 +587,26 @@ function RegionView({ sheet }: { sheet: FlowsheetSheet }) {
   );
 }
 
+// Runs the builder has read a train from. A run is a saved record, so each yes is kept.
+const trainRuns = new Set<string>();
+
+/** The run's artifact when the builder reads a train from it. The builder's own route is asked, and it keeps nothing. */
+function useTrainFrom(artifactId: string | null): string | null {
+  const [, setRead] = useState<string | null>(null);
+  useEffect(() => {
+    if (!artifactId || trainRuns.has(artifactId)) return;
+    // A refusal or a failed read leaves "Open as train" out.
+    trainFromRun({ artifactId }).then(
+      () => {
+        trainRuns.add(artifactId);
+        setRead(artifactId);
+      },
+      () => undefined,
+    );
+  }, [artifactId]);
+  return artifactId && trainRuns.has(artifactId) ? artifactId : null;
+}
+
 /** Nothing selected: the plant and what its run gave. */
 function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
   const s = useSheet();
@@ -601,19 +621,8 @@ function PlantView({ sheet }: { sheet: FlowsheetSheet }) {
     return h && `${inputName(key, h.spec.label, sheet)} ${words(showValue({ value: h.value, unit: h.spec.unit, key, label: h.spec.label }, s.units))}`;
   };
   const costly = [...sheet.units].filter((u) => installedOf(u) > 0).sort((a, b) => installedOf(b) - installedOf(a)).slice(0, 5);
-  const [types, setTypes] = useState<UnitType[]>([]);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    // A catalogue that does not load leaves "Open as train" out.
-    pureosCatalogue(ctrl.signal)
-      .then(setTypes)
-      .catch(() => undefined);
-    return () => ctrl.abort();
-  }, []);
-  // pureOS places units on the product's path, so only those are matched to its unit types.
-  const classes = new Set(types.flatMap((t) => [t.biosteamClass, t.inhouseClass]));
-  const placeable = sheet.units.some((u) => u.method && classes.has(u.method) && sheet.mainRoute?.unitIds.includes(u.id));
-  const artifactId = placeable && !s.compare && s.report?.run.id === sheet.runId ? s.report.run.artifactId : null;
+  const runArtifact = !s.compare && s.report?.run.id === sheet.runId ? s.report.run.artifactId : null;
+  const artifactId = useTrainFrom(runArtifact);
   const acts: Act[] = [
     ...(route ? [{ label: 'Feedstock to product', run: () => s.set({ walk: route }) }] : []),
     ...(artifactId ? [{ label: 'Open as train', run: () => navigate(builderFromRunPath(artifactId)) }] : []),
