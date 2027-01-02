@@ -79,7 +79,8 @@ const KEPT_WHERE: Record<string, { testid: string; words: RegExp }> = {
 /** Registry addresses whose pages belong to the map and the flowsheet. */
 const OWN_CASES = new Set(['/', '/sheet', '/good']);
 const OPENED = { tools: TOOLS.filter((t) => !OWN_CASES.has(t.to)), views: VIEWS.filter((v) => !OWN_CASES.has(v.to)) };
-const SCREENS = [...OPENED.tools, ...OPENED.views, ...ALSO].map(({ label, to }) => ({ label, to, testid: DRAWS[to] }));
+// The smoke's project has no runs, so an address that names a flowsheet drawer opens the runs drawer.
+const SCREENS = [...OPENED.tools, ...OPENED.views, ...ALSO].map(({ label, to }) => ({ label, to, testid: to.startsWith('/sheet?drawer=') ? 'runs-drawer' : DRAWS[to] }));
 /** The map's addresses, each with what it draws. `<project>` is the smoke's own. */
 const MAPS = [
   { to: '/', testid: 'atlas-map' },

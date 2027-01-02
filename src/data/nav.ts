@@ -164,6 +164,13 @@ export const VIEWS: View[] = [
     aliases: ['trade', 'commodity', 'exporters', 'importers'],
   },
   {
+    label: 'Stream table',
+    state: 'working', in: '/sheet',
+    to: '/sheet?drawer=streams',
+    does: 'Every stream’s flow, temperature, pressure and composition',
+    aliases: ['streams', 'mass balance', 'heat and mass balance', 'flows'],
+  },
+  {
     label: 'Extracted values',
     state: 'working', in: '/intake/ingest',
     to: '/intake',

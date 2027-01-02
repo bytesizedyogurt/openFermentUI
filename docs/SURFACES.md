@@ -25,6 +25,7 @@ keeps the name of what it does.
 | Name | Address | Kind | Does | Use now | Waiting for |
 | --- | --- | --- | --- | --- | --- |
 | Flowsheet | `/sheet` | Card | The plant of the open project |  |  |
+| Stream table | `/sheet?drawer=streams` | View | Every stream’s flow, temperature, pressure and composition |  |  |
 | Revision history | `/planned/revision-history` | Planned | See the revisions of a run and what changed between them |  | Revision ids on a study |
 | Permits and operating history | `/planned/operating-history` | Planned | Read a unit’s permits, maintenance and failures |  | Record types for permits, maintenance and failures |
 | Physical fit | `/planned/physical-fit` | Planned | Check that equipment fits its space and can be reached |  | Geometry stored apart from the drawing, a fit check in the service |

@@ -187,15 +187,18 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
   const { projectId, projectsProblem, elsewhere, unheld } = opening;
   const projects = useStore((s) => s.projects);
 
+  // A flowsheet opens inside a project, so an address that names none takes the open one, or the list of projects.
+  const bare = route.project === null && route.segments[0] === 'sheet';
+  const inside = !bare || projects === null ? null : projectId ? `/p/${encodeURIComponent(projectId)}${route.path}` : PROJECTS;
   // An old path lands on the new screen rather than the not-found page. Replace rather than push, so Back does not
   // bounce the reader between the dead path and the live one.
-  const redirect = redirectFor(route.path);
+  const redirect = inside ?? redirectFor(route.path);
   useEffect(() => {
     if (!redirect) return;
     const query = route.hash.split('?')[1];
     navigate(query ? `${redirect}?${query}` : redirect, { replace: true });
   }, [redirect, route.hash]);
-  if (redirect) return null;
+  if (redirect || (bare && projects === null)) return null;
 
   const nameOf = (id: string | null) => projects?.find((p) => p.id === id)?.name;
   if (unheld) {
@@ -232,7 +235,7 @@ function Screen({ opening }: { opening: ReturnType<typeof useAddressedProject> }
     );
   }
   // ADR-019 — a project opens on its sheet; /sheet/<record>?ref= is a link to one place on one record.
-  if (route.project && (!a || a === 'sheet')) return <SheetScreen project={route.project} recordId={a ? b : undefined} at={route.query.get('ref') ?? undefined} />;
+  if (route.project && (!a || a === 'sheet')) return <SheetScreen project={route.project} recordId={a ? b : undefined} at={route.query.get('ref') ?? undefined} drawer={route.query.get('drawer') ?? undefined} />;
   // A planned surface's address is the Directory with its row open.
   if (a === 'directory' || a === 'planned') return <Directory open={plannedAt(route.path)?.to} />;
   if (a === 'flowsheets') return b ? <FlowsheetPage recordId={b} /> : <Flowsheets />;

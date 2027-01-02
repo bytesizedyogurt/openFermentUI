@@ -37,7 +37,7 @@ import { ScaleDoor } from '@/workspace/scale/Door';
 import { StopPanel } from '@/workspace/scale/StopPanel';
 import { useScale } from '@/workspace/scale/store';
 import { useShape } from '@/workspace/shape';
-import { changedInputs, draftOf, exists, useSheet } from '@/workspace/state';
+import { changedInputs, draftOf, exists, useSheet, type Drawer } from '@/workspace/state';
 import { tell } from '@/workspace/tell';
 
 const NO_CHANGES: never[] = [];
@@ -48,7 +48,7 @@ const EDGE = 66;
 /** A window that gives the drawing and the panel less than this between them has room for one at a time. */
 const NARROW = 826;
 
-export function SheetScreen({ project, recordId, at }: { project: string; recordId?: string; at?: string }) {
+export function SheetScreen({ project, recordId, at, drawer }: { project: string; recordId?: string; at?: string; drawer?: string }) {
   const s = useSheet();
   const pins = useStore((x) => x.pins);
   const draft = useSheet(draftOf);
@@ -68,17 +68,24 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
   useEffect(() => {
     let live = true;
     void (async () => {
-      if (!recordId) return enter(project);
-      const target = at ? targetOf(at) : null;
-      await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
-      if (!live) return;
-      const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
-      if (missing === recordId) set({ missing: null, astray: `This project has no record ${recordId}. The link may be from another project.` });
-      else if (now && opened === recordId && at) {
-        if (exists(now, target)) goTo(target!);
-        // A run's own result is on no one thing, so it opens where the sheet stands.
-        else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this flowsheet.` });
+      if (!recordId) {
+        await enter(project);
+        if (!drawer) return;
+        await settled();
+        if (!live) return;
+      } else {
+        const target = at ? targetOf(at) : null;
+        await useSheet.getState().arrive(project, recordId, { sel: target, value: at && at !== target ? at : null }, () => live);
+        if (!live) return;
+        const { missing, sheet: now, recordId: opened, goTo, set } = useSheet.getState();
+        if (missing === recordId) set({ missing: null, astray: `This project has no record ${recordId}. The link may be from another project.` });
+        else if (now && opened === recordId && at) {
+          if (exists(now, target)) goTo(target!);
+          // A run's own result is on no one thing, so it opens where the sheet stands.
+          else if (!exists(now, at)) set({ astray: `${sayRef(at)} is not on this flowsheet.` });
+        }
       }
+      if (drawer) openDrawer(drawer);
       // A person who has gone on to the map meanwhile keeps the address they went to.
       if (!atlasOf(parseHash())) navigate('/', { replace: true });
     })();
@@ -86,7 +93,7 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       live = false;
       leave();
     };
-  }, [project, recordId, at, enter, leave]);
+  }, [project, recordId, at, drawer, enter, leave]);
 
   const measure = useCallback(() => {
     const el = stage.current;
@@ -233,7 +240,13 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
         </p>
       </Middle>
     );
-  if (!sheet || !plan || !marks || !view) return <Start project={project} />;
+  if (!sheet || !plan || !marks || !view)
+    return (
+      <div className="relative h-full">
+        <Start project={project} />
+        {s.drawer === 'runs' && <RunsDrawer />}
+      </div>
+    );
 
   return (
     <div className="h-full flex min-h-0 relative" data-testid="sheet-screen" {...pressed}>
@@ -326,6 +339,25 @@ export function SheetScreen({ project, recordId, at }: { project: string; record
       )}
     </div>
   );
+}
+
+/** Resolves once no flowsheet is loading. An `enter` under way for the project lets a second one return early. */
+function settled() {
+  return new Promise<void>((done) => {
+    if (!useSheet.getState().loading) return done();
+    const off = useSheet.subscribe((s) => {
+      if (s.loading) return;
+      off();
+      done();
+    });
+  });
+}
+
+/** Opens the drawer an address names. The runs drawer opens for any other name, and where there is no flowsheet. */
+function openDrawer(name: string) {
+  const { sheet, set } = useSheet.getState();
+  const known = ['streams', 'sources', 'pins'].includes(name);
+  set({ drawer: sheet && known ? (name as Drawer) : 'runs', choosing: false });
 }
 
 /** A few words over the drawing about something that did not go as asked. */
