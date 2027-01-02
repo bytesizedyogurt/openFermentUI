@@ -168,7 +168,7 @@ export function SheetScreen({ project, recordId, at, drawer }: { project: string
       if (e.defaultPrevented || e.altKey) return;
       if (takesText(el)) {
         // Escape leaves the field first, for the panel or the drawer it is in. The next one is theirs.
-        if (e.key !== 'Escape' || !el.closest('[data-testid=sheet-screen]')) return;
+        if (e.key !== 'Escape' || !el.closest('[data-testid=sheet-screen], [data-testid$=-drawer]')) return;
         const holds = el.closest<HTMLElement>('[tabindex="-1"]');
         if (holds) holds.focus({ preventScroll: true });
         else toSheet();
@@ -178,8 +178,16 @@ export function SheetScreen({ project, recordId, at, drawer }: { project: string
       const ui = useStore.getState().ui;
       if (ui.paletteOpen || ui.helpOpen || document.documentElement.dataset.chord || document.querySelector('[role="dialog"]')) return;
       const st = useSheet.getState();
+      if (!st.sheet) {
+        // The start page has one key: Escape closes the drawer an address opened over it.
+        if (e.key === 'Escape' && st.drawer) {
+          st.set({ drawer: null, choosing: false });
+          e.preventDefault();
+        }
+        return;
+      }
       // The scale stage has its own keys while it is up.
-      if (!st.sheet || useScale.getState().stop) return;
+      if (useScale.getState().stop) return;
       if (e.metaKey || e.ctrlKey) {
         // Undo and redo belong to the draft of the run on the sheet, and a comparison shows none.
         if (e.key.toLowerCase() !== 'z' || st.compare || !draftOf(st)) return;
@@ -232,7 +240,8 @@ export function SheetScreen({ project, recordId, at, drawer }: { project: string
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (s.project !== project || coming || (s.loading && !sheet))
+  // A project already read as empty keeps its start page while it is read again.
+  if (s.project !== project || coming || (s.loading && !sheet && s.records?.length !== 0))
     return (
       <Middle>
         <p className="flex items-center gap-2 text-ink-soft" aria-live="polite">
@@ -242,7 +251,7 @@ export function SheetScreen({ project, recordId, at, drawer }: { project: string
     );
   if (!sheet || !plan || !marks || !view)
     return (
-      <div className="relative h-full">
+      <div className={cx('relative h-full', s.drawer === 'runs' && 'pl-[340px]')}>
         <Start project={project} />
         {s.drawer === 'runs' && <RunsDrawer />}
       </div>
@@ -357,6 +366,8 @@ function settled() {
 function openDrawer(name: string) {
   const { sheet, set } = useSheet.getState();
   const known = ['streams', 'sources', 'pins'].includes(name);
+  // A view on the scale stage covers the drawers, so it is put away first.
+  useScale.getState().close();
   set({ drawer: sheet && known ? (name as Drawer) : 'runs', choosing: false, history: name === 'history' && !!sheet?.runId });
 }
 

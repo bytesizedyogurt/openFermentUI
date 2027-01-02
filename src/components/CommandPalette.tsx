@@ -156,7 +156,11 @@ export function CommandPalette() {
       command('compare', GitCompareArrows, 'Compare with another run', 'C', () => s().set({ drawer: 'runs', choosing: true })),
       ...(sheet.runnable ? [command('draft', Plus, 'New scenario from this run', 'propose changes, then run', () => s().set({ reviewing: true, sideOpen: true, side: 'inspector' }), ['change', 'draft', 'what if'])] : []),
       command('ask', Sparkles, 'Ask Postdoc about this flowsheet', 'A', askAbout, ['question', 'postdoc']),
-      command('streams', Table2, 'Stream table', 'S', () => s().set({ drawer: 'streams' })),
+      // The scale stage covers the table and stays up when the table is already open, so it is put away first.
+      command('streams', Table2, 'Stream table', 'S', () => {
+        useScale.getState().close();
+        s().set({ drawer: 'streams' });
+      }),
       command('pins', Pin, 'Pins', 'saved values and views', () => s().set({ drawer: 'pins' })),
       command('sources', BookOpenText, 'Sources of this record', '', () => s().set({ drawer: 'sources' }), ['evidence', 'assumptions', 'provenance']),
       command('wider', ChevronsLeftRight, 'Wider view: plant boundary and site', 'W', () => void useScale.getState().open({ way: 'out' }), ['scale', 'outward', 'site', 'earth', 'zoom out', 'context']),
