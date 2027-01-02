@@ -83,7 +83,9 @@ export function useChainView({ map, site, viewing, covered, hears }: { map: RefO
       const wide = map.current?.across() ?? Infinity;
       const now = viewAt(b.chain.views, wide, v?.view ?? was);
       if (now !== was) setHeight((was = now));
-      // What is opened over a view keeps it: a hand that looks round the map loses no place in the reading.
+      // What is opened over a view keeps it: a hand that looks round the map loses no place in the reading, and closes
+      // back to the view it opened from at whatever height the hand has reached.
+      if (v?.figure) came.current = wide;
       // A view asked for by its address is taken to its ground first.
       if (!v || v.figure || flying.current || !stands.current?.startsWith(`${s.id}/${v.view}/`) || !now || now === v.view) return;
       const next = b.chain.views.find((x) => x.id === now)!;

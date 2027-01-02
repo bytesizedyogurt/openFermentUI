@@ -31,11 +31,12 @@ export const addressOf = (site: string, d: Deep): string =>
 
 // ── the way in and the way out ───────────────────────────────────────
 /** The addresses that lie beneath this one in the browser's history, the last on top. Each entry keeps its own, so they hold
- *  through the browser's Back and Forward and through a reload. */
-const came = (): string[] => (window.history.state as { came?: string[] } | null)?.came ?? [];
+ *  through the browser's Back and Forward and through a reload.
+ *  The browser hands out the same `history.state` on each read, so a change to this list would shorten the way back. */
+const came = (): readonly string[] => (window.history.state as { came?: string[] } | null)?.came ?? [];
 /** The address one press back along the way in leads to, if there is one. */
-export const beneathThis = (): string | null => came().pop() ?? null;
-const keeps = (beneath: string[]) => window.history.replaceState({ ...window.history.state, came: beneath }, '');
+export const beneathThis = (): string | null => came().slice(-1)[0] ?? null;
+const keeps = (beneath: readonly string[]) => window.history.replaceState({ ...window.history.state, came: beneath }, '');
 /** Whether the board was opened from the site's own panel. A page loaded at a board was opened from neither. */
 let from: 'map' | 'site' = 'map';
 export const openedFrom = () => from;
@@ -49,7 +50,7 @@ export const cameByStep = (site: string): string | null => {
 };
 /** The view of the model a unit was opened from, if it was. */
 export const cameByModel = (site: string): string | null => {
-  const last = came().pop();
+  const last = came().slice(-1)[0];
   return last?.startsWith(`#/site/${id(site)}/model`) && !last.includes('/unit/') ? last : null;
 };
 const here = () => window.location.hash || '#/';

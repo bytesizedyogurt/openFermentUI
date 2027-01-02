@@ -275,6 +275,71 @@ export const cases: Record<string, (page: Page) => Promise<string>> = {
     say(await page.evaluate(() => !!document.activeElement?.closest('[data-testid=nearest]')), 'Back leaves the keyboard outside the nearest places');
     return `${rows.map((r) => r.join(' ')).join(', ')}; the first opens its entry`;
   },
+  'back-keeps-the-way': async (page) => {
+    // A figure opened from a figure: each press back goes one step, on the panel and in the browser.
+    await view(page, '/site/sarina/markets');
+    const side = () => panel(page).getByTestId('differs').getByTestId('figure');
+    await side().filter({ hasText: '60 million litres' }).first().click();
+    await page.getByTestId('figure-page').waitFor();
+    const first = await hash(page);
+    await side().filter({ hasText: '55 million litres' }).first().click();
+    await page.waitForFunction((h) => window.location.hash !== `#${h}`, first);
+    await page.getByTestId('figure-back').click();
+    await page.waitForFunction((h) => window.location.hash === `#${h}`, first);
+    await page.goBack();
+    await page.getByTestId('chain-line').first().waitFor();
+    say((await hash(page)) === '/site/sarina/markets', `the browser’s Back went to ${await hash(page)}`);
+    // The map zoomed under a figure: its Back still closes to the view it names.
+    await side().filter({ hasText: '60 million litres' }).first().click();
+    await page.getByTestId('figure-page').waitFor();
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: /zoom in/i }).click();
+      await still(page);
+    }
+    await page.getByTestId('figure-back').click();
+    await page.getByTestId('chain-line').first().waitFor();
+    await still(page);
+    await page.waitForTimeout(350);
+    say((await hash(page)) === '/site/sarina/markets', `after a zoom, Back went to ${await hash(page)}`);
+    // The page of an entry in a list of places goes by the entry’s name.
+    await view(page, '/site/sarina/supply');
+    const row = panel(page).getByTestId('nearest').getByRole('button').first();
+    const name = (await row.innerText()).split('\n')[0];
+    await row.click();
+    await page.getByTestId('figure-page').waitFor();
+    const heading = await panel(page).locator('[data-heading]').innerText();
+    say(heading === name, `${name} is headed ${heading}`);
+    await page.getByTestId('figure-back').click();
+    await page.goBack();
+    await page.getByTestId('site-panel').or(page.getByTestId('atlas-map')).first().waitFor();
+    say((await hash(page)) !== '/site/sarina/supply', 'after the panel’s Back the browser’s Back stays on the view');
+    // Before the list came out, its places are counted and shown on asking.
+    await view(page, '/site/jewell/supply?asof=2025-06-30');
+    const near = panel(page).getByTestId('nearest');
+    say((await near.getByTestId('held').innerText()).includes('Hidden: 5 places from later sources.'), `it says ${await near.innerText()}`);
+    await near.getByTestId('held-show').click();
+    await near.locator('[data-figure]').nth(4).waitFor();
+    return `back from two figures reaches the view; ${name} heads its page; five places are held, then shown`;
+  },
+  'goods-keep-their-place': async (page) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await open(page, '/good');
+    const lead = page.getByTestId('lead').filter({ hasText: /^Ethanol/ });
+    const top = () => panel(page).getByTestId('lead').first().evaluate((e) => e.closest('[data-view]')!.parentElement!.scrollTop);
+    await lead.scrollIntoViewIfNeeded();
+    const was = await top();
+    say(was > 0, 'Ethanol is in sight without scrolling');
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('href'));
+    for (const back of [() => page.getByTestId('back-to-card').click(), () => page.goBack()]) {
+      await lead.click();
+      await page.getByTestId('back-to-card').filter({ hasText: 'Goods' }).waitFor();
+      await back();
+      await page.waitForFunction(() => window.location.hash === '#/good');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('href') === '#/good/ethanol').catch(async () => say(false, `the keyboard is on ${await focused()}`));
+      say((await top()) === was, `the list came back at ${await top()}, and was left at ${was}`);
+    }
+    return `the list comes back at ${was} with the keyboard on Ethanol, by either Back`;
+  },
   'card-three-lines': async (page) => {
     await open(page, '/site/jewell');
     await page.getByTestId('card-lines').waitFor();

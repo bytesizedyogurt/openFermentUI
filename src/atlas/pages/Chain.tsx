@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useQuestions } from '@/lib/questions';
 import { plural } from '@/workspace/format';
-import type { Book } from '../chain';
+import { useChain, type Book, type Figure } from '../chain';
 import { documentsOf, sift } from '../chain/asof';
 import { monthOf, nearest, type Key } from '../chain/layers';
 import type { View, ViewId } from '../chain/types';
@@ -14,7 +14,7 @@ import { sizeOf } from '../map/shapes';
 import { beneathThis } from '../site/ladder';
 import { distance, howExact, siteOf } from '../sites';
 import { AsOf, Held, useAsked } from './AsOf';
-import { Differs, FigurePage, MarkKey, PartOf, StatementPage, Swatch, type Opens } from './ChainParts';
+import { Differs, FigurePage, listed, MarkKey, PartOf, StatementPage, Swatch, type Opens } from './ChainParts';
 import { Panel } from './Inspector';
 import { AllQuestions, Asked, byFigure } from './Questions';
 
@@ -76,6 +76,29 @@ export function CardLines({ book, onView }: { book: Book; onView: (view: ViewId)
   );
 }
 
+/** How far each place in a panel was read, and the link followed from it. */
+interface Reading {
+  top: Map<string, number>;
+  link: Map<string, string>;
+}
+/** By page. A panel is built anew for each page, and Back finds its place here. */
+const LEFT = new Map<string, Reading>();
+/** The reading a panel goes on with. A history entry it has shown before gives back what was read; a new one starts at the top. */
+function readingOf(page: string): Reading {
+  const seen = (window.history.state as { read?: boolean } | null)?.read;
+  return (seen && LEFT.get(page)) || { top: new Map(), link: new Map() };
+}
+
+/** What Back is called on the page of a good or a country: the goods list, the view it leads to, or the word alone. */
+export function useBackName(): string {
+  const beneath = beneathThis();
+  const [, site, view, tab] = /^#\/site\/([^/?]+)\/([^/?]+)(?:\/([^/?]+))?$/.exec(beneath ?? '') ?? [];
+  const book = useChain(siteOf(site));
+  if (beneath === page.goods) return 'Goods';
+  const of = book && book.chain.views.find((v) => v.id === view);
+  return (of && (of.tabs?.find((t) => t.id === tab)?.title ?? of.title)) || 'Back';
+}
+
 const RESTS = 'Sources';
 /** The buttons of a view that open what is named. */
 const opens = (key: string) => `[data-figure="${CSS.escape(key)}"], [data-rests="${CSS.escape(key.replace(/^say:/, ''))}"]`;
@@ -106,19 +129,24 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
   const f = figure && !keys ? book.open(figure) : null;
   const title = on?.title ?? view.title;
   const pane = useRef<HTMLDivElement>(null);
-  /** How far a view was read, given back as a figure closes. */
-  const read = useRef(new Map<string, number>());
+  /** What was read, given back as a figure closes and as Back returns to this page. */
+  const [read] = useState(() => readingOf(book.site.id));
   const place = `${id}/${on?.id ?? ''}/${figure ?? ''}`;
   useEffect(() => {
+    LEFT.set(book.site.id, read);
+    window.history.replaceState({ ...window.history.state, read: true }, '');
     const el = pane.current?.parentElement;
     if (!el) return;
-    el.scrollTop = read.current.get(place) ?? 0;
-    const keep = () => read.current.set(place, el.scrollTop);
+    el.scrollTop = read.top.get(place) ?? 0;
+    const link = read.link.get(place);
+    read.link.delete(place);
+    if (link && (document.activeElement === document.body || el.contains(document.activeElement))) el.querySelector<HTMLElement>(`a[href="${CSS.escape(link)}"]`)?.focus({ preventScroll: true });
+    const keep = () => read.top.set(place, el.scrollTop);
     el.addEventListener('scroll', keep, { passive: true });
     return () => el.removeEventListener('scroll', keep);
-  }, [place]);
+  }, [place, read, book.site.id]);
   /** A view gone to by its name opens at its top. */
-  const afresh = (of: string) => read.current.forEach((_, k) => k.startsWith(of) && read.current.delete(k));
+  const afresh = (of: string) => read.top.forEach((_, k) => k.startsWith(of) && read.top.delete(k));
   // The keyboard goes to what has opened, and back to the number it was opened from.
   const was = useRef(figure);
   /** Which of the buttons for one figure was pressed: a bar and a nearest place can open the same one. */
@@ -133,11 +161,13 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
     const back = all?.[nth.current] ?? all?.[0];
     if (root?.contains(document.activeElement) || document.activeElement === document.body) (back || root?.querySelector<HTMLElement>('[data-heading]'))?.focus({ preventScroll: true });
   }, [figure]);
-  const opened = f ? f.words : keys ? RESTS : null;
+  const headed = (x: Figure) => listed(x) ?? x.words;
+  const opened = f ? headed(f) : keys ? RESTS : null;
   // One press back goes to what this was opened from, so it is called by that name.
   const [path, query] = (opened && beneathThis()?.split('?')) || [];
   const before = new URLSearchParams(query).get('figure');
-  const backTo = path && path !== window.location.hash.split('?')[0] ? 'Back' : before ? (before.startsWith('say:') ? RESTS : (book.open(before)?.words ?? title)) : title;
+  const prior = before && !before.startsWith('say:') ? book.open(before) : null;
+  const backTo = path && path !== window.location.hash.split('?')[0] ? 'Back' : before?.startsWith('say:') ? RESTS : prior ? headed(prior) : title;
   const questions = useQuestions(book.site.id);
   const asked = useMemo(() => byFigure(questions), [questions]);
   const panel = (
@@ -151,7 +181,7 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
         </button>
       }
       title={opened ?? title}
-      under={f ? f.says : undefined}
+      under={f ? (f.read?.from === 'table' && listed(f) ? f.read.table.says : f.says) : undefined}
       onClose={onClose}
       closes={`Close ${name}`}
       top={
@@ -201,6 +231,8 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
         data-view={id}
         data-tab={on?.id}
         onClickCapture={(e) => {
+          const link = (e.target as Element).closest('a[href^="#/"]')?.getAttribute('href');
+          if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey) read.link.set(place, link);
           const b = !figure && (e.target as Element).closest<HTMLElement>('[data-figure], [data-rests]');
           if (b) nth.current = [...e.currentTarget.querySelectorAll(opens(b.dataset.figure ?? `say:${b.dataset.rests}`))].indexOf(b);
         }}
@@ -233,30 +265,35 @@ export function ChainPanel({ name, back: up, book, view: id, tab, figure, onView
 
 /** The listed places closest to this plant. A good or a country has no point of its own to measure from. */
 function Nearest({ book, view, tab, onOpen }: { book: Book; view: View; tab?: string; onOpen: Opens }) {
-  const { day } = useAsked();
+  const { day, ask } = useAsked();
   const site = siteOf(book.site.id);
   if (!site) return null;
-  return nearest(book, view, tab, day).map(({ table, rows }) => {
+  return nearest(book, view, tab, day).map(({ table, shown, ...held }) => {
     const { says, measured } = book.table(table);
     return (
       <section key={table} className="ch-part" data-testid="nearest">
         <div className="ch-head">
           <h3>Nearest {low(says)}</h3>
-          <span>
-            Straight-line distance{measured ? ` to ${measured}` : ''}. This plant’s point: {howExact(site)}.
-          </span>
+          {shown.length > 0 && (
+            <span>
+              Straight-line distance{measured ? ` to ${measured}` : ''}. This plant’s point: {howExact(site)}.
+            </span>
+          )}
         </div>
-        <ul className="ch-inputs">
-          {rows.map((r) => (
-            <li key={r.key}>
-              <button type="button" className="ch-input" onClick={() => onOpen(r.key)} data-figure={r.key}>
-                <span>{r.name}</span>
-                <b className="tabular-nums">{r.km < 1 ? 'under 1 km' : distance(r.km)}</b>
-                <ChevronRight size={14} aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
+        {shown.length > 0 && (
+          <ul className="ch-inputs">
+            {shown.map((r) => (
+              <li key={r.key}>
+                <button type="button" className="ch-input" onClick={() => onOpen(r.key)} data-figure={r.key}>
+                  <span>{r.name}</span>
+                  <b className="tabular-nums">{r.km < 1 ? 'under 1 km' : distance(r.km)}</b>
+                  <ChevronRight size={14} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Held of={held} what="place" onShow={ask} />
       </section>
     );
   });

@@ -2,7 +2,7 @@
 // what it rests on. The map learns no good, no country and no unit here.
 import type { LatLon, MapLayer, MapThing } from '../contract';
 import type { Layer, Opens, Show, View, ViewId } from './types';
-import { dateOf, stands, type Dated } from './asof';
+import { dateOf, sift, stands, type Dated, type Kept } from './asof';
 import { kmBetween, numberOf, type Book } from './work';
 
 const at = ([longitude, latitude]: [number, number]): LatLon => ({ longitude, latitude });
@@ -149,16 +149,19 @@ export function drawn(book: Book, view: View, tabId?: string, day: string | null
   return { layers, keys };
 }
 
-/** For each table the open view draws as dots, its rows closest to the plant in a straight line, without the plant itself. */
-export function nearest(book: Book, view: View, tabId: string | undefined, day: string | null, n = 5): { table: string; rows: { key: string; name: string; km: number }[] }[] {
+type Near = { key: string; name: string; km: number };
+/** For each table the open view draws as dots, its rows closest to the plant in a straight line, without the plant itself.
+ *  With a day before the table came out, the rows are held back and counted. */
+export function nearest(book: Book, view: View, tabId: string | undefined, day: string | null, n = 5): ({ table: string } & Kept<Near[]>)[] {
   const tab = view.tabs?.find((t) => t.id === tabId) ?? view.tabs?.[0];
-  const tables = new Map<string, { key: string; name: string; km: number }[]>();
+  const tables = new Map<string, Kept<Near[]>>();
   for (const l of [...view.layers, ...(tab?.layers ?? [])]) {
-    if (l.as !== 'dots' || tables.has(l.table) || (day && restsOf(book, l).some((x) => stands(x, day) !== 'out'))) continue;
+    if (l.as !== 'dots' || tables.has(l.table)) continue;
     const rows = book.table(l.table).rows.filter((r) => r.id !== l.own && !r.apart && r.at);
-    tables.set(l.table, rows.map((r) => ({ key: `${l.table}/${r.id}/${l.column}`, name: r.of ? `${r.of}, ${r.name}` : r.name, km: book.apart(r) })).sort((a, b) => a.km - b.km).slice(0, n));
+    const near = rows.map((r) => ({ key: `${l.table}/${r.id}/${l.column}`, name: r.of ? `${r.of}, ${r.name}` : r.name, km: book.apart(r) })).sort((a, b) => a.km - b.km).slice(0, n);
+    tables.set(l.table, sift(near, () => restsOf(book, l)[0], day));
   }
-  return [...tables].flatMap(([table, rows]) => (rows.length ? [{ table, rows }] : []));
+  return [...tables].flatMap(([table, kept]) => (kept.shown.length + kept.later + kept.undated ? [{ table, ...kept }] : []));
 }
 
 /** A box as places the map can be asked to show, close enough together that it opens the way the box runs. One that crosses

@@ -504,13 +504,19 @@ function RestsOn({ of }: { of: Rest[] }) {
   const dates = of.flatMap((d) => d.published ?? []);
   const oldest = [...dates].sort((a, b) => endOf(a).localeCompare(endOf(b)))[0];
   const undated = of.length - dates.length;
+  const stating = `${undated === 1 ? 'states' : 'state'} no date.`;
+  // The oldest date speaks for the dated documents alone, so a summary with some undated says which it covers.
+  const summary = !oldest
+    ? `${plural(undated, 'document')} ${stating}`
+    : !undated
+      ? `${plural(of.length, 'document')}, ${of.length > 1 ? 'the oldest published' : 'published'} ${dateWord(oldest)}.`
+      : dates.length === 1
+        ? `${plural(of.length, 'document')}. 1 published ${dateWord(oldest)}, ${undated} ${stating}`
+        : `${plural(of.length, 'document')}, the oldest dated one published ${dateWord(oldest)}. ${undated} ${stating}`;
   return (
     <section data-testid="rests-on">
       <h3>Rests on</h3>
-      <p>
-        {oldest && `${plural(of.length, 'document')}, ${of.length > 1 ? 'the oldest published' : 'published'} ${dateWord(oldest)}. `}
-        {undated > 0 && `${plural(undated, 'document')} ${undated === 1 ? 'states' : 'state'} no date.`}
-      </p>
+      <p>{summary}</p>
       <ul className="ch-inputs" id={id}>
         {(all ? of : of.slice(0, FIRST)).map((d) => (
           <li key={`${d.url} ${d.edition}`} className="py-1.5 break-words">
@@ -531,6 +537,13 @@ function RestsOn({ of }: { of: Rest[] }) {
       )}
     </section>
   );
+}
+/** The name of the entry, for a cell of a list of places: each row of its column counts itself as one. */
+export function listed(f: Figure): string | null {
+  if (f.read?.from !== 'table') return null;
+  const { table, row, column } = f.read;
+  const at = table.columns.findIndex((c) => c.key === column.key);
+  return table.rows.every((r) => r.values[at] === 1) ? (row.of ? `${row.of}, ${row.name}` : row.name) : null;
 }
 /** The table cell a figure reads. A cell opened from the map goes by its table, row and column. */
 const cellOf = (f: Figure) => (f.read?.from === 'table' ? `${f.read.id}/${f.read.row.id}/${f.read.column.key}` : null);
@@ -592,7 +605,8 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
   return (
     <div className="ch-figure" data-testid="figure-page" data-figure={f.id} data-mark={f.mark}>
       <p className="ch-figure-mark">
-        <Swatch mark={f.mark} says={false} /> <b>{MARKS[f.mark]}</b> <span className="ch-soft">{MEANS[f.mark]}</span>
+        {/* An assumption is said in full below, so its mark has no sentence of its own here. */}
+        <Swatch mark={f.mark} says={false} /> <b>{MARKS[f.mark]}</b> {f.mark !== 'if' && <span className="ch-soft">{MEANS[f.mark]}</span>}
       </p>
       <Late of={f} />
       {assumptionsOf(f).map((a) => (
@@ -663,11 +677,13 @@ export function FigurePage({ book, of: f, onOpen, onView }: { book: Book; of: Fi
               <span data-testid="row">{t.row.name}</span>
             </Fact>
             <Fact name="Column">{t.column.says}</Fact>
-            <Fact name="In the table">
-              <span className="tabular-nums" data-testid="cell">
-                {t.cell === null ? (t.table.blank ?? 'empty') : `${t.cell.toLocaleString('en-US', { maximumFractionDigits: 6 })} ${t.column.unit}`}
-              </span>
-            </Fact>
+            {!listed(f) && (
+              <Fact name="In the table">
+                <span className="tabular-nums" data-testid="cell">
+                  {t.cell === null ? (t.table.blank ?? 'empty') : `${t.cell.toLocaleString('en-US', { maximumFractionDigits: 6 })} ${t.column.unit}`}
+                </span>
+              </Fact>
+            )}
             <Fact name="Edition">{t.table.paper.edition}</Fact>
             <Fact name="Published">{when(t.table.paper.released)}</Fact>
             <Fact name="Read on">{dateWord(t.table.paper.readOn)}</Fact>

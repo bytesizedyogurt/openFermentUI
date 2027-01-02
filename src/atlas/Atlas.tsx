@@ -11,7 +11,7 @@ import type { AtlasMapHandle, Door, MapCam, Room } from './contract';
 import './pages/atlas.css';
 import './pages/chain.css';
 import { CasePage, NoSite } from './pages/CasePage';
-import { ChainLegend, ChainPanel } from './pages/Chain';
+import { ChainLegend, ChainPanel, useBackName } from './pages/Chain';
 import { ComparePage } from './pages/ComparePage';
 import { Find } from './pages/Find';
 import { ChooseSecond, OwnPanel, Panel, SitePanel } from './pages/Inspector';
@@ -238,6 +238,7 @@ function Stage({ route, project, studies, mine, query, setQuery, family, setFami
   // A good or a country has the map and its panel to itself.
   const world = useWorld(map, route);
   const asking = project ? null : world.ask;
+  const backName = useBackName();
 
   const shown = useMemo(() => find(query).map((f) => f.site).filter((s) => !family || s.family === family), [query, family]);
   const kept = useMemo(() => new Set(shown.map((s) => s.id)), [shown]);
@@ -644,7 +645,7 @@ function Stage({ route, project, studies, mine, query, setQuery, family, setFami
           key={world.key}
           box={beside}
           name={world.book.site.name}
-          back={'goods' in asking ? undefined : { label: 'Back', go: () => back(at.map) }}
+          back={'goods' in asking ? undefined : { label: backName, go: () => back(at.map) }}
           book={world.book}
           view="industry"
           figure={route.figure}

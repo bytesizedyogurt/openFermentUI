@@ -360,6 +360,19 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   });
   const ofBoth = section(figurePage(shared, 'both'), 'rests-on');
   check('two tables at one address and edition keep both titles', restsOn(shared.figure('both')).map((d) => d.title).join('|') === 'Sand pits; Bottles' && ofBoth.includes('1 document, published') && ofBoth.includes('Sand pits; Bottles'), ofBoth);
+  // Three documents at three addresses, dated as given: the product takes the first two, and the sum on it the third.
+  const dated = (...released: (string | null)[]) => {
+    const of = madeUp((c, t) => {
+      released.forEach((d, i) => void (t[(['pits', 'sent', 'dust'] as const)[i]].paper = { ...PAPER, url: `${PAPER.url}/${i}`, released: d }));
+      c.figures.bottles = { says: 'Bottles sent to Xland', cell: ['sent', 'x', 'n'] };
+      c.figures.limit = { says: 'Dust in Ash', cell: ['dust', 'a', 'm01'] };
+      c.figures.two = { says: 'Sand and bottles', work: { product: ['near', 'bottles'] } };
+      c.figures.three = { says: 'Sand, bottles and dust', work: { product: ['two', 'limit'] } };
+    });
+    return section(figurePage(of, 'three'), 'rests-on').match(/<p>(.*?)<\/p>/)![1];
+  };
+  const summaries = [dated(null, '2025-06', null), dated('2025-06', '2024', null), dated(null, null, null)];
+  check('a summary with undated documents says what its date covers', summaries.join(' | ') === '3 documents. 1 published June 2025, 2 state no date. | 3 documents, the oldest dated one published 2024. 1 states no date. | 3 documents state no date.', summaries.join(' | '));
   const deeper = madeUp((c) => void (c.figures.more = { says: 'Sand six works would melt', work: { product: ['twice', { is: 3, says: 'three' }] } }));
   check('an assumption at two levels of a tree lists once', assumptionsOf(deeper.figure('more')).join() === 'A second works melts as much as this one.' && !assumptionsOf(made.figure('part')).length, assumptionsOf(deeper.figure('more')).join(' | '));
   const cellPage = figurePage(made, 'pits/b/dug');
@@ -380,13 +393,14 @@ export function chainChecks(check: (label: string, ok: boolean, extra?: string) 
   check('every shipped calculated figure gives its value again', sums.length > 0 && !unconfirmed.length, unconfirmed.join());
 
   // The places nearest to the plant. At latitude 10, Ash lies 0.2° east and 0.1° north: 24.56 km by Pythagoras.
-  const nearTo = (b: Book, day: string | null = null) => nearest(b, b.chain.views[0], undefined, day).flatMap((t) => t.rows);
+  const nearTo = (b: Book, day: string | null = null) => nearest(b, b.chain.views[0], undefined, day).flatMap((t) => t.shown);
   const named = (b: Book) => nearTo(b).map((r) => r.name).join();
   check('a supply view lists its dots from nearest to farthest', named(made) === 'Ash parish,Birch parish,Cedar parish,Far parish' && Math.abs(nearTo(made)[0].km - 24.56) < 0.05 && nearTo(made)[0].key === 'pits/a/dug', `${named(made)} ${nearTo(made)[0].km}`);
   const own = madeUp((c) => void ((c.views[0].layers[2] as { own?: string }).own = 'a'));
   const unplaced = madeUp((_, t) => void ((t.pits.rows[1].apart = true), delete t.pits.rows[2].at));
   check('own, set-apart and unplaced rows are left out of nearest', named(own) === 'Birch parish,Cedar parish,Far parish' && named(unplaced) === 'Ash parish,Far parish', `${named(own)} | ${named(unplaced)}`);
-  check('a day before the table’s release lists no nearest place', !nearTo(made, '2025-02-27').length && nearTo(made, '2025-02-28').length === 4);
+  const heldBack = (day: string) => nearest(made, made.chain.views[0], undefined, day).map((t) => `${t.shown.length} ${t.later}`).join();
+  check('a day before the table’s release counts the nearest places held', heldBack('2025-02-27') === '0 4' && heldBack('2025-02-28') === '4 0', `${heldBack('2025-02-27')}; ${heldBack('2025-02-28')}`);
   const views = made.chain.views;
   const byMonth = madeUp((c) =>
     void c.views.push({
