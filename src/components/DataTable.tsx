@@ -209,13 +209,16 @@ export function DataTable<T>({
   const windowRows = filtered.slice(start, end);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // A popover opened from a cell is elsewhere in the page, and its keys reach here through React.
+    if (!e.currentTarget.contains(e.target as Node)) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setFocusIdx((i) => Math.min(filtered.length - 1, i + 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setFocusIdx((i) => Math.max(0, i - 1));
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && e.target === e.currentTarget) {
+      // Enter on a button or a link inside the region is that control's own press.
       e.preventDefault();
       const row = filtered[focusIdx];
       if (row && onOpen) onOpen(row);

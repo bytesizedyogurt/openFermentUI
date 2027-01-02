@@ -183,6 +183,9 @@ export const newestRunId = (served: Artifact | null | undefined, kept: string | 
 /** A time the service wrote (ISO, in UTC), as a date and a minute that say they are UTC. */
 export const stamp = (iso: string) => `${iso.replace('T', ' ').slice(0, 16)} UTC`;
 
+/** A conversation's or a turn's time on the page: an ISO time as `stamp` writes it; a time an earlier page wrote as a local minute, as it was written. */
+export const shownAt = (at: string) => (at.includes('T') ? stamp(at) : at);
+
 /** Words with every ISO time in them written as `stamp` writes one: the day and the minute, UTC named where the time names it. */
 export const stampsIn = (words: string) =>
   words.replace(/\b(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]00:00)?/g, (_m, day: string, hm: string, z?: string) =>

@@ -13,17 +13,16 @@ import { Button, Card, cx, StateBlock, Callout } from '@/components/ui';
 import { useAway } from '@/components/ServiceNotice';
 import { AnswerPlanView, PostdocDownNotice } from '@/components/AnswerPlanView';
 import {
-  fetchConversation,
   postdocHealth,
   type AskContext,
   type Health,
   type LiveConversation,
   type LiveTurn,
 } from '@/lib/postdoc';
-import { contextAgain, isAsking, startAsk, stopAsk } from '@/lib/askPostdoc';
+import { contextAgain, isAsking, startAsk, stopAsk, useFollowTurns } from '@/lib/askPostdoc';
 import { PlanTrace } from '@/components/PlanTrace';
 import { TraceCards } from '@/components/TraceCards';
-import { stamp } from '@/lib/proforma';
+import { shownAt } from '@/lib/proforma';
 
 /**
  * A conversation of questions, each answered by Postdoc's bounded loop, its steps
@@ -37,11 +36,8 @@ import { stamp } from '@/lib/proforma';
  * its turn, and the service keeps it as that turn (postdoc/conversations.py): a
  * follow-up's history is what the service stores of the conversation, and a turn
  * the service is still answering after a reload is followed there until it ends
- * (`fetchConversation`).
+ * (`useFollowTurns`).
  */
-
-/** How often a turn the service is answering for another page, or from before a reload, is looked at. */
-const FOLLOW_MS = 2000;
 
 const TURN_NOTE: Record<Exclude<LiveTurn['status'], 'running' | 'answered' | 'failed'>, string> = {
   stopped: 'Stopped before the answer was complete. The steps so far are saved.',
@@ -153,12 +149,6 @@ function LivePanel({
   );
 }
 
-/** A conversation's or a turn's time on the page: an ISO time to the minute,
- *  marked UTC; a time an earlier page wrote as a local minute, as it was written. */
-function shownAt(at: string): string {
-  return at.includes('T') ? stamp(at) : at;
-}
-
 /** What `activeId` holds after "New conversation", before its first question. */
 const NEW_CONVERSATION = 'new';
 
@@ -224,30 +214,7 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   // The service is there and its model cannot be asked.
   const noKey = !!health?.ok && !health.hasKey;
 
-  // A turn running with no stream in this page (asked before a reload, or in
-  // another tab) is being answered on the service: follow it there, and take
-  // the service's turn once it ends.
-  const followed = (conversation?.turns ?? [])
-    .filter((t) => t.status === 'running' && !isAsking(t.id))
-    .map((t) => t.id)
-    .join(' ');
-  useEffect(() => {
-    const id = conversation?.id;
-    if (!followed || !id) return;
-    const ac = new AbortController();
-    const timer = setInterval(() => {
-      fetchConversation(id, ac.signal)
-        .then((held) => {
-          for (const t of held.turns)
-            if (followed.split(' ').includes(t.id) && t.status !== 'running') useStore.getState().patchLiveTurn(id, t.id, t);
-        })
-        .catch(() => undefined);
-    }, FOLLOW_MS);
-    return () => {
-      ac.abort();
-      clearInterval(timer);
-    };
-  }, [followed, conversation?.id]);
+  useFollowTurns(conversation ? [conversation] : []);
 
   // A question handed over in the address (?q=) is asked once, after the
   // health probe has settled, and then leaves the address so a reload or

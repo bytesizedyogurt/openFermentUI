@@ -14,8 +14,9 @@
 // service: its turn is taken back, and the conversation with it when it was
 // begun for this question, and `ended` says `unreachable` so the surface can
 // put the question back in its box.
+import { useEffect } from 'react';
 import { reviewerName, timeId, useStore } from '@/store';
-import { askPostdocStream, postdocHealth, PostdocDown, type AskContext, type Health, type TurnContext } from './postdoc';
+import { askPostdocStream, fetchConversation, postdocHealth, PostdocDown, type AskContext, type Health, type LiveConversation, type TurnContext } from './postdoc';
 
 /** How an ask ended. `failed` carries what the service's health read right after, `unreachable` that nothing answers. */
 export type AskEnd =
@@ -36,6 +37,39 @@ const inflight = new Map<string, AbortController>();
 
 /** Whether this page is waiting on the turn's answer. */
 export const isAsking = (turnId: string): boolean => inflight.has(turnId);
+
+/** How often a turn the service is answering for another page, or from before a reload, is looked at. */
+const FOLLOW_MS = 2000;
+
+/**
+ * A turn running with no stream in this page (asked before a reload, or in another tab) is being answered on the
+ * service: follow it there, and take the service's turn once it ends.
+ */
+export function useFollowTurns(conversations: LiveConversation[]): void {
+  // One "conversation turn" line each, so the timer restarts only when the set changes.
+  const followed = conversations
+    .flatMap((c) => c.turns.filter((t) => t.status === 'running' && !isAsking(t.id)).map((t) => `${c.id} ${t.id}`))
+    .join('\n');
+  useEffect(() => {
+    if (!followed) return;
+    const waiting = followed.split('\n').map((line) => line.split(' '));
+    const ac = new AbortController();
+    const timer = setInterval(() => {
+      for (const id of new Set(waiting.map(([c]) => c)))
+        fetchConversation(id, ac.signal)
+          .then((held) => {
+            for (const t of held.turns)
+              if (waiting.some(([c, turnId]) => c === id && turnId === t.id) && t.status !== 'running')
+                useStore.getState().patchLiveTurn(id, t.id, t);
+          })
+          .catch(() => undefined);
+    }, FOLLOW_MS);
+    return () => {
+      ac.abort();
+      clearInterval(timer);
+    };
+  }, [followed]);
+}
 
 /** Stop waiting for a turn's answer; the service stops before its next model call. */
 export function stopAsk(turnId: string): void {

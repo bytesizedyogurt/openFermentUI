@@ -1,11 +1,12 @@
 // Answers in this project: every question asked of Postdoc here, with what its answer kept, what the checks removed,
 // the tools it called and what it cost, then the sums by model. The rows come from src/lib/answers.ts.
-import { useMemo, type KeyboardEvent } from 'react';
+import { useMemo } from 'react';
 import { DataTable, type Column, type FacetDef } from '@/components/DataTable';
 import { LinkButton, PageHeader, Popover, SectionTitle, StateBlock } from '@/components/ui';
 import { answerRows, totalsByModel, type AnswerRow, type ModelTotal } from '@/lib/answers';
+import { useFollowTurns } from '@/lib/askPostdoc';
 import { formatCost } from '@/lib/postdoc';
-import { stamp } from '@/lib/proforma';
+import { shownAt } from '@/lib/proforma';
 import { href } from '@/router';
 import { useStore } from '@/store';
 import { plural } from '@/workspace/format';
@@ -19,9 +20,6 @@ const Unrecorded = () => (
     <span className="sr-only">{UNRECORDED}</span>
   </span>
 );
-
-// The table takes Enter for its rows and cancels the press of a link or a button inside it.
-const ownEnter = (e: KeyboardEvent) => e.key === 'Enter' && e.stopPropagation();
 
 const OPENS = 'underline decoration-dotted underline-offset-2 text-accent hover:decoration-solid px-1';
 
@@ -41,25 +39,28 @@ function Removed({ row }: { row: AnswerRow }) {
   return (
     <Popover
       openOnHover={false}
-      label="Removed by the checks"
+      label={removed > 0 ? 'Removed by the checks' : 'Also removed'}
       trigger={(p) => (
-        <button {...p} type="button" className={OPENS} onKeyDown={ownEnter} aria-label={`${plural(removed, 'claim')} removed. Show the reasons`}>
+        <button {...p} type="button" className={OPENS} aria-label={`${plural(removed, 'claim')} removed. Show the reasons`}>
           {removed}
         </button>
       )}
     >
-      {removed > 0 && (
-        <>
-          <p className="font-medium">Removed by the checks</p>
-          <Reasons reasons={reasons} />
-        </>
-      )}
-      {alsoRemoved.length > 0 && (
-        <div className={removed > 0 ? 'mt-3' : undefined}>
-          <p className="font-medium">Also removed</p>
-          <Reasons reasons={alsoRemoved} />
-        </div>
-      )}
+      {/* Focusable, so the popover takes the keyboard in, scrolls with it and hands it back. */}
+      <div tabIndex={0}>
+        {removed > 0 && (
+          <>
+            <p className="font-medium">Removed by the checks</p>
+            <Reasons reasons={reasons} />
+          </>
+        )}
+        {alsoRemoved.length > 0 && (
+          <div className={removed > 0 ? 'mt-3' : undefined}>
+            <p className="font-medium">Also removed</p>
+            <Reasons reasons={alsoRemoved} />
+          </div>
+        )}
+      </div>
     </Popover>
   );
 }
@@ -71,20 +72,22 @@ function Tools({ tools }: { tools: AnswerRow['tools'] }) {
       openOnHover={false}
       label="Tools called"
       trigger={(p) => (
-        <button {...p} type="button" className={OPENS} onKeyDown={ownEnter} aria-label={`${plural(tools.length, 'tool')} called. Show the tools`}>
+        <button {...p} type="button" className={OPENS} aria-label={`${plural(tools.length, 'tool')} called. Show the tools`}>
           {tools.length}
         </button>
       )}
     >
-      <p className="font-medium">Tools called</p>
-      <ul className="mt-1 space-y-1">
-        {tools.map((t) => (
-          <li key={t.name} className="flex items-baseline justify-between gap-4">
-            <span className="font-num break-all">{t.name}</span>
-            <span className="shrink-0">{plural(t.calls, 'call')}</span>
-          </li>
-        ))}
-      </ul>
+      <div tabIndex={0}>
+        <p className="font-medium">Tools called</p>
+        <ul className="mt-1 space-y-1">
+          {tools.map((t) => (
+            <li key={t.name} className="flex items-baseline justify-between gap-4">
+              <span className="font-num break-all">{t.name}</span>
+              <span className="shrink-0">{plural(t.calls, 'call')}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Popover>
   );
 }
@@ -96,9 +99,8 @@ const COLUMNS: Column<AnswerRow>[] = [
     value: (r) => r.question,
     render: (r) => (
       <a
-        className="min-w-[220px] line-clamp-2 break-words text-accent hover:underline"
+        className="min-w-[120px] line-clamp-2 break-words text-accent hover:underline"
         href={href(`/postdoc/${r.conversationId}?turn=${r.turnId}`)}
-        onKeyDown={ownEnter}
         title={r.question}
       >
         {r.question}
@@ -109,8 +111,15 @@ const COLUMNS: Column<AnswerRow>[] = [
     key: 'asked',
     header: 'Asked',
     value: (r) => r.askedAt,
-    // A time an earlier page wrote as a local minute is shown as it was written.
-    render: (r) => <span className="font-num whitespace-nowrap">{r.askedAt.includes('T') ? stamp(r.askedAt) : r.askedAt}</span>,
+    // The day and the time each stay whole, and take two lines where the window is narrow.
+    render: (r) => {
+      const [day, ...time] = shownAt(r.askedAt).split(' ');
+      return (
+        <span className="font-num">
+          <span className="whitespace-nowrap">{day}</span> <span className="whitespace-nowrap">{time.join(' ')}</span>
+        </span>
+      );
+    },
   },
   { key: 'answer', header: 'Answer', value: (r) => r.answer, render: (r) => r.answer },
   { key: 'model', header: 'Model', value: (r) => r.models ?? '', render: (r) => r.models ?? <Unrecorded /> },
@@ -152,6 +161,7 @@ export default function PostdocAnswers() {
   const conversations = useStore((s) => s.liveConversations);
   const rows = useMemo(() => answerRows(conversations), [conversations]);
   const totals = useMemo(() => totalsByModel(rows), [rows]);
+  useFollowTurns(conversations);
 
   return (
     <div data-testid="postdoc-answers">
