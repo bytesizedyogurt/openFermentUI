@@ -139,6 +139,8 @@ function partsOf([a, b, c]: string[]): ProjectPart[] {
   if (a === 'geneos') return ['catalogues', 'records'];
   if (a === 'fermos') return b === 'broth' ? ['records'] : ['rows'];
   if (a === 'runbooks') return b === 'protocols' ? ['protocols', 'rows'] : ['rows'];
+  // Check an export reads nothing from the project.
+  if (a === 'proforma' && b === 'studies' && c === 'check') return [];
   // Results to recheck cites records, so it needs the documents too.
   if (a === 'proforma') return b === 'studies' && c === 'recheck' ? ['rows', 'records'] : ['rows'];
   return [];

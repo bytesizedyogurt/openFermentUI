@@ -1,9 +1,9 @@
 // Check an export (/proforma/studies/check): an exported zip compared with the manifest inside it
 // (POST /api/studies/export/check, studies/export_check.py). The service saves nothing.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useStore } from '@/store';
 import { stampsIn } from '@/lib/proforma';
-import { StudiesDown, checkExport, type ExportCheck as Checked, type ExportFileCheck } from '@/lib/studies';
+import { StudiesDown, StudiesRefused, checkExport, type ExportCheck as Checked, type ExportFileCheck } from '@/lib/studies';
 import { Button, Card, PageHeader, StateBlock, cx } from '@/components/ui';
 import { DataTable, type Column } from '@/components/DataTable';
 import { OwnerTabs } from '@/components/OwnerTabs';
@@ -61,26 +61,32 @@ const COLUMNS: Column<ExportFileCheck>[] = [
 ];
 
 function Verdict({ found }: { found: Checked }) {
-  const differ = found.files.filter((f) => f.result !== 'same');
-  const same = found.files.filter((f) => f.result === 'same');
+  const differ = found.files.filter((f) => f.result !== 'same').length;
   const all = found.files.length;
   return (
-    <div className="space-y-4">
-      <div role="status" data-testid="export-check-verdict">
-        <p className={cx('font-medium', differ.length > 0 && 'text-signal-warn')}>
-          {differ.length === 0
-            ? all === 1
-              ? '1 file matches the manifest.'
-              : `All ${all} files match the manifest.`
-            : `${differ.length} ${differ.length === 1 ? 'file differs' : 'files differ'} from the manifest.`}
-        </p>
-        <p>
-          Project {found.projectName}, exported {stampsIn(found.exportedAt)} by {found.exportedBy}.
-        </p>
-        <p className="text-ink-soft">
-          The manifest travels inside the same file. A match shows the files are complete and unchanged since the manifest was written.
-        </p>
-      </div>
+    <div data-testid="export-check-verdict">
+      <p className={cx('font-medium', differ > 0 && 'text-signal-warn')}>
+        {differ === 0
+          ? all === 1
+            ? '1 file matches the manifest.'
+            : `All ${all} files match the manifest.`
+          : `${differ} ${differ === 1 ? 'file differs' : 'files differ'} from the manifest.`}
+      </p>
+      <p>
+        Project {found.projectName}, exported {stampsIn(found.exportedAt)} by {found.exportedBy}.
+      </p>
+      <p className="text-ink-soft">
+        The manifest travels inside the same file. A match shows the files are complete and unchanged since the manifest was written.
+      </p>
+    </div>
+  );
+}
+
+function Files({ found }: { found: Checked }) {
+  const differ = found.files.filter((f) => f.result !== 'same');
+  const same = found.files.filter((f) => f.result === 'same');
+  return (
+    <>
       {differ.length > 0 && <DataTable rows={differ} columns={COLUMNS} rowKey={(f) => f.path} />}
       {same.length > 0 && (
         <details className="card p-4" data-testid="export-check-matching">
@@ -96,7 +102,7 @@ function Verdict({ found }: { found: Checked }) {
           </ul>
         </details>
       )}
-    </div>
+    </>
   );
 }
 
@@ -105,6 +111,8 @@ interface Asked {
   file: File;
   found?: Checked;
   problem?: string;
+  /** The service judged the file, so sending the same bytes again gets the same answer. */
+  refused?: boolean;
 }
 
 export default function ExportCheck() {
@@ -112,12 +120,27 @@ export default function ExportCheck() {
   const none = useStore((s) => !s.projectId && s.projects !== null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const checking = !!asked && !asked.found && asked.problem === undefined;
+  const chooser = useRef<HTMLInputElement>(null);
+  // Which check is the latest; the answer to an earlier one is dropped.
+  const latest = useRef(0);
   const check = (file: File) => {
+    const mine = ++latest.current;
+    const answer = (a: Asked) => mine === latest.current && setAsked(a);
     setAsked({ file });
     checkExport(file).then(
-      (found) => setAsked({ file, found }),
-      (e: unknown) => setAsked({ file, problem: problemOf(e) }),
+      (found) => answer({ file, found }),
+      (e: unknown) => answer({ file, problem: problemOf(e), refused: e instanceof StudiesRefused && (e.status === 413 || e.status === 422) }),
     );
+  };
+  // An input that keeps its value fires no change for the same path, so a file edited since would keep its old verdict.
+  const forget = (input: HTMLInputElement) => {
+    input.value = '';
+    latest.current++;
+    setAsked(null);
+  };
+  const again = (file: File) => {
+    chooser.current?.focus(); // the button that was pressed leaves the page
+    check(file);
   };
 
   return (
@@ -130,14 +153,15 @@ export default function ExportCheck() {
             <label className="flex flex-wrap items-center gap-2">
               <span className="font-medium">Export file (.zip)</span>
               <input
+                ref={chooser}
                 type="file"
                 accept=".zip,application/zip"
                 className="text-caption"
-                disabled={checking}
+                onClick={(e) => forget(e.currentTarget)}
+                onDrop={(e) => forget(e.currentTarget)}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) check(file);
-                  else setAsked(null);
                 }}
                 data-testid="export-check-file"
               />
@@ -147,9 +171,15 @@ export default function ExportCheck() {
               <code className="font-num">core/openferment_core/studies/</code>.
             </p>
           </Card>
-          {checking && <StateBlock state="loading" title="Checking…" />}
-          {asked?.problem !== undefined && <StateBlock state="failed" title={asked.problem} action={<Button onClick={() => check(asked.file)}>Try again</Button>} />}
-          {asked?.found && <Verdict found={asked.found} />}
+          {/* Always on the page: a screen reader announces what changes inside a live region it already holds. */}
+          <div role="status">
+            {checking && <p className="text-ink-soft">Checking…</p>}
+            {asked?.found && <Verdict found={asked.found} />}
+          </div>
+          {asked?.problem !== undefined && (
+            <StateBlock state="failed" title={asked.problem} action={asked.refused ? undefined : <Button onClick={() => again(asked.file)}>Try again</Button>} />
+          )}
+          {asked?.found && <Files found={asked.found} />}
         </div>
       )}
     </div>
