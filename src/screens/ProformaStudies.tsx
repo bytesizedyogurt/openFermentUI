@@ -321,14 +321,16 @@ export default function ProformaStudies() {
   const [engines, setEngines] = useState<EngineInfo[]>([]);
   const proformaScenarios = useStore((s) => s.scenarios);
   usePlantNames();
+  const project = useStore((s) => s.projectId);
   useEffect(() => {
+    if (!project) return;
     const ctrl = new AbortController();
     listEngines(ctrl.signal).then(setEngines, () => undefined);
     Promise.all([listRuns(ctrl.signal), listScenarios(ctrl.signal), listComparisons(ctrl.signal)])
       .then(([runs, scenarios, comparisons]) => setHeld({ runs, scenarios, comparisons }))
       .catch((e: unknown) => !ctrl.signal.aborted && setProblem(problemOf(e)));
     return () => ctrl.abort();
-  }, []);
+  }, [project]);
 
   // A run's scenario is one made from a run, or a Proforma scenario.
   const titles = new Map([...proformaScenarios.map((s) => [s.id, s.name] as const), ...(held?.scenarios ?? []).map((s) => [s.id, s.title] as const)]);
@@ -365,9 +367,11 @@ export default function ProformaStudies() {
         subtitle="Every run in this project, with comparisons."
         actions={
           <>
-            <Button onClick={exportAll} disabled={exporting} data-testid="studies-export">
-              <Download size={14} /> {exporting ? 'Exporting…' : 'Export all runs (.zip)'}
-            </Button>
+            {project && (
+              <Button onClick={exportAll} disabled={exporting} data-testid="studies-export">
+                <Download size={14} /> {exporting ? 'Exporting…' : 'Export all runs (.zip)'}
+              </Button>
+            )}
             <LinkButton to="/flowsheets">
               <Network size={14} /> Flowsheet files
             </LinkButton>

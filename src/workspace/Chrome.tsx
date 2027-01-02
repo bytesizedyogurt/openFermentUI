@@ -32,7 +32,6 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { PlannedTools } from '@/components/PlannedCard';
 import { Popover, closePopover, cx } from '@/components/ui';
 import { isImpossible, plantName, type FlowsheetSheet } from '@/lib/sheet';
 import type { RunReport } from '@/lib/studies';
@@ -165,7 +164,6 @@ export function TitleBar({ sheet, report, free, on }: { sheet: FlowsheetSheet; r
               {l.label}
             </button>
           ))}
-          <PlannedTools home="flowsheet" kind="lens" />
         </div>
         <div className="flex gap-1.5">
           {s.scope.area === null && !s.scope.loop && sheet.areas.length > 1 && (
