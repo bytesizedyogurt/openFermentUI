@@ -245,3 +245,29 @@ In the equipment list, hold the exchanger’s area against its value on the shee
 “Open as train” shows. Add `['equipment', 'equipment-drawer']` to the keyboard loop in `byHand`.
 
 **Done when.** `pnpm build && pnpm check:flowsheet` passes.
+
+### H-9 Open a flowsheet link that names no project
+
+- **After:** nothing
+- **Files:** `src/App.tsx`, `scripts/smoke.ts`
+
+**Steps.** An address such as `#/sheet/<record>` shows "Page not found", because a sheet opens only at an address that names its
+project. A run page reached without the `/p/` prefix writes such a link. In `App.tsx`, when an address names no project and starts
+with `sheet`, replace it with the same path and query inside the open project, or with the list of projects when none is open.
+
+**Done when.** `pnpm build && pnpm smoke` passes with two new cases: with a project open, a bare flowsheet address lands on that
+flowsheet; with none, on the list of projects. `pnpm check:state` passes.
+
+### H-10 Count every kind of body in the equipment list
+
+- **After:** H-4, H-5
+- **Files:** `core/openferment_core/engine/scale_sizes.py`, `core/tests/test_scales.py`
+
+**Steps.** The count reads "Number of reactors", shells, `N_columns` and the sized bodies, so a unit whose record says "Number of
+centrifuges" reads "Not recorded". After "Number of reactors", read the first of the results "Number of centrifuges", "Number of
+vessels", "Number of crystallizers", "Number of tanks", "Number of thickeners", "Number of screens", "Number of conveyors" and
+"Number of turbines" that the record states. "Number of agitators" counts parts of a vessel and stays out. A recorded zero reads 0.
+
+**Done when.** `core/tests/test_scales.py` shows on placeholder units that each of these gives the count with its ref and that a
+unit with only a number of agitators gives none. That file and `core/tests/test_route_models.py` pass.
+
