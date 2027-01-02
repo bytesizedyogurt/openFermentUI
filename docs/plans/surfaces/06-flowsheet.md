@@ -170,9 +170,13 @@ imported file. Revision history’s Directory row links to Run history. `pnpm ch
    - shape `exchanger`: `area.ref`;
    - `volume.ref`;
    - the length and diameter refs of each body;
+   - `area.ref`;
    - the unit’s `result` value labelled “Power”, else “Flow rate”, which the package costs pumps and packaged units by.
 
-   The count is the `result` value “Number of reactors”, else `shells`, else the number of bodies with a size. Otherwise it is null.
+   A height, length or diameter that the file writes without a unit keeps its ref, and the sheet marks it “unit not recorded”.
+
+   The count is the `result` value “Number of reactors”, else `shells`, else the `input` value `N_columns`, else the number of
+   bodies with a size. A tube bundle is left out of that number. Otherwise the count is null.
 3. `api.py`: `GET /api/flowsheets/{record_id}/sizes`, `response_model=list[UnitSize]`, after the scales route. Read the record with
    `sheet.read(record_id, project_id=projects.current())[0]` and answer 404 as the scales route does.
 

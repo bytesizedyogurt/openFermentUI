@@ -714,6 +714,36 @@ def test_a_unit_rated_by_power_or_flow_gives_power_first(toolkit):  # noqa: F811
     assert got["P7"].size == refs("P7", "Power") and got["P8"].size == refs("P8", "Flow rate")
 
 
+def test_an_exchanger_with_no_shell_count_gives_none(record):
+    assert sized(record)["X1"].count is None
+
+
+def test_a_unit_with_two_columns_counts_them(toolkit):  # noqa: F811
+    doc = built()
+    unit(doc, "T1")["design_input_specs"]["N_columns"] = 2
+    got = sized(kept(doc))["T1"].count
+    assert (got.value, got.ref) == ("2", "unit:T1:input.N_columns")
+
+
+def test_null_design_inputs_on_a_unit_still_give_sizes(toolkit):  # noqa: F811
+    doc = built()
+    unit(doc, "D1")["design_input_specs"] = None
+    assert sized(kept(doc))["D1"].size == refs("D1", "Height", "Diameter")
+
+
+def test_an_area_alone_on_another_unit_is_its_size(toolkit):  # noqa: F811
+    doc = built()
+    doc["units"].append({"id": "S5", "unit_type": "Settler", "design_results": {"Area": 5.0, "Flow rate": 2.0}})
+    assert sized(kept(doc))["S5"].size == refs("S5", "Area")
+
+
+def test_sizes_with_no_unit_are_listed_and_counted(toolkit):  # noqa: F811
+    doc = built()
+    doc["units"].append({"id": "V6", "unit_type": "Vessel", "design_results": {"Height": 5.0, "Diameter": 2.0}})
+    got = sized(kept(doc))["V6"]
+    assert got.size == refs("V6", "Height", "Diameter") and got.count.value == "1"
+
+
 def test_the_sizes_route_answers_404_to_another_project(record, client):  # noqa: F811
     r = client.get(f"/api/flowsheets/{record}/sizes")
     assert r.status_code == 200 and {u["unitId"]: u["size"] for u in r.json()} == {k: v.size for k, v in sized(record).items()}

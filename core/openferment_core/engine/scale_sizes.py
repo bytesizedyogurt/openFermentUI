@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 
 from ..models import (LENGTH_METRES, ScaleBody, ScaleLength, ScaleMaterial, ScaleNozzle, ScaleSaid, ScaleVolume, SheetValue,
                       UnitSize, VesselData)
-from .sheet import Read, Unit, humanised, number, same_unit
+from .sheet import Read, Unit, _dict, humanised, number, same_unit
 from .sheet_trace import CLOSES, off, said
 
 FOOT = LENGTH_METRES["ft"]
@@ -52,6 +52,8 @@ class Sizes:
     missing: list[tuple[str, str]] = field(default_factory=list)
     # whether every length drawn has a unit the file wrote
     stated: bool = True
+    # each body's height or length and diameter, by the names of the results that give them
+    dims: list[tuple[str, ...]] = field(default_factory=list)
 
     @property
     def main(self) -> ScaleBody | None:
@@ -178,6 +180,7 @@ def _column(of: _Of, out: Sizes) -> None:
                          openArea=of.said("open_tray_area", "input"))
         _trays(of, body, out)
         out.data.bodies.append(body)
+        out.dims.append((height, diameter))
         for what, held in ((height, body.length), (diameter, body.diameter), (wall, body.wall)):
             if held is None:
                 n = of.number(what)
@@ -285,6 +288,7 @@ def _vessel(of: _Of, out: Sizes) -> None:
     body = ScaleBody(key="shell", label="Shell", length=of.length(long, unit, words),
                      diameter=of.length("Diameter", unit, words), wall=of.length("Wall thickness", inches, wall_words))
     out.data.bodies.append(body)
+    out.dims.append((long, "Diameter"))
     uid = of.unit.id
     unread = [humanised(n) for n in (long, "Diameter", "Wall thickness") if of.bare(n) and of.length(n, unit if n != "Wall thickness" else inches) is None]
     if unread:
@@ -307,6 +311,7 @@ def _exchanger(of: _Of, out: Sizes) -> None:
         out.data.area = ScaleSaid(value=_with_unit(area.value, area.unit), ref=area.ref)
     out.data.shells = of.said("N_shells", "input")
     out.data.bodies.append(ScaleBody(key="tubes", label="Tubes", length=tubes))
+    out.dims.append(("Total tube length",) if of.value("Total tube length") else ("Tube length",))
     has = " and ".join(w for w, held in (("a heat transfer area", out.data.area), ("a tube length", tubes)) if held)
     out.missing.append(("Shell and tubes", (
         f"For {uid}, the file gives {has}, but no shell diameter, tube diameter, wall thickness or tube count." if has
@@ -336,7 +341,7 @@ def _materials(of: _Of) -> list[ScaleMaterial]:
 
 def _cut(of: _Of, stream: str) -> tuple[str, str] | None:
     """Which end of a column a product leaves, by the share of the light key the column was asked for there."""
-    keys = of.unit.raw.get("design_input_specs", {}).get("LHK")
+    keys = _dict(of.unit.raw.get("design_input_specs")).get("LHK")
     s = of.read.streams[stream]
     if not of.package or not isinstance(keys, list) or len(keys) != 2:
         return None
@@ -409,23 +414,32 @@ def sizes_of(read: Read, uid: str) -> Sizes:
 # ── every unit ──────────────────────────────────────────────────────────
 
 
-def _governing(of: _Of, data: VesselData) -> list[str]:
+def _stated_dims(of: _Of, sizes: Sizes) -> list[list[str]]:
+    """The refs of each body's dimensions the file writes, with a unit or without one."""
+    return [[v.ref for n in names if (v := of.value(n)) and (number(v.value) or 0) > 0] for names in sizes.dims]
+
+
+def _governing(of: _Of, data: VesselData, dims: list[list[str]]) -> list[str]:
     """The refs of a unit's governing size: the first of these the record states."""
-    lengths = [x.ref for b in data.bodies for x in (b.length, b.diameter) if x and x.ref]
+    lengths = [ref for body in dims for ref in body]
     column = lengths if data.shape == "column" else []
-    area = [data.area.ref] if data.shape == "exchanger" and data.area and data.area.ref else []
+    area = [data.area.ref] if data.area and data.area.ref else []
+    exchange = area if data.shape == "exchanger" else []
     volume = [data.volume.ref] if data.volume and data.volume.ref else []
     # the package costs pumps and packaged units by these
     rating = [v.ref for name in ("Power", "Flow rate") if of.number(name) is not None and (v := of.value(name))]
-    return column or area or volume or lengths or rating[:1]
+    return column or exchange or volume or lengths or area or rating[:1]
 
 
 def plant_sizes(read: Read) -> list[UnitSize]:
     """The size, count and material of every unit, in the sheet's order."""
     out = []
     for unit in read.sheet.units:
-        of, data = _Of(read, read.units[unit.id]), sizes_of(read, unit.id).data
-        sized = sum(1 for b in data.bodies if b.length or b.diameter)
-        count = of.said("Number of reactors") or data.shells or (ScaleSaid(value=str(sized)) if sized else None)
-        out.append(UnitSize(unitId=unit.id, size=_governing(of, data), count=count, material=data.material))
+        of, sizes = _Of(read, read.units[unit.id]), sizes_of(read, unit.id)
+        data, dims = sizes.data, _stated_dims(of, sizes)
+        # a tube bundle is no reactor, shell or column
+        sized = 0 if data.shape == "exchanger" else sum(1 for body in dims if body)
+        count = (of.said("Number of reactors") or data.shells or of.said("N_columns", "input")
+                 or (ScaleSaid(value=str(sized)) if sized else None))
+        out.append(UnitSize(unitId=unit.id, size=_governing(of, data, dims), count=count, material=data.material))
     return out
