@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MessageSquarePlus, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
 import { useStore } from '@/store';
-import { navigate, useRoute } from '@/router';
+import { href, navigate, useRoute } from '@/router';
 import { Button, Card, cx, StateBlock, Callout } from '@/components/ui';
 import { useAway } from '@/components/ServiceNotice';
 import { AnswerPlanView, PostdocDownNotice } from '@/components/AnswerPlanView';
@@ -51,16 +51,19 @@ const TURN_NOTE: Record<Exclude<LiveTurn['status'], 'running' | 'answered' | 'fa
 function LiveTurnView({
   turn,
   latest,
+  room,
   onAskAgain,
 }: {
   turn: LiveTurn;
   latest: boolean;
+  /** At least the view's height, so that a short last turn can scroll its question to the top. */
+  room: boolean;
   onAskAgain: (turn: LiveTurn) => void;
 }) {
   const running = turn.status === 'running' && isAsking(turn.id);
   const steps = turn.plan?.trace ?? turn.steps;
   return (
-    <article className="space-y-3" data-testid="live-turn">
+    <article className={cx('space-y-3', room && 'min-h-[100cqh]')} data-testid="live-turn" data-turn={turn.id}>
       <div className="flex items-baseline gap-2">
         <span className="text-caption uppercase tracking-wide text-ink-soft shrink-0">Asked</span>
         <p className="text-reading text-ink flex-1">{turn.question}</p>
@@ -116,10 +119,12 @@ function LiveTurnView({
 function LivePanel({
   conversation,
   missing,
+  namedTurn,
   onAsk,
 }: {
   conversation: LiveConversation | null;
   missing: boolean;
+  namedTurn: string | undefined;
   onAsk: (turn: LiveTurn) => void;
 }) {
   const turns = conversation?.turns ?? [];
@@ -127,7 +132,7 @@ function LivePanel({
     <div className="space-y-3 pt-1">
       {turns.map((t, i) => (
         <div key={t.id} className={cx(i > 0 && 'pt-4 border-t border-line')}>
-          <LiveTurnView turn={t} latest={i === turns.length - 1} onAskAgain={onAsk} />
+          <LiveTurnView turn={t} latest={i === turns.length - 1} room={t.id === namedTurn && i === turns.length - 1} onAskAgain={onAsk} />
         </div>
       ))}
 
@@ -213,6 +218,8 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
   const running = !!conversation?.turns.some((t) => t.status === 'running' && isAsking(t.id));
   // An address that names a conversation the project does not have.
   const missing = rowsRead && !conversation && activeId !== null && activeId !== NEW_CONVERSATION;
+  // The question the address names (?turn=), when the open conversation holds it.
+  const namedTurn = conversation?.turns.find((t) => t.id === route.query.get('turn'))?.id;
   const down = healthChecked && health === null && !reached;
   // The service is there and its model cannot be asked.
   const noKey = !!health?.ok && !health.hasKey;
@@ -265,8 +272,10 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
 
   const steps = conversation?.turns.reduce((n, t) => n + t.steps.length + (t.plan ? 1 : 0), 0) ?? 0;
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [conversation?.turns.length, steps]);
+    const named = namedTurn ? document.querySelector(`[data-turn="${CSS.escape(namedTurn)}"]`) : null;
+    if (named) named.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [conversation?.id, conversation?.turns.length, steps, namedTurn]);
 
   /**
    * One question, asked through `startAsk` (lib/askPostdoc.ts), which keeps it as
@@ -289,7 +298,8 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
     const current = fresh ? null : conversation;
     const { conversationId: convId, ended } = startAsk({ text, conversationId: current?.id, context, onReached: () => setReached(true) });
     setActiveId(convId);
-    if (route.path !== `/postdoc/${convId}` || route.query.has('q')) navigate(`/postdoc/${convId}`, { replace: true });
+    if (route.path !== `/postdoc/${convId}` || route.query.has('q') || route.query.has('turn'))
+      navigate(`/postdoc/${convId}`, { replace: true });
 
     const end = await ended;
     if (end.status === 'failed' && end.health) {
@@ -331,6 +341,11 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
         >
           <MessageSquarePlus size={14} /> New conversation
         </Button>
+        {liveConversations.length > 0 && (
+          <a className="block w-full text-left px-2.5 py-2 mb-1 rounded-btn text-body hover:bg-ink-soft/[0.06]" href={href('/postdoc/answers')}>
+            Answers in this project
+          </a>
+        )}
         <div className="flex-1 overflow-y-auto space-y-1" data-testid="live-conversations">
           {rowsRead && liveConversations.length === 0 && (
             <p className="text-caption text-ink-soft px-2.5 py-2" data-testid="live-conversations-none">
@@ -365,8 +380,13 @@ export default function Postdoc({ sessionId, initialQuery }: { sessionId?: strin
       <div className="flex-1 min-w-0 flex flex-col h-full">
         <h1 className="text-page-title font-semibold truncate mb-2">{conversation?.title ?? 'Postdoc'}</h1>
 
-        <div className="flex-1 overflow-y-auto pr-1 space-y-3">
-          <LivePanel conversation={conversation} missing={missing} onAsk={(turn) => void ask(turn.question, false, contextAgain(turn.context))} />
+        <div className="flex-1 overflow-y-auto pr-1 space-y-3 [container-type:size]">
+          <LivePanel
+            conversation={conversation}
+            missing={missing}
+            namedTurn={namedTurn}
+            onAsk={(turn) => void ask(turn.question, false, contextAgain(turn.context))}
+          />
           <div ref={bottomRef} />
         </div>
 
