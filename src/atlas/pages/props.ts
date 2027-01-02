@@ -25,14 +25,12 @@ export interface AtlasRoute {
   /** The processes of two sites, lane over lane, and the job looked at closely. */
   lanes?: { job?: string };
 }
-/** The map opened from inside a project: its own places, and the way to its flowsheet. */
+/** The map opened from inside a project: its own places, and what lies closer at one of them. */
 export interface OwnPlace {
   id: string;
   name: string;
   points: MapPoint[];
   regions: MapRegion[];
-  /** Opens its flowsheet, as its name in the bar does. */
-  open: () => void;
   /** What lies closer than the map's last scale at one of its points. */
   enter?: { id: string; label: string; go: () => void } | null;
   /** What there is to say or do about the project's place. It stands in the place's panel, or at the foot of the map while the project has none. */

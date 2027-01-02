@@ -190,7 +190,7 @@ async function main(): Promise<void> {
     await page.getByTestId('sheet-canvas').waitFor();
     await page.getByTestId('go-map').click();
     await page.getByTestId('atlas-map').waitFor();
-    await page.getByTestId('atlas').getByTestId('go-project').click();
+    await page.getByTestId('go-project').click();
     await page.getByTestId('atlas').waitFor({ state: 'detached' });
     await page.getByTestId('sheet-canvas').waitFor();
     await at(page, '/postdoc');

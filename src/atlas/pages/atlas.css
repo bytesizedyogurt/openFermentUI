@@ -1,4 +1,4 @@
-/* The first screen: the bar, what floats over the map, and the pages behind a place. */
+/* The first screen: its search in the bar, what floats over the map, and the pages behind a place. */
 .at-root {
   position: relative;
 }
@@ -752,7 +752,8 @@
   }
 }
 /* ── one scale of corners and type on the map and under it ─────────── */
-.at-root .of-float {
+.at-root .of-float,
+.at-find .of-float {
   border-radius: theme('borderRadius.panel');
 }
 .at-root .of-tool {

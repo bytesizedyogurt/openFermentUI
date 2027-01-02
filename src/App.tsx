@@ -1,5 +1,5 @@
 // The bar over every screen, the screen an address names, Find, the key list and the keys that work everywhere. The bare
-// address is the map (ADR-021), a whole screen over the rest.
+// address is the map (ADR-021), which lies over the rest under the same bar.
 import { FlowsheetPage } from '@/screens/FlowsheetPage';
 import Flowsheets from '@/screens/Flowsheets';
 import Catalogues from '@/screens/Catalogues';
@@ -12,7 +12,7 @@ import { AskName } from '@/components/AskName';
 import { PageFrame, cx, Toasts, Sheet } from '@/components/ui';
 import { CommandPalette } from '@/components/CommandPalette';
 import { NoProject, ProjectRead, ServiceNotice, useAway, useNeverReached, type ProjectPart } from '@/components/ServiceNotice';
-import { WorkspaceHeader, goMap, goSheet } from '@/components/Shell';
+import { Bar, goMap, goSheet } from '@/components/Shell';
 import { SheetScreen } from '@/screens/SheetScreen';
 import { SHORTCUTS } from '@/data/shortcuts';
 import { DIRECTORY, PROJECTS, placeNamed, plannedAt, redirectFor } from '@/data/nav';
@@ -387,13 +387,15 @@ export default function App() {
   const chord = useRef<number>();
   const lastFrame = useRef(performance.now());
 
-  // The map takes the whole screen. The sheet a person came from stays up beneath it, out of sight and out of reach, so
-  // the way back shows the same drawing, camera, selection and pin.
+  // The map takes all that is under the bar. The sheet a person came from stays up beneath it, out of sight and out of
+  // reach, so the way back shows the same drawing, camera, selection and pin.
   const opening = useAddressedProject(address);
   const atlas = opening.unheld ? null : atlasOf(address);
   const stood = useRef<Route | null>(null);
   if (!atlas && stood.current?.hash !== address.hash) stood.current = address;
   const route = atlas ? stood.current : address;
+  /** The screen under the map, where it is one of the open project's. */
+  const from = route?.project && route.project === opening.projectId ? route : null;
   const onSheet = !!route?.project && (!route.segments[0] || route.segments[0] === 'sheet');
   const never = useNeverReached();
   const { missed: unopened, opens } = useMissed(address.path);
@@ -602,49 +604,54 @@ export default function App() {
 
   return (
     <>
-    {route && (!atlas || beneath) && (
-    <StandingRoute.Provider value={route}>
-    <div ref={shell} className="h-full flex flex-col" style={atlas ? { visibility: 'hidden' } : undefined} aria-hidden={atlas ? true : undefined} data-testid="shell">
-      <WorkspaceHeader />
-      <main id="of-main" className={cx('relative flex-1 min-h-0', onSheet && !never ? 'overflow-hidden' : 'overflow-y-auto')}>
-        {onSheet && !never ? (
-          <>
-            <ServiceNotice />
-            <ScreenBoundary key={`sheet-${opens}`}>
-              <Screen opening={opening} />
-            </ScreenBoundary>
-          </>
-        ) : (
-          <PageFrame width={widthOf(route.segments[0])}>
-            <ServiceNotice alone={never || unopened} />
-            {/* The Directory, at a planned address too, and Intake say it themselves. Settings needs no project. */}
-            {!['directory', 'intake', 'settings', 'planned'].includes(route.segments[0]) && <NoProject />}
-            {/* A screen that could not read what it opens with has nothing true to show. The Directory and Settings read nothing. */}
-            {/* One key for the Directory's two addresses, so opening a row keeps the page that is there. */}
-            {(!(never || unopened) || ['directory', 'settings', 'planned'].includes(route.segments[0])) && (
-              <ScreenBoundary key={`${route.segments[0] === 'planned' ? 'directory' : route.segments[0]}-${opens}`}>
-                <ProjectRead parts={partsOf(route.segments)}>
-                  <Screen opening={opening} />
-                </ProjectRead>
+      <div className="h-full flex flex-col">
+        {/* The bar stands outside what the map covers, so it is one element on every screen. */}
+        <Bar map={atlas} from={from} />
+        <div className="relative flex-1 min-h-0">
+          {route && (!atlas || beneath) && (
+            <StandingRoute.Provider value={route}>
+              <div ref={shell} className="h-full flex flex-col" style={atlas ? { visibility: 'hidden' } : undefined} aria-hidden={atlas ? true : undefined} data-testid="shell">
+                <main id="of-main" className={cx('relative flex-1 min-h-0', onSheet && !never ? 'overflow-hidden' : 'overflow-y-auto')}>
+                  {onSheet && !never ? (
+                    <>
+                      <ServiceNotice />
+                      <ScreenBoundary key={`sheet-${opens}`}>
+                        <Screen opening={opening} />
+                      </ScreenBoundary>
+                    </>
+                  ) : (
+                    <PageFrame width={widthOf(route.segments[0])}>
+                      <ServiceNotice alone={never || unopened} />
+                      {/* The Directory, at a planned address too, and Intake say it themselves. Settings needs no project. */}
+                      {!['directory', 'intake', 'settings', 'planned'].includes(route.segments[0]) && <NoProject />}
+                      {/* A screen that could not read what it opens with has nothing true to show. The Directory and Settings read nothing. */}
+                      {/* One key for the Directory's two addresses, so opening a row keeps the page that is there. */}
+                      {(!(never || unopened) || ['directory', 'settings', 'planned'].includes(route.segments[0])) && (
+                        <ScreenBoundary key={`${route.segments[0] === 'planned' ? 'directory' : route.segments[0]}-${opens}`}>
+                          <ProjectRead parts={partsOf(route.segments)}>
+                            <Screen opening={opening} />
+                          </ProjectRead>
+                        </ScreenBoundary>
+                      )}
+                    </PageFrame>
+                  )}
+                </main>
+                <CommandPalette />
+              </div>
+            </StandingRoute.Provider>
+          )}
+          {atlas && (
+            <div className="absolute inset-0 z-[30] bg-surface-0">
+              <ScreenBoundary>
+                <AtlasScreen route={atlas} own={address.project} from={from} />
               </ScreenBoundary>
-            )}
-          </PageFrame>
-        )}
-      </main>
-      <CommandPalette />
-    </div>
-    </StandingRoute.Provider>
-    )}
-    {atlas && (
-      <div className="fixed inset-0 z-[40] bg-surface-0">
-        <ScreenBoundary>
-          <AtlasScreen route={atlas} own={address.project} from={route?.project && route.project === opening.projectId ? route : null} />
-        </ScreenBoundary>
+            </div>
+          )}
+        </div>
       </div>
-    )}
-    <HelpSheet />
-    <Toasts />
-    <AskName />
+      <HelpSheet />
+      <Toasts />
+      <AskName />
     </>
   );
 }

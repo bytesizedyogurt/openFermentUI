@@ -3831,7 +3831,7 @@ async function mapPassage(c: Case, g: Ground): Promise<void> {
       await v.t('look-wider').click();
       await v.t('scale-glass').waitFor();
       await v.page.locator('[data-testid=scale-stage]').getByRole('button', { name: /The map/ }).last().click();
-      await v.t('atlas').getByTestId('go-project').click();
+      await v.t('go-project').click();
       await v.t('atlas').waitFor({ state: 'detached' });
       worst = Math.max(worst, apart(was, await camera(v)));
     }

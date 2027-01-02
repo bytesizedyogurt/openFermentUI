@@ -3,13 +3,13 @@ import { Noted } from '@/components/Noted';
 import { useEffect, useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { useStore } from '@/store';
-import { navigate, type Route } from '@/router';
+import type { Route } from '@/router';
 import { Atlas, type AtlasRoute, type LinkedStudy, type OwnPlace } from '@/atlas/Atlas';
 import type { MapPoint, MapRegion } from '@/atlas/contract';
 import { SetLocation } from '@/atlas/SetLocation';
 import { PlaceWords } from '@/components/StudySite';
 import type { ContextRecord } from '@/lib/contexts';
-import { leavesMap } from '@/workspace/scale/passage';
+import { backToSheet } from '@/workspace/scale/passage';
 import { useSheet } from '@/workspace/state';
 import { acrossOf, placeOf, useStudyPlaces, type StudyPlace } from '@/lib/studyPlaces';
 
@@ -54,12 +54,7 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
   const listed = own ? places.filter((p) => p.projectId === own) : [];
   const project = useMemo<OwnPlace | null>(() => {
     if (!own) return null;
-    // The flowsheet a person came from opens as they left it.
-    const left = from && (!from.segments.length || from.segments[0] === 'sheet') ? from.hash : null;
-    const sheet = () => {
-      leavesMap();
-      navigate(left ? `#${left}` : `/p/${encodeURIComponent(own)}`);
-    };
+    const sheet = () => backToSheet(own, from);
     const points = held
       ? held.flatMap((r) => (r.kind === 'site' && r.latitude != null && r.longitude != null ? [pointOf(r.id, { name: r.reference || r.id === site?.id ? (nameOf(own) ?? r.name) : r.name, latitude: r.latitude, longitude: r.longitude, standing: r.standing })] : []))
       : listed.map((p, i) => pointOf(`${p.projectId}-${i}`, p.site ? { ...p, name: p.projectName } : p));
@@ -69,7 +64,6 @@ export function AtlasScreen({ route, own, from }: { route: AtlasRoute; own: stri
       name: nameOf(own) ?? own,
       points,
       regions: held ? regionsOf(held) : [],
-      open: sheet,
       enter: at ? { id: at, label: drawn ? 'the flowsheet' : 'the project', go: sheet } : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

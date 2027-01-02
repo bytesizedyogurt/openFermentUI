@@ -1,9 +1,12 @@
-// The frame round every screen but the map (ADR-019, ADR-025): the bar, with the path on the flowsheet and Find.
+// The one bar over every screen (ADR-019, ADR-025): the map's search on the map, and elsewhere Find, with the path on the
+// flowsheet. The ways to the open flowsheet and to the map are here too.
+import { Find } from '@/atlas/pages/Find';
+import type { AtlasRoute } from '@/atlas/pages/props';
 import { go, mapLeft } from '@/atlas/pages/words';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, Ellipsis, Search } from 'lucide-react';
 import { useStore } from '@/store';
-import { navigate, useRoute } from '@/router';
+import { navigate, useRoute, type Route } from '@/router';
 import { PROJECTS } from '@/data/nav';
 import { FrameBar } from './FrameBar';
 import { Popover, closePopover, cx } from './ui';
@@ -11,6 +14,7 @@ import { parseRef, streamName } from '@/lib/sheet';
 import { LoopList } from '@/workspace/Chrome';
 import { loopHere } from '@/workspace/loopPlan';
 import { besideOf } from '@/workspace/marks';
+import { backToSheet } from '@/workspace/scale/passage';
 import { useSheet, whenOpen, type SheetState } from '@/workspace/state';
 
 /** The open project's flowsheet, or the list of projects when none is open. */
@@ -148,19 +152,31 @@ function Path({ steps }: { steps: Step[] }) {
   );
 }
 
-export function WorkspaceHeader() {
+/** The path on the flowsheet. It alone follows the sheet's state, so the rest of the bar keeps still. */
+function SheetPath() {
+  const s = useSheet();
+  return <Path steps={stepsOf(s)} />;
+}
+
+/** The bar. `map` is what the map shows at this address, if it is the map's; `from` is the screen under it. */
+export function Bar({ map, from }: { map: AtlasRoute | null; from: Route | null }) {
   const setUI = useStore((s) => s.setUI);
   const onSheet = useOnSheet();
   // An address that names another project shows a notice in place of a flowsheet, and the bar then marks nothing.
   const { project } = useRoute();
   const open = useStore((x) => x.projectId === project);
-  const s = useSheet();
   return (
-    <FrameBar on={onSheet ? (open ? 'project' : null) : 'directory'}>
-      {onSheet ? <Path steps={stepsOf(s)} /> : <span className="flex-1" />}
-      <button type="button" className="of-frame-btn shrink-0" onClick={() => setUI({ paletteOpen: true })} title="Find a tool, a run, a paper or a part of the plant (⌘K or /)" data-testid="find">
-        <Search size={15} aria-hidden /> Find <span className="text-caption text-[rgb(var(--frame-soft))]">⌘K</span>
-      </button>
+    <FrameBar on={map ? 'map' : onSheet ? (open ? 'project' : null) : 'directory'} onProject={map && project ? () => backToSheet(project, from) : undefined}>
+      {map ? (
+        <Find chosen={map.view === 'site' ? (map.a ?? null) : null} />
+      ) : (
+        <>
+          {onSheet ? <SheetPath /> : <span className="flex-1" />}
+          <button type="button" className="of-frame-btn shrink-0" onClick={() => setUI({ paletteOpen: true })} title="Find a tool, a run, a paper or a part of the plant (⌘K or /)" data-testid="find">
+            <Search size={15} aria-hidden /> Find <span className="text-caption text-[rgb(var(--frame-soft))]">⌘K</span>
+          </button>
+        </>
+      )}
     </FrameBar>
   );
 }

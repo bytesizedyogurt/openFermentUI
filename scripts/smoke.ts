@@ -260,20 +260,20 @@ async function main(): Promise<number> {
           if (await page.getByRole('dialog').count()) problems.push('something opened over it');
           if (await page.getByText(/your name|no project is open/i).count()) problems.push('it speaks of a name or a missing project');
           if ('again' in map) {
-            await page.getByTestId('atlas').getByTestId('go-project').click();
+            await page.getByTestId('go-project').click();
             await page.getByTestId('first-run').waitFor({ timeout: 8000 });
             const went = await page.evaluate(() => window.location.hash);
             if (went !== `#/p/${project}`) problems.push(`the project's name went to ${went}`);
             await page.getByTestId('go-map').click();
             await page.getByTestId('atlas-map').waitFor({ timeout: 8000 });
-            await page.getByTestId('atlas').getByTestId('go-project').click();
+            await page.getByTestId('go-project').click();
             await page.getByTestId('atlas').waitFor({ state: 'detached', timeout: 8000 });
           } else if (at === `/p/${project}/map`) {
             // Opened by the address, the project is the one this browser goes on with.
             await page.waitForFunction((p) => Object.values(localStorage).some((v) => v.includes(p)), project, { timeout: 8000 });
           } else {
             // The one project the service has opens by itself.
-            await page.getByTestId('atlas').getByTestId('go-project').getByText(PROJECT.name).waitFor({ timeout: 8000 });
+            await page.getByTestId('go-project').getByText(PROJECT.name).waitFor({ timeout: 8000 });
             const stays = await page.evaluate(() => window.location.hash || '#/');
             if (stays !== `#${at}`) problems.push(`the address became ${stays}`);
           }

@@ -3,7 +3,7 @@
 // page says so when the service is out of reach.
 import { ArrowLeft, Clock, List, MapPin, Minus, Package, Play, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { FrameBar } from '@/components/FrameBar';
+import { setPicker, useFind } from '@/find/state';
 import { useSettled } from '@/lib/settled';
 import { useMedia } from '@/lib/useMedia';
 import { useStore } from '@/store';
@@ -14,7 +14,6 @@ import './pages/chain.css';
 import { CasePage, NoSite } from './pages/CasePage';
 import { ChainLegend, ChainPanel } from './pages/Chain';
 import { ComparePage } from './pages/ComparePage';
-import { Find } from './pages/Find';
 import { ChooseSecond, OwnPanel, Panel, SitePanel } from './pages/Inspector';
 import type { AtlasProps } from './pages/props';
 import { dateOf, stands } from './chain/asof';
@@ -88,15 +87,19 @@ function onGlass(p: { latitude: number; longitude: number }, cam: MapCam, box: D
 
 export function Atlas({ route, project = null, studies = [], mine }: AtlasProps) {
   const projectsProblem = useStore((s) => s.projectsProblem);
-  const [query, setQuery] = useState('');
+  const query = useFind((s) => s.query);
   const [family, setFamily] = useState<ReferenceSite['family'] | null>(null);
   /** What the search found is on show, or that it found nothing. */
-  const [finding, setFinding] = useState(false);
+  const finding = useFind((s) => s.open) && query.trim() !== '';
+  // A search looks through every plant.
+  useEffect(() => {
+    if (query) setFamily(null);
+  }, [query]);
+  // The field is in the bar and outlives the map, so the map takes its words with it.
+  useEffect(() => () => useFind.setState({ query: '', open: false }), []);
   const [owning, setOwning] = useState<(OwnModel & { from: string }) | null>(null);
   const settled = useSettled(`${route.view} ${route.a ?? ''} ${route.b ?? ''} ${route.lanes ? 'lanes' : ''} ${route.figure ?? ''} ${JSON.stringify(route.deep ?? '')}`);
   const [offlineSeen, setOfflineSeen] = useState(false);
-  /** What a place found does on the map as it is: choosing it, or taking it as the second of two. */
-  const picker = useRef<((id: string) => void) | null>(null);
   // Whether the last thing done was a press of a key. It is known here, above the pages, since a key pressed on one of them
   // can be what brings the map.
   const keyed = useRef(false);
@@ -124,28 +127,10 @@ export function Atlas({ route, project = null, studies = [], mine }: AtlasProps)
 
   return (
     <div className="at-root h-full flex flex-col" data-testid="atlas" data-view={route.view} onClickCapture={settled}>
-      <FrameBar on="map" onProject={project?.open}>
-        <Find
-          query={query}
-          onQuery={(q) => {
-            // A search looks through every plant.
-            if (q) setFamily(null);
-            setQuery(q);
-          }}
-          onOpen={setFinding}
-          chosen={route.view === 'site' ? (route.a ?? null) : null}
-          onPick={(id) => {
-            setQuery('');
-            setFamily(null);
-            if (mapped && picker.current) picker.current(id);
-            else go(at.site(id));
-          }}
-        />
-      </FrameBar>
       {lost ? (
         <NoSite id={lost} />
       ) : mapped ? (
-        <Stage {...{ route, project, studies, mine, query, setQuery, family, setFamily, finding, picker, keyed }} busy={owning !== null} onOwn={setOwning} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
+        <Stage {...{ route, project, studies, mine, query, family, setFamily, finding, keyed }} busy={owning !== null} onOwn={setOwning} offline={!!projectsProblem && !offlineSeen} onOfflineSeen={() => setOfflineSeen(true)} />
       ) : page ? (
         <CasePage site={page} studies={studies.filter((s) => s.site === page.id)} />
       ) : route.lanes ? (
@@ -165,19 +150,17 @@ const TUNES = new URLSearchParams(window.location.search).has('tune');
 interface StageProps extends Required<Pick<AtlasProps, 'route' | 'studies'>>, Pick<AtlasProps, 'mine'> {
   project: NonNullable<AtlasProps['project']> | null;
   query: string;
-  setQuery: (q: string) => void;
   family: ReferenceSite['family'] | null;
   setFamily: (f: ReferenceSite['family'] | null) => void;
   finding: boolean;
   onOwn: (model: OwnModel & { from: string }) => void;
-  picker: React.MutableRefObject<((id: string) => void) | null>;
   keyed: React.MutableRefObject<boolean>;
   busy: boolean;
   offline: boolean;
   onOfflineSeen: () => void;
 }
 
-function Stage({ route, project, studies, mine, query, setQuery, family, setFamily, finding, onOwn, picker, keyed, busy, offline, onOfflineSeen }: StageProps) {
+function Stage({ route, project, studies, mine, query, family, setFamily, finding, onOwn, keyed, busy, offline, onOfflineSeen }: StageProps) {
   const map = useRef<AtlasMapHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -409,11 +392,13 @@ function Stage({ route, project, studies, mine, query, setQuery, family, setFami
     else if (project) setPicked(id);
     else go(siteOf(id) ? at.site(id) : at.map);
   };
+  // A plant found in the bar is taken as a press on the map takes it: choosing it, or as the second of two.
   useEffect(() => {
-    picker.current = pick;
-    return () => {
-      picker.current = null;
-    };
+    setPicker((id) => {
+      setFamily(null);
+      pick(id);
+    });
+    return () => setPicker(null);
   });
   const letGo = () => {
     if (beside.current?.contains(document.activeElement)) map.current?.focus();
@@ -427,7 +412,7 @@ function Stage({ route, project, studies, mine, query, setQuery, family, setFami
     listButton.current?.focus({ preventScroll: true });
   };
   const everything = () => {
-    setQuery('');
+    useFind.setState({ query: '' });
     setFamily(null);
   };
 
